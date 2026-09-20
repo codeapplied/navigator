@@ -8,12 +8,36 @@ Issues are tracked in GitHub Issues via the `gh` CLI. See `docs/agents/issue-tra
 
 Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+## Folder structure
+
+```
+/
+├── CLAUDE.md            agent instructions (this file)
+├── AGENTS.md            copy of the Agent skills section, for non-Claude tools
+├── CONTEXT.md           domain language (Job, ...)
+├── data/
+│   └── navigator.db     SQLite: everything captured from applications
+├── docs/
+│   ├── agents/          how skills use the issue tracker and domain docs
+│   └── adr/             architecture decisions, created when first recorded
+└── .playwright-mcp/     browser snapshots and logs (git-ignored)
+```
+
+## Agent files
+
+Load `mattpocock-skills:writing-for-agents` before writing or editing any agent-facing file: CLAUDE.md, AGENTS.md, skills, and the docs they point to.
+
 ## Job application workflow
 
-We are in an exploration phase: applying to a few jobs one at a time to learn the process and find patterns. No Navigator feature is being built yet.
+Exploration phase: apply to a few jobs one at a time, learn the process, find patterns. Navigator features come after.
 
-- A message that is only a URL means: open it in the Playwright browser (visible, persistent profile) and wait. Don't fetch or summarize it.
-- In the browser I may read pages and fill fields from stored details. Never click Submit or Send unless the user says so in chat.
-- When a field needs information I don't have, ask the user to type it into the page. When they say "done" or "next", snapshot the page and capture what they entered.
-- Captured details live in `data/navigator.db` (SQLite, committed; the repo is private). Store everything, including passwords, until the user says otherwise. Only the `accounts` table exists; don't predefine other tables. When something new needs recording, ask the user what and when.
-- The `sqlite3` CLI is installed (winget `SQLite.SQLite`); Playwright browsers live in `%LOCALAPPDATA%\ms-playwright`.
+- **Bare URL message**: open it in the Playwright browser and wait for the user.
+- **Browser actions**: read pages and fill fields from stored details. Submit and Send wait for the user's go-ahead in chat.
+- **Missing information**: ask the user to type it into the page. On "done" or "next", snapshot the page and capture the entered values.
+- **Storage**: `data/navigator.db` (SQLite, committed, private repo) holds everything captured, passwords included, until the user says otherwise. The schema grows on demand: ask the user what to record and when before adding a table.
+
+## Environment gotchas
+
+- **Playwright "browser not installed"**: run `bunx @playwright/mcp@latest install-browser chrome-for-testing`. Plain `playwright install chromium` installs a build that doesn't match the MCP server.
+- **Scripting**: use bun (`bun:sqlite` for the DB) or PowerShell. `python` is the Microsoft Store stub and Node is absent.
+- **Workday postings**: read them in the browser. `WebFetch` returns an empty page because Workday renders with JavaScript.
