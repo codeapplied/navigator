@@ -1,0 +1,187 @@
+// Ports prototypes/context-capture/PROTOTYPE-gates.ts's ~20 assertions onto
+// the real schema (scripts/portfolio/schema.ts), plus coverage for what
+// changed versus the prototype: the *_source join tables, the weakness kind's
+// evidence-free confirm path, and the fact_dependents view.
+//
+// Unlike the prototype (one shared DB, tests chained in sequence), each test
+// gets its own fresh in-memory database, seeded with one experience and one
+// chunk, so a failing test can never cascade into unrelated failures.
+import { test, expect } from "bun:test";
+import { Database } from "bun:sqlite";
+import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+
+function freshDb(): Database {
+  const db = new Database(":memory:");
+  db.exec(SCHEMA_SQL);
+  db.exec(COMPETENCY_SEED_SQL);
+  db.exec("INSERT INTO experience (kind, org, title, start_date) VALUES ('job','Test Co','Tester','2026-01')");
+  db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'test words')");
+  return db;
+}
+
+function blocked(fn: () => void): string | null {
+  try {
+    fn();
+    return null;
+  } catch (e: any) {
+    return e.message as string;
+  }
+}
+
+test("raw chunk words are never edited", () => {
+  const db = freshDb();
+  expect(blocked(() => db.exec("UPDATE chunk SET raw_text='changed' WHERE id=1"))).toBeTruthy();
+});
+
+test("fact confirm blocked with no read-back", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO fact (statement) VALUES ('s')");
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
+});
+
+test("fact confirm blocked while ownership is unknown", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO fact (statement) VALUES ('s')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
+  db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
+});
+
+test("fact confirm blocked while the date is unknown, then allowed once resolved", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO fact (statement, ownership) VALUES ('s','solo')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
+  db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
+
+  expect(blocked(() => db.exec("UPDATE fact SET happened_precision='exact' WHERE id=1"))).toBeTruthy(); // exact with no date
+  expect(blocked(() => db.exec("UPDATE fact SET happened_on='last spring', happened_precision='approx' WHERE id=1"))).toBeTruthy(); // malformed date
+
+  db.exec("UPDATE fact SET happened_on='2026-05', happened_precision='approx' WHERE id=1");
+  db.exec("INSERT INTO fact_number (fact_id, label, precision) VALUES (1,'n','approx')");
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeNull();
+});
+
+test("fact confirm blocked while a linked number's precision is unknown", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO fact (statement, ownership, happened_on, happened_precision) VALUES ('s','solo','2026-05','approx')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
+  db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
+  db.exec("INSERT INTO fact_number (fact_id, label) VALUES (1,'n')"); // precision defaults to 'unknown'
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
+});
+
+test("not_applicable ownership + within_experience precision confirms with no happened_on", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
+  db.exec("INSERT INTO fact (statement, ownership, happened_precision, readback_id) VALUES ('count fact','not_applicable','within_experience',1)");
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeNull();
+});
+
+test("invalid ownership value is rejected by the CHECK constraint", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO fact (statement) VALUES ('s')");
+  expect(blocked(() => db.exec("UPDATE fact SET ownership='boss' WHERE id=1"))).toBeTruthy();
+});
+
+test("context confirm blocked while the date is unknown, then allowed once resolved", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO context (experience_id, section, body) VALUES (1,'situation','b')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
+  db.exec("UPDATE context SET readback_id=1 WHERE id=1");
+  expect(blocked(() => db.exec("UPDATE context SET status='confirmed' WHERE id=1"))).toBeTruthy();
+
+  db.exec("UPDATE context SET happened_on='2026', happened_precision='approx' WHERE id=1");
+  expect(blocked(() => db.exec("UPDATE context SET status='confirmed' WHERE id=1"))).toBeNull();
+});
+
+test("a Strength-side attribute (trait/capability/working_style) needs evidence to confirm", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO attribute (experience_id, kind, competency, statement) VALUES (1,'trait','ownership','x')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
+  db.exec("UPDATE attribute SET readback_id=1 WHERE id=1");
+  expect(blocked(() => db.exec("UPDATE attribute SET status='confirmed' WHERE id=1"))).toBeTruthy();
+
+  db.exec("INSERT INTO attribute_evidence (attribute_id, chunk_id, quote) VALUES (1,1,'test')");
+  expect(blocked(() => db.exec("UPDATE attribute SET status='confirmed' WHERE id=1"))).toBeNull();
+});
+
+test("a Weakness attribute confirms without evidence (opinion-only, issue #8)", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO attribute (experience_id, kind, competency, statement) VALUES (1,'weakness','ownership','x')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
+  db.exec("UPDATE attribute SET readback_id=1 WHERE id=1");
+  expect(blocked(() => db.exec("UPDATE attribute SET status='confirmed' WHERE id=1"))).toBeNull();
+
+  const row = db.query("SELECT evidenced FROM builder_attribute WHERE id=1").get() as any;
+  expect(row.evidenced).toBe(0); // an opinion-only Weakness is confirmed but stays unevidenced
+});
+
+test("competency name must be on the fixed list", () => {
+  const db = freshDb();
+  expect(blocked(() => db.exec("INSERT INTO attribute (experience_id,kind,competency,statement) VALUES (1,'trait','charisma','x')"))).toBeTruthy();
+  expect(blocked(() => db.exec("INSERT INTO attribute (experience_id,kind,competency,statement) VALUES (1,'trait','integrity','x')"))).toBeNull();
+});
+
+test("claim limit confirm blocked on an unconfirmed read-back, then allowed once confirmed", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO readback (chunk_id) VALUES (1)"); // never confirmed
+  db.exec("INSERT INTO claim_limit (experience_id, subject, must_not_say, readback_id) VALUES (1,'s','x',1)");
+  expect(blocked(() => db.exec("UPDATE claim_limit SET status='confirmed' WHERE id=1"))).toBeTruthy();
+
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
+  db.exec("UPDATE claim_limit SET readback_id=2 WHERE id=1");
+  expect(blocked(() => db.exec("UPDATE claim_limit SET status='confirmed' WHERE id=1"))).toBeNull();
+});
+
+test("told_at (when the story was told) stays separate from happened_on (the career timeline)", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO fact (statement, ownership, happened_on, happened_precision) VALUES ('s','solo','2026-05','approx')");
+  const row = db.query("SELECT told_at, (SELECT happened_on FROM fact WHERE id=1) h FROM chunk WHERE id=1").get() as any;
+  expect(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(row.told_at)).toBe(true);
+  expect(row.h).toBe("2026-05");
+});
+
+test("fact_source/context_source/claim_limit_source hold each row's per-source quote", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO fact (statement) VALUES ('s')");
+  db.exec("INSERT INTO fact_source (fact_id, chunk_id, quote) VALUES (1,1,'first telling')");
+  db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1,'a correction')");
+  db.exec("INSERT INTO fact_source (fact_id, chunk_id, quote) VALUES (1,2,'corrected telling')");
+  const sources = db.query("SELECT quote FROM fact_source WHERE fact_id=1 ORDER BY id").all() as any[];
+  expect(sources.map((s) => s.quote)).toEqual(["first telling", "corrected telling"]);
+});
+
+test("fact_dependents lists everything that cites a Fact", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO fact (statement) VALUES ('s')");
+  db.exec("INSERT INTO fact_number (fact_id, label) VALUES (1,'n')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1,'2026-09-20T00:00:00Z')");
+  db.exec("INSERT INTO claim_limit (experience_id, subject, must_not_say, readback_id) VALUES (1,'s','x',1)");
+  db.exec("INSERT INTO claim_limit_fact (claim_limit_id, fact_id) VALUES (1,1)");
+
+  const deps = db.query("SELECT dependent_table FROM fact_dependents WHERE fact_id=1 ORDER BY dependent_table").all() as any[];
+  expect(deps.map((d) => d.dependent_table)).toEqual(["claim_limit_fact", "fact_number"]);
+
+  db.exec("INSERT INTO fact (statement) VALUES ('unused')");
+  const noDeps = db.query("SELECT * FROM fact_dependents WHERE fact_id=2").all();
+  expect(noDeps).toEqual([]);
+});
+
+test("builder_experience exposes an experience's org without a confirm gate", () => {
+  const db = freshDb();
+  const row = db.query("SELECT org FROM builder_experience WHERE id=1").get() as any;
+  expect(row.org).toBe("Test Co");
+});
+
+test("builder_attribute_evidence exposes a confirmed attribute's evidence, hides an unconfirmed one's", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO attribute (experience_id, kind, competency, statement) VALUES (1,'weakness','ownership','x')");
+  db.exec("INSERT INTO attribute_evidence (attribute_id, chunk_id, quote) VALUES (1,1,'evidence quote')");
+  expect(db.query("SELECT * FROM builder_attribute_evidence WHERE attribute_id=1").all()).toEqual([]);
+
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
+  db.exec("UPDATE attribute SET readback_id=1, status='confirmed' WHERE id=1");
+  const rows = db.query("SELECT quote FROM builder_attribute_evidence WHERE attribute_id=1").all() as any[];
+  expect(rows.map((r) => r.quote)).toEqual(["evidence quote"]);
+});

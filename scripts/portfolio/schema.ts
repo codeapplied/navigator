@@ -247,6 +247,17 @@ CREATE VIEW builder_fact_number AS
 -- claim_limit_fact (a base join table) directly either.
 CREATE VIEW builder_claim_limit_fact AS
   SELECT clf.* FROM claim_limit_fact clf JOIN claim_limit cl ON cl.id = clf.claim_limit_id WHERE cl.status = 'confirmed';
+-- experience has no confirm gate of its own (it's foundational metadata, not
+-- a capturable row) -- added for issue #29's report seam, which needs an
+-- experience's org name (to tell a third-party company name from the job
+-- seeker's own employer) without naming the base table directly.
+CREATE VIEW builder_experience AS SELECT * FROM experience;
+-- an evidenced attribute's evidence rows -- added for issue #29's report
+-- seam, so the Self-assessment section can show the Fact behind an
+-- evidenced Weakness without naming attribute_evidence (a base table)
+-- directly. Scoped to confirmed attributes, same as builder_attribute.
+CREATE VIEW builder_attribute_evidence AS
+  SELECT ae.* FROM attribute_evidence ae JOIN attribute a ON a.id = ae.attribute_id WHERE a.status = 'confirmed';
 `;
 
 export const COMPETENCY_SEED_SQL = `INSERT INTO competency VALUES

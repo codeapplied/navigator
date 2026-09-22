@@ -1,8 +1,11 @@
 // The check seam (issue #28): a pure function, no filesystem or Tectonic
 // dependency. Given a Selection, the confirmed-only Portfolio views (read
 // through db, a Database already open against portfolio.db), and the
-// profile row, returns a report. Every rule here can BLOCK a render --
-// issue #29 layers the non-blocking, reported-only sections on top.
+// profile row, returns a report. Every rule in this file can BLOCK a
+// render; the reported-only sections (term-reuse, requirement mapping,
+// snapshot caveats, third-party names, Self-assessment -- issue #29) live in
+// ./report.ts and are merged into the same CheckReport here, but they never
+// block, however bad they look.
 //
 // Access contract (portfolio.md, wayfinder issue #11): this file may only
 // query builder_* views, never a base table. schema.test.ts's
@@ -10,8 +13,9 @@
 // check.test.ts) is the gate that enforces it.
 import { Database } from "bun:sqlite";
 import type { Selection, Bullet } from "./selection";
+import { buildReportedSections, type ReportedSections } from "./report";
 
-export interface CheckReport {
+export interface CheckReport extends ReportedSections {
   blocked: boolean;
   failures: string[];
 }
@@ -233,6 +237,5 @@ export function check(db: Database, selection: Selection, profile: Record<string
     );
   }
 
-  void profile; // reserved for the builder's use; no blocking rule reads it yet
-  return { blocked: failures.length > 0, failures };
+  return { blocked: failures.length > 0, failures, ...buildReportedSections(db, selection, profile) };
 }

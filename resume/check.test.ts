@@ -370,6 +370,23 @@ test("a realistic multi-bullet, multi-experience selection with no overclaims pa
   expect(report.failures).toEqual([]);
 });
 
+// ---------------- Reported-only sections (issue #29) ----------------
+
+test("check() merges the reported-only sections from report.ts without letting them block", () => {
+  const db = freshDb();
+  const factId = addFact(db, "Consolidated duplicate Pipedrive records.", "solo");
+  const report = check(
+    db,
+    sel([{ id: 1, bullets: [{ text: "Led the senior Pipedrive cleanup.", facts: [factId] }] }], { instructions: "Looking for a senior owner of CRM hygiene." }),
+    PROFILE
+  );
+  expect(report.blocked).toBe(false);
+  expect(report.termReuse.length).toBeGreaterThan(0);
+  expect(report.thirdPartyNames.some((f) => f.name === "Pipedrive")).toBe(true);
+  expect(report.requirementMapping).toEqual([]);
+  expect(report.selfAssessment.irrelevantCount).toBe(0);
+});
+
 // ---------------- Access contract (wayfinder issue #11) ----------------
 
 test("check.ts never names a base table directly -- only builder_* views", () => {
