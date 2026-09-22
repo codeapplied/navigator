@@ -262,11 +262,15 @@ CREATE VIEW builder_attribute_evidence AS
 
 // Every base table name, derived from SCHEMA_SQL's own CREATE TABLE
 // statements rather than hand-maintained -- the single source of truth for
-// "what counts as a base table" that scripts/portfolio/apply.ts's
-// KNOWN_TABLES and resume/access-contract.ts's assertNoBaseTableAccess()
-// both import, so neither can silently drift from the real schema the way
-// KNOWN_TABLES once did (it was missing row_history until this export
-// replaced its hand-written list).
+// "what counts as a base table" that resume/access-contract.ts's
+// assertNoBaseTableAccess() imports, so its four call sites (check.test.ts,
+// render.test.ts, report.test.ts, build-log.test.ts) can't drift from the
+// real schema or from each other the way their own hand-copied lists once
+// did. scripts/portfolio/apply.ts's KNOWN_TABLES is a deliberately
+// *narrower*, separate list (row_history is a base table but not in it) --
+// row_history is written only by apply.ts itself as an audit trail, never a
+// target a reply file's own ops should be able to add_row/edit/drop, so it
+// stays off KNOWN_TABLES on purpose rather than importing this export.
 export const BASE_TABLES: string[] = [...SCHEMA_SQL.matchAll(/^CREATE TABLE (\w+)/gm)].map((m) => m[1]);
 
 export const COMPETENCY_SEED_SQL = `INSERT INTO competency VALUES
