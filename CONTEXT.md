@@ -10,3 +10,43 @@ _Avoid_: Role, opening, listing, vacancy
 
 **Application**:
 The job seeker's tracked handling of one Job, from the decision to apply or skip through the outcome.
+
+**Fact**:
+A true statement about the job seeker's experience, project, position, skill or credential, as it happened. A Resume claims nothing that no Fact supports.
+_Avoid_: Entry, record, achievement
+
+**Framing**:
+One way of telling a Fact, or a group of Facts, for a particular discipline or audience. It chooses what to emphasise and adds nothing the Facts don't hold. One project can have several Framings.
+_Avoid_: Version, rewrite, spin
+
+**Resume**:
+The one-page PDF built for a stated target from Facts, told through Framings. It may be made for an Application or stand alone.
+_Avoid_: CV
+
+**Portfolio**:
+The job seeker's career context: raw stories, and the Facts, narrative context, capabilities, working style and traits taken from them, arranged as a timeline.
+_Avoid_: Context, profile
+
+**Claim limit**:
+A rule the job seeker sets on how an experience may be told, which every Resume obeys.
+_Avoid_: Guardrail, disclaimer, caveat
+
+**Fit rule**:
+A rule about how a Resume is built that binds every Resume, whoever the Job or the job seeker is. A Claim limit is set by the job seeker; a Fit rule is set by the design of the machine.
+_Avoid_: Guardrail, check
+
+**Gap**:
+A requirement of a Job that no Fact supports. It is reported to the job seeker and never written on the Resume.
+_Avoid_: Missing skill, weakness
+
+**Derived figure**:
+A number on a Resume that the builder works out from the numbers stored in Facts (a share, multiple, rate or average), not one a Fact states. It is only ever what its inputs support.
+_Avoid_: Calculated number, metric
+
+**Read-back**:
+The agent's restatement of what it took from the job seeker's words, which the job seeker confirms or corrects. Nothing is a Fact before that.
+_Avoid_: Recap, summary
+
+**Self-assessment**:
+The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it is never shown on a Resume.
+_Avoid_: SWOT, profile, review
