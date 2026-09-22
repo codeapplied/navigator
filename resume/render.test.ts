@@ -8,6 +8,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
 import { buildResumeContent, render } from "./render";
+import { assertNoBaseTableAccess } from "./access-contract";
 import type { Selection } from "./selection";
 
 const PROFILE = {
@@ -246,15 +247,5 @@ test("render() compiles a real one-page PDF from confirmed Portfolio data once c
 // ---------------- Access contract (wayfinder issue #11) ----------------
 
 test("render.ts never names a base table directly -- only builder_* views", () => {
-  const source = readFileSync(join(import.meta.dir, "render.ts"), "utf8");
-  const baseTables = [
-    "experience", "chunk", "readback", "fact", "fact_source", "fact_number",
-    "context", "context_source", "context_fact", "competency", "attribute",
-    "attribute_evidence", "claim_limit", "claim_limit_fact", "claim_limit_source",
-    "skill", "skill_fact", "framing", "framing_fact", "open_question", "row_history",
-  ];
-  for (const table of baseTables) {
-    const re = new RegExp(`(FROM|JOIN)\\s+${table}\\b`, "i");
-    expect(re.test(source)).toBe(false);
-  }
+  assertNoBaseTableAccess(join(import.meta.dir, "render.ts"));
 });

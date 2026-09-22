@@ -260,6 +260,15 @@ CREATE VIEW builder_attribute_evidence AS
   SELECT ae.* FROM attribute_evidence ae JOIN attribute a ON a.id = ae.attribute_id WHERE a.status = 'confirmed';
 `;
 
+// Every base table name, derived from SCHEMA_SQL's own CREATE TABLE
+// statements rather than hand-maintained -- the single source of truth for
+// "what counts as a base table" that scripts/portfolio/apply.ts's
+// KNOWN_TABLES and resume/access-contract.ts's assertNoBaseTableAccess()
+// both import, so neither can silently drift from the real schema the way
+// KNOWN_TABLES once did (it was missing row_history until this export
+// replaced its hand-written list).
+export const BASE_TABLES: string[] = [...SCHEMA_SQL.matchAll(/^CREATE TABLE (\w+)/gm)].map((m) => m[1]);
+
 export const COMPETENCY_SEED_SQL = `INSERT INTO competency VALUES
  ('problem_solving','breaks down an unclear problem and finds a working answer'),
  ('ownership','takes a task end to end and answers for the result'),

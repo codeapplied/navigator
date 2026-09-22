@@ -5,10 +5,10 @@
 // tests (26/26), ported onto the real schema instead of the scratch DB.
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
 import { check } from "./check";
+import { assertNoBaseTableAccess } from "./access-contract";
 import type { Selection } from "./selection";
 
 const PROFILE = { full_name: "Test Person" };
@@ -418,18 +418,5 @@ test("check() merges the reported-only sections from report.ts without letting t
 // ---------------- Access contract (wayfinder issue #11) ----------------
 
 test("check.ts never names a base table directly -- only builder_* views", () => {
-  const source = readFileSync(join(import.meta.dir, "check.ts"), "utf8");
-  // Every base table schema.ts defines, so this gate test can't silently go
-  // stale the way its first version did (it named only 10 of the 21 real
-  // base tables and never checked JOIN, only FROM).
-  const baseTables = [
-    "experience", "chunk", "readback", "fact", "fact_source", "fact_number",
-    "context", "context_source", "context_fact", "competency", "attribute",
-    "attribute_evidence", "claim_limit", "claim_limit_fact", "claim_limit_source",
-    "skill", "skill_fact", "framing", "framing_fact", "open_question", "row_history",
-  ];
-  for (const table of baseTables) {
-    const re = new RegExp(`(FROM|JOIN)\\s+${table}\\b`, "i");
-    expect(re.test(source)).toBe(false);
-  }
+  assertNoBaseTableAccess(join(import.meta.dir, "check.ts"));
 });
