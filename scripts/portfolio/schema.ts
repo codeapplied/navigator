@@ -1,0 +1,262 @@
+// The portfolio.db schema, shared by scripts/portfolio/init.ts (creates the
+// real file) and scripts/portfolio/apply.test.ts (creates an in-memory copy
+// to test against). Keep this the single source of truth for the schema.
+//
+// Carried over from prototypes/context-capture/PROTOTYPE-init.ts (validated
+// on 120 Facts across two experiences), with the fixes issue #26 and the
+// wayfinder map's closed tickets call for:
+//  - experience.kind gains 'education' (issue #15).
+//  - fact_number.basis ('documented'/'recalled', nullable) formalized as a
+//    real column instead of the prototype's undocumented ALTER TABLE.
+//  - attribute.kind gains 'weakness'; attribute.limit_offer tracks whether a
+//    Claim limit has been offered for an evidenced Weakness (issue #8, #14).
+//  - attribute_confirm_gate no longer requires evidence for kind='weakness':
+//    an opinion-only Weakness is a legitimate, confirmable, evidence-free
+//    Self-assessment item (issue #8). Every other kind still needs it.
+//  - "evidenced" is never stored — builder_attribute computes it from
+//    attribute_evidence, so it can never drift from the evidence rows.
+//  - claim_limit gains an optional pattern (for mechanical checking) and an
+//    optional attribute_id (set when the limit originated from an accepted
+//    Weakness offer) (issue #26).
+//  - fact/context/claim_limit's single chunk_id+quote becomes a *_source join
+//    table (fact_source/context_source/claim_limit_source), since a Fact
+//    often rests on more than one source (PROTOTYPE-closing-answer.md).
+//  - context gains an explicit experience_id (consistent with attribute and
+//    claim_limit, which already had one) and a context_fact link, so "what's
+//    built on this Fact" can include context rows too (closing-answer.md).
+//  - row_history: one row per edit/drop, written by the apply command, not a
+//    trigger (there's no dynamic "all columns as JSON" in a portable SQLite
+//    trigger; the apply command has the before/after values in hand already).
+//  - fact_dependents: a view, not a table, listing everything that cites a
+//    Fact, so the apply command can refuse a drop with live dependents.
+//  - No FTS5 search table: out of scope for this build (issue #26).
+
+const NOW = "strftime('%Y-%m-%dT%H:%M:%SZ','now')"; // UTC ISO from the system clock at write time
+
+export const SCHEMA_SQL = `
+PRAGMA foreign_keys = ON;
+PRAGMA journal_mode = DELETE; -- never WAL: portfolio/ must stay at exactly two files
+
+CREATE TABLE experience (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL CHECK (kind IN ('job','internship','project','position','achievement','education')),
+  org TEXT NOT NULL, title TEXT NOT NULL,
+  start_date TEXT, end_date TEXT
+);
+
+-- layer 0: the user's words, verbatim. Never edited; a correction is a new chunk.
+CREATE TABLE chunk (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  experience_id INTEGER NOT NULL REFERENCES experience(id),
+  raw_text TEXT NOT NULL,
+  told_at TEXT NOT NULL DEFAULT (${NOW})
+);
+CREATE TRIGGER chunk_immutable BEFORE UPDATE OF raw_text ON chunk BEGIN SELECT RAISE(ABORT, 'raw words are never edited'); END;
+
+-- one read-back per chunk (or per correction round). Confirming rows points here.
+CREATE TABLE readback (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chunk_id INTEGER NOT NULL REFERENCES chunk(id),
+  presented_at TEXT NOT NULL DEFAULT (${NOW}),
+  user_reply TEXT,                       -- the user's answer, verbatim
+  confirmed_at TEXT
+);
+
+-- layer 1: atomic Facts
+CREATE TABLE fact (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  statement TEXT NOT NULL,
+  -- not_applicable = the Fact is a date, count or status, not something the user did
+  ownership TEXT NOT NULL DEFAULT 'unknown' CHECK (ownership IN ('unknown','solo','led','collaborated','contributed','not_applicable')),
+  -- when it happened: the career timeline. Not chunk.told_at, which only records when the user told the story.
+  -- 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD'; the length is the granularity.
+  -- within_experience = no specific date; it happened within the experience's own start-end dates (happened_on stays NULL).
+  happened_on TEXT CHECK (happened_on IS NULL OR happened_on GLOB '[0-9][0-9][0-9][0-9]*'),
+  happened_precision TEXT NOT NULL DEFAULT 'unknown' CHECK (happened_precision IN ('unknown','exact','approx','within_experience')),
+  status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
+  readback_id INTEGER REFERENCES readback(id),
+  CHECK (happened_precision IN ('unknown','within_experience') OR happened_on IS NOT NULL)
+);
+-- a Fact often rests on more than one source (the story, then a correction) --
+-- each source keeps its own verbatim quote from its own chunk.
+CREATE TABLE fact_source (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  fact_id INTEGER NOT NULL REFERENCES fact(id),
+  chunk_id INTEGER NOT NULL REFERENCES chunk(id),
+  quote TEXT NOT NULL
+);
+
+CREATE TABLE fact_number (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  fact_id INTEGER NOT NULL REFERENCES fact(id),
+  label TEXT NOT NULL, value REAL, unit TEXT,
+  precision TEXT NOT NULL DEFAULT 'unknown' CHECK (precision IN ('unknown','exact','approx','at_least','at_most')),
+  basis TEXT CHECK (basis IS NULL OR basis IN ('documented','recalled')),
+  as_of TEXT
+);
+
+-- layer 2: narrative context, one row per section so sections can grow
+CREATE TABLE context (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  experience_id INTEGER NOT NULL REFERENCES experience(id),
+  section TEXT NOT NULL CHECK (section IN ('situation','process','tools','result','learned')),
+  body TEXT NOT NULL,
+  happened_on TEXT CHECK (happened_on IS NULL OR happened_on GLOB '[0-9][0-9][0-9][0-9]*'),
+  happened_precision TEXT NOT NULL DEFAULT 'unknown' CHECK (happened_precision IN ('unknown','exact','approx','within_experience')),
+  status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
+  readback_id INTEGER REFERENCES readback(id),
+  CHECK (happened_precision IN ('unknown','within_experience') OR happened_on IS NOT NULL)
+);
+CREATE TABLE context_source (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  context_id INTEGER NOT NULL REFERENCES context(id),
+  chunk_id INTEGER NOT NULL REFERENCES chunk(id),
+  quote TEXT NOT NULL
+);
+CREATE TABLE context_fact (context_id INTEGER REFERENCES context(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (context_id, fact_id));
+
+-- the fixed list. A proposal for the user to edit, not a decision.
+CREATE TABLE competency (name TEXT PRIMARY KEY, meaning TEXT NOT NULL);
+
+-- layer 3: capability / working_style / trait / weakness. ONE table with a kind column.
+CREATE TABLE attribute (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  experience_id INTEGER NOT NULL REFERENCES experience(id),
+  kind TEXT NOT NULL CHECK (kind IN ('capability','working_style','trait','weakness')),
+  competency TEXT NOT NULL REFERENCES competency(name),
+  statement TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'inferred' CHECK (status IN ('inferred','confirmed')),  -- inferred = the agent's read
+  -- tracks whether a Claim limit has been offered for an evidenced Weakness; offered once, never re-asked (issue #14).
+  limit_offer TEXT NOT NULL DEFAULT 'none' CHECK (limit_offer IN ('none','accepted','declined')),
+  readback_id INTEGER REFERENCES readback(id)
+);
+-- evidence: the moments in the story that show it. A Strength/trait/working_style needs at least
+-- one evidence row to ever confirm; a Weakness may confirm without one (opinion-only, issue #8).
+CREATE TABLE attribute_evidence (
+  attribute_id INTEGER NOT NULL REFERENCES attribute(id),
+  chunk_id INTEGER NOT NULL REFERENCES chunk(id),
+  quote TEXT NOT NULL,
+  fact_id INTEGER REFERENCES fact(id)
+);
+
+-- layer 4: claim limits. Rules the user set on how an experience may be told; the builder must obey them.
+CREATE TABLE claim_limit (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  experience_id INTEGER NOT NULL REFERENCES experience(id),
+  subject TEXT NOT NULL,                 -- what it limits, e.g. 'impact of the tender system'
+  may_say TEXT,
+  must_not_say TEXT NOT NULL,
+  reason TEXT,
+  decided_on TEXT,                       -- ISO date, when the user decided it, if stated
+  pattern TEXT,                          -- optional regex/text pattern the check seam can match mechanically
+  attribute_id INTEGER REFERENCES attribute(id), -- set when this limit originated from an accepted Weakness offer
+  status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
+  readback_id INTEGER REFERENCES readback(id)
+);
+CREATE TABLE claim_limit_fact (claim_limit_id INTEGER REFERENCES claim_limit(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (claim_limit_id, fact_id));
+CREATE TABLE claim_limit_source (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  claim_limit_id INTEGER NOT NULL REFERENCES claim_limit(id),
+  chunk_id INTEGER NOT NULL REFERENCES chunk(id),
+  quote TEXT NOT NULL
+);
+
+CREATE TABLE skill (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, proficiency TEXT);
+CREATE TABLE skill_fact (skill_id INTEGER REFERENCES skill(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (skill_id, fact_id));
+
+CREATE TABLE framing (id INTEGER PRIMARY KEY AUTOINCREMENT, experience_id INTEGER NOT NULL REFERENCES experience(id), discipline TEXT NOT NULL, lead TEXT);
+-- position = bullet number; several Facts share a position when they make one bullet, and a Fact may support more than one bullet
+CREATE TABLE framing_fact (framing_id INTEGER REFERENCES framing(id), fact_id INTEGER REFERENCES fact(id), position INTEGER NOT NULL, PRIMARY KEY (framing_id, position, fact_id));
+
+-- unknowns become questions, never guesses
+CREATE TABLE open_question (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chunk_id INTEGER NOT NULL REFERENCES chunk(id),
+  about TEXT NOT NULL,                   -- e.g. 'fact 3 ownership'
+  question TEXT NOT NULL,
+  answer TEXT, answered_at TEXT
+);
+
+-- audit trail: one row per edit/drop the apply command makes (not add/confirm --
+-- those are visible directly on the row itself). Populated by the apply
+-- command (scripts/portfolio/apply.ts), not by a trigger.
+CREATE TABLE row_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  table_name TEXT NOT NULL,
+  row_id INTEGER NOT NULL,
+  action TEXT NOT NULL CHECK (action IN ('edit_narrow','edit_widen','edit_contradict','drop')),
+  before_json TEXT,           -- full row snapshot before the change (NULL for add)
+  after_json TEXT,            -- full row snapshot after the change (NULL for drop)
+  reply_text TEXT NOT NULL,   -- the user's own words, verbatim, that drove this change
+  happened_at TEXT NOT NULL DEFAULT (${NOW})
+);
+
+-- ---- gates ----
+CREATE TRIGGER fact_confirm_gate BEFORE UPDATE OF status ON fact WHEN NEW.status='confirmed' BEGIN
+  SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+  SELECT RAISE(ABORT, 'ownership still unknown') WHERE NEW.ownership='unknown';
+  SELECT RAISE(ABORT, 'date still unknown') WHERE NEW.happened_precision='unknown';
+  SELECT RAISE(ABORT, 'a number has unknown precision') WHERE EXISTS (SELECT 1 FROM fact_number WHERE fact_id=NEW.id AND precision='unknown');
+END;
+CREATE TRIGGER context_confirm_gate BEFORE UPDATE OF status ON context WHEN NEW.status='confirmed' BEGIN
+  SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+  SELECT RAISE(ABORT, 'date still unknown') WHERE NEW.happened_precision='unknown';
+END;
+CREATE TRIGGER claim_limit_confirm_gate BEFORE UPDATE OF status ON claim_limit WHEN NEW.status='confirmed' BEGIN
+  SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+END;
+-- A Weakness may confirm without evidence (opinion-only); every other kind still needs it (issue #8).
+CREATE TRIGGER attribute_confirm_gate BEFORE UPDATE OF status ON attribute WHEN NEW.status='confirmed' BEGIN
+  SELECT RAISE(ABORT, 'no evidence') WHERE NEW.kind != 'weakness'
+    AND NOT EXISTS (SELECT 1 FROM attribute_evidence WHERE attribute_id=NEW.id);
+  SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+END;
+
+-- everything that cites a Fact -- the apply command's drop-refusal reads this.
+CREATE VIEW fact_dependents AS
+  SELECT fact_id, 'fact_number' AS dependent_table, id AS dependent_id FROM fact_number
+  UNION ALL
+  SELECT fact_id, 'context_fact', context_id FROM context_fact
+  UNION ALL
+  SELECT fact_id, 'claim_limit_fact', claim_limit_id FROM claim_limit_fact
+  UNION ALL
+  SELECT fact_id, 'framing_fact', framing_id FROM framing_fact
+  UNION ALL
+  SELECT fact_id, 'skill_fact', skill_id FROM skill_fact
+  UNION ALL
+  SELECT fact_id, 'attribute_evidence', attribute_id FROM attribute_evidence WHERE fact_id IS NOT NULL;
+
+-- ---- what the builder may see: confirmed rows only ----
+CREATE VIEW builder_fact AS SELECT * FROM fact WHERE status='confirmed';
+CREATE VIEW builder_context AS SELECT * FROM context WHERE status='confirmed';
+CREATE VIEW builder_claim_limit AS SELECT * FROM claim_limit WHERE status='confirmed';
+CREATE VIEW builder_attribute AS
+  SELECT a.*, EXISTS(SELECT 1 FROM attribute_evidence e WHERE e.attribute_id=a.id) AS evidenced
+  FROM attribute a WHERE a.status='confirmed';
+-- a confirmed Fact's own numbers -- added for issue #28's check() seam, which
+-- must resolve a bullet's numbers and their precision/basis without ever
+-- naming the base fact_number table.
+CREATE VIEW builder_fact_number AS
+  SELECT fn.* FROM fact_number fn JOIN fact f ON f.id = fn.fact_id WHERE f.status = 'confirmed';
+-- which confirmed Facts a confirmed Claim limit guards -- also added for
+-- issue #28, so check()'s prose-claim-limit lookup never names
+-- claim_limit_fact (a base join table) directly either.
+CREATE VIEW builder_claim_limit_fact AS
+  SELECT clf.* FROM claim_limit_fact clf JOIN claim_limit cl ON cl.id = clf.claim_limit_id WHERE cl.status = 'confirmed';
+`;
+
+export const COMPETENCY_SEED_SQL = `INSERT INTO competency VALUES
+ ('problem_solving','breaks down an unclear problem and finds a working answer'),
+ ('ownership','takes a task end to end and answers for the result'),
+ ('learning_speed','picks up an unfamiliar domain or tool quickly'),
+ ('analytical_rigour','checks numbers, tests assumptions, finds the cause behind a symptom'),
+ ('initiative','starts work nobody asked for'),
+ ('execution','ships something that works within constraints'),
+ ('communication','explains, documents or persuades others'),
+ ('collaboration','works with or through other people'),
+ ('resilience','keeps going or recovers when it fails, e.g. rebuilds'),
+ ('integrity','keeps claims accurate and specific; declines to inflate or overstate');`;
