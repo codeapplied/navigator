@@ -24,7 +24,6 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 ├── portfolio/           career context on a timeline, not yet created; exactly two files, nothing else beside them
 │   ├── portfolio.db     SQLite: raw stories, Facts, narrative context, capabilities, working style, traits
 │   └── portfolio.md     describes what is in portfolio.db, so an agent can find its way around it
-├── joypalnavaneeth_6369555936.pdf   resume; path in profile.resume_path
 ├── docs/
 │   ├── agents/          how skills use the issue tracker and domain docs
 │   └── adr/             architecture decisions, created when first recorded
