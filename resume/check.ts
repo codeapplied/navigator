@@ -214,11 +214,34 @@ function checkProseClaimLimits(db: Database, b: Bullet, facts: FactRow[], flags:
   }
 }
 
+interface ExperienceKindRow {
+  id: number;
+  kind: string;
+}
+
+// Every cited experience must exist and be confirmed (render.ts, issue #30,
+// resolves org/title/dates through the same builder_experience view and
+// needs this checked first); at most one may be kind='education', since the
+// Template (issue #27) has only one Education slot.
+function checkExperiences(db: Database, selection: Selection, fail: (s: string) => void): void {
+  let educationCount = 0;
+  for (const ex of selection.experiences) {
+    const row = db.query("SELECT id, kind FROM builder_experience WHERE id = ?").get(ex.id) as ExperienceKindRow | null;
+    if (!row) {
+      fail(`experience ${ex.id}: does not exist in the Portfolio`);
+      continue;
+    }
+    if (row.kind === "education") educationCount++;
+  }
+  if (educationCount > 1) fail(`selection cites ${educationCount} education experiences; the Template has only one Education slot`);
+}
+
 export function check(db: Database, selection: Selection, profile: Record<string, unknown>): CheckReport {
   const failures: string[] = [];
   const fail = (s: string) => failures.push(s);
   const flags = selection.flags ?? [];
 
+  checkExperiences(db, selection, fail);
   for (const ex of selection.experiences) {
     ex.bullets.forEach((b, i) => {
       const where = `experience ${ex.id} bullet ${i + 1}`;

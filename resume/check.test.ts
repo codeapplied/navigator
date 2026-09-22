@@ -97,6 +97,34 @@ test("a confirmed, cited Fact with a plain bullet passes", () => {
   expect(report.blocked).toBe(false);
 });
 
+// ---------------- Experience existence / single Education slot (issue #30) ----------------
+
+test("blocks a selection citing an experience id that doesn't exist", () => {
+  const db = freshDb();
+  const factId = addFact(db, "Did a thing.", "solo");
+  const report = check(db, sel([{ id: 999, bullets: [{ text: "Did a thing.", facts: [factId] }] }]), PROFILE);
+  expect(report.blocked).toBe(true);
+  expect(report.failures.some((f) => f.includes("experience 999") && f.includes("does not exist"))).toBe(true);
+});
+
+test("blocks a selection citing more than one education experience", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO experience (kind, org, title, start_date) VALUES ('education','School A','Degree A','2018')");
+  db.exec("INSERT INTO experience (kind, org, title, start_date) VALUES ('education','School B','Degree B','2020')");
+  const f1 = addFact(db, "Studied at School A.", "solo");
+  const f2 = addFact(db, "Studied at School B.", "solo");
+  const report = check(
+    db,
+    sel([
+      { id: 2, bullets: [{ text: "Studied at School A.", facts: [f1] }] },
+      { id: 3, bullets: [{ text: "Studied at School B.", facts: [f2] }] },
+    ]),
+    PROFILE
+  );
+  expect(report.blocked).toBe(true);
+  expect(report.failures.some((f) => f.includes("education"))).toBe(true);
+});
+
 // ---------------- Number resolution ----------------
 
 test("blocks a number in no cited Fact", () => {
