@@ -1,0 +1,223 @@
+Tender Tracking System -- Automated B2B Opportunity Discovery
+
+                    Turning a scattered, manual search into a governed pipeline
+
+No one tells you, when a sales team is missing an entire category of opportunity because it's scattered across
+dozens of government websites, that the actual job isn't writing a scraper. It's deciding what "found" should
+mean, what a system is allowed to write without asking, and how to keep three separate systems telling the
+same story once they're all changing at once.
+
+The mechanics -- a script that visits a page and pulls out text -- were the easy part. The hard part was
+designing a system trustworthy enough that a sales team would actually act on what it reported, without
+checking its work by hand every time.
+
+ Strategic Context
+
+Government and municipal procurement is a real, underused B2B channel -- the public procurement market
+runs into the trillions globally, and a large share of it goes to companies with the discipline to actually track
+it.1 The barrier isn't demand, it's discoverability: opportunities are published across dozens of separate
+portals, each with its own interface, format, and cadence, and most companies simply don't have anyone
+dedicated to watching all of them at once.2
+
+For a hardware sales team already stretched across direct outreach and inbound leads, tenders were a channel
+worth having but not worth anyone's full-time attention. The problem wasn't strategic -- it was operational:
+find a way to watch every relevant portal without that becoming someone's whole job.
+
+Ð Three Architectures, Not One
+
+This system was rebuilt three times, not extended once and left alone -- each generation replaced the last
+rather than patching around its limits.
+
+Gen 1 -- Prototype    Gen 2 -- Pipeline     Gen 3 -- Governance
+
+   General-purpose     Per-portal scrapers      Human-in-the-loop
+  web-extraction API   + relevance engine      field-level authority
+  CSV  review app     + dedup + scheduler      surfaces drift, never
+
+                                                  auto-resolves
+
+rebuilt, not patched, at each stage -- 3 real generations over the life of the system
+
+                 Figure 1: From a general-purpose extraction prototype to a governed production system
+
+The first version leaned on a general-purpose web-search and content-extraction API rather than hand-built
+scraping -- fast to stand up, output to CSV, reviewed through a small local app before manual promotion
+
+    1Jorpex, "Public Procurement Statistics 2026: Global Data"
+    2LeadCanal, "B2G Opportunity Targeting"
+
+                      1
+Tender Tracking System  Joypal Navaneeth
+
+into the CRM. It proved the idea worked, and it exposed exactly where a general-purpose tool wasn't precise
+enough: extraction quality varied by portal, and nothing caught it when a field came back wrong.
+The second version replaced that with dedicated scrapers per portal -- real open-data feed integrations
+where a portal offered one, full headless-browser automation where it didn't -- feeding a keyword-based
+relevance engine (a must-match list, a score-boosting list, an exclusion list, regex category tagging) and a
+deduplication layer keyed on a deterministic hash of each tender's identifying fields. A scheduler triggered
+the whole pipeline on a cadence, with a small web UI for review.
+The third and current version is a deliberate step back from full automation, not a step forward into more
+of it -- see below.
+
+} A Governance Layer, Not Just a Pipeline
+
+The most consequential design decision came after the system already worked: pulling back from letting each
+stage write freely into the next, and rebuilding around a principle that every serious automation-governance
+framework converges on independently -- human review shouldn't be a last-minute patch bolted onto an
+automated pipeline, it should be a native part of how the pipeline is designed.3
+
+                                                          f Scrape / Discover
+
+                                                                                               reported difference, not a
+                                                                                               silent write
+
+                                                                 Database
+
+                                                                                               field-level authority per
+                                                                                               shared field
+
+                                                   û Spreadsheet (human-edited)
+
+                                                                                               reconciliation checks, inde-
+                                                                                               pendently
+
+                                                                    CRM
+
+        Figure 2: Every boundary surfaces drift for a human to confirm -- no system is globally authoritative
+
+Two ideas do the real work here. First, every boundary between systems -- scraper into database, database
+into spreadsheet, spreadsheet into CRM -- surfaces as a reported difference for a person to confirm, not a live
+write. Second, no single system is treated as the source of truth for everything: each shared field has its own
+documented "winning side," decided per field, not assumed globally. A status field might be authoritative
+in the spreadsheet, because that's where a human actually edits it; a value field might be authoritative in
+the CRM, because that's where deals get negotiated. Reconciliation checks then run across all three systems
+independently, flagging drift rather than resolving it automatically -- the same governance principle that
+recurs across every mature human-in-the-loop framework, applied here as an actual mechanism rather than
+a stated intention.4
+
+ Build vs. Buy: Evaluating AI-Assisted Scraping
+
+By the time the second generation existed, general-purpose "AI-assisted universal scraping" -- a cheap LLM
+doing extraction, or a paid browser-render-plus-LLM combination -- had become a real alternative to hand-
+written per-portal scrapers. Rather than assume either was obviously better, both were benchmarked against
+
+    3Tungsten Automation, "Human-in-the-Loop AI: Enterprise Governance Best Practices"
+    4Hyperbots, "What is Human-in-the-Loop Governance?"
+
+                                                                              2
+Tender Tracking System                                                Joypal Navaneeth
+
+the hand-written approach on the criteria that actually mattered for this system: field coverage, pagination
+handling, setup speed, cost at scale, and how quickly a new portal could be added.
+
+                        Pagination             Hand-written scrapers
+                        Reliability            AI-assisted scraping
+
+  Cost
+at Scale
+
+                                        Field
+                                     Coverage
+
+                                               Setup
+                                               Speed
+
+                                                                                                              Portal
+                                                                                                         Adaptability
+
+                       Figure 3: Where each approach actually won -- not a blanket verdict either way
+
+AI-assisted scraping won decisively on setup speed and on how fast a new portal could be added -- genuinely
+faster to stand up. It lost on the two dimensions that mattered most for a production system meant to run
+unattended: pagination reliability (missing or duplicating results across multi-page listings) and cost at scale
+(per-call pricing across dozens of portals, checked on a recurring schedule, compounds fast). Both approaches
+were rejected as-is for full production use; the hand-written approach was kept for the portals already in
+production, with the AI-assisted option kept in reserve for fast prototyping of new, not-yet-production portals
+-- the honest conclusion, not the more exciting one.
+
+Á Problems Encountered and Solved
+
+    · Portal layout changes. Scrapers check for expected page elements before proceeding; a mismatch
+        logs a warning and bails cleanly instead of crashing. "The site changed" is an expected failure mode,
+        not an exception to be caught after the fact.
+
+    · A web application firewall blocking direct deep links. One portal's search page rejected direct
+        navigation. The workaround: always land on the homepage first, then navigate in -- the same path a
+        human visitor would take.
+
+    · Silent field drift. An automated region field was found wrong at least once -- a national-scope
+        tender mis-tagged as single-province -- which led to a policy of never trusting that field blindly again.
+        Separately, a CRM deal's close-date field was found to have drifted to reflect the wrong milestone
+        on at least one record, which led to a strict single-source-of-truth policy for that field specifically,
+        no exceptions. Both incidents shaped the field-level-authority principle described above -- it wasn't
+        designed in the abstract, it was a direct response to real drift that had already happened once.
+
+ Outcomes
+
+This can't be credited with a specific time-saved percentage, and that's a deliberate omission, not a gap.
+The role this system supported was sales support -- reading into a tender deeply enough to understand its
+
+                                                                               3
+Tender Tracking System                                      Joypal Navaneeth
+
+requirements and prepare a bid stayed a human task throughout, untouched by the system. What can be
+stated honestly: a fully manual, portal-by-portal search-and-log process was replaced with a single structured
+run that handles discovery, extraction, and CRM logging together.
+
+        BEFORE                        AFTER
+
+Check each portal separately    One run: discover, filter,
+  Hand-note tender details       and log -- with every
+ Manually enter into CRM      system boundary reviewable
+
+                             Figure 4: What actually changed -- a process claim, not a numeric one
+
+The system matured over real months of iteration, through three full architectural generations, into a gov-
+erned production tool still in active use. That's a smaller claim than a stated percentage saved or a dollar
+figure won, and it's the accurate one.
+
+ Skills Demonstrated
+
+   · Systems Architecture -- three real architectural generations, each a deliberate redesign, not an
+       incremental patch
+
+   · Governance & Risk Design -- field-level authority, human-in-the-loop review, reconciliation-not-
+       auto-resolution as a first-class system property
+
+   · Build-vs-Buy Evaluation -- benchmarking AI-assisted tooling against hand-built alternatives on
+       real production criteria, not defaulting to either
+
+   · Data Pipeline Design -- discovery, relevance filtering, deduplication, and multi-system sync as one
+       coherent flow
+
+   · Process Automation -- replacing a fully manual, multi-portal search-and-log workflow end to end
+   · Self-Directed Project Ownership -- real ownership of a system spanning multiple external data
+
+       sources and internal tools, iterated over months
+
+ Retrospective
+
+The methodology behind this system -- the governance pattern especially, not any of its underlying code --
+was generalized and rebuilt from scratch as a public, open-source project once the original work was further
+along, deliberately re-derived rather than copied, as a demonstrable artifact of the same underlying skill.5
+
+                                                               Joypal Navaneeth
+
+     Note
+     This describes process and methodology only. No company name, employer identity, or confidential business
+     data is included.
+
+    5Public rebuild linked alongside this case study on the LinkedIn Project entry itself.
+
+                                                                              4
+Tender Tracking System                                                                     Joypal Navaneeth
+
+Sources
+
+    · Jorpex -- "Public Procurement Statistics 2026: Global Data"
+    · LeadCanal -- "B2G Opportunity Targeting"
+    · Tungsten Automation -- "Human-in-the-Loop AI: Enterprise Governance Best Practices"
+    · Hyperbots -- "What is Human-in-the-Loop Governance?"
+
+                        5
+

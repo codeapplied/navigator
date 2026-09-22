@@ -1,0 +1,266 @@
+Amazon Seller Central -- E-Commerce & Digital Marketing
+Making high-stakes decisions with no one to consult
+No one tells you, when you are handed Seller Central credentials and a folder of certificates, that the actual
+job is not learning the software. It is making calls -- on what a title should say, on exactly how a compliance
+claim gets worded, on which tool to trust when you cannot afford the good one -- with no one around to
+confirm whether a decision is right.
+The mechanics were learned quickly, because they had to be. But the mechanics were never the hard part.
+The hard part was deciding things under real uncertainty, with real consequences attached to getting them
+wrong.
+This covers one slice of that internship -- the listings and catalog work. The branding, the pricing logic, and
+the field-sales month before it are their own stories, told separately.
+ Strategic Context
+The company sold to businesses -- retail chains, hotels, hospitals, government buyers. Amazon was not the
+core business. It was a smaller, consumer-facing channel that most B2B companies now run deliberately,
+not as a side project but because B2B buyers are still individuals who research a brand's online presence
+before committing to a purchase. That convergence -- B2B, B2C, and everything in between -- is standard
+commerce strategy by 2026, not a fringe move requiring justification.1
+What made the work a genuine fit: years in engineering before an MBA, and underneath the eco-friendly
+packaging, this was a structuring problem. 266 columns is a schema. Getting a schema right in service
+of a business goal -- visibility, trust, a shopper actually clicking "buy" -- is precisely the kind of translation
+that combination of engineering and business training prepares someone to make.2
+That framing was not
+obvious at the time. It is obvious in hindsight.
+ Learning the Platform
+Amazon's bulk-upload system is a category-specific spreadsheet with far more fields than any single product
+needs. No one provides a walkthrough for it. Reading Amazon's own documentation, locating one pre-
+filled example row from a live listing, and reverse-engineering the rest was the starting point -- that was
+week one, and it was tedious, not difficult.
+The real difficulty began once the structure was clear: deciding, independently, what belonged in identity
+fields versus compliance fields versus content fields -- title, bullets, description, backend keywords -- with
+no one available to verify the decisions. Breadth is not the same as difficulty. Deciding correctly, with no
+one to catch a mistake, is.
+ Tool Selection
+There was no budget and no one prescribing a stack, so every tool used was a deliberate decision, not a
+default. Free-tier SEMrush, Moz, Amazon's own keyword tool, and Ubersuggest -- instead of the paid,
+Amazon-specific tools an agency would use -- because that was what was actually available, and it required
+honestly evaluating whether free-tier data was sufficient to base decisions on (it was, with the right analysis
+applied on top). Claude Code was used to engineer competitor data into something queryable instead of
+a spreadsheet reviewed by eye. Canva and Nano Banana produced imagery that could not be shot or
+1Salsify, "2026 B2B Ecommerce Trends"; McKinsey, "The Future of B2B Sales Is Hybrid"
+2Columbia Business School, "An MBA for Engineers"
+1
+Amazon Seller Central -- E-Commerce & Digital Marketing Joypal Navaneeth
+designed from scratch. None of these were prescribed as "the tools used here" -- selecting the right free
+tool when there is no budget for the paid alternative is its own skill, and one rarely assessed directly.
+ Listing Content and Design
+Every word on every listing was original work -- titles, bullet copy, descriptions, and the backend keywords
+no shopper sees but the algorithm does. Product images were designed the same way: Canva for layout,
+Nano Banana (Google's image model) for elements that could not be shot or designed from scratch. Where a
+product line qualified, A+ Content -- Amazon's enhanced brand modules -- was built from nothing, inside
+Amazon's own content manager, learning the tool while using it.
+f Learn the schema
+(self-taught)
+ Write & design
+every listing
+ Structure size /
+bundle variations
+ Integrate compliance
+claims accurately
+I Data-backed
+keyword decisions
+ Publish at scale
+via bulk upload
+Figure 1: The listings workflow, start to finish
+ Variation Structuring
+This is where many sellers unintentionally damage their own listings, so it is worth explaining precisely how
+it works. Amazon does not automatically recognize that "the same bag in a 3-pack" and "the same bag in a
+7-pack" are the same product at different quantities -- without explicit configuration, they register as two
+unrelated listings competing for the same search term and splitting their own reviews and ranking history
+between them.
+The flat file has a field called variation_theme that resolves this -- the seller declares which attributes
+define the family. For one product line, that was ITEM_PACKAGE_QUANTITY alone: one size, three buying
+quantities, all rendering as one listing page with a quantity selector. For another, it was two attributes at
+once -- SIZE_NAME/ITEM_PACKAGE_QUANTITY -- because that line had two real sizes crossed with the same
+three buying quantities, six real SKUs behaving as one listing with two dropdowns. Every SKU in a family
+needs a shared parent identifier and consistent attribute values, or the variation breaks silently and Amazon
+splits it back into separate, competing listings. Getting this right, once, correctly, across every product line
+was the actual deliverable -- not "add variations," but map the attributes exactly right so it never needs
+revisiting.
+Product Line Variation Theme SKUs
+Line A ITEM_PACKAGE_QUANTITY 3 (3 buying quantities, one size)
+Line B SIZE_NAME/ITEM_PACKAGE_QUANTITY 6 (2 sizes x 3 quantities)
+Line C none (single SKU) 1
+ Compliance Accuracy
+The product's environmental claims -- a real government certification, an ISO compostable standard -- were
+not originated internally. They were provided as fact, and precision matters in where that fact actually lives
+on a listing, because it is not one field, it is several, and they all have to agree.
+The claim appears first in the bullet points -- worded close to "made from natural cornstarch and certified
+by [the regulator]" as the leading bullet, since that is the line most shoppers actually read before scrolling
+further. The same claim then repeats, worded consistently, in the full product description, and again
+wherever the category schema exposes a dedicated compliance or safety-attribute field. The failure mode
+2
+Amazon Seller Central -- E-Commerce & Digital Marketing Joypal Navaneeth
+being guarded against was not omission -- it was inconsistent wording across the three locations, which
+reads as careless to a shopper and as inconsistent to Amazon's own compliance review, both of which quietly
+damage a listing's trust signals. Same certification, same wording, everywhere it appears, on every SKU --
+that consistency check was a standing responsibility, run every time.
+/ Bullet point
+ Product description
+u Compliance/safety field
+same certification,
+same wording,
+every time
+Figure 2: Three fields, one claim -- must agree everywhere
+I Data-Driven Decision Making
+Writing a product title is not a creative exercise -- it is a decision under uncertainty, and guessing was not
+an acceptable approach.
+Instead, competitor data was compiled across every listing selling the same kind of product, using the
+free-tier tools already assessed as sufficient. For every competing listing, the data documented included
+the title text, the price, the star rating, the review count, and Best Seller Rank. BSR is Amazon's own
+public ranking, and it is the closest proxy a third party has to a sales figure, since actual unit sales are never
+visible outside the seller's own account.
+The mechanics are worth stating precisely, since "a database was built" means little without specifics. SEM-
+rush and Moz both allow a keyword/competitor report export as CSV on their free tiers -- that arrived as
+raw files. Amazon's own keyword tool and Ubersuggest do not offer bulk export at the free tier, so that data
+was entered manually into the same structure. Claude Code was used to engineer all of it into a single
+local SQLite database -- one table, one row per competitor listing, columns for title text, price, star rating,
+review count, and BSR -- instead of a spreadsheet reviewed manually for patterns. From there, a script
+extracted the table into a dataframe and executed a correlation pass: which words or phrases in a title
+correlated with a higher rating, more reviews, or a stronger BSR, across every competitor row. The output
+was a ranked list -- which keywords actually tracked with performance, not which sounded persuasive --
+and that ranked list is what was implemented in the title and bullets, within Amazon's character limits,
+for every SKU in that product line. Not one database per product -- one pipeline, reused across the whole
+catalog.
+3
+Amazon Seller Central -- E-Commerce & Digital Marketing Joypal Navaneeth
+CSV Exports
++ Manual Entry
+SQLite
+Database
+Correlation
+Analysis
+Ranked Keyword
+List
+2 input sources merge here
+Figure 3: What Claude Code actually built, stage by stage
+In practice, the analysis step worked as follows -- read the SQLite table into a dataframe, flag which
+candidate keywords appear in each competitor's title, then check which flags actually correlate with the
+performance signals that matter:
+import sqlite3, pandas as pd
+from scipy.stats import pointbiserialr
+df = pd.read_sql("SELECT * FROM competitor_listings", sqlite3.connect("competitors.db"))
+for keyword in candidate_keywords:
+df[keyword] = df["title"].str.contains(keyword, case=False).astype(int)
+corr, _ = pointbiserialr(df[keyword], df["bsr_rank"])
+results.append((keyword, corr))
+ranked = sorted(results, key=lambda r: r[1]) # strongest BSR correlation first
+Using AI to build the analysis tool, not only to write the copy, was the newer part of this work -- most
+practitioners consulted on listing optimization use AI to generate title ideas, not to structure the evidence
+behind which idea to trust.
+One honesty check applied throughout: the term "conjoint analysis" was considered at one point, since it
+sounds more rigorous. That is not the correct term, and understating a method accurately is preferable to
+overstating it. Conjoint analysis requires real respondents choosing between hypothetical product bundles in
+a survey -- that is not what scraped competitor-listing data provides. What was actually run is correlation
+analysis on public signals. Less impressive-sounding, more accurate.
+4
+Amazon Seller Central -- E-Commerce & Digital Marketing Joypal Navaneeth
+Figure 4: The shape of what won -- genericized, not the real title text
+That database no longer exists -- it was handed over with every other working file when the internship
+ended. The method remains the part that matters.
+This was checked honestly against how agencies actually operate, rather than assuming a two-month solo
+effort was equivalent. Competitor tracking, structured into something genuinely queryable rather than
+reviewed manually, is confirmed standard practice -- and building an actual database is a step beyond what
+most solo-seller guides even describe, which typically stop at spreadsheet tracking.
+Two things full agencies have that this work did not.3
+First, purpose-built tools -- Helium 10, Jungle
+Scout, SellerApp -- instead of general-purpose SEO tools such as SEMrush, Moz, and Ubersuggest applied
+to Amazon-specific work. Second, and the larger gap: live A/B testing. Amazon's own "Manage Your
+Experiments" tool allows real variants of an already-published listing to be tested against live traffic, requiring
+eight to ten weeks of data before declaring a result.4
+This work was inference before launch -- analyzing
+the competition to predict what should work. Full agency practice, at maturity, is experimentation after
+launch -- testing the actual listing. A two-month internship on brand-new listings never had the runway for
+the second approach, and stating that plainly is preferable to implying otherwise.
+3SalesDuo, "Best Amazon Listing Optimization Agencies for Sellers"; Jungle Scout, "Amazon Competitor Analysis"
+4Jungle Scout, "Ultimate Amazon A/B Testing Guide"
+5
+Amazon Seller Central -- E-Commerce & Digital Marketing Joypal Navaneeth
+Tooling
+Data
+Structuring
+Analysis
+Depth
+Live
+Testing
+Budget
+Efficiency
+My approach
+Full agency practice
+Figure 5: Where this genuinely matched full agency practice, and where it honestly did not
+ Batch Publishing
+None of this was entered one listing at a time. Every finished row -- SKU, listing action set to "create
+or replace," product type, item name, brand, the identity fields, the variation-theme fields, the bullet and
+description text, the fulfillment channel code -- went into the same flat file from week one, now completed,
+and was uploaded as a batch. Fulfillment was already decided before this work began: fulfillment-by-
+Amazon for most of the catalog, so that field was constant across every row, not a per-listing decision. One
+upload, dozens of fields per SKU, correct on the first attempt, because a flawed batch upload does not
+fail visibly -- it fails quietly, as listings that appear correct until the field mistyped three products back is
+discovered.
+ Outcomes
+This work cannot be credited with a specific sales figure, because the internship ended before there was
+sufficient time on the market to measure one. What can be stated honestly: the listings went live, the
+brand's Amazon presence read as coherent rather than assembled piecemeal, and visibility on the products
+involved improved -- the listings remain live a year later, still findable. That is a smaller claim than a stated
+revenue figure, and it is the accurate one.
+3
+Product Lines
+Published
+10+
+SKUs Live
+Across the Catalog
+1 Year
+Later -- Still
+Live & Findable
+Figure 6: What is actually verifiable, one year later
+6
+Amazon Seller Central -- E-Commerce & Digital Marketing Joypal Navaneeth
+ Skills Demonstrated
+Framed the way an MBA internship evaluates cross-functional work -- the underlying competencies, not
+just the tools used:
+* Data-Driven Decision Making -- structuring a competitor dataset and running correlation analysis
+before committing to a title, instead of relying on intuition
+* E-Commerce Platform Operations -- Amazon Seller Central schema literacy, bulk-upload work-
+flows, variation-family structuring
+* Digital Merchandising & SEO -- competitor and keyword research, backend keyword strategy,
+listing content optimization
+* Regulatory Compliance Management -- consistent, accurate certification claims across every
+required field
+* AI-Augmented Analytics -- using Claude Code to build and query a structured dataset instead of
+manual spreadsheet review
+* Cross-Functional Translation -- converting a technical schema problem into business outcomes:
+visibility, trust, conversion
+* Self-Directed Project Ownership -- solo execution with no handover training, no mentor, and no
+budget
+ Retrospective: Current Tooling
+This work was completed in 2025 with the tools available then: ChatGPT for quick lookups, Perplexity for
+deeper research, Nano Banana and Canva for images, Figma for planning, Excel for the underlying analytics.
+Much of the keyword and competitor research involved manual effort across free-tier tools, since no paid
+tooling was available.
+A year later, Amazon's own AI tooling now performs most of what was done manually -- reportedly 60 to
+70 percent of what paid third-party tools offered a year prior, compressing a listing build from hours into
+under an hour when grounded in real search data.5
+Rebuilding this today would not change the underlying
+requirements -- schema literacy, variation structuring, and compliance precision remain the actual work.
+What would change is time allocation: less manual competitor research, more review and direction of AI-
+generated drafts, using tools purpose-built for this work rather than general-purpose research assistants
+adapted to fit.
+Joypal Navaneeth
+Note
+This describes process and methodology only. No company name, employer identity, or confidential business
+data is included.
+Sources
+* Salsify -- "2026 B2B Ecommerce Trends"
+* McKinsey -- "The Future of B2B Sales Is Hybrid"
+5AmzPrep, "Complete 2026 Guide on Best AI Tools for Amazon Sellers"; SalesDuo, "Best AI Tools for Amazon Sellers in
+2026"
+7
+Amazon Seller Central -- E-Commerce & Digital Marketing Joypal Navaneeth
+* Columbia Business School -- "An MBA for Engineers"
+* SalesDuo -- "Best Amazon Listing Optimization Agencies for Sellers"
+* Jungle Scout -- "Amazon Competitor Analysis"
+* Jungle Scout -- "Ultimate Amazon A/B Testing Guide"
+* AmzPrep -- "Complete 2026 Guide on Best AI Tools for Amazon Sellers"
+* SalesDuo -- "Best AI Tools for Amazon Sellers in 2026"
+8
+

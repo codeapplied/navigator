@@ -1,0 +1,9 @@
+{
+  "source_pdf_hash": "2d3464e537e8c95816000e00235e417ff018f925bacc2641fa48aab14bcc33df",
+  "txt_hash": "473ce31524b40a1440d548f5291a9ddc4a77b3a9f86072db7e3c90ba4e5925a2",
+  "tool": "poppler pdftotext",
+  "version": "unknown (poppler 25.07.0 was the version installed at the time, per PROTOTYPE-easyflux-open-questions.md, but not confirmed as the exact binary used)",
+  "flags": "unknown (predates provenance tracking; -raw/-layout re-extraction attempts did not reproduce byte-identical output)",
+  "extracted_at": "2026-09-21T10:12:42Z",
+  "note": "extracted_at is the .txt file's last-modified time, not a recorded extraction event; this PDF predates provenance sidecars."
+}

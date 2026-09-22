@@ -1,0 +1,106 @@
+B2B Field Sales -- Cold Outreach & Relationship Building
+Proof beats a claim, every time a buyer is skeptical
+A skeptical buyer doesn't need a better claim -- they need a reason to stop doubting the claim they've
+already heard. This covers the month of field sales that ran before any of the Amazon work started: cold-
+pitching a compostable-plastics product into markets primed to distrust "eco" language, using proof instead
+of persuasion.
+Strategic Context
+This was Month 1 of a Business Development internship at a B2B compostable-packaging manufacturer,
+before the Amazon Seller Central workstream (listings, pricing, branding -- all Month 2) began. The com-
+pany held an 800-contact prospect list across Udaipur, spanning every one of its confirmed B2B sectors
+-- retail, textile, hotel, healthcare, automobile, electronics, and government -- but no CRM and no formal
+sales pipeline to run it through. Working as a two-person intern team, prospects were reached with a cold
+pitch, exclusively -- existing accounts on the list were left untouched.
+The Pitch Structure
+The pitch followed a standard cold-pitch shape: an introduction to the company, the product, and the solution
+it offers, followed by a live physical demonstration proving the biodegradability claim in front of the prospect.
+In the common cold-pitch framework -- Hook, Problem, Insight, Proof, Ask -- the demonstration was the
+deliberate Proof step, not an afterthought. Buyers weren't asked to take an environmental claim on faith
+they watched it proven.
+Why the Demo, Specifically
+This wasn't an arbitrary choice of tactic. Skepticism about environmental claims -- greenwashing fatigue
+-- is a well-documented barrier to selling anything labeled "sustainable," and the research on overcoming it
+points in one specific direction: live, physical demonstration lets a buyer verify a claim firsthand, "something
+a website simply cannot replicate."1
+The skepticism isn't limited to end consumers, either -- a dedicated
+experimental study on purchasing managers found professional buyers themselves are susceptible to green-
+washing doubt,2
+directly relevant here since the prospects on this list were purchasing decision-makers, not
+retail shoppers.
+1
+The Green Collective, "Physical Retail as a Platform for Green Brand Confidence"
+2
+"An experimental study on the susceptibility of purchasing managers to greenwashing," PMC/NCBI
+1
+B2B FIELD SALES -- COLD OUTREACH & RELATIONSHIP BUILDING Joypal Navaneeth
+The Funnel
+Prospect list -- 800 (all 7 sectors, Udaipur)
+Contacted -- roughly 150 (19% of list)
+Meeting set -- 22 (15% of contacted)
+Sample requested -- 13 (59% of meetings)
+Order placed -- 2 (15% of samples)
+Figure 1: The real funnel, recalled figures -- not to scale, stages only
+Two things stand out in the shape of this funnel, not just its endpoint. First, the weakest link in the whole
+chain is contact-to-meeting (roughly 15%) -- getting a skeptical stranger to agree to a meeting at all was
+harder than anything that followed. Second, once a meeting happened, the demonstration did the heaviest
+lifting: roughly 6 in 10 meetings converted into a sample request, the single strongest step in the funnel.
+Turning a free sample into an actual purchase decision was, unsurprisingly, the hardest conversion of all --
+roughly 15% of samples closed.
+Benchmarked Honestly Against Published Research
+Real 2026 B2B cold-calling benchmarks put the average phone cold-call-to-meeting conversion rate at
+roughly 2.5% (about 1 meeting per 40 dials), with top performers reaching 5-8% cold-list conversion gen-
+erally runs 1.5-2%, and warm intro/referral runs 15-25%.3,4
+The recalled contacted-to-meeting rate here, roughly 15%, sits well above the phone-based cold-calling
+benchmark. That comparison is stated carefully, not triumphantly: this was in-person field cold-pitching, a
+structurally different channel from phone dialing, not a like-for-like result. The honest reading is that face-
+to-face contact with a physical product in hand converts differently than a cold call -- not that a superior
+technique was discovered.
+Honest Limitations
+Stated plainly rather than smoothed over:
+* The funnel figures above are Joy's own recollection, not pulled from a surviving tracking
+record. The work was tracked in spreadsheets and call logs at the time, not a CRM, and those
+records don't survive today. Presented here as an honest approximation of the funnel's shape, not as
+precisely-sourced data.
+* No formal sales pipeline or CRM existed to track or manage this work systematically -- a real gap
+in the company's own process at the time, not something this internship was positioned to fix.
+* No specific mistake or difficulty is documented here, and no single, describable anecdote from
+either of the 2 real orders is included -- neither was available to recall in enough detail to state honestly.
+3
+SalesHive, "Cold Calling Benchmarks for B2B Sales Teams," 2026
+4
+Apollo, "What Is the Average Cold Prospecting Conversion Rate?"
+2
+B2B FIELD SALES -- COLD OUTREACH & RELATIONSHIP BUILDING Joypal Navaneeth
+* The specific physical test performed during the demonstration (compost test, water-dissolution,
+or another method) isn't specified in this account -- confirmed only that a live demonstration proved
+the biodegradability claim, not the exact mechanism.
+Connection to Month 2
+The understanding built here -- what actually moves a skeptical buyer, and who the real decision-maker
+is in a given sector -- carried forward into the following month's Amazon and digital-marketing work. That
+connection is real, but it is a general transfer of understanding, not a specific, traceable link to any one
+banner, keyword, or messaging decision. Stated this way deliberately, rather than overstated into a causal
+chain that isn't actually documented.
+Skills Demonstrated
+* B2B Sales -- ran a full cold-pitch-to-close cycle across seven distinct sectors with no existing pipeline
+to work from
+* Lead Qualification -- moved prospects through a real four-stage funnel (contact, meeting, sample,
+order), not a single undifferentiated outreach effort
+* Client Relationship Management -- built trust with skeptical B2B buyers through proof rather than
+persuasion
+* Product Demonstration -- used live physical proof specifically to counter a well-documented
+greenwashing-skepticism barrier
+* Business Communication -- delivered a structured pitch (company, product, solution) consistently
+across every one of roughly 150 prospect conversations
+Joypal Navaneeth
+Note
+This describes process and methodology only. No company name, employer identity, client names, or confiden-
+tial business data is included. Funnel figures are explicitly presented as recollection, not verified data.
+Sources
+* SPOTIO -- "Sales Pitch Examples That Actually Close Deals"
+* The Green Collective -- "Physical Retail as a Platform for Green Brand Confidence"
+* "An experimental study on the susceptibility of purchasing managers to greenwashing," PMC/NCBI
+* SalesHive -- "Cold Calling Benchmarks for B2B Sales Teams," 2026
+* Apollo -- "What Is the Average Cold Prospecting Conversion Rate?"
+* LeadCRM -- "Top 12 LinkedIn Skills Recruiters Seek in 2026"
+3
+

@@ -1,0 +1,154 @@
+Amazon Pricing Strategy -- Cost Modeling &
+Willingness-to-Pay Research
+Pricing on evidence, not assumption
+A price is usually two separate questions pretending to be one: what does this cost to sell, and what would
+someone actually pay for it. Most early pricing work answers only the first. This covers building both,
+independently, and using the second to test what the first assumed.
+ Strategic Context
+A B2B compostable-packaging manufacturer needed a defensible price for its Amazon catalog. There was
+no pricing team, no existing study, and no template to build from -- pricing had, until this point, been closer
+to guesswork than a modeled decision.
+ Building the Cost Floor
+Every real cost line the business actually carried went into the model: Amazon's own referral fee, closing fee,
+and GST, alongside packing, transport, and manufacturing cost, and real advertising spend across Amazon
+campaigns and Instagram. The table below is the actual fee structure modeled for one live product line
+across its pack sizes -- shipping and marketing costs held constant, referral fees only kicking in once the
+listing crosses Amazon's fee threshold at the largest pack size.
+1-pack 3-pack 5-pack 7-pack
+Base Price 35.00 105.00 175.00 245.00
+Shipping 59.66 59.66 59.66 59.66
+Closing Fee 5.00 5.00 5.00 10.00
+GST on Closing Fee 0.90 0.90 0.90 1.80
+Marketing (ad spend) 40.00 40.00 40.00 40.00
+Referral Fee -- -- -- 28.52
+Referral Fee GST -- -- -- 5.13
+Total Cost Floor 140.56 210.56 280.56 390.11
+The Base Price line itself is not arbitrary -- it reflects manufacturing, packing, and transport cost, confirmed
+and priced before any Amazon-side fee is added on top. Pricing below this floor, at any pack size, means
+losing money on every unit sold, before marketing spend is even considered.
+f Testing What Customers Actually Value
+A cost floor answers what the business needs. It says nothing about what a customer will actually pay for, or
+which of the product's real differentiators -- certification, leak-proof performance, packaging material, brand
+recognition -- are worth anything at all. That required a separate, independent study, not an assumption
+layered on top of the cost model.
+A conjoint-analysis willingness-to-pay study was designed and run via OpinionX, gathering 480 responses
+from real Amazon buyers -- not a convenience sample. Respondents were shown realistic product trade-
+offs and asked to choose, the same way a real shopper weighs options against each other rather than rating
+features in isolation.
+1
+AMAZON PRICING STRATEGY -- COST MODELING & WTP RESEARCH Joypal Navaneeth
+Attribute Levels tested
+Price 15 - 30 per pack
+Pack size 3, 5, 8, or 10 bags
+Certification CPCB certified / "eco-friendly" claim / no claim
+Leak-proof guarantee Yes / No
+Packaging Eco-friendly paper wrap / standard plastic wrap
+Brand Known brand / local brand
+Regression summary
+480 observations. R2
+= 0.4548, Adjusted R2
+= 0.4467 -- a real, moderate fit, reported as measured rather than
+rounded up to look stronger than it is.
+I What the Data Actually Said
+Attribute Effect on choice Reading
+Price -3.1% per 1 increase Significant (p < 0.001) -- expected direction
+CPCB Certification +77.3% The single largest driver, by far
+Leak-Proof Guarantee +17.3% Meaningful, secondary to certification
+Eco-Paper Packaging Negative Consumers preferred plastic wrap over paper
+Known Brand Negative Local brand preferred over known brand
+Two of these were not the expected result. Eco-friendly paper packaging tested worse than plastic wrap, and
+a known brand name tested worse than a local one. Certification, not visible packaging or brand recognition,
+was doing almost all of the work in earning trust for a compostable product. That is a real, counter-intuitive
+finding the data surfaced -- not one the study set out to confirm.
+0 5 10 15 20 25 30 35
+Relative importance to purchase choice (%)
+Known
+Brand
+Eco-Paper
+Packaging
+Bundle
+Size
+Price
+Leak-Proof
+Guarantee
+CPCB
+Certification
+0.5%
+2%
+18%
+25%
+24%
+31%
+Figure 1: Relative importance of each attribute to purchase choice
+ Outcomes
+The pricing this work produced went live on the real Amazon catalog -- not just modeled and shelved. A
+live A/B test was also attempted, not skipped: real variants were set up to test price points against each
+other. But the internship's remaining time ran out before enough data existed to reach a conclusive decision
+2
+AMAZON PRICING STRATEGY -- COST MODELING & WTP RESEARCH Joypal Navaneeth
+from it -- a real, honest "attempted but inconclusive" outcome, not a claimed result. Pricing shipped on the
+strength of the cost-floor and willingness-to-pay work instead.
+ Benchmarked Against Published Research
+The willingness-to-pay finding here was checked against real academic literature, not left to stand alone.
+Khattak et al. (2024) ran a contingent-valuation, Tobit-model study of willingness to pay for biodegradable
+bags across 360 respondents in Peshawar, Pakistan.1
+Their study controlled for respondent demographics
+(income, age, education, family size, environmental sensitivity) rather than product attributes -- a genuinely
+different, complementary angle to the conjoint approach used here.
+The strongest parallel between the two studies is worth stating directly. Khattak et al. found that environ-
+mental knowledge and sensitivity were the largest positive drivers of willingness to pay in their sample --
+marginal WTP jumped from roughly PKR 24-27 among respondents with no environmental awareness to
+PKR 37-38 among those with it, a far larger swing than income produced. That independently echoes this
+project's own strongest result: CPCB certification, a credible signal of real environmental impact, drove pur-
+chase choice far more than eco-friendly packaging's surface appearance did. Two independent studies, run
+in different countries with different methods, converging on the same underlying finding -- credible signals
+of genuine impact move willingness to pay more than aesthetic "eco" cues do.
+One further finding is worth naming honestly because it does not simply confirm expectations: income
+was negatively correlated with willingness to pay in their sample, the opposite of most prior literature --
+a reminder that willingness-to-pay research regularly surfaces counter-intuitive results, not just convenient
+ones.
+ The Honest Gap
+Cost-plus pricing and willingness-to-pay research answer different questions, and combining them -- rather
+than relying on either alone -- is the more rigorous approach: cost sets the floor, willingness-to-pay finds
+where above it the price should actually sit.2
+But both models here were static, built once, at a single volume.
+Neither one modeled how the cost floor itself would shift as volume changed -- how fixed costs get absorbed
+differently, or input pricing power changes, once a business is producing and selling at real scale.3
+That
+is the real, still-open gap: understanding the fee and cost mechanics was necessary but not sufficient to
+build a credible demand or margin projection -- economies of scale is the harder problem pricing strategy
+actually has to solve, and the clearest next thing to build out.
+ Skills Demonstrated
+* Pricing Strategy -- built a real cost-plus floor and a separate willingness-to-pay ceiling, rather than
+pricing on cost alone
+* Market Research -- designed and ran an original conjoint-analysis study (480 real respondents, Opin-
+ionX)
+* Data Analysis -- regression analysis on real survey data, correctly reporting a moderate R2
+rather
+than overstating fit
+* Financial Modeling -- itemized cost-floor modeling across fees, logistics, manufacturing, and ad
+spend
+1
+Khattak, Rafiq, Khattak & Ullah, "Consumers' Willingness to Pay for Biodegradable Shopping Bags," Journal of Humanities and
+Social Sciences, Vol. 32(2), 2024
+2
+Simon-Kucher, "Value-Based Pricing -- Definition, Strategies, Success Factors"
+3
+Wall Street Prep, "Economies of Scale -- Definition + Examples"
+3
+AMAZON PRICING STRATEGY -- COST MODELING & WTP RESEARCH Joypal Navaneeth
+* Strategic Thinking -- identified a real, specific gap (static pricing vs. volume-dependent economics)
+rather than overselling the work as complete
+Joypal Navaneeth
+Note
+This describes process and methodology only. No company name, employer identity, or confidential business
+data is included.
+Sources
+* Simon-Kucher -- "Value-Based Pricing -- Definition, Strategies, Success Factors"
+* Umbrex -- "Conjoint Analysis, Value & Willingness to Pay"
+* Conjointly -- "Willingness to Pay -- What It Is and How to Measure It"
+* Wall Street Prep -- "Economies of Scale -- Definition + Examples"
+* Khattak, Rafiq, Khattak & Ullah -- "Consumers' Willingness to Pay for Biodegradable Shopping Bags," Journal
+of Humanities and Social Sciences, Vol. 32(2), 2024
+4
+

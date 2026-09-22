@@ -1,0 +1,598 @@
+SIEP (Easy Flux Polymers)
+Milestone 1, 2, 3
+Compostable/ Biodegradable Garbage Bags
+
+
+
+
+Joypal Navaneeth
+2411094
+M2
+
+
+
+
+     Pack Size (Base Price)   1-pack (35)   3-pack (105)   5-pack (175)   7-pack (245)
+
+
+       shipping charges         ₹59.66        ₹59.66         ₹59.66         ₹59.66
+
+
+        Base + Shipping         ₹94.66        ₹164.66        ₹234.66        ₹304.66
+
+
+          Closing Fee           ₹5.00          ₹5.00          ₹5.00          ₹10.00
+
+
+       GST of Closing Fee       ₹0.90          ₹0.90          ₹0.90          ₹1.80
+
+
+           Marketing            ₹40.00        ₹40.00         ₹40.00          ₹40.00
+
+
+           Sub-Total            ₹140.56       ₹210.56        ₹280.56        ₹356.46
+
+
+
+
+          Referral Fee            0              0              0            ₹28.52
+
+
+        Referral Fee GST          0              0              0            ₹5.13
+
+
+             Total              ₹140.56       ₹210.56        ₹280.56         ₹390.11
+M1                                                                                                                                           Institutions, aggregators, public bodies
+                                                                                                                            Client
+     Customer
+                                                                                                                                             (e.g. hotels, housing boards)
+
+                                                                                                                                             Distributors, retailers, procurement
+                                                                                                                            Buyer
+     What Do They                                                                                                                            officers
+
+                                                                                                                  Customer Household   decision-makers, pet owners,
+
+     Value?                                                                                           Consumer(User) Maids,
+                                                                                                                           sustainability-minded users
+
+                                                                                                                            cleaners, dog walkers, domestic
+                                                                                                                     help
+     Businesses struggle to scale efficiently due to
+     outdated technology and inefficient workflows.                                            Peripheral Handler Municipal workers who lift and move
+                                                                                                                  disposed bags in bulk
+
+
+
+      Attribute             B2B (Hotels, Restaurants, Institutions)                                        B2C (Retail Consumers via Amazon, Agents)
+
+
+      Primary Driver        CSR compliance + brand optics                                                  Price sensitivity + daily convenience
+
+
+      Barrier to Adoption   Pain points in bulk ordering, logistics, certification clarity                 Perceived “premium” tag on compostables vs. plastic
+
+
+      What They Say         “We want to stop plastic.”                                                     “We don’t want to overpay for trash.”
+
+
+      What They Value       Reliable supply, printed certifications, “no audit risk” product               No-leak experience, availability, no effort to understand docs
+
+
+      Decision Loop         Legal, CSR, purchase manager approvals                                         Fast delivery, relatable packaging, peer trust
+
+
+      Buying Style          Rational, multi-stakeholder, cautious                                          Impulse-driven, single decision-maker, intuitive
+
+
+      Hidden Friction       Complex GST & delivery in bulk zones, staff not trained on compostables        Confusion over labels like “bio” vs. “compostable”
+
+
+      Perceived Value Win   “Less PR and legal headache”                                                   “I used it once, and it didn’t tear — so I’ll reorder”
+M1
+
+
+
+
+        Competitor
+                                                                              Bharat Compostable and Beko operate at large scale
+                                                                              and often win with government ties or institutional
+                                                                              access.
+        When bans are optional, competition isn't a
+                                                                              Buyers prefer compostable only when CSR or audits
+
+
+                                                                                                 B2B
+        category- it's a mindset.
+                                                                              demand it.
+        Easy Flux must design trust for one, and tangibility for the other.
+                                                                              In practice, when regulatory enforcement is lax, buyers
+                                                                              default to plastic (cheaper, familiar).
+                                                                              Plastic still dominates because it's routed from
+                                                                              neighboring states and enforcement gaps protect
+                                                                              buyers.
+        Most competitors are not visible brands but
+        unquestioned defaults.
+        In B2B, decisions shift with how real the penalty is,
+        not how good the alternative is.                                      Smaller compostable brands exist online, but most
+        In B2C, competition succeeds by staying close                         plastic is disguised: bio-based, oxo-degradable, “eco-
+        enough to acceptable, not by outperforming.                           safe” (all misleading).
+
+
+                                                                                                 B2C
+        Enforcement is patchy. That directly alters how                       Consumer trust is low- people don’t know which bag is
+        seriously “compostable” is treated at the point of                    real unless told.
+        purchase.                                                             Our competitors here aren’t companies — they’re
+                                                                              ambiguity + affordability bias.
+     Our biggest competitor is regulatory silence.                            Packaging and label literacy are weak, making true
+     As long as laws aren't enforced, plastic keeps winning                   compostables harder to differentiate.
+     by being cheaper, sneakier, and easier to move.
+M1
+
+
+
+
+ Company
+ What Does It Want?
+                                                     What is the company optimizing for now?
+                                                     B2B market penetration through institutional contracts, where volume meets
+                                                     credibility.
+
+
+
+     Stop asking us to behave like a plastic
+     company. We're not here to win that game.
+                                                     Why B2B and not B2C (for now)?
+     We’re not in a race to be affordable — we’re    B2B allows scale to offset cost. B2C requires price points the company can’t
+                                                     justify without market enforcement.
+     in a position to be unavoidable once the
+     environment corrects.
+                                                     What capabilities is the company building
+     The factory is optimized. The margins aren't.
+                                                     behind the scenes?
+     And that’s fine — because the gap isn’t in      High-speed manufacturing, thinner but equally strong compostables,
+     operations, it’s in law.                        certification-aligned SKUs.
+
+
+
+
+                                                     What behavior is the company betting on long-
+                                                     term?
+                                                     That once the ban is implemented and enforced, both institutions and
+                                                     individuals will shift toward legitimacy over price.
+
+
+
+
+                                                     What does the company reject?
+                                                     Playing the price-matching game with plastic in retail, or diluting the product
+                                                     for affordability optics.
+2002           2016                2018–2020 Aug 2021                      July 1, 2022
+Plastic bags
+below 20 µm
+banned
+               PWM Rules ban
+               < 50 µm plastics;
+               states begin
+                                   States like
+                                   Maharashtra
+                                   (June ’18), Tamil
+                                                       PWM Rules
+                                                       amended to ban
+                                                       < 75 µm plastic
+                                                                           National ban
+                                                                           enforced on
+                                                                           various SUP items
+                                                                                                               Socio-Political-
+                                                                                                               Legal Context
+nationally     policing plastics   Nadu (Jan ’19),     bags by Sept        (plates, cups,
+                                   Karnataka,          2021; < 120 µm by   straws)
+                                   Kerala,             Dec 2022; ban
+                                   Uttarakhand ban     select SUP items
+                                   single-use          from July 2022
+                                                                                                               Rajasthan
+                                   plastics                                                                    Officially bans SUPs, but mentions of "strict action" exist mostly for rural cleanups,
+                                                                                                               not urban enforcement
+
+                                                                                                               Maharashtra/Nagpur
+                                                                                                               Even 7 years post-ban, single-use plastics remain common; fines collected, but
+                                                                                                               FIRs minimal
+
+                                                                                                               Tamil Nadu/Nilgiris
+                                                                                                               Despite official bans (2019+), plastic remains widespread, showing weak
+                                                                                                               enforcement & public indifference
+
+
+
+
+                                                                                               Formal Law                              Market Reality                          Practical Result
+
+
+                                                                                                                                                                               Buyers see no cost of
+                                                                                               Plastics thicker than 120 µm allowed    Plastic still floods markets
+                                                                                                                                                                               illegal plastic
+
+
+
+                                                                                               July 2022 SUP ban                       Enforcement weak – fines > arrests      Low deterrence
+
+
+
+                                                                                                                                                                               Compliance feels
+                                                                                               Compostable exempt legally              Workers reject them; audits rare
+                                                                                                                                                                               optional
+
+
+
+                                                                                               State rules exist                       Supply enters via neighboring states    Law is porous
+      Aspect                             Tobit Model (CVM)                             Van Westendorp
+
+
+
+    Approach                           Econometric modeling                       Psych* perception mapping             Peshawar,
+                                                                                                                        Pakistan
+    Data Type                     Actual bid acceptance/rejection                 Subjective price boundaries
+
+
+
+  Primary Output                  WTP distribution & determinants              Price range & optimal points
+
+                                                                                                                                    Bags
+ Handles Zero WTP                    Yes (censored regression)                        No direct mechanism
+
+
+
+Competitive Context                          Can include                    Limited competitive consideration
+
+
+
+
+                             Feature                       Peshawar (Pakistan)                  Typical Indian City
+
+
+
+                   Median household income             PKR 60k/m (~₹18–24k PPP)                 ₹25–50k/m urban
+
+
+
+                       BDB price tolerance                 PKR 30–40 (INR 9–12)                         ?
+
+
+
+                      Adult education rates            High urban, similar to India                 High urban
+
+
+
+                      Peer-effect social shift                      High                               High
+
+
+
+                    Typical breakfast choice           Paratha, chai, or samosa              Paratha, chai, or samosa
+        M2
+
+
+
+
+                                         Certifications          A/B test badges
+Purchase Journey Stage
+
+                         Discovery       Branding
+                                         Marketing Claims
+                                                                  or eco-icons in
+                                                                 images
+
+
+
+
+                                         Pack size, per-unit     Compare with
+
+                         Comparison      price, reviews,
+                                         feature highlights
+                                                                 competitors in
+                                                                 search results
+
+
+
+
+                                         Price, convenience,     Track sales per price
+
+                         Purchase        shipping, payment
+                                         options
+                                                                 point and offer
+
+
+
+
+                                         Product quality,        Monitor repeat rates,
+
+                         Post-purchase   odour, no leak ,
+                                         support, returns
+                                                                 review content
+
+
+
+
+                                         Satisfaction, trust     Seek user-generated
+
+                         Advocacy        signals, visible eco-
+                                         impact
+                                                                 content,
+                                                                 testimonials
+M3
+
+
+
+
+        Survey                  & encoding
+
+       Price: ₹15-30 per pack (realistic Indian market range)
+       Pack Size: 3, 5, 8, or 10 bags
+       Certification: CPCB Certified, "Eco-friendly" claim, or No
+       claim
+       Leak-proof Guarantee: Yes/No
+       Packaging: Eco-friendly paper vs. standard plastic wrap
+       Brand: Known vs. Local brand
+
+     1 = Feature present/applicable for that alternative
+     0 = Feature absent/inapplicable
+     unique alternative choice (A or B)
+
+     CPCB_Certified:
+     If the alternative is "CPCB Certified",
+     This column is 1; else, 0.
+
+     Leak_Proof_Yes
+      If "Leak-proof guarantee" is "Yes",
+     This column is 1; else 0.
+
+     Eco_Paper:
+     If packaging is "Eco-friendly paper wrap",
+     This column is 1; else 0.
+
+     Known_Brand:
+     If the brand is a "Known brand",
+     This column is 1; else 0.
+                                                       FUNCTIONAL
+BUNDLE SIZE                                            FEATURES
+Bundle_Size_5: -0.137
+5-bag packs are less preferred                         Leak_Proof_Yes: +0.173
+
+
+                                                                                                 Part-Worth Utilities
+                                                       Leak-proof feature
+than 3-bag packs (reference)                           increases choice by 17.3%
+
+                                                       Important but secondary
+                                                       to certification
+Bundle_Size_10: +0.056                                                                           Regression Statistics
+10-bag packs are more preferred                                                                  Multiple R 0.674385019               Price: -0.0223 (negative as
+
+than 3-bag packs
+                                                                                                 R Square 0.454795153            expected   → higher price reduces
+                                                       CERTIFICATION                             Adjusted R Square 0.446709488
+                                                                                                 Standard Error 0.372305522
+                                                                                                                                                      preference).
+
+                   Eco_Paper: -0.156
+                   Consumers actually prefer plastic
+                                                       IMPACT                                    Observations 480
+
+                   packaging over eco-paper!
+                                                       CPCB_Certified: +0.773
+                   Known_Brand: -0.123                 (highly significant)                        Intercept                                               0.46286
+                   Consumers prefer local brands
+                   over known brands                   CPCB certification increases
+                                                       choice probability by 77.3%!
+                   Demographics : Not significant
+                                                                                                       Price                                               0.02233
+                   (Female, High_Env_Awareness)
+
+                   Choice doesn't vary much by
+                   demographics                                                              Bundle_Size_5                                                 0.23493
+
+
+
+                                                                                             Bundle_Size_10                                                0.17976
+
+Price Sensitivity                                            Conjoint survey questions
+                                                             mimic the tradeoffs people      CPCB_Certified                                                0.40836
+Coefficient: -0.031                                          make every day in the real
+(highly significant, p < 0.001)                              world, from relatively simple
+                                                             to very complex choices.
+For every ₹1 price increase,                                                                 Leak_Proof_Yes                                                0.31300
+choice probability decreases by 3.1%
+
+                                                                                              Known_Brand                                                  0.00588
+M3
+
+
+
+
+          WTP
+                                                                            Penalty Features
+                                                                          (Consumers Pay LESS)
+
+     35
+
+
+     30
+                                                                      5-bag Bundle: 0.096696612            Premium Features
+                                                                      (17% importance)
+                                                                                                      (Consumers Will Pay MORE)
+                                                                      Awkward middle size
+     25
+
+                                                                      Eco-paper Packaging:
+     20                                                               -0.032                      cBCP Certification: 0.40835798
+                                                                      (2.4% importance)           (30% importance)
+     15                                                                                           Most valuable feature
+                                                                      Known Brand: -₹5.04
+     10                                                               (0.45% importance)          Leak-proof Guarantee:
+                                                                      Local brands preferred      0.312995653
+     5
+                                                                                                  (23% importance)
+                                                                                                  Quality assurance premium
+
+     0
+                                                                                                  10-bag Bundle: 0.041531839
+                                d
+
+
+
+
+                                                                  d
+           e
+
+
+
+
+                    ze
+
+
+
+
+                                           f
+
+
+
+
+                                                    r
+                                          oo
+
+
+
+
+                                                    pe
+
+
+
+
+                                                                                                   (17.68% importance) Slight
+          ic
+
+
+
+
+                               ie
+
+
+
+
+                                                              an
+                    Si
+          Pr
+
+
+
+
+                              t if
+
+
+
+
+                                          Pr
+
+
+
+
+                                                Pa
+
+
+
+
+                                                              Br
+                le
+
+
+
+
+                          er
+
+
+
+
+                                                                                                  preference over other bundles
+                                     ak
+               nd
+
+
+
+
+                                                              n
+                                               o
+                         IC
+
+
+
+
+                                                         ow
+                                               Ec
+                                     Le
+               Bu
+
+
+
+
+                         BP
+
+
+
+
+                                                         Kn
+M3`
+
+
+
+
+      GTM                                             Attribute      Range   Importance %
+
+
+                                                        Price        0.335       25%
+         Premium Eco-Brand: Market as a superior
+         choice for conscious consumers who value
+         certified and leak-proof guarantee.         Bundle Size     0.235       18%
+         Bundle Size: Push 10-bag bundles (premium
+         feature); slight edge over 5-bag or 3-bag
+         bundles.                                    BPI Certified   0.408       31%
+
+
+                                                      Leak Proof     0.313       24%
+      “Certified Compostable” and “Leak-Proof
+      Guaranteed” as primary hooks.
+                                                      Eco Paper      0.032       2%
+
+      “Trusted Local Brand” for urban consumers.
+                                                     Known Brand     0.006       0.5%
+M3
+     Demand Projection (3 Years)
+       Year 1: Roll out in top five urban markets, test price elasticity
+       with premium bundles.
+       Year 2: Expand distribution, partner with local retailers for brand
+       preference.
+       Year 3: Use data from volume/profit tracking to further improve
+       feature set.
+
+                                          Revenue Projection (3 Years)
+                                             Projection: Leverage premium pricing, expect higher margins due
+                                             to feature differentiation.
+                                             Volume Growth: Target 25–35% YoY growth as eco-awareness
+                                             accelerates, with local brand focus.
+                                             Upsell Bundles: “Leak-proof guarantee” and “certified
+                                             compostable” as key upsell features for additional revenue.
+
+      Pricing Strategy: Next 3 Years
+          Year 1: Price slightly above unbranded compostable options,
+          anchored to certification.
+          Year 2: Use localised campaigns to justify premium and defend
+          against competitors lowering prices.
+          Year 3: Introduce new features (e.g., scented bags, colored options),
+          maintain WTP premium.
+Presented by: Joypal
+
+
+
+
+Thank You
+So Much!
+For your attention.
+

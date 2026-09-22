@@ -1,0 +1,266 @@
+Amazon Brand Storefront -- Strategy, Positioning & Visual
+Identity
+Reading the brand back from what's actually live
+A storefront banner is a hypothesis, not a decoration: it claims to know what a stranger will trust in the four
+seconds before they scroll past. This walks through how that hypothesis was built -- purpose and positioning
+first, then the visual identity -- and then reads the live storefront back against that process, panel by panel,
+from three different vantage points a single page has to satisfy at once.
+Strategic Context
+This was one sub-project inside a Business Development internship, sitting alongside a companion e-
+commerce and digital-marketing workstream on the same Amazon account. A B2B compostable-packaging
+manufacturer needed an Amazon brand storefront built from scratch -- a home page plus four category
+pages -- with no existing brand-strategy work to draw on beyond a pre-existing logo (designed before
+this work began, by someone else) and a set of Amazon-mandated certification claims that had to appear
+correctly throughout. The category itself was genuinely growing, not a niche bet: India's sustainable pack-
+aging market was valued at $10.23B in 2025, projected to reach $17.73B by 2034, with the biodegradable-
+packaging segment specifically at $3.7B in 2026 growing to $4.93B by 20311,2
+separately, 78% of con-
+sumers report favoring green brands, and sustainable packaging measurably lifts purchase intent by 25%.3
+The Strategy Sequence
+The work ran in a fixed order, deliberately not starting with visuals:
+Step What it produced Named framework
+1. Brand purpose & positioning Why the brand exists how it's meant to compare Kapferer's Culture facet STP positioning
+2. Brand personality The tone rules for every panel Aaker's 5-dimension framework (1997)
+3. Customer-behavior research A target-audience profile Market segmentation (the "S" in STP)
+4. Messaging pillars The 3-5 recurring claims Standard brand-messaging practice
+5. Visual identity The actual banners, pages, imagery Kapferer's Physique facet
+Visual identity is the last step in this sequence, not the first -- everything shown in the dissection below is
+a downstream output of steps 1-4, not a free-standing design exercise.
+Competitor Benchmarking
+Five competitors, chosen specifically because they operate in Easy Flux's exact market -- direct
+compostable-packaging competitors, not adjacent categories. Each was studied on four dimensions: social
+media presence, website design, campaign messaging, and product quality. No competitor names appear
+here or anywhere in this document, by design -- only the pattern the benchmarking surfaced.
+1
+IMARC Group, "India Sustainable Packaging Market Size & Growth to 2026-2034"
+2
+Ken Research, "India Biodegradable Packaging Market Share, Companies & Trends Report 2026-2031"
+3
+Acumen Packaging, "Sustainable Packaging Solutions: Key Trends and Benefits for Indian Businesses in 2026"
+1
+AMAZON BRAND STOREFRONT -- STRATEGY & VISUAL IDENTITY Joypal Navaneeth
+The relevant named framework for what this kind of comparison actually measures is Bain & Company /
+HBR's B2B Elements of Value4
+-- 40 elements across five tiers: table stakes, functional, ease of doing
+business, individual, and inspirational. Vendors excelling in six or more elements see 60% higher Net Pro-
+moter Scores and roughly double the repeat-purchase intent of vendors excelling in fewer. That framing --
+not just "what do competitors look like" but "which of 40 specific value elements are they actually winning
+on" -- is what the four-dimension benchmark above was built to answer.
+Stated honestly: the benchmark's specific findings -- which competitors scored where, on which of the 40
+elements -- do not survive the working files were handed over at the end of the internship, the same gap
+already true of the Listings sub-project's keyword database. What's described here is the confirmed method
+and toolchain, not a reconstruction of specific competitor data.
+Data Flow: From Scrape to Storefront
+Naming the tools is not the same as showing the mechanism, so this is laid out below as an automation
+canvas -- the same convention a tool like n8n uses -- with every real branch and merge point, and each
+node stating the specific action that tool performed, not just its name.
+Intelligence branch: Two scrapers ran in parallel, not one -- Tavily API for structured web search across
+competitor and industry pages, Firecrawl API for full-page extraction on JS-rendered competitor sites Tavily
+couldn't reach cleanly. Both fed into Claude Code, which parsed and structured the raw scraped text, then
+stored it in a vector database rather than a flat spreadsheet, so similarity-based queries were possible
+instead of manual re-reading row by row. From storage, the flow split four ways -- social media, website,
+campaign, and product-quality data kept as separate structured fields, not blended into one undifferentiated
+pile -- then recombined into a single analysis pass scored against the B2B Elements of Value tiers, producing
+a decision input rather than just stored data.
+Execution branch: That decision input fed the later steps of the Strategy Sequence above -- personality,
+messaging pillars, and finally visual identity. Design ran as two parallel tracks -- Canva for banner and
+infographic layout, Adobe for asset refinement and export -- both merging into Playwright, whose browser
+automation handled publishing through Amazon's Store Builder rather than manual point-and-click page
+assembly.
+Tavily API
+Web-search:
+competitor &
+industry pages
+Firecrawl API
+Full-page scrape:
+JS-rendered sites
+Claude Code
+Parses & struc-
+tures scraped text
+Vector DB
+Stores em-
+beddings for
+similarity search
+Social media data
+Website data
+Campaign data
+Product-
+quality data
+Analysis
+Scores each
+dimension
+vs. B2B EOV
+Decision input
+Canva
+Banner & info-
+graphic layout
+Adobe
+Asset refine-
+ment & export
+Playwright
+Browser automa-
+tion  Store
+Builder publish
+Live storefront
+10 panels: home
++ 4 categories
+Intelligence branch
+Execution branch
+Figure 1: The confirmed toolchain as an automation canvas -- real branches and merges, not a reconstruction of
+specific findings. Color = category: orange scrape, violet process/store, teal differentiate, gray analyze, blue design,
+green publish.
+This is architecture, not a claim about specific outputs: the tools, branches, and stages above are the real,
+company-funded pipeline used in 2025, confirmed directly. The vector database's specific contents and the
+4
+Bain & Company / Harvard Business Review, "The B2B Elements of Value," 2018
+2
+AMAZON BRAND STOREFRONT -- STRATEGY & VISUAL IDENTITY Joypal Navaneeth
+analysis's specific findings do not survive to show -- the same gap already stated above.
+Visual Identity, Dissected
+The ten panels below are real: live storefront work, screenshotted and downloaded directly, not recon-
+structed. The three-lens reading attached to each one -- Branding, Marketing, B2B2C -- is a 2026 retro-
+spective analysis applying named frameworks to those finished artifacts, built to explain precisely why each
+choice works. It is not a transcript of the specific reasoning behind each individual banner as it happened in
+2025 the confirmed record is the overall strategy sequence and toolchain described above, not a decision
+log for every panel.
+Ten panels from the live storefront, read from three vantage points a single Amazon brand page has to
+satisfy simultaneously: a shopper deciding whether to trust the brand (Branding), the persuasion mechan-
+ics of the panel itself (Marketing), and what a bulk or business buyer would specifically notice (B2B2C)
+-- since Easy Flux's actual customer base spans both individual households and institutional buyers (hos-
+tels, offices, apartment complexes) reading the identical page. The stakes for getting this system right are
+real, not abstract: Amazon's own data shows A+ Content driving up to an 8% average sales lift, against a
+roughly three-second window to capture attention on a mobile-first audience -- over 70% of Amazon traffic
+is mobile.5
+Figure 2: Storefront hero banner strip
+Branding: The Physique facet made literal -- the repeatable logo mark, palette, and leaf iconography that
+anchors every other panel. Positions the brand against "plastic" directly, not against other compostable brands.
+Marketing: Compresses a price objection ("cheaper"), the full product range, and a behavior-change message
+into one scannable strip -- top-of-funnel awareness, built to stop a scroll rather than argue a case.
+B2B2C: Certification logos (CPCB, ISO, IAF) sit in the same banner as consumer copy -- Bain's "table stakes"
+and risk-reduction elements, delivered to a bulk buyer reading the exact page a retail shopper sees.
+5
+IRON Creative, "14 Amazon Brand Store Best Practices That Drive Traffic," 2026
+3
+AMAZON BRAND STOREFRONT -- STRATEGY & VISUAL IDENTITY Joypal Navaneeth
+Figure 3: "DAMN GOOD" tone banner
+Branding: A direct expression of Aaker's Excitement dimension -- daring, spirited, deliberately breaking from
+the sincere/technical register used elsewhere on the same page.
+Marketing: A pattern interrupt with zero data and zero certification -- pure confidence claim, built for memora-
+bility rather than information, mid-scroll.
+B2B2C: Reads as risk on a compliance-driven procurement page, but maps to Bain's "individual" value tier (self-
+expression, attitude) -- aimed at the consumer decision-maker, not the business buyer served by the panels
+around it.
+4
+AMAZON BRAND STOREFRONT -- STRATEGY & VISUAL IDENTITY Joypal Navaneeth
+Figure 4: Plastic vs. Easy Flux comparison table
+Branding: Positioning made explicit rather than implied -- a literal head-to-head grid instead of tone alone
+doing the comparative work.
+Marketing: A consideration-stage, bottom-funnel format -- feature-by-feature tables serve a shopper already
+comparing, not one being stopped mid-scroll.
+B2B2C: The breakdown-timeline row (300 years / 100 years / 0.5 years) is exactly the quantified, screenshot-
+ready claim a procurement reviewer drops into their own vendor comparison.
+5
+AMAZON BRAND STOREFRONT -- STRATEGY & VISUAL IDENTITY Joypal Navaneeth
+Figure 5: "Switch Sides. Save Lives." split comparison
+Branding: Supplies the specific numbers ("20 cows die everyday," a regulatory "banned" stamp) that the Mis-
+sion/Vision panels only gesture at in the abstract -- specificity is what eco-label trust research finds actually
+builds credibility over vague "eco" language.a
+Marketing: A split-screen before/after -- a direct-response layout designed to make the decision feel binary
+and urgent rather than nuanced.
+B2B2C: The "banned" stamp references India's real single-use-plastic phase-out -- a signal aimed at a business
+buyer tracking compliance exposure in their own supply chain, more than an individual household shopper.
+a
+"What determines consumers' use of eco-labels? Taking a close look at label trust," ScienceDirect
+Figure 6: "Tension nahi, trash hai" household-routine panel
+6
+AMAZON BRAND STOREFRONT -- STRATEGY & VISUAL IDENTITY Joypal Navaneeth
+Branding: The clearest Sincerity-plus-Excitement blend in the set -- Hindi-English wordplay makes the target-
+audience profile (urban Indian households) legible through language choice alone, exactly the localized-humor
+trend 2026 D2C practitioners flag as a defining driver of engagement.a
+Marketing: Segmentation made visible in copy -- naming specific waste (chai leaves, biryani, coconut shells)
+instead of a generic "food waste" claim is a messaging pillar built from a lived routine, not a category abstraction.
+B2B2C: The one panel with almost no B2B legibility -- an honest marker of exactly where the storefront's
+messaging splits toward the individual consumer and away from the bulk buyer.
+a
+Monocle, "D2C Marketing in 2026: Top 10 Key Trends & Insights"
+Figure 7: "Safai wala's throw, Street dog's investigation" durability panel
+Branding: Ties a durability claim to two specific, real Indian household stress-tests rather than a generic
+"durable," then closes on a national program reference (Swachh Bharat) for institutional weight.
+Marketing: Humor-as-proof -- a relatable scenario standing in for a lab-test claim, built to be read as content
+rather than as an ad.
+B2B2C: An honest tension worth naming: "Swachh Bharat approved" is a program reference, not a formal
+certification -- on a page otherwise dense with real certifications (CPCB, ISO, CIPET), this one line borrows
+credibility rather than earning it the same way.
+Figure 8: Bag-size guide, matched to real household containers
+7
+AMAZON BRAND STOREFRONT -- STRATEGY & VISUAL IDENTITY Joypal Navaneeth
+Branding: The Physique facet again, but functional rather than emotional -- the most literal "strategy into visual
+identity" step in the whole set.
+Marketing: A bottom-funnel utility panel doing SKU-selection work -- its job is preventing a wrong-size pur-
+chase, not persuasion.
+B2B2C: The largest size shown (40-45kg, wheelie-bin scale) is the single clearest crossover point on the entire
+page toward institutional/bulk usage rather than one household bin.
+Figure 9: "Not Plastic Not Pricey" objection-handling panel
+Branding: A rare illustrated character (the corn mascot) rather than typography or photography carrying the
+brand's tone -- a wholesome, down-to-earth register that leans further into Sincerity than any other panel.
+Marketing: The headline pre-empts the single biggest objection -- "compostable = expensive" -- directly, rather
+than waiting for a comparison table to do that work.
+B2B2C: Four certification marks (CIPET, RSPCB, CPCB, ISO/IS17088) clustered in one corner -- the single
+densest trust-signal cluster on the page, and the panel to point a procurement reviewer to directly.
+8
+AMAZON BRAND STOREFRONT -- STRATEGY & VISUAL IDENTITY Joypal Navaneeth
+Figure 10: Mission and Vision panels
+Branding: Textbook Kapferer Culture facet -- Mission states the reason the brand exists Vision states the
+aspirational end-state. Brand-purpose statements, not marketing copy.
+Marketing: The only two panels on the whole page with zero product photography or price information -- pure
+brand-equity building for a repeat visitor, not a first-time comparison shopper.
+B2B2C: The adjacent "About Us" panel's capacity claim ("Rajasthan's first, 1500 MT/year") is exactly what a B2B
+buyer evaluating supply reliability looks for -- mission/vision copy doing double duty as an informal capability
+statement.
+Honest Limitations
+Two things this storefront did not achieve, stated plainly rather than omitted:
+* The Poop Bags category page was built with no product ever actually listed under it. The
+underlying Amazon listing never went live, for a reason that wasn't specified at the time and isn't
+reconstructed here. The page's own product carousel still fills with unrelated Easy Flux products
+today, confirming no poop-bag SKU exists to populate it.
+* No post-launch engagement or conversion data exists for this work. The storefront and banners
+went live, but nothing here claims a measured lift in traffic, conversion, or sales -- that data was never
+captured or handed over, and it is not estimated here. Stores refreshed within a 90-day cadence
+reportedly see 21% more repeat visitors and 35% higher attributed sales per visitor6
+whether this
+storefront was ever updated post-launch at that cadence is unknown, not tracked at the time.
+Skills Demonstrated
+* Brand Strategy -- sequenced purpose, positioning, and personality before any visual design work
+began
+6
+IRON Creative, "14 Amazon Brand Store Best Practices That Drive Traffic," 2026
+9
+AMAZON BRAND STOREFRONT -- STRATEGY & VISUAL IDENTITY Joypal Navaneeth
+* Competitive Analysis -- benchmarked five direct competitors across four dimensions, framed against
+a named 40-element value model
+* Visual Identity Design -- translated strategy into ten distinct, tonally consistent storefront panels
+* Consumer Behavior Research -- segmentation and messaging built from specific household rou-
+tines, not generic category claims
+* Cross-Audience Messaging -- a single page legible to both individual consumers and institu-
+tional/bulk buyers, read explicitly from both angles above
+Joypal Navaneeth
+Note
+This describes process, methodology, and analysis of the author's own already-public storefront work. Unlike
+the other two case studies in this series, brand name and logo appear here directly, since the dissection requires
+showing the actual live storefront panels being analyzed -- all of which are already public on Amazon.in and
+linked from this author's other published case-study projects.
+Sources
+* Bain & Company / Harvard Business Review -- "The B2B Elements of Value," 2018
+* Aaker, J.L. -- "Dimensions of Brand Personality," Journal of Marketing Research, 34(3), 1997
+* "What determines consumers' use of eco-labels? Taking a close look at label trust," ScienceDirect
+* Ollitervo et al. -- "The Package Says More Than a Thousand Words: The Effect of Eco-Labelling and Package
+Material on Consumer's Purchase Intentions," Journal of Consumer Behaviour, 2025
+* "Strengthening B2B brands by signalling environmental sustainability and managing customer relationships," Sci-
+enceDirect / Industrial Marketing Management
+* IRON Creative -- "14 Amazon Brand Store Best Practices That Drive Traffic," 2026
+* IMARC Group -- "India Sustainable Packaging Market Size & Growth to 2026-2034"
+* Ken Research -- "India Biodegradable Packaging Market Share, Companies & Trends Report 2026-2031"
+* Acumen Packaging -- "Sustainable Packaging Solutions: Key Trends and Benefits for Indian Businesses in 2026"
+* Monocle -- "D2C Marketing in 2026: Top 10 Key Trends & Insights"
+10
+
