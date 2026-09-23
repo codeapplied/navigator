@@ -110,6 +110,24 @@ test("compiling the hardcoded fixture through Tectonic produces a one-page PDF w
   expect(text.indexOf("ACADEMIC QUALIFICATIONS")).toBeLessThan(text.indexOf("SKILLS"));
 }, 30_000);
 
+test("a Bullet long enough to wrap onto a second line still compiles to exactly one page", () => {
+  const withWrappedBullet: ResumeContent = {
+    ...FIXTURE,
+    experience: [
+      {
+        ...FIXTURE.experience![0],
+        bullets: [
+          "Led a cross-functional initiative spanning three time zones to migrate the entire legacy billing pipeline onto a new event-driven architecture, cutting reconciliation errors by eighteen percent within the first full quarter after rollout.",
+          FIXTURE.experience![0].bullets[1],
+        ],
+      },
+      FIXTURE.experience![1],
+    ],
+  };
+  const result = compile(withWrappedBullet, join(SCRATCH, "wrapped-bullet"), "wrapped-bullet-test");
+  expect(result.pages).toBe(1);
+}, 30_000);
+
 test("omitting a section from the fixture drops it from the rendered PDF", () => {
   const { skills, ...withoutSkills } = FIXTURE;
   const result = compile(withoutSkills, join(SCRATCH, "no-skills"), "no-skills-test");

@@ -274,8 +274,13 @@ test("renderBase() compiles a real multi-page PDF for a selection that exceeds t
   const db = freshDb();
   const job = addExperience(db, "job", "Test Co", "Tester", "2026-01");
   const factId = addFact(db, job, "Did a thing many times over and over.", "solo");
-  const bullets = Array.from({ length: 40 }, () => ({ text: "Did a thing many times over and over.", facts: [factId] }));
-  const experiences = Array.from({ length: 5 }, () => ({ id: job, bullets }));
+  // Spread across many experiences with a realistic bullet count each, not
+  // one entry with dozens of bullets: \TBul's per-Bullet \parbox (issue #50)
+  // makes tabularray sum every \parbox's width while measuring the column,
+  // and ~31+ side by side in one cell overflows TeX's max dimension -- a
+  // ceiling no real entry's bullet count would ever approach.
+  const bullets = Array.from({ length: 8 }, () => ({ text: "Did a thing many times over and over.", facts: [factId] }));
+  const experiences = Array.from({ length: 10 }, () => ({ id: job, bullets }));
 
   // render() would block this exact selection for exceeding PAGE_BUDGET_LINES (proven in check.test.ts).
   const outDir = join(SCRATCH, "base-multipage");

@@ -74,7 +74,22 @@
 % bullet's text for use inside a table cell, where itemize's \item (used
 % for entries before this issue) doesn't apply.
 \newcommand{\EntryHeaderSplit}[3]{\makebox[0.294\textwidth][l]{\textbf{#1}}\makebox[0.392\textwidth][c]{\textbf{#2}}\makebox[0.294\textwidth][r]{\textbf{#3}}}
-\newcommand{\TBul}[1]{\textbullet\ #1}
+% \TBul (issue #50): every Bullet stacks with its siblings via \newline
+% inside one shared table-cell paragraph (see the block comment above), so a
+% plain \hangindent set here would apply to that whole paragraph -- computed
+% once at \par-time from whichever \TBul ran last -- indenting every
+% following sibling Bullet's first line too, not just this one's wrapped
+% continuation. Wrapping each Bullet in its own \parbox gives it a private
+% paragraph, so \hangindent resets per Bullet the same way it would between
+% real itemize \items. \bulindent is \BulMark's own width (set once, below),
+% so a wrapped line's left edge lands under the Bullet's text, not its
+% marker or the cell's margin. \raggedright restores the outer X[...,l,...]
+% column's left alignment, which a \parbox doesn't inherit on its own
+% (it would default to fully justified).
+\newcommand{\BulMark}{\textbullet\ }
+\newlength{\bulindent}
+\settowidth{\bulindent}{\BulMark}
+\newcommand{\TBul}[1]{\parbox[t]{\hsize}{\raggedright\hangindent=\bulindent\hangafter=1\BulMark#1}}
 \newcommand{\EduRow}[3]{\textbf{#1}\hfill #3\par{\itshape #2}\par}
 % De-emphasized education sub-entries (issue #38): a dotted leader rule, then
 % one grey/small/bold line for incomplete or withdrawn programs -- ported
