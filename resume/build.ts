@@ -59,6 +59,23 @@ function entryBlock(entries: EntryBlock[]): string {
   return out;
 }
 
+const SKILLS_GRID_COLUMNS = 4;
+
+// Borderless word-bank grid (issue #39): skills flow row-major across
+// SKILLS_GRID_COLUMNS equal-width columns, no headers. The last row is
+// padded with empty cells so every row has the same column count.
+function skillsGrid(skills: string[], numColumns = SKILLS_GRID_COLUMNS): string {
+  const colspec = "X[1,l,t]".repeat(numColumns);
+  let out = `\\begin{tblr}{colspec={${colspec}}}\n`;
+  for (let i = 0; i < skills.length; i += numColumns) {
+    const row = skills.slice(i, i + numColumns);
+    while (row.length < numColumns) row.push("");
+    out += row.map((s) => (s ? `\\Skill{${tex(s)}}` : "")).join(" & ") + " \\\\\n";
+  }
+  out += "\\end{tblr}\n";
+  return out;
+}
+
 // Builds content.tex: one *Block macro per included section. template.tex,
 // not this function, fixes the order they render in -- a section is
 // included here simply by defining its macro, omitted by leaving it out.
@@ -73,7 +90,7 @@ export function renderContentTex(content: ResumeContent): string {
   }
   if (content.positions?.length) out += `\\newcommand{\\PositionsBlock}{%\n${entryBlock(content.positions)}}\n`;
   if (content.extracurricular?.length) out += `\\newcommand{\\ExtracurricularBlock}{%\n${entryBlock(content.extracurricular)}}\n`;
-  if (content.skills?.length) out += `\\newcommand{\\SkillsBlock}{${tex(content.skills.join(", "))}}\n`;
+  if (content.skills?.length) out += `\\newcommand{\\SkillsBlock}{%\n${skillsGrid(content.skills)}}\n`;
   return out;
 }
 

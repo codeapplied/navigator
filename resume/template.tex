@@ -12,6 +12,7 @@
 \usepackage[most]{tcolorbox}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{tabularray}
 \usepackage[hidelinks]{hyperref}
 \definecolor{bar}{gray}{0.85}
 \pagestyle{empty}
@@ -59,6 +60,12 @@
   \vspace{2pt}\noindent\makebox[\linewidth]{\leaders\hbox to 6pt{\hss\rule{3pt}{0.4pt}\hss}\hfill}\par
   {\small\textcolor{gray}{\textbf{#1}}}\par}
 \newcommand{\Bul}[1]{\item #1}
+% Borderless word-bank grid for Skills (issue #39), ported from an older
+% resume build: skills flow row-major across equal-width columns via
+% tabularray's tblr, no headers or rules. \Skill is a thin per-cell hook
+% (parity with \Bul); the tblr environment + colspec is built by build.ts's
+% skillsGrid(), which knows the skill list and column count.
+\newcommand{\Skill}[1]{#1}
 
 \input{content.tex}
 

@@ -30,13 +30,23 @@ test("renderContentTex defines a *Block macro only for included sections", () =>
   expect(out).not.toContain("SkillsBlock");
 });
 
-test("renderContentTex renders Skills as one comma-separated line, not a list", () => {
+test("renderContentTex renders Skills as a borderless tblr grid, not a list", () => {
   const out = renderContentTex({
     person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
     skills: ["Go", "SQL", "LaTeX"],
   });
-  expect(out).toContain("\\newcommand{\\SkillsBlock}{Go, SQL, LaTeX}");
+  expect(out).toContain("\\newcommand{\\SkillsBlock}{%\n\\begin{tblr}");
+  expect(out).toContain("\\Skill{Go} & \\Skill{SQL} & \\Skill{LaTeX} & ");
   expect(out).not.toContain("\\begin{itemize}");
+});
+
+test("renderContentTex pads the last Skills row to a full row of columns", () => {
+  const out = renderContentTex({
+    person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
+    skills: ["Go", "SQL", "LaTeX", "Bun", "Zig"],
+  });
+  expect(out).toContain("\\Skill{Go} & \\Skill{SQL} & \\Skill{LaTeX} & \\Skill{Bun} \\\\");
+  expect(out).toContain("\\Skill{Zig} &  &  &  \\\\");
 });
 
 test("renderContentTex renders Education as an EduRow, not the Entry style", () => {
