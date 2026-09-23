@@ -32,6 +32,7 @@ function formatDate(d: string): string {
 }
 
 function formatRange(start: string | null, end: string | null): string {
+  if (start && end && start === end) return formatDate(start);
   return `${start ? formatDate(start) : "?"} - ${end ? formatDate(end) : "Present"}`;
 }
 
