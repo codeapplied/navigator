@@ -29,7 +29,12 @@
 % --- content macros: the only interface content.tex may use ---
 \newcommand{\Person}[4]{% name, left line, middle line, right line
   \begin{center}{\Large\textbf{#1}}\end{center}\vspace{-6pt}
-  {\small #2 \hfill #3 \hfill #4}\par}
+  % Fixed-width 0.3/0.4/0.3 split (issue #36): outer two zones equal width so
+  % the middle one is genuinely centered, not just equally spaced from the
+  % edges (which \hfill alone would give, and which visibly skews off-center
+  % whenever the outer texts differ in length). Sums to exactly 1.0\textwidth
+  % so the right zone's edge is flush with the real right margin.
+  {\small\makebox[0.3\textwidth][l]{#2}\makebox[0.4\textwidth][c]{#3}\makebox[0.3\textwidth][r]{#4}}\par}
 \newcommand{\Entry}[3]{\textbf{#1}\hfill\textbf{#2}\hfill\textbf{#3}\par}
 \newcommand{\EduRow}[3]{\textbf{#1}\hfill #3\par{\itshape #2}\par}
 \newcommand{\Bul}[1]{\item #1}
