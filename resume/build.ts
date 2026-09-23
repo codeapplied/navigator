@@ -49,13 +49,35 @@ export function tex(s: string): string {
   });
 }
 
-function entryBlock(entries: EntryBlock[]): string {
-  let out = "";
+// Bullets stacked via \newline in a single table cell (issue #40) --
+// visibly tighter than a real row per bullet, per the ported design.
+function bulletCell(bullets: string[]): string {
+  return bullets.map((b) => `\\TBul{${tex(b)}}`).join(" \\newline\n");
+}
+
+// Shape 1 (Experience, issue #40): one small bordered table per entry, a
+// shaded header row (\SetRow{bg=gray!15} is a one-off tabularray command,
+// not worth a template macro), then one row holding every bullet.
+function expEntryTable(e: EntryBlock): string {
+  return (
+    `\\begin{tblr}{colspec={X[1,l,m]},hlines,vlines}\n` +
+    `\\SetRow{bg=gray!15}\n` +
+    `\\EntryHeaderSplit{${tex(e.org)}}{${tex(e.title)}}{${tex(e.dates)}} \\\\\n` +
+    `${bulletCell(e.bullets)} \\\\\n` +
+    `\\end{tblr}\n`
+  );
+}
+
+// Shape 2 (Projects/Positions/Extracurricular, issue #40): one bordered
+// table per SECTION, one row per entry -- label (org, bold + plain title
+// suffix) / bullets / dates as three valign=m columns, 1:2:1 width ratio.
+function mergedEntriesTable(entries: EntryBlock[]): string {
+  const colspec = "X[1,c,m]X[2,l,m]X[1,c,m]";
+  let out = `\\begin{tblr}{colspec={${colspec}},hlines,vlines}\n`;
   for (const e of entries) {
-    out += `\\Entry{${tex(e.org)}}{${tex(e.title)}}{${tex(e.dates)}}\n\\begin{itemize}\n`;
-    for (const b of e.bullets) out += `\\Bul{${tex(b)}}\n`;
-    out += "\\end{itemize}\n";
+    out += `\\textbf{${tex(e.org)}}, ${tex(e.title)} & ${bulletCell(e.bullets)} & ${tex(e.dates)} \\\\\n`;
   }
+  out += "\\end{tblr}\n";
   return out;
 }
 
@@ -64,12 +86,12 @@ const SKILLS_GRID_COLUMNS = 4;
 // Borderless word-bank grid (issue #39): skills flow row-major across
 // SKILLS_GRID_COLUMNS equal-width columns, no headers. The last row is
 // padded with empty cells so every row has the same column count.
-function skillsGrid(skills: string[], numColumns = SKILLS_GRID_COLUMNS): string {
-  const colspec = "X[1,l,t]".repeat(numColumns);
+function skillsGrid(skills: string[]): string {
+  const colspec = "X[1,l,t]".repeat(SKILLS_GRID_COLUMNS);
   let out = `\\begin{tblr}{colspec={${colspec}}}\n`;
-  for (let i = 0; i < skills.length; i += numColumns) {
-    const row = skills.slice(i, i + numColumns);
-    while (row.length < numColumns) row.push("");
+  for (let i = 0; i < skills.length; i += SKILLS_GRID_COLUMNS) {
+    const row = skills.slice(i, i + SKILLS_GRID_COLUMNS);
+    while (row.length < SKILLS_GRID_COLUMNS) row.push("");
     out += row.map((s) => (s ? `\\Skill{${tex(s)}}` : "")).join(" & ") + " \\\\\n";
   }
   out += "\\end{tblr}\n";
@@ -82,14 +104,16 @@ function skillsGrid(skills: string[], numColumns = SKILLS_GRID_COLUMNS): string 
 export function renderContentTex(content: ResumeContent): string {
   const p = content.person;
   let out = `\\newcommand{\\PersonBlock}{\\Person{${tex(p.name)}}{${tex(p.addressLine)}}{${tex(p.contactLine)}}{${tex(p.linkLine)}}}\n`;
-  if (content.experience?.length) out += `\\newcommand{\\ExperienceBlock}{%\n${entryBlock(content.experience)}}\n`;
-  if (content.projects?.length) out += `\\newcommand{\\ProjectsBlock}{%\n${entryBlock(content.projects)}}\n`;
+  if (content.experience?.length)
+    out += `\\newcommand{\\ExperienceBlock}{%\n${content.experience.map(expEntryTable).join("\\vspace{2pt}\n")}}\n`;
+  if (content.projects?.length) out += `\\newcommand{\\ProjectsBlock}{%\n${mergedEntriesTable(content.projects)}}\n`;
   if (content.education) {
     const e = content.education;
     out += `\\newcommand{\\EducationBlock}{\\EduRow{${tex(e.school)}}{${tex(e.degreeField)}}{${tex(e.dates)}}}\n`;
   }
-  if (content.positions?.length) out += `\\newcommand{\\PositionsBlock}{%\n${entryBlock(content.positions)}}\n`;
-  if (content.extracurricular?.length) out += `\\newcommand{\\ExtracurricularBlock}{%\n${entryBlock(content.extracurricular)}}\n`;
+  if (content.positions?.length) out += `\\newcommand{\\PositionsBlock}{%\n${mergedEntriesTable(content.positions)}}\n`;
+  if (content.extracurricular?.length)
+    out += `\\newcommand{\\ExtracurricularBlock}{%\n${mergedEntriesTable(content.extracurricular)}}\n`;
   if (content.skills?.length) out += `\\newcommand{\\SkillsBlock}{%\n${skillsGrid(content.skills)}}\n`;
   return out;
 }

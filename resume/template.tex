@@ -10,7 +10,6 @@
 \usepackage{fontspec}
 \setmainfont{calibri.ttf}[Path=./fonts/,BoldFont=calibrib.ttf,ItalicFont=calibrii.ttf,BoldItalicFont=calibriz.ttf]
 \usepackage[most]{tcolorbox}
-\usepackage{enumitem}
 \usepackage{xcolor}
 \usepackage{tabularray}
 \usepackage[hidelinks]{hyperref}
@@ -19,6 +18,9 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
 \linespread{0.98}
+% Consistent row spacing across every tblr table in the document (issue
+% #40): the Skills grid (#39) and the entry tables below.
+\SetTblrInner{rowsep=1pt}
 
 % --- boxed section: grey title bar + body ---
 % Second argument (optional, issue #37): a right-aligned side note on the
@@ -38,7 +40,6 @@
   title={\makebox[\linewidth][l]{\textbf{#2}\ifstrempty{#1}{}{\hfill\textbf{#1}}}},
   coltitle=black,colbacktitle=bar,fonttitle=\small\scshape,
   attach boxed title to top left={xshift=0pt,yshift=0pt},boxed title style={size=small,boxrule=0pt,arc=0pt,colframe=bar,sharp corners}}
-\setlist[itemize]{leftmargin=8pt,itemsep=0pt,topsep=1pt,parsep=0pt,partopsep=0pt,label=\textbullet}
 
 % --- content macros: the only interface content.tex may use ---
 \newcommand{\Person}[4]{% name, left line, middle line, right line
@@ -49,7 +50,31 @@
   % whenever the outer texts differ in length). Sums to exactly 1.0\textwidth
   % so the right zone's edge is flush with the real right margin.
   {\small\makebox[0.3\textwidth][l]{#2}\makebox[0.4\textwidth][c]{#3}\makebox[0.3\textwidth][r]{#4}}\par}
-\newcommand{\Entry}[3]{\textbf{#1}\hfill\textbf{#2}\hfill\textbf{#3}\par}
+% Entries as bordered tables (issue #40), replacing the old \Entry +
+% itemize paragraph look. Ported from an older resume build, two shapes:
+%
+% Shape 1 (Experience): one small table PER entry -- a shaded header row
+% (\SetRow{bg=gray!15}, set directly by build.ts since it's a one-off
+% per-table command, not a reusable macro), then one bordered row holding
+% every bullet stacked via \newline. A separate real row per bullet was
+% tried first and sits visibly more spaced out than \newline-joining;
+% rejected on that basis in the source project.
+%
+% Shape 2 (Projects/Positions/Extracurricular): one table PER SECTION --
+% one row per entry, label / bullets / date as three columns, all
+% valign=m. tabularray's valign=m genuinely waits for the row's real
+% height before centering a shorter column (the label) against a taller
+% one (the bullets); tabularx/array were tried and rejected there for
+% mismatched or overfull results.
+%
+% \EntryHeaderSplit is Shape 1's header row content: the same fixed-width
+% 3-way split idea as \Person (issue #36), but trimmed to 0.294/0.392/0.294
+% (not \Person's outer 0.3/0.4/0.3) -- tabularray's own cell padding needs
+% the margin the untrimmed fractions don't leave. \TBul prefixes one
+% bullet's text for use inside a table cell, where itemize's \item (used
+% for entries before this issue) doesn't apply.
+\newcommand{\EntryHeaderSplit}[3]{\makebox[0.294\textwidth][l]{\textbf{#1}}\makebox[0.392\textwidth][c]{\textbf{#2}}\makebox[0.294\textwidth][r]{\textbf{#3}}}
+\newcommand{\TBul}[1]{\textbullet\ #1}
 \newcommand{\EduRow}[3]{\textbf{#1}\hfill #3\par{\itshape #2}\par}
 % De-emphasized education sub-entries (issue #38): a dotted leader rule, then
 % one grey/small/bold line for incomplete or withdrawn programs -- ported
@@ -59,11 +84,10 @@
 \newcommand{\EduOtherRow}[1]{%
   \vspace{2pt}\noindent\makebox[\linewidth]{\leaders\hbox to 6pt{\hss\rule{3pt}{0.4pt}\hss}\hfill}\par
   {\small\textcolor{gray}{\textbf{#1}}}\par}
-\newcommand{\Bul}[1]{\item #1}
 % Borderless word-bank grid for Skills (issue #39), ported from an older
 % resume build: skills flow row-major across equal-width columns via
 % tabularray's tblr, no headers or rules. \Skill is a thin per-cell hook
-% (parity with \Bul); the tblr environment + colspec is built by build.ts's
+% (parity with \TBul); the tblr environment + colspec is built by build.ts's
 % skillsGrid(), which knows the skill list and column count.
 \newcommand{\Skill}[1]{#1}
 

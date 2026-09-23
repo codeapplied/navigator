@@ -30,6 +30,37 @@ test("renderContentTex defines a *Block macro only for included sections", () =>
   expect(out).not.toContain("SkillsBlock");
 });
 
+test("renderContentTex renders each Experience entry as its own bordered table with a shaded header", () => {
+  const out = renderContentTex({
+    person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
+    experience: [
+      { org: "Co A", title: "Eng", dates: "2020", bullets: ["did a thing", "did another"] },
+      { org: "Co B", title: "Lead", dates: "2021", bullets: ["led a thing"] },
+    ],
+  });
+  expect(out).toContain("\\begin{tblr}{colspec={X[1,l,m]},hlines,vlines}");
+  expect(out).toContain("\\SetRow{bg=gray!15}");
+  expect(out).toContain("\\EntryHeaderSplit{Co A}{Eng}{2020}");
+  expect(out).toContain("\\TBul{did a thing} \\newline\n\\TBul{did another}");
+  expect(out.match(/\\begin\{tblr\}/g)?.length).toBe(2);
+  expect(out).not.toContain("\\begin{itemize}");
+  expect(out).not.toContain("\\Entry{");
+});
+
+test("renderContentTex renders Projects/Positions/Extracurricular as rows of one shared table", () => {
+  const out = renderContentTex({
+    person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
+    projects: [
+      { org: "Proj A", title: "Solo", dates: "2022", bullets: ["shipped it"] },
+      { org: "Proj B", title: "Team", dates: "2023", bullets: ["shipped it too"] },
+    ],
+  });
+  expect(out).toContain("\\begin{tblr}{colspec={X[1,c,m]X[2,l,m]X[1,c,m]},hlines,vlines}");
+  expect(out).toContain("\\textbf{Proj A}, Solo & \\TBul{shipped it} & 2022 \\\\");
+  expect(out).toContain("\\textbf{Proj B}, Team & \\TBul{shipped it too} & 2023 \\\\");
+  expect(out.match(/\\begin\{tblr\}/g)?.length).toBe(1);
+});
+
 test("renderContentTex renders Skills as a borderless tblr grid, not a list", () => {
   const out = renderContentTex({
     person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
