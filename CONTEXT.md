@@ -23,6 +23,10 @@ _Avoid_: Version, rewrite, spin
 One rendered line-item under an Entry on a Resume, drawn from one or more cited Facts via a Framing. A Framing is the editorial choice of what to emphasise; a Bullet is that choice's specific wording in one build — the same Framing can render as different Bullet text across builds.
 _Avoid_: Line, item, entry (Entry is the whole block a Bullet lives under, not the Bullet itself)
 
+**Selection**:
+The agent's choice, for one build, of which confirmed Experiences and Bullets go on a Resume, plus the build's target and instructions. Written once per build (`resume/selection.ts`); `check()` decides whether it may render. The act of producing one is *curating*.
+_Avoid_: Shortlist, build spec
+
 **Entry**:
 One Experience's block within a Section: an org, a title, a date range and, except for Education, the Bullets drawn from its Facts. How two Entries in the same Section are told apart, and how a Section's own boundary is marked, is the Template's choice, not something a Selection sets.
 _Avoid_: Item, row, block
