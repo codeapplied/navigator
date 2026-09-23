@@ -20,9 +20,22 @@
 \linespread{0.98}
 
 % --- boxed section: grey title bar + body ---
-\newtcolorbox{Section}[1]{enhanced,colback=white,colframe=black,boxrule=0.4pt,arc=0pt,
+% Second argument (optional, issue #37): a right-aligned side note on the
+% same title bar, e.g. \begin{Section}[CAT 2023: 96.8\%ile]{ACADEMIC
+% QUALIFICATIONS} -- escape a literal % as \% as usual. Omitted, the bar is
+% title-only as before.
+%
+% \tcbskins' attach-boxed-title mechanism first typesets the title in a
+% plain, naturally-sized \hbox before any outer box-width option is applied,
+% so a bare \hfill inside title={} always collapses to zero stretch -- a
+% "boxed title style" width key never reaches it. Fixed-width \makebox
+% inside the title content itself sidesteps that: its own explicit
+% \linewidth gives \hfill real room, and the outer boxed title then auto-fits
+% to that same width, becoming a genuine full-width bar.
+\newtcolorbox{Section}[2][]{enhanced,colback=white,colframe=black,boxrule=0.4pt,arc=0pt,
   left=3pt,right=3pt,top=1pt,bottom=1pt,boxsep=1pt,before skip=4pt,after skip=0pt,
-  title={\textbf{#1}},coltitle=black,colbacktitle=bar,fonttitle=\small\scshape,
+  title={\makebox[\linewidth][l]{\textbf{#2}\ifstrempty{#1}{}{\hfill\textbf{#1}}}},
+  coltitle=black,colbacktitle=bar,fonttitle=\small\scshape,
   attach boxed title to top left={xshift=0pt,yshift=0pt},boxed title style={size=small,boxrule=0pt,arc=0pt,colframe=bar,sharp corners}}
 \setlist[itemize]{leftmargin=8pt,itemsep=0pt,topsep=1pt,parsep=0pt,partopsep=0pt,label=\textbullet}
 
