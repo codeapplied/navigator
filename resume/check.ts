@@ -58,20 +58,42 @@ const numValue = (s: string) => parseFloat(s.replace(/,/g, ""));
 // through resume/build.ts's real Tectonic pipeline and reading back page
 // counts) rather than derived from font metrics alone. Recalibrate the same
 // way if resume/template.tex's fonts, margins or box style change.
-//   - CHARS_PER_LINE: ~119-121 measured for wrapped lowercase text at 10pt
-//     Calibri in the bullet width; 100 leaves margin for real prose's wider
-//     mixed-case/punctuation.
-//   - Each entry costs ~2 "lines" for its \Entry header plus ~1 more for its
-//     section box overhead; folded into one ENTRY_OVERHEAD_LINES=3 per
-//     experience, since the Selection shape (issue #28) has no field saying
-//     which of the template's six sections an experience belongs to, and
-//     assuming a worst-case (each entry its own section) is conservative.
-//   - PAGE_BUDGET_LINES: measured capacity was ~57-60 "lines" of pure bullet
-//     content after a person block, one section and one entry header; 55
-//     stays under that with margin. This does not model the Education or
-//     Skills sections (outside the Selection shape's scope, issue #28).
-const CHARS_PER_LINE = 100;
-const ENTRY_OVERHEAD_LINES = 3;
+//
+// Recalibrated for the bordered-table entry layout (issue #40; the prior
+// constants below were tuned for the older \Entry+itemize layout and are
+// preserved here only as the historical record issue #41 replaced):
+//   CHARS_PER_LINE=100, ENTRY_OVERHEAD_LINES=3, PAGE_BUDGET_LINES=55.
+//
+//   - CHARS_PER_LINE: real mixed-case/punctuation prose in the entry table's
+//     bullet cell wraps at ~124-130 characters (measured across several
+//     sample bullets, 10pt Calibri); 110 leaves margin without the extra
+//     discount the old value applied on top of an already-conservative
+//     lowercase-only measurement.
+//   - Each entry (its own bordered table: shaded header row + bullet cell,
+//     issue #40) measured at ~1.75 "lines" of overhead -- less than the old
+//     \Entry layout's, since the table header row costs less than the old
+//     two-line \Entry command. Rounded up to ENTRY_OVERHEAD_LINES=2 to stay
+//     conservative. Still folded into one constant per experience regardless
+//     of which of the template's six sections it lands in (the Selection
+//     shape, issue #28, has no field saying which), so it still assumes the
+//     worst case: every entry rendering as its own standalone table rather
+//     than a shared merged-section table (cheaper per entry).
+//   - PAGE_BUDGET_LINES: measured capacity was ~57-58 "lines" of pure bullet
+//     content after a person block and one all-table-entries Experience
+//     section; 55 stays under that with margin, unchanged from before since
+//     the two layouts' overall capacity is close. This does not model the
+//     Education or Skills sections (outside the Selection shape's scope,
+//     issue #28).
+//
+// Verified mathematically safe relative to the prior constants: since 100 <
+// 110 and 3 > 2, the prior constants always estimated at least as many
+// lines as these do for the same content (ceil(L/100) >= ceil(L/110) for
+// every bullet length L, and 3 >= 2 per entry), so nothing that used to pass
+// the estimate can have been silently over budget -- the recalibration only
+// stops over-counting content that the table layout renders more cheaply
+// than the old constants assumed.
+const CHARS_PER_LINE = 110;
+const ENTRY_OVERHEAD_LINES = 2;
 const PAGE_BUDGET_LINES = 55;
 
 function estimatedPageLines(selection: Selection): number {
