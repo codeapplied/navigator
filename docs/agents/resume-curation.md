@@ -1,29 +1,58 @@
 # Resume Curation
 
-Procedure for building a Selection (`resume/selection.ts`) targeted at one Job: which confirmed Experiences and Bullets make the cut, and why. Consult it *before* writing a Selection, not after — `check.ts` and `report.ts` only grade what the Selection already contains; neither one widens the search for you.
+How to build a Selection — no code checks any of this anymore. Everything `check.ts`/`report.ts`/`render.ts`/`build-log.ts` used to enforce mechanically is now your own judgement, every build, from scratch. Treat a Resume as the job seeker's first pitch: it must be honest — CONTEXT.md's Fact, Gap and Claim limit definitions still bind exactly as they did when code enforced them — and it must be convincing enough that the reader wants the next conversation.
 
-## 1. Requirements come from the posting, not a paraphrase
+## 1. Research this Job specifically
 
-Read the Job posting itself and pull its stated requirements and responsibilities into a flat list of short phrases. A free-text description of the target audience ("tailor for an outbound sales role") is not a substitute — it gives `report.ts`'s requirement mapping nothing to classify against, and the report comes back empty.
+Dispatch parallel research on: what this company actually does and how a role like this one likely gets screened; what wins for this function and seniority level generally (structure, tone, what a screener scans for first). Cross-check at least two independent sources per question — a single source's framing, repeated back, isn't research.
+
+Done when you can say, in your own words, what this specific hiring pipeline is likely optimizing for — not just what the posting literally asked for.
+
+## 2. Pull the posting's requirements verbatim
+
+Read the Job posting itself and list its stated requirements and responsibilities as short phrases. A paraphrase of the target audience ("an outbound sales role") isn't a substitute — you can't map Facts against something that vague.
 
 Done when every requirement/responsibility line from the posting is its own list item.
 
-## 2. Survey every confirmed Experience and Attribute before choosing
+## 3. Survey the whole Portfolio before choosing anything
 
-Query `builder_experience` and `builder_attribute` in full — not only the entries that look obviously relevant. Read `portfolio/portfolio.md` first if you haven't this session.
+Run `citationChecklist()` (`resume/citation-checklist.ts`) for every confirmed Experience and its Facts, and query `builder_attribute` in full. Not just the entries that look obviously relevant — that's exactly how genuinely relevant material gets missed.
 
-Done when every confirmed `experience_id` and `attribute_id` has actually been read this build, not recalled from a prior one.
+Done when every confirmed `experience_id` and `attribute_id` has actually been read this build.
 
-## 3. Map each requirement: direct, adjacent, or Gap
+## 4. Map each requirement against the full survey
 
-Check each requirement from step 1 against the full survey from step 2 — not just the Experiences you're already leaning toward. Classify the way `report.ts` does: direct (a Bullet or Fact shares real substance), adjacent (related but not a strong match), or Gap (CONTEXT.md: "a requirement of a Job that no Fact supports").
+For each requirement from step 2, judge it against everything from step 3, not just the Experiences you're already leaning toward: direct (real substance backs it), adjacent (related but not a strong match), or Gap (CONTEXT.md: "a requirement of a Job that no Fact supports"). This is a judgement call now, not a word-overlap count — read for what a Fact actually demonstrates, not just shared vocabulary.
 
-Write every classification into the Selection itself: covered requirements as `assessment` entries, uncovered ones as `gaps`. A requirement you decided about but didn't record is indistinguishable, to `check.ts`'s report, from one you never considered.
+When two Facts could support the same requirement, prefer whichever needs fewer caveats to state safely (see step 6) over one that's superficially closer in wording but heavily hedged.
 
-## 4. Prefer the least-hedged Fact when two could make the same point
+## 5. Write bullets, then verify every claim in them
 
-When more than one confirmed Fact could support a requirement, prefer whichever carries fewer `check.ts` cautions — fewer claim-limit flags, no recalled/approximate numbers, no shared-credit caveats — over one that's superficially closer in wording but needs several qualifiers to say safely. A confidently stated adjacent match reads stronger than a heavily hedged direct one.
+Write the bullet, then check it against the Reference section below before treating it as final — every rule there used to be a blocking code check, and nothing blocks it now except you catching it. A citation you don't verify is indistinguishable, later, from one you never checked.
 
-## 5. The Skills section has no seam yet
+## 6. Compile and read the real page count
 
-`render.ts` can't populate Skills from real Portfolio data (issue #56). Don't hand-write a workaround for one build — leave it out and let it show as a Gap like any other unmet requirement.
+Run `compile()` (`resume/build.ts`) — don't estimate. For a Resume made for a stated Job, the result must be exactly one page; if it isn't, cut in this order: bullets mapped to no requirement, then whole low-relevance Sections/Entries, then bullets mapped only to context terms. Never shorten a bullet to lose a qualifier or truncate a number. A general/full Resume (not tied to a Job) has no page-count constraint — everything else on this page still applies identically.
+
+## 7. Log it
+
+Append one entry to `docs/resume-log.md` (format there) once the Resume is finalized: what was claimed, which Facts backed it, and any Gap you're knowingly leaving unaddressed. This is the only surviving record of what a submitted Resume actually said — nothing else writes it down.
+
+---
+
+## Reference: verifying a bullet's claims
+
+Check every bullet against all of these before moving on. Query fresh each time — don't reuse an earlier read from this conversation; the Portfolio may have changed since.
+
+- **Fact citation**: every cited Fact id resolves in `builder_fact` (`status='confirmed'`). No citation, no bullet.
+- **Number provenance**: every number in the bullet text resolves — either a `builder_fact_number` row's `value` for a cited Fact, or it appears literally in that Fact's own `statement`, or (percentages only) it's the floor-rounded share of two of the Fact's own numbers, never rounded up.
+- **Precision qualifiers**: a number whose matching `fact_number` is `precision='approx'` needs a hedge word right before it (about/roughly/around/nearly/~). `precision='at_least'` needs "+" or "at least" attached. `basis='recalled'` needs the bullet to say so (recalled/from memory).
+- **Ownership ceiling**: if any cited Fact's `ownership='collaborated'`, the bullet can't use a verb that claims sole credit (led, owned, independently, single-handedly, drove, spearheaded, closed, quoted, negotiated) — pick a lower one.
+- **Claim limits**: query `builder_claim_limit`/`builder_claim_limit_fact` for every limit guarding a cited Fact. A `pattern` limit — test the regex against your own bullet text yourself. A prose limit — read `must_not_say` and write within it consciously; note in the resume-log entry which limit you checked and how.
+- **Self-assessment**: an Attribute's real `kind`/`evidenced`/`limit_offer` (`builder_attribute`) is the only source of truth for whether it's a genuine Opportunity/Threat/Weakness — never your own sense of how strong the case reads.
+- **Skills**: only cite a skill linked to a confirmed Fact via `skill_fact` — join `skill`/`skill_fact` against `builder_fact` yourself; there's no separate view for it.
+- **Access contract**: query only `builder_*` views, never a base table (`fact`, `experience`, `attribute`, `claim_limit`, `skill` directly) — a base table can hand back unconfirmed or dropped rows.
+
+## Refreshing general research
+
+`docs/agents/resume-authoring.md` (XYZ formula, verb bank, cross-bullet coherence) is a living reference, not re-researched per build — general resume/hiring theory doesn't change week to week, and re-deriving it every time risks two builds landing on contradictory advice. Refresh it only when asked, or when you have a specific reason to think it's stale.
