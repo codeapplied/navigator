@@ -23,23 +23,39 @@ export interface ChecklistExperience {
   facts: ChecklistFact[];
 }
 
-interface ExperienceRow {
-  id: number;
+interface ChecklistRow {
+  experience_id: number;
   org: string;
   title: string;
+  fact_id: number | null;
+  statement: string | null;
 }
 
+// One query (a LEFT JOIN through the experience -> Fact chain, rather than
+// one query per Experience) so a checklist covering the whole Portfolio
+// costs a single round trip regardless of how many Experiences it lists.
+// The LEFT JOIN is what lets an Experience with zero confirmed Facts still
+// appear, with fact_id/statement NULL, instead of being dropped by an INNER
+// JOIN.
 export function citationChecklist(db: Database): ChecklistExperience[] {
-  const experiences = db.query("SELECT id, org, title FROM builder_experience ORDER BY id").all() as ExperienceRow[];
-  return experiences.map((ex) => ({
-    ...ex,
-    facts: db
-      .query(
-        `SELECT f.id, f.statement FROM builder_fact f
-         JOIN builder_fact_experience fe ON fe.fact_id = f.id
-         WHERE fe.experience_id = ?
-         ORDER BY f.id`
-      )
-      .all(ex.id) as ChecklistFact[],
-  }));
+  const rows = db
+    .query(
+      `SELECT e.id AS experience_id, e.org, e.title, f.id AS fact_id, f.statement
+       FROM builder_experience e
+       LEFT JOIN builder_fact_experience fe ON fe.experience_id = e.id
+       LEFT JOIN builder_fact f ON f.id = fe.fact_id
+       ORDER BY e.id, f.id`
+    )
+    .all() as ChecklistRow[];
+
+  const byExperience = new Map<number, ChecklistExperience>();
+  for (const row of rows) {
+    let entry = byExperience.get(row.experience_id);
+    if (!entry) {
+      entry = { id: row.experience_id, org: row.org, title: row.title, facts: [] };
+      byExperience.set(row.experience_id, entry);
+    }
+    if (row.fact_id != null) entry.facts.push({ id: row.fact_id, statement: row.statement! });
+  }
+  return [...byExperience.values()];
 }

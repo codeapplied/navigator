@@ -20,6 +20,15 @@ export interface CheckReport extends ReportedSections {
   failures: string[];
 }
 
+// Internal-only (issue #52): set exclusively by render.ts's base-path entry
+// point (renderBase), never something Selection carries or an agent chooses
+// per build. Skips just the one-page-budget failure below -- every other
+// Fit rule (Fact citation, verb ceiling, Claim limits, Derived figures)
+// still runs and can still block, exactly as the tailored path.
+export interface CheckOptions {
+  skipPageBudget?: boolean;
+}
+
 interface FactRow {
   id: number;
   statement: string;
@@ -258,7 +267,7 @@ function checkExperiences(db: Database, selection: Selection, fail: (s: string) 
   if (educationCount > 1) fail(`selection cites ${educationCount} education experiences; the Template has only one Education slot`);
 }
 
-export function check(db: Database, selection: Selection, profile: Record<string, unknown>): CheckReport {
+export function check(db: Database, selection: Selection, profile: Record<string, unknown>, opts: CheckOptions = {}): CheckReport {
   const failures: string[] = [];
   const fail = (s: string) => failures.push(s);
   const flags = selection.flags ?? [];
@@ -275,11 +284,13 @@ export function check(db: Database, selection: Selection, profile: Record<string
   }
   checkPatternClaimLimits(db, selection, fail);
 
-  const lines = estimatedPageLines(selection);
-  if (lines > PAGE_BUDGET_LINES) {
-    fail(
-      `estimated content (${lines} lines) is over one page (budget ${PAGE_BUDGET_LINES} lines); prune in order: bullets mapped to no requirement, then whole low-relevance sections/entries, then bullets mapped only to context terms -- never merge or shorten a bullet to lose a qualifier or truncate a number`
-    );
+  if (!opts.skipPageBudget) {
+    const lines = estimatedPageLines(selection);
+    if (lines > PAGE_BUDGET_LINES) {
+      fail(
+        `estimated content (${lines} lines) is over one page (budget ${PAGE_BUDGET_LINES} lines); prune in order: bullets mapped to no requirement, then whole low-relevance sections/entries, then bullets mapped only to context terms -- never merge or shorten a bullet to lose a qualifier or truncate a number`
+      );
+    }
   }
 
   return { blocked: failures.length > 0, failures, ...buildReportedSections(db, selection, profile) };

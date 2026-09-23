@@ -344,6 +344,66 @@ test("blocks a selection whose estimated content is over one page", () => {
   expect(report.failures.some((f) => f.includes("over one page"))).toBe(true);
 });
 
+// ---------------- base-path option: skipPageBudget (issue #52) ----------------
+
+test("skipPageBudget: a selection over one page is not blocked when the base-path option is set", () => {
+  const db = freshDb();
+  const factId = addFact(db, "Did a thing many times.", "solo");
+  const bullets = Array.from({ length: 40 }, () => ({ text: "Did a thing many times over and over.", facts: [factId] }));
+  const experiences = Array.from({ length: 5 }, (_, i) => ({ id: 1, bullets }));
+  const report = check(db, sel(experiences), PROFILE, { skipPageBudget: true });
+  expect(report.blocked).toBe(false);
+  expect(report.failures.some((f) => f.includes("over one page"))).toBe(false);
+});
+
+test("skipPageBudget: every other Fit rule still blocks exactly as the tailored path -- missing Fact", () => {
+  const db = freshDb();
+  const report = check(db, sel([{ id: 1, bullets: [{ text: "Did a thing.", facts: [999] }] }]), PROFILE, { skipPageBudget: true });
+  expect(report.blocked).toBe(true);
+  expect(report.failures.some((f) => f.includes("999"))).toBe(true);
+});
+
+test("skipPageBudget: every other Fit rule still blocks exactly as the tailored path -- verb ceiling", () => {
+  const db = freshDb();
+  const factId = addFact(db, "Worked with the team on pitches.", "collaborated");
+  const report = check(db, sel([{ id: 1, bullets: [{ text: "Led cold pitches to prospects.", facts: [factId] }] }]), PROFILE, { skipPageBudget: true });
+  expect(report.blocked).toBe(true);
+  expect(report.failures.some((f) => f.includes("collaborated"))).toBe(true);
+});
+
+test("skipPageBudget: every other Fit rule still blocks exactly as the tailored path -- pattern claim limit", () => {
+  const db = freshDb();
+  const factId = addFact(db, "Ran a marketplace pricing project.", "solo");
+  addClaimLimit(db, "Competitor names", "never name a competitor", [], "RivalCorp");
+  const report = check(db, sel([{ id: 1, bullets: [{ text: "Beat RivalCorp on price.", facts: [factId] }] }]), PROFILE, { skipPageBudget: true });
+  expect(report.blocked).toBe(true);
+  expect(report.failures.some((f) => f.includes("Competitor names"))).toBe(true);
+});
+
+test("skipPageBudget: every other Fit rule still blocks exactly as the tailored path -- prose claim limit", () => {
+  const db = freshDb();
+  const factId = addFact(db, "Ran the tender system.", "solo");
+  addClaimLimit(db, "Impact of the tender system", "no time-saved figure", [factId]);
+  const report = check(db, sel([{ id: 1, bullets: [{ text: "Ran the tender system.", facts: [factId] }] }]), PROFILE, { skipPageBudget: true });
+  expect(report.blocked).toBe(true);
+  expect(report.failures.some((f) => f.includes("prose claim limit"))).toBe(true);
+});
+
+test("skipPageBudget: every other Fit rule still blocks exactly as the tailored path -- unresolved number", () => {
+  const db = freshDb();
+  const factId = addFact(db, "Ran a survey.", "solo", [{ label: "respondents", value: 200 }]);
+  const report = check(db, sel([{ id: 1, bullets: [{ text: "Ran a survey of 481 people.", facts: [factId] }] }]), PROFILE, { skipPageBudget: true });
+  expect(report.blocked).toBe(true);
+  expect(report.failures.some((f) => f.includes("481"))).toBe(true);
+});
+
+test("skipPageBudget: a normal-sized, clean selection still passes", () => {
+  const db = freshDb();
+  const factId = addFact(db, "Did a thing.", "solo");
+  const report = check(db, sel([{ id: 1, bullets: [{ text: "Did a thing.", facts: [factId] }] }]), PROFILE, { skipPageBudget: true });
+  expect(report.blocked).toBe(false);
+});
+
 // ---------------- combined, multi-violation bullet (prototype parity) ----------------
 // Mirrors prototypes/resume-render/PROTOTYPE-selection-bad.json's first
 // bullet: several planted overclaims stacked in one bullet, on the real

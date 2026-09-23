@@ -7,7 +7,7 @@ import { Database } from "bun:sqlite";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
-import { buildResumeContent, render } from "./render";
+import { buildResumeContent, render, renderBase } from "./render";
 import { assertNoBaseTableAccess } from "./access-contract";
 import type { Selection } from "./selection";
 
@@ -242,6 +242,49 @@ test("render() compiles a real one-page PDF from confirmed Portfolio data once c
   expect(text).toContain("EXPERIENCE");
   expect(text).toContain("Elocity Technologies");
   expect(text).toContain("Easy Flux Polymers");
+}, 30_000);
+
+// ---------------- renderBase(): the base-path entry point (issue #52) ----------------
+
+test("renderBase() never invokes Tectonic when check() blocks the selection -- skipPageBudget doesn't bypass other Fit rules", () => {
+  const db = freshDb();
+  const outDir = join(SCRATCH, "base-blocked");
+  rmSync(outDir, { recursive: true, force: true });
+
+  const result = renderBase(db, sel([{ id: 1, bullets: [{ text: "Did a thing.", facts: [999] }] }]), PROFILE, outDir);
+
+  expect(result.report.blocked).toBe(true);
+  expect(result.build).toBeUndefined();
+  expect(existsSync(outDir)).toBe(false);
+});
+
+test("renderBase() blocks (not throws) when the selection cites an experience id the Portfolio doesn't have", () => {
+  const db = freshDb();
+  const outDir = join(SCRATCH, "base-bad-experience-id");
+  rmSync(outDir, { recursive: true, force: true });
+
+  const result = renderBase(db, sel([{ id: 999, bullets: [{ text: "Did a thing.", facts: [] }] }]), PROFILE, outDir);
+
+  expect(result.report.blocked).toBe(true);
+  expect(result.build).toBeUndefined();
+  expect(existsSync(outDir)).toBe(false);
+});
+
+test("renderBase() compiles a real multi-page PDF for a selection that exceeds the one-page budget, where render() would block it", () => {
+  const db = freshDb();
+  const job = addExperience(db, "job", "Test Co", "Tester", "2026-01");
+  const factId = addFact(db, job, "Did a thing many times over and over.", "solo");
+  const bullets = Array.from({ length: 40 }, () => ({ text: "Did a thing many times over and over.", facts: [factId] }));
+  const experiences = Array.from({ length: 5 }, () => ({ id: job, bullets }));
+
+  // render() would block this exact selection for exceeding PAGE_BUDGET_LINES (proven in check.test.ts).
+  const outDir = join(SCRATCH, "base-multipage");
+  const result = renderBase(db, sel(experiences), PROFILE, outDir);
+
+  expect(result.report.blocked).toBe(false);
+  expect(result.build).toBeDefined();
+  expect(existsSync(result.build!.pdfPath)).toBe(true);
+  expect(result.build!.pages).toBeGreaterThan(1);
 }, 30_000);
 
 // ---------------- Access contract (wayfinder issue #11) ----------------

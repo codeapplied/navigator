@@ -7,7 +7,7 @@
 // Access contract (portfolio.md, wayfinder issue #11): like check.ts, this
 // file may only query builder_* views, never a base table.
 import type { Database } from "bun:sqlite";
-import { check, type CheckReport } from "./check";
+import { check, type CheckOptions, type CheckReport } from "./check";
 import type { Selection } from "./selection";
 import { compile, type BuildResult, type EntryBlock, type ResumeContent } from "./build";
 
@@ -110,10 +110,26 @@ export interface RenderResult {
 }
 
 // Composes check() and compile(): a selection check() blocks is never sent
-// to Tectonic (issue #30's acceptance criterion 4).
-export function render(db: Database, selection: Selection, profile: Record<string, unknown>, outDir: string): RenderResult {
-  const report = check(db, selection, profile);
+// to Tectonic (issue #30's acceptance criterion 4). Shared by render() and
+// renderBase() (issue #52), which differ only in the check() options they pass.
+function runRender(db: Database, selection: Selection, profile: Record<string, unknown>, outDir: string, checkOpts: CheckOptions): RenderResult {
+  const report = check(db, selection, profile, checkOpts);
   if (report.blocked) return { report };
   const content = buildResumeContent(db, selection, profile);
   return { report, build: compile(content, outDir, selection.name) };
+}
+
+export function render(db: Database, selection: Selection, profile: Record<string, unknown>, outDir: string): RenderResult {
+  return runRender(db, selection, profile, outDir, {});
+}
+
+// The base-Resume render entry point (issue #52): identical to render()
+// except it tells check() to skip the one-page-budget Fit rule -- every
+// other Fit rule (Fact citation, verb ceiling, Claim limits, Derived
+// figures) still runs and can still block, exactly as the tailored path.
+// Not reached through Selection or any flag on render(); a base Resume is
+// built by calling this entry point instead, conversationally triggered
+// (CLAUDE.md), not via a command.
+export function renderBase(db: Database, selection: Selection, profile: Record<string, unknown>, outDir: string): RenderResult {
+  return runRender(db, selection, profile, outDir, { skipPageBudget: true });
 }

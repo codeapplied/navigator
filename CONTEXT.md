@@ -24,7 +24,7 @@ One rendered line-item under an Experience, Project, Position or Achievement ent
 _Avoid_: Line, item, entry (Entry is the whole job/project/position block a Bullet lives under, not the Bullet itself)
 
 **Resume**:
-The one-page PDF built for a stated target from Facts, told through Framings. It may be made for an Application or stand alone.
+The PDF built for a stated target from Facts, told through Framings. Made for an Application, it is one page; made to stand alone, it is allowed to run longer.
 _Avoid_: CV
 
 **Portfolio**:
