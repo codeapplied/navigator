@@ -16,9 +16,21 @@ Done when every requirement/responsibility line from the posting is its own list
 
 ## 3. Survey the whole Portfolio before choosing anything
 
-Run `citationChecklist()` (`resume/citation-checklist.ts`) for every confirmed Experience and its Facts, and query `builder_attribute` in full. Not just the entries that look obviously relevant — that's exactly how genuinely relevant material gets missed.
+Run `citationChecklist()` (`resume/citation-checklist.ts`), then `groupBySection()` on its result to see every confirmed Experience laid out under the Template Section it actually belongs to — not just the entries that look obviously relevant, that's exactly how genuinely relevant material gets missed. `experience.kind` maps to a Section as follows (issue #15):
 
-Done when every confirmed `experience_id` and `attribute_id` has actually been read this build.
+| kind | Section |
+|---|---|
+| `job`, `internship` | Experience |
+| `project` | Projects and Papers |
+| `education` | Academic Qualifications |
+| `position` | Positions of Responsibility |
+| `achievement` | Extra-Curricular Achievements |
+
+Skills sits outside this table — it's not derived from an Experience at all. Join `skill`/`skill_fact` against `builder_fact` yourself (Reference section, below) to see which skills are actually citable; there's no separate checklist helper for it.
+
+Also query `builder_attribute` in full.
+
+Done when every one of the five kind-derived Sections above has been read from `groupBySection()`'s output (an empty Section is a seen-and-decided omission, not a skipped one), the Skills join has been run, and every confirmed `experience_id` and `attribute_id` has actually been read this build.
 
 ## 4. Map each requirement against the full survey
 
@@ -30,11 +42,17 @@ When two Facts could support the same requirement, prefer whichever needs fewer 
 
 Write the bullet, then check it against the Reference section below before treating it as final — every rule there used to be a blocking code check, and nothing blocks it now except you catching it. A citation you don't verify is indistinguishable, later, from one you never checked.
 
-## 6. Compile and read the real page count
+## 6. Compile and read the real page count — and how full it is
 
 Run `compile()` (`resume/build.ts`) — don't estimate. For a Resume made for a stated Job, the result must be exactly one page; if it isn't, cut in this order: bullets mapped to no requirement, then whole low-relevance Sections/Entries, then bullets mapped only to context terms. Never shorten a bullet to lose a qualifier or truncate a number. A general/full Resume (not tied to a Job) has no page-count constraint — everything else on this page still applies identically.
 
+One page isn't automatically a *full* page. Read the rendered PDF and judge how much of it is content versus white space (margins, section gaps, blank lower page). Research backing this: ~40-50% white space reads as healthy; past ~60% white space (i.e. under ~40% actual content) a resume reads as thin and "may cause recruiters to question your experience," the same way a wall of text past ~70% content reads as unscannable. If the build lands under ~40% filled, that's a sign step 3's Section survey wasn't followed through — go back to it and look again at the Sections/Adjacent-strength matches passed over, rather than shipping a technically-one-page but visibly sparse Resume.
+
+Within a Section, order Entries most-recent-first (by end date, or start date if ongoing) — nothing else enforces this, `entryBlock()` just renders whatever order it's handed.
+
 ## 7. Log it
+
+Name the finalized PDF `<role-slug>[-<company-slug>]_navaneeth_6369555936_<UTC-ISO-basic>.pdf` under `data/resumes/` — a role slug (and company slug, for a Job-targeted Selection) in place of the ad hoc names past builds used, so file names stay predictable across builds. `<UTC-ISO-basic>` is `YYYYMMDDTHHMMSSZ`, read from the system clock at write time.
 
 Append one entry to `docs/resume-log.md` (format there) once the Resume is finalized: what was claimed, which Facts backed it, and any Gap you're knowingly leaving unaddressed. This is the only surviving record of what a submitted Resume actually said — nothing else writes it down.
 

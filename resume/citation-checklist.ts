@@ -20,6 +20,7 @@ export interface ChecklistExperience {
   id: number;
   org: string;
   title: string;
+  kind: string;
   facts: ChecklistFact[];
 }
 
@@ -27,8 +28,51 @@ interface ChecklistRow {
   experience_id: number;
   org: string;
   title: string;
+  kind: string;
   fact_id: number | null;
   statement: string | null;
+}
+
+// experience.kind -> Template Section, settled by issue #15's grilling
+// answer ("Sections and their source") but never previously written down
+// outside that closed issue. Skills has no entry here -- it isn't derived
+// from an Experience at all, but linked via the skill_fact join table (see
+// resume-curation.md's Reference section on Skills).
+export const SECTION_BY_KIND: Record<string, string> = {
+  job: "Experience",
+  internship: "Experience",
+  project: "Projects and Papers",
+  education: "Academic Qualifications",
+  position: "Positions of Responsibility",
+  achievement: "Extra-Curricular Achievements",
+};
+
+// Fixed Template order (template.tex's six \ifcsname blocks), Skills last
+// and omitted here since it isn't kind-derived.
+export const SECTION_ORDER = [
+  "Experience",
+  "Projects and Papers",
+  "Academic Qualifications",
+  "Positions of Responsibility",
+  "Extra-Curricular Achievements",
+] as const;
+
+// Pure array regroup, no DB access -- buckets an already-fetched checklist
+// by Section instead of leaving it as one flat Experience list, so a Section
+// with zero confirmed Experiences still shows up (empty), the same way
+// citationChecklist() itself keeps a zero-Fact Experience visible instead of
+// dropping it. Exists so surveying the Portfolio (resume-curation.md step 3)
+// can't quietly skip a whole Section the way an Experience-only listing let
+// happen in practice.
+export function groupBySection(checklist: ChecklistExperience[]): Record<string, ChecklistExperience[]> {
+  const bySection: Record<string, ChecklistExperience[]> = {};
+  for (const section of SECTION_ORDER) bySection[section] = [];
+  for (const exp of checklist) {
+    const section = SECTION_BY_KIND[exp.kind];
+    if (!section) throw new Error(`unmapped experience kind: ${exp.kind}`);
+    bySection[section]!.push(exp);
+  }
+  return bySection;
 }
 
 // One query (a LEFT JOIN through the experience -> Fact chain, rather than
@@ -40,7 +84,7 @@ interface ChecklistRow {
 export function citationChecklist(db: Database): ChecklistExperience[] {
   const rows = db
     .query(
-      `SELECT e.id AS experience_id, e.org, e.title, f.id AS fact_id, f.statement
+      `SELECT e.id AS experience_id, e.org, e.title, e.kind, f.id AS fact_id, f.statement
        FROM builder_experience e
        LEFT JOIN builder_fact_experience fe ON fe.experience_id = e.id
        LEFT JOIN builder_fact f ON f.id = fe.fact_id
@@ -52,7 +96,7 @@ export function citationChecklist(db: Database): ChecklistExperience[] {
   for (const row of rows) {
     let entry = byExperience.get(row.experience_id);
     if (!entry) {
-      entry = { id: row.experience_id, org: row.org, title: row.title, facts: [] };
+      entry = { id: row.experience_id, org: row.org, title: row.title, kind: row.kind, facts: [] };
       byExperience.set(row.experience_id, entry);
     }
     if (row.fact_id != null) entry.facts.push({ id: row.fact_id, statement: row.statement! });

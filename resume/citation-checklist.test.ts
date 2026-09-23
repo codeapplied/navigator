@@ -8,7 +8,7 @@ import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { join } from "node:path";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
-import { citationChecklist } from "./citation-checklist";
+import { citationChecklist, groupBySection, SECTION_ORDER } from "./citation-checklist";
 import { assertNoBaseTableAccess } from "./access-contract";
 
 function freshDb(): Database {
@@ -18,9 +18,11 @@ function freshDb(): Database {
   return db;
 }
 
-function addExperience(db: Database, org: string, title: string): number {
+function addExperience(db: Database, org: string, title: string, kind = "job"): number {
   return (
-    db.query("INSERT INTO experience (kind, org, title, start_date) VALUES ('job', ?, ?, '2026-01') RETURNING id").get(org, title) as any
+    db
+      .query("INSERT INTO experience (kind, org, title, start_date) VALUES (?, ?, ?, '2026-01') RETURNING id")
+      .get(kind, org, title) as any
   ).id;
 }
 
@@ -101,4 +103,25 @@ test("covers more than one Experience in one checklist call", () => {
 
 test("citation-checklist.ts never names a base table directly -- only builder_* views", () => {
   assertNoBaseTableAccess(join(import.meta.dir, "citation-checklist.ts"));
+});
+
+test("groupBySection buckets Experiences by their kind's Section", () => {
+  const db = freshDb();
+  const job = addExperience(db, "Co A", "Engineer", "job");
+  const project = addExperience(db, "Thesis", "Author", "project");
+  const position = addExperience(db, "Club", "Head", "position");
+
+  const bySection = groupBySection(citationChecklist(db));
+  expect(bySection["Experience"]!.map((e) => e.id)).toEqual([job]);
+  expect(bySection["Projects and Papers"]!.map((e) => e.id)).toEqual([project]);
+  expect(bySection["Positions of Responsibility"]!.map((e) => e.id)).toEqual([position]);
+});
+
+test("groupBySection keeps a Section with zero Experiences visible as an empty array", () => {
+  const db = freshDb();
+  addExperience(db, "Co A", "Engineer", "job");
+
+  const bySection = groupBySection(citationChecklist(db));
+  expect(bySection["Extra-Curricular Achievements"]).toEqual([]);
+  expect(Object.keys(bySection).sort()).toEqual([...SECTION_ORDER].sort());
 });
