@@ -19,6 +19,10 @@ _Avoid_: Entry, record, achievement
 One way of telling a Fact, or a group of Facts, for a particular discipline or audience. It chooses what to emphasise and adds nothing the Facts don't hold. One project can have several Framings.
 _Avoid_: Version, rewrite, spin
 
+**Bullet**:
+One rendered line-item under an Experience, Project, Position or Achievement entry on a Resume, drawn from one or more cited Facts via a Framing. A Framing is the editorial choice of what to emphasise; a Bullet is that choice's specific wording in one build — the same Framing can render as different Bullet text across builds.
+_Avoid_: Line, item, entry (Entry is the whole job/project/position block a Bullet lives under, not the Bullet itself)
+
 **Resume**:
 The one-page PDF built for a stated target from Facts, told through Framings. It may be made for an Application or stand alone.
 _Avoid_: CV
