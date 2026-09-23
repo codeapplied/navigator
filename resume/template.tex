@@ -50,6 +50,14 @@
   {\small\makebox[0.3\textwidth][l]{#2}\makebox[0.4\textwidth][c]{#3}\makebox[0.3\textwidth][r]{#4}}\par}
 \newcommand{\Entry}[3]{\textbf{#1}\hfill\textbf{#2}\hfill\textbf{#3}\par}
 \newcommand{\EduRow}[3]{\textbf{#1}\hfill #3\par{\itshape #2}\par}
+% De-emphasized education sub-entries (issue #38): a dotted leader rule, then
+% one grey/small/bold line for incomplete or withdrawn programs -- ported
+% from an older resume build. Optional trailing element after \EduRow, wired
+% in below via \ifcsname EducationOtherBlock\endcsname; which education
+% content (if any) actually uses it is a separate call.
+\newcommand{\EduOtherRow}[1]{%
+  \vspace{2pt}\noindent\makebox[\linewidth]{\leaders\hbox to 6pt{\hss\rule{3pt}{0.4pt}\hss}\hfill}\par
+  {\small\textcolor{gray}{\textbf{#1}}}\par}
 \newcommand{\Bul}[1]{\item #1}
 
 \input{content.tex}
@@ -65,7 +73,9 @@
   \begin{Section}{PROJECTS AND PAPERS}\ProjectsBlock\end{Section}
 \fi
 \ifcsname EducationBlock\endcsname
-  \begin{Section}{ACADEMIC QUALIFICATIONS}\EducationBlock\end{Section}
+  \begin{Section}{ACADEMIC QUALIFICATIONS}\EducationBlock
+    \ifcsname EducationOtherBlock\endcsname\EducationOtherBlock\fi
+  \end{Section}
 \fi
 \ifcsname PositionsBlock\endcsname
   \begin{Section}{POSITIONS OF RESPONSIBILITY}\PositionsBlock\end{Section}
