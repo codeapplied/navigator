@@ -258,6 +258,20 @@ CREATE VIEW builder_experience AS SELECT * FROM experience;
 -- directly. Scoped to confirmed attributes, same as builder_attribute.
 CREATE VIEW builder_attribute_evidence AS
   SELECT ae.* FROM attribute_evidence ae JOIN attribute a ON a.id = ae.attribute_id WHERE a.status = 'confirmed';
+-- which Experience(s) a confirmed Fact's source chunks belong to -- added for
+-- issue #51's base-Resume citation-checklist helper, so resume/ code can
+-- resolve a Fact's owning Experience without ever naming fact_source or
+-- chunk (both base tables) directly, same pattern as builder_fact_number and
+-- builder_claim_limit_fact. A Fact's source chunk's own experience_id is
+-- authoritative over any assumption about which Experience it belongs to;
+-- DISTINCT collapses duplicate pairs when a Fact has more than one source
+-- chunk within the same Experience.
+CREATE VIEW builder_fact_experience AS
+  SELECT DISTINCT f.id AS fact_id, c.experience_id AS experience_id
+  FROM fact f
+  JOIN fact_source fs ON fs.fact_id = f.id
+  JOIN chunk c ON c.id = fs.chunk_id
+  WHERE f.status = 'confirmed';
 `;
 
 // Every base table name, derived from SCHEMA_SQL's own CREATE TABLE

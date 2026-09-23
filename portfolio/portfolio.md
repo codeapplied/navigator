@@ -103,15 +103,21 @@ own words that drove the change, verbatim.
 
 ## What the builder may read
 
-Six views, confirmed rows only — the builder never queries a base table
+Nine views, confirmed rows only — the builder never queries a base table
 directly: `builder_fact`, `builder_context`, `builder_claim_limit`,
 `builder_attribute` (adds a computed `evidenced` column: `EXISTS` against
 `attribute_evidence`, so it can never drift from the evidence rows
 themselves), `builder_fact_number` (a confirmed Fact's own numbers, joined
 through `fact.status='confirmed'`), `builder_claim_limit_fact` (which
-confirmed Facts a confirmed Claim limit guards). `fact_dependents` is a
-seventh view, for the apply command's own use (see "Editing and dropping"
-below), not the builder.
+confirmed Facts a confirmed Claim limit guards), `builder_experience` (an
+Experience's own metadata; no confirm gate — it's foundational, not a
+capturable row), `builder_attribute_evidence` (a confirmed attribute's
+evidence rows) and `builder_fact_experience` (which Experience(s) a confirmed
+Fact's source chunks belong to, via `fact_source`→`chunk` — the citation
+checklist a base-Resume build uses to enumerate every confirmed Experience
+against every confirmed Fact under it). `fact_dependents` is a tenth view,
+for the apply command's own use (see "Editing and dropping" below), not the
+builder.
 
 ## Editing and dropping
 

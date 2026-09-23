@@ -185,3 +185,20 @@ test("builder_attribute_evidence exposes a confirmed attribute's evidence, hides
   const rows = db.query("SELECT quote FROM builder_attribute_evidence WHERE attribute_id=1").all() as any[];
   expect(rows.map((r) => r.quote)).toEqual(["evidence quote"]);
 });
+
+test("builder_fact_experience resolves a confirmed Fact to its source chunk's real experience, hides an unconfirmed Fact", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO experience (kind, org, title, start_date) VALUES ('job','Other Co','Other Role','2025-01')");
+  db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (2, 'other words')"); // chunk 2, belongs to experience 2
+
+  db.exec("INSERT INTO fact (statement, ownership, happened_on, happened_precision) VALUES ('confirmed thing','solo','2026-01','approx')");
+  db.exec("INSERT INTO fact_source (fact_id, chunk_id, quote) VALUES (1,2,'confirmed thing')"); // sourced from experience 2's chunk
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (2, '2026-09-20T00:00:00Z')");
+  db.exec("UPDATE fact SET status='confirmed', readback_id=1 WHERE id=1");
+
+  db.exec("INSERT INTO fact (statement) VALUES ('unconfirmed thing')");
+  db.exec("INSERT INTO fact_source (fact_id, chunk_id, quote) VALUES (2,1,'unconfirmed thing')");
+
+  const rows = db.query("SELECT fact_id, experience_id FROM builder_fact_experience ORDER BY fact_id").all() as any[];
+  expect(rows).toEqual([{ fact_id: 1, experience_id: 2 }]); // attributed to chunk 2's real owner (experience 2), not experience 1
+});
