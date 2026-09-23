@@ -11,8 +11,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
 import { render } from "./render";
-import { commitBuild, BUILD_LOG_SCHEMA_SQL } from "./build-log";
+import { commitBuild, commitBaseBuild, BUILD_LOG_SCHEMA_SQL } from "./build-log";
 import { assertNoBaseTableAccess } from "./access-contract";
+import { compile, FIXTURE, type ResumeContent } from "./build";
+import type { RenderResult } from "./render";
 import type { Selection } from "./selection";
 
 const PROFILE = {
@@ -179,6 +181,85 @@ test("commitBuild() throws and writes no build_log row when the render is blocke
   // The schema is applied lazily inside commitBuild() -- a refusal that
   // throws before that point never creates the table at all, which is
   // itself evidence no row could have been written.
+  expect(navigatorDb.query("SELECT name FROM sqlite_master WHERE name = 'build_log'").get()).toBeNull();
+});
+
+// ---------------- commitBaseBuild(): the base-Resume commit entry point (issue #53) ----------------
+
+test("commitBaseBuild() accepts a genuine multi-page PDF and logs the real page count, where commitBuild() would throw for pages !== 1", () => {
+  const outDir = join(RENDER_OUT, "base-multipage");
+  rmSync(outDir, { recursive: true, force: true });
+  const baseResumesDir = join(SCRATCH, "resumes-base-multipage");
+  rmSync(baseResumesDir, { recursive: true, force: true });
+
+  // A genuine multi-page PDF, produced directly through build.ts's compile()
+  // (issue #53's own testing decision) -- many Experience entries so the
+  // rendered content overflows one page. No dependency on check.ts/render.ts
+  // to produce it.
+  const manyExperiences: ResumeContent["experience"] = Array.from({ length: 20 }, (_, i) => ({
+    org: `Overflow Co ${i}`,
+    title: "Engineer",
+    dates: "2020 - 2021",
+    bullets: ["Did a substantial thing worth a full line of bullet text in the rendered PDF output."],
+  }));
+  const bigBuild = compile({ ...FIXTURE, experience: manyExperiences }, join(outDir, "compile"), "base-multipage-fixture");
+  expect(bigBuild.pages).toBeGreaterThan(1);
+
+  // Wraps the multi-page BuildResult into the same shape render() returns,
+  // reusing a genuine (small, one-page) passing render's report/selection --
+  // commitBaseBuild() only reads render.build.pages for its own page-count
+  // check, never render.report, so swapping in a bigger build here is safe.
+  const { portfolioDb, selection, result } = passingRender(join(outDir, "small-render"));
+  const multiPageResult: RenderResult = { report: result.report, build: bigBuild };
+
+  const navigatorDb = freshNavigatorDb();
+  const now = new Date("2026-09-23T10:00:00Z");
+  const commit = commitBaseBuild(portfolioDb, navigatorDb, selection, PROFILE, multiPageResult, REPO_ROOT, baseResumesDir, { now });
+
+  expect(existsSync(commit.pdfPath)).toBe(true);
+  // Same <role>_<middleName>_<phone>_<timestamp>.pdf convention as
+  // commitBuild() (see the "copies the PDF permanently..." test above).
+  expect(commit.pdfPath.split(/[\\/]/).pop()).toBe("senior-product-manager_navaneeth_6369555936_20260923T100000Z.pdf");
+  const row = navigatorDb.query("SELECT pages FROM build_log WHERE id = ?").get(commit.buildLogId) as any;
+  expect(row.pages).toBe(bigBuild.pages);
+  expect(row.pages).toBeGreaterThan(1);
+}, 30_000);
+
+test("commitBaseBuild() cleans up the copied PDF and leaves the filename retryable when the DB write fails", () => {
+  const outDir = join(RENDER_OUT, "base-fk-failure");
+  rmSync(outDir, { recursive: true, force: true });
+  rmSync(RESUMES_DIR, { recursive: true, force: true });
+  const { portfolioDb, selection, result } = passingRender(outDir);
+  const navigatorDb = freshNavigatorDb();
+  const now = new Date("2026-09-23T11:00:00Z");
+
+  // Mirrors commitBuild()'s own "cleans up ... when the DB write fails" test
+  // above -- proves the cleanup-on-failure behaviour genuinely carries over
+  // to commitBaseBuild() through the shared runCommit(), not just by
+  // construction. Page count is incidental here (1 page is fine: this test
+  // is about the DB-failure path, not the page-budget relaxation).
+  expect(() =>
+    commitBaseBuild(portfolioDb, navigatorDb, selection, PROFILE, result, REPO_ROOT, RESUMES_DIR, { applicationId: 999, now })
+  ).toThrow();
+
+  const expectedFilename = "senior-product-manager_navaneeth_6369555936_20260923T110000Z.pdf";
+  expect(existsSync(join(RESUMES_DIR, expectedFilename))).toBe(false);
+  expect((navigatorDb.query("SELECT COUNT(*) AS c FROM build_log").get() as any).c).toBe(0);
+
+  navigatorDb.exec("INSERT INTO applications (id) VALUES (999)");
+  const commit = commitBaseBuild(portfolioDb, navigatorDb, selection, PROFILE, result, REPO_ROOT, RESUMES_DIR, { applicationId: 999, now });
+  expect(existsSync(commit.pdfPath)).toBe(true);
+}, 30_000);
+
+test("commitBaseBuild() still refuses to log a blocked render", () => {
+  const portfolioDb = freshPortfolioDb();
+  const outDir = join(RENDER_OUT, "base-blocked");
+  rmSync(outDir, { recursive: true, force: true });
+  const blockedResult = render(portfolioDb, sel([{ id: 1, bullets: [{ text: "Did a thing.", facts: [999] }] }]), PROFILE, outDir);
+  expect(blockedResult.report.blocked).toBe(true);
+
+  const navigatorDb = freshNavigatorDb();
+  expect(() => commitBaseBuild(portfolioDb, navigatorDb, sel([]), PROFILE, blockedResult, REPO_ROOT, RESUMES_DIR)).toThrow(/blocked/);
   expect(navigatorDb.query("SELECT name FROM sqlite_master WHERE name = 'build_log'").get()).toBeNull();
 });
 

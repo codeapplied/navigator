@@ -97,9 +97,9 @@ function slugify(s: string): string {
 // leading "+<digits> " and any remaining non-digit characters. Throws rather
 // than silently producing an empty filename segment when profile.phone
 // doesn't carry the expected separating space.
-function phoneDigits(phone: string): string {
+function phoneDigits(caller: Caller, phone: string): string {
   const digits = phone.replace(/^\+\d+\s*/, "").replace(/\D/g, "");
-  if (!digits) throw new Error(`build-log.commitBuild: could not read digits out of profile.phone: ${JSON.stringify(phone)}`);
+  if (!digits) throw new Error(`build-log.${caller}: could not read digits out of profile.phone: ${JSON.stringify(phone)}`);
   return digits;
 }
 
@@ -110,14 +110,14 @@ function phoneDigits(phone: string): string {
 // rather than silently recording "clean, no history" when git itself fails
 // (not a repo, git unavailable) -- that's a materially different, unlogged
 // state, not evidence of a clean template.
-function gitTemplateState(repoRoot: string): { commit: string | null; dirty: boolean } {
+function gitTemplateState(caller: Caller, repoRoot: string): { commit: string | null; dirty: boolean } {
   const log = Bun.spawnSync(["git", "log", "-1", "--format=%H", "--", "resume"], { cwd: repoRoot });
   if (log.exitCode !== 0) {
-    throw new Error(`build-log.commitBuild: git log failed (exit ${log.exitCode}): ${log.stderr.toString().trim()}`);
+    throw new Error(`build-log.${caller}: git log failed (exit ${log.exitCode}): ${log.stderr.toString().trim()}`);
   }
   const status = Bun.spawnSync(["git", "status", "--porcelain", "--", "resume"], { cwd: repoRoot });
   if (status.exitCode !== 0) {
-    throw new Error(`build-log.commitBuild: git status failed (exit ${status.exitCode}): ${status.stderr.toString().trim()}`);
+    throw new Error(`build-log.${caller}: git status failed (exit ${status.exitCode}): ${status.stderr.toString().trim()}`);
   }
   const commit = log.stdout.toString().trim();
   return { commit: commit || null, dirty: status.stdout.toString().trim().length > 0 };
@@ -138,7 +138,7 @@ interface FactSnapshotRow {
 // live portfolioDb handle, after a separate capture session has edited or
 // dropped it; a permanent, audit-purpose snapshot should fail loud in that
 // window rather than silently record a null statement.
-function factsSnapshot(portfolioDb: Database, selection: Selection): FactSnapshotRow[] {
+function factsSnapshot(caller: Caller, portfolioDb: Database, selection: Selection): FactSnapshotRow[] {
   const ids = [...new Set(selection.experiences.flatMap((ex) => ex.bullets.flatMap((b) => b.facts)))].sort((a, b) => a - b);
   if (!ids.length) return [];
 
@@ -149,7 +149,7 @@ function factsSnapshot(portfolioDb: Database, selection: Selection): FactSnapsho
   }[];
   const missing = ids.filter((id) => !facts.some((f) => f.id === id));
   if (missing.length) {
-    throw new Error(`build-log.commitBuild: cited Fact(s) ${missing.join(", ")} no longer resolve in the Portfolio -- refusing to log a snapshot`);
+    throw new Error(`build-log.${caller}: cited Fact(s) ${missing.join(", ")} no longer resolve in the Portfolio -- refusing to log a snapshot`);
   }
 
   const numbers = portfolioDb
@@ -164,12 +164,14 @@ function factsSnapshot(portfolioDb: Database, selection: Selection): FactSnapsho
   return facts.sort((a, b) => a.id - b.id).map((f) => ({ id: f.id, statement: f.statement, numbers: numbersByFact.get(f.id) ?? [] }));
 }
 
-// Copies render.build's compiled PDF to its permanent, never-overwritten
-// name under resumesDir, writes one build_log row to navigatorDb, and
-// returns the hold-back signal. Refuses to log a blocked render (issue #31:
-// "a blocked attempt gets no build_log row") -- call this only after
-// checking render.report.blocked === false.
-export function commitBuild(
+type Caller = "commitBuild" | "commitBaseBuild";
+
+// Shared by commitBuild() and commitBaseBuild() (issue #53), which differ
+// only in whether a non-one-page PDF is refused. requireOnePage=false is
+// reached only via commitBaseBuild(), never a per-call choice on
+// commitBuild() itself.
+function runCommit(
+  caller: Caller,
   portfolioDb: Database,
   navigatorDb: Database,
   selection: Selection,
@@ -177,36 +179,37 @@ export function commitBuild(
   render: RenderResult,
   repoRoot: string,
   resumesDir: string,
-  opts: CommitOptions = {}
+  opts: CommitOptions,
+  requireOnePage: boolean
 ): CommitResult {
   if (render.report.blocked || !render.build) {
-    throw new Error("build-log.commitBuild: refuses to log a blocked render -- no build_log row for a blocked attempt");
+    throw new Error(`build-log.${caller}: refuses to log a blocked render -- no build_log row for a blocked attempt`);
   }
   // Already extracted and page-counted inside render()'s compile() call, off
   // the very bytes about to be copied below -- re-running pdftotext here
   // would re-verify identical bytes, not new information.
-  if (render.build.pages !== 1) {
-    throw new Error(`build-log.commitBuild: compiled PDF is ${render.build.pages} pages, expected exactly 1`);
+  if (requireOnePage && render.build.pages !== 1) {
+    throw new Error(`build-log.${caller}: compiled PDF is ${render.build.pages} pages, expected exactly 1`);
   }
 
   const now = opts.now ?? new Date();
   const timestamp = utcTimestamp(now);
   const role = slugify(selection.target);
   const middleName = String(profile.middle_name ?? "").toLowerCase();
-  const phone = phoneDigits(String(profile.phone ?? ""));
+  const phone = phoneDigits(caller, String(profile.phone ?? ""));
   const filename = `${role}_${middleName}_${phone}_${timestamp}.pdf`;
 
   mkdirSync(resumesDir, { recursive: true });
   const pdfPath = join(resumesDir, filename);
   if (existsSync(pdfPath)) {
-    throw new Error(`build-log.commitBuild: ${pdfPath} already exists -- refusing to overwrite a past Resume`);
+    throw new Error(`build-log.${caller}: ${pdfPath} already exists -- refusing to overwrite a past Resume`);
   }
 
   // Everything that can fail without having touched the filesystem yet runs
   // first, so a bad Fact reference or an unreadable git repo never leaves a
   // permanent, unlogged PDF behind.
-  const snapshot = factsSnapshot(portfolioDb, selection);
-  const { commit: templateCommit, dirty: templateDirty } = gitTemplateState(repoRoot);
+  const snapshot = factsSnapshot(caller, portfolioDb, selection);
+  const { commit: templateCommit, dirty: templateDirty } = gitTemplateState(caller, repoRoot);
 
   copyFileSync(render.build.pdfPath, pdfPath);
   try {
@@ -257,4 +260,42 @@ export function commitBuild(
     }
     throw err;
   }
+}
+
+// Copies render.build's compiled PDF to its permanent, never-overwritten
+// name under resumesDir, writes one build_log row to navigatorDb, and
+// returns the hold-back signal. Refuses to log a blocked render (issue #31:
+// "a blocked attempt gets no build_log row") -- call this only after
+// checking render.report.blocked === false.
+export function commitBuild(
+  portfolioDb: Database,
+  navigatorDb: Database,
+  selection: Selection,
+  profile: Record<string, unknown>,
+  render: RenderResult,
+  repoRoot: string,
+  resumesDir: string,
+  opts: CommitOptions = {}
+): CommitResult {
+  return runCommit("commitBuild", portfolioDb, navigatorDb, selection, profile, render, repoRoot, resumesDir, opts, true);
+}
+
+// The base-Resume commit entry point (issue #53): identical to commitBuild()
+// except it accepts a compiled result with any page count instead of
+// refusing anything but exactly one -- a base Resume is allowed to run
+// longer than a page by design (renderBase(), issue #52). Not reached
+// through CommitOptions or a flag on commitBuild(); a base Resume is
+// committed by calling this entry point instead, the same conversational
+// trigger renderBase() uses (CLAUDE.md), not a command or flag.
+export function commitBaseBuild(
+  portfolioDb: Database,
+  navigatorDb: Database,
+  selection: Selection,
+  profile: Record<string, unknown>,
+  render: RenderResult,
+  repoRoot: string,
+  resumesDir: string,
+  opts: CommitOptions = {}
+): CommitResult {
+  return runCommit("commitBaseBuild", portfolioDb, navigatorDb, selection, profile, render, repoRoot, resumesDir, opts, false);
 }
