@@ -32,7 +32,11 @@ export interface ResumeContent {
   person: { name: string; addressLine: string; contactLine: string; linkLine: string };
   experience?: EntryBlock[];
   projects?: EntryBlock[];
-  education?: { school: string; degreeField: string; dates: string };
+  education?: { school: string; degreeField: string; dates: string }[];
+  // De-emphasized incomplete/withdrawn programs (issue #38's \EduOtherRow),
+  // pre-joined into the one string the macro takes -- e.g. two programs
+  // separated by " | ", matching the ported design's single-line trailer.
+  educationOther?: string;
   positions?: EntryBlock[];
   extracurricular?: EntryBlock[];
   skills?: string[];
@@ -49,36 +53,18 @@ export function tex(s: string): string {
   });
 }
 
-// Bullets stacked via \newline in a single table cell (issue #40) --
-// visibly tighter than a real row per bullet, per the ported design.
-function bulletCell(bullets: string[]): string {
-  return bullets.map((b) => `\\TBul{${tex(b)}}`).join(" \\newline\n");
+// One Entry shape for every Section (issue #55 grill), replacing the two
+// different bordered-table shapes (issue #40) that used to distinguish
+// Experience from Projects/Positions/Extracurricular. Header line via
+// template.tex's \EntryHeader (org/title/dates), bullets as plain \TBul
+// lines below -- no table, no border.
+function entryBlock(e: EntryBlock): string {
+  const bullets = e.bullets.map((b) => `\\TBul{${tex(b)}}`).join(" \\\\\n");
+  return `\\EntryHeader{${tex(e.org)}}{${tex(e.title)}}{${tex(e.dates)}}\n${bullets}\\par\n`;
 }
 
-// Shape 1 (Experience, issue #40): one small bordered table per entry, a
-// shaded header row (\SetRow{bg=gray!15} is a one-off tabularray command,
-// not worth a template macro), then one row holding every bullet.
-function expEntryTable(e: EntryBlock): string {
-  return (
-    `\\begin{tblr}{colspec={X[1,l,m]},hlines,vlines}\n` +
-    `\\SetRow{bg=gray!15}\n` +
-    `\\EntryHeaderSplit{${tex(e.org)}}{${tex(e.title)}}{${tex(e.dates)}} \\\\\n` +
-    `${bulletCell(e.bullets)} \\\\\n` +
-    `\\end{tblr}\n`
-  );
-}
-
-// Shape 2 (Projects/Positions/Extracurricular, issue #40): one bordered
-// table per SECTION, one row per entry -- label (org, bold + plain title
-// suffix) / bullets / dates as three valign=m columns, 1:2:1 width ratio.
-function mergedEntriesTable(entries: EntryBlock[]): string {
-  const colspec = "X[1,c,m]X[2,l,m]X[1,c,m]";
-  let out = `\\begin{tblr}{colspec={${colspec}},hlines,vlines}\n`;
-  for (const e of entries) {
-    out += `\\textbf{${tex(e.org)}}, ${tex(e.title)} & ${bulletCell(e.bullets)} & ${tex(e.dates)} \\\\\n`;
-  }
-  out += "\\end{tblr}\n";
-  return out;
+function entriesBlock(entries: EntryBlock[]): string {
+  return entries.map(entryBlock).join("\\vspace{4pt}\n");
 }
 
 const SKILLS_GRID_COLUMNS = 4;
@@ -104,16 +90,16 @@ function skillsGrid(skills: string[]): string {
 export function renderContentTex(content: ResumeContent): string {
   const p = content.person;
   let out = `\\newcommand{\\PersonBlock}{\\Person{${tex(p.name)}}{${tex(p.addressLine)}}{${tex(p.contactLine)}}{${tex(p.linkLine)}}}\n`;
-  if (content.experience?.length)
-    out += `\\newcommand{\\ExperienceBlock}{%\n${content.experience.map(expEntryTable).join("\\vspace{2pt}\n")}}\n`;
-  if (content.projects?.length) out += `\\newcommand{\\ProjectsBlock}{%\n${mergedEntriesTable(content.projects)}}\n`;
-  if (content.education) {
-    const e = content.education;
-    out += `\\newcommand{\\EducationBlock}{\\EduRow{${tex(e.school)}}{${tex(e.degreeField)}}{${tex(e.dates)}}}\n`;
+  if (content.experience?.length) out += `\\newcommand{\\ExperienceBlock}{%\n${entriesBlock(content.experience)}}\n`;
+  if (content.projects?.length) out += `\\newcommand{\\ProjectsBlock}{%\n${entriesBlock(content.projects)}}\n`;
+  if (content.education?.length) {
+    out += `\\newcommand{\\EducationBlock}{%\n${content.education
+      .map((e) => `\\EduRow{${tex(e.school)}}{${tex(e.degreeField)}}{${tex(e.dates)}}`)
+      .join("\n")}}\n`;
   }
-  if (content.positions?.length) out += `\\newcommand{\\PositionsBlock}{%\n${mergedEntriesTable(content.positions)}}\n`;
-  if (content.extracurricular?.length)
-    out += `\\newcommand{\\ExtracurricularBlock}{%\n${mergedEntriesTable(content.extracurricular)}}\n`;
+  if (content.educationOther) out += `\\newcommand{\\EducationOtherBlock}{\\EduOtherRow{${tex(content.educationOther)}}}\n`;
+  if (content.positions?.length) out += `\\newcommand{\\PositionsBlock}{%\n${entriesBlock(content.positions)}}\n`;
+  if (content.extracurricular?.length) out += `\\newcommand{\\ExtracurricularBlock}{%\n${entriesBlock(content.extracurricular)}}\n`;
   if (content.skills?.length) out += `\\newcommand{\\SkillsBlock}{%\n${skillsGrid(content.skills)}}\n`;
   return out;
 }
@@ -193,11 +179,13 @@ export const FIXTURE: ResumeContent = {
       bullets: ["Built a throwaway LaTeX fixture to exercise every section macro."],
     },
   ],
-  education: {
-    school: "Fixture Institute of Technology",
-    degreeField: "B.Tech, Computer Science",
-    dates: "2019 - 2023",
-  },
+  education: [
+    {
+      school: "Fixture Institute of Technology",
+      degreeField: "B.Tech, Computer Science",
+      dates: "2019 - 2023",
+    },
+  ],
   positions: [
     {
       org: "Fixture Society",

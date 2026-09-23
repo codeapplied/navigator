@@ -20,8 +20,12 @@ One way of telling a Fact, or a group of Facts, for a particular discipline or a
 _Avoid_: Version, rewrite, spin
 
 **Bullet**:
-One rendered line-item under an Experience, Project, Position or Achievement entry on a Resume, drawn from one or more cited Facts via a Framing. A Framing is the editorial choice of what to emphasise; a Bullet is that choice's specific wording in one build — the same Framing can render as different Bullet text across builds.
-_Avoid_: Line, item, entry (Entry is the whole job/project/position block a Bullet lives under, not the Bullet itself)
+One rendered line-item under an Entry on a Resume, drawn from one or more cited Facts via a Framing. A Framing is the editorial choice of what to emphasise; a Bullet is that choice's specific wording in one build — the same Framing can render as different Bullet text across builds.
+_Avoid_: Line, item, entry (Entry is the whole block a Bullet lives under, not the Bullet itself)
+
+**Entry**:
+One Experience's block within a Section: an org, a title, a date range and, except for Education, the Bullets drawn from its Facts. How two Entries in the same Section are told apart, and how a Section's own boundary is marked, is the Template's choice, not something a Selection sets.
+_Avoid_: Item, row, block
 
 **Resume**:
 The PDF built for a stated target from Facts, told through Framings. Made for an Application, it is one page; made to stand alone, it is allowed to run longer.
@@ -50,6 +54,14 @@ _Avoid_: Calculated number, metric
 **Read-back**:
 The agent's restatement of what it took from the job seeker's words, which the job seeker confirms or corrects. Nothing is a Fact before that.
 _Avoid_: Recap, summary
+
+**Template**:
+The fixed layout every Resume is compiled into — its type size, margins, and the shape of each Section. A Selection only supplies what fills it; nothing in a Selection can add a Section, reorder one, or change the Template itself.
+_Avoid_: Format, style, theme
+
+**Section**:
+One of the Template's six fixed named blocks (Experience, Projects and Papers, Academic Qualifications, Positions of Responsibility, Extra-Curricular Achievements, Skills). A Resume may omit a Section it has no Entry for, but never reorder or rename one.
+_Avoid_: Block, group
 
 **Self-assessment**:
 The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it is never shown on a Resume.

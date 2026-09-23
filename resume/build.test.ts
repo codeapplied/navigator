@@ -30,7 +30,7 @@ test("renderContentTex defines a *Block macro only for included sections", () =>
   expect(out).not.toContain("SkillsBlock");
 });
 
-test("renderContentTex renders each Experience entry as its own bordered table with a shaded header", () => {
+test("renderContentTex renders each Experience entry with a plain EntryHeader line and TBul bullets, no table", () => {
   const out = renderContentTex({
     person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
     experience: [
@@ -38,16 +38,15 @@ test("renderContentTex renders each Experience entry as its own bordered table w
       { org: "Co B", title: "Lead", dates: "2021", bullets: ["led a thing"] },
     ],
   });
-  expect(out).toContain("\\begin{tblr}{colspec={X[1,l,m]},hlines,vlines}");
-  expect(out).toContain("\\SetRow{bg=gray!15}");
-  expect(out).toContain("\\EntryHeaderSplit{Co A}{Eng}{2020}");
-  expect(out).toContain("\\TBul{did a thing} \\newline\n\\TBul{did another}");
-  expect(out.match(/\\begin\{tblr\}/g)?.length).toBe(2);
+  expect(out).toContain("\\EntryHeader{Co A}{Eng}{2020}");
+  expect(out).toContain("\\TBul{did a thing} \\\\\n\\TBul{did another}");
+  expect(out).not.toContain("\\begin{tblr}");
+  expect(out).not.toContain("\\SetRow");
   expect(out).not.toContain("\\begin{itemize}");
   expect(out).not.toContain("\\Entry{");
 });
 
-test("renderContentTex renders Projects/Positions/Extracurricular as rows of one shared table", () => {
+test("renderContentTex renders Projects/Positions/Extracurricular with the same plain Entry shape as Experience", () => {
   const out = renderContentTex({
     person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
     projects: [
@@ -55,10 +54,11 @@ test("renderContentTex renders Projects/Positions/Extracurricular as rows of one
       { org: "Proj B", title: "Team", dates: "2023", bullets: ["shipped it too"] },
     ],
   });
-  expect(out).toContain("\\begin{tblr}{colspec={X[1,c,m]X[2,l,m]X[1,c,m]},hlines,vlines}");
-  expect(out).toContain("\\textbf{Proj A}, Solo & \\TBul{shipped it} & 2022 \\\\");
-  expect(out).toContain("\\textbf{Proj B}, Team & \\TBul{shipped it too} & 2023 \\\\");
-  expect(out.match(/\\begin\{tblr\}/g)?.length).toBe(1);
+  expect(out).toContain("\\EntryHeader{Proj A}{Solo}{2022}");
+  expect(out).toContain("\\TBul{shipped it}");
+  expect(out).toContain("\\EntryHeader{Proj B}{Team}{2023}");
+  expect(out).toContain("\\TBul{shipped it too}");
+  expect(out).not.toContain("\\begin{tblr}");
 });
 
 test("renderContentTex renders Skills as a borderless tblr grid, not a list", () => {
@@ -80,12 +80,24 @@ test("renderContentTex pads the last Skills row to a full row of columns", () =>
   expect(out).toContain("\\Skill{Zig} &  &  &  \\\\");
 });
 
-test("renderContentTex renders Education as an EduRow, not the Entry style", () => {
+test("renderContentTex renders Education as one EduRow per entry, not the Entry style", () => {
   const out = renderContentTex({
     person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
-    education: { school: "Fixture U", degreeField: "B.Tech, CS", dates: "2019 - 2023" },
+    education: [
+      { school: "Fixture U", degreeField: "B.Tech, CS", dates: "2019 - 2023" },
+      { school: "Fixture High", degreeField: "Class XII", dates: "2017 - 2019" },
+    ],
   });
-  expect(out).toContain("\\newcommand{\\EducationBlock}{\\EduRow{Fixture U}{B.Tech, CS}{2019 - 2023}}");
+  expect(out).toContain("\\EduRow{Fixture U}{B.Tech, CS}{2019 - 2023}");
+  expect(out).toContain("\\EduRow{Fixture High}{Class XII}{2017 - 2019}");
+});
+
+test("renderContentTex renders educationOther as a single EduOtherRow trailer", () => {
+  const out = renderContentTex({
+    person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
+    educationOther: "Fixture College - Year 1 of 4, 2015 - 2016",
+  });
+  expect(out).toContain("\\newcommand{\\EducationOtherBlock}{\\EduOtherRow{Fixture College - Year 1 of 4, 2015 - 2016}}");
 });
 
 test("compiling the hardcoded fixture through Tectonic produces a one-page PDF with every section", () => {

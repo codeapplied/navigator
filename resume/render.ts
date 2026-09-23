@@ -75,6 +75,8 @@ export function buildResumeContent(db: Database, selection: Selection, profile: 
     positions: [],
     extracurricular: [],
   };
+  const education: { school: string; degreeField: string; dates: string }[] = [];
+  const educationOtherLines: string[] = [];
 
   for (const exSel of selection.experiences) {
     const ex = db.query("SELECT id, kind, org, title, start_date, end_date FROM builder_experience WHERE id = ?").get(exSel.id) as
@@ -86,10 +88,17 @@ export function buildResumeContent(db: Database, selection: Selection, profile: 
     const section = SECTION_BY_KIND[ex.kind];
 
     if (section === "education") {
-      if (content.education) throw new Error("render: selection cites more than one education experience; the Template has only one Education slot");
-      // EduRow (template.tex, issue #27) has no bullet slot -- a selected
-      // education experience's bullets are checked by check() but never printed.
-      content.education = { school: ex.org, degreeField: ex.title, dates };
+      // EduRow (template.tex) prints org/degree/dates only -- a selected
+      // education experience's bullets are checked by check() (so a cited
+      // number, e.g. a GPA, still needs Fact/fact_number backing) but folded
+      // into the degree line as a suffix here, rather than printed as
+      // separate lines the way an Experience entry's bullets are.
+      const suffix = exSel.bullets.length ? `, ${exSel.bullets.map((b) => b.text).join(" | ")}` : "";
+      if (exSel.deemphasized) {
+        educationOtherLines.push(`${ex.org} - ${ex.title}${suffix}, ${dates}`);
+      } else {
+        education.push({ school: ex.org, degreeField: `${ex.title}${suffix}`, dates });
+      }
       continue;
     }
 
@@ -100,6 +109,8 @@ export function buildResumeContent(db: Database, selection: Selection, profile: 
   if (buckets.projects.length) content.projects = buckets.projects;
   if (buckets.positions.length) content.positions = buckets.positions;
   if (buckets.extracurricular.length) content.extracurricular = buckets.extracurricular;
+  if (education.length) content.education = education;
+  if (educationOtherLines.length) content.educationOther = educationOtherLines.join(" | ");
 
   return content;
 }

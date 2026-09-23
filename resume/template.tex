@@ -18,8 +18,9 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
 \linespread{0.98}
-% Consistent row spacing across every tblr table in the document (issue
-% #40): the Skills grid (#39) and the entry tables below.
+% Consistent row spacing for the Skills grid (#39) -- the only tblr table
+% left in the document since entries dropped their bordered-table shape
+% (issue #55 grill).
 \SetTblrInner{rowsep=1pt}
 
 % --- boxed section: grey title bar + body ---
@@ -35,11 +36,18 @@
 % inside the title content itself sidesteps that: its own explicit
 % \linewidth gives \hfill real room, and the outer boxed title then auto-fits
 % to that same width, becoming a genuine full-width bar.
-\newtcolorbox{Section}[2][]{enhanced,colback=white,colframe=black,boxrule=0.4pt,arc=0pt,
+% Border/box removed (issue #55 grill): only the shaded title bar remains
+% (boxrule=0pt on the outer box; the title's own nested box was already
+% boxrule=0pt). A thin rule after the box replaces the removed border as the
+% visual marker of where one Section ends and the next begins, matching the
+% project's own earlier plain-paragraph resume (bd-resume.png) rather than
+% the bordered-table style it had most recently switched to.
+\newtcolorbox{Section}[2][]{enhanced,colback=white,boxrule=0pt,arc=0pt,
   left=3pt,right=3pt,top=1pt,bottom=1pt,boxsep=1pt,before skip=4pt,after skip=0pt,
   title={\makebox[\linewidth][l]{\textbf{#2}\ifstrempty{#1}{}{\hfill\textbf{#1}}}},
   coltitle=black,colbacktitle=bar,fonttitle=\small\scshape,
-  attach boxed title to top left={xshift=0pt,yshift=0pt},boxed title style={size=small,boxrule=0pt,arc=0pt,colframe=bar,sharp corners}}
+  attach boxed title to top left={xshift=0pt,yshift=0pt},boxed title style={size=small,boxrule=0pt,arc=0pt,colframe=bar,sharp corners},
+  after={\vspace{2pt}\noindent\rule{\linewidth}{0.4pt}}}
 
 % --- content macros: the only interface content.tex may use ---
 \newcommand{\Person}[4]{% name, left line, middle line, right line
@@ -50,42 +58,26 @@
   % whenever the outer texts differ in length). Sums to exactly 1.0\textwidth
   % so the right zone's edge is flush with the real right margin.
   {\small\makebox[0.3\textwidth][l]{#2}\makebox[0.4\textwidth][c]{#3}\makebox[0.3\textwidth][r]{#4}}\par}
-% Entries as bordered tables (issue #40), replacing the old \Entry +
-% itemize paragraph look. Ported from an older resume build, two shapes:
+% One Entry shape for every Section (Experience/Projects/Positions/
+% Extracurricular alike -- issue #55 grill), replacing the two different
+% bordered-table shapes (issue #40) that used to distinguish Experience
+% (one small table per entry) from the rest (one wide table per Section,
+% label column vertically centered against the bullets). That label column
+% is exactly what forced ugly multi-line wraps on a long org/title -- a
+% single plain-paragraph shape removes the column-width squeeze entirely,
+% at the cost of the vertical-centering trick tabularray gave for free.
 %
-% Shape 1 (Experience): one small table PER entry -- a shaded header row
-% (\SetRow{bg=gray!15}, set directly by build.ts since it's a one-off
-% per-table command, not a reusable macro), then one bordered row holding
-% every bullet stacked via \newline. A separate real row per bullet was
-% tried first and sits visibly more spaced out than \newline-joining;
-% rejected on that basis in the source project.
-%
-% Shape 2 (Projects/Positions/Extracurricular): one table PER SECTION --
-% one row per entry, label / bullets / date as three columns, all
-% valign=m. tabularray's valign=m genuinely waits for the row's real
-% height before centering a shorter column (the label) against a taller
-% one (the bullets); tabularx/array were tried and rejected there for
-% mismatched or overfull results.
-%
-% \EntryHeaderSplit is Shape 1's header row content: the same fixed-width
-% 3-way split idea as \Person (issue #36), but trimmed to 0.294/0.392/0.294
-% (not \Person's outer 0.3/0.4/0.3) -- tabularray's own cell padding needs
-% the margin the untrimmed fractions don't leave. \TBul prefixes one
-% bullet's text for use inside a table cell, where itemize's \item (used
-% for entries before this issue) doesn't apply.
-\newcommand{\EntryHeaderSplit}[3]{\makebox[0.294\textwidth][l]{\textbf{#1}}\makebox[0.392\textwidth][c]{\textbf{#2}}\makebox[0.294\textwidth][r]{\textbf{#3}}}
-% \TBul (issue #50): every Bullet stacks with its siblings via \newline
-% inside one shared table-cell paragraph (see the block comment above), so a
-% plain \hangindent set here would apply to that whole paragraph -- computed
-% once at \par-time from whichever \TBul ran last -- indenting every
-% following sibling Bullet's first line too, not just this one's wrapped
-% continuation. Wrapping each Bullet in its own \parbox gives it a private
-% paragraph, so \hangindent resets per Bullet the same way it would between
-% real itemize \items. \bulindent is \BulMark's own width (set once, below),
-% so a wrapped line's left edge lands under the Bullet's text, not its
-% marker or the cell's margin. \raggedright restores the outer X[...,l,...]
-% column's left alignment, which a \parbox doesn't inherit on its own
-% (it would default to fully justified).
+% \EntryHeader is the same fixed-width 3-way split idea as \Person (issue
+% #36): org / title / dates on one bold line. Unlike the old
+% \EntryHeaderSplit, this runs directly in the page's own text flow rather
+% than a table cell, so it uses \Person's outer 0.3/0.4/0.3 split (no cell
+% padding to leave room for).
+\newcommand{\EntryHeader}[3]{\makebox[0.3\linewidth][l]{\textbf{#1}}\makebox[0.4\linewidth][c]{\textbf{#2}}\makebox[0.3\linewidth][r]{\textbf{#3}}\par}
+% \TBul (issue #50, still valid outside a table cell): wraps one Bullet in
+% its own \parbox so \hangindent resets per Bullet rather than accumulating
+% across siblings the way a plain \hangindent set once per paragraph would.
+% \bulindent is \BulMark's own width (set once, below), so a wrapped line's
+% left edge lands under the Bullet's text, not its marker.
 \newcommand{\BulMark}{\textbullet\ }
 \newlength{\bulindent}
 \settowidth{\bulindent}{\BulMark}

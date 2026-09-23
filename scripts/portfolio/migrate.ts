@@ -26,7 +26,7 @@ const MAX_BACKUPS = 20;
 
 // Add a name here whenever schema.ts gains a table/view/trigger and a real
 // db might already exist without it.
-const TRACKED_NAMES = ["builder_experience", "builder_attribute_evidence"];
+const TRACKED_NAMES = ["builder_experience", "builder_attribute_evidence", "builder_fact_experience"];
 
 // Non-greedy up to the first ';' -- correct for a CREATE VIEW/TABLE (one
 // statement, one terminating semicolon), but would truncate a CREATE TRIGGER

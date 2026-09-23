@@ -11,6 +11,12 @@ export interface Bullet {
 export interface ExperienceSelection {
   id: number; // experience_id
   bullets: Bullet[];
+  // Education only (issue #55 grill): renders as a de-emphasized one-line
+  // trailer (\EduOtherRow) instead of a full EduRow -- for an incomplete or
+  // withdrawn program. Purely a rendering choice the agent makes when
+  // assembling a Selection; it carries no Fact-content meaning and so isn't
+  // read by check()'s Fit rules.
+  deemphasized?: boolean;
 }
 
 // tie is the agent's own read, never trusted for classification -- the

@@ -107,7 +107,7 @@ test("blocks a selection citing an experience id that doesn't exist", () => {
   expect(report.failures.some((f) => f.includes("experience 999") && f.includes("does not exist"))).toBe(true);
 });
 
-test("blocks a selection citing more than one education experience", () => {
+test("does not block a selection citing more than one education experience -- the Template's Education section holds any number", () => {
   const db = freshDb();
   db.exec("INSERT INTO experience (kind, org, title, start_date) VALUES ('education','School A','Degree A','2018')");
   db.exec("INSERT INTO experience (kind, org, title, start_date) VALUES ('education','School B','Degree B','2020')");
@@ -121,8 +121,7 @@ test("blocks a selection citing more than one education experience", () => {
     ]),
     PROFILE
   );
-  expect(report.blocked).toBe(true);
-  expect(report.failures.some((f) => f.includes("education"))).toBe(true);
+  expect(report.blocked).toBe(false);
 });
 
 // ---------------- Number resolution ----------------

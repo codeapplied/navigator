@@ -252,19 +252,15 @@ interface ExperienceKindRow {
 
 // Every cited experience must exist and be confirmed (render.ts, issue #30,
 // resolves org/title/dates through the same builder_experience view and
-// needs this checked first); at most one may be kind='education', since the
-// Template (issue #27) has only one Education slot.
+// needs this checked first). The Template's Education section can hold any
+// number of entries (issue #55 grill) -- render.ts routes each one to a full
+// EduRow or, when the Selection marks it deemphasized, a de-emphasized
+// \EduOtherRow trailer line, so nothing here caps how many may be cited.
 function checkExperiences(db: Database, selection: Selection, fail: (s: string) => void): void {
-  let educationCount = 0;
   for (const ex of selection.experiences) {
     const row = db.query("SELECT id, kind FROM builder_experience WHERE id = ?").get(ex.id) as ExperienceKindRow | null;
-    if (!row) {
-      fail(`experience ${ex.id}: does not exist in the Portfolio`);
-      continue;
-    }
-    if (row.kind === "education") educationCount++;
+    if (!row) fail(`experience ${ex.id}: does not exist in the Portfolio`);
   }
-  if (educationCount > 1) fail(`selection cites ${educationCount} education experiences; the Template has only one Education slot`);
 }
 
 export function check(db: Database, selection: Selection, profile: Record<string, unknown>, opts: CheckOptions = {}): CheckReport {

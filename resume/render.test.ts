@@ -108,38 +108,54 @@ test("maps project, position and achievement kinds into their own sections", () 
   expect(content.extracurricular?.[0].org).toBe("State Chess Association");
 });
 
-test("maps a single education experience into the Education block, ignoring its bullets", () => {
+test("maps an education experience with no bullets into a plain Education entry", () => {
   const db = freshDb();
   const edu = addExperience(db, "education", "IIM Udaipur", "MBA", "2024-07", "2026-04");
-  const f1 = addFact(db, edu, "Completed a two-year MBA.", "solo");
 
-  const content = buildResumeContent(
-    db,
-    sel([{ id: edu, bullets: [{ text: "Completed a two-year MBA.", facts: [f1] }] }]),
-    PROFILE
-  );
+  const content = buildResumeContent(db, sel([{ id: edu, bullets: [] }]), PROFILE);
 
-  expect(content.education).toEqual({ school: "IIM Udaipur", degreeField: "MBA", dates: "Jul 2024 - Apr 2026" });
+  expect(content.education).toEqual([{ school: "IIM Udaipur", degreeField: "MBA", dates: "Jul 2024 - Apr 2026" }]);
   expect(content.experience).toBeUndefined();
 });
 
-test("throws when the selection includes more than one education experience", () => {
+test("folds an education experience's bullets into the degree line as a suffix (e.g. a GPA)", () => {
+  const db = freshDb();
+  const edu = addExperience(db, "education", "IIM Udaipur", "MBA", "2024-07", "2026-04");
+  const f1 = addFact(db, edu, "MBA CGPA: 2.1/4.", "not_applicable");
+
+  const content = buildResumeContent(db, sel([{ id: edu, bullets: [{ text: "CGPA 2.1/4", facts: [f1] }] }]), PROFILE);
+
+  expect(content.education).toEqual([{ school: "IIM Udaipur", degreeField: "MBA, CGPA 2.1/4", dates: "Jul 2024 - Apr 2026" }]);
+});
+
+test("maps several education experiences into several Education entries, since the Template's Education section holds any number", () => {
   const db = freshDb();
   const edu1 = addExperience(db, "education", "School A", "Degree A", "2018");
   const edu2 = addExperience(db, "education", "School B", "Degree B", "2020");
-  const f1 = addFact(db, edu1, "Studied at School A.", "solo");
-  const f2 = addFact(db, edu2, "Studied at School B.", "solo");
 
-  expect(() =>
-    buildResumeContent(
-      db,
-      sel([
-        { id: edu1, bullets: [{ text: "Studied at School A.", facts: [f1] }] },
-        { id: edu2, bullets: [{ text: "Studied at School B.", facts: [f2] }] },
-      ]),
-      PROFILE
-    )
-  ).toThrow(/more than one education/);
+  const content = buildResumeContent(
+    db,
+    sel([
+      { id: edu1, bullets: [] },
+      { id: edu2, bullets: [] },
+    ]),
+    PROFILE
+  );
+
+  expect(content.education).toEqual([
+    { school: "School A", degreeField: "Degree A", dates: "2018 - Present" },
+    { school: "School B", degreeField: "Degree B", dates: "2020 - Present" },
+  ]);
+});
+
+test("routes a deemphasized education experience into educationOther instead of the Education array", () => {
+  const db = freshDb();
+  const edu = addExperience(db, "education", "IISER Pune", "BS-MS (Year 1 of 5)", "2016-04", "2017-03");
+
+  const content = buildResumeContent(db, sel([{ id: edu, bullets: [], deemphasized: true }]), PROFILE);
+
+  expect(content.education).toBeUndefined();
+  expect(content.educationOther).toBe("IISER Pune - BS-MS (Year 1 of 5), Apr 2016 - Mar 2017");
 });
 
 test("throws when the selection cites an experience id the Portfolio doesn't have", () => {
@@ -191,7 +207,7 @@ test("render() blocks (not throws) when the selection cites an experience id the
   expect(existsSync(outDir)).toBe(false);
 });
 
-test("render() blocks (not throws) when the selection cites more than one education experience", () => {
+test("render() compiles a selection citing more than one education experience (Template's Education section holds any number)", () => {
   const db = freshDb();
   const edu1 = addExperience(db, "education", "School A", "Degree A", "2018");
   const edu2 = addExperience(db, "education", "School B", "Degree B", "2020");
@@ -210,10 +226,14 @@ test("render() blocks (not throws) when the selection cites more than one educat
     outDir
   );
 
-  expect(result.report.blocked).toBe(true);
-  expect(result.build).toBeUndefined();
-  expect(existsSync(outDir)).toBe(false);
-});
+  expect(result.report.blocked).toBe(false);
+  expect(result.build).toBeDefined();
+  expect(result.build!.pages).toBe(1);
+
+  const text = readFileSync(result.build!.txtPath, "utf8");
+  expect(text).toContain("School A");
+  expect(text).toContain("School B");
+}, 30_000);
 
 test("render() compiles a real one-page PDF from confirmed Portfolio data once check() passes", () => {
   const db = freshDb();
