@@ -1,0 +1,57 @@
+import { test, expect } from "bun:test";
+import { Database } from "bun:sqlite";
+import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { pendingDrafts, pendingSummary } from "./pending";
+
+function seeded(): Database {
+  const db = new Database(":memory:");
+  db.exec(SCHEMA_SQL);
+  db.exec(COMPETENCY_SEED_SQL);
+  db.exec("INSERT INTO experience (kind, org, title) VALUES ('job','Elocity','MT'), ('internship','Easy Flux','BD Intern')");
+  db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'elocity words'), (2, 'easy flux words')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-24T00:00:00Z')");
+  // a draft Fact with every blocker, one confirmed Fact, one Fact from the other Experience
+  db.exec("INSERT INTO fact (statement) VALUES ('draft')");
+  db.exec("INSERT INTO fact_source (fact_id, chunk_id, quote) VALUES (1, 1, 'draft')");
+  db.exec("INSERT INTO fact_number (fact_id, label, value) VALUES (1, 'records', 7670)");
+  db.exec("INSERT INTO fact (statement, ownership, happened_precision) VALUES ('done', 'solo', 'within_experience')");
+  db.exec("INSERT INTO fact_source (fact_id, chunk_id, quote) VALUES (2, 1, 'done')");
+  db.exec("UPDATE fact SET status = 'confirmed', readback_id = 1 WHERE id = 2");
+  db.exec("INSERT INTO fact (statement) VALUES ('other experience')");
+  db.exec("INSERT INTO fact_source (fact_id, chunk_id, quote) VALUES (3, 2, 'other')");
+  db.exec("INSERT INTO context (experience_id, section, body) VALUES (1, 'learned', 'a lesson')");
+  db.exec(`INSERT INTO artifact (experience_id, kind, title, location, public) VALUES
+    (1, 'repo', 'public repo', 'https://github.com/x/r', 1),
+    (1, 'file', 'private deck', 'inbox/elocity/deck.pdf', 0)`);
+  db.exec("INSERT INTO party (kind, name) VALUES ('person', 'Founder')");
+  db.exec("INSERT INTO experience_party (experience_id, party_id, role) VALUES (1, 1, 'manager')");
+  db.exec("INSERT INTO claim_limit (experience_id, subject, must_not_say) VALUES (1, 'tender', 'win rate')");
+  db.exec("INSERT INTO attribute (experience_id, kind, competency, statement) VALUES (1, 'trait', 'initiative', 'starts things')");
+  db.exec("INSERT INTO open_question (chunk_id, about, question) VALUES (1, 'fact 1', 'which month?'), (2, 'other', 'not this one')");
+  return db;
+}
+
+test("lists one Experience's unconfirmed drafts, with what blocks each Fact and Artifact", () => {
+  const p = pendingDrafts(seeded(), 1);
+  expect(p.facts.map((f) => f.statement)).toEqual(["draft"]);
+  expect(p.facts[0].blockers).toEqual(["ownership", "date", "precision of records"]);
+  expect(p.facts[0].numbers.map((n: any) => n.value)).toEqual([7670]);
+  expect(p.context.map((c: any) => c.body)).toEqual(["a lesson"]);
+  expect(p.artifacts.map((a: any) => [a.title, a.blockers])).toEqual([["public repo", ["own_work"]]]);
+  expect(p.parties.map((x: any) => [x.name, x.role])).toEqual([["Founder", "manager"]]);
+  expect(p.claimLimits.map((c: any) => c.subject)).toEqual(["tender"]);
+  expect(p.attributes.map((a: any) => a.statement)).toEqual(["starts things"]);
+  expect(p.openQuestions.map((q: any) => q.question)).toEqual(["which month?"]);
+});
+
+test("the summary counts pending drafts per Experience and leaves out Experiences with none", () => {
+  const db = seeded();
+  expect(pendingSummary(db)).toEqual([
+    { experience_id: 1, org: "Elocity", title: "MT", total: 7 },
+    { experience_id: 2, org: "Easy Flux", title: "BD Intern", total: 2 },
+  ]);
+  db.exec("DELETE FROM open_question WHERE chunk_id = 2");
+  db.exec("DELETE FROM fact_source WHERE fact_id = 3");
+  db.exec("DELETE FROM fact WHERE id = 3");
+  expect(pendingSummary(db).map((s) => s.experience_id)).toEqual([1]);
+});
