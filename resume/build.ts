@@ -16,6 +16,7 @@
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { inflateSync } from "node:zlib";
+import type { DocumentContent } from "./document";
 
 const HERE = import.meta.dir;
 const TECTONIC = "C:/Users/navaneeth/AppData/Local/Programs/tectonic/tectonic.exe";
@@ -258,26 +259,31 @@ export interface BuildResult {
   tectonicBundle: string;
 }
 
-// Copies the template and fonts into a fresh outDir, writes content.tex,
+interface TexBuild {
+  pdfPath: string;
+  txtPath: string;
+  read: PdfRead;
+  seconds: number;
+  tectonicVersion: string;
+}
+
+// Copies a template and the fonts into a fresh outDir, writes content.tex,
 // compiles with Tectonic, and reads the PDF back. outDir is caller-owned
 // scratch space; it is wiped at the start of every call, so each name should
-// get its own subdirectory. A build of any length is returned so its overflow
-// can be read; finalize() is where the one-page rule is enforced.
-export function compile(content: ResumeContent, outDir: string, name: string): BuildResult {
+// get its own subdirectory.
+function tectonicBuild(templateFile: string, contentTex: string, outDir: string, name: string): TexBuild {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, "fonts"), { recursive: true });
   mkdirSync(join(outDir, "out"), { recursive: true });
   for (const f of FONT_FILES) copyFileSync(`C:/Windows/Fonts/${f}.ttf`, join(outDir, "fonts", `${f}.ttf`));
-  copyFileSync(join(HERE, "template.tex"), join(outDir, "template.tex"));
-  writeFileSync(join(outDir, "content.tex"), renderContentTex(content));
-  const jsonPath = join(outDir, `${name}.json`);
-  writeFileSync(jsonPath, JSON.stringify(content, null, 2));
+  copyFileSync(join(HERE, templateFile), join(outDir, templateFile));
+  writeFileSync(join(outDir, "content.tex"), contentTex);
 
   const tectonicVersion = Bun.spawnSync([TECTONIC, "--version"]).stdout.toString().trim();
 
   const t0 = Date.now();
   const r = Bun.spawnSync(
-    [TECTONIC, "-X", "compile", "template.tex", "--outdir", "out", "--bundle", TECTONIC_BUNDLE, "-C"],
+    [TECTONIC, "-X", "compile", templateFile, "--outdir", "out", "--bundle", TECTONIC_BUNDLE, "-C"],
     { cwd: outDir }
   );
   const seconds = (Date.now() - t0) / 1000;
@@ -285,28 +291,70 @@ export function compile(content: ResumeContent, outDir: string, name: string): B
   if (r.exitCode !== 0) throw new Error(`tectonic compile failed:\n${r.stderr.toString()}`);
 
   const pdfPath = join(outDir, `${name}.pdf`);
-  copyFileSync(join(outDir, "out", "template.pdf"), pdfPath);
+  copyFileSync(join(outDir, "out", templateFile.replace(/\.tex$/, ".pdf")), pdfPath);
   const read = readPdf(pdfPath);
   const txtPath = join(outDir, `${name}.txt`);
   writeFileSync(txtPath, read.text);
+  return { pdfPath, txtPath, read, seconds, tectonicVersion };
+}
 
+function buildResult(b: TexBuild, jsonPath: string): BuildResult {
   return {
-    pdfPath,
-    txtPath,
+    pdfPath: b.pdfPath,
+    txtPath: b.txtPath,
     jsonPath,
-    pages: read.pages,
-    overflowLines: read.overflowLines,
-    links: read.links,
-    seconds,
-    tectonicVersion,
+    pages: b.read.pages,
+    overflowLines: b.read.overflowLines,
+    links: b.read.links,
+    seconds: b.seconds,
+    tectonicVersion: b.tectonicVersion,
     tectonicBundle: TECTONIC_BUNDLE,
   };
 }
 
+// A Resume build of any length is returned so its overflow can be read;
+// finalize() is where the one-page rule is enforced.
+export function compile(content: ResumeContent, outDir: string, name: string): BuildResult {
+  const b = tectonicBuild("template.tex", renderContentTex(content), outDir, name);
+  const jsonPath = join(outDir, `${name}.json`);
+  writeFileSync(jsonPath, JSON.stringify(content, null, 2));
+  return buildResult(b, jsonPath);
+}
+
+// A Cover letter as a PDF, for an upload (spec decision 4). Its links show
+// as [URL], as on a Resume. Plain-text letters go through renderText().
+export function renderLetterTex(doc: DocumentContent, person: Person): string {
+  if (doc.kind !== "cover_letter") throw new Error(`renderLetterTex renders a cover_letter, not a ${doc.kind}`);
+  if (!doc.parts.length) throw new Error("cover_letter has no parts");
+  const heading = doc.heading?.trim() ? `${tex(doc.heading)}\\par\n` : "";
+  const paras = doc.parts.map((p) => `${tex(p.text)}${linkTag(p.link)}\\par`).join("\n");
+  const lines = (doc.signoff ?? "").split("\n").filter((l) => l.trim()).map(tex);
+  const signoff = lines.length ? `\n\\Signoff{${lines.join("\\\\\n")}}` : "";
+  return (
+    `\\newcommand{\\PersonBlock}{\\Person{${tex(person.name)}}{${contactLine(person)}}}\n` +
+    `\\newcommand{\\LetterBody}{%\n${heading}${paras}${signoff}\n}\n`
+  );
+}
+
+export function compileLetter(doc: DocumentContent, person: Person, outDir: string, name: string): BuildResult {
+  const b = tectonicBuild("letter.tex", renderLetterTex(doc, person), outDir, name);
+  const jsonPath = join(outDir, `${name}.json`);
+  writeFileSync(jsonPath, JSON.stringify(doc, null, 2));
+  return buildResult(b, jsonPath);
+}
+
+// Copies a build's PDF to destPdf and its content JSON beside it (same
+// name, .json). A Resume goes through finalize(), which calls this.
+export function keep(result: BuildResult, destPdf: string): void {
+  if (!/\.pdf$/.test(destPdf)) throw new Error(`keep writes a .pdf; got ${destPdf}`);
+  mkdirSync(dirname(destPdf), { recursive: true });
+  copyFileSync(result.pdfPath, destPdf);
+  copyFileSync(result.jsonPath, destPdf.replace(/\.pdf$/, ".json"));
+}
+
 // The one-page rule (spec decision 5, a Fit rule): every Resume is one page,
 // job-targeted or standalone. A build becomes a Resume only here, and only
-// when it is one page: its PDF goes to destPdf and its Selection JSON beside
-// it (same name, .json). The page count is read again from the PDF itself, so
+// when it is one page. The page count is read again from the PDF itself, so
 // a stale or edited BuildResult can't carry a longer build through.
 export function finalize(result: BuildResult, destPdf: string): void {
   if (!/\.pdf$/.test(destPdf)) throw new Error(`finalize writes a .pdf; got ${destPdf}`);
@@ -314,9 +362,7 @@ export function finalize(result: BuildResult, destPdf: string): void {
   if (pages !== 1) {
     throw new Error(`a Resume is one page; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
   }
-  mkdirSync(dirname(destPdf), { recursive: true });
-  copyFileSync(result.pdfPath, destPdf);
-  copyFileSync(result.jsonPath, destPdf.replace(/\.pdf$/, ".json"));
+  keep(result, destPdf);
 }
 
 // Every Section, in an order unlike the old fixed one, with links that need

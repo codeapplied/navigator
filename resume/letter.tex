@@ -1,0 +1,29 @@
+% A Cover letter uploaded as a PDF (spec decision 4). Layout only: content
+% arrives via \input{content.tex}, written by build.ts's renderLetterTex():
+% \PersonBlock (the Resume's own header, so the two match) and \LetterBody.
+% The preamble repeats template.tex's fonts and header macros. A Resume's
+% 10pt / 0.5in floors are Resume rules; a letter reads better at 11pt / 1in.
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{fontspec}
+\setmainfont{calibri.ttf}[Path=./fonts/,BoldFont=calibrib.ttf,ItalicFont=calibrii.ttf,BoldItalicFont=calibriz.ttf]
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+
+\newcommand{\Person}[2]{% name, contact line -- same as template.tex
+  \begin{center}{\Large\textbf{#1}}\end{center}\vspace{-6pt}
+  {\centering\small #2\par}}
+% An Artifact link beside the paragraph it proves (spec decision 8).
+\newcommand{\LinkTag}[1]{\href{#1}{[URL]}}
+\newcommand{\Signoff}[1]{\vspace{4pt}#1\par}
+
+\input{content.tex}
+
+\begin{document}
+\PersonBlock
+\vspace{12pt}
+\today\par
+\LetterBody
+\end{document}

@@ -3,7 +3,8 @@
 import { test, expect, afterAll } from "bun:test";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { compile, finalize, renderContentTex, tex, texUrl, displayUrl, FIXTURE, type ResumeContent, type Person } from "./build";
+import { compile, finalize, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, FIXTURE, type ResumeContent, type Person } from "./build";
+import type { DocumentContent } from "./document";
 
 const SCRATCH = join(import.meta.dir, "build", "test-scratch");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -201,4 +202,32 @@ test("finalize refuses a destination that isn't a .pdf, so the JSON can't overwr
 test("an Entry's [URL] prints in the right column, just before its dates", () => {
   const text = readFileSync(compile(FIXTURE, join(SCRATCH, "entry-link"), "entry-link").txtPath, "utf8");
   expect(text).toContain("[URL] 2023");
+}, 60_000);
+
+const LETTER: DocumentContent = {
+  kind: "cover_letter",
+  heading: "Dear Hiring Team,",
+  parts: [
+    { text: "I rebuilt a tender tracker & published it:", facts: [10], link: "https://github.com/janefixture/tender_tracker" },
+    { text: "I'd like to bring that to your GTM team.", facts: [], words: "I want to build GTM systems" },
+  ],
+  signoff: "Sincerely,\nJane Fixture",
+};
+
+test("renderLetterTex escapes text, links with \\LinkTag and breaks the sign-off into lines", () => {
+  const out = renderLetterTex(LETTER, FIXTURE.person);
+  expect(out).toContain("\\newcommand{\\PersonBlock}{\\Person{Jane Fixture}{Bengaluru, India | ");
+  expect(out).toContain("Dear Hiring Team,\\par\nI rebuilt a tender tracker \\& published it: \\LinkTag{https://github.com/janefixture/tender\\_tracker}\\par\nI'd like to bring that to your GTM team.\\par\n\\Signoff{Sincerely,\\\\\nJane Fixture}");
+  expect(() => renderLetterTex({ ...LETTER, kind: "outreach_message" }, FIXTURE.person)).toThrow(/renders a cover_letter/);
+});
+
+test("compileLetter builds a one-page PDF whose link target is exactly the URL, and keep copies it with its JSON", () => {
+  const result = compileLetter(LETTER, FIXTURE.person, join(SCRATCH, "letter"), "letter");
+  expect(result.pages).toBe(1);
+  expect(result.links).toContain("https://github.com/janefixture/tender_tracker");
+  expect(readFileSync(result.txtPath, "utf8")).toContain("[URL]");
+  const dest = join(SCRATCH, "kept", "letter.pdf");
+  keep(result, dest);
+  expect(existsSync(dest)).toBe(true);
+  expect(JSON.parse(readFileSync(join(SCRATCH, "kept", "letter.json"), "utf8"))).toEqual(LETTER);
 }, 60_000);
