@@ -132,13 +132,16 @@ rule in [wording.md](wording.md) even though no Requirement named it. When two
 Facts support the same Requirement, prefer the one that needs fewer caveats
 to state safely.
 
-Then choose the Framings. `disciplines(db)` lists the saved ones, and
-`framingsFor(db, discipline)` gives each Experience's saved lead and Bullet
-order (`scripts/portfolio/framing.ts`). Start from the saved Framing for the
-discipline closest to this Job, and adjust it by the mapping and by step 3's
-Learned entries. When no saved discipline fits, start a new one named as a
+Then choose the Framings, one Experience at a time
+(`scripts/portfolio/framing.ts`). `framingsOf(db, experienceId)` lists that
+Experience's saved Framings, each with its discipline, lead and Bullet order.
+Saved discipline names differ from Experience to Experience ("Business
+development" on one, "Business development and sales" on another), so pick
+the closest one per Experience rather than one name for the whole Document.
+Start from it, and adjust it by the mapping and by step 3's Learned entries.
+Start a new discipline only when none of that Experience's fits, named as a
 specific phrase ("Sales / revenue operations"), not an umbrella
-("business").
+("business"). `disciplines(db)` lists every name in use.
 
 Done when:
 - every Requirement is direct, adjacent (with its Fact), translated
@@ -199,6 +202,8 @@ Use the approval reply, verbatim, as the words for every write.
 1. **Framings**: for each Experience whose lead or Bullet order this
    Document improved, run `saveFraming(<reply>, { experienceId, discipline,
    lead, bullets })`, where `bullets` holds each Bullet's Fact ids in order.
+   Use the exact discipline name you started from, so the saved Framing is
+   improved in place rather than copied.
 2. **File**:
    - Resume: `finalize()` ([resume.md](resume.md)).
    - Cover letter PDF: `keep(result, "data/documents/<name>.pdf")`.

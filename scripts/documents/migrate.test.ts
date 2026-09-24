@@ -3,6 +3,7 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { migrate } from "./migrate";
+import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 // navigator.db's applications and build_log exactly as they stood on
 // 2026-09-24 (main = cac2b7f), bugged timestamp defaults included.
@@ -60,12 +61,13 @@ function legacy(): Database {
   return db;
 }
 
-function addDocument(db: Database): number {
+function addDocumentFor(db: Database, applicationId: number): number {
   return (db.query(
     `INSERT INTO sent_document (application_id, kind, created_at, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked)
-     VALUES (1, 'resume', '2026-09-24T10:00:00Z', 'text', '{}', '[]', '[]', '[]', '[]', '[]', '[]') RETURNING id`,
-  ).get() as { id: number }).id;
+     VALUES (?, 'resume', '2026-09-24T10:00:00Z', 'text', '{}', '[]', '[]', '[]', '[]', '[]', '[]') RETURNING id`,
+  ).get(applicationId) as { id: number }).id;
 }
+const addDocument = (db: Database) => addDocumentFor(db, 1);
 
 test("migrate adds 'prospect' and sent_document, keeps every row, and build_log still points at its Application", () => {
   const db = legacy();
@@ -84,11 +86,33 @@ test("a second migrate changes nothing", () => {
   expect(db.query("SELECT sql FROM sqlite_master ORDER BY name").all()).toEqual(schema);
 });
 
-test("after migrate, a prospect may have no job_url; nothing else may", () => {
+test("after migrate, only an applied Application needs a job_url: an outreach with none can still reach an outcome", () => {
   const db = legacy();
   migrate(db);
-  db.exec("INSERT INTO applications (company, job_title, status) VALUES ('LinkedIn', 'Profile copy', 'prospect')");
+  const id = (db.query("INSERT INTO applications (company, job_title, status) VALUES ('Acme', 'Outreach: Head of Growth', 'prospect') RETURNING id").get() as { id: number }).id;
+  for (const status of ["no_response", "rejected", "interview", "skipped"]) {
+    db.query("UPDATE applications SET status = ? WHERE id = ?").run(status, id);
+  }
+  expect(() => db.query("UPDATE applications SET status = 'applied' WHERE id = ?").run(id)).toThrow(/CHECK constraint/);
   expect(() => db.exec("INSERT INTO applications (company, job_title, status) VALUES ('Acme', 'Analyst', 'applied')")).toThrow(/CHECK constraint/);
+});
+
+test("a db already migrated under the first rule (job_url required unless prospect) is rebuilt to the new one, keeping every row", () => {
+  const db = new Database(":memory:");
+  db.exec("PRAGMA foreign_keys = ON");
+  const firstRule = APPLICATIONS_SQL.replace(/CHECK \(job_url[^)]*\)/, "CHECK (job_url IS NOT NULL OR status = 'prospect')");
+  expect(firstRule).toContain("OR status = 'prospect')");
+  db.exec(firstRule);
+  db.exec(APPLICATIONS_TOUCH_SQL);
+  for (const sql of SENT_DOCUMENT_SQL) db.exec(sql);
+  db.exec("INSERT INTO applications (id, job_url, company, job_title, status, created_at, updated_at) VALUES (6, NULL, 'The Global Talent Co.', 'GTM Engineer', 'prospect', '2026-09-24T10:00:00Z', '2026-09-24T10:00:00Z')");
+  addDocumentFor(db, 6);
+  const before = db.query("SELECT * FROM applications ORDER BY id").all();
+  expect(migrate(db)).toEqual(["applications: job_url required only when applied"]);
+  expect(db.query("SELECT * FROM applications ORDER BY id").all()).toEqual(before);
+  expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
+  db.exec("UPDATE applications SET status = 'no_response' WHERE id = 6");
+  expect(migrate(db)).toEqual([]);
 });
 
 test("after migrate, created_at and updated_at default to a real UTC ISO time", () => {

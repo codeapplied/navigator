@@ -4,8 +4,12 @@
 
 // applications, rebuilt: 'prospect' = preparing, not yet applied, or a
 // company approached with no Job (also the standing rows for LinkedIn copy
-// and a standalone Resume). Only a prospect may lack a job_url. The old
-// timestamp defaults wrote '%m-0T' (day 0); these read the clock properly.
+// and a standalone Resume). Applying to a Job records its posting, so an
+// applied Application needs a job_url; an outreach with no Job has none and
+// still moves on to its outcome. The old timestamp defaults wrote '%m-0T'
+// (day 0); these read the clock properly.
+export const APPLICATIONS_JOB_URL_CHECK = "CHECK (job_url IS NOT NULL OR status <> 'applied')";
+
 export const APPLICATIONS_SQL = `CREATE TABLE applications (
   id           INTEGER PRIMARY KEY,
   job_url      TEXT,
@@ -24,7 +28,7 @@ export const APPLICATIONS_SQL = `CREATE TABLE applications (
   notes        TEXT,
   created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
   updated_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
-  CHECK (job_url IS NOT NULL OR status = 'prospect')
+  ${APPLICATIONS_JOB_URL_CHECK}
 )`;
 
 export const APPLICATIONS_TOUCH_SQL = `CREATE TRIGGER applications_touch AFTER UPDATE ON applications

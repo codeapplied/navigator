@@ -1,5 +1,6 @@
-// Brings data/navigator.db up to scripts/documents/schema.ts: adds 'prospect'
-// to applications.status and creates sent_document. SQLite can't alter a
+// Brings data/navigator.db up to scripts/documents/schema.ts: rebuilds
+// applications with the 'prospect' status and the job_url rule, and creates
+// sent_document. SQLite can't alter a
 // CHECK, so applications is rebuilt by the documented 12-step procedure
 // (foreign keys off, copy, drop, rename, foreign_key_check). Idempotent: a
 // current db returns [] and is left untouched.
@@ -8,7 +9,7 @@
 import { Database } from "bun:sqlite";
 import { copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
+import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 const APPLICATION_COLUMNS =
   "id, job_url, apply_url, company, job_title, location, ats, source, status, skip_reason, applied_at, resume_path, salary_asked, notes, created_at, updated_at";
@@ -20,13 +21,13 @@ export function migrate(db: Database): string[] {
   db.exec("PRAGMA foreign_keys = OFF"); // can't change inside a transaction
   try {
     db.transaction(() => {
-      if (!apps.sql.includes("'prospect'")) {
+      if (!apps.sql.includes(APPLICATIONS_JOB_URL_CHECK)) {
         db.exec(APPLICATIONS_SQL.replace("CREATE TABLE applications", "CREATE TABLE applications_new"));
         db.exec(`INSERT INTO applications_new (${APPLICATION_COLUMNS}) SELECT ${APPLICATION_COLUMNS} FROM applications`);
         db.exec("DROP TABLE applications"); // takes applications_touch with it
         db.exec("ALTER TABLE applications_new RENAME TO applications");
         db.exec(APPLICATIONS_TOUCH_SQL);
-        done.push("applications: added status 'prospect'");
+        done.push(apps.sql.includes("'prospect'") ? "applications: job_url required only when applied" : "applications: added status 'prospect'");
       }
       if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sent_document'").get()) {
         for (const sql of SENT_DOCUMENT_SQL) db.exec(sql);

@@ -100,7 +100,7 @@ The agent's own labels, no confirm step.
 **`framing`** / **`framing_fact`**: a saved Framing: one Experience told for
 one discipline, its `lead` and its Bullets in order (`position` = Bullet
 number, several Facts per Bullet). Read and write it through
-`scripts/portfolio/framing.ts`: `framingsFor(db, discipline)`, then
+`scripts/portfolio/framing.ts`: `framingsOf(db, experienceId)`, then
 `saveFraming(<the job seeker's approval, verbatim>, {...})` when a Document
 improved it. It is the agent's editorial choice, so it has no confirm step, but it
 cites only that Experience's confirmed Facts.
