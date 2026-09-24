@@ -8,7 +8,7 @@
 // chunk, so a failing test can never cascade into unrelated failures.
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { SCHEMA_SQL, COMPETENCY_SEED_SQL, schemaStatements } from "./schema";
 
 function freshDb(): Database {
   const db = new Database(":memory:");
@@ -201,4 +201,95 @@ test("builder_fact_experience resolves a confirmed Fact to its source chunk's re
 
   const rows = db.query("SELECT fact_id, experience_id FROM builder_fact_experience ORDER BY fact_id").all() as any[];
   expect(rows).toEqual([{ fact_id: 1, experience_id: 2 }]); // attributed to chunk 2's real owner (experience 2), not experience 1
+});
+
+test("artifact confirm blocked until own_work is answered, then allowed", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO artifact (experience_id, kind, title, location) VALUES (1,'video','Film','https://example.com/v')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-24T00:00:00Z')");
+  expect(blocked(() => db.exec("UPDATE artifact SET status='confirmed', readback_id=1 WHERE id=1"))).toBeTruthy();
+  db.exec("UPDATE artifact SET own_work=1 WHERE id=1");
+  expect(blocked(() => db.exec("UPDATE artifact SET status='confirmed', readback_id=1 WHERE id=1"))).toBeNull();
+});
+
+test("artifact confirm blocked with no confirmed read-back", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO artifact (experience_id, kind, title, location, own_work) VALUES (1,'video','Film','https://example.com/v',1)");
+  expect(blocked(() => db.exec("UPDATE artifact SET status='confirmed' WHERE id=1"))).toBeTruthy();
+});
+
+test("builder_linkable_artifact shows only confirmed, public, own-work Artifacts", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-24T00:00:00Z')");
+  db.exec(`INSERT INTO artifact (experience_id, kind, title, location, public, own_work) VALUES
+    (1,'repo','mine and public','https://github.com/x/a',1,1),
+    (1,'file','mine and private','inbox/deck.pdf',0,1),
+    (1,'repo','public fork','https://github.com/x/fork',1,0),
+    (1,'repo','unconfirmed','https://github.com/x/b',1,1)`);
+  db.exec("UPDATE artifact SET status='confirmed', readback_id=1 WHERE id IN (1,2,3)");
+  const titles = (db.query("SELECT title FROM builder_linkable_artifact").all() as { title: string }[]).map((r) => r.title);
+  expect(titles).toEqual(["mine and public"]);
+});
+
+test("experience_party confirm needs a confirmed read-back; builder_party shows it with the party's name", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO party (kind, name) VALUES ('person','Prof. Sanjeev G')");
+  db.exec("INSERT INTO experience_party (experience_id, party_id, role) VALUES (1,1,'mentor')");
+  expect(blocked(() => db.exec("UPDATE experience_party SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-24T00:00:00Z')");
+  db.exec("UPDATE experience_party SET status='confirmed', readback_id=1 WHERE id=1");
+  expect(db.query("SELECT name, role, kind FROM builder_party").get()).toEqual({ name: "Prof. Sanjeev G", role: "mentor", kind: "person" });
+});
+
+test("builder_skill lists a Skill or Tool only once it is linked to a confirmed Fact", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO skill (name, kind) VALUES ('Pipedrive','tool'), ('CRM data hygiene','skill')");
+  db.exec("INSERT INTO fact (statement, ownership, happened_precision) VALUES ('s','solo','within_experience')");
+  db.exec("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1,1)");
+  expect(db.query("SELECT * FROM builder_skill").all()).toEqual([]);
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-24T00:00:00Z')");
+  db.exec("UPDATE fact SET status='confirmed', readback_id=1 WHERE id=1");
+  expect(db.query("SELECT name, kind, fact_id FROM builder_skill").all()).toEqual([{ name: "Pipedrive", kind: "tool", fact_id: 1 }]);
+});
+
+test("skill.kind and chunk.provenance reject values outside their lists", () => {
+  const db = freshDb();
+  expect(blocked(() => db.exec("INSERT INTO skill (name, kind) VALUES ('x','language')"))).toBeTruthy();
+  expect(blocked(() => db.exec("INSERT INTO chunk (experience_id, raw_text, provenance) VALUES (1,'w','hearsay')"))).toBeTruthy();
+  expect((db.query("SELECT provenance FROM chunk WHERE id=1").get() as any).provenance).toBe("unknown");
+});
+
+test("fact.kind is optional and limited to its list", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO fact (statement) VALUES ('no kind yet')");
+  db.exec("INSERT INTO fact (statement, kind) VALUES ('a record', 'recognition')");
+  expect(blocked(() => db.exec("INSERT INTO fact (statement, kind) VALUES ('x', 'vibe')"))).toBeTruthy();
+});
+
+test("row_history accepts automatic insert/update/delete entries with no reply text", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO row_history (table_name, row_id, action, after_json) VALUES ('tag', 1, 'insert', '{}')");
+  expect(blocked(() => db.exec("INSERT INTO row_history (table_name, row_id, action) VALUES ('tag', 1, 'rename')"))).toBeTruthy();
+});
+
+test("write_context holds at most one row", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO write_context (id, reply_text) VALUES (1, 'yes')");
+  expect(blocked(() => db.exec("INSERT INTO write_context (id, reply_text) VALUES (2, 'no')"))).toBeTruthy();
+});
+
+test("schemaStatements returns every CREATE statement in order, and replaying them rebuilds the same schema", () => {
+  const statements = schemaStatements();
+  const names = statements.map((s) => s.name);
+  expect(names).toContain("chunk_immutable");
+  expect(names).toContain("artifact_confirm_gate");
+  expect(names.indexOf("experience")).toBeLessThan(names.indexOf("builder_experience"));
+  expect(statements.find((s) => s.name === "fact_confirm_gate")!.sql.trimEnd().endsWith("END;")).toBe(true);
+
+  const replayed = new Database(":memory:");
+  for (const s of statements) replayed.exec(s.sql);
+  const direct = new Database(":memory:");
+  direct.exec(SCHEMA_SQL);
+  const all = (d: Database) => d.query("SELECT type, name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").all();
+  expect(all(replayed)).toEqual(all(direct));
 });

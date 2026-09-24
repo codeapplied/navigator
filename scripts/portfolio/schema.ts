@@ -44,12 +44,29 @@ CREATE TABLE experience (
   start_date TEXT, end_date TEXT
 );
 
+-- things that exist outside the job seeker's own words: files, URLs, posts, repos, videos, articles, listings
+CREATE TABLE artifact (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  experience_id INTEGER REFERENCES experience(id),  -- NULL = the job seeker's own, not one Experience's (a LinkedIn or GitHub profile)
+  kind TEXT NOT NULL CHECK (kind IN ('file','web_page','post','repo','video','article','listing','profile')),
+  title TEXT NOT NULL,
+  location TEXT NOT NULL,  -- a URL, a repo-relative path under inbox/, or an outside path when held = 0
+  public INTEGER NOT NULL DEFAULT 0 CHECK (public IN (0,1)),  -- 1 = anyone can open it without logging in
+  own_work INTEGER CHECK (own_work IS NULL OR own_work IN (0,1)),  -- NULL = not asked yet
+  held INTEGER NOT NULL DEFAULT 1 CHECK (held IN (0,1)),  -- 0 = known to exist but no copy is held, e.g. company work files
+  note TEXT,
+  status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
+  readback_id INTEGER REFERENCES readback(id)
+);
+
 -- layer 0: the user's words, verbatim. Never edited; a correction is a new chunk.
 CREATE TABLE chunk (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   experience_id INTEGER NOT NULL REFERENCES experience(id),
   raw_text TEXT NOT NULL,
-  told_at TEXT NOT NULL DEFAULT (${NOW})
+  told_at TEXT NOT NULL DEFAULT (${NOW}),
+  artifact_id INTEGER REFERENCES artifact(id),  -- the Artifact this text was taken from, if any
+  provenance TEXT NOT NULL DEFAULT 'unknown' CHECK (provenance IN ('unknown','own_words','assistant_writeup','document'))
 );
 CREATE TRIGGER chunk_immutable BEFORE UPDATE OF raw_text ON chunk BEGIN SELECT RAISE(ABORT, 'raw words are never edited'); END;
 
@@ -75,6 +92,7 @@ CREATE TABLE fact (
   happened_precision TEXT NOT NULL DEFAULT 'unknown' CHECK (happened_precision IN ('unknown','exact','approx','within_experience')),
   status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
   readback_id INTEGER REFERENCES readback(id),
+  kind TEXT CHECK (kind IS NULL OR kind IN ('action','outcome','recognition','scope','credential')),  -- NULL = not classified yet
   CHECK (happened_precision IN ('unknown','within_experience') OR happened_on IS NOT NULL)
 );
 -- a Fact often rests on more than one source (the story, then a correction) --
@@ -92,7 +110,8 @@ CREATE TABLE fact_number (
   label TEXT NOT NULL, value REAL, unit TEXT,
   precision TEXT NOT NULL DEFAULT 'unknown' CHECK (precision IN ('unknown','exact','approx','at_least','at_most')),
   basis TEXT CHECK (basis IS NULL OR basis IN ('documented','recalled')),
-  as_of TEXT
+  as_of TEXT,
+  basis_note TEXT  -- where a documented number came from when no copy is held, e.g. 'company work files, not held'
 );
 
 -- layer 2: narrative context, one row per section so sections can grow
@@ -161,7 +180,7 @@ CREATE TABLE claim_limit_source (
   quote TEXT NOT NULL
 );
 
-CREATE TABLE skill (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, proficiency TEXT);
+CREATE TABLE skill (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, proficiency TEXT, kind TEXT NOT NULL DEFAULT 'skill' CHECK (kind IN ('skill','tool')));
 CREATE TABLE skill_fact (skill_id INTEGER REFERENCES skill(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (skill_id, fact_id));
 
 CREATE TABLE framing (id INTEGER PRIMARY KEY AUTOINCREMENT, experience_id INTEGER NOT NULL REFERENCES experience(id), discipline TEXT NOT NULL, lead TEXT);
@@ -177,19 +196,44 @@ CREATE TABLE open_question (
   answer TEXT, answered_at TEXT
 );
 
--- audit trail: one row per edit/drop the apply command makes (not add/confirm --
--- those are visible directly on the row itself). Populated by the apply
--- command (scripts/portfolio/apply.ts), not by a trigger.
+-- audit trail. insert/update/delete rows are written automatically by the
+-- history triggers (scripts/portfolio/history.ts). The edit_*/drop rows are
+-- legacy entries from the retired apply.ts.
 CREATE TABLE row_history (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   table_name TEXT NOT NULL,
-  row_id INTEGER NOT NULL,
-  action TEXT NOT NULL CHECK (action IN ('edit_narrow','edit_widen','edit_contradict','drop')),
-  before_json TEXT,           -- full row snapshot before the change (NULL for add)
-  after_json TEXT,            -- full row snapshot after the change (NULL for drop)
-  reply_text TEXT NOT NULL,   -- the user's own words, verbatim, that drove this change
+  row_id INTEGER NOT NULL,    -- the changed row's rowid (equal to id on tables that have one)
+  action TEXT NOT NULL CHECK (action IN ('insert','update','delete','edit_narrow','edit_widen','edit_contradict','drop')),
+  before_json TEXT,           -- full row snapshot before the change (NULL for insert)
+  after_json TEXT,            -- full row snapshot after the change (NULL for delete)
+  reply_text TEXT,            -- the job seeker's words that drove it, from write_context; NULL when written outside a write session
   happened_at TEXT NOT NULL DEFAULT (${NOW})
 );
+
+-- one row, set by write.ts for the length of a write session, read by the history triggers
+CREATE TABLE write_context (id INTEGER PRIMARY KEY CHECK (id = 1), reply_text TEXT);
+
+-- people and organisations who figured in an Experience
+CREATE TABLE party (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL CHECK (kind IN ('person','organisation')),
+  name TEXT NOT NULL,
+  note TEXT,
+  UNIQUE (kind, name)
+);
+CREATE TABLE experience_party (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  experience_id INTEGER NOT NULL REFERENCES experience(id),
+  party_id INTEGER NOT NULL REFERENCES party(id),
+  role TEXT NOT NULL,         -- how they figured in it: mentor, client, judge, teammate, manager, ...
+  note TEXT,
+  status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
+  readback_id INTEGER REFERENCES readback(id)
+);
+
+-- domain tags (EV, e-commerce, procurement, ...): the agent's own labels, no confirm step
+CREATE TABLE tag (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE);
+CREATE TABLE experience_tag (experience_id INTEGER NOT NULL REFERENCES experience(id), tag_id INTEGER NOT NULL REFERENCES tag(id), PRIMARY KEY (experience_id, tag_id));
 
 -- ---- gates ----
 CREATE TRIGGER fact_confirm_gate BEFORE UPDATE OF status ON fact WHEN NEW.status='confirmed' BEGIN
@@ -212,6 +256,15 @@ END;
 CREATE TRIGGER attribute_confirm_gate BEFORE UPDATE OF status ON attribute WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no evidence') WHERE NEW.kind != 'weakness'
     AND NOT EXISTS (SELECT 1 FROM attribute_evidence WHERE attribute_id=NEW.id);
+  SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+END;
+CREATE TRIGGER artifact_confirm_gate BEFORE UPDATE OF status ON artifact WHEN NEW.status='confirmed' BEGIN
+  SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+  SELECT RAISE(ABORT, 'own_work still unknown') WHERE NEW.own_work IS NULL;
+END;
+CREATE TRIGGER experience_party_confirm_gate BEFORE UPDATE OF status ON experience_party WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
     OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
 END;
@@ -272,6 +325,18 @@ CREATE VIEW builder_fact_experience AS
   JOIN fact_source fs ON fs.fact_id = f.id
   JOIN chunk c ON c.id = fs.chunk_id
   WHERE f.status = 'confirmed';
+CREATE VIEW builder_artifact AS SELECT * FROM artifact WHERE status='confirmed';
+-- what a Sent Document may link: confirmed, public, and the job seeker's own work
+CREATE VIEW builder_linkable_artifact AS SELECT * FROM artifact WHERE status='confirmed' AND public=1 AND own_work=1;
+CREATE VIEW builder_party AS
+  SELECT ep.id, ep.experience_id, ep.role, ep.note, p.kind, p.name
+  FROM experience_party ep JOIN party p ON p.id = ep.party_id WHERE ep.status='confirmed';
+-- one row per (Skill or Tool, confirmed Fact that shows it)
+CREATE VIEW builder_skill AS
+  SELECT s.id, s.name, s.kind, sf.fact_id
+  FROM skill s JOIN skill_fact sf ON sf.skill_id = s.id JOIN fact f ON f.id = sf.fact_id WHERE f.status='confirmed';
+CREATE VIEW builder_experience_tag AS
+  SELECT et.experience_id, t.name FROM experience_tag et JOIN tag t ON t.id = et.tag_id;
 `;
 
 // Every base table name, derived from SCHEMA_SQL's own CREATE TABLE
@@ -286,6 +351,17 @@ CREATE VIEW builder_fact_experience AS
 // target a reply file's own ops should be able to add_row/edit/drop, so it
 // stays off KNOWN_TABLES on purpose rather than importing this export.
 export const BASE_TABLES: string[] = [...SCHEMA_SQL.matchAll(/^CREATE TABLE (\w+)/gm)].map((m) => m[1]);
+
+// Every CREATE statement in SCHEMA_SQL, in source order, so migrate.ts can
+// create exactly the ones a real db is missing without retyping them. A
+// table or view ends at the first line-ending ';'. A trigger ends at its
+// END; (its body has line-ending semicolons of its own).
+export function schemaStatements(): { name: string; sql: string }[] {
+  const found: { at: number; name: string; sql: string }[] = [];
+  for (const m of SCHEMA_SQL.matchAll(/^CREATE (?:TABLE|VIEW) (\w+)\b[\s\S]*?;[ \t]*$/gm)) found.push({ at: m.index!, name: m[1], sql: m[0] });
+  for (const m of SCHEMA_SQL.matchAll(/^CREATE TRIGGER (\w+)\b[\s\S]*?\bEND;/gm)) found.push({ at: m.index!, name: m[1], sql: m[0] });
+  return found.sort((a, b) => a.at - b.at).map(({ name, sql }) => ({ name, sql }));
+}
 
 export const COMPETENCY_SEED_SQL = `INSERT INTO competency VALUES
  ('problem_solving','breaks down an unclear problem and finds a working answer'),
