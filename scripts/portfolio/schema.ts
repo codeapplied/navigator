@@ -24,11 +24,11 @@
 //  - context gains an explicit experience_id (consistent with attribute and
 //    claim_limit, which already had one) and a context_fact link, so "what's
 //    built on this Fact" can include context rows too (closing-answer.md).
-//  - row_history: one row per edit/drop, written by the apply command, not a
-//    trigger (there's no dynamic "all columns as JSON" in a portable SQLite
-//    trigger; the apply command has the before/after values in hand already).
+//  - row_history: one row per insert/update/delete, written by generated
+//    per-table triggers (history.ts) that list each table's columns
+//    explicitly, since SQLite has no dynamic "all columns as JSON".
 //  - fact_dependents: a view, not a table, listing everything that cites a
-//    Fact, so the apply command can refuse a drop with live dependents.
+//    Fact, so a writer can clear its dependents before deleting it.
 //  - No FTS5 search table: out of scope for this build (issue #26).
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%SZ','now')"; // UTC ISO from the system clock at write time
@@ -269,7 +269,7 @@ CREATE TRIGGER experience_party_confirm_gate BEFORE UPDATE OF status ON experien
     OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
 END;
 
--- everything that cites a Fact -- the apply command's drop-refusal reads this.
+-- everything that cites a Fact -- clear these before deleting it.
 CREATE VIEW fact_dependents AS
   SELECT fact_id, 'fact_number' AS dependent_table, id AS dependent_id FROM fact_number
   UNION ALL
@@ -342,14 +342,8 @@ CREATE VIEW builder_experience_tag AS
 // Every base table name, derived from SCHEMA_SQL's own CREATE TABLE
 // statements rather than hand-maintained -- the single source of truth for
 // "what counts as a base table" that resume/access-contract.ts's
-// assertNoBaseTableAccess() imports, so its four call sites (check.test.ts,
-// render.test.ts, report.test.ts, build-log.test.ts) can't drift from the
-// real schema or from each other the way their own hand-copied lists once
-// did. scripts/portfolio/apply.ts's KNOWN_TABLES is a deliberately
-// *narrower*, separate list (row_history is a base table but not in it) --
-// row_history is written only by apply.ts itself as an audit trail, never a
-// target a reply file's own ops should be able to add_row/edit/drop, so it
-// stays off KNOWN_TABLES on purpose rather than importing this export.
+// assertNoBaseTableAccess() imports, so its call sites can't drift from the
+// real schema the way hand-copied lists once did.
 export const BASE_TABLES: string[] = [...SCHEMA_SQL.matchAll(/^CREATE TABLE (\w+)/gm)].map((m) => m[1]);
 
 // Every CREATE statement in SCHEMA_SQL, in source order, so migrate.ts can

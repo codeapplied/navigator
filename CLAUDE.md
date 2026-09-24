@@ -21,7 +21,8 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 ├── CONTEXT.md           domain language (Job, Application, ...)
 ├── data/
 │   └── navigator.db     SQLite: profile (applicant details), applications (every job reviewed), accounts (site logins)
-├── portfolio/           career context on a timeline, not yet created; exactly two files, nothing else beside them
+├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from
+├── portfolio/           career context on a timeline; exactly two files, nothing else beside them
 │   ├── portfolio.db     SQLite: raw stories, Facts, narrative context, capabilities, working style, traits
 │   └── portfolio.md     describes what is in portfolio.db, so an agent can find its way around it
 ├── docs/
