@@ -16,6 +16,7 @@ export function recordReadback(db: Database, chunkId: number, reply: string): nu
 export function confirmRows(db: Database, readbackId: number, rows: { table: string; id: number }[]): void {
   for (const r of rows) {
     if (!CONFIRMABLE_TABLES.has(r.table)) throw new Error(`${r.table} is not confirmable`);
-    db.query(`UPDATE ${r.table} SET status = 'confirmed', readback_id = ? WHERE id = ?`).run(readbackId, r.id);
+    const { changes } = db.query(`UPDATE ${r.table} SET status = 'confirmed', readback_id = ? WHERE id = ?`).run(readbackId, r.id);
+    if (changes !== 1) throw new Error(`${r.table} ${r.id} matches no row`);
   }
 }

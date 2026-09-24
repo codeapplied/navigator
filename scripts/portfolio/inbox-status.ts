@@ -33,9 +33,10 @@ export function inboxStatus(db: Database, inboxDir: string, repoRoot: string): {
   const out: { path: string; sha256: string; state: "new" | "changed" }[] = [];
   for (const f of inboxFiles(inboxDir, repoRoot)) {
     const sha256 = sha256File(f.abs);
-    const row = db.query("SELECT sha256 FROM artifact WHERE location = ? LIMIT 1").get(f.path) as { sha256: string | null } | null;
-    if (!row) out.push({ path: f.path, sha256, state: "new" });
-    else if (row.sha256 !== sha256) out.push({ path: f.path, sha256, state: "changed" });
+    // A path can have several rows (re-ingested, or named by more than one source): current if any holds this hash.
+    const hashes = (db.query("SELECT sha256 FROM artifact WHERE location = ?").all(f.path) as { sha256: string | null }[]).map((r) => r.sha256);
+    if (!hashes.length) out.push({ path: f.path, sha256, state: "new" });
+    else if (!hashes.includes(sha256)) out.push({ path: f.path, sha256, state: "changed" });
   }
   return out;
 }

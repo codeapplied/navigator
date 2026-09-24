@@ -18,9 +18,11 @@ an Artifact or a person's role until the job seeker confirms it. A row starts
 becomes `confirmed` only through a **Read-back** (`readback.confirmed_at`
 set) that the row points at via its own `readback_id`.
 
-A Read-back covers everything drafted from one source at once. Several rows
-point at the same `readback_id`, and each is confirmed or corrected on its
-own in the job seeker's one reply.
+A Read-back covers everything pending for one Experience at once, so every
+source drafted into it is read back whole. Its `chunk_id` is the job
+seeker's reply, stored as an `own_words` chunk. Several rows point at the
+same `readback_id`, and each is confirmed or corrected on its own in the
+job seeker's one reply.
 
 A `BEFORE UPDATE OF status` trigger on each confirmable table refuses
 confirmation while anything is still unresolved:

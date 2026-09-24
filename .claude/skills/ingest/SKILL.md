@@ -44,7 +44,9 @@ brought it:
 
 - the source's `artifact` row (`location`, `sha256`, `public` only for a
   URL that opens without login), and its text as `chunk` rows with
-  `artifact_id` set; split a long source by section
+  `artifact_id` set; split a long source by section. A `changed` file
+  keeps its existing row: UPDATE its `sha256`, and draft only what the new
+  version adds or changes
 - a `fact` per atomic claim, with `fact_source` quote, `kind`, `ownership`
   and date where the source states them (else `unknown`), and a
   `fact_number` per number: `~` is `approx`, `+` is `at_least`
@@ -68,6 +70,9 @@ duplicate of a confirmed row, or not career content.
 
 ## 4. Read it back in one batch
 
+One Read-back per Experience: it covers every source drafted into that
+Experience, so each source's drafts are read back together.
+
 Run `bun scripts/portfolio/pending.ts <experience_id>`. Present everything
 pending for that Experience as one numbered list, grouped by kind. Restate
 each item in plain words. Turn its `blockers` into questions, and put the
@@ -80,16 +85,20 @@ Wait for the reply. Nothing is confirmed before it.
 
 In one `withWrite`, with the reply verbatim:
 
-1. `recordReadback(db, <the source's chunk id>, reply)` from
-   `scripts/portfolio/readback.ts`.
-2. A correction becomes a new chunk in their words. Edit the row to match
-   it, re-source it, then confirm it.
+1. Insert the reply as a `chunk` under the Experience, provenance
+   `own_words`, and `recordReadback(db, <that chunk's id>, reply)` from
+   `scripts/portfolio/readback.ts`. Corrections cite this chunk.
+2. A correction: edit the row to match their words, add a `fact_source`
+   (or `context_source`) quoting the reply chunk, then confirm it.
 3. Drop what they dropped: its dependents first, then the row.
 4. `confirmRows` for every confirmed or corrected item. Answer the open
    questions they answered.
 
-An answer of "I don't know" leaves that item unconfirmed. Carry every
-unsettled item into the next Read-back.
+An answer of "I don't know" leaves that item unconfirmed: leave it out of
+`confirmRows`. When `confirmRows` throws, the whole `withWrite` rolled back:
+the error names the blocked row. Rerun with that row left out, and carry it
+as a question into the next Read-back. Carry every unsettled item forward
+the same way.
 
 Done when `pending.ts` shows only the items the reply left unsettled, and
 you have listed those back to the job seeker.

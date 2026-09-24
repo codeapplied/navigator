@@ -41,3 +41,9 @@ test("a blocked row fails the whole batch inside a transaction, confirming nothi
   expect(() => db.transaction(() => confirmRows(db, id, [{ table: "fact", id: 1 }, { table: "artifact", id: 1 }]))()).toThrow(/own_work/);
   expect((db.query("SELECT status FROM fact WHERE id = 1").get() as any).status).toBe("unconfirmed");
 });
+
+test("confirmRows throws on an id that matches no row, rather than confirming nothing silently", () => {
+  const db = seeded();
+  const id = recordReadback(db, 1, "yes");
+  expect(() => confirmRows(db, id, [{ table: "fact", id: 999 }])).toThrow(/fact 999/);
+});

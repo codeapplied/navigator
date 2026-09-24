@@ -33,16 +33,24 @@ export function pendingDrafts(db: Database, experienceId: number): PendingDrafts
   });
   const artifacts = (db.query("SELECT * FROM artifact WHERE experience_id = ? AND status = 'unconfirmed' AND public = 1 ORDER BY id").all(experienceId) as Row[])
     .map((a) => ({ ...a, blockers: a.own_work === null ? ["own_work"] : [] }));
+  // Blockers mirror the confirm gates in schema.ts: context needs a date; a non-weakness attribute needs evidence.
+  const context = (db.query("SELECT * FROM context WHERE experience_id = ? AND status = 'unconfirmed' ORDER BY id").all(experienceId) as Row[])
+    .map((c) => ({ ...c, blockers: c.happened_precision === "unknown" ? ["date"] : [] }));
+  const attributes = (db.query(
+    `SELECT a.*, EXISTS (SELECT 1 FROM attribute_evidence e WHERE e.attribute_id = a.id) AS has_evidence
+     FROM attribute a WHERE a.experience_id = ? AND a.status = 'inferred' ORDER BY a.id`,
+  ).all(experienceId) as Row[])
+    .map(({ has_evidence, ...a }) => ({ ...a, blockers: a.kind !== "weakness" && !has_evidence ? ["evidence"] : [] }));
   return {
     facts,
-    context: db.query("SELECT * FROM context WHERE experience_id = ? AND status = 'unconfirmed' ORDER BY id").all(experienceId) as Row[],
+    context,
     artifacts,
     parties: db.query(
       `SELECT ep.*, p.kind AS party_kind, p.name FROM experience_party ep JOIN party p ON p.id = ep.party_id
        WHERE ep.experience_id = ? AND ep.status = 'unconfirmed' ORDER BY ep.id`,
     ).all(experienceId) as Row[],
     claimLimits: db.query("SELECT * FROM claim_limit WHERE experience_id = ? AND status = 'unconfirmed' ORDER BY id").all(experienceId) as Row[],
-    attributes: db.query("SELECT * FROM attribute WHERE experience_id = ? AND status = 'inferred' ORDER BY id").all(experienceId) as Row[],
+    attributes,
     openQuestions: db.query(
       `SELECT q.* FROM open_question q JOIN chunk c ON c.id = q.chunk_id
        WHERE c.experience_id = ? AND q.answer IS NULL ORDER BY q.id`,

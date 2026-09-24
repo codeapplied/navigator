@@ -52,3 +52,10 @@ test("a file edited after it was ingested, or recorded with no hash, is changed"
     ["inbox/story.md", "changed"],
   ]);
 });
+
+test("a re-ingested file is current when any of its Artifact rows holds its hash, even an older row is stale", () => {
+  const sha = sha256File(join(root, "inbox", "story.md"));
+  db.query("INSERT INTO artifact (kind, title, location, sha256) VALUES ('file', 'story', 'inbox/story.md', 'stale')").run();
+  db.query("INSERT INTO artifact (kind, title, location, sha256) VALUES ('file', 'story', 'inbox/story.md', ?)").run(sha);
+  expect(inboxStatus(db, join(root, "inbox"), root).map((e) => e.path)).toEqual(["inbox/elocity/deck.pdf"]);
+});

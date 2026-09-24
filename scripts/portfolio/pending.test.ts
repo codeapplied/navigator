@@ -55,3 +55,11 @@ test("the summary counts pending drafts per Experience and leaves out Experience
   db.exec("DELETE FROM fact WHERE id = 3");
   expect(pendingSummary(db).map((s) => s.experience_id)).toEqual([1]);
 });
+
+test("context with no date and a non-weakness attribute with no evidence carry the blockers their confirm gates enforce", () => {
+  const db = seeded();
+  db.exec("INSERT INTO attribute (experience_id, kind, competency, statement) VALUES (1, 'weakness', 'initiative', 'opinion only')");
+  const p = pendingDrafts(db, 1);
+  expect(p.context.map((c: any) => c.blockers)).toEqual([["date"]]);
+  expect(p.attributes.map((a: any) => [a.statement, a.blockers])).toEqual([["starts things", ["evidence"]], ["opinion only", []]]);
+});
