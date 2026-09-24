@@ -39,7 +39,7 @@ test("renderContentTex renders each Experience entry with a plain EntryHeader li
     ],
   });
   expect(out).toContain("\\EntryHeader{Co A}{Eng}{2020}");
-  expect(out).toContain("\\TBul{did a thing} \\\\\n\\TBul{did another}");
+  expect(out).toContain("\\TBul{did a thing}\n\\TBul{did another}");
   expect(out).not.toContain("\\begin{tblr}");
   expect(out).not.toContain("\\SetRow");
   expect(out).not.toContain("\\begin{itemize}");

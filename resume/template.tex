@@ -73,15 +73,22 @@
 % than a table cell, so it uses \Person's outer 0.3/0.4/0.3 split (no cell
 % padding to leave room for).
 \newcommand{\EntryHeader}[3]{\makebox[0.3\linewidth][l]{\textbf{#1}}\makebox[0.4\linewidth][c]{\textbf{#2}}\makebox[0.3\linewidth][r]{\textbf{#3}}\par}
-% \TBul (issue #50, still valid outside a table cell): wraps one Bullet in
-% its own \parbox so \hangindent resets per Bullet rather than accumulating
-% across siblings the way a plain \hangindent set once per paragraph would.
+% \TBul (issue #50, revised -- inconsistent inter-bullet spacing): each
+% Bullet is its own real paragraph (\par inside a group), not a \parbox
+% stacked on its neighbors via \\. A multi-line \parbox's depth swallows all
+% but its first line, so \baselineskip glue to the *next* \parbox came out
+% short (falling back to \lineskip) whenever a Bullet wrapped -- visibly
+% tighter gaps after a two-line Bullet than between two one-line ones. A true
+% \par-per-Bullet uses ordinary \baselineskip-based glue between paragraphs
+% regardless of how many lines either one wraps to, so every gap matches.
+% The group scopes \hangindent/\hangafter to just this one paragraph, so (as
+% \parbox did before) they don't leak into the next Bullet's first line.
 % \bulindent is \BulMark's own width (set once, below), so a wrapped line's
 % left edge lands under the Bullet's text, not its marker.
 \newcommand{\BulMark}{\textbullet\ }
 \newlength{\bulindent}
 \settowidth{\bulindent}{\BulMark}
-\newcommand{\TBul}[1]{\parbox[t]{\hsize}{\raggedright\hangindent=\bulindent\hangafter=1\BulMark#1}}
+\newcommand{\TBul}[1]{{\hangindent=\bulindent\hangafter=1 \BulMark#1\par}}
 \newcommand{\EduRow}[3]{\textbf{#1}\hfill #3\par{\itshape #2}\par}
 % De-emphasized education sub-entries (issue #38): a dotted leader rule, then
 % one grey/small/bold line for incomplete or withdrawn programs -- ported

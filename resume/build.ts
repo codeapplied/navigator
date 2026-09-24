@@ -59,8 +59,12 @@ export function tex(s: string): string {
 // template.tex's \EntryHeader (org/title/dates), bullets as plain \TBul
 // lines below -- no table, no border.
 function entryBlock(e: EntryBlock): string {
-  const bullets = e.bullets.map((b) => `\\TBul{${tex(b)}}`).join(" \\\\\n");
-  return `\\EntryHeader{${tex(e.org)}}{${tex(e.title)}}{${tex(e.dates)}}\n${bullets}\\par\n`;
+  // Each \TBul{} is now a self-contained paragraph (template.tex), so
+  // bullets are just placed one after another -- no \\ join and no trailing
+  // \par needed here anymore (joining via \\ was the source of the
+  // inconsistent-spacing bug fixed alongside this).
+  const bullets = e.bullets.map((b) => `\\TBul{${tex(b)}}`).join("\n");
+  return `\\EntryHeader{${tex(e.org)}}{${tex(e.title)}}{${tex(e.dates)}}\n${bullets}\n`;
 }
 
 function entriesBlock(entries: EntryBlock[]): string {
