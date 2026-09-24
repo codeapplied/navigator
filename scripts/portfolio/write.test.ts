@@ -1,0 +1,45 @@
+import { test, expect, beforeEach, afterEach } from "bun:test";
+import { Database } from "bun:sqlite";
+import { mkdtempSync, mkdirSync, rmSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { installHistoryTriggers } from "./history";
+import { openForWrite, closeWrite } from "./write";
+
+let root: string;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "portfolio-write-test-"));
+  mkdirSync(join(root, "portfolio"));
+  const db = new Database(join(root, "portfolio", "portfolio.db"));
+  db.exec(SCHEMA_SQL);
+  db.exec(COMPETENCY_SEED_SQL);
+  installHistoryTriggers(db);
+  db.close();
+  writeFileSync(join(root, "portfolio", "portfolio.md"), "placeholder\n");
+});
+
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+test("a write session backs up first and records the job seeker's words on every change", () => {
+  const db = openForWrite("yes, add the EV tag", root);
+  db.exec("INSERT INTO tag (name) VALUES ('ev')");
+  closeWrite(db, root);
+
+  expect(readdirSync(join(root, "data", "backups")).length).toBe(1);
+  const check = new Database(join(root, "portfolio", "portfolio.db"), { readonly: true });
+  expect((check.query("SELECT reply_text FROM row_history WHERE table_name = 'tag'").get() as any).reply_text).toBe("yes, add the EV tag");
+  expect(check.query("SELECT * FROM write_context").all()).toEqual([]);
+  check.close();
+});
+
+test("a write session refuses to start without the job seeker's words", () => {
+  expect(() => openForWrite("   ", root)).toThrow(/words/);
+});
+
+test("closing a write session flags a stray file in portfolio/", () => {
+  const db = openForWrite("ok", root);
+  writeFileSync(join(root, "portfolio", "notes.txt"), "stray");
+  expect(() => closeWrite(db, root)).toThrow(/exactly portfolio.db and portfolio.md/);
+});
