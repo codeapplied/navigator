@@ -1,12 +1,13 @@
 // Tests for migrate.ts (issue #34): spawns the real script against a
-// disposable temp directory (via PORTFOLIO_APPLY_ROOT), same pattern as
+// disposable temp directory (via PORTFOLIO_ROOT), same pattern as
 // apply.test.ts.
 import { test, expect, beforeEach, afterEach } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { installHistoryTriggers } from "./history";
 
 const MIGRATE_TS = join(import.meta.dir, "migrate.ts");
 let root: string;
@@ -22,7 +23,7 @@ afterEach(() => {
 });
 
 function run(): { exitCode: number; stdout: string; stderr: string } {
-  const r = Bun.spawnSync(["bun", MIGRATE_TS], { env: { ...process.env, PORTFOLIO_APPLY_ROOT: root } });
+  const r = Bun.spawnSync(["bun", MIGRATE_TS], { env: { ...process.env, PORTFOLIO_ROOT: root } });
   return { exitCode: r.exitCode, stdout: r.stdout.toString(), stderr: r.stderr.toString() };
 }
 
@@ -68,6 +69,7 @@ test("is a no-op, and doesn't touch the db or write a backup, when nothing is mi
   const db = new Database(dbPath);
   db.exec(SCHEMA_SQL); // current schema.ts -- already has both views
   db.exec(COMPETENCY_SEED_SQL);
+  installHistoryTriggers(db);
   db.close();
 
   const result = run();
@@ -87,4 +89,44 @@ test("running it twice on a stale db is idempotent", () => {
   const second = run();
   expect(second.exitCode).toBe(0);
   expect(second.stdout).toContain("nothing to migrate");
+});
+
+function v1DbWithData(dbPath: string): void {
+  const db = new Database(dbPath);
+  db.exec(readFileSync(join(import.meta.dir, "fixtures", "schema-v1.sql"), "utf8"));
+  db.exec(COMPETENCY_SEED_SQL);
+  db.exec("INSERT INTO experience (kind, org, title) VALUES ('job','Co','T')");
+  db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'words')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
+  db.exec("INSERT INTO fact (statement, ownership, happened_precision) VALUES ('s','solo','within_experience')");
+  db.exec("UPDATE fact SET status='confirmed', readback_id=1 WHERE id=1");
+  db.exec("INSERT INTO row_history (table_name, row_id, action, before_json, after_json, reply_text) VALUES ('fact', 1, 'edit_narrow', '{}', '{}', 'old reply')");
+  db.close();
+}
+
+test("brings a v1 db up to schema v2 without losing confirmed rows or legacy history", () => {
+  const dbPath = join(root, "portfolio", "portfolio.db");
+  v1DbWithData(dbPath);
+
+  const result = run();
+  expect(result.exitCode).toBe(0);
+  expect(result.stdout).toContain("added column chunk.provenance");
+  expect(result.stdout).toContain("rebuilt row_history");
+  expect(result.stdout).toContain("created artifact");
+  expect(result.stdout).toContain("installed history triggers");
+
+  const db = new Database(dbPath);
+  try {
+    expect((db.query("SELECT status FROM fact WHERE id = 1").get() as any).status).toBe("confirmed");
+    expect((db.query("SELECT provenance FROM chunk WHERE id = 1").get() as any).provenance).toBe("unknown");
+    expect((db.query("SELECT reply_text FROM row_history WHERE id = 1").get() as any).reply_text).toBe("old reply");
+    db.exec("INSERT INTO tag (name) VALUES ('ev')");
+    const newest = db.query("SELECT id, action FROM row_history ORDER BY id DESC LIMIT 1").get() as any;
+    expect(newest.action).toBe("insert");
+    expect(newest.id).toBeGreaterThan(1);
+  } finally {
+    db.close();
+  }
+
+  expect(run().stdout).toContain("nothing to migrate");
 });

@@ -1,67 +1,72 @@
-// Applies any table/view/trigger schema.ts's SCHEMA_SQL defines that the real
-// portfolio.db is missing -- additive only, idempotent, safe to re-run.
+// Brings the real portfolio.db up to schema.ts, additively and idempotently:
+// adds missing columns, rebuilds row_history if its action list predates
+// automatic history, creates every table/view/trigger schema.ts defines that
+// the db lacks, and (re)installs the history triggers. Backs up first. Prints
+// "nothing to migrate" and writes nothing when the db is already current.
 //
-// Exists because init.ts refuses to run against an existing file: once
-// portfolio.db is created, nothing else brings it back in sync with a later
-// schema.ts change. Fixes issue #34's finding -- portfolio.db was created
-// before schema.ts added builder_experience and builder_attribute_evidence
-// (issue #29) -- and is meant to absorb the next one too, not just this pair.
-//
-// Each name below is checked against sqlite_master; if present, it's left
-// alone (this never alters or drops anything that already exists, only adds
-// what's missing). Its CREATE statement is extracted from schema.ts's own
-// SCHEMA_SQL by name, not retyped here, so it can't drift out of sync with
-// the single source of truth.
+// init.ts refuses to run against an existing file, so this is the only way a
+// later schema.ts change reaches the committed db.
 //
 // Run: bun scripts/portfolio/migrate.ts
 import { Database } from "bun:sqlite";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
-import { SCHEMA_SQL } from "./schema";
+import { existsSync } from "node:fs";
+import { schemaStatements } from "./schema";
+import { historyTriggersCurrent, installHistoryTriggers } from "./history";
+import { DEFAULT_ROOT, dbPath, backupPortfolio } from "./write";
 
-const ROOT = process.env.PORTFOLIO_APPLY_ROOT ?? join(import.meta.dir, "..", "..");
-const DB_PATH = join(ROOT, "portfolio", "portfolio.db");
-const BACKUP_DIR = join(ROOT, "data", "backups");
-const MAX_BACKUPS = 20;
+// Columns schema.ts gained after the real db was created. Each definition
+// must match the column's own definition inside schema.ts's CREATE TABLE.
+const COLUMN_ADDITIONS = [
+  { table: "chunk", column: "artifact_id", definition: "INTEGER REFERENCES artifact(id)" },
+  { table: "chunk", column: "provenance", definition: "TEXT NOT NULL DEFAULT 'unknown' CHECK (provenance IN ('unknown','own_words','assistant_writeup','document'))" },
+  { table: "fact", column: "kind", definition: "TEXT CHECK (kind IS NULL OR kind IN ('action','outcome','recognition','scope','credential'))" },
+  { table: "fact_number", column: "basis_note", definition: "TEXT" },
+  { table: "skill", column: "kind", definition: "TEXT NOT NULL DEFAULT 'skill' CHECK (kind IN ('skill','tool'))" },
+];
 
-// Add a name here whenever schema.ts gains a table/view/trigger and a real
-// db might already exist without it.
-const TRACKED_NAMES = ["builder_experience", "builder_attribute_evidence", "builder_fact_experience"];
+const path = dbPath(DEFAULT_ROOT);
+if (!existsSync(path)) throw new Error(`${path} does not exist -- run init.ts first`);
 
-// Non-greedy up to the first ';' -- correct for a CREATE VIEW/TABLE (one
-// statement, one terminating semicolon), but would truncate a CREATE TRIGGER
-// early (its BEGIN...END body has semicolons of its own). Fine for
-// TRACKED_NAMES today (views only); a tracked trigger would need this
-// extended to match through its closing "END;" instead.
-function extractStatement(name: string): string {
-  const m = SCHEMA_SQL.match(new RegExp(`CREATE (?:TABLE|VIEW|TRIGGER) ${name}\\b[\\s\\S]*?;`, "m"));
-  if (!m) throw new Error(`${name} is in TRACKED_NAMES but no CREATE statement for it was found in schema.ts's SCHEMA_SQL`);
-  return m[0];
+const db = new Database(path);
+db.exec("PRAGMA journal_mode = DELETE;");
+db.exec("PRAGMA foreign_keys = ON;");
+
+const hasColumn = (table: string, column: string) =>
+  (db.query(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === column);
+const existingNames = new Set((db.query("SELECT name FROM sqlite_master").all() as { name: string }[]).map((r) => r.name));
+const rowHistorySql = (db.query("SELECT sql FROM sqlite_master WHERE name = 'row_history'").get() as { sql: string } | null)?.sql ?? "";
+
+const missingColumns = COLUMN_ADDITIONS.filter((c) => !hasColumn(c.table, c.column));
+const staleRowHistory = rowHistorySql !== "" && !rowHistorySql.includes("'insert'");
+const missingStatements = schemaStatements().filter((s) => !existingNames.has(s.name));
+
+if (!missingColumns.length && !staleRowHistory && !missingStatements.length && historyTriggersCurrent(db)) {
+  console.log("nothing to migrate -- portfolio.db already matches schema.ts.");
+  db.close();
+  process.exit(0);
 }
 
-if (!existsSync(DB_PATH)) throw new Error(`${DB_PATH} does not exist -- run init.ts first`);
-
-const db = new Database(DB_PATH);
-const existing = new Set((db.query("SELECT name FROM sqlite_master").all() as { name: string }[]).map((r) => r.name));
-const missing = TRACKED_NAMES.filter((name) => !existing.has(name));
-
-if (!missing.length) {
-  console.log("nothing to migrate -- portfolio.db already has every name in TRACKED_NAMES.");
-  db.close();
-} else {
-  mkdirSync(BACKUP_DIR, { recursive: true });
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  copyFileSync(DB_PATH, join(BACKUP_DIR, `portfolio-${stamp}.db`));
-  const backups = readdirSync(BACKUP_DIR)
-    .filter((f) => f.startsWith("portfolio-") && f.endsWith(".db"))
-    .map((f) => ({ f, t: statSync(join(BACKUP_DIR, f)).mtimeMs }))
-    .sort((a, b) => b.t - a.t);
-  for (const stale of backups.slice(MAX_BACKUPS)) unlinkSync(join(BACKUP_DIR, stale.f));
-
-  for (const name of missing) {
-    db.exec(extractStatement(name));
-    console.log(`created ${name}`);
+backupPortfolio(DEFAULT_ROOT);
+db.transaction(() => {
+  for (const c of missingColumns) {
+    db.exec(`ALTER TABLE ${c.table} ADD COLUMN ${c.column} ${c.definition}`);
+    console.log(`added column ${c.table}.${c.column}`);
   }
-  db.close();
-  console.log(`migrated ${missing.length} object(s).`);
-}
+  if (staleRowHistory) {
+    for (const r of db.query("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'hist\\_%' ESCAPE '\\'").all() as { name: string }[]) {
+      db.exec(`DROP TRIGGER ${r.name}`);
+    }
+    const definition = schemaStatements().find((s) => s.name === "row_history")!.sql.replace("CREATE TABLE row_history", "CREATE TABLE row_history_v2");
+    db.exec(definition);
+    db.exec("INSERT INTO row_history_v2 SELECT * FROM row_history");
+    db.exec("DROP TABLE row_history");
+    db.exec("ALTER TABLE row_history_v2 RENAME TO row_history");
+    console.log("rebuilt row_history for automatic insert/update/delete entries");
+  }
+  for (const s of missingStatements) {
+    db.exec(s.sql);
+    console.log(`created ${s.name}`);
+  }
+  if (installHistoryTriggers(db)) console.log("installed history triggers");
+})();
+db.close();
