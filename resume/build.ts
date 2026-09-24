@@ -1,18 +1,18 @@
 // Compiles resume/template.tex into a one-page PDF via Tectonic.
 //
-// renderContentTex() and compile() are the seam issue #30 (render from real
-// Portfolio data) builds on. Run directly, this file proves the toolchain
-// end to end against a hardcoded fixture (issue #27) -- no Portfolio or
-// selection-file involvement yet.
+// A ResumeContent is one Selection, rendered: the contact line, then the
+// Sections the Selection chose, in the order it chose them (spec decisions
+// 5-8). Every claim carries the ids of the Facts it cites; the render
+// ignores them, and resume/verify.ts checks the finished Resume against them.
 //
-// Run: bun resume/build.ts
+// Run: bun resume/build.ts   (builds FIXTURE, proving the toolchain end to end)
 //
 // Tectonic 0.17.0, invoked by full path (never relies on PATH):
 //   C:\Users\navaneeth\AppData\Local\Programs\tectonic\tectonic.exe
 // Bundle is pinned below and logged on every build. Fallback: if Tectonic is
 // unavailable, MiKTeX can compile template.tex with the same four fonts
-// copied into ./fonts/ (`pdflatex`/`xelatex` -- xelatex or lualatex is
-// required for \usepackage{fontspec}); that path is not automated here.
+// copied into ./fonts/ (`xelatex` or `lualatex` -- \usepackage{fontspec}
+// needs one of them); that path is not automated here.
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -21,26 +21,69 @@ const TECTONIC = "C:/Users/navaneeth/AppData/Local/Programs/tectonic/tectonic.ex
 const TECTONIC_BUNDLE = "https://relay.fullyjustified.net/default_bundle_v33.tar";
 const FONT_FILES = ["calibri", "calibrib", "calibrii", "calibriz"];
 
+export interface Claim {
+  text: string;
+  facts: number[]; // ids of the confirmed Facts this claim cites
+}
+export interface Bullet extends Claim {
+  link?: string; // a builder_linkable_artifact location, shown as [URL]
+}
 export interface EntryBlock {
   org: string;
   title: string;
   dates: string;
-  bullets: string[];
+  link?: string;
+  bullets: Bullet[];
+}
+export interface EduEntry {
+  school: string;
+  degreeField: string;
+  dates: string;
+  facts: number[];
+}
+export interface CertEntry {
+  name: string;
+  issuer: string;
+  dates: string;
+  facts: number[];
+  link?: string;
+}
+
+export type Section =
+  | { type: "summary"; claim: Claim }
+  | { type: "experience" | "projects" | "positions" | "extracurricular"; entries: EntryBlock[] }
+  // other: de-emphasized incomplete/withdrawn programs, one line (issue #38).
+  // sideNote: right-aligned on the title bar (issue #37), e.g. a CAT percentile.
+  | { type: "education"; entries: EduEntry[]; other?: Claim; sideNote?: Claim }
+  | { type: "skills" | "tools"; items: string[] }
+  | { type: "certifications"; entries: CertEntry[] };
+export type SectionType = Section["type"];
+
+export interface Person {
+  name: string;
+  location: string;
+  email: string;
+  phone: string;
+  profiles: string[]; // LinkedIn / GitHub profile URLs (builder_linkable_artifact, kind 'profile')
 }
 
 export interface ResumeContent {
-  person: { name: string; addressLine: string; contactLine: string; linkLine: string };
-  experience?: EntryBlock[];
-  projects?: EntryBlock[];
-  education?: { school: string; degreeField: string; dates: string }[];
-  // De-emphasized incomplete/withdrawn programs (issue #38's \EduOtherRow),
-  // pre-joined into the one string the macro takes -- e.g. two programs
-  // separated by " | ", matching the ported design's single-line trailer.
-  educationOther?: string;
-  positions?: EntryBlock[];
-  extracurricular?: EntryBlock[];
-  skills?: string[];
+  person: Person;
+  sections: Section[]; // in the order the Resume shows them
 }
+
+// The template macro each Section type renders through.
+const SECTION_MACRO: Record<SectionType, string> = {
+  summary: "SummarySection",
+  experience: "ExperienceSection",
+  projects: "ProjectsSection",
+  education: "EducationSection",
+  positions: "PositionsSection",
+  extracurricular: "ExtracurricularSection",
+  skills: "SkillsSection",
+  tools: "ToolsSection",
+  certifications: "CertificationsSection",
+};
 
 // The only place a raw string becomes TeX input. Single-pass so an escape's
 // own output (e.g. the braces in \textbackslash{}) is never rescanned.
@@ -53,18 +96,27 @@ export function tex(s: string): string {
   });
 }
 
-// One Entry shape for every Section (issue #55 grill), replacing the two
-// different bordered-table shapes (issue #40) that used to distinguish
-// Experience from Projects/Positions/Extracurricular. Header line via
-// template.tex's \EntryHeader (org/title/dates), bullets as plain \TBul
-// lines below -- no table, no border.
+// A URL for \href inside a macro body. There, & # % _ must be escaped (a raw
+// _ fails with "Missing $ inserted"); escaped, they reach the PDF's link
+// target unchanged (measured 2026-09-24). Anything that could break out of
+// the argument is refused, not escaped.
+export function texUrl(url: string): string {
+  if (!/^https:\/\/[^\s\\{}~^]+$/.test(url)) throw new Error(`not a linkable URL: ${url}`);
+  return url.replace(/[&#%_]/g, (ch) => "\\" + ch);
+}
+
+// What the contact line prints for a profile URL.
+export function displayUrl(url: string): string {
+  return url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+}
+
+const linkTag = (url?: string) => (url ? ` \\LinkTag{${texUrl(url)}}` : "");
+
+// One Entry shape for every Entry Section (issue #55 grill): a bold
+// org/title/dates line via \EntryHeader, then one \TBul paragraph per Bullet.
 function entryBlock(e: EntryBlock): string {
-  // Each \TBul{} is now a self-contained paragraph (template.tex), so
-  // bullets are just placed one after another -- no \\ join and no trailing
-  // \par needed here anymore (joining via \\ was the source of the
-  // inconsistent-spacing bug fixed alongside this).
-  const bullets = e.bullets.map((b) => `\\TBul{${tex(b)}}`).join("\n");
-  return `\\EntryHeader{${tex(e.org)}}{${tex(e.title)}}{${tex(e.dates)}}\n${bullets}\n`;
+  const bullets = e.bullets.map((b) => `\\TBul{${tex(b.text)}${linkTag(b.link)}}`).join("\n");
+  return `\\EntryHeader{${tex(e.org)}${linkTag(e.link)}}{${tex(e.title)}}{${tex(e.dates)}}\n${bullets}\n`;
 }
 
 function entriesBlock(entries: EntryBlock[]): string {
@@ -73,14 +125,14 @@ function entriesBlock(entries: EntryBlock[]): string {
 
 const SKILLS_GRID_COLUMNS = 4;
 
-// Borderless word-bank grid (issue #39): skills flow row-major across
-// SKILLS_GRID_COLUMNS equal-width columns, no headers. The last row is
-// padded with empty cells so every row has the same column count.
-function skillsGrid(skills: string[]): string {
+// Borderless word-bank grid (issue #39), used by Skills and Tools alike:
+// items flow row-major across SKILLS_GRID_COLUMNS equal-width columns, the
+// last row padded with empty cells so every row has the same column count.
+function skillsGrid(items: string[]): string {
   const colspec = "X[1,l,t]".repeat(SKILLS_GRID_COLUMNS);
   let out = `\\begin{tblr}{colspec={${colspec}}}\n`;
-  for (let i = 0; i < skills.length; i += SKILLS_GRID_COLUMNS) {
-    const row = skills.slice(i, i + SKILLS_GRID_COLUMNS);
+  for (let i = 0; i < items.length; i += SKILLS_GRID_COLUMNS) {
+    const row = items.slice(i, i + SKILLS_GRID_COLUMNS);
     while (row.length < SKILLS_GRID_COLUMNS) row.push("");
     out += row.map((s) => (s ? `\\Skill{${tex(s)}}` : "")).join(" & ") + " \\\\\n";
   }
@@ -88,24 +140,60 @@ function skillsGrid(skills: string[]): string {
   return out;
 }
 
-// Builds content.tex: one *Block macro per included section. template.tex,
-// not this function, fixes the order they render in -- a section is
-// included here simply by defining its macro, omitted by leaving it out.
-export function renderContentTex(content: ResumeContent): string {
-  const p = content.person;
-  let out = `\\newcommand{\\PersonBlock}{\\Person{${tex(p.name)}}{${tex(p.addressLine)}}{${tex(p.contactLine)}}{${tex(p.linkLine)}}}\n`;
-  if (content.experience?.length) out += `\\newcommand{\\ExperienceBlock}{%\n${entriesBlock(content.experience)}}\n`;
-  if (content.projects?.length) out += `\\newcommand{\\ProjectsBlock}{%\n${entriesBlock(content.projects)}}\n`;
-  if (content.education?.length) {
-    out += `\\newcommand{\\EducationBlock}{%\n${content.education
-      .map((e) => `\\EduRow{${tex(e.school)}}{${tex(e.degreeField)}}{${tex(e.dates)}}`)
-      .join("\n")}}\n`;
+function sectionBody(s: Section): string {
+  switch (s.type) {
+    case "summary":
+      return `${tex(s.claim.text)}\\par`;
+    case "experience":
+    case "projects":
+    case "positions":
+    case "extracurricular":
+      return entriesBlock(s.entries);
+    case "education": {
+      const rows = s.entries.map((e) => `\\EduRow{${tex(e.school)}}{${tex(e.degreeField)}}{${tex(e.dates)}}`);
+      if (s.other) rows.push(`\\EduOtherRow{${tex(s.other.text)}}`);
+      return rows.join("\n");
+    }
+    case "skills":
+    case "tools":
+      return skillsGrid(s.items);
+    case "certifications":
+      return s.entries.map((c) => `\\CertRow{${tex(c.name)}${linkTag(c.link)}}{${tex(c.issuer)}}{${tex(c.dates)}}`).join("\n");
   }
-  if (content.educationOther) out += `\\newcommand{\\EducationOtherBlock}{\\EduOtherRow{${tex(content.educationOther)}}}\n`;
-  if (content.positions?.length) out += `\\newcommand{\\PositionsBlock}{%\n${entriesBlock(content.positions)}}\n`;
-  if (content.extracurricular?.length) out += `\\newcommand{\\ExtracurricularBlock}{%\n${entriesBlock(content.extracurricular)}}\n`;
-  if (content.skills?.length) out += `\\newcommand{\\SkillsBlock}{%\n${skillsGrid(content.skills)}}\n`;
-  return out;
+}
+
+function isEmpty(s: Section): boolean {
+  if (s.type === "summary") return !s.claim.text.trim();
+  if (s.type === "skills" || s.type === "tools") return !s.items.length;
+  return !s.entries.length;
+}
+
+function contactLine(p: Person): string {
+  const parts = [p.location, p.email, p.phone].filter((x) => x.trim()).map(tex);
+  for (const url of p.profiles) parts.push(`\\href{${texUrl(url)}}{${tex(displayUrl(url))}}`);
+  return parts.join(" | ");
+}
+
+// Builds content.tex: \PersonBlock, and \ResumeBody calling one Section
+// macro per Section, in the Selection's order.
+export function renderContentTex(content: ResumeContent): string {
+  const seen = new Set<SectionType>();
+  for (const s of content.sections) {
+    if (seen.has(s.type)) throw new Error(`Section ${s.type} appears twice`);
+    if (isEmpty(s)) throw new Error(`Section ${s.type} is empty: leave it out instead`);
+    seen.add(s.type);
+  }
+  const body = content.sections
+    .map((s) =>
+      s.type === "education"
+        ? `\\${SECTION_MACRO[s.type]}{${s.sideNote ? tex(s.sideNote.text) : ""}}{%\n${sectionBody(s)}}`
+        : `\\${SECTION_MACRO[s.type]}{%\n${sectionBody(s)}}`
+    )
+    .join("\n");
+  return (
+    `\\newcommand{\\PersonBlock}{\\Person{${tex(content.person.name)}}{${contactLine(content.person)}}}\n` +
+    `\\newcommand{\\ResumeBody}{%\n${body}\n}\n`
+  );
 }
 
 export interface BuildResult {
@@ -151,62 +239,63 @@ export function compile(content: ResumeContent, outDir: string, name: string): B
   return { pdfPath, txtPath, pages, seconds, tectonicVersion, tectonicBundle: TECTONIC_BUNDLE };
 }
 
+// Every Section, in an order unlike the old fixed one, with links that need
+// escaping and a contact line ~10 characters longer than the job seeker's
+// real one (~118), so a pass here means the real one fits too.
 export const FIXTURE: ResumeContent = {
   person: {
     name: "Jane Fixture",
-    addressLine: "Bengaluru, India",
-    contactLine: "jane@example.com | +91 90000 00000",
-    linkLine: "linkedin.com/in/janefixture",
+    location: "Bengaluru, India",
+    email: "janefixture.long@example.com",
+    phone: "+91 90000 00000",
+    profiles: ["https://www.linkedin.com/in/janefixture-example", "https://github.com/janefixture"],
   },
-  experience: [
+  sections: [
+    { type: "summary", claim: { text: "Operations engineer who builds data tooling for sales teams.", facts: [1] } },
     {
-      org: "Fixture Corp",
-      title: "Senior Engineer",
-      dates: "Jan 2023 - Present",
-      bullets: [
-        "Built a fixture pipeline to prove the resume build toolchain end to end.",
-        "Cut fixture build time from 40s to 12s by pinning the Tectonic bundle.",
+      type: "experience",
+      entries: [
+        {
+          org: "Fixture Corp",
+          title: "Senior Engineer",
+          dates: "Jan 2023 - Present",
+          bullets: [
+            { text: "Built a fixture pipeline to prove the resume build toolchain end to end.", facts: [2], link: "https://github.com/janefixture/fixture_pipeline?tab=readme&x=1#top%20" },
+            { text: "Cut fixture build time from 40s to 12s by pinning the Tectonic bundle.", facts: [3] },
+          ],
+        },
+        {
+          org: "Prior Fixture Inc",
+          title: "Engineer",
+          dates: "Jun 2021 - Dec 2022",
+          bullets: [{ text: "Wrote a throwaway service to exercise the Entry macro with a second employer.", facts: [4] }],
+        },
+      ],
+    },
+    { type: "skills", items: ["CRM data hygiene", "Pricing analysis", "Market research"] },
+    { type: "tools", items: ["Pipedrive", "Seller Central", "Claude Code", "Bun", "LaTeX"] },
+    {
+      type: "projects",
+      entries: [
+        {
+          org: "Fixture Project",
+          title: "Template proof",
+          dates: "2023",
+          link: "https://github.com/janefixture/template-proof",
+          bullets: [{ text: "Built a throwaway LaTeX fixture to exercise every section macro.", facts: [5] }],
+        },
       ],
     },
     {
-      org: "Prior Fixture Inc",
-      title: "Engineer",
-      dates: "Jun 2021 - Dec 2022",
-      bullets: ["Wrote a throwaway service to exercise the Entry macro with a second employer."],
+      type: "education",
+      sideNote: { text: "CAT 2023: 96.8%ile", facts: [6] },
+      entries: [{ school: "Fixture Institute of Technology", degreeField: "B.Tech, Computer Science", dates: "2019 - 2023", facts: [7] }],
+      other: { text: "Fixture College - Year 1 of 4, 2015 - 2016", facts: [8] },
     },
+    { type: "positions", entries: [{ org: "Fixture Society", title: "Coordinator", dates: "2022", bullets: [{ text: "Ran a fixture event end to end.", facts: [9] }] }] },
+    { type: "extracurricular", entries: [{ org: "Fixture Club", title: "Member", dates: "2021 - 2023", bullets: [{ text: "Organised a fixture workshop series.", facts: [10] }] }] },
+    { type: "certifications", entries: [{ name: "Fixture Analytics Certificate", issuer: "Fixture Academy", dates: "2024", facts: [11] }] },
   ],
-  projects: [
-    {
-      org: "Fixture Project",
-      title: "Template proof",
-      dates: "2023",
-      bullets: ["Built a throwaway LaTeX fixture to exercise every section macro."],
-    },
-  ],
-  education: [
-    {
-      school: "Fixture Institute of Technology",
-      degreeField: "B.Tech, Computer Science",
-      dates: "2019 - 2023",
-    },
-  ],
-  positions: [
-    {
-      org: "Fixture Society",
-      title: "Coordinator",
-      dates: "2022",
-      bullets: ["Ran a fixture event end to end."],
-    },
-  ],
-  extracurricular: [
-    {
-      org: "Fixture Club",
-      title: "Member",
-      dates: "2021 - 2023",
-      bullets: ["Organised a fixture workshop series."],
-    },
-  ],
-  skills: ["TypeScript", "SQL", "LaTeX", "Bun"],
 };
 
 if (import.meta.main) {

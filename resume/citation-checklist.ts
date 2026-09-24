@@ -47,8 +47,10 @@ export const SECTION_BY_KIND: Record<string, string> = {
   achievement: "Extra-Curricular Achievements",
 };
 
-// Fixed Template order (template.tex's six \ifcsname blocks), Skills last
-// and omitted here since it isn't kind-derived.
+// The order groupBySection() lists the kind-derived Sections in when
+// surveying. A Resume's own Section order is chosen per Selection
+// (build.ts ResumeContent.sections); Summary, Skills, Tools and
+// Certifications aren't kind-derived, so they aren't listed here.
 export const SECTION_ORDER = [
   "Experience",
   "Projects and Papers",

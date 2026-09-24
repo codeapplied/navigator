@@ -1,13 +1,15 @@
 // Tests for resume/build.ts. renderContentTex() is checked as a pure
-// function (fast); the compile() test actually invokes Tectonic, proving
-// the toolchain end to end per issue #27 -- it is the slow one.
+// function (fast); the compile() tests invoke Tectonic and are the slow ones.
 import { test, expect, afterAll } from "bun:test";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { compile, renderContentTex, tex, FIXTURE, type ResumeContent } from "./build";
+import { compile, renderContentTex, tex, texUrl, displayUrl, FIXTURE, type ResumeContent, type Person } from "./build";
 
 const SCRATCH = join(import.meta.dir, "build", "test-scratch");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
+
+const PERSON: Person = { name: "A", location: "", email: "", phone: "", profiles: [] };
+const only = (sections: ResumeContent["sections"]) => renderContentTex({ person: PERSON, sections });
 
 test("tex() escapes LaTeX special characters", () => {
   expect(tex("100% & $5 #1 _a {b} ~c ^d \\e")).toBe(
@@ -15,136 +17,123 @@ test("tex() escapes LaTeX special characters", () => {
   );
 });
 
-test("renderContentTex defines a *Block macro only for included sections", () => {
-  const content: ResumeContent = {
-    person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
-    experience: [{ org: "Co", title: "Eng", dates: "2020", bullets: ["did a thing"] }],
-  };
-  const out = renderContentTex(content);
-  expect(out).toContain("\\newcommand{\\PersonBlock}");
-  expect(out).toContain("\\newcommand{\\ExperienceBlock}");
-  expect(out).not.toContain("ProjectsBlock");
-  expect(out).not.toContain("EducationBlock");
-  expect(out).not.toContain("PositionsBlock");
-  expect(out).not.toContain("ExtracurricularBlock");
-  expect(out).not.toContain("SkillsBlock");
+test("texUrl escapes & # % _ for \\href and refuses anything that isn't a plain https URL", () => {
+  expect(texUrl("https://example.com/a_b?x=1&y=2#top%20")).toBe("https://example.com/a\\_b?x=1\\&y=2\\#top\\%20");
+  for (const bad of ["http://example.com", "https://ex ample.com", "https://example.com/{x}", "https://example.com/\\x", "https://example.com/~me", "javascript:alert(1)"]) {
+    expect(() => texUrl(bad)).toThrow(/not a linkable URL/);
+  }
 });
 
-test("renderContentTex renders each Experience entry with a plain EntryHeader line and TBul bullets, no table", () => {
+test("displayUrl drops the scheme, www and a trailing slash", () => {
+  expect(displayUrl("https://www.linkedin.com/in/someone/")).toBe("linkedin.com/in/someone");
+  expect(displayUrl("https://github.com/someone")).toBe("github.com/someone");
+});
+
+test("renderContentTex writes the Sections in the Selection's order, whatever it is", () => {
+  const skills = { type: "skills" as const, items: ["SQL"] };
+  const experience = { type: "experience" as const, entries: [{ org: "Co", title: "Eng", dates: "2020", bullets: [{ text: "did a thing", facts: [1] }] }] };
+  const a = only([skills, experience]);
+  const b = only([experience, skills]);
+  expect(a.indexOf("\\SkillsSection")).toBeLessThan(a.indexOf("\\ExperienceSection"));
+  expect(b.indexOf("\\ExperienceSection")).toBeLessThan(b.indexOf("\\SkillsSection"));
+  expect(a).toContain("\\newcommand{\\ResumeBody}");
+  expect(a).not.toContain("ProjectsSection");
+});
+
+test("renderContentTex refuses a Section listed twice or an empty Section", () => {
+  const tools = { type: "tools" as const, items: ["Bun"] };
+  expect(() => only([tools, tools])).toThrow(/tools appears twice/);
+  expect(() => only([{ type: "experience", entries: [] }])).toThrow(/experience is empty/);
+  expect(() => only([{ type: "summary", claim: { text: "  ", facts: [1] } }])).toThrow(/summary is empty/);
+});
+
+test("the contact line joins location, email, phone and the profile links with ' | ', leaving out blanks", () => {
   const out = renderContentTex({
-    person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
-    experience: [
-      { org: "Co A", title: "Eng", dates: "2020", bullets: ["did a thing", "did another"] },
-      { org: "Co B", title: "Lead", dates: "2021", bullets: ["led a thing"] },
+    person: { name: "Jane", location: "Udaipur, India", email: "j@example.com", phone: "", profiles: ["https://www.linkedin.com/in/jane", "https://github.com/jane"] },
+    sections: [],
+  });
+  expect(out).toContain(
+    "\\Person{Jane}{Udaipur, India | j@example.com | \\href{https://www.linkedin.com/in/jane}{linkedin.com/in/jane} | \\href{https://github.com/jane}{github.com/jane}}"
+  );
+});
+
+test("an Entry or Bullet link renders as \\LinkTag after its text", () => {
+  const out = only([{ type: "projects", entries: [{ org: "Rebuild", title: "Solo", dates: "2026", link: "https://github.com/x/r", bullets: [
+    { text: "Rebuilt it.", facts: [1], link: "https://github.com/x/r_2" },
+    { text: "Documented it.", facts: [2] },
+  ] }] }]);
+  expect(out).toContain("\\EntryHeader{Rebuild \\LinkTag{https://github.com/x/r}}{Solo}{2026}");
+  expect(out).toContain("\\TBul{Rebuilt it. \\LinkTag{https://github.com/x/r\\_2}}\n\\TBul{Documented it.}");
+});
+
+test("every Entry Section renders with the same EntryHeader + TBul shape", () => {
+  for (const type of ["experience", "projects", "positions", "extracurricular"] as const) {
+    const out = only([{ type, entries: [{ org: "Org", title: "Role", dates: "2022", bullets: [{ text: "did it", facts: [1] }] }] }]);
+    expect(out).toContain("\\EntryHeader{Org}{Role}{2022}\n\\TBul{did it}");
+    expect(out).not.toContain("\\begin{tblr}");
+  }
+});
+
+test("Summary renders as one escaped paragraph", () => {
+  expect(only([{ type: "summary", claim: { text: "Cut costs 30% & more.", facts: [1] } }])).toContain("\\SummarySection{%\nCut costs 30\\% \\& more.\\par}");
+});
+
+test("Education renders EduRows, an optional EduOtherRow, and its side note on the title bar", () => {
+  const out = only([{
+    type: "education",
+    sideNote: { text: "CAT 2023: 96.8%ile", facts: [1] },
+    entries: [
+      { school: "Fixture U", degreeField: "B.Tech, CS", dates: "2019 - 2023", facts: [2] },
+      { school: "Fixture High", degreeField: "Class XII", dates: "2017 - 2019", facts: [3] },
     ],
-  });
-  expect(out).toContain("\\EntryHeader{Co A}{Eng}{2020}");
-  expect(out).toContain("\\TBul{did a thing}\n\\TBul{did another}");
-  expect(out).not.toContain("\\begin{tblr}");
-  expect(out).not.toContain("\\SetRow");
-  expect(out).not.toContain("\\begin{itemize}");
-  expect(out).not.toContain("\\Entry{");
+    other: { text: "Fixture College - Year 1 of 4", facts: [4] },
+  }]);
+  expect(out).toContain("\\EducationSection{CAT 2023: 96.8\\%ile}{%\n\\EduRow{Fixture U}{B.Tech, CS}{2019 - 2023}\n\\EduRow{Fixture High}{Class XII}{2017 - 2019}\n\\EduOtherRow{Fixture College - Year 1 of 4}}");
+  expect(only([{ type: "education", entries: [{ school: "U", degreeField: "D", dates: "2020", facts: [1] }] }])).toContain("\\EducationSection{}{%");
 });
 
-test("renderContentTex renders Projects/Positions/Extracurricular with the same plain Entry shape as Experience", () => {
-  const out = renderContentTex({
-    person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
-    projects: [
-      { org: "Proj A", title: "Solo", dates: "2022", bullets: ["shipped it"] },
-      { org: "Proj B", title: "Team", dates: "2023", bullets: ["shipped it too"] },
-    ],
-  });
-  expect(out).toContain("\\EntryHeader{Proj A}{Solo}{2022}");
-  expect(out).toContain("\\TBul{shipped it}");
-  expect(out).toContain("\\EntryHeader{Proj B}{Team}{2023}");
-  expect(out).toContain("\\TBul{shipped it too}");
-  expect(out).not.toContain("\\begin{tblr}");
+test("Skills and Tools each render as their own borderless grid, the last row padded", () => {
+  const out = only([
+    { type: "skills", items: ["CRM data hygiene", "Pricing analysis"] },
+    { type: "tools", items: ["Pipedrive", "Seller Central", "Claude Code", "Bun", "LaTeX"] },
+  ]);
+  expect(out).toContain("\\SkillsSection{%\n\\begin{tblr}");
+  expect(out).toContain("\\Skill{CRM data hygiene} & \\Skill{Pricing analysis} &  &  \\\\");
+  expect(out).toContain("\\ToolsSection{%\n\\begin{tblr}");
+  expect(out).toContain("\\Skill{Pipedrive} & \\Skill{Seller Central} & \\Skill{Claude Code} & \\Skill{Bun} \\\\");
+  expect(out).toContain("\\Skill{LaTeX} &  &  &  \\\\");
 });
 
-test("renderContentTex renders Skills as a borderless tblr grid, not a list", () => {
-  const out = renderContentTex({
-    person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
-    skills: ["Go", "SQL", "LaTeX"],
-  });
-  expect(out).toContain("\\newcommand{\\SkillsBlock}{%\n\\begin{tblr}");
-  expect(out).toContain("\\Skill{Go} & \\Skill{SQL} & \\Skill{LaTeX} & ");
-  expect(out).not.toContain("\\begin{itemize}");
+test("Certifications render one CertRow each, with an optional link", () => {
+  const out = only([{ type: "certifications", entries: [{ name: "Analytics Cert", issuer: "Academy", dates: "2024", facts: [1], link: "https://example.com/cert" }] }]);
+  expect(out).toContain("\\CertificationsSection{%\n\\CertRow{Analytics Cert \\LinkTag{https://example.com/cert}}{Academy}{2024}}");
 });
 
-test("renderContentTex pads the last Skills row to a full row of columns", () => {
-  const out = renderContentTex({
-    person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
-    skills: ["Go", "SQL", "LaTeX", "Bun", "Zig"],
-  });
-  expect(out).toContain("\\Skill{Go} & \\Skill{SQL} & \\Skill{LaTeX} & \\Skill{Bun} \\\\");
-  expect(out).toContain("\\Skill{Zig} &  &  &  \\\\");
-});
-
-test("renderContentTex renders Education as one EduRow per entry, not the Entry style", () => {
-  const out = renderContentTex({
-    person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
-    education: [
-      { school: "Fixture U", degreeField: "B.Tech, CS", dates: "2019 - 2023" },
-      { school: "Fixture High", degreeField: "Class XII", dates: "2017 - 2019" },
-    ],
-  });
-  expect(out).toContain("\\EduRow{Fixture U}{B.Tech, CS}{2019 - 2023}");
-  expect(out).toContain("\\EduRow{Fixture High}{Class XII}{2017 - 2019}");
-});
-
-test("renderContentTex renders educationOther as a single EduOtherRow trailer", () => {
-  const out = renderContentTex({
-    person: { name: "A", addressLine: "", contactLine: "", linkLine: "" },
-    educationOther: "Fixture College - Year 1 of 4, 2015 - 2016",
-  });
-  expect(out).toContain("\\newcommand{\\EducationOtherBlock}{\\EduOtherRow{Fixture College - Year 1 of 4, 2015 - 2016}}");
-});
-
-test("compiling the hardcoded fixture through Tectonic produces a one-page PDF with every section", () => {
+test("compiling FIXTURE gives one page with every Section, in the Selection's order", () => {
   const result = compile(FIXTURE, SCRATCH, "fixture-test");
   expect(existsSync(result.pdfPath)).toBe(true);
   expect(result.pages).toBe(1);
   expect(result.tectonicVersion).toContain("0.17.0");
   expect(result.tectonicBundle).toContain("default_bundle_v33");
-
   const text = readFileSync(result.txtPath, "utf8");
-  for (const heading of [
-    "EXPERIENCE",
-    "PROJECTS AND PAPERS",
-    "ACADEMIC QUALIFICATIONS",
-    "POSITIONS OF RESPONSIBILITY",
-    "SKILLS",
-  ]) {
-    expect(text).toContain(heading);
-  }
-  // Fixed order: Experience before Education before Skills.
-  expect(text.indexOf("EXPERIENCE")).toBeLessThan(text.indexOf("ACADEMIC QUALIFICATIONS"));
-  expect(text.indexOf("ACADEMIC QUALIFICATIONS")).toBeLessThan(text.indexOf("SKILLS"));
-}, 30_000);
+  const order = ["SUMMARY", "EXPERIENCE", "SKILLS", "TOOLS", "PROJECTS AND PAPERS", "ACADEMIC QUALIFICATIONS", "POSITIONS OF RESPONSIBILITY", "EXTRA-CURRICULAR ACHIEVEMENTS", "CERTIFICATIONS"];
+  const at = order.map((h) => text.indexOf(h));
+  expect(at.every((i) => i >= 0)).toBe(true);
+  expect([...at].sort((x, y) => x - y)).toEqual(at);
+  expect(text).toContain("[URL]");
+}, 60_000);
 
-test("a Bullet long enough to wrap onto a second line still compiles to exactly one page", () => {
-  const withWrappedBullet: ResumeContent = {
-    ...FIXTURE,
-    experience: [
-      {
-        ...FIXTURE.experience![0],
-        bullets: [
-          "Led a cross-functional initiative spanning three time zones to migrate the entire legacy billing pipeline onto a new event-driven architecture, cutting reconciliation errors by eighteen percent within the first full quarter after rollout.",
-          FIXTURE.experience![0].bullets[1],
-        ],
-      },
-      FIXTURE.experience![1],
-    ],
-  };
-  const result = compile(withWrappedBullet, join(SCRATCH, "wrapped-bullet"), "wrapped-bullet-test");
-  expect(result.pages).toBe(1);
-}, 30_000);
+test("a Bullet long enough to wrap still compiles to one page", () => {
+  const long = "Led a cross-functional initiative spanning three time zones to migrate the entire legacy billing pipeline onto a new event-driven architecture, cutting reconciliation errors by eighteen percent within the first full quarter after rollout.";
+  const sections = FIXTURE.sections.map((s) =>
+    s.type === "experience" ? { ...s, entries: [{ ...s.entries[0], bullets: [{ text: long, facts: [2] }, ...s.entries[0].bullets.slice(1)] }, ...s.entries.slice(1)] } : s
+  );
+  expect(compile({ ...FIXTURE, sections }, join(SCRATCH, "wrapped"), "wrapped").pages).toBe(1);
+}, 60_000);
 
-test("omitting a section from the fixture drops it from the rendered PDF", () => {
-  const { skills, ...withoutSkills } = FIXTURE;
-  const result = compile(withoutSkills, join(SCRATCH, "no-skills"), "no-skills-test");
-  expect(result.pages).toBe(1);
-  const text = readFileSync(result.txtPath, "utf8");
+test("a Section left out of the Selection is absent from the PDF", () => {
+  const sections = FIXTURE.sections.filter((s) => s.type !== "skills");
+  const text = readFileSync(compile({ ...FIXTURE, sections }, join(SCRATCH, "no-skills"), "no-skills").txtPath, "utf8");
   expect(text).not.toContain("SKILLS");
-  expect(text).toContain("EXPERIENCE");
-}, 30_000);
+  expect(text).toContain("TOOLS");
+}, 60_000);
