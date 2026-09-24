@@ -1,0 +1,276 @@
+---
+name: write
+description: Writes any Document from the Portfolio (Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Story card, Gap report) and logs every Sent one. Use when asked for any of these, for a Job or standalone, or when an application form needs text written.
+---
+
+# Write
+
+`/write <kind> [job]`. Read `portfolio/portfolio.md` first. Read the
+Portfolio through `builder_*` views only: a base table can hand back
+unconfirmed or dropped rows. Query fresh every run, since the Portfolio may
+have changed since you last read it.
+
+## Kinds
+
+| kind | Sent or Private | format | kept in |
+|---|---|---|---|
+| `resume` | Sent | PDF, one page | `data/resumes/`, via `finalize()` ([resume.md](resume.md)) |
+| `cover_letter` | Sent | PDF for an upload; plain text for a text box | PDF: `data/documents/`, via `compileLetter()` + `keep()`; text: the log |
+| `form_answer` | Sent | plain text | the log |
+| `outreach_message` | Sent | plain text | the log |
+| `linkedin_copy` | Sent | plain text | the log |
+| `case_study` | Sent | markdown | `data/documents/` |
+| `story_card` | Private | markdown | `data/documents/` |
+| `gap_report` | Private | markdown | `data/documents/` |
+
+A file under `data/documents/` is named
+`<kind>-<company-slug>_<UTC-ISO-basic>.<pdf|md>`. `<UTC-ISO-basic>` is
+`YYYYMMDDTHHMMSSZ` from the system clock at write time. A kind not listed
+here is Sent when anyone but the job seeker could read it (ADR 0004).
+Text moved from a Private Document into a Sent one takes on the Sent rules.
+
+A Story card tells one Experience in full for interview preparation,
+including what went wrong and what was learned. A Gap report lists each Gap
+for a Job: the Requirement, why no Fact supports it, and the nearest adjacent
+Fact.
+
+## 1. Settle the Application
+
+A Sent Document is always logged against an Application in `data/navigator.db`.
+Find it, or create it now:
+
+- **For a Job**: that Job's Application. Not applied yet: status `prospect`.
+- **Outreach or a letter with no Job**: status `prospect`, the company,
+  `job_title` naming the approach ("Outreach: Head of Growth"), and `job_url`
+  set to the careers page when known.
+- **LinkedIn copy or a standalone Resume**: `standingApplication(db,
+  "linkedin" | "standalone_resume", <now>)` (`scripts/documents/log.ts`).
+
+A Private Document needs none.
+
+Done when you hold the Application id, or the Document is Private.
+
+## 2. Research the Job
+
+For a Document aimed at a Job or a company, dispatch parallel research on
+two questions:
+- what the company does, and how a role like this one is likely screened
+- what wins for this function and seniority: structure, tone, and what a
+  screener scans for first
+
+Cross-check each question against at least two independent sources. One
+source's framing repeated back isn't research.
+
+Then list the posting's Requirements verbatim: every stated requirement and
+responsibility as its own short phrase. A paraphrase of the audience ("an
+outbound sales role") can't be mapped against Facts.
+
+Done when you can say in your own words what this hiring pipeline is likely
+optimizing for, and every requirement line of the posting is its own item.
+A standalone Resume or LinkedIn copy takes the discipline the job seeker
+names as its target instead.
+
+## 3. Read what's been learned
+
+Read `learnedEntries("docs/fit-playbook.md")` (`scripts/fit-playbook/playbook.ts`).
+Each entry is a pattern the job seeker confirmed from real outcomes. Let the
+entries that bear on this Job steer step 5's Framing choice. Observations
+and candidate patterns steer nothing.
+
+Done when every Learned entry has been read, and you've noted which ones
+bear on this Job.
+
+## 4. Survey the whole Portfolio
+
+Run `citationChecklist(db)`, then `groupBySection()` on its result
+(`resume/citation-checklist.ts`). They lay every confirmed Experience out under
+the Section its `experience.kind` maps to:
+
+| kind | Section |
+|---|---|
+| `job`, `internship` | Experience |
+| `project` | Projects and Papers |
+| `education` | Academic Qualifications |
+| `position` | Positions of Responsibility |
+| `achievement` | Extra-Curricular Achievements |
+
+Summary, Skills, Tools and Certifications sit outside this table.
+`builder_skill` lists each Skill (an ability: CRM data hygiene) and Tool (a
+named product: Pipedrive) with the confirmed Fact that shows it. Also read
+`builder_attribute` in full, the learnings (`builder_context`,
+`section='learned'`), and `builder_linkable_artifact`.
+
+Done when:
+- all five Sections have been read (an empty one is a seen-and-decided
+  omission)
+- `builder_skill` has been read
+- every confirmed `experience_id` and `attribute_id` has been read in this
+  run
+
+## 5. Map the Requirements, choose the Framings
+
+Judge each Requirement against the whole survey, not just the Experiences
+you already lean toward. Read for what a Fact demonstrates, not shared
+vocabulary. Each Requirement comes out as one of:
+
+- **direct**: real substance backs it.
+- **adjacent**: related, but not a strong match.
+- **translated** (ADR 0001): the Requirement names a tool, credential or
+  method the job seeker hasn't used. Name the concrete task, decision or
+  output it screens for. If a Fact demonstrates that same task in specifics,
+  it resolves the Requirement. A shared category label alone ("both are
+  CRMs") does not. The structural-match test is the only bound on how far
+  the wording can shift.
+- **Gap**: no Fact supports it at its literal wording or a valid
+  translation.
+
+Once a Requirement resolves, sweep the survey bottom-up for every other
+confirmed Fact in the same underlying category. A single strong match
+(Pipedrive for "CRM") is often the entry to a cluster of related work
+(enrichment via Hunter or Clay, outreach tooling) that survives the coherence
+rule in [wording.md](wording.md) even though no Requirement named it. When two
+Facts support the same Requirement, prefer the one that needs fewer caveats
+to state safely.
+
+Then choose the Framings. `disciplines(db)` lists the saved ones, and
+`framingsFor(db, discipline)` gives each Experience's saved lead and Bullet
+order (`scripts/portfolio/framing.ts`). Start from the saved Framing for the
+discipline closest to this Job, and adjust it by the mapping and by step 3's
+Learned entries. When no saved discipline fits, start a new one named as a
+specific phrase ("Sales / revenue operations"), not an umbrella
+("business").
+
+Done when:
+- every Requirement is direct, adjacent (with its Fact), translated
+  (Requirement → category → Fact → literal substitute) or a Gap
+- every Experience you'll use has a Framing
+
+## 6. Write
+
+A Resume follows [resume.md](resume.md). Every other kind is a
+`DocumentContent` (`resume/document.ts`): a `heading`, a `signoff`, and
+`parts`. Each part is one paragraph or sentence group, carrying what it
+rests on:
+
+- `facts`: the confirmed Facts its claims cite.
+- `learned`: confirmed learnings, for Sent Documents other than a Resume
+  when relevant, and for Private ones.
+- `attributes`: Self-assessment items, Private only.
+- `words`: motivation, as the job seeker's own words verbatim. When a Sent
+  Document needs motivation you don't have in their words, ask them for it.
+- `link`: a `builder_linkable_artifact` location.
+
+Every Sent Document follows [wording.md](wording.md). A Gap is written only
+in a Gap report. Check every part against the Honesty rules below as you
+write it.
+
+Done when every part cites something and passes every Honesty rule.
+
+## 7. Render and verify
+
+- **Resume**: [resume.md](resume.md) (compile, cut, fill).
+- **Cover letter PDF**: `compileLetter(doc, person, "resume/build/<name>", name)`,
+  with `person` built as in [resume.md](resume.md).
+- **Anything else**: `renderText(doc)`. Save `doc` as
+  `resume/build/<name>/<name>.json`; a markdown kind's text becomes its
+  file at step 9.
+
+Then run `bun resume/verify.ts <content.json> [the PDF]`. It reports and never
+blocks. Read every finding, then fix the Document or accept the finding and
+write down why. A `claim-limit-prose` line is a limit only you can check:
+write down how you checked it.
+
+Done when every finding is fixed, or has a written resolution.
+
+## 8. Show it and wait
+
+Show the job seeker the Document (the PDF path or the text), with:
+- the Gaps left open
+- the Requirement translations
+- the Claim limits checked
+- the findings you accepted
+
+Wait for their approval. A correction sends you back to step 6.
+
+## 9. On approval: save, log, send
+
+Use the approval reply, verbatim, as the words for every write.
+
+1. **Framings**: for each Experience whose lead or Bullet order this
+   Document improved, run `saveFraming(<reply>, { experienceId, discipline,
+   lead, bullets })`, where `bullets` holds each Bullet's Fact ids in order.
+2. **File**:
+   - Resume: `finalize()` ([resume.md](resume.md)).
+   - Cover letter PDF: `keep(result, "data/documents/<name>.pdf")`.
+   - Markdown kind: write the rendered text to `data/documents/<name>.md`.
+3. **Log** (Sent only): `logDocument(openNavigator(), {...})`
+   (`scripts/documents/log.ts`) with:
+   - `createdAt` now, and the Application id
+   - `body` (the text as sent: `renderText()`, or `readPdf(path).text`),
+     `content`, and `path` for a file
+   - `factsSnapshot(<portfolio db>, factIdsOf(content))`
+   - the Framings used, with their ids
+   - every remaining finding with its resolution
+   - the Gaps left open, each translation, and each Claim limit checked
+     with how
+   - `supersedesId` when this replaces an earlier version for the same
+     Application
+
+   A Private Document is not logged.
+4. Commit the file (if any) and `data/navigator.db`.
+
+When the job seeker gives the go-ahead to Submit or Send, and it's done:
+- run `markSent(db, <id>, <now>)`
+- if the Application was `prospect` and this was the application itself,
+  set its status to `applied` and its `applied_at` to now
+
+Done when a Sent Document has its `sent_document` row, or a Private
+Document has its file.
+
+## Honesty rules
+
+Every rule binds every kind unless its line says otherwise (spec decision 16,
+ADR 0004). `verify` catches the mechanical ones. The rest are yours to check
+as you write.
+
+- **Fact citation**: every factual claim cites a Fact in `builder_fact`. No
+  citation, no claim. Private Documents too: Private drops Claim limits, but
+  it never invents.
+- **Number provenance**: every number resolves. It must be one of these:
+  - a `builder_fact_number.value` of a cited Fact
+  - written in that Fact's own `statement`
+  - for a percentage only, the floor-rounded share of two of the Facts' own
+    numbers, never rounded up (a Derived figure)
+- **Precision hedges**: an `approx` number takes about / roughly / around /
+  nearly / ~ right before it. `at_least` takes "+" or "at least". A `recalled`
+  basis needs the claim to say so ("recalled", "from memory").
+- **Ownership ceiling**: when any cited Fact's `ownership` is `collaborated` or
+  `contributed`, the claim can't use a sole-credit verb (led, owned,
+  independently, single-handedly, drove, spearheaded, closed, quoted,
+  negotiated). Check `ownership` per Fact, not once per Experience: an
+  Experience with shared Facts can still hold real `solo` ones.
+- **Requirement translation**: a claim answering a Requirement under different
+  wording cites a Fact that shows the same concrete task in specifics. It
+  names the literal substitute (Pipedrive, Hunter, Clay) alongside the
+  category it's framed under. ATS platforms still filter on literal keywords.
+- **Claim limits (Sent only)**: read `builder_claim_limit`
+  and `builder_claim_limit_fact` for every limit on a cited Fact or its
+  Experience. Test a `pattern` limit's regex against your own text. Write
+  within a prose limit's `must_not_say` on purpose, and record how.
+- **Self-assessment (Private only)**: an Attribute's real `kind`
+  (capability, working style, trait or weakness), `evidenced` and
+  `limit_offer` (`builder_attribute`) are the only source of truth for what it
+  says about the job seeker. Your own sense of how strong the case reads is
+  not.
+- **Motivation**: in a Sent Document other than a Resume, it appears only in
+  the job seeker's own words, given or confirmed by them. A Resume carries
+  none. A Private Document may carry it freely.
+- **Learnings**: allowed in a Sent Document other than a Resume when relevant,
+  and in a Private one. Never in a Resume.
+- **Links (Sent)**: only `builder_linkable_artifact`: confirmed, public, and the job
+  seeker's own work. That rules out a company file, a fork and a research
+  source. A public rebuild (tender-tracking-system, data-enrichment-system,
+  crm-dedup-hygiene-toolkit) is described as a rebuild (Claim limits 6, 36).
+  A PDF shows `[URL]` inline. Plain text and markdown write the full URL.
+- **Skills and Tools**: an item prints only when `builder_skill` lists it,
+  with a `kind` that matches its Section.

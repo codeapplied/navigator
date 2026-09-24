@@ -1,0 +1,125 @@
+# Wording
+
+How a Sent Document's sentences read, whether they're Bullets or
+paragraphs. Whether a claim is *allowed* is the Honesty rules in `SKILL.md`.
+This file governs whether it *reads well*. It's a living reference: change
+it only when asked, or when you have a specific reason to think it's stale.
+Re-deriving it per Document risks two Documents following contradictory
+advice.
+
+## Diagnostic, not a target
+
+Every rule here catches a real failure mode: a hedgy verb that undersells, an
+unquantified result that gets skimmed, a run-on line. None of it is a score
+to push higher once a sentence already reads naturally, honestly and
+specifically. When a rule and natural readability pull apart, readability wins
+unless the rule catches a concrete failure.
+
+## The Bullet formula: XYZ
+
+**"Accomplished [X], as measured by [Y], by doing [Z]"**: the result, the
+number that measures it, and the action that produced it. ("Increased sales
+by 25% by launching a new B2B channel.") PAR (Project → Activity → Result) is
+the same three ingredients in another order. Use whichever reads better.
+
+- Open with an action verb from the bank below.
+- 1–2 lines.
+- No first-person pronouns (a Resume; letters and messages are first person).
+- Active voice: "shipped projects ahead of schedule".
+- State what changed, not what the role covered.
+- Vary the opening verb across one Entry's Bullets.
+
+## Wording a Requirement translation
+
+Lead with the category the posting would recognize ("CRM", "data enrichment"),
+and keep the literal tool or method in the same sentence's specifics. The
+category frames the claim and the real name stays. Give each Fact the
+translation sweeps in its own Bullet by default. Fold two into one Bullet's
+"how" clause only when they show the same competency from the same angle,
+and would otherwise read as one point split across lines.
+
+## Coherence
+
+- **Within one Entry**: each Bullet covers a distinct skill or competency
+  (leadership beside analysis), not one accomplishment restated with a new
+  verb. Order them by the Job's stated priorities, or by this file's verb
+  categories when there's no Job. Your own sense of what sounds impressive
+  doesn't set the order.
+- **Across the whole Resume**: read all the surviving Bullets together. They
+  should spread across technical, ownership/leadership, collaboration,
+  analytical and communication, rather than repeating one note in
+  different Entries. This is a coherence check, not a quota. Every Bullet
+  still rests on a real Fact.
+
+## Quantifying the result
+
+In order of preference:
+1. a money figure
+2. a percentage or scale of change
+3. a raw scope figure (team size, dataset size, span), even with no
+   before/after
+
+When no real metric exists, state the real scope, or name the deliverable
+itself as the result. Always give a real count where you'd reach for "various",
+"multiple" or "several".
+
+## Character-signaling entries
+
+A Positions of Responsibility or Extra-Curricular entry admitted for its trait
+or recognition (`resume.md`, hold-back paths) is one line: the activity, the
+role, and one clause glossing what the program is. Its credibility comes from
+the activity's own reputation, and a forced metric reads as padding. An entry
+that genuinely answers a Requirement still gets full XYZ.
+
+## Action verb bank
+
+Pick the category that matches the skill actually shown.
+
+**Management:** Administered, Analyzed, Assigned, Chaired, Consolidated, Contracted, Coordinated, Delegated, Developed, Directed, Evaluated, Executed, Organized, Oversaw, Planned, Prioritized, Produced, Recommended, Reorganized, Reviewed, Scheduled, Supervised
+
+**Financial:** Administered, Allocated, Analyzed, Appraised, Audited, Balanced, Budgeted, Calculated, Computed, Developed, Managed, Planned, Projected, Researched
+
+**Communication:** Addressed, Arbitrated, Arranged, Authored, Co-authored, Collaborated, Corresponded, Developed, Directed, Drafted, Enlisted, Formulated, Influenced, Interpreted, Lectured, Mediated, Moderated, Negotiated, Persuaded, Promoted, Proposed, Publicized, Reconciled, Recruited, Spoke, Translated, Wrote
+
+**Research:** Clarified, Collected, Critiqued, Diagnosed, Evaluated, Examined, Extracted, Identified, Inspected, Inspired, Interpreted, Interviewed, Investigated, Organized, Reviewed, Summarized, Surveyed, Systemized
+
+*Diagnosed, Examined, Inspected and Investigated claim hands-on or
+experimental work: use them where that happened. For literature review and
+synthesis, use Critiqued, Extracted, Interpreted, Reviewed, Summarized,
+Authored or Synthesized.*
+
+**Technical:** Assembled, Built, Calculated, Computed, Designed, Devised, Engineered, Fabricated, Maintained, Operated, Pinpointed, Programmed, Remodeled, Repaired, Solved
+
+**Teaching:** Adapted, Advised, Clarified, Coached, Communicated, Conducted, Coordinated, Developed, Enabled, Encouraged, Evaluated, Explained, Facilitated, Guided, Informed, Instructed, Lectured, Persuaded, Set goals, Stimulated, Taught, Trained
+
+**Creative:** Acted, Conceptualized, Created, Customized, Designed, Developed, Directed, Established, Fashioned, Illustrated, Instituted, Integrated, Performed, Planned, Proved, Revised, Revitalized, Set up, Shaped, Streamlined, Structured, Tabulated, Validated
+
+**Helping:** Assessed, Assisted, Clarified, Coached, Counseled, Demonstrated, Diagnosed, Educated, Facilitated, Familiarized, Guided, Inspired, Motivated, Participated, Provided, Referred, Rehabilitated, Reinforced, Represented, Supported, Taught, Trained, Verified
+
+**Detail/Clerical:** Approved, Arranged, Catalogued, Classified, Collected, Compiled, Dispatched, Executed, Filed, Generated, Implemented, Inspected, Monitored, Operated, Ordered, Organized, Prepared, Processed, Purchased, Recorded, Retrieved, Screened, Specified, Systematized
+
+**Accomplishment (result-forward):** Accelerated, Achieved, Attained, Completed, Conceived, Convinced, Discovered, Doubled, Effected, Eliminated, Expanded, Expedited, Founded, Improved, Increased, Initiated, Innovated, Introduced, Invented, Launched, Mastered, Originated, Overcame, Overhauled, Pioneered, Reduced, Resolved, Revitalized, Spearheaded, Strengthened, Transformed, Upgraded
+
+**Modern/senior-leaning:** Orchestrated, Mobilized, Mentored, Optimized, Enhanced, Partnered, Liaised, Aligned, Conveyed, Advocated. These skew senior: use them on later, responsibility-heavy Experiences. "Synergized" reads as a cliché to recruiters; pick another.
+
+The sole-credit verbs in this bank (Spearheaded, Negotiated and others) still
+answer to the ownership ceiling in `SKILL.md`.
+
+## Before a sentence is final
+
+- Opens with an action verb (a Bullet).
+- Active voice, and specific: a real count, never "various".
+- Quantified where a real metric exists, and never invented.
+- 1–2 lines.
+- Its verb and its point aren't repeated by another Bullet in the Entry.
+- Its ownership matches what the cited Fact's `ownership` says.
+
+## Sources
+
+Trimmed from `/f/resume/STANDARDS.md` (wayfinder issue #45: MIT CAPD,
+Dice.com, the Google XYZ formula, Oxford Careers Service). Translation
+wording: Gick & Holyoak (1983), Levashina & Campion (2007), Neffke & Henning
+(2013); see ADR 0001. Character-signaling: Roulin & Bangerter (2013), Rivera
+(2012); see ADR 0002. Outlier recognition: Jared Redick via Monster.com; see
+ADR 0003. Whole-Resume coherence: no weighted rubric was found in research,
+so it stays a coherence check rather than a score.
