@@ -36,8 +36,8 @@ interface ChecklistRow {
 // experience.kind -> Template Section, settled by issue #15's grilling
 // answer ("Sections and their source") but never previously written down
 // outside that closed issue. Skills has no entry here -- it isn't derived
-// from an Experience at all, but linked via the skill_fact join table (see
-// resume-curation.md's Reference section on Skills).
+// from an Experience at all, but linked via the skill_fact join table (see /write's
+// Honesty rules on Skills and Tools).
 export const SECTION_BY_KIND: Record<string, string> = {
   job: "Experience",
   internship: "Experience",
@@ -63,7 +63,7 @@ export const SECTION_ORDER = [
 // by Section instead of leaving it as one flat Experience list, so a Section
 // with zero confirmed Experiences still shows up (empty), the same way
 // citationChecklist() itself keeps a zero-Fact Experience visible instead of
-// dropping it. Exists so surveying the Portfolio (resume-curation.md step 3)
+// dropping it. Exists so surveying the Portfolio (/write step 4)
 // can't quietly skip a whole Section the way an Experience-only listing let
 // happen in practice.
 export function groupBySection(checklist: ChecklistExperience[]): Record<string, ChecklistExperience[]> {

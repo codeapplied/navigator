@@ -9,7 +9,7 @@ An open position at a company that a job seeker could apply for.
 _Avoid_: Role, opening, listing, vacancy
 
 **Application**:
-The job seeker's tracked handling of one Job, from the decision to apply or skip through the outcome.
+The job seeker's tracked handling of one Job, or of an approach to a company with no Job yet, from preparing it (a prospect) through the decision to apply or skip, to the outcome. Every Sent Document belongs to one.
 
 **Fact**:
 A true statement about the job seeker's experience, project, position, skill or credential, as it happened. No Document claims anything that no Fact supports.
@@ -24,7 +24,7 @@ One rendered line-item under an Entry on a Resume, drawn from one or more cited 
 _Avoid_: Line, item, entry (Entry is the whole block a Bullet lives under, not the Bullet itself)
 
 **Selection**:
-The agent's choice, for one build, of which confirmed Experiences and Bullets go on a Resume, plus the build's target and instructions. Decided fresh each build by the agent's own judgement, following `docs/agents/resume-curation.md` — nothing mechanical grades it. The act of producing one is *curating*.
+The agent's choice, for one build, of which confirmed Experiences and Bullets go on a Resume, plus the build's target and instructions. Decided fresh each build by the agent's own judgement, following the `/write` skill — nothing mechanical grades it. The act of producing one is *curating*.
 _Avoid_: Shortlist, build spec
 
 **Entry**:

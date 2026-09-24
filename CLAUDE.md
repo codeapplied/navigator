@@ -20,7 +20,9 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 ├── AGENTS.md            copy of the Agent skills section, for non-Claude tools
 ├── CONTEXT.md           domain language (Job, Application, ...)
 ├── data/
-│   └── navigator.db     SQLite: profile (applicant details), applications (every job reviewed), accounts (site logins)
+│   ├── navigator.db     SQLite: profile (applicant details), applications (every job reviewed or approached), accounts (site logins), sent_document (every Sent Document), build_log (frozen, pre-2026-09-23 Resumes)
+│   ├── resumes/         finalized Resume PDFs, each with its Selection JSON
+│   └── documents/       other Documents kept as files: Cover letter PDFs, markdown
 ├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from
 ├── portfolio/           career context on a timeline; exactly two files, nothing else beside them
 │   ├── portfolio.db     SQLite: raw stories, Facts, narrative context, capabilities, working style, traits
@@ -54,13 +56,10 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 - **Bare URL message**: open it in the Playwright browser and wait for the user.
 - **Browser actions**: read pages and fill fields from the `profile` table. Submit and Send wait for the user's go-ahead in chat.
 - **Missing information**: ask the user to type it into the page. On "done" or "next", snapshot the page and capture the entered values.
-- **Records**: each job reviewed gets an `applications` row. Status is `applied` on submit, or `skipped` with a `skip_reason` when the user drops it. Timestamps are UTC ISO read from the system clock at write time, never a remembered date.
-- **Curating a Selection**: before building a Selection for a stated Job, follow `docs/agents/resume-curation.md` in full — per-job research, surveying the whole confirmed Portfolio, mapping requirements, and (its Reference section) verifying every Fact/number/claim-limit yourself. Nothing mechanical does this anymore; skipping a step is the only way it gets skipped.
-- **Bullet wording**: drafting or selecting a resume Bullet's text, consult `docs/agents/resume-authoring.md` (XYZ formula, verb bank, cross-bullet coherence) before treating it as final. This governs wording quality only — correctness (citation, claim limits) is `resume-curation.md`'s Reference section.
-- **Base Resume request**: asked for a general Resume rather than one for a stated Job, follow `resume-curation.md` identically. It is one page too; `finalize()` refuses more.
-- **After a Resume is finalized**: append one entry to `docs/resume-log.md` (`resume-curation.md` step 7) — the only record of what was actually claimed.
-- **Outcomes**: when an Application reaches `screening`/`interview` or closes (`rejected`/`offer`/`no_response`; `withdrawn` excluded), log it to `docs/fit-playbook.md` via `scripts/fit-playbook/playbook.ts`'s `logObservation()` right away — don't wait for a later status. A noticed pattern goes through the same file's `canPromote()`/`promoteToLearned()`, which only writes to Learned on the user's explicit confirmation.
-- **Storage**: `data/navigator.db` (SQLite, committed, private repo) holds everything captured, passwords included, until the user says otherwise. The schema grows on demand: ask the user what to record and when before adding a table. The exception is the career context (raw stories, Facts, narrative context, capabilities, working style, traits): it lives in `portfolio/portfolio.db`, never in `data/navigator.db`. Read `portfolio/portfolio.md` first, before any query or write. `build_log` in `data/navigator.db` is a narrower, settled exception to that: it snapshots a cited Fact's statement and numbers as they were at render time, as that render's own audit record — not a second home for career context.
+- **Records**: each job reviewed gets an `applications` row. Status is `prospect` while preparing (also a company approached with no Job, and the standing LinkedIn / standalone-Resume rows), `applied` on submit, or `skipped` with a `skip_reason` when the user drops it. Timestamps are UTC ISO read from the system clock at write time, never a remembered date.
+- **Documents**: any Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Story card or Gap report, for a Job or standalone, goes through `/write`. It holds the research, curation, wording and honesty rules, and logs every Sent Document in `sent_document`, the only record of what was claimed.
+- **Outcomes**: when an Application reaches `screening`, `interview`, `offer`, `rejected`, `no_response` or `withdrawn`, run `/log-outcome` right away. It feeds `docs/fit-playbook.md`, and only writes to Learned on the user's explicit confirmation.
+- **Storage**: `data/navigator.db` (SQLite, committed, private repo) holds everything captured, passwords included, until the user says otherwise. The schema grows on demand: ask the user what to record and when before adding a table. The exception is the career context (raw stories, Facts, narrative context, capabilities, working style, traits): it lives in `portfolio/portfolio.db`, never in `data/navigator.db`. Read `portfolio/portfolio.md` first, before any query or write. `sent_document` in `data/navigator.db` (and the frozen `build_log` before it) is a narrower, settled exception: it snapshots each cited Fact's statement and numbers as they were when the Document was approved, as that Document's own audit record, not a second home for career context.
 
 ## Environment gotchas
 

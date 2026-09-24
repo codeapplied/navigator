@@ -1,6 +1,6 @@
 # resume/
 
-LaTeX Template and build tooling for the Resume. Choosing what goes on a Resume is the agent's own judgement, following `docs/agents/resume-curation.md`. This folder turns a finished Selection into a PDF, enforces the one-page rule, and reports what a finished Resume claims that its Facts don't back.
+LaTeX Templates and build tooling for Documents. Choosing what a Document says is the agent's own judgement, following the `/write` skill (`.claude/skills/write/`). This folder turns a finished Selection into a Resume PDF and enforces the one-page rule, renders the other Document kinds, and reports what a finished Document claims that its Facts don't back.
 
 - `template.tex`: layout only. It holds one macro per Section type, and each macro is the only place that Section's title lives: Summary, Experience, Projects and Papers, Academic Qualifications, Positions of Responsibility, Extra-Curricular Achievements, Skills, Tools, Certifications. There is no Links Section. `\Person` prints the name and one centred contact line. `\LinkTag` prints a hyperlinked `[URL]`. 10pt type and a 0.5in margin are fixed floors.
 - `build.ts`:
@@ -10,7 +10,10 @@ LaTeX Template and build tooling for the Resume. Choosing what goes on a Resume 
   - `compile(content, outDir, name)` writes the PDF, its text, and `<name>.json` (the Selection). It returns `pages`, `overflowLines` (how far past page 1) and `links`.
   - `finalize(result, "data/resumes/<name>.pdf")` is the only way a build becomes a Resume. It refuses anything but one page.
   - `bun resume/build.ts` builds a fixture with every Section.
-- `verify.ts`: `bun resume/verify.ts <selection.json> <resume.pdf>` reports findings and never blocks. Read each one, then fix the Resume or accept it knowingly. It reports:
+  - `compileLetter(doc, person, outDir, name)` builds a Cover letter PDF from `letter.tex`, and `keep(result, dest)` copies it with its JSON.
+- `document.ts`: `DocumentContent` for the seven non-Resume kinds. Its `parts` cite `facts`, `learned`, `attributes` (Private only) or `words` (motivation), and carry an optional `link`. `renderText(doc)` gives plain text or markdown with links written out in full. `isSent(kind)` sorts Sent from Private (ADR 0004).
+- `letter.tex`: the Cover letter layout: the Resume's header, 11pt, a 1in margin.
+- `verify.ts`: `bun resume/verify.ts <content.json> [document.pdf]` takes a Resume's Selection JSON or any `DocumentContent`, reports findings, and never blocks. Read each one, then fix the Document or accept it knowingly. It reports:
   - claims with no Fact, or citing an unconfirmed Fact
   - numbers no cited Fact holds
   - missing hedges (approx, at least, recalled)
@@ -18,6 +21,8 @@ LaTeX Template and build tooling for the Resume. Choosing what goes on a Resume 
   - links outside `builder_linkable_artifact`
   - Skills or Tools not linked to a confirmed Fact
   - a page count other than 1
+  - sole-credit verbs on a Fact that is `collaborated` or `contributed`
+  - for a Document: parts citing nothing, unconfirmed learnings or Self-assessment, and Self-assessment in a Sent Document (Claim limits and links are checked for Sent Documents only)
 - `citation-checklist.ts`: `citationChecklist(db)` and `groupBySection()` list every confirmed Experience with its confirmed Facts, bucketed by the kind-derived Sections. Use them to survey the whole Portfolio before curating.
 - `access-contract.ts`: `assertNoBaseTableAccess(file)`. Code here reads `builder_*` views only, never a base table.
 - `build/`: scratch output, gitignored.

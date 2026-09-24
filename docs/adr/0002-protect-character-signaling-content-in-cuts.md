@@ -5,4 +5,4 @@ Positions of Responsibility and Extra-Curricular Achievements entries (NCC, Swac
 ## Consequences
 
 - This is deliberately role-dependent, not a blanket Fit rule (`CONTEXT.md`'s Fit rule binds every Resume regardless of Job) — a future agent shouldn't "simplify" it into an always-include rule.
-- `resume-authoring.md` exempts these entries from the XYZ/quantified-metric treatment other Bullets need, since the research indicates the activity's own reputation carries the signal, not an invented number.
+- `/write`'s wording rules (`.claude/skills/write/wording.md`, formerly `resume-authoring.md`) exempt these entries from the XYZ/quantified-metric treatment other Bullets need, since the research indicates the activity's own reputation carries the signal, not an invented number.

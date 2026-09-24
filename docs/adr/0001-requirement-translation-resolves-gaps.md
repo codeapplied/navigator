@@ -4,5 +4,5 @@ Job postings often name a specific tool ("Salesforce") Navaneeth hasn't used, ev
 
 ## Consequences
 
-- `Gap`'s definition in `CONTEXT.md` now reads against a Requirement's literal wording *or* a valid translation of it — a Gap that used to get reported to Navaneeth may silently stop appearing once a valid translation exists, so `docs/resume-log.md` now records every translated Requirement explicitly for audit.
+- `Gap`'s definition in `CONTEXT.md` now reads against a Requirement's literal wording *or* a valid translation of it — a Gap that used to get reported to Navaneeth may silently stop appearing once a valid translation exists, so every translated Requirement is recorded for audit, now in `sent_document.translations` (`docs/resume-log.md` until 2026-09-24).
 - A future agent tightening this back to literal-only matching would be reversing a deliberate trade-off, not fixing an oversight.
