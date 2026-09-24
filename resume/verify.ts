@@ -1,13 +1,16 @@
-// Report-only check of a finished Resume against the confirmed Facts it
-// cites (spec decision 17). It never blocks: it lists what to look at, and
-// the agent fixes the Resume or accepts the finding. The rules are
-// resume-curation.md's Reference section. Reads builder_* views only.
+// Report-only check of a finished Document against the confirmed Facts,
+// learnings and Self-assessment it cites (spec decisions 16, 17). It never
+// blocks: it lists what to look at, and the agent fixes the Document or
+// accepts the finding. The rules are /write's Honesty rules
+// (.claude/skills/write/SKILL.md). Reads builder_* views only.
 //
-// Run: bun resume/verify.ts <selection.json> [resume.pdf]
-//   selection.json is the <name>.json compile() writes beside the PDF.
+// Run: bun resume/verify.ts <content.json> [document.pdf]
+//   content.json is the <name>.json compile() / compileLetter() writes beside
+//   the PDF, or a DocumentContent saved as JSON.
 import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { readPdf, type Claim, type ResumeContent } from "./build";
+import { isSent, type DocumentContent } from "./document";
 import { DEFAULT_ROOT, dbPath } from "../scripts/portfolio/write";
 
 export type Check =
@@ -20,7 +23,11 @@ export type Check =
   | "claim-limit-prose"
   | "link-not-linkable"
   | "skill-not-linked"
-  | "page-count";
+  | "page-count"
+  | "ownership-verb"
+  | "learning-not-confirmed"
+  | "attribute-not-confirmed"
+  | "self-assessment-in-sent";
 
 export interface Finding {
   check: Check;
@@ -85,9 +92,14 @@ function derivedShare(text: string, n: TextNumber, values: number[]): boolean {
   return values.some((a) => values.some((b) => b > 0 && a < b && Math.floor((a / b) * 100) === n.value));
 }
 
+// Verbs that claim sole credit (the ownership ceiling, spec decision 16):
+// never on a claim citing a Fact the job seeker shared or only contributed to.
+const SOLE_CREDIT = /\b(led|owned|independently|single-handedly|drove|spearheaded|closed|quoted|negotiated)\b/i;
+const SHARED_OWNERSHIP = new Set(["collaborated", "contributed"]);
+
 type FactNumber = { fact_id: number; value: number | null; precision: string; basis: string | null };
 
-export function verifyClaims(db: Database, claims: CitedClaim[]): Finding[] {
+export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLimits?: boolean } = {}): Finding[] {
   const findings: Finding[] = [];
   for (const c of claims) {
     const add = (check: Check, message: string) => findings.push({ check, where: c.where, message });
@@ -96,8 +108,13 @@ export function verifyClaims(db: Database, claims: CitedClaim[]): Finding[] {
       continue;
     }
     const ph = c.facts.map(() => "?").join(",");
-    const facts = db.query(`SELECT id, statement FROM builder_fact WHERE id IN (${ph})`).all(...c.facts) as { id: number; statement: string }[];
+    const facts = db.query(`SELECT id, statement, ownership FROM builder_fact WHERE id IN (${ph})`).all(...c.facts) as { id: number; statement: string; ownership: string }[];
     for (const id of c.facts) if (!facts.some((f) => f.id === id)) add("unconfirmed-fact", `Fact ${id} is not a confirmed Fact`);
+    const verb = c.text.match(SOLE_CREDIT);
+    const shared = facts.filter((f) => SHARED_OWNERSHIP.has(f.ownership));
+    if (verb && shared.length) {
+      add("ownership-verb", `"${verb[0]}" claims sole credit, but Fact ${shared.map((f) => f.id).join(", ")} is ${shared[0].ownership}: pick a lower verb`);
+    }
 
     const numbers = db.query(`SELECT fact_id, value, precision, basis FROM builder_fact_number WHERE fact_id IN (${ph})`).all(...c.facts) as FactNumber[];
     const values = numbers.flatMap((x) => (x.value == null ? [] : [x.value]));
@@ -118,7 +135,7 @@ export function verifyClaims(db: Database, claims: CitedClaim[]): Finding[] {
       }
     }
   }
-  return [...findings, ...claimLimitFindings(db, claims)];
+  return opts.claimLimits === false ? findings : [...findings, ...claimLimitFindings(db, claims)];
 }
 
 type Limit = { id: number; subject: string; must_not_say: string; pattern: string | null };
@@ -238,16 +255,59 @@ export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages
   return findings;
 }
 
+// A non-Resume Document (spec decision 2, ADR 0004). Every Document: each
+// part cites something, its Facts are confirmed, its numbers resolve and are
+// hedged, its verbs respect ownership, its learnings and Self-assessment are
+// confirmed. A Sent Document also: Claim limits, links only to a linkable
+// Artifact, and no Self-assessment at all.
+export function verifyDocument(db: Database, doc: DocumentContent, pdf?: { links: string[] }): Finding[] {
+  const sent = isSent(doc.kind);
+  const findings: Finding[] = [];
+  const claims: CitedClaim[] = [];
+  doc.parts.forEach((p, i) => {
+    const where = `${doc.kind}: part ${i + 1}`;
+    const add = (check: Check, message: string) => findings.push({ check, where, message });
+    const learned = p.learned ?? [];
+    const attributes = p.attributes ?? [];
+    if (!p.facts.length && !learned.length && !attributes.length && !p.words?.trim()) {
+      add("uncited", `"${p.text}" cites no Fact, learning, Self-assessment item or words of the job seeker`);
+      return;
+    }
+    if (p.facts.length) claims.push({ text: p.text, facts: p.facts, link: p.link, where });
+    for (const id of learned) {
+      if (!db.query("SELECT 1 FROM builder_context WHERE id = ? AND section = 'learned'").get(id)) add("learning-not-confirmed", `context ${id} is not a confirmed learning`);
+    }
+    for (const id of attributes) {
+      if (!db.query("SELECT 1 FROM builder_attribute WHERE id = ?").get(id)) add("attribute-not-confirmed", `attribute ${id} is not a confirmed Self-assessment item`);
+      else if (sent) add("self-assessment-in-sent", `attribute ${id} is Self-assessment; a Sent Document never shows it`);
+    }
+  });
+  findings.push(...verifyClaims(db, claims, { claimLimits: sent }));
+  if (sent) {
+    const links = doc.parts.flatMap((p, i) => (p.link ? [{ where: `${doc.kind}: part ${i + 1}`, url: p.link }] : []));
+    if (pdf) for (const url of pdf.links) links.push({ where: "PDF", url });
+    findings.push(...verifyLinks(db, links));
+  }
+  return findings;
+}
+
+// Every Fact a Resume or Document cites, for the log's Fact snapshot.
+export function factIdsOf(content: ResumeContent | DocumentContent): number[] {
+  const claims: { facts: number[] }[] = "sections" in content ? claimsOf(content) : content.parts;
+  return [...new Set(claims.flatMap((c) => c.facts))].sort((a, b) => a - b);
+}
+
 if (import.meta.main) {
   const [jsonPath, pdfPath] = process.argv.slice(2);
   if (!jsonPath) {
-    console.error("usage: bun resume/verify.ts <selection.json> [resume.pdf]");
+    console.error("usage: bun resume/verify.ts <content.json> [document.pdf]");
     process.exit(1);
   }
-  const content = JSON.parse(readFileSync(jsonPath, "utf8")) as ResumeContent;
+  const content = JSON.parse(readFileSync(jsonPath, "utf8")) as ResumeContent | DocumentContent;
   const db = new Database(dbPath(DEFAULT_ROOT), { readonly: true });
-  const findings = verifyResume(db, content, pdfPath ? readPdf(pdfPath) : undefined);
+  const pdf = pdfPath ? readPdf(pdfPath) : undefined;
+  const findings = "sections" in content ? verifyResume(db, content, pdf) : verifyDocument(db, content, pdf);
   db.close();
   if (!findings.length) console.log("no findings");
-  for (const f of findings) console.log(`${f.check.padEnd(20)}${f.where}\n${" ".repeat(20)}${f.message}`);
+  for (const f of findings) console.log(`${f.check.padEnd(24)}${f.where}\n${" ".repeat(24)}${f.message}`);
 }

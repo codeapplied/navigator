@@ -3,7 +3,8 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
-import { numbersIn, verifyClaims, verifyLinks, verifySkills, verifyResume, claimsOf, linksOf } from "./verify";
+import { numbersIn, verifyClaims, verifyLinks, verifySkills, verifyResume, verifyDocument, factIdsOf, claimsOf, linksOf } from "./verify";
+import type { DocumentContent } from "./document";
 import { assertNoBaseTableAccess } from "./access-contract";
 import { join } from "node:path";
 import type { ResumeContent, Person } from "./build";
@@ -20,8 +21,8 @@ function seeded(): Database {
 }
 
 type N = [value: number, precision: string, basis?: string];
-function addFact(db: Database, experienceId: number, statement: string, numbers: N[] = [], confirmed = true): number {
-  const id = (db.query("INSERT INTO fact (statement, ownership, happened_precision) VALUES (?, 'solo', 'within_experience') RETURNING id").get(statement) as any).id;
+function addFact(db: Database, experienceId: number, statement: string, numbers: N[] = [], confirmed = true, ownership = "solo"): number {
+  const id = (db.query("INSERT INTO fact (statement, ownership, happened_precision) VALUES (?, ?, 'within_experience') RETURNING id").get(statement, ownership) as any).id;
   db.query("INSERT INTO fact_source (fact_id, chunk_id, quote) VALUES (?, ?, ?)").run(id, experienceId, statement);
   for (const [value, precision, basis] of numbers) {
     db.query("INSERT INTO fact_number (fact_id, label, value, precision, basis) VALUES (?, 'n', ?, ?, ?)").run(id, value, precision, basis ?? "documented");
@@ -189,4 +190,81 @@ test("numbersIn reads unit suffixes, Indian grouping and plural lakhs/crores", (
     150000, 1000000, 300000, 25000000, 1500000,
   ]);
   expect(numbersIn("B2B, 3D, 12th, 2nd").map((n) => n.value)).toEqual([]);
+});
+
+test("a sole-credit verb is reported when a cited Fact is collaborated or contributed, not when it is solo", () => {
+  const db = seeded();
+  const shared = addFact(db, 1, "Ran the pitch with a co-intern.", [], true, "collaborated");
+  const minor = addFact(db, 1, "Helped on the tender list.", [], true, "contributed");
+  const own = addFact(db, 1, "Negotiated the Red Bull sponsorship.", [], true, "solo");
+  const check = (text: string, facts: number[]) => verifyClaims(db, [{ where: "b", text, facts }]).filter((f) => f.check === "ownership-verb").map((f) => f.message);
+  expect(check("Led the pitch.", [shared])).toEqual([`"Led" claims sole credit, but Fact ${shared} is collaborated: pick a lower verb`]);
+  expect(check("Spearheaded the tender list.", [minor])).toHaveLength(1);
+  expect(check("Negotiated an in-kind sponsorship.", [own])).toEqual([]);
+  expect(check("Negotiated it together.", [own, shared])).toHaveLength(1);
+  expect(check("Pitched alongside a co-intern.", [shared])).toEqual([]);
+});
+
+function withSelfKnowledge(db: Database): { learning: number; weakness: number } {
+  db.exec("INSERT INTO context (experience_id, section, body, happened_precision) VALUES (1, 'learned', 'Check scraped fields before trusting them.', 'within_experience')");
+  db.exec("UPDATE context SET status = 'confirmed', readback_id = 1 WHERE id = 1");
+  db.exec("INSERT INTO attribute (experience_id, kind, competency, statement) VALUES (1, 'weakness', 'communication', 'Slow to ask for help.')");
+  db.exec("UPDATE attribute SET status = 'confirmed', readback_id = 1 WHERE id = 1");
+  return { learning: 1, weakness: 1 };
+}
+
+test("a Sent Document may not show Self-assessment; a Private one may", () => {
+  const db = seeded();
+  const { weakness } = withSelfKnowledge(db);
+  const parts = [{ text: "I'm slow to ask for help.", facts: [], attributes: [weakness] }];
+  expect(verifyDocument(db, { kind: "form_answer", parts }).map((f) => f.check)).toEqual(["self-assessment-in-sent"]);
+  expect(verifyDocument(db, { kind: "story_card", heading: "Elocity", parts })).toEqual([]);
+});
+
+test("learnings and attributes must be confirmed; a part citing nothing at all is reported", () => {
+  const db = seeded();
+  const { learning } = withSelfKnowledge(db);
+  const doc: DocumentContent = {
+    kind: "story_card",
+    parts: [
+      { text: "Learned to check fields.", facts: [], learned: [learning] },
+      { text: "Learned something else.", facts: [], learned: [99] },
+      { text: "A weakness.", facts: [], attributes: [42] },
+      { text: "I love this work.", facts: [] },
+      { text: "I want to build GTM systems.", facts: [], words: "I want to build GTM systems" },
+    ],
+  };
+  expect(verifyDocument(db, doc).map((f) => [f.check, f.where])).toEqual([
+    ["learning-not-confirmed", "story_card: part 2"],
+    ["attribute-not-confirmed", "story_card: part 3"],
+    ["uncited", "story_card: part 4"],
+  ]);
+});
+
+test("Claim limits and links bind a Sent Document only", () => {
+  const db = seeded();
+  const a = addFact(db, 1, "Built a tender tracker.");
+  db.exec("INSERT INTO claim_limit (experience_id, subject, must_not_say, pattern, status, readback_id) VALUES (1, 'Impact', 'any win rate', 'win rate', 'confirmed', 1)");
+  const parts = [{ text: "My tender tracker raised the win rate.", facts: [a], link: "https://github.com/x/not-linkable" }];
+  expect(verifyDocument(db, { kind: "cover_letter", parts }).map((f) => f.check)).toEqual(["claim-limit-pattern", "link-not-linkable"]);
+  expect(verifyDocument(db, { kind: "gap_report", parts })).toEqual([]);
+  expect(verifyDocument(db, { kind: "cover_letter", parts: [{ text: "Built a tender tracker.", facts: [a] }] }, { links: ["https://github.com/x/pdf-only"] }).map((f) => f.where)).toEqual(["PDF"]);
+});
+
+test("number provenance and hedges bind every Document, Private included", () => {
+  const db = seeded();
+  const f = addFact(db, 1, "About 150 prospects.", [[150, "approx", "recalled"]]);
+  expect(verifyDocument(db, { kind: "story_card", parts: [{ text: "Pitched 150 prospects.", facts: [f] }] }).map((x) => x.check)).toEqual(["missing-hedge", "missing-recalled"]);
+});
+
+test("factIdsOf collects every cited Fact from a Resume or a Document", () => {
+  const resume: ResumeContent = {
+    person: PERSON,
+    sections: [
+      { type: "summary", claim: { text: "s", facts: [4] } },
+      { type: "experience", entries: [{ org: "E", title: "T", dates: "2026", bullets: [{ text: "b", facts: [2, 4] }] }] },
+    ],
+  };
+  expect(factIdsOf(resume)).toEqual([2, 4]);
+  expect(factIdsOf({ kind: "form_answer", parts: [{ text: "a", facts: [9, 3] }, { text: "b", facts: [], words: "w" }] })).toEqual([3, 9]);
 });
