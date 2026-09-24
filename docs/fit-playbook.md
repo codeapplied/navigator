@@ -1,8 +1,8 @@
 # Fit playbook
 
-How outcomes from sent Resumes feed back into how future ones are built (wayfinder map issue #19; spec issue #26). Written and read by `scripts/fit-playbook/playbook.ts`.
+How outcomes from Sent Documents feed back into how future ones are written (wayfinder map issue #19; spec issue #26; retrofit spec decision 18). Written by `scripts/fit-playbook/playbook.ts` through `/log-outcome`; its Learned section is read by `/write` before it chooses a Framing.
 
-Every comparison here is the agent's own judgement, reading `build_log` rows (selection, Gaps, pruned sections, requirements text) against `applications.status`. Never a computed rate or percentage, even in a Learned entry — see [Grilling: how application outcomes feed back into the fit playbook](https://github.com/codeapplied/navigator/issues/19) for why (backed by the `research/resume-outcome-feedback-methodology` branch).
+Every comparison here is the agent's own judgement, reading `sent_document` rows (claims, Framings, Gaps, translations) and, for Resumes before 2026-09-23, the frozen `build_log`, against `applications.status`. Never a computed rate or percentage, even in a Learned entry — see [Grilling: how application outcomes feed back into the fit playbook](https://github.com/codeapplied/navigator/issues/19) for why (backed by the `research/resume-outcome-feedback-methodology` branch).
 
 ## Observations
 

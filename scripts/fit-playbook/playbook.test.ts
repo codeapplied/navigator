@@ -9,7 +9,7 @@ import { test, expect, beforeEach, afterEach } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { logObservation, logCandidatePatternNoticed, canPromote, promoteToLearned, type CandidatePattern } from "./playbook";
+import { logObservation, learnedEntries, logCandidatePatternNoticed, canPromote, promoteToLearned, type CandidatePattern } from "./playbook";
 
 const SEED = `# Fit playbook
 
@@ -45,17 +45,17 @@ test("logObservation() appends a positive observation and clears the placeholder
     role: "Senior PM",
     status: "screening",
     kind: "shortlisted",
-    buildLogId: 3,
+    documentIds: [3, 5],
     note: "Led with the tender-tracking bullet.",
   });
 
   const content = readFileSync(filePath, "utf8");
-  expect(content).toContain("Application #5 (Acme Corp — Senior PM) reached `screening` (positive) · build_log #3. Led with the tender-tracking bullet.");
+  expect(content).toContain("Application #5 (Acme Corp — Senior PM) reached `screening` (positive) · sent_document #3, #5. Led with the tender-tracking bullet.");
   expect(content).not.toContain("(none yet)\n\n## Learned"); // the Observations placeholder is gone; Learned's stays
   expect(content).toContain("## Learned\n\n(none yet)");
 });
 
-test("logObservation() appends a closing observation without a build_log reference when none is given", () => {
+test("logObservation() appends a closing observation without a document reference when none is given", () => {
   logObservation(filePath, {
     createdAt: "2026-09-23T09:00:00Z",
     applicationId: 6,
@@ -68,7 +68,7 @@ test("logObservation() appends a closing observation without a build_log referen
 
   const content = readFileSync(filePath, "utf8");
   expect(content).toContain("Application #6 (Beta Inc — Analyst) reached `rejected` (closing). No response");
-  expect(content).not.toContain("build_log #");
+  expect(content).not.toContain("sent_document #");
 });
 
 test("logObservation() throws for a closing observation with status withdrawn", () => {
@@ -262,4 +262,22 @@ test("promoteToLearned() writes to Learned only when both eligible and confirmed
   expect(content).toContain("Confirmed by the user.");
   // Observations is untouched by a promotion -- it's a Learned-only write.
   expect(content).toContain("## Observations\n\n(none yet)");
+});
+
+test("learnedEntries() reads the Learned section's entries, and none while it is empty", () => {
+  expect(learnedEntries(filePath)).toEqual([]);
+  const pattern: CandidatePattern = {
+    name: "Pipedrive-first framing",
+    axis: "framings: Sales / revenue operations",
+    loggedAt: "2026-09-01T00:00:00Z",
+    evidence: [
+      { applicationId: 1, side: "for", status: "screening", resolvedAt: "2026-09-02T00:00:00Z" },
+      { applicationId: 2, side: "for", status: "interview", resolvedAt: "2026-09-03T00:00:00Z" },
+      { applicationId: 3, side: "for", status: "offer", resolvedAt: "2026-09-04T00:00:00Z" },
+    ],
+  };
+  promoteToLearned(filePath, pattern, { promotedAt: "2026-09-05T00:00:00Z", userConfirmed: true });
+  const entries = learnedEntries(filePath);
+  expect(entries).toHaveLength(1);
+  expect(entries[0]).toStartWith("- **2026-09-05T00:00:00Z** — **Pipedrive-first framing**");
 });

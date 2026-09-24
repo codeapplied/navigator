@@ -1,5 +1,5 @@
 // The fit playbook (issue #32, closing the loop from wayfinder issue #19):
-// turns a sent Resume's outcome into feedback for future ones, without ever
+// turns a Sent Document's outcome into feedback for future ones, without ever
 // computing a rate or a percentage. docs/fit-playbook.md is the actual
 // record -- Observations (every trigger, logged raw, always) and Learned
 // (only ever written on the user's explicit confirmation). This module is
@@ -21,7 +21,7 @@ export interface ObservationInput {
   role: string;
   status: string; // applications.status at the moment of this trigger
   kind: "shortlisted" | "closing";
-  buildLogId?: number | null; // the build_log row this Resume came from, if any
+  documentIds?: number[]; // the sent_document rows that went with this Application
   note: string; // the agent's own read of what happened -- free text
 }
 
@@ -58,9 +58,9 @@ export function logObservation(filePath: string, o: ObservationInput): void {
     );
   }
 
-  const buildLogRef = o.buildLogId != null ? ` · build_log #${o.buildLogId}` : "";
+  const docRef = o.documentIds?.length ? ` · sent_document ${o.documentIds.map((id) => `#${id}`).join(", ")}` : "";
   const kindLabel = o.kind === "shortlisted" ? "positive" : "closing";
-  const line = `- **${o.createdAt}** — Application #${o.applicationId} (${o.company} — ${o.role}) reached \`${o.status}\` (${kindLabel})${buildLogRef}. ${o.note}`;
+  const line = `- **${o.createdAt}** — Application #${o.applicationId} (${o.company} — ${o.role}) reached \`${o.status}\` (${kindLabel})${docRef}. ${o.note}`;
   appendToSection(filePath, "Observations", line);
 }
 
@@ -158,4 +158,18 @@ export function promoteToLearned(filePath: string, pattern: CandidatePattern, op
   const ids = sideEvidence.map((e) => `#${e.applicationId}`).join(", ");
   const line = `- **${opts.promotedAt}** — **${pattern.name}** (axis: ${pattern.axis}), first noticed ${pattern.loggedAt}. Evidence: ${sideEvidence.length} Application(s) landing \`${eligibility.qualifyingSide}\` (${ids}), at least one resolving after the pattern was logged. Confirmed by the user.`;
   appendToSection(filePath, "Learned", line);
+}
+
+// The confirmed patterns /write reads before choosing a Framing (spec
+// decision 18). Observations and candidate patterns are not returned: only
+// Learned steers anything.
+export function learnedEntries(filePath: string): string[] {
+  const content = readFileSync(filePath, "utf8");
+  const start = content.indexOf("## Learned");
+  if (start === -1) throw new Error(`fit-playbook: no "## Learned" section in ${filePath}`);
+  const next = content.indexOf("\n## ", start + 1);
+  return content
+    .slice(start, next === -1 ? content.length : next)
+    .split("\n")
+    .filter((l) => l.startsWith("- "));
 }
