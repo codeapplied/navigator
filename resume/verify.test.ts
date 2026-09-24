@@ -3,7 +3,10 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
-import { numbersIn, verifyClaims } from "./verify";
+import { numbersIn, verifyClaims, verifyLinks, verifySkills, verifyResume, claimsOf, linksOf } from "./verify";
+import { assertNoBaseTableAccess } from "./access-contract";
+import { join } from "node:path";
+import type { ResumeContent, Person } from "./build";
 
 // Experience 1 (Elocity) and 2 (Easy Flux); chunk n belongs to Experience n.
 function seeded(): Database {
@@ -81,4 +84,99 @@ test("a recalled number needs the claim to say it is recalled", () => {
   const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }]).map((x) => x.check);
   expect(check("Managed a roughly ₹3 lakh budget (recalled).")).toEqual([]);
   expect(check("Managed a roughly ₹3 lakh budget.")).toEqual(["missing-recalled"]);
+});
+
+const PERSON: Person = { name: "A", location: "", email: "", phone: "", profiles: [] };
+
+test("a pattern Claim limit fires on its own Experience or guarded Fact only; a prose limit is listed once", () => {
+  const db = seeded();
+  const a = addFact(db, 1, "Built a tender tracker.");
+  const b = addFact(db, 1, "Logged tenders into the CRM.");
+  db.exec(`INSERT INTO claim_limit (experience_id, subject, must_not_say, pattern, status, readback_id) VALUES
+    (1, 'Impact', 'any win rate', 'win rate', 'confirmed', 1),
+    (1, 'Who used it', 'that the sales team used it', NULL, 'confirmed', 1),
+    (2, 'Other', 'the word tracker', 'tracker', 'confirmed', 1)`);
+  const claims = [
+    { where: "b1", text: "Built a tender tracker that raised the win rate.", facts: [a] },
+    { where: "b2", text: "Logged tenders into the CRM.", facts: [b] },
+  ];
+  expect(verifyClaims(db, claims).map((f) => [f.check, f.where])).toEqual([
+    ["claim-limit-pattern", "b1"],
+    ["claim-limit-prose", "b1"],
+  ]);
+  // Experience 2's limit binds once it guards a cited Fact directly.
+  db.query("INSERT INTO claim_limit_fact (claim_limit_id, fact_id) VALUES (3, ?)").run(a);
+  expect(verifyClaims(db, claims).filter((f) => f.check === "claim-limit-pattern").map((f) => f.message)).toEqual([
+    "matches Claim limit 1 (Impact): must not say any win rate",
+    "matches Claim limit 3 (Other): must not say the word tracker",
+  ]);
+});
+
+test("only confirmed, public, own-work Artifacts may be linked, each URL reported once", () => {
+  const db = seeded();
+  db.exec(`INSERT INTO artifact (experience_id, kind, title, location, public, own_work, status, readback_id) VALUES
+    (1, 'repo', 'rebuild', 'https://github.com/x/rebuild', 1, 1, 'confirmed', 1),
+    (1, 'repo', 'fork', 'https://github.com/x/fork', 1, 0, 'confirmed', 1)`);
+  const found = verifyLinks(db, [
+    { where: "b1", url: "https://github.com/x/rebuild" },
+    { where: "b2", url: "https://github.com/x/fork" },
+    { where: "contact line", url: "https://github.com/x" },
+    { where: "PDF", url: "https://github.com/x/fork" },
+  ]);
+  expect(found.map((f) => [f.check, f.where])).toEqual([
+    ["link-not-linkable", "b2"],
+    ["link-not-linkable", "contact line"],
+  ]);
+});
+
+test("a Skills or Tools item prints only when it is that kind and linked to a confirmed Fact", () => {
+  const db = seeded();
+  const a = addFact(db, 1, "Deduplicated the Pipedrive workspace.");
+  const draft = addFact(db, 1, "Set prices.", [], false);
+  db.exec("INSERT INTO skill (name, kind) VALUES ('Pipedrive', 'tool'), ('Pricing analysis', 'skill')");
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?)").run(a, draft);
+  const content: ResumeContent = {
+    person: PERSON,
+    sections: [
+      { type: "tools", items: ["Pipedrive"] },
+      { type: "skills", items: ["Pipedrive", "Pricing analysis"] },
+    ],
+  };
+  expect(verifySkills(db, content).map((f) => f.message)).toEqual([
+    '"Pipedrive" is not a skill linked to a confirmed Fact',
+    '"Pricing analysis" is not a skill linked to a confirmed Fact',
+  ]);
+});
+
+test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over one page", () => {
+  const content: ResumeContent = {
+    person: { ...PERSON, profiles: ["https://github.com/x"] },
+    sections: [
+      { type: "summary", claim: { text: "Ops engineer.", facts: [1] } },
+      {
+        type: "experience",
+        entries: [{ org: "Elocity", title: "MT", dates: "2026", link: "https://github.com/x/r", bullets: [
+          { text: "Did a.", facts: [1] },
+          { text: "Did b.", facts: [2], link: "https://github.com/x/b" },
+        ] }],
+      },
+      { type: "education", entries: [{ school: "IIT Madras", degreeField: "B.Tech", dates: "2017 - 2023", facts: [3] }], sideNote: { text: "CAT 96.8%ile", facts: [4] } },
+      { type: "certifications", entries: [{ name: "Cert", issuer: "Academy", dates: "2024", facts: [5], link: "https://example.com/c" }] },
+    ],
+  };
+  expect(claimsOf(content).map((c) => c.where)).toEqual([
+    "summary",
+    "experience: Elocity, bullet 1",
+    "experience: Elocity, bullet 2",
+    "education: IIT Madras",
+    "education: side note",
+    "certifications: Cert",
+  ]);
+  expect(linksOf(content).map((l) => l.url)).toEqual(["https://github.com/x", "https://github.com/x/r", "https://github.com/x/b", "https://example.com/c"]);
+  expect(verifyResume(seeded(), content, { pages: 2, links: [] }).filter((f) => f.check === "page-count")).toHaveLength(1);
+  expect(verifyResume(seeded(), content, { pages: 1, links: [] }).filter((f) => f.check === "page-count")).toHaveLength(0);
+});
+
+test("verify.ts reads builder_* views only", () => {
+  assertNoBaseTableAccess(join(import.meta.dir, "verify.ts"));
 });
