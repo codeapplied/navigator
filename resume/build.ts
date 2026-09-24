@@ -115,9 +115,12 @@ const linkTag = (url?: string) => (url ? ` \\LinkTag{${texUrl(url)}}` : "");
 
 // One Entry shape for every Entry Section (issue #55 grill): a bold
 // org/title/dates line via \EntryHeader, then one \TBul paragraph per Bullet.
+// An Entry's own [URL] sits in the right column before its dates: the org's
+// fixed-width zone has no room for it beside a long name.
 function entryBlock(e: EntryBlock): string {
   const bullets = e.bullets.map((b) => `\\TBul{${tex(b.text)}${linkTag(b.link)}}`).join("\n");
-  return `\\EntryHeader{${tex(e.org)}${linkTag(e.link)}}{${tex(e.title)}}{${tex(e.dates)}}\n${bullets}\n`;
+  const dates = e.link ? `\\LinkTag{${texUrl(e.link)}} ${tex(e.dates)}` : tex(e.dates);
+  return `\\EntryHeader{${tex(e.org)}}{${tex(e.title)}}{${dates}}\n${bullets}\n`;
 }
 
 function entriesBlock(entries: EntryBlock[]): string {

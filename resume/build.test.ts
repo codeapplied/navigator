@@ -57,12 +57,12 @@ test("the contact line joins location, email, phone and the profile links with '
   );
 });
 
-test("an Entry or Bullet link renders as \\LinkTag after its text", () => {
+test("an Entry link renders as \\LinkTag before its dates; a Bullet link after its text", () => {
   const out = only([{ type: "projects", entries: [{ org: "Rebuild", title: "Solo", dates: "2026", link: "https://github.com/x/r", bullets: [
     { text: "Rebuilt it.", facts: [1], link: "https://github.com/x/r_2" },
     { text: "Documented it.", facts: [2] },
   ] }] }]);
-  expect(out).toContain("\\EntryHeader{Rebuild \\LinkTag{https://github.com/x/r}}{Solo}{2026}");
+  expect(out).toContain("\\EntryHeader{Rebuild}{Solo}{\\LinkTag{https://github.com/x/r} 2026}");
   expect(out).toContain("\\TBul{Rebuilt it. \\LinkTag{https://github.com/x/r\\_2}}\n\\TBul{Documented it.}");
 });
 
@@ -196,4 +196,9 @@ test("finalize refuses a destination that isn't a .pdf, so the JSON can't overwr
   const dest = join(SCRATCH, "final", "badname");
   expect(() => finalize(result, dest)).toThrow(/\.pdf/);
   expect(existsSync(dest)).toBe(false);
+}, 60_000);
+
+test("an Entry's [URL] prints in the right column, just before its dates", () => {
+  const text = readFileSync(compile(FIXTURE, join(SCRATCH, "entry-link"), "entry-link").txtPath, "utf8");
+  expect(text).toContain("[URL] 2023");
 }, 60_000);

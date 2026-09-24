@@ -6,7 +6,7 @@ LaTeX Template and build tooling for the Resume. Choosing what goes on a Resume 
 - `build.ts`:
   - `ResumeContent` is `{ person, sections }`. `sections` is the Selection's Sections in the order the Resume shows them. Each type appears at most once and is never empty.
   - Every claim is `{ text, facts }`: Bullets, Summary, education rows, the side note, certifications. `facts` are the confirmed Fact ids it cites.
-  - `person.profiles` are the LinkedIn and GitHub URLs from `builder_linkable_artifact` (kind `profile`). An Entry, Bullet or certification `link` prints as `[URL]` beside it.
+  - `person.profiles` are the LinkedIn and GitHub URLs from `builder_linkable_artifact` (kind `profile`). A Bullet or certification `link` prints as `[URL]` after its text; an Entry's prints in the right column, before its dates.
   - `compile(content, outDir, name)` writes the PDF, its text, and `<name>.json` (the Selection). It returns `pages`, `overflowLines` (how far past page 1) and `links`.
   - `finalize(result, "data/resumes/<name>.pdf")` is the only way a build becomes a Resume. It refuses anything but one page.
   - `bun resume/build.ts` builds a fixture with every Section.
