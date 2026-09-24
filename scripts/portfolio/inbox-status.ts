@@ -1,0 +1,49 @@
+// Which files in inbox/ still need ingesting: a file is "new" when no
+// Artifact row has its path as location, and "changed" when that row's
+// sha256 differs from the file's current hash (or was never recorded).
+// Provenance sidecars and the retired experience.db are not sources.
+//
+// Run: bun scripts/portfolio/inbox-status.ts
+import { Database } from "bun:sqlite";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { DEFAULT_ROOT, dbPath } from "./write";
+
+const NOT_SOURCES = [/\.provenance\.json$/, /\.pdf\.txt$/, /^experience\.db$/];
+
+export function sha256File(path: string): string {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+export function inboxFiles(inboxDir: string, repoRoot: string): { path: string; abs: string }[] {
+  const out: { path: string; abs: string }[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const abs = join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs);
+      else if (!NOT_SOURCES.some((re) => re.test(entry.name))) out.push({ path: relative(repoRoot, abs).replaceAll("\\", "/"), abs });
+    }
+  };
+  walk(inboxDir);
+  return out.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+export function inboxStatus(db: Database, inboxDir: string, repoRoot: string): { path: string; sha256: string; state: "new" | "changed" }[] {
+  const out: { path: string; sha256: string; state: "new" | "changed" }[] = [];
+  for (const f of inboxFiles(inboxDir, repoRoot)) {
+    const sha256 = sha256File(f.abs);
+    const row = db.query("SELECT sha256 FROM artifact WHERE location = ? LIMIT 1").get(f.path) as { sha256: string | null } | null;
+    if (!row) out.push({ path: f.path, sha256, state: "new" });
+    else if (row.sha256 !== sha256) out.push({ path: f.path, sha256, state: "changed" });
+  }
+  return out;
+}
+
+if (import.meta.main) {
+  const db = new Database(dbPath(DEFAULT_ROOT), { readonly: true });
+  const status = inboxStatus(db, join(DEFAULT_ROOT, "inbox"), DEFAULT_ROOT);
+  db.close();
+  if (!status.length) console.log("nothing new in inbox/");
+  for (const e of status) console.log(`${e.state.padEnd(8)}${e.path}`);
+}

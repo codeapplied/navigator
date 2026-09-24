@@ -56,7 +56,8 @@ CREATE TABLE artifact (
   held INTEGER NOT NULL DEFAULT 1 CHECK (held IN (0,1)),  -- 0 = known to exist but no copy is held, e.g. company work files
   note TEXT,
   status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
-  readback_id INTEGER REFERENCES readback(id)
+  readback_id INTEGER REFERENCES readback(id),
+  sha256 TEXT  -- for a file under inbox/: its hash when last ingested, so an edited file shows as changed
 );
 
 -- layer 0: the user's words, verbatim. Never edited; a correction is a new chunk.

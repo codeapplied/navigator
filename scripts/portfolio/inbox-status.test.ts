@@ -1,0 +1,54 @@
+import { test, expect, beforeEach, afterEach } from "bun:test";
+import { Database } from "bun:sqlite";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { inboxStatus, inboxFiles, sha256File } from "./inbox-status";
+
+let root: string;
+let db: Database;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "inbox-status-test-"));
+  mkdirSync(join(root, "inbox", "elocity"), { recursive: true });
+  writeFileSync(join(root, "inbox", "story.md"), "a story");
+  writeFileSync(join(root, "inbox", "elocity", "deck.pdf"), "pdf bytes");
+  writeFileSync(join(root, "inbox", "elocity", "deck.pdf.txt"), "extracted");
+  writeFileSync(join(root, "inbox", "elocity", "deck.pdf.provenance.json"), "{}");
+  writeFileSync(join(root, "inbox", "experience.db"), "old db");
+  db = new Database(":memory:");
+  db.exec(SCHEMA_SQL);
+  db.exec(COMPETENCY_SEED_SQL);
+});
+
+afterEach(() => {
+  db.close();
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("lists source files only, skipping sidecars and the retired experience.db", () => {
+  expect(inboxFiles(join(root, "inbox"), root).map((f) => f.path)).toEqual(["inbox/elocity/deck.pdf", "inbox/story.md"]);
+});
+
+test("a file with no Artifact row is new", () => {
+  expect(inboxStatus(db, join(root, "inbox"), root).map((e) => [e.path, e.state])).toEqual([
+    ["inbox/elocity/deck.pdf", "new"],
+    ["inbox/story.md", "new"],
+  ]);
+});
+
+test("a file whose Artifact row holds its current hash is not listed", () => {
+  const sha = sha256File(join(root, "inbox", "story.md"));
+  db.query("INSERT INTO artifact (kind, title, location, sha256) VALUES ('file', 'story', 'inbox/story.md', ?)").run(sha);
+  expect(inboxStatus(db, join(root, "inbox"), root).map((e) => e.path)).toEqual(["inbox/elocity/deck.pdf"]);
+});
+
+test("a file edited after it was ingested, or recorded with no hash, is changed", () => {
+  db.query("INSERT INTO artifact (kind, title, location, sha256) VALUES ('file', 'story', 'inbox/story.md', 'stale')").run();
+  db.query("INSERT INTO artifact (kind, title, location) VALUES ('file', 'deck', 'inbox/elocity/deck.pdf')").run();
+  expect(inboxStatus(db, join(root, "inbox"), root).map((e) => [e.path, e.state])).toEqual([
+    ["inbox/elocity/deck.pdf", "changed"],
+    ["inbox/story.md", "changed"],
+  ]);
+});

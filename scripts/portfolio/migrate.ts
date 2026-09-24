@@ -24,6 +24,7 @@ const COLUMN_ADDITIONS = [
   { table: "fact", column: "kind", definition: "TEXT CHECK (kind IS NULL OR kind IN ('action','outcome','recognition','scope','credential'))" },
   { table: "fact_number", column: "basis_note", definition: "TEXT" },
   { table: "skill", column: "kind", definition: "TEXT NOT NULL DEFAULT 'skill' CHECK (kind IN ('skill','tool'))" },
+  { table: "artifact", column: "sha256", definition: "TEXT" },
 ];
 
 const path = dbPath(DEFAULT_ROOT);
@@ -38,7 +39,8 @@ const hasColumn = (table: string, column: string) =>
 const existingNames = new Set((db.query("SELECT name FROM sqlite_master").all() as { name: string }[]).map((r) => r.name));
 const rowHistorySql = (db.query("SELECT sql FROM sqlite_master WHERE name = 'row_history'").get() as { sql: string } | null)?.sql ?? "";
 
-const missingColumns = COLUMN_ADDITIONS.filter((c) => !hasColumn(c.table, c.column));
+// A table the db lacks altogether is created whole from schema.ts below, new columns included.
+const missingColumns = COLUMN_ADDITIONS.filter((c) => existingNames.has(c.table) && !hasColumn(c.table, c.column));
 const staleRowHistory = rowHistorySql !== "" && !rowHistorySql.includes("'insert'");
 const missingStatements = schemaStatements().filter((s) => !existingNames.has(s.name));
 
