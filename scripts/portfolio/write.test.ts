@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
 import { installHistoryTriggers } from "./history";
-import { openForWrite, closeWrite } from "./write";
+import { openForWrite, closeWrite, withWrite } from "./write";
 
 let root: string;
 
@@ -42,4 +42,23 @@ test("closing a write session flags a stray file in portfolio/", () => {
   const db = openForWrite("ok", root);
   writeFileSync(join(root, "portfolio", "notes.txt"), "stray");
   expect(() => closeWrite(db, root)).toThrow(/exactly portfolio.db and portfolio.md/);
+});
+
+test("withWrite clears the session's words even when the work throws, and rethrows", () => {
+  expect(() => withWrite("try this", (db) => {
+    db.exec("INSERT INTO tag (name) VALUES ('ev')");
+    throw new Error("boom");
+  }, root)).toThrow(/boom/);
+  const check = new Database(join(root, "portfolio", "portfolio.db"), { readonly: true });
+  expect(check.query("SELECT * FROM write_context").all()).toEqual([]);
+  expect(check.query("SELECT * FROM tag").all()).toEqual([]);
+  check.close();
+});
+
+test("withWrite commits the work and returns its result", () => {
+  const id = withWrite("add it", (db) => (db.query("INSERT INTO tag (name) VALUES ('ev') RETURNING id").get() as any).id, root);
+  expect(id).toBe(1);
+  const check = new Database(join(root, "portfolio", "portfolio.db"), { readonly: true });
+  expect(check.query("SELECT name FROM tag").all()).toEqual([{ name: "ev" }]);
+  check.close();
 });

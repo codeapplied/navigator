@@ -56,7 +56,13 @@ export function importExperienceDb(
   const inboxFiles = filesByName(opts.inboxDir, opts.repoRoot);
   const report: ImportReport = { chunks: 0, artifacts: 0, parties: 0, facts: 0, learnings: 0, skills: 0, tags: 0 };
   const rowsFor = (table: string, oldId: number) => oldDb.query(`SELECT * FROM ${table} WHERE experience_id = ? ORDER BY id`).all(String(oldId)) as any[];
-  const addSkill = (name: string) => { report.skills += db.query("INSERT OR IGNORE INTO skill (name, kind) VALUES (?, 'skill')").run(name).changes; };
+  // Existence is checked directly: bun's run().changes also counts the rows a
+  // history trigger writes, so it can't tell a new row from an ignored one.
+  const addSkill = (name: string) => {
+    if (db.query("SELECT 1 FROM skill WHERE name = ?").get(name)) return;
+    db.query("INSERT INTO skill (name, kind) VALUES (?, 'skill')").run(name);
+    report.skills++;
+  };
 
   db.transaction(() => {
     for (const old of oldDb.query("SELECT * FROM experiences ORDER BY id").all() as any[]) {
@@ -109,7 +115,10 @@ export function importExperienceDb(
       }
 
       for (const t of String(old.domain_tags ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
-        report.tags += db.query("INSERT OR IGNORE INTO tag (name) VALUES (?)").run(t).changes;
+        if (!db.query("SELECT 1 FROM tag WHERE name = ?").get(t)) {
+          db.query("INSERT INTO tag (name) VALUES (?)").run(t);
+          report.tags++;
+        }
         const tagId = (db.query("SELECT id FROM tag WHERE name = ?").get(t) as any).id;
         db.query("INSERT OR IGNORE INTO experience_tag (experience_id, tag_id) VALUES (?, ?)").run(expId, tagId);
       }

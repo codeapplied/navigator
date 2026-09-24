@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
 import { importExperienceDb, IMPORT_MARKER } from "./import-experience-db";
+import { installHistoryTriggers } from "./history";
 
 const OLD_SCHEMA = `
 CREATE TABLE experiences (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT, organization TEXT, title TEXT, context TEXT, start_date TEXT, end_date TEXT, depth TEXT, status TEXT, resume_experience_id TEXT, domain_tags TEXT, skill_tags TEXT, tag_confidence TEXT);
@@ -90,4 +91,11 @@ test("refuses to import twice", () => {
 test("refuses an old Experience with no mapping, and writes nothing", () => {
   expect(() => importExperienceDb(oldDb, db, { ...opts(), map: {} })).toThrow(/no mapping for old experience 1/);
   expect(db.query("SELECT count(*) AS n FROM chunk").get()).toEqual({ n: 0 });
+});
+
+test("reports true counts when history triggers are installed", () => {
+  installHistoryTriggers(db);
+  const report = importExperienceDb(oldDb, db, opts());
+  expect(report.skills).toBe(2);
+  expect(report.tags).toBe(2);
 });

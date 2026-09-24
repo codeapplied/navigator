@@ -134,19 +134,15 @@ write plain SQL, and close it. Put the script in the scratchpad and
 `bun run` it.
 
 ```ts
-import { openForWrite, closeWrite } from "F:/navigator/scripts/portfolio/write.ts";
-const db = openForWrite("<the job seeker's reply, verbatim>");
-try {
-  db.transaction(() => {
-    // INSERT / UPDATE / DELETE as needed
-  })();
-} finally {
-  closeWrite(db);
-}
+import { withWrite } from "F:/navigator/scripts/portfolio/write.ts";
+withWrite("<the job seeker's reply, verbatim>", (db) => {
+  // INSERT / UPDATE / DELETE as needed -- one transaction, rolled back on any throw
+});
 ```
 
-`openForWrite` backs up `portfolio.db` to `data/backups/` (keeping the last
-20), and `closeWrite` checks the two-file rule.
+`withWrite` backs up `portfolio.db` to `data/backups/` (keeping the last 20),
+always closes the session so its words never attach to later writes, and
+checks the two-file rule.
 
 - **Widening or contradicting a confirmed row** (it would claim more, or
   conflicts with what's stored): set `status='unconfirmed'` in the same
@@ -155,7 +151,11 @@ try {
 - **Deleting a Fact** that anything still cites is refused by its foreign
   keys. Delete or repoint the citing rows (`fact_dependents`) and its
   `fact_source` rows first, in the same transaction.
-- **Undo** any recorded change: `bun scripts/portfolio/undo.ts <row_history id> "<words>"`.
-- **After a schema change** to `scripts/portfolio/schema.ts`, run
-  `bun scripts/portfolio/migrate.ts` (additive, idempotent), then
-  `bun test scripts/portfolio/`.
+- **Undo** a recorded change: `bun scripts/portfolio/undo.ts <row_history id> "<words>"`.
+  It refuses when the row has changed since; undo that row's entries newest
+  to oldest.
+- **After a schema change** to `scripts/portfolio/schema.ts`, add any new
+  column on an existing table to `COLUMN_ADDITIONS` in
+  `scripts/portfolio/migrate.ts`, run `bun scripts/portfolio/migrate.ts`
+  (additive, idempotent; it fails loudly on a column it has no entry for),
+  then `bun test scripts/portfolio/`.

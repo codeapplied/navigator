@@ -1,8 +1,10 @@
 // Brings the real portfolio.db up to schema.ts, additively and idempotently:
 // adds missing columns, rebuilds row_history if its action list predates
 // automatic history, creates every table/view/trigger schema.ts defines that
-// the db lacks, and (re)installs the history triggers. Backs up first. Prints
-// "nothing to migrate" and writes nothing when the db is already current.
+// the db lacks, replaces any view/trigger whose definition has drifted, and
+// (re)installs the history triggers. Backs up first. Prints "nothing to
+// migrate" and writes nothing when the db is already current. Exits non-zero,
+// writing nothing, when schema.ts has a column COLUMN_ADDITIONS doesn't cover.
 //
 // init.ts refuses to run against an existing file, so this is the only way a
 // later schema.ts change reaches the committed db.
@@ -10,7 +12,7 @@
 // Run: bun scripts/portfolio/migrate.ts
 import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
-import { schemaStatements } from "./schema";
+import { SCHEMA_SQL, schemaStatements } from "./schema";
 import { historyTriggersCurrent, installHistoryTriggers } from "./history";
 import { DEFAULT_ROOT, dbPath, backupPortfolio } from "./write";
 
@@ -40,7 +42,36 @@ const missingColumns = COLUMN_ADDITIONS.filter((c) => !hasColumn(c.table, c.colu
 const staleRowHistory = rowHistorySql !== "" && !rowHistorySql.includes("'insert'");
 const missingStatements = schemaStatements().filter((s) => !existingNames.has(s.name));
 
-if (!missingColumns.length && !staleRowHistory && !missingStatements.length && historyTriggersCurrent(db)) {
+// schema.ts built fresh, to compare the real db against.
+const reference = new Database(":memory:");
+reference.exec(SCHEMA_SQL);
+const columnsOf = (d: Database, table: string) => (d.query(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+
+// A column schema.ts has that the real db lacks, with no COLUMN_ADDITIONS
+// entry to add it, would otherwise pass silently as "nothing to migrate".
+const covered = new Set(COLUMN_ADDITIONS.map((c) => `${c.table}.${c.column}`));
+const uncovered = (reference.query("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[])
+  .filter((t) => existingNames.has(t.name))
+  .flatMap((t) => columnsOf(reference, t.name).filter((c) => !columnsOf(db, t.name).includes(c)).map((c) => `${t.name}.${c}`))
+  .filter((tc) => !covered.has(tc));
+if (uncovered.length) {
+  console.error(`schema.ts has column(s) with no migration: ${uncovered.join(", ")} -- add them to COLUMN_ADDITIONS in migrate.ts`);
+  db.close();
+  process.exit(1);
+}
+
+// Views and triggers can't be altered, only replaced -- replace any whose
+// definition has drifted from schema.ts (whitespace and a trailing ';' ignored).
+const normalize = (sql: string) => sql.replace(/;\s*$/, "").replace(/\s+/g, " ").trim();
+const realSql = new Map((db.query("SELECT name, type, sql FROM sqlite_master WHERE type IN ('view','trigger')").all() as { name: string; type: string; sql: string }[])
+  .map((r) => [r.name, r]));
+const driftedStatements = schemaStatements().filter((s) => {
+  const real = realSql.get(s.name);
+  return real !== undefined && normalize(real.sql) !== normalize(s.sql);
+});
+reference.close();
+
+if (!missingColumns.length && !staleRowHistory && !missingStatements.length && !driftedStatements.length && historyTriggersCurrent(db)) {
   console.log("nothing to migrate -- portfolio.db already matches schema.ts.");
   db.close();
   process.exit(0);
@@ -66,6 +97,11 @@ db.transaction(() => {
   for (const s of missingStatements) {
     db.exec(s.sql);
     console.log(`created ${s.name}`);
+  }
+  for (const s of driftedStatements) {
+    db.exec(`DROP ${realSql.get(s.name)!.type.toUpperCase()} ${s.name}`);
+    db.exec(s.sql);
+    console.log(`replaced ${s.name}`);
   }
   if (installHistoryTriggers(db)) console.log("installed history triggers");
 })();

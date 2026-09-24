@@ -130,3 +130,32 @@ test("brings a v1 db up to schema v2 without losing confirmed rows or legacy his
 
   expect(run().stdout).toContain("nothing to migrate");
 });
+
+test("replaces a view whose definition drifted from schema.ts", () => {
+  const dbPath = join(root, "portfolio", "portfolio.db");
+  const db = new Database(dbPath);
+  db.exec(SCHEMA_SQL);
+  db.exec(COMPETENCY_SEED_SQL);
+  installHistoryTriggers(db);
+  db.exec("DROP VIEW builder_artifact");
+  db.exec("CREATE VIEW builder_artifact AS SELECT * FROM artifact");
+  db.close();
+
+  const result = run();
+  expect(result.exitCode).toBe(0);
+  expect(result.stdout).toContain("replaced builder_artifact");
+  expect(run().stdout).toContain("nothing to migrate");
+});
+
+test("fails loudly on a schema.ts column it has no migration for", () => {
+  const dbPath = join(root, "portfolio", "portfolio.db");
+  const db = new Database(dbPath);
+  db.exec(SCHEMA_SQL.replace("  note TEXT,\n  UNIQUE (kind, name)", "  UNIQUE (kind, name)"));
+  db.exec(COMPETENCY_SEED_SQL);
+  db.close();
+
+  const result = run();
+  expect(result.exitCode).not.toBe(0);
+  expect(result.stderr).toContain("party.note");
+  expect(require("node:fs").existsSync(join(root, "data", "backups"))).toBe(false);
+});

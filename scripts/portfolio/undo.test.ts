@@ -54,3 +54,36 @@ test("undo refuses a legacy apply.ts entry and an unknown id", () => {
   expect(() => undo(db, lastHistoryId(db))).toThrow(/legacy/);
   expect(() => undo(db, 999999)).toThrow(/no row_history entry/);
 });
+
+test("undo refuses when the row has changed since the recorded change", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO fact (statement) VALUES ('v1')");
+  db.exec("UPDATE fact SET statement = 'v2' WHERE id = 1");
+  const firstEdit = lastHistoryId(db);
+  db.exec("UPDATE fact SET statement = 'v3', ownership = 'solo' WHERE id = 1");
+  expect(() => undo(db, firstEdit)).toThrow(/changed since/);
+  expect((db.query("SELECT statement FROM fact WHERE id = 1").get() as any).statement).toBe("v3");
+});
+
+test("undo refuses to delete an inserted row that was edited afterwards", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO tag (name) VALUES ('ev')");
+  const insert = lastHistoryId(db);
+  db.exec("UPDATE tag SET name = 'electric vehicles' WHERE id = 1");
+  expect(() => undo(db, insert)).toThrow(/changed since/);
+});
+
+test("undoing a join-table delete works after its rowid has been reused", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO experience (kind, org, title) VALUES ('job','Co2','T2')");
+  db.exec("INSERT INTO tag (name) VALUES ('ev'), ('retail')");
+  db.exec("INSERT INTO experience_tag (experience_id, tag_id) VALUES (1, 1)");
+  db.exec("DELETE FROM experience_tag");
+  const deletion = lastHistoryId(db);
+  db.exec("INSERT INTO experience_tag (experience_id, tag_id) VALUES (2, 2)");
+  undo(db, deletion);
+  expect(db.query("SELECT experience_id, tag_id FROM experience_tag ORDER BY experience_id").all()).toEqual([
+    { experience_id: 1, tag_id: 1 },
+    { experience_id: 2, tag_id: 2 },
+  ]);
+});

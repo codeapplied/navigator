@@ -1,11 +1,11 @@
 // A write session on portfolio/portfolio.db: back up, open, and record the job
 // seeker's words in write_context so every change the history triggers log
-// carries them. The agent writes plain SQL on the handle it gets back --
-// wrap related writes in db.transaction(...)() so a failure rolls them all back.
+// carries them. withWrite runs the work in one transaction and always closes
+// the session, so the words never linger onto later, unrelated writes:
 //
-//   const db = openForWrite("<the job seeker's reply, verbatim>");
-//   db.transaction(() => { db.query("INSERT INTO ...").run(...); })();
-//   closeWrite(db);
+//   withWrite("<the job seeker's reply, verbatim>", (db) => {
+//     db.query("INSERT INTO ...").run(...);
+//   });
 import { Database } from "bun:sqlite";
 import { copyFileSync, mkdirSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -54,4 +54,15 @@ export function closeWrite(db: Database, root = DEFAULT_ROOT): void {
     db.close();
   }
   verifyTwoFileRule(root);
+}
+
+// Opens a session, runs work in one transaction (any throw rolls it all back),
+// and closes the session whether or not work throws.
+export function withWrite<T>(reply: string, work: (db: Database) => T, root = DEFAULT_ROOT): T {
+  const db = openForWrite(reply, root);
+  try {
+    return db.transaction(() => work(db))();
+  } finally {
+    closeWrite(db, root);
+  }
 }
