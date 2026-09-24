@@ -180,3 +180,13 @@ test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over o
 test("verify.ts reads builder_* views only", () => {
   assertNoBaseTableAccess(join(import.meta.dir, "verify.ts"));
 });
+
+test("numbersIn reads unit suffixes, Indian grouping and plural lakhs/crores", () => {
+  expect(numbersIn("3.5x faster, 10x, from 40s to 12s, ₹3L, ₹1.2Cr, 5M users, 24hrs, 5K rows").map((n) => n.value)).toEqual([
+    3.5, 10, 40, 12, 300000, 12000000, 5000000, 24, 5000,
+  ]);
+  expect(numbersIn("₹1,50,000 and 10,00,000, ₹3 lakhs, 2.5 crores, 1,500,000").map((n) => n.value)).toEqual([
+    150000, 1000000, 300000, 25000000, 1500000,
+  ]);
+  expect(numbersIn("B2B, 3D, 12th, 2nd").map((n) => n.value)).toEqual([]);
+});

@@ -303,10 +303,13 @@ export function compile(content: ResumeContent, outDir: string, name: string): B
 // The one-page rule (spec decision 5, a Fit rule): every Resume is one page,
 // job-targeted or standalone. A build becomes a Resume only here, and only
 // when it is one page: its PDF goes to destPdf and its Selection JSON beside
-// it (same name, .json).
+// it (same name, .json). The page count is read again from the PDF itself, so
+// a stale or edited BuildResult can't carry a longer build through.
 export function finalize(result: BuildResult, destPdf: string): void {
-  if (result.pages !== 1) {
-    throw new Error(`a Resume is one page; this build is ${result.pages} pages (${result.overflowLines} lines past page 1). Cut and rebuild.`);
+  if (!/\.pdf$/.test(destPdf)) throw new Error(`finalize writes a .pdf; got ${destPdf}`);
+  const { pages, overflowLines } = readPdf(result.pdfPath);
+  if (pages !== 1) {
+    throw new Error(`a Resume is one page; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
   }
   mkdirSync(dirname(destPdf), { recursive: true });
   copyFileSync(result.pdfPath, destPdf);

@@ -1,4 +1,3 @@
-```markdown
 # resume/
 
 LaTeX Template and build tooling for the Resume. Choosing what goes on a Resume is the agent's own judgement, following `docs/agents/resume-curation.md`. This folder turns a finished Selection into a PDF, enforces the one-page rule, and reports what a finished Resume claims that its Facts don't back.

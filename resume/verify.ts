@@ -41,16 +41,19 @@ export interface TextNumber {
 }
 
 // A number standing on its own: not inside a word (B2B, 3D, 12th), with
-// thousands commas, decimals, and a lakh/crore/k multiplier.
-const NUM = /(?<![\w.,])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?:\s*(lakh|crore)\b|(k)\b)?(?!\.?\w)/gi;
+// thousands or Indian (1,50,000) commas, decimals, a lakh/crore/k/M multiplier,
+// and a unit glued on (3.5x, 40s, 24hrs). Case-sensitive, so 3M is a million
+// and 3D is no number at all.
+const NUM =
+  /(?<![\w.,])(\d{1,2}(?:,\d{2})+,\d{3}|\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?:\s*([Ll]akhs?|[Cc]rores?)\b|(k|K|M|L|Cr|x|X|s|hrs?|mins?|days?|yrs?)\b)?(?!\.?\w)/g;
+
+const MULTIPLIER: Record<string, number> = { lakh: 1e5, l: 1e5, crore: 1e7, cr: 1e7, k: 1e3, m: 1e6 };
 
 export function numbersIn(text: string): TextNumber[] {
   return [...text.matchAll(NUM)].map((m) => {
     let value = Number((m[1] + (m[2] ?? "")).replaceAll(",", ""));
-    const mult = (m[3] ?? m[4] ?? "").toLowerCase();
-    if (mult === "lakh") value *= 1e5;
-    else if (mult === "crore") value *= 1e7;
-    else if (mult === "k") value *= 1e3;
+    const suffix = (m[3] ?? m[4] ?? "").toLowerCase().replace(/s$/, "");
+    value *= MULTIPLIER[suffix] ?? 1;
     return { value, raw: m[0], index: m.index!, end: m.index! + m[0].length };
   });
 }

@@ -180,3 +180,20 @@ test("finalize copies a one-page build's PDF and Selection JSON to the destinati
   expect(existsSync(dest)).toBe(true);
   expect(JSON.parse(readFileSync(join(SCRATCH, "final", "ok.json"), "utf8"))).toEqual(FIXTURE);
 }, 60_000);
+
+test("finalize re-reads the PDF: a two-page build is refused even if its result claims one page", () => {
+  const sections = FIXTURE.sections.map((s) =>
+    s.type === "experience" ? { ...s, entries: Array.from({ length: 12 }, () => s.entries[0]) } : s
+  );
+  const result = compile({ ...FIXTURE, sections }, join(SCRATCH, "tampered"), "tampered");
+  const dest = join(SCRATCH, "final", "tampered.pdf");
+  expect(() => finalize({ ...result, pages: 1, overflowLines: 0 }, dest)).toThrow(/a Resume is one page/);
+  expect(existsSync(dest)).toBe(false);
+}, 60_000);
+
+test("finalize refuses a destination that isn't a .pdf, so the JSON can't overwrite it", () => {
+  const result = compile(FIXTURE, join(SCRATCH, "badname"), "badname");
+  const dest = join(SCRATCH, "final", "badname");
+  expect(() => finalize(result, dest)).toThrow(/\.pdf/);
+  expect(existsSync(dest)).toBe(false);
+}, 60_000);
