@@ -1,6 +1,6 @@
 # Navigator
 
-A personal tool for a job seeker to find and track open positions gathered from many sources.
+A personal tool for a job seeker to find and track open positions gathered from many sources, and to write everything an application needs from one record of their career.
 
 ## Language
 
@@ -12,11 +12,11 @@ _Avoid_: Role, opening, listing, vacancy
 The job seeker's tracked handling of one Job, from the decision to apply or skip through the outcome.
 
 **Fact**:
-A true statement about the job seeker's experience, project, position, skill or credential, as it happened. A Resume claims nothing that no Fact supports.
+A true statement about the job seeker's experience, project, position, skill or credential, as it happened. No Document claims anything that no Fact supports.
 _Avoid_: Entry, record, achievement
 
 **Framing**:
-One way of telling a Fact, or a group of Facts, for a particular discipline or audience. It chooses what to emphasise and adds nothing the Facts don't hold. One project can have several Framings.
+One way of telling a Fact, or a group of Facts, for a particular discipline or audience. It chooses what to emphasise and adds nothing the Facts don't hold. One project can have several Framings. A Framing is kept and reused: writing for a Job starts from the saved Framing for that discipline, adjusts it, and saves the better version back, so every Document for that kind of role tells the same story.
 _Avoid_: Version, rewrite, spin
 
 **Bullet**:
@@ -31,16 +31,36 @@ _Avoid_: Shortlist, build spec
 One Experience's block within a Section: an org, a title, a date range and, except for Education, the Bullets drawn from its Facts. How two Entries in the same Section are told apart, and how a Section's own boundary is marked, is the Template's choice, not something a Selection sets.
 _Avoid_: Item, row, block
 
+**Document**:
+Anything the agent writes from the Portfolio for the job seeker's career: a Resume, Cover letter, Form answer, Story card, LinkedIn copy, Outreach message, Case study or Gap report. Every kind draws its claims from Facts. A Document is either sent or private.
+_Avoid_: Output, deliverable, pitch, asset
+
+**Sent Document**:
+A Document someone other than the job seeker will read: a Resume, Cover letter, Form answer, Outreach message, LinkedIn copy or Case study. It obeys every Claim limit, carries motivation only in words the job seeker gave or confirmed, never shows Self-assessment, and is logged against the Application it went with.
+_Avoid_: Public document, external document
+
+**Private Document**:
+A Document only the job seeker reads: a Story card or Gap report. It is written for preparation, so it tells the full truth — Claim limits don't bind it, and it may show Self-assessment and learnings. It isn't logged.
+_Avoid_: Internal document, notes
+
 **Resume**:
-The PDF built for a stated target from Facts, told through Framings. Made for an Application, it is one page; made to stand alone, it is allowed to run longer.
+The Document built as a PDF for a stated target from Facts, told through Framings. It is one page, whether made for an Application or to stand alone.
 _Avoid_: CV
 
+**Artifact**:
+Something that exists outside the job seeker's own words and shows an Experience happened or what it produced: a file, a URL, a published post, a deck, a news article, a video. An Artifact can be the source a Fact is drawn from, or a link a Document points a reader to. A Sent Document links only a public Artifact of the job seeker's own work, never a company's private file, and never someone else's work such as a forked repo or a research source.
+_Avoid_: Evidence (that word already means what backs a trait), proof, attachment
+
 **Portfolio**:
-The job seeker's career context: raw stories, and the Facts, narrative context, capabilities, working style and traits taken from them, arranged as a timeline.
+The job seeker's career context, arranged as a timeline: raw stories, and what is taken from them — Facts, narrative context, outcomes and recognition, skills and tools, learnings, the people and organisations involved, the evidence that exists outside the job seeker's own words, domain tags, capabilities, working style and traits.
 _Avoid_: Context, profile
 
+**Inbox**:
+The folder where the job seeker drops raw material about their career, in any file format. Its files stay as the original sources; the Portfolio is built from them by the agent and kept up to date as files arrive.
+_Avoid_: Stories folder, uploads
+
 **Claim limit**:
-A rule the job seeker sets on how an experience may be told, which every Resume obeys.
+A rule the job seeker sets on how an experience may be told, which every Sent Document obeys.
 _Avoid_: Guardrail, disclaimer, caveat
 
 **Fit rule**:
@@ -56,7 +76,7 @@ Restating a Requirement's literal wording — a named tool, credential or method
 _Avoid_: Skill translation, transferable skills, keyword substitution
 
 **Gap**:
-A Requirement that no Fact supports, at its literal wording or a valid Requirement translation of it. It is reported to the job seeker and never written on the Resume.
+A Requirement that no Fact supports, at its literal wording or a valid Requirement translation of it. It is reported to the job seeker in a Gap report and never written in a Sent Document.
 _Avoid_: Missing skill, weakness
 
 **Derived figure**:
@@ -64,17 +84,17 @@ A number on a Resume that the builder works out from the numbers stored in Facts
 _Avoid_: Calculated number, metric
 
 **Read-back**:
-The agent's restatement of what it took from the job seeker's words, which the job seeker confirms or corrects. Nothing is a Fact before that.
+The agent's restatement of what it took from the job seeker's words, which the job seeker confirms or corrects. Nothing is a Fact before that. One Read-back covers everything drafted from a source at once; the job seeker answers the whole batch in one reply, and each item in it is confirmed or corrected on its own.
 _Avoid_: Recap, summary
 
 **Template**:
-The fixed layout every Resume is compiled into — its type size, margins, and the shape of each Section. A Selection only supplies what fills it; nothing in a Selection can add a Section, reorder one, or change the Template itself.
+The layout every Resume is compiled into — its type size, margins, and the shape of each kind of Section. The Template fixes how a Section looks; the Selection chooses which Sections appear and in what order.
 _Avoid_: Format, style, theme
 
 **Section**:
-One of the Template's six fixed named blocks (Experience, Projects and Papers, Academic Qualifications, Positions of Responsibility, Extra-Curricular Achievements, Skills). A Resume may omit a Section it has no Entry for, but never reorder or rename one.
+One named block of a Resume (Experience, Projects and Papers, Academic Qualifications, Skills, and so on), chosen per Resume along with its order. Every Section the Template knows has a fixed shape; a Resume picks from them and doesn't invent a new shape.
 _Avoid_: Block, group
 
 **Self-assessment**:
-The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it is never shown on a Resume.
+The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it appears only in a Private Document.
 _Avoid_: SWOT, profile, review
