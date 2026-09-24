@@ -65,9 +65,9 @@ built on it.
 
 **`competency`** — the fixed label list `attribute.competency` draws from
 (problem_solving, ownership, learning_speed, analytical_rigour, initiative,
-execution, communication, collaboration, resilience, integrity). A proposal
-the user can extend, not a closed decision — but an `attribute` can't cite a
-name that isn't on it.
+execution, communication, collaboration, resilience, integrity, leadership).
+A proposal the user can extend, not a closed decision — but an `attribute`
+can't cite a name that isn't on it.
 
 **`attribute`** — layer 3, one table for capability / working_style / trait
 / weakness (`kind`), each tied to a `competency` and an `experience`.

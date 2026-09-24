@@ -224,6 +224,26 @@ test("drop is refused by a context_fact dependent, and succeeds once it's cleare
   expect(query((db) => db.query("select count(*) c from fact").get()) as any).toEqual({ c: 0 });
 });
 
+test("add_row on competency succeeds despite it having no id column (name is the PK)", () => {
+  const result = run({
+    reply: "extend the fixed competency list",
+    ops: [{ op: "add_row", table: "competency", values: { name: "curiosity", meaning: "seeks out unfamiliar problems for their own sake" } }],
+  });
+  expect(result.exitCode).toBe(0);
+  expect(query((db) => db.query("select meaning from competency where name = 'curiosity'").get()) as any).toEqual({
+    meaning: "seeks out unfamiliar problems for their own sake",
+  });
+});
+
+test("add_row on competency with a ref is refused, since there's no id to hand back", () => {
+  const result = run({
+    reply: "bad ref usage",
+    ops: [{ op: "add_row", ref: "c1", table: "competency", values: { name: "curiosity", meaning: "x" } }],
+  });
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr).toContain("ref is not supported");
+});
+
 test("add_row with an unknown column is refused instead of being spliced into the SQL", () => {
   const result = run({
     reply: "bad column",

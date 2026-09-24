@@ -1,0 +1,8 @@
+# Character-signaling content gets protected from step 6's cuts, conditionally
+
+Positions of Responsibility and Extra-Curricular Achievements entries (NCC, Swachh Bharat) rarely map to a stated Job Requirement, so `resume-curation.md`'s original cut order removed them first whenever a build ran over one page. Signaling-theory research (Roulin & Bangerter, 2013) shows non-relevant extracurricular content credibly signals traits — leadership, initiative — recruiters can't otherwise observe from a resume, especially when direct credentials are thin. But cultural-matching research (Rivera, 2012, *American Sociological Review*) found an evaluator unfamiliar with an activity's own context can read it as poor fit rather than a neutral signal. We resolve this by protecting a character-signaling entry from the cut order only when its tagged trait (`attribute.competency`) matches what the target role's culture rewards (per step 1's research) — e.g. NCC's leadership signal for a people-facing or leadership-selling role — and requiring a one-clause gloss of what the activity is, so an unfamiliar reader isn't left to guess. It stays first-cuttable for roles where the signal plainly won't land (a purely technical/deep-specialist screen).
+
+## Consequences
+
+- This is deliberately role-dependent, not a blanket Fit rule (`CONTEXT.md`'s Fit rule binds every Resume regardless of Job) — a future agent shouldn't "simplify" it into an always-include rule.
+- `resume-authoring.md` exempts these entries from the XYZ/quantified-metric treatment other Bullets need, since the research indicates the activity's own reputation carries the signal, not an invented number.

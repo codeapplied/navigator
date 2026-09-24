@@ -70,6 +70,11 @@ const COMPOSITE_KEY_TABLES: Record<string, { otherCol: string; factCol: string }
   attribute_evidence: { otherCol: "attribute_id", factCol: "fact_id" },
 };
 
+// competency has no id column either (its PK is name, not a composite of two
+// foreign keys), so add_row's RETURNING id path doesn't apply to it -- same
+// no-ref, no-RETURNING handling as the composite-key tables above.
+const NO_ID_TABLES = new Set<string>([...Object.keys(COMPOSITE_KEY_TABLES), "competency"]);
+
 type RefOrId = number | { $ref: string };
 type Op =
   | { op: "add_chunk"; ref?: string; experience_id: RefOrId; raw_text: string }
@@ -194,9 +199,9 @@ function runAddRow(op: Extract<Op, { op: "add_row" }>): void {
   const resolved = cols.map((c) => resolveValue(op.values[c], refs));
   const placeholders = cols.map(() => "?").join(",");
 
-  // COMPOSITE_KEY_TABLES have no id column (issue #33) -- RETURNING id would
-  // fail on them, and there's no id to hand back for a ref either.
-  if (COMPOSITE_KEY_TABLES[op.table]) {
+  // NO_ID_TABLES have no id column (issue #33) -- RETURNING id would fail on
+  // them, and there's no id to hand back for a ref either.
+  if (NO_ID_TABLES.has(op.table)) {
     if (op.ref) throw new Error(`add_row on ${op.table}: has no id column, so ref is not supported`);
     db.query(`INSERT INTO ${op.table} (${cols.join(",")}) VALUES (${placeholders})`).run(...resolved);
     report.push(`added ${op.table}`);

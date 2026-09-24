@@ -20,6 +20,10 @@ Format:
 - State the accomplishment, not the duty — what changed, not what the role covered.
 - Vary the opening verb across bullets in the same experience.
 
+## Wording a Requirement translation
+
+When a Bullet answers a Requirement under a different word than the posting used (`resume-curation.md` step 4's Requirement translation), lead with the category the posting would recognize ("CRM," "data enrichment") but keep the literal tool or method actually used in the same Bullet's specifics — the category is the frame, not a replacement for the real name. Default to a separate Bullet per Fact the translation sweeps in, same as any other Bullet, subject to the coherence rule below; fold two Facts into one Bullet's "how" clause only when they demonstrate the same competency from the same angle and would otherwise read as the same point split across lines for no reason.
+
 ## Coherence across one experience's bullets
 
 Check the surviving set against *each other*, not just individually against XYZ. Each Bullet should cover a distinct skill or competency — leadership paired with analytical work, say, not the same accomplishment restated from a different angle with a different verb. Order by an explicit criteria list: the target role's own stated priorities once one exists, or this doc's verb-bank categories as a stand-in — never a self-judged sense of what sounds impressive.
@@ -27,6 +31,10 @@ Check the surviving set against *each other*, not just individually against XYZ.
 ## Quantifying the result
 
 Three levers, in order of preference: a dollar figure, a percentage or scale of change, or a raw scope figure (team size, dataset size, span) even without a before/after. When no real metric exists, don't invent one — state scope/scale facts that are real, or name the concrete deliverable itself as the result. A qualitative-but-specific claim is the last resort, never vague filler ("various," "multiple," "several" — always a real count instead).
+
+## Character-signaling entries (no XYZ required)
+
+A Positions of Responsibility or Extra-Curricular Achievements entry that carries a tagged trait (`builder_attribute.competency`) rather than answering a stated Requirement doesn't need the XYZ/quantified treatment above — its credibility comes from the activity's own reputation, not an invented number, and forcing a metric onto it reads as padding. Keep it to activity, role, and one clause glossing what the program actually is, so a reader unfamiliar with it (NCC, Swachh Bharat) isn't left guessing. This is an exception, not a loophole: a bullet that could genuinely support a stated Requirement still gets the full XYZ treatment.
 
 ## Action verb bank
 
@@ -70,3 +78,5 @@ Pick the category matching the skill actually demonstrated — the verb signals 
 ---
 
 Trimmed from `/f/resume/STANDARDS.md` (wayfinder issue #45), which cites its full sourcing (MIT CAPD, Dice.com, the Google XYZ formula, Oxford Careers Service, and others) — consult it directly for source provenance if a rule's origin matters.
+
+"Wording a Requirement translation" and "Character-signaling entries" (above) were added later, sourced separately: Gick & Holyoak (1983, structural vs. surface transfer), Levashina & Campion (2007, honest vs. deceptive impression management), and Neffke & Henning (2013, skill relatedness as continuous, not discrete) for the translation rule; Roulin & Bangerter (2013, *International Journal of Psychology*, extracurricular activities as trait signals) and Rivera (2012, *American Sociological Review*, cultural-matching risk) for the character-signaling exception. See `docs/adr/0001-requirement-translation-resolves-gaps.md` and `docs/adr/0002-protect-character-signaling-content-in-cuts.md` for the reasoning.

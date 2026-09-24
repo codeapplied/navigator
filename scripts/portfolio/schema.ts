@@ -297,4 +297,5 @@ export const COMPETENCY_SEED_SQL = `INSERT INTO competency VALUES
  ('communication','explains, documents or persuades others'),
  ('collaboration','works with or through other people'),
  ('resilience','keeps going or recovers when it fails, e.g. rebuilds'),
- ('integrity','keeps claims accurate and specific; declines to inflate or overstate');`;
+ ('integrity','keeps claims accurate and specific; declines to inflate or overstate'),
+ ('leadership','takes charge of a group and gets it moving toward a result');`;

@@ -1,0 +1,8 @@
+# Requirement translation can resolve a Gap
+
+Job postings often name a specific tool ("Salesforce") Navaneeth hasn't used, even when he has real experience with a different tool serving the same function (Pipedrive, both CRMs). Treating every literal mismatch as a Gap under-reports genuine fit; crediting any same-category tool risks overclaiming. We resolve a literal-wording mismatch via Requirement translation only when the substitute Fact demonstrably performs the same underlying task/decision/output the Requirement is testing for — not merely the same category label (Gick & Holyoak's structural-vs-surface transfer distinction) — and the translated Bullet still names the literal substitute, since ATS platforms still hard-filter on literal keywords alongside semantic matching. No fixed "hop count" bounds the translation; the structural-match test is the only bound, per labor-economics research (Neffke & Henning) showing real skill relatedness is continuous, not a discrete taxonomy distance, and per Levashina & Campion's honest-vs-deceptive framing line: a true claim favorably framed is legitimate, an implied-but-untrue one is faking regardless of wording distance.
+
+## Consequences
+
+- `Gap`'s definition in `CONTEXT.md` now reads against a Requirement's literal wording *or* a valid translation of it — a Gap that used to get reported to Navaneeth may silently stop appearing once a valid translation exists, so `docs/resume-log.md` now records every translated Requirement explicitly for audit.
+- A future agent tightening this back to literal-only matching would be reversing a deliberate trade-off, not fixing an oversight.

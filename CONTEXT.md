@@ -47,8 +47,16 @@ _Avoid_: Guardrail, disclaimer, caveat
 A rule about how a Resume is built that binds every Resume, whoever the Job or the job seeker is. A Claim limit is set by the job seeker; a Fit rule is set by the design of the machine.
 _Avoid_: Guardrail, check
 
+**Requirement**:
+One stated need or responsibility on a Job's posting, judged against the whole Portfolio when building a Selection.
+_Avoid_: Qualification, must-have, ask
+
+**Requirement translation**:
+Restating a Requirement's literal wording — a named tool, credential or method — as the underlying task, decision or output it actually tests for, so a Fact built on a different tool or method can support it. Valid only when the Fact demonstrates that same task, decision or output in specifics, not merely a shared category label with it; nothing bounds how far the wording can shift except that test. A translated Requirement's Bullet still names the literal substitute alongside the category, so exact-keyword screening isn't lost to the reframing.
+_Avoid_: Skill translation, transferable skills, keyword substitution
+
 **Gap**:
-A requirement of a Job that no Fact supports. It is reported to the job seeker and never written on the Resume.
+A Requirement that no Fact supports, at its literal wording or a valid Requirement translation of it. It is reported to the job seeker and never written on the Resume.
 _Avoid_: Missing skill, weakness
 
 **Derived figure**:
