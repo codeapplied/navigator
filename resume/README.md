@@ -1,20 +1,31 @@
+```markdown
 # resume/
 
-LaTeX Template and build tooling for the Resume builder. There is no decision code here — fact-grounding, requirement matching, self-assessment and audit logging are all the agent's own judgment, following `docs/agents/resume-curation.md`, not a `.ts` module. This folder holds only what genuinely has no judgment call in it: turning a finished `ResumeContent` into a PDF.
+LaTeX Template and build tooling for the Resume. Choosing what goes on a Resume is the agent's own judgement, following `docs/agents/resume-curation.md`. This folder turns a finished Selection into a PDF, enforces the one-page rule, and reports what a finished Resume claims that its Facts don't back.
 
-- `template.tex` — layout only. `Section` is a borderless grey title bar with a thin rule after it marking where the next Section begins; content macros (`\Person`, `\EntryHeader` + `\TBul` for one plain-paragraph Entry shape shared by every Section, `\EduRow`, `\EduOtherRow` for a de-emphasized, dotted-rule-separated sub-entry, `\Skill` for a word-bank grid cell), fixed section order, 10pt/0.5in floors, an optional right-aligned side note on a `Section`'s title bar (`\begin{Section}[side note]{TITLE}`). No words about the person live here; content arrives via `content.tex`, generated at build time.
-- `build.ts` — `renderContentTex()` turns a `ResumeContent` object (built by hand by the agent, from real `builder_*` query results, no intermediate type) into `content.tex`; `compile()` copies fonts and the template into a scratch dir, invokes Tectonic, and returns the real page count via `pdftotext` — the agent compiles, reads `pages`, and reworks the Selection if it isn't 1 (or, for a base/full Resume, accepts any page count). Experience/Projects/Positions/Extracurricular all render through the same plain-paragraph Entry shape (`entryBlock()`/`entriesBlock()`). Education renders as one `\EduRow` per entry (`content.education` is an array) plus an optional single `\EduOtherRow` trailer (`content.educationOther`) for de-emphasized incomplete/withdrawn programs. Skills render as a borderless multi-column `tblr` grid (`skillsGrid()`) — populate `content.skills` directly from a query joining `skill`/`skill_fact` against `builder_fact` (confirmed only); there's no separate seam to wire up. Run directly (`bun resume/build.ts`) it builds a hardcoded fixture, proving the toolchain works on its own.
-- `build/` — scratch output (PDF, fonts, Tectonic's own `out/`); gitignored, rebuilt every run.
-- `citation-checklist.ts` — `citationChecklist(db)`: a pure helper, no filesystem dependency, that enumerates every confirmed Experience (via `builder_experience`) paired with the ids and statements of every confirmed Fact attributed to it (via `builder_fact_experience`). An Experience with no confirmed Facts still appears, with an empty list. `groupBySection(checklist)` (pure, no DB access) then buckets that list by Template Section via `SECTION_BY_KIND` (issue #15's kind→Section mapping) — a Section with zero Experiences still appears, empty, instead of silently never coming up. Use these to survey the whole Portfolio before curating (`docs/agents/resume-curation.md` step 3) so nothing is missed by omission, Section included — they only list, they never judge what belongs on a Resume.
-- `access-contract.ts` — `assertNoBaseTableAccess(sourceFilePath)`, the "never names a portfolio base table directly" gate used by `citation-checklist.test.ts`. Table names come from `scripts/portfolio/schema.ts`'s `BASE_TABLES`. The same rule (`builder_*` views only, never a base table) binds the agent's own ad hoc queries when curating — nothing enforces it mechanically there; see `docs/agents/resume-curation.md`.
-
-## What used to live here
-
-`check.ts`, `report.ts`, `selection.ts`, `render.ts` and `build-log.ts` used to enforce Fact citation, number provenance, Claim limits, requirement mapping and audit logging mechanically. That enforcement is now the agent's own responsibility every build, per `docs/agents/resume-curation.md` — by deliberate choice, not oversight. `docs/resume-log.md` is the lightweight, hand-written replacement for `build_log`'s audit trail.
+- `template.tex`: layout only. It holds one macro per Section type, and each macro is the only place that Section's title lives: Summary, Experience, Projects and Papers, Academic Qualifications, Positions of Responsibility, Extra-Curricular Achievements, Skills, Tools, Certifications. There is no Links Section. `\Person` prints the name and one centred contact line. `\LinkTag` prints a hyperlinked `[URL]`. 10pt type and a 0.5in margin are fixed floors.
+- `build.ts`:
+  - `ResumeContent` is `{ person, sections }`. `sections` is the Selection's Sections in the order the Resume shows them. Each type appears at most once and is never empty.
+  - Every claim is `{ text, facts }`: Bullets, Summary, education rows, the side note, certifications. `facts` are the confirmed Fact ids it cites.
+  - `person.profiles` are the LinkedIn and GitHub URLs from `builder_linkable_artifact` (kind `profile`). An Entry, Bullet or certification `link` prints as `[URL]` beside it.
+  - `compile(content, outDir, name)` writes the PDF, its text, and `<name>.json` (the Selection). It returns `pages`, `overflowLines` (how far past page 1) and `links`.
+  - `finalize(result, "data/resumes/<name>.pdf")` is the only way a build becomes a Resume. It refuses anything but one page.
+  - `bun resume/build.ts` builds a fixture with every Section.
+- `verify.ts`: `bun resume/verify.ts <selection.json> <resume.pdf>` reports findings and never blocks. Read each one, then fix the Resume or accept it knowingly. It reports:
+  - claims with no Fact, or citing an unconfirmed Fact
+  - numbers no cited Fact holds
+  - missing hedges (approx, at least, recalled)
+  - `pattern` Claim limits hit, and prose Claim limits to check by hand
+  - links outside `builder_linkable_artifact`
+  - Skills or Tools not linked to a confirmed Fact
+  - a page count other than 1
+- `citation-checklist.ts`: `citationChecklist(db)` and `groupBySection()` list every confirmed Experience with its confirmed Facts, bucketed by the kind-derived Sections. Use them to survey the whole Portfolio before curating.
+- `access-contract.ts`: `assertNoBaseTableAccess(file)`. Code here reads `builder_*` views only, never a base table.
+- `build/`: scratch output, gitignored.
 
 ## Toolchain
 
-- **Tectonic 0.17.0**, invoked by full path (`C:\Users\navaneeth\AppData\Local\Programs\tectonic\tectonic.exe`) rather than relying on PATH.
-- Bundle URL is pinned (`https://relay.fullyjustified.net/default_bundle_v33.tar`) and printed on every build.
-- Fonts (Calibri, 4 weights) are copied from `C:\Windows\Fonts` into the scratch dir at build time — never committed.
-- **Fallback**: if Tectonic is unavailable, MiKTeX can compile `template.tex` with the same fonts copied into a `fonts/` folder next to it. `\usepackage{fontspec}` needs XeLaTeX or LuaLaTeX (not plain `pdflatex`) — run MiKTeX's `xelatex`. This path isn't automated; it's a manual fallback only.
+- **Tectonic 0.17.0**, invoked by full path (`C:\Users\navaneeth\AppData\Local\Programs\tectonic\tectonic.exe`), bundle pinned to `https://relay.fullyjustified.net/default_bundle_v33.tar`.
+- Fonts (Calibri, 4 weights) are copied from `C:\Windows\Fonts` at build time, never committed.
+- `pdftotext` reads the page count. Link targets are read from the PDF's compressed streams (`pdfLinks()`).
+- **Fallback**: MiKTeX's `xelatex` can compile `template.tex` with the fonts in a `fonts/` folder beside it. Manual only.

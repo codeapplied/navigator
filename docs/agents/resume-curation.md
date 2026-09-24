@@ -26,7 +26,7 @@ Run `citationChecklist()` (`resume/citation-checklist.ts`), then `groupBySection
 | `position` | Positions of Responsibility |
 | `achievement` | Extra-Curricular Achievements |
 
-Skills sits outside this table — it's not derived from an Experience at all. Join `skill`/`skill_fact` against `builder_fact` yourself (Reference section, below) to see which skills are actually citable; there's no separate checklist helper for it.
+Summary, Skills, Tools and Certifications sit outside this table. `builder_skill` lists each Skill (an ability: CRM data hygiene) and Tool (a named product: Pipedrive) with the confirmed Fact that shows it; only those can print. The Selection picks which Sections appear and in what order (`ResumeContent.sections`).
 
 Also query `builder_attribute` in full.
 
@@ -50,7 +50,7 @@ Write the bullet, then check it against the Reference section below before treat
 
 ## 6. Compile and read the real page count — and how full it is
 
-Run `compile()` (`resume/build.ts`) — don't estimate. For a Resume made for a stated Job, the result must be exactly one page; if it isn't, cut in this order: bullets mapped to no requirement, then whole low-relevance Sections/Entries, then bullets mapped only to context terms. Never shorten a bullet to lose a qualifier or truncate a number. A general/full Resume (not tied to a Job) has no page-count constraint — everything else on this page still applies identically.
+Run `compile()` (`resume/build.ts`) — don't estimate. Every Resume is one page, for a stated Job or not; `overflowLines` says how far a build ran over. Cut in this order: bullets mapped to no requirement, then whole low-relevance Sections/Entries, then bullets mapped only to context terms. Never shorten a bullet to lose a qualifier or truncate a number.
 
 A Positions of Responsibility or Extra-Curricular Achievements entry that maps to no Requirement isn't automatically first-cut material — two independent paths can hold it back until everything else in the "no requirement" bucket is cut first, not before it:
 
@@ -63,9 +63,11 @@ One page isn't automatically a *full* page. Read the rendered PDF and judge how 
 
 Within a Section, order Entries most-recent-first (by end date, or start date if ongoing) — nothing else enforces this, `entryBlock()` just renders whatever order it's handed.
 
+Once the page is final, run `bun resume/verify.ts <build>/<name>.json <build>/<name>.pdf`. It reports, and never blocks. Read every finding and fix the Resume or accept it on purpose. A `claim-limit-prose` line is a limit only you can check; say how you checked it in the log entry.
+
 ## 7. Log it
 
-Name the finalized PDF `<role-slug>[-<company-slug>]_navaneeth_6369555936_<UTC-ISO-basic>.pdf` under `data/resumes/` — a role slug (and company slug, for a Job-targeted Selection) in place of the ad hoc names past builds used, so file names stay predictable across builds. `<UTC-ISO-basic>` is `YYYYMMDDTHHMMSSZ`, read from the system clock at write time.
+Write the finalized Resume with `finalize(result, "data/resumes/<role-slug>[-<company-slug>]_navaneeth_6369555936_<UTC-ISO-basic>.pdf")` (it writes the Selection JSON beside it) — a role slug (and company slug, for a Job-targeted Selection) in place of the ad hoc names past builds used, so file names stay predictable across builds. `<UTC-ISO-basic>` is `YYYYMMDDTHHMMSSZ`, read from the system clock at write time.
 
 Append one entry to `docs/resume-log.md` (format there) once the Resume is finalized: what was claimed, which Facts backed it, any Gap you're knowingly leaving unaddressed, and any Requirement resolved via a Requirement translation rather than a literal match (the Requirement's own wording, the category it was translated to, and the Fact/substitute that resolved it) — a translated Gap-resolution needs the same audit trail a real Gap does, or a later reader can't tell "covered" from "never checked." This is the only surviving record of what a submitted Resume actually said — nothing else writes it down.
 
@@ -82,7 +84,8 @@ Check every bullet against all of these before moving on. Query fresh each time 
 - **Ownership ceiling**: if any cited Fact's `ownership='collaborated'`, the bullet can't use a verb that claims sole credit (led, owned, independently, single-handedly, drove, spearheaded, closed, quoted, negotiated) — pick a lower one. Check `ownership` per Fact, not once for the whole Experience — an Experience with some `collaborated` Facts can still hold real `solo` ones (a past build wrote off all of NSS Film Fest as collaborated-only and missed a solo-ownership creative-direction Fact sitting in the same survey).
 - **Claim limits**: query `builder_claim_limit`/`builder_claim_limit_fact` for every limit guarding a cited Fact. A `pattern` limit — test the regex against your own bullet text yourself. A prose limit — read `must_not_say` and write within it consciously; note in the resume-log entry which limit you checked and how.
 - **Self-assessment**: an Attribute's real `kind`/`evidenced`/`limit_offer` (`builder_attribute`) is the only source of truth for whether it's a genuine Opportunity/Threat/Weakness — never your own sense of how strong the case reads.
-- **Skills**: only cite a skill linked to a confirmed Fact via `skill_fact` — join `skill`/`skill_fact` against `builder_fact` yourself; there's no separate view for it.
+- **Skills and Tools**: an item prints only when `builder_skill` lists it, with its `kind` matching the Section (`skill` for Skills, `tool` for Tools).
+- **Links**: a Bullet, Entry or certification `link`, and the contact line's profiles, come only from `builder_linkable_artifact`. A public rebuild is described as a rebuild (Claim limits 6 and 36).
 - **Access contract**: query only `builder_*` views, never a base table (`fact`, `experience`, `attribute`, `claim_limit`, `skill` directly) — a base table can hand back unconfirmed or dropped rows.
 
 ## Refreshing general research
