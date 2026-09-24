@@ -1,0 +1,91 @@
+---
+name: ingest
+description: Turns new career material into Portfolio drafts and confirms them in one batch Read-back. Use when a file lands in inbox/, when the job seeker tells a career story or correction in chat, or when drafts are waiting on a Read-back.
+---
+
+# Ingest
+
+Read `portfolio/portfolio.md` first. Every write goes through `withWrite` with
+the job seeker's words, verbatim, as the reply.
+
+## 1. Find the sources
+
+Run `bun scripts/portfolio/inbox-status.ts`. Every `new` or `changed` file is
+a source. A story or correction the job seeker tells in chat is a source too:
+its words become a chunk verbatim, provenance `own_words`.
+
+Done when every source for this run is named.
+
+## 2. Read each source whole
+
+- Markdown or text: read the file.
+- PDF: `/mingw64/bin/pdftotext -raw -enc ASCII7 <file> <file>.txt`, write
+  `<file>.provenance.json` in the shape of the existing sidecars
+  (`source_pdf_hash`, `txt_hash` as sha256, `tool`, `version`, `flags`,
+  `extracted_at`), then run `bun scripts/portfolio/verify-provenance.ts`.
+- Word, slides, images: use the matching document skill, or read the image.
+
+For each source, settle two things: the Experience it belongs to (add an
+`experience` row if it's new), and its provenance (the job seeker's own
+words, an assistant write-up, or a document). Ask the job seeker when the
+source doesn't say.
+
+Done when every source has been read end to end, not skimmed, and each has
+an Experience and a provenance.
+
+## 3. Draft everything it holds
+
+In one `withWrite` per source, reply = the job seeker's message that
+brought it:
+
+- the source's `artifact` row (`location`, `sha256`, `public` only for a
+  URL that opens without login), and its text as `chunk` rows with
+  `artifact_id` set; split a long source by section
+- a `fact` per atomic claim, with `fact_source` quote, `kind`, `ownership`
+  and date where the source states them (else `unknown`), and a
+  `fact_number` per number: `~` is `approx`, `+` is `at_least`
+- `context` rows (situation, process, tools, result, learned) and their
+  `context_fact` links
+- `skill` rows, `kind` skill or tool, each linked by `skill_fact` to the
+  Facts that show it
+- an `artifact` for every URL or file the source names
+- `party` and `experience_party` for the people and organisations in it
+- `tag` and `experience_tag` for its domains
+- `attribute` (`inferred`) with `attribute_evidence`
+- `claim_limit` drafts for any limit the job seeker states
+- an `open_question` for anything unknown, and for anything that
+  contradicts a confirmed row
+
+Compare every draft with the Experience's confirmed rows first. A duplicate
+isn't drafted. A contradiction is an open question, never an edit.
+
+Done when every passage of the source is accounted for: drafted, a
+duplicate of a confirmed row, or not career content.
+
+## 4. Read it back in one batch
+
+Run `bun scripts/portfolio/pending.ts <experience_id>`. Present everything
+pending for that Experience as one numbered list, grouped by kind. Restate
+each item in plain words. Turn its `blockers` into questions, and put the
+open questions last. Ask the job seeker to answer by number: confirm,
+correct, or drop.
+
+Wait for the reply. Nothing is confirmed before it.
+
+## 5. Apply the reply
+
+In one `withWrite`, with the reply verbatim:
+
+1. `recordReadback(db, <the source's chunk id>, reply)` from
+   `scripts/portfolio/readback.ts`.
+2. A correction becomes a new chunk in their words. Edit the row to match
+   it, re-source it, then confirm it.
+3. Drop what they dropped: its dependents first, then the row.
+4. `confirmRows` for every confirmed or corrected item. Answer the open
+   questions they answered.
+
+An answer of "I don't know" leaves that item unconfirmed. Carry every
+unsettled item into the next Read-back.
+
+Done when `pending.ts` shows only the items the reply left unsettled, and
+you have listed those back to the job seeker.
