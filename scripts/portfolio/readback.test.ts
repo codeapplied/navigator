@@ -2,6 +2,7 @@ import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
 import { recordReadback, confirmRows } from "./readback";
+import { installHistoryTriggers } from "./history";
 
 function seeded(): Database {
   const db = new Database(":memory:");
@@ -46,4 +47,12 @@ test("confirmRows throws on an id that matches no row, rather than confirming no
   const db = seeded();
   const id = recordReadback(db, 1, "yes");
   expect(() => confirmRows(db, id, [{ table: "fact", id: 999 }])).toThrow(/fact 999/);
+});
+
+test("confirmRows confirms a real row when history triggers also write a row_history entry", () => {
+  const db = seeded();
+  installHistoryTriggers(db);
+  const id = recordReadback(db, 1, "yes");
+  confirmRows(db, id, [{ table: "fact", id: 1 }]);
+  expect((db.query("SELECT status FROM fact WHERE id = 1").get() as any).status).toBe("confirmed");
 });
