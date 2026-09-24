@@ -1,4 +1,4 @@
-// Re-hashes every PDF and its .txt extraction under stories/ against its
+// Re-hashes every PDF and its .txt extraction under inbox/ against its
 // <name>.pdf.provenance.json sidecar, and flags any mismatch.
 //
 // This closes the gap that let easyflux-pricing-analysis-source.pdf.txt drift
@@ -6,12 +6,12 @@
 // wayfinder map, issue #18: a fresh extraction on this machine did not
 // reproduce that committed .txt byte-for-byte).
 //
-// Run: bun stories/verify-provenance.ts
+// Run: bun scripts/portfolio/verify-provenance.ts
 import { readdirSync, readFileSync, existsSync } from "fs";
 import { createHash } from "crypto";
 import { join, dirname } from "path";
 
-const ROOT = join(import.meta.dir);
+const ROOT = join(import.meta.dir, "..", "..", "inbox");
 
 function sha256(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
