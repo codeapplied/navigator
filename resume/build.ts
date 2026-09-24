@@ -14,7 +14,8 @@
 // copied into ./fonts/ (`xelatex` or `lualatex` -- \usepackage{fontspec}
 // needs one of them); that path is not automated here.
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { inflateSync } from "node:zlib";
 
 const HERE = import.meta.dir;
 const TECTONIC = "C:/Users/navaneeth/AppData/Local/Programs/tectonic/tectonic.exe";
@@ -196,19 +197,69 @@ export function renderContentTex(content: ResumeContent): string {
   );
 }
 
+export function pdfLinks(pdfPath: string): string[] {
+  const buf = readFileSync(pdfPath);
+  const raw = buf.toString("latin1");
+  const found = new Set<string>();
+  const scan = (t: string) => {
+    for (let i = t.indexOf("/URI"); i >= 0; i = t.indexOf("/URI", i + 4)) {
+      let j = i + 4;
+      while (t[j] === " " || t[j] === "\r" || t[j] === "\n") j++;
+      if (t[j] !== "(") continue; // "/S /URI" names the action type, not a target
+      let url = "";
+      for (j++; j < t.length && t[j] !== ")"; j++) url += t[j] === "\\" ? t[++j] : t[j];
+      found.add(url);
+    }
+  };
+  scan(raw);
+  for (let k = raw.indexOf("stream"); k >= 0; k = raw.indexOf("stream", k + 6)) {
+    let start = k + 6;
+    if (raw[start] === "\r") start++;
+    if (raw[start] === "\n") start++;
+    const end = raw.indexOf("endstream", start);
+    if (end < 0) break;
+    try {
+      scan(inflateSync(buf.subarray(start, end)).toString("latin1"));
+    } catch {}
+    k = end + 9;
+  }
+  return [...found];
+}
+
+export interface PdfRead {
+  text: string;
+  pages: number;
+  overflowLines: number; // non-empty text lines past page 1: how much to cut
+  links: string[];
+}
+
+export function readPdf(pdfPath: string): PdfRead {
+  const pt = Bun.spawnSync(["pdftotext", "-raw", pdfPath, "-"]);
+  if (pt.exitCode !== 0) throw new Error(`pdftotext failed:\n${pt.stderr.toString()}`);
+  const text = pt.stdout.toString();
+  const pageTexts = text.split("\f"); // pdftotext ends every page with \f
+  const pages = pageTexts.length - 1;
+  const overflowLines = pageTexts.slice(1).join("\n").split(/\r?\n/).filter((l) => l.trim()).length;
+  return { text, pages, overflowLines, links: pdfLinks(pdfPath) };
+}
+
 export interface BuildResult {
   pdfPath: string;
   txtPath: string;
+  jsonPath: string; // the ResumeContent this build rendered, for resume/verify.ts
   pages: number;
+  overflowLines: number;
+  links: string[];
   seconds: number;
   tectonicVersion: string;
   tectonicBundle: string;
 }
 
 // Copies the template and fonts into a fresh outDir, writes content.tex,
-// compiles with Tectonic, and verifies the result is exactly one page.
-// outDir is caller-owned scratch space; it is wiped at the start of every
-// call, so each name should get its own subdirectory.
+// compiles with Tectonic, and reads the PDF back. outDir is caller-owned
+// scratch space; it is wiped at the start of every call, so each name should
+// get its own subdirectory. A build of any length is returned so its overflow
+// can be read; finalize() is where the one-page rule is enforced.
 export function compile(content: ResumeContent, outDir: string, name: string): BuildResult {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, "fonts"), { recursive: true });
@@ -216,6 +267,8 @@ export function compile(content: ResumeContent, outDir: string, name: string): B
   for (const f of FONT_FILES) copyFileSync(`C:/Windows/Fonts/${f}.ttf`, join(outDir, "fonts", `${f}.ttf`));
   copyFileSync(join(HERE, "template.tex"), join(outDir, "template.tex"));
   writeFileSync(join(outDir, "content.tex"), renderContentTex(content));
+  const jsonPath = join(outDir, `${name}.json`);
+  writeFileSync(jsonPath, JSON.stringify(content, null, 2));
 
   const tectonicVersion = Bun.spawnSync([TECTONIC, "--version"]).stdout.toString().trim();
 
@@ -230,13 +283,34 @@ export function compile(content: ResumeContent, outDir: string, name: string): B
 
   const pdfPath = join(outDir, `${name}.pdf`);
   copyFileSync(join(outDir, "out", "template.pdf"), pdfPath);
-
+  const read = readPdf(pdfPath);
   const txtPath = join(outDir, `${name}.txt`);
-  const pt = Bun.spawnSync(["pdftotext", "-raw", pdfPath, txtPath]);
-  if (pt.exitCode !== 0) throw new Error(`pdftotext failed:\n${pt.stderr.toString()}`);
-  const pages = readFileSync(txtPath, "utf8").split("\f").length - 1;
+  writeFileSync(txtPath, read.text);
 
-  return { pdfPath, txtPath, pages, seconds, tectonicVersion, tectonicBundle: TECTONIC_BUNDLE };
+  return {
+    pdfPath,
+    txtPath,
+    jsonPath,
+    pages: read.pages,
+    overflowLines: read.overflowLines,
+    links: read.links,
+    seconds,
+    tectonicVersion,
+    tectonicBundle: TECTONIC_BUNDLE,
+  };
+}
+
+// The one-page rule (spec decision 5, a Fit rule): every Resume is one page,
+// job-targeted or standalone. A build becomes a Resume only here, and only
+// when it is one page: its PDF goes to destPdf and its Selection JSON beside
+// it (same name, .json).
+export function finalize(result: BuildResult, destPdf: string): void {
+  if (result.pages !== 1) {
+    throw new Error(`a Resume is one page; this build is ${result.pages} pages (${result.overflowLines} lines past page 1). Cut and rebuild.`);
+  }
+  mkdirSync(dirname(destPdf), { recursive: true });
+  copyFileSync(result.pdfPath, destPdf);
+  copyFileSync(result.jsonPath, destPdf.replace(/\.pdf$/, ".json"));
 }
 
 // Every Section, in an order unlike the old fixed one, with links that need
@@ -301,9 +375,9 @@ export const FIXTURE: ResumeContent = {
 if (import.meta.main) {
   const outDir = join(HERE, "build", "fixture");
   const result = compile(FIXTURE, outDir, "fixture");
-  console.log(`built ${result.pdfPath} | pages=${result.pages}`);
+  console.log(`built ${result.pdfPath} | pages=${result.pages} | links=${result.links.length}`);
   if (result.pages !== 1) {
-    console.error(`FAILED: expected exactly 1 page, got ${result.pages}`);
+    console.error(`FAILED: expected exactly 1 page, got ${result.pages} (${result.overflowLines} lines over)`);
     process.exit(1);
   }
 }

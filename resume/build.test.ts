@@ -3,7 +3,7 @@
 import { test, expect, afterAll } from "bun:test";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { compile, renderContentTex, tex, texUrl, displayUrl, FIXTURE, type ResumeContent, type Person } from "./build";
+import { compile, finalize, renderContentTex, tex, texUrl, displayUrl, FIXTURE, type ResumeContent, type Person } from "./build";
 
 const SCRATCH = join(import.meta.dir, "build", "test-scratch");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -136,4 +136,47 @@ test("a Section left out of the Selection is absent from the PDF", () => {
   const text = readFileSync(compile({ ...FIXTURE, sections }, join(SCRATCH, "no-skills"), "no-skills").txtPath, "utf8");
   expect(text).not.toContain("SKILLS");
   expect(text).toContain("TOOLS");
+}, 60_000);
+
+test("the built PDF's link targets are exactly the URLs given, escaping included", () => {
+  const result = compile(FIXTURE, join(SCRATCH, "links"), "links");
+  // sorted: annotations can sit in any stream order
+  expect([...result.links].sort()).toEqual([
+    "https://github.com/janefixture",
+    "https://github.com/janefixture/fixture_pipeline?tab=readme&x=1#top%20",
+    "https://github.com/janefixture/template-proof",
+    "https://www.linkedin.com/in/janefixture-example",
+  ]);
+}, 60_000);
+
+test("the contact line with both profile links stays on one line", () => {
+  const text = readFileSync(compile(FIXTURE, join(SCRATCH, "contact"), "contact").txtPath, "utf8");
+  const line = text.split(/\r?\n/).find((l) => l.includes("Bengaluru, India"));
+  expect(line).toContain("github.com/janefixture");
+}, 60_000);
+
+test("compile saves the Selection it rendered as JSON beside the PDF", () => {
+  const result = compile(FIXTURE, join(SCRATCH, "json"), "json");
+  expect(JSON.parse(readFileSync(result.jsonPath, "utf8"))).toEqual(FIXTURE);
+}, 60_000);
+
+test("a build that runs onto page 2 reports its overflow, and finalize refuses it", () => {
+  const sections = FIXTURE.sections.map((s) =>
+    s.type === "experience" ? { ...s, entries: Array.from({ length: 12 }, () => s.entries[0]) } : s
+  );
+  const result = compile({ ...FIXTURE, sections }, join(SCRATCH, "overflow"), "overflow");
+  expect(result.pages).toBeGreaterThan(1);
+  expect(result.overflowLines).toBeGreaterThan(0);
+  const dest = join(SCRATCH, "final", "overflow.pdf");
+  expect(() => finalize(result, dest)).toThrow(/a Resume is one page/);
+  expect(existsSync(dest)).toBe(false);
+}, 60_000);
+
+test("finalize copies a one-page build's PDF and Selection JSON to the destination", () => {
+  const result = compile(FIXTURE, join(SCRATCH, "ok"), "ok");
+  expect(result.overflowLines).toBe(0);
+  const dest = join(SCRATCH, "final", "ok.pdf");
+  finalize(result, dest);
+  expect(existsSync(dest)).toBe(true);
+  expect(JSON.parse(readFileSync(join(SCRATCH, "final", "ok.json"), "utf8"))).toEqual(FIXTURE);
 }, 60_000);
