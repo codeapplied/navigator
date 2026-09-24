@@ -1,0 +1,54 @@
+// Brings data/navigator.db up to scripts/documents/schema.ts: adds 'prospect'
+// to applications.status and creates sent_document. SQLite can't alter a
+// CHECK, so applications is rebuilt by the documented 12-step procedure
+// (foreign keys off, copy, drop, rename, foreign_key_check). Idempotent: a
+// current db returns [] and is left untouched.
+//
+// Run: bun scripts/documents/migrate.ts   (backs up to data/backups/ first)
+import { Database } from "bun:sqlite";
+import { copyFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
+
+const APPLICATION_COLUMNS =
+  "id, job_url, apply_url, company, job_title, location, ats, source, status, skip_reason, applied_at, resume_path, salary_asked, notes, created_at, updated_at";
+
+export function migrate(db: Database): string[] {
+  const apps = db.query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'applications'").get() as { sql: string } | null;
+  if (!apps) throw new Error("navigator.db has no applications table");
+  const done: string[] = [];
+  db.exec("PRAGMA foreign_keys = OFF"); // can't change inside a transaction
+  try {
+    db.transaction(() => {
+      if (!apps.sql.includes("'prospect'")) {
+        db.exec(APPLICATIONS_SQL.replace("CREATE TABLE applications", "CREATE TABLE applications_new"));
+        db.exec(`INSERT INTO applications_new (${APPLICATION_COLUMNS}) SELECT ${APPLICATION_COLUMNS} FROM applications`);
+        db.exec("DROP TABLE applications"); // takes applications_touch with it
+        db.exec("ALTER TABLE applications_new RENAME TO applications");
+        db.exec(APPLICATIONS_TOUCH_SQL);
+        done.push("applications: added status 'prospect'");
+      }
+      if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sent_document'").get()) {
+        for (const sql of SENT_DOCUMENT_SQL) db.exec(sql);
+        done.push("created sent_document");
+      }
+      const broken = db.query("PRAGMA foreign_key_check").all();
+      if (broken.length) throw new Error(`foreign key check failed: ${JSON.stringify(broken)}`);
+    })();
+  } finally {
+    db.exec("PRAGMA foreign_keys = ON");
+  }
+  return done;
+}
+
+if (import.meta.main) {
+  const root = join(import.meta.dir, "..", "..");
+  const path = join(root, "data", "navigator.db");
+  const backups = join(root, "data", "backups");
+  mkdirSync(backups, { recursive: true });
+  copyFileSync(path, join(backups, `navigator-${new Date().toISOString().replace(/[:.]/g, "-")}.db`));
+  const db = new Database(path);
+  const done = migrate(db);
+  db.close();
+  console.log(done.length ? done.join("\n") : "already current");
+}

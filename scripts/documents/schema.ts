@@ -1,0 +1,64 @@
+// data/navigator.db's schema for the Sent-Document log and the Applications
+// it hangs off (spec decision 3). navigator.db grew by hand before this;
+// this file holds the parts Plan 4 settled, and migrate.ts applies them.
+
+// applications, rebuilt: 'prospect' = preparing, not yet applied, or a
+// company approached with no Job (also the standing rows for LinkedIn copy
+// and a standalone Resume). Only a prospect may lack a job_url. The old
+// timestamp defaults wrote '%m-0T' (day 0); these read the clock properly.
+export const APPLICATIONS_SQL = `CREATE TABLE applications (
+  id           INTEGER PRIMARY KEY,
+  job_url      TEXT,
+  apply_url    TEXT,
+  company      TEXT NOT NULL,
+  job_title    TEXT NOT NULL,
+  location     TEXT,
+  ats          TEXT,
+  source       TEXT,
+  status       TEXT NOT NULL DEFAULT 'applied'
+    CHECK (status IN ('prospect','applied','screening','interview','offer','rejected','withdrawn','no_response','skipped')),
+  skip_reason  TEXT,
+  applied_at   TEXT,
+  resume_path  TEXT,
+  salary_asked TEXT,
+  notes        TEXT,
+  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  updated_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  CHECK (job_url IS NOT NULL OR status = 'prospect')
+)`;
+
+export const APPLICATIONS_TOUCH_SQL = `CREATE TRIGGER applications_touch AFTER UPDATE ON applications
+  BEGIN UPDATE applications SET updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = NEW.id; END`;
+
+// One row per Sent Document the job seeker approved (the kinds below are the
+// Sent ones; a Private Document is never logged). JSON columns hold what the
+// Document claimed and what backed it at approval time. Append-only: a later
+// version is a new row whose supersedes_id names this one.
+export const SENT_DOCUMENT_SQL = [
+  `CREATE TABLE sent_document (
+  id              INTEGER PRIMARY KEY,
+  application_id  INTEGER NOT NULL REFERENCES applications(id),
+  kind            TEXT NOT NULL CHECK (kind IN ('resume','cover_letter','form_answer','outreach_message','linkedin_copy','case_study')),
+  created_at      TEXT NOT NULL,   -- UTC ISO: when the job seeker approved it
+  sent_at         TEXT,            -- UTC ISO: when it was submitted or sent; NULL = approved, not sent
+  supersedes_id   INTEGER REFERENCES sent_document(id),
+  path            TEXT,            -- repo-relative file for a PDF or markdown Document; NULL for plain text
+  sha256          TEXT,            -- the file's hash at approval
+  body            TEXT NOT NULL,   -- the text as sent: the plain text itself, or the text read out of the PDF
+  content         TEXT NOT NULL,   -- JSON: the ResumeContent or DocumentContent, every claim with its cited ids
+  facts_snapshot  TEXT NOT NULL,   -- JSON: [{id, statement, ownership, numbers}] as at approval
+  framings        TEXT NOT NULL,   -- JSON: [{framingId, experienceId, discipline}]
+  findings        TEXT NOT NULL,   -- JSON: verify's findings left at approval, each with its resolution
+  gaps            TEXT NOT NULL,   -- JSON: [Requirement text] left unaddressed on purpose
+  translations    TEXT NOT NULL,   -- JSON: [{requirement, category, substitute, facts}]
+  limits_checked  TEXT NOT NULL,   -- JSON: [{claimLimitId, how}]
+  note            TEXT,
+  CHECK ((path IS NULL) = (sha256 IS NULL))
+)`,
+  `CREATE TRIGGER sent_document_frozen BEFORE UPDATE OF id, application_id, kind, created_at, supersedes_id, path, sha256, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked, note ON sent_document
+  BEGIN SELECT RAISE(ABORT, 'a logged Document is never edited: log a new one that supersedes it'); END`,
+  `CREATE TRIGGER sent_document_sent_once BEFORE UPDATE OF sent_at ON sent_document WHEN OLD.sent_at IS NOT NULL
+  BEGIN SELECT RAISE(ABORT, 'sent_at is already set'); END`,
+  `CREATE TRIGGER sent_document_kept BEFORE DELETE ON sent_document
+  BEGIN SELECT RAISE(ABORT, 'a logged Document is never removed'); END`,
+];
