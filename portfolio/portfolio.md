@@ -97,8 +97,13 @@ to a confirmed Fact via `skill_fact`; `proficiency` is never printed.
 **`tag`** / **`experience_tag`**: domain tags (EV, e-commerce, procurement).
 The agent's own labels, no confirm step.
 
-**`framing`** / **`framing_fact`**: a saved Bullet selection and order for
-one discipline (`position` = Bullet number).
+**`framing`** / **`framing_fact`**: a saved Framing: one Experience told for
+one discipline, its `lead` and its Bullets in order (`position` = Bullet
+number, several Facts per Bullet). Read and write it through
+`scripts/portfolio/framing.ts`: `framingsFor(db, discipline)`, then
+`saveFraming(<the job seeker's approval, verbatim>, {...})` when a Document
+improved it. It is the agent's editorial choice, so it has no confirm step, but it
+cites only that Experience's confirmed Facts.
 
 **`open_question`**: an unknown becomes a question here, never a guess.
 
@@ -126,6 +131,7 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_party`: confirmed roles, with the party's `kind` and `name`
 - `builder_skill`: one row per (Skill or Tool, confirmed Fact that shows it)
 - `builder_experience_tag`: an Experience's domain tags
+- `builder_framing`: a saved Framing's Bullets, confirmed Facts only
 
 `fact_dependents` lists everything that cites a Fact, for checking before a delete.
 

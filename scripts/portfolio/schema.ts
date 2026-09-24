@@ -338,6 +338,12 @@ CREATE VIEW builder_skill AS
   FROM skill s JOIN skill_fact sf ON sf.skill_id = s.id JOIN fact f ON f.id = sf.fact_id WHERE f.status='confirmed';
 CREATE VIEW builder_experience_tag AS
   SELECT et.experience_id, t.name FROM experience_tag et JOIN tag t ON t.id = et.tag_id;
+-- a saved Framing's Bullets, confirmed Facts only (spec decision 15): one row
+-- per (Framing, Bullet position, Fact)
+CREATE VIEW builder_framing AS
+  SELECT fr.id AS framing_id, fr.experience_id, fr.discipline, fr.lead, ff.position, ff.fact_id
+  FROM framing fr JOIN framing_fact ff ON ff.framing_id = fr.id JOIN fact f ON f.id = ff.fact_id
+  WHERE f.status = 'confirmed';
 `;
 
 // Every base table name, derived from SCHEMA_SQL's own CREATE TABLE
