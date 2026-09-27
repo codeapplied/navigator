@@ -8,6 +8,7 @@ Pick the reading method by, in order: least time, fewest tokens, least noise, ru
 
 - **YouTube**: `yt-dlp --js-runtimes node --skip-download --write-subs --write-auto-subs --sub-langs "en.*" --sub-format json3`, then flatten the json3 to timestamped text. Auto-generated captions mishear names, numbers and jargon: list the likely ones in the Briefing and check only those a built thing depends on. When the transcript points at the screen ("as you can see"), screenshot that moment in the Playwright browser. A video with no captions: propose `whisper.cpp` (plus FFmpeg for audio) and wait for the go-ahead.
 - **Article**: Mozilla Readability for the article text (ask before installing it); the Playwright browser for pages built by JavaScript; a PDF the user saves for paywalled ones.
+- **Code repository**: the README through `gh api repos/<owner>/<repo>/readme -H "Accept: application/vnd.github.raw"`, no clone; `gh search code --repo` for specific questions. Brief its licence, last push and stars (`gh repo view --json`), and what it sends off the machine (telemetry, servers). Check whether it is already installed or already in Navigator's files.
 - **Book**: `pdftotext` for a PDF; unzip an EPUB and strip its HTML with bun; a scanned book needs OCR, proposed when one comes up. One chapter at a time, one Briefing per chapter; the user picks which chapters to go deeper on.
 
 ## 2. Brief
@@ -24,4 +25,4 @@ Anything built that decides for the user ships with an Operator's card beside it
 
 ## 5. Keep
 
-`references/<YYYY-MM-DD>-<slug>/`: `text.md` (the cleaned text; for a book, the file path instead), `briefing.md`, `decisions.md` (what became what, what was dropped and why, claims checked, links to Operator's cards). Delete raw downloads once cleaned.
+`references/<YYYY-MM-DD>-<slug>/`: `text.md` (the cleaned text; for a book, the file path instead; for a code repository, the README), `briefing.md`, `decisions.md` (what became what, what was dropped and why, claims checked, links to Operator's cards). Delete raw downloads once cleaned.
