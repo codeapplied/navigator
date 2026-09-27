@@ -1,0 +1,220 @@
+{
+  "person": {
+    "name": "Joypal Navaneeth Bhukya",
+    "location": "Udaipur, India, 313001",
+    "email": "joypalnavaneeth@gmail.com",
+    "phone": "+91 6369555936",
+    "profiles": [
+      "https://www.linkedin.com/in/joypalnavaneeth",
+      "https://github.com/codeapplied"
+    ]
+  },
+  "sections": [
+    {
+      "type": "experience",
+      "entries": [
+        {
+          "org": "Elocity Technologies",
+          "title": "Management Trainee (Sales and Marketing Engineer)",
+          "dates": "Apr 2026 - Aug 2026",
+          "bullets": [
+            {
+              "text": "Engineered a 3-stage enrichment pipeline with Clay and Hunter that converted 7,670 Canadian EV-market records, filtered from a 13,000-prospect dataset, into 634 contacts and 309 leads for a 4-person sales team",
+              "facts": [
+                233,
+                239,
+                3
+              ]
+            },
+            {
+              "text": "Eliminated about 1,500 duplicate organizations (about 30%) and 500+ duplicate contacts from a Pipedrive CRM of about 10,000 contacts with a custom dedup pipeline, and audited its 200 fields into a CRM reference guide",
+              "facts": [
+                234,
+                236
+              ]
+            },
+            {
+              "text": "Scored inbound leads with a fit-based model (company type, project stage, region, job title) into hot, warm and cold tiers, and fixed the rules behind wrongly disqualified leads by tuning weights, cutoffs, data sources and routing",
+              "facts": [
+                242,
+                250
+              ]
+            },
+            {
+              "text": "Ran most of the team's outbound from the reps' own mailboxes through Pipedrive sequences and Outlook, tailoring angle, subject line and target titles per rep and timing sends on buying signals such as tenders and permits",
+              "facts": [
+                254,
+                255,
+                253,
+                252
+              ]
+            },
+            {
+              "text": "Opened a tender channel: built a discovery system across 5 Canadian procurement portals in one month that logged fit-filtered tenders into Pipedrive, with roughly 3-4 reaching bid submission",
+              "facts": [
+                10,
+                24,
+                20,
+                21,
+                23
+              ]
+            },
+            {
+              "text": "Analysed stage-to-stage conversion, time in stage and pipeline velocity across pipelines and reps in Pipedrive Insights, and gave reps pre-call briefs on each account's people, signals and pitch",
+              "facts": [
+                244,
+                259
+              ]
+            }
+          ]
+        },
+        {
+          "org": "Easy Flux Polymers Pvt Ltd",
+          "title": "Business Development Intern",
+          "dates": "Apr 2025 - Jun 2025",
+          "bullets": [
+            {
+              "text": "Cold-pitched 150 new B2B prospects in Udaipur with a live biodegradability demonstration, as one of two interns, yielding 22 meetings, 13 sample requests and 2 orders handed to the director",
+              "facts": [
+                103,
+                105,
+                108,
+                109,
+                110,
+                111,
+                112,
+                113
+              ]
+            },
+            {
+              "text": "Built a cost-floor pricing model covering Amazon fees, GST, packing, transport, manufacturing and ad spend across 4 pack sizes, and set the live listing prices with the director's confirmation",
+              "facts": [
+                44,
+                45,
+                47,
+                49
+              ]
+            },
+            {
+              "text": "Ran a 480-respondent conjoint willingness-to-pay survey with regression analysis, showing certification carried the largest share of attribute importance (31%), ahead of price (25%)",
+              "facts": [
+                51,
+                238,
+                60
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "education",
+      "entries": [
+        {
+          "school": "Indian Institute of Management Udaipur",
+          "degreeField": "MBA, Business Administration and Management",
+          "dates": "2024 - 2026",
+          "facts": [
+            201
+          ]
+        },
+        {
+          "school": "Indian Institute of Technology Madras",
+          "degreeField": "B.Tech in Engineering Design, M.Tech in Biomedical Design",
+          "dates": "2017 - 2023",
+          "facts": [
+            203
+          ]
+        }
+      ],
+      "scores": {
+        "text": "CAT 2023: 96.8 percentile | JEE Advanced 2016: AIR 175",
+        "facts": [
+          201,
+          203
+        ]
+      }
+    },
+    {
+      "type": "positions",
+      "entries": [
+        {
+          "org": "Research Scholars Day, IIT Madras",
+          "title": "Cultural Core (Head/Organizer)",
+          "dates": "2019",
+          "bullets": [
+            {
+              "text": "Led the closing Cultural Day of a week-long institute research festival, directing infra, marketing and sponsorship sub-teams, 150 performers and roughly 3 lakh INR",
+              "facts": [
+                175,
+                177,
+                178,
+                181
+              ]
+            },
+            {
+              "text": "Secured Red Bull as an in-kind sponsor in exchange for event branding and stall space, and redesigned the event layout to cut costs",
+              "facts": [
+                179,
+                180
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "extracurricular",
+      "entries": [
+        {
+          "org": "IIT Madras Centre for Innovation",
+          "title": "Asia Book of Records",
+          "dates": "Oct 2017",
+          "bullets": [
+            {
+              "text": "Built one of 45 autonomous cleaning robots, including its Bluetooth control bridge, in a 270-student Swachh Bharat (national cleanliness drive) initiative adjudicated by the Asia Book of Records",
+              "facts": [
+                126,
+                194,
+                121,
+                122,
+                123,
+                125
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "skills",
+      "items": [
+        "Data enrichment",
+        "CRM data hygiene",
+        "CRM administration",
+        "Lead scoring",
+        "Lead routing",
+        "Signal-based prospecting",
+        "Outbound personalisation",
+        "Email sequencing",
+        "Pipeline analysis",
+        "Sales enablement",
+        "SQL",
+        "AI-augmented tooling (Claude Code)"
+      ]
+    },
+    {
+      "type": "tools",
+      "items": [
+        "Pipedrive",
+        "Clay",
+        "Hunter",
+        "HubSpot",
+        "RocketReach",
+        "Outlook",
+        "Azure",
+        "Microsoft Teams"
+      ]
+    }
+  ]
+}

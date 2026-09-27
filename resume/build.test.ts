@@ -79,7 +79,7 @@ test("Summary renders as one escaped paragraph", () => {
   expect(only([{ type: "summary", claim: { text: "Cut costs 30% & more.", facts: [1] } }])).toContain("\\SummarySection{%\nCut costs 30\\% \\& more.\\par}");
 });
 
-test("Education renders EduRows, an optional EduOtherRow, and its side note on the title bar", () => {
+test("Education renders EduRows, an optional scores line under them, an optional EduOtherRow, and its side note on the title bar", () => {
   const out = only([{
     type: "education",
     sideNote: { text: "CAT 2023: 96.8%ile", facts: [1] },
@@ -87,9 +87,10 @@ test("Education renders EduRows, an optional EduOtherRow, and its side note on t
       { school: "Fixture U", degreeField: "B.Tech, CS", dates: "2019 - 2023", facts: [2] },
       { school: "Fixture High", degreeField: "Class XII", dates: "2017 - 2019", facts: [3] },
     ],
+    scores: { text: "JEE Advanced 2019: AIR 175", facts: [5] },
     other: { text: "Fixture College - Year 1 of 4", facts: [4] },
   }]);
-  expect(out).toContain("\\EducationSection{CAT 2023: 96.8\\%ile}{%\n\\EduRow{Fixture U}{B.Tech, CS}{2019 - 2023}\n\\EduRow{Fixture High}{Class XII}{2017 - 2019}\n\\EduOtherRow{Fixture College - Year 1 of 4}}");
+  expect(out).toContain("\\EducationSection{CAT 2023: 96.8\\%ile}{%\n\\EduRow{Fixture U}{B.Tech, CS}{2019 - 2023}\n\\EduRow{Fixture High}{Class XII}{2017 - 2019}\n\\EduScoresRow{JEE Advanced 2019: AIR 175}\n\\EduOtherRow{Fixture College - Year 1 of 4}}");
   expect(only([{ type: "education", entries: [{ school: "U", degreeField: "D", dates: "2020", facts: [1] }] }])).toContain("\\EducationSection{}{%");
 });
 

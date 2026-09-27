@@ -203,6 +203,7 @@ export function claimsOf(content: ResumeContent): CitedClaim[] {
       case "education":
         for (const e of s.entries) out.push({ text: e.degreeField, facts: e.facts, where: `education: ${e.school}` });
         if (s.sideNote) out.push({ ...s.sideNote, where: "education: side note" });
+        if (s.scores) out.push({ ...s.scores, where: "education: scores" });
         if (s.other) out.push({ ...s.other, where: "education: other" });
         break;
       case "certifications":

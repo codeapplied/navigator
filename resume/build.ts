@@ -56,7 +56,8 @@ export type Section =
   | { type: "experience" | "projects" | "positions" | "extracurricular"; entries: EntryBlock[] }
   // other: de-emphasized incomplete/withdrawn programs, one line (issue #38).
   // sideNote: right-aligned on the title bar (issue #37), e.g. a CAT percentile.
-  | { type: "education"; entries: EduEntry[]; other?: Claim; sideNote?: Claim }
+  // scores: one plain line under the degrees, e.g. entrance-exam ranks.
+  | { type: "education"; entries: EduEntry[]; other?: Claim; sideNote?: Claim; scores?: Claim }
   | { type: "skills" | "tools"; items: string[] }
   | { type: "certifications"; entries: CertEntry[] };
 export type SectionType = Section["type"];
@@ -156,6 +157,7 @@ function sectionBody(s: Section): string {
       return entriesBlock(s.entries);
     case "education": {
       const rows = s.entries.map((e) => `\\EduRow{${tex(e.school)}}{${tex(e.degreeField)}}{${tex(e.dates)}}`);
+      if (s.scores) rows.push(`\\EduScoresRow{${tex(s.scores.text)}}`);
       if (s.other) rows.push(`\\EduOtherRow{${tex(s.other.text)}}`);
       return rows.join("\n");
     }

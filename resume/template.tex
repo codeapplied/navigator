@@ -43,10 +43,14 @@
 % the bordered-table style it had most recently switched to.
 \newtcolorbox{Section}[2][]{enhanced,colback=white,boxrule=0pt,arc=0pt,
   left=3pt,right=3pt,top=1pt,bottom=1pt,boxsep=1pt,before skip=4pt,after skip=0pt,
-  title={\makebox[\linewidth][l]{\textbf{#2}\ifstrempty{#1}{}{\hfill\textbf{#1}}}},
+  title={\makebox[\dimexpr\linewidth-8pt\relax][l]{\textbf{#2}\ifstrempty{#1}{}{\hfill\textbf{#1}}}},
   coltitle=black,colbacktitle=bar,fonttitle=\small\scshape,
-  attach boxed title to top left={xshift=0pt,yshift=0pt},boxed title style={size=small,boxrule=0pt,arc=0pt,colframe=bar,sharp corners},
-  after={\par\vspace{2pt}\noindent\rule{\linewidth}{0.4pt}\par}}
+  % The bar pads its text like the box does (3pt + 1pt a side), so its inner
+  % width is \linewidth less those 8pt: the bar spans the margins exactly,
+  % like the rule below, and its text starts where the body text starts.
+  % top/bottom keep size=small's 1mm of vertical padding (1.845pt + 1pt).
+  attach boxed title to top left={xshift=0pt,yshift=0pt},boxed title style={size=small,left=3pt,right=3pt,boxsep=1pt,top=1.845pt,bottom=1.845pt,boxrule=0pt,arc=0pt,colframe=bar,sharp corners},
+  after={\par\nointerlineskip\vspace{2pt}\noindent\rule{\linewidth}{0.4pt}\par}}
 
 % --- content macros: the only interface content.tex may use ---
 \newcommand{\Person}[2]{% name, contact line
@@ -91,14 +95,17 @@
 \settowidth{\bulindent}{\BulMark}
 \newcommand{\TBul}[1]{{\hangindent=\bulindent\hangafter=1 \BulMark#1\par}}
 \newcommand{\EduRow}[3]{\textbf{#1}\hfill #3\par{\itshape #2}\par}
+% A dotted leader rule setting a trailing line apart from the degrees above.
+% A bare rule-height box, not a text line, so no blank line opens above it.
+\newcommand{\EduDivider}{\par\nointerlineskip\vspace{3pt}\noindent\hbox to\linewidth{\leaders\hbox to 6pt{\hss\rule{3pt}{0.4pt}\hss}\hfill}\par}
+% A plain line under the degrees, e.g. entrance-exam ranks.
+\newcommand{\EduScoresRow}[1]{\EduDivider#1\par}
 % De-emphasized education sub-entries (issue #38): a dotted leader rule, then
 % one grey/small/bold line for incomplete or withdrawn programs -- ported
-% from an older resume build. Optional trailing element after \EduRow, 
+% from an older resume build. Optional trailing element after \EduRow,
 % rendered by build.ts after the Education rows when the Selection sets
 % education.other.
-\newcommand{\EduOtherRow}[1]{%
-  \vspace{2pt}\noindent\makebox[\linewidth]{\leaders\hbox to 6pt{\hss\rule{3pt}{0.4pt}\hss}\hfill}\par
-  {\small\textcolor{gray}{\textbf{#1}}}\par}
+\newcommand{\EduOtherRow}[1]{\EduDivider{\small\textcolor{gray}{\textbf{#1}}}\par}
 % Borderless word-bank grid for Skills (issue #39), ported from an older
 % resume build: skills flow row-major across equal-width columns via
 % tabularray's tblr, no headers or rules. \Skill is a thin per-cell hook

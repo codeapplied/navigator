@@ -161,7 +161,7 @@ test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over o
           { text: "Did b.", facts: [2], link: "https://github.com/x/b" },
         ] }],
       },
-      { type: "education", entries: [{ school: "IIT Madras", degreeField: "B.Tech", dates: "2017 - 2023", facts: [3] }], sideNote: { text: "CAT 96.8%ile", facts: [4] } },
+      { type: "education", entries: [{ school: "IIT Madras", degreeField: "B.Tech", dates: "2017 - 2023", facts: [3] }], sideNote: { text: "CAT 96.8%ile", facts: [4] }, scores: { text: "JEE AIR 175", facts: [3] } },
       { type: "certifications", entries: [{ name: "Cert", issuer: "Academy", dates: "2024", facts: [5], link: "https://example.com/c" }] },
     ],
   };
@@ -171,6 +171,7 @@ test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over o
     "experience: Elocity, bullet 2",
     "education: IIT Madras",
     "education: side note",
+    "education: scores",
     "certifications: Cert",
   ]);
   expect(linksOf(content).map((l) => l.url)).toEqual(["https://github.com/x", "https://github.com/x/r", "https://github.com/x/b", "https://example.com/c"]);
