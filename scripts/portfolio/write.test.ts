@@ -62,3 +62,23 @@ test("withWrite commits the work and returns its result", () => {
   expect(check.query("SELECT name FROM tag").all()).toEqual([{ name: "ev" }]);
   check.close();
 });
+
+const addLimit = (db: Database, pattern: string) => {
+  db.exec("INSERT INTO experience (kind, org, title) VALUES ('job', 'Acme', 'Analyst')");
+  db.query("INSERT INTO claim_limit (experience_id, subject, must_not_say, pattern) VALUES (1, 'title', 'GTM engineer', ?)").run(pattern);
+};
+
+test("withWrite refuses a Claim limit pattern that isn't a valid case-insensitive JavaScript regex, and writes nothing", () => {
+  expect(() => withWrite("add the limit", (db) => addLimit(db, String.raw`(?i)\bGTM\s+engineer\b`), root)).toThrow(/Claim limit 1.*pattern/);
+  const check = new Database(join(root, "portfolio", "portfolio.db"), { readonly: true });
+  expect(check.query("SELECT * FROM claim_limit").all()).toEqual([]);
+  expect(check.query("SELECT * FROM experience").all()).toEqual([]);
+  check.close();
+});
+
+test("withWrite saves a Claim limit with a valid pattern", () => {
+  withWrite("add the limit", (db) => addLimit(db, String.raw`\bGTM\s+engineer\b`), root);
+  const check = new Database(join(root, "portfolio", "portfolio.db"), { readonly: true });
+  expect(check.query("SELECT pattern FROM claim_limit").all()).toEqual([{ pattern: String.raw`\bGTM\s+engineer\b` }]);
+  check.close();
+});

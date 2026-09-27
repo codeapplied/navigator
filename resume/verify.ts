@@ -11,7 +11,7 @@ import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { readPdf, type Claim, type ResumeContent } from "./build";
 import { isSent, type DocumentContent } from "./document";
-import { DEFAULT_ROOT, dbPath } from "../scripts/portfolio/write";
+import { DEFAULT_ROOT, claimLimitRegex, dbPath } from "../scripts/portfolio/write";
 
 export type Check =
   | "uncited"
@@ -162,7 +162,7 @@ function claimLimitFindings(db: Database, claims: CitedClaim[]): Finding[] {
       if (l.pattern) {
         let re: RegExp;
         try {
-          re = new RegExp(l.pattern, "i");
+          re = claimLimitRegex(l.pattern);
         } catch {
           findings.push({ check: "claim-limit-pattern", where: c.where, message: `Claim limit ${l.id}'s pattern is not a valid regex: ${l.pattern}` });
           continue;

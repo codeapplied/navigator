@@ -1,7 +1,8 @@
 // A write session on portfolio/portfolio.db: back up, open, and record the job
 // seeker's words in write_context so every change the history triggers log
-// carries them. withWrite runs the work in one transaction and always closes
-// the session, so the words never linger onto later, unrelated writes:
+// carries them. withWrite runs the work in one transaction, refuses a Claim
+// limit pattern that doesn't compile, and always closes the session, so the
+// words never linger onto later, unrelated writes:
 //
 //   withWrite("<the job seeker's reply, verbatim>", (db) => {
 //     db.query("INSERT INTO ...").run(...);
@@ -56,12 +57,37 @@ export function closeWrite(db: Database, root = DEFAULT_ROOT): void {
   verifyTwoFileRule(root);
 }
 
+// How resume/verify.ts matches a Claim limit's pattern: a JavaScript regex,
+// case-insensitive, so no inline flags like (?i). Throws if it doesn't compile.
+export function claimLimitRegex(pattern: string): RegExp {
+  return new RegExp(pattern, "i");
+}
+
+// A pattern that doesn't compile would be skipped at verify time, so refuse it
+// at save time instead. Checks every row: the table is small, and a bad row
+// written outside a session surfaces on the next one.
+function checkClaimLimitPatterns(db: Database): void {
+  const rows = db.query("SELECT id, pattern FROM claim_limit WHERE pattern IS NOT NULL").all() as { id: number; pattern: string }[];
+  for (const { id, pattern } of rows) {
+    try {
+      claimLimitRegex(pattern);
+    } catch (e) {
+      throw new Error(`Claim limit ${id}'s pattern is not a valid case-insensitive JavaScript regex: ${pattern} (${(e as Error).message})`);
+    }
+  }
+}
+
 // Opens a session, runs work in one transaction (any throw rolls it all back),
-// and closes the session whether or not work throws.
+// checks Claim limit patterns before commit, and closes the session whether or
+// not work throws.
 export function withWrite<T>(reply: string, work: (db: Database) => T, root = DEFAULT_ROOT): T {
   const db = openForWrite(reply, root);
   try {
-    return db.transaction(() => work(db))();
+    return db.transaction(() => {
+      const result = work(db);
+      checkClaimLimitPatterns(db);
+      return result;
+    })();
   } finally {
     closeWrite(db, root);
   }

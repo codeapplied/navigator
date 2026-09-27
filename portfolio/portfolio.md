@@ -89,7 +89,8 @@ the chunk quote (and optionally the `fact_id`) that shows it.
 may be told (`subject`, `may_say`, `must_not_say`, optional `pattern`: a
 JavaScript regex `resume/verify.ts` matches case-insensitively, so no
 inline flags such as `(?i)`,
-`attribute_id` when it came from an accepted Weakness offer).
+`attribute_id` when it came from an accepted Weakness offer). `withWrite`
+refuses a `pattern` that doesn't compile and writes nothing.
 **`claim_limit_fact`** ties it to the Facts it guards;
 **`claim_limit_source`** to its quotes. It binds every Sent Document.
 
