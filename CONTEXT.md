@@ -59,6 +59,10 @@ _Avoid_: Context, profile
 The folder where the job seeker drops raw material about their career, in any file format. Its files stay as the original sources; the Portfolio is built from them by the agent and kept up to date as files arrive.
 _Avoid_: Stories folder, uploads
 
+**Stand-in source**:
+Another person's first-person account that the job seeker adopts as a template for their own experience, dropped in the Inbox in place of typing their own story. Every specific in it (employer, dates, tools, numbers, events) is a placeholder until the job seeker gives the real version, and its words are never quoted as theirs.
+_Avoid_: Template, proxy story
+
 **Claim limit**:
 A rule the job seeker sets on how an experience may be told, which every Sent Document obeys.
 _Avoid_: Guardrail, disclaimer, caveat
