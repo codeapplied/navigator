@@ -67,6 +67,18 @@ _Avoid_: Stories folder, uploads
 Another person's first-person account that the job seeker adopts as a template for their own experience, dropped in the Inbox in place of typing their own story. Every specific in it (employer, dates, tools, numbers, events) is a placeholder until the job seeker gives the real version, and its words are never quoted as theirs.
 _Avoid_: Template, proxy story
 
+**Reference**:
+Outside material (a video, article, book, talk or post) the job seeker shares for its ideas, not as evidence of their own experience. It becomes a new or upgraded skill, agent or tool, a playbook note, a Viewpoint or Goal, or nothing, as decided with the job seeker. When the job seeker says it describes them, it is a Viewpoint, Goal or Stand-in source to confirm in their own words, never a Fact or trait on its own.
+_Avoid_: Artifact (that shows the job seeker's own work), source, resource
+
+**Briefing**:
+The agent's short account of a whole Reference, given before deciding what to do with it: what it claims, what could be acted on, and what is weak or unproven.
+_Avoid_: Summary, digest
+
+**Operator's card**:
+One page that ships with anything built from a Reference that decides for the job seeker: what it does, when to use it, what it decides, the assumptions it takes from the Reference and whether they were checked, and how it fails. The job seeker runs it once on a real case, with each step explained, before relying on it.
+_Avoid_: Manual, readme
+
 **Claim limit**:
 A rule the job seeker sets on how an experience may be told, which every Sent Document obeys.
 _Avoid_: Guardrail, disclaimer, caveat
@@ -113,6 +125,10 @@ _Avoid_: Belief, philosophy, learning (a learning comes from one Experience's ow
 **Goal**:
 Something the job seeker wants to learn, build or become next. It is confirmed like a Fact but claims nothing done: a Document may carry it only as intent. Once done, it becomes an Experience.
 _Avoid_: Plan, aspiration, wish
+
+**Pet project**:
+Something the job seeker builds themselves, often to solve their own pain point. It never appears on a Resume; it may be shown on GitHub, LinkedIn or an online showcase. Distinct from a Goal.
+_Avoid_: Side project, prototype
 
 **Self-assessment**:
 The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it appears only in a Private Document.

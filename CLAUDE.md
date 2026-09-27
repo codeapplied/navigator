@@ -24,12 +24,14 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 │   ├── resumes/         finalized Resume PDFs, each with its Selection JSON
 │   └── documents/       other Documents kept as files: Cover letter PDFs, markdown
 ├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from
+├── references/          one folder per Reference (video, article, book): text.md, briefing.md, decisions.md
 ├── portfolio/           career context on a timeline; exactly two files, nothing else beside them
 │   ├── portfolio.db     SQLite: raw stories, Facts, narrative context, capabilities, working style, traits
 │   └── portfolio.md     describes what is in portfolio.db, so an agent can find its way around it
 ├── docs/
-│   ├── agents/          how skills use the issue tracker and domain docs
-│   └── adr/             architecture decisions, created when first recorded
+│   ├── agents/          how skills use the issue tracker and domain docs; references.md for handling a Reference
+│   ├── adr/             architecture decisions, created when first recorded
+│   └── pet-projects.md  things the user builds themselves; structure not yet designed
 └── .playwright-mcp/     browser snapshots and logs (git-ignored)
 ```
 
@@ -56,7 +58,8 @@ The user learns as they decide and may not know the concepts, methods, terms or 
 
 Exploration phase: apply to a few jobs one at a time, learn the process, find patterns. Navigator features come after.
 
-- **Bare URL message**: open it in the Playwright browser and wait for the user.
+- **Bare URL message**: a Job posting. Open it in the Playwright browser and wait for the user.
+- **`ref <url>` message**: a Reference (see `CONTEXT.md`), never a Job. An optional last word says how well the user knows it: `gist` (the default), `know`, or `me` ("that's so me"). Follow `docs/agents/references.md`.
 - **Browser actions**: read pages and fill fields from the `profile` table. Submit and Send wait for the user's go-ahead in chat.
 - **Missing information**: ask the user to type it into the page. On "done" or "next", snapshot the page and capture the entered values.
 - **Records**: each job reviewed gets an `applications` row. Status is `prospect` while preparing (also a company approached with no Job, and the standing LinkedIn / standalone-Resume rows), `applied` on submit, or `skipped` with a `skip_reason` when the user drops it. Timestamps are UTC ISO read from the system clock at write time, never a remembered date.
@@ -67,7 +70,7 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 ## Environment gotchas
 
 - **Playwright "browser not installed"**: run `bunx @playwright/mcp@latest install-browser chrome-for-testing`. Plain `playwright install chromium` installs a build that doesn't match the MCP server.
-- **Scripting**: use bun (`bun:sqlite` for the DB) or PowerShell. `python` is the Microsoft Store stub and Node is absent.
+- **Scripting**: use bun (`bun:sqlite` for the DB) or PowerShell. Python is not installed (`python` is only Windows' shortcut to the Microsoft Store). Node 24 is installed.
 - **Workday postings**: read them in the browser. `WebFetch` returns an empty page because Workday renders with JavaScript.
 - **LinkedIn redirect links** (`linkedin.com/safety/go/?url=...`) return 404 in Playwright: open the decoded `url` parameter instead.
 - **Click blocked by an overlay** (Breezy chat widget): navigate to the link's `href` instead.
