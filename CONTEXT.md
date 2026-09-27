@@ -11,6 +11,10 @@ _Avoid_: Role, opening, listing, vacancy
 **Application**:
 The job seeker's tracked handling of one Job, or of an approach to a company with no Job yet, from preparing it (a prospect) through the decision to apply or skip, to the outcome. Every Sent Document belongs to one.
 
+**Standing Application**:
+A permanent Application that Documents written for no particular Job are logged against, such as the standalone Resume or LinkedIn copy. It is never prepared, applied to or skipped, so it stays a prospect for good.
+_Avoid_: Placeholder application, dummy row
+
 **Fact**:
 A true statement about the job seeker's experience, project, position, skill or credential, as it happened. No Document claims anything that no Fact supports.
 _Avoid_: Entry, record, achievement
