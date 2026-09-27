@@ -29,6 +29,11 @@ export function migrate(db: Database): string[] {
         db.exec(APPLICATIONS_TOUCH_SQL);
         done.push(apps.sql.includes("'prospect'") ? "applications: job_url required only when applied" : "applications: added status 'prospect'");
       }
+      const appColumns = db.query("PRAGMA table_info(applications)").all() as { name: string }[];
+      if (!appColumns.some((c) => c.name === "company_url")) {
+        db.exec("ALTER TABLE applications ADD COLUMN company_url TEXT");
+        done.push("applications: added company_url");
+      }
       if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sent_document'").get()) {
         for (const sql of SENT_DOCUMENT_SQL) db.exec(sql);
         done.push("created sent_document");

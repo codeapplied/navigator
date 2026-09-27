@@ -69,11 +69,17 @@ function addDocumentFor(db: Database, applicationId: number): number {
 }
 const addDocument = (db: Database) => addDocumentFor(db, 1);
 
-test("migrate adds 'prospect' and sent_document, keeps every row, and build_log still points at its Application", () => {
+test("migrate adds 'prospect', sent_document and company_url, keeps every row, and build_log still points at its Application", () => {
   const db = legacy();
   const before = db.query("SELECT * FROM applications ORDER BY id").all();
   expect(migrate(db)).toEqual(["applications: added status 'prospect'", "created sent_document"]);
-  expect(db.query("SELECT * FROM applications ORDER BY id").all()).toEqual(before);
+  // db.query() caches by SQL text; re-running the identical "before" query on
+  // the same connection after applications was dropped and rebuilt with an
+  // extra column returns stale, misaligned column data (a bun:sqlite
+  // caveat), so the post-migrate read uses db.prepare() instead.
+  const after = db.prepare("SELECT * FROM applications ORDER BY id").all() as Record<string, unknown>[];
+  expect(after.map(({ company_url, ...rest }) => rest)).toEqual(before);
+  expect(after.every((r) => r.company_url === null)).toBe(true);
   expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
   expect(db.query("SELECT a.company FROM build_log b JOIN applications a ON a.id = b.application_id").get()).toEqual({ company: "EcoCeres" });
 });
@@ -112,6 +118,24 @@ test("a db already migrated under the first rule (job_url required unless prospe
   expect(db.query("SELECT * FROM applications ORDER BY id").all()).toEqual(before);
   expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
   db.exec("UPDATE applications SET status = 'no_response' WHERE id = 6");
+  expect(migrate(db)).toEqual([]);
+});
+
+test("applications without company_url gains it on migrate, keeping every row", () => {
+  const db = new Database(":memory:");
+  db.exec("PRAGMA foreign_keys = ON");
+  const withoutCompanyUrl = APPLICATIONS_SQL.replace("\n  company_url  TEXT,", "");
+  expect(withoutCompanyUrl).not.toContain("company_url");
+  db.exec(withoutCompanyUrl);
+  db.exec(APPLICATIONS_TOUCH_SQL);
+  for (const sql of SENT_DOCUMENT_SQL) db.exec(sql);
+  db.exec("INSERT INTO applications (id, company, job_title, status, created_at, updated_at) VALUES (7, 'Swish Club', 'GTM Intern', 'prospect', '2026-09-27T10:00:00Z', '2026-09-27T10:00:00Z')");
+  addDocumentFor(db, 7);
+  const before = db.query("SELECT id, job_url, apply_url, company, job_title, status FROM applications ORDER BY id").all();
+  expect(migrate(db)).toEqual(["applications: added company_url"]);
+  expect(db.query("SELECT id, job_url, apply_url, company, job_title, status FROM applications ORDER BY id").all()).toEqual(before);
+  db.query("UPDATE applications SET company_url = 'https://example.com' WHERE id = 7").run();
+  expect(db.query("SELECT company_url FROM applications WHERE id = 7").get()).toEqual({ company_url: "https://example.com" });
   expect(migrate(db)).toEqual([]);
 });
 

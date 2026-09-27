@@ -7,7 +7,9 @@
 // and a standalone Resume). Applying to a Job records its posting, so an
 // applied Application needs a job_url; an outreach with no Job has none and
 // still moves on to its outcome. The old timestamp defaults wrote '%m-0T'
-// (day 0); these read the clock properly.
+// (day 0); these read the clock properly. company_url is the company's own
+// identity (site, LinkedIn) independent of job_url/apply_url, which may be
+// an ATS or form link the company can unpublish later.
 export const APPLICATIONS_JOB_URL_CHECK = "CHECK (job_url IS NOT NULL OR status <> 'applied')";
 
 export const APPLICATIONS_SQL = `CREATE TABLE applications (
@@ -15,6 +17,7 @@ export const APPLICATIONS_SQL = `CREATE TABLE applications (
   job_url      TEXT,
   apply_url    TEXT,
   company      TEXT NOT NULL,
+  company_url  TEXT,
   job_title    TEXT NOT NULL,
   location     TEXT,
   ats          TEXT,
