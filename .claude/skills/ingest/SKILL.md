@@ -23,15 +23,7 @@ how, why, and whose experience it describes. Ask the job seeker whatever
 the file itself doesn't show.
 
 - Markdown or text: read the file.
-- PDF: extract with poppler's pdftotext, the tool every existing sidecar
-  names (`/mingw64/bin/pdftotext`, first on the bash PATH, is xpdf and
-  extracts differently):
-  `"$LOCALAPPDATA/Microsoft/WinGet/Packages/oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe/poppler-25.07.0/Library/bin/pdftotext" -raw -enc ASCII7 <file> <file>.txt`,
-  write
-  `<file>.provenance.json` in the shape of the existing sidecars
-  (`source_pdf_hash`, `txt_hash`, both from `sha256File`, `tool`,
-  `version`, `flags`, `extracted_at`), then run
-  `bun scripts/portfolio/verify-provenance.ts`.
+- PDF: extract it first, following [pdf-sources.md](pdf-sources.md).
 - Word, slides, images: use the matching document skill, or read the image.
 
 For each source, settle two things: the Experience it belongs to (add an
@@ -39,11 +31,8 @@ For each source, settle two things: the Experience it belongs to (add an
 words, an assistant write-up, or a document). Ask the job seeker when the
 source doesn't say.
 
-A **Stand-in source** (`CONTEXT.md`) is an assistant write-up. Chunk it
-passage by passage, each chunk under the Experience it fits, and read it
-back one section per round. Its specifics are placeholders: each becomes
-an `open_question` asking for the real version, and a Fact is drafted only
-from what the job seeker's own words already hold.
+A source that retells someone else's experience as a template for the job
+seeker's is a Stand-in source: follow [stand-in-sources.md](stand-in-sources.md).
 
 Done when every source has been read end to end, not skimmed, and each has
 an Experience and a provenance.
