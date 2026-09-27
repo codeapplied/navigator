@@ -107,6 +107,8 @@ Done when:
 - `builder_skill`, `builder_viewpoint` and `builder_goal` have been read
 - every confirmed `experience_id` and `attribute_id` has been read in this
   run
+- for a Resume, every Experience and Skill read here will get its verdict
+  in step 9's Section survey, the record that this survey happened
 
 ## 5. Map the Requirements, choose the Framings
 
@@ -224,6 +226,12 @@ Use the approval reply, verbatim, as the words for every write.
    - every remaining finding with its resolution
    - the Gaps left open, each translation, and each Claim limit checked
      with how
+   - for a Resume, `sectionSurvey(<portfolio db>, verdicts)`: one verdict
+     per Section (step 4's five, plus Skills and Tools by `builder_skill`
+     id), each listing the ids used and each id left out with its reason
+     (Gap, too thin, superseded by a stronger Fact, no trait or outlier
+     path) and the Fact ids that drove the call. A Section with nothing in
+     it gets an empty verdict.
    - `supersedesId` when this replaces an earlier version for the same
      Application
 

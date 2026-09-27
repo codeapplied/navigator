@@ -143,3 +143,20 @@ test("sent_document refuses a kind that isn't a Sent Document", () => {
              VALUES (1, 'story_card', '2026-09-24T10:00:00Z', 't', '{}', '[]', '[]', '[]', '[]', '[]', '[]')`),
   ).toThrow(/CHECK constraint/);
 });
+
+test("a sent_document from before the Section survey gains section_survey, keeps its rows, and freezes the new column", () => {
+  const db = new Database(":memory:");
+  db.exec("PRAGMA foreign_keys = ON");
+  db.exec(APPLICATIONS_SQL);
+  db.exec(APPLICATIONS_TOUCH_SQL);
+  const beforeSurvey = SENT_DOCUMENT_SQL.map((sql) => sql.replace(/\n  section_survey [^\n]*/, "").replace(", section_survey ON", " ON"));
+  expect(beforeSurvey.join()).not.toContain("section_survey");
+  for (const sql of beforeSurvey) db.exec(sql);
+  db.exec("INSERT INTO applications (id, company, job_title, status) VALUES (1, 'Signzy', 'GTM Associate', 'prospect')");
+  const id = addDocument(db);
+  const before = db.query("SELECT * FROM sent_document").all();
+  expect(migrate(db)).toEqual(["sent_document: added section_survey"]);
+  expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, section_survey: null })));
+  expect(() => db.query("UPDATE sent_document SET section_survey = '[]' WHERE id = ?").run(id)).toThrow(/never edited/);
+  expect(migrate(db)).toEqual([]);
+});

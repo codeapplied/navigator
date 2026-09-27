@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { isSent } from "../../resume/document";
+import { SECTION_ORDER, citationChecklist, groupBySection } from "../../resume/citation-checklist";
 
 const ROOT = join(import.meta.dir, "..", "..");
 export const NAVIGATOR_DB = join(ROOT, "data", "navigator.db");
@@ -61,6 +62,80 @@ export interface FramingUsed {
   discipline: string;
 }
 
+// A Resume's Section survey (/write step 4): per Section, which entries it
+// used and why it left each other one out. Ids are experience ids, or skill
+// ids under Skills and Tools. Recording what was left out, not only what made
+// the page, is what shows a skipped Section in the log.
+const SKILLS_AND_TOOLS = "Skills and Tools";
+export const SURVEY_SECTIONS = [...SECTION_ORDER, SKILLS_AND_TOOLS] as const;
+export type SurveySection = (typeof SURVEY_SECTIONS)[number];
+
+export interface LeftOut {
+  id: number;
+  reason: string;
+  facts: number[]; // the Fact ids that drove the call; empty only when the entry has no confirmed Facts
+}
+export interface SectionVerdict {
+  section: SurveySection;
+  used: number[];
+  leftOut: LeftOut[];
+}
+
+function refuse(problems: string[]): void {
+  if (problems.length) throw new Error(problems.join("; "));
+}
+
+// The surveys sectionSurvey() has checked: logDocument takes no other, so a
+// Resume can't be logged with a survey the Portfolio never saw.
+const checkedSurveys = new WeakSet<SectionVerdict[]>();
+
+// Checks a Resume's Section survey against the Portfolio as it stands:
+// every Section appears once, every confirmed Experience and Skill is used
+// or left out under its own Section, and each left-out one has a reason
+// resting on its own Facts. Returns the verdicts in Section order, for
+// logDocument's sectionSurvey.
+export function sectionSurvey(portfolio: Database, verdicts: SectionVerdict[]): SectionVerdict[] {
+  const named = verdicts.map((v) => v.section as string);
+  const missing = SURVEY_SECTIONS.filter((s) => !named.includes(s));
+  const problems = missing.length ? [`Section survey is missing: ${missing.join(", ")}`] : [];
+  for (const s of new Set(named)) {
+    if (!(SURVEY_SECTIONS as readonly string[]).includes(s)) problems.push(`${s} isn't a survey Section`);
+    else if (named.filter((n) => n === s).length > 1) problems.push(`${s} appears twice`);
+  }
+  refuse(problems);
+
+  const factsOf = new Map<string, Map<number, number[]>>(SURVEY_SECTIONS.map((s) => [s, new Map()]));
+  for (const [section, entries] of Object.entries(groupBySection(citationChecklist(portfolio)))) {
+    for (const e of entries) factsOf.get(section)!.set(e.id, e.facts.map((f) => f.id));
+  }
+  const skills = factsOf.get(SKILLS_AND_TOOLS)!;
+  for (const r of portfolio.query("SELECT id, fact_id FROM builder_skill ORDER BY id, fact_id").all() as { id: number; fact_id: number }[]) {
+    skills.set(r.id, [...(skills.get(r.id) ?? []), r.fact_id]);
+  }
+  const ordered = SURVEY_SECTIONS.map((s) => verdicts.find((v) => v.section === s)!);
+  for (const v of ordered) {
+    const entries = factsOf.get(v.section)!;
+    const leftIds = v.leftOut.map((l) => l.id);
+    for (const id of v.used.filter((u) => leftIds.includes(u))) problems.push(`${v.section}: #${id} is both used and left out`);
+    for (const id of [...v.used, ...leftIds]) {
+      if (!entries.has(id)) problems.push(`${v.section}: #${id} isn't a confirmed entry of this Section`);
+    }
+    for (const id of entries.keys()) {
+      if (!v.used.includes(id) && !leftIds.includes(id)) problems.push(`${v.section}: #${id} not surveyed`);
+    }
+    for (const l of v.leftOut) {
+      if (!l.reason?.trim()) problems.push(`${v.section}: #${l.id} needs a reason`);
+      const own = entries.get(l.id);
+      if (!own) continue;
+      if (!l.facts.length && own.length) problems.push(`${v.section}: #${l.id} has confirmed Facts (${own.join(", ")}): cite the ones behind its reason`);
+      for (const f of l.facts.filter((f) => !own.includes(f))) problems.push(`${v.section}: #${l.id}'s reason cites Fact ${f}, which isn't one of its confirmed Facts`);
+    }
+  }
+  refuse(problems);
+  checkedSurveys.add(ordered);
+  return ordered;
+}
+
 export interface SentDocumentInput {
   applicationId: number;
   kind: string;
@@ -75,6 +150,7 @@ export interface SentDocumentInput {
   gaps: string[];
   translations: Translation[];
   limitsChecked: LimitChecked[];
+  sectionSurvey?: SectionVerdict[]; // a Resume's, via sectionSurvey(); required for a Resume
   note?: string | null;
 }
 
@@ -94,6 +170,9 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
   if (unresolved.length) {
     throw new Error(`every verify finding needs a resolution; missing for: ${unresolved.map((f) => `${f.check} (${f.where})`).join("; ")}`);
   }
+  if (d.kind === "resume") {
+    if (!d.sectionSurvey || !checkedSurveys.has(d.sectionSurvey)) throw new Error("a Resume needs its Section survey: pass sectionSurvey(<portfolio db>, verdicts)");
+  }
   if (!d.body.trim()) throw new Error("body is the Document's text as sent; it can't be empty");
   let sha256: string | null = null;
   if (d.path) {
@@ -104,8 +183,8 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
   const row = db
     .query(
       `INSERT INTO sent_document (application_id, kind, created_at, supersedes_id, path, sha256, body, content,
-         facts_snapshot, framings, findings, gaps, translations, limits_checked, note)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         facts_snapshot, framings, findings, gaps, translations, limits_checked, section_survey, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .get(
       d.applicationId,
@@ -122,6 +201,7 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
       JSON.stringify(d.gaps),
       JSON.stringify(d.translations),
       JSON.stringify(d.limitsChecked),
+      d.sectionSurvey ? JSON.stringify(d.sectionSurvey) : null,
       d.note ?? null,
     ) as { id: number };
   return row.id;

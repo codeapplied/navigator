@@ -99,6 +99,9 @@ _Avoid_: Format, style, theme
 One named block of a Resume (Experience, Projects and Papers, Academic Qualifications, Skills, and so on), chosen per Resume along with its order. Every Section the Template knows has a fixed shape; a Resume picks from them and doesn't invent a new shape.
 _Avoid_: Block, group
 
+**Section survey**:
+A Resume's record, per Section, of every confirmed Experience (or Skill) it used and every one it left out, each left-out one with its reason and the Facts behind it. Logged with the Resume, so a Section passed over unread shows in the log.
+
 **Viewpoint**:
 A view the job seeker holds on their field, confirmed in their own words. It is an opinion, not something that happened, so it is never a Fact; a Document may state it as their view, and ties it to the Facts that show it in practice.
 _Avoid_: Belief, philosophy, learning (a learning comes from one Experience's own work)

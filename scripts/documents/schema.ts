@@ -57,9 +57,10 @@ export const SENT_DOCUMENT_SQL = [
   translations    TEXT NOT NULL,   -- JSON: [{requirement, category, substitute, facts}]
   limits_checked  TEXT NOT NULL,   -- JSON: [{claimLimitId, how}]
   note            TEXT,
+  section_survey  TEXT,            -- JSON: a Resume's [{section, used, leftOut: [{id, reason, facts}]}]; NULL for other kinds and for Resumes logged before the survey
   CHECK ((path IS NULL) = (sha256 IS NULL))
 )`,
-  `CREATE TRIGGER sent_document_frozen BEFORE UPDATE OF id, application_id, kind, created_at, supersedes_id, path, sha256, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked, note ON sent_document
+  `CREATE TRIGGER sent_document_frozen BEFORE UPDATE OF id, application_id, kind, created_at, supersedes_id, path, sha256, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked, note, section_survey ON sent_document
   BEGIN SELECT RAISE(ABORT, 'a logged Document is never edited: log a new one that supersedes it'); END`,
   `CREATE TRIGGER sent_document_sent_once BEFORE UPDATE OF sent_at ON sent_document WHEN OLD.sent_at IS NOT NULL
   BEGIN SELECT RAISE(ABORT, 'sent_at is already set'); END`,

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../portfolio/schema";
-import { logDocument, markSent, factsSnapshot, standingApplication, documentsFor, type SentDocumentInput } from "./log";
+import { logDocument, markSent, factsSnapshot, sectionSurvey, standingApplication, documentsFor, SURVEY_SECTIONS, type SectionVerdict, type SentDocumentInput } from "./log";
 import { assertNoBaseTableAccess } from "../../resume/access-contract";
 
 const TMP = mkdtempSync(join(tmpdir(), "sent-document-test-"));
@@ -45,7 +45,7 @@ test("logDocument writes one row with every field, and a file's sha256", () => {
   const db = navigator();
   const pdf = join(TMP, "r.pdf");
   writeFileSync(pdf, "pdf bytes");
-  const id = logDocument(db, input({ kind: "resume", path: pdf, note: "v1" }));
+  const id = logDocument(db, input({ kind: "resume", path: pdf, note: "v1", sectionSurvey: sectionSurvey(emptyPortfolio(), emptySurvey()) }));
   const row = db.query("SELECT * FROM sent_document WHERE id = ?").get(id) as any;
   expect(row.kind).toBe("resume");
   expect(row.sent_at).toBeNull();
@@ -117,6 +117,103 @@ test("factsSnapshot takes each confirmed Fact's statement, ownership and numbers
     { id: 1, statement: "Enriched 13,000 records.", ownership: "solo", numbers: [{ label: "records", value: 13000, unit: "records", precision: "exact", basis: "documented" }] },
   ]);
   expect(() => factsSnapshot(p, [2])).toThrow(/Fact 2 is not a confirmed Fact/);
+});
+
+// A Portfolio with nothing confirmed in it, and every survey Section empty.
+function emptyPortfolio(): Database {
+  const p = new Database(":memory:");
+  p.exec(SCHEMA_SQL);
+  p.exec(COMPETENCY_SEED_SQL);
+  return p;
+}
+function emptySurvey(): SectionVerdict[] {
+  return SURVEY_SECTIONS.map((section) => ({ section, used: [], leftOut: [] }));
+}
+
+test("a Resume is logged only with a survey sectionSurvey() checked, stored with the row", () => {
+  const db = navigator();
+  expect(() => logDocument(db, input({ kind: "resume" }))).toThrow(/a Resume needs its Section survey/);
+  expect(() => logDocument(db, input({ kind: "resume", sectionSurvey: emptySurvey() }))).toThrow(/a Resume needs its Section survey/);
+  const p = surveyPortfolio();
+  const survey = sectionSurvey(p, fullSurvey());
+  const id = logDocument(db, input({ kind: "resume", sectionSurvey: survey }));
+  expect(JSON.parse((db.query("SELECT section_survey FROM sent_document WHERE id = ?").get(id) as any).section_survey)).toEqual(fullSurvey());
+  expect((db.query("SELECT section_survey FROM sent_document WHERE id = ?").get(logDocument(db, input())) as any).section_survey).toBeNull();
+});
+
+test("sectionSurvey needs every survey Section exactly once, an empty one included", () => {
+  const p = emptyPortfolio();
+  expect(sectionSurvey(p, emptySurvey())).toEqual(emptySurvey());
+  const missing = emptySurvey().filter((v) => v.section !== "Projects and Papers" && v.section !== "Skills and Tools");
+  expect(() => sectionSurvey(p, missing)).toThrow(/Section survey is missing: Projects and Papers, Skills and Tools/);
+  expect(() => sectionSurvey(p, [...emptySurvey(), { section: "Experience", used: [], leftOut: [] }])).toThrow(/Experience appears twice/);
+});
+
+// A Portfolio holding one confirmed Experience per kind-derived Section
+// (ids 1-5, Facts 1-5 in order), plus Skill 1 shown by Fact 1.
+function surveyPortfolio(): Database {
+  const p = emptyPortfolio();
+  const kinds = ["job", "project", "education", "position", "achievement"];
+  kinds.forEach((kind, i) => {
+    const n = i + 1;
+    p.exec(`INSERT INTO experience (kind, org, title) VALUES ('${kind}', 'Org ${n}', 'T ${n}')`);
+    p.exec(`INSERT INTO chunk (experience_id, raw_text) VALUES (${n}, 'w')`);
+    p.exec(`INSERT INTO readback (chunk_id, confirmed_at) VALUES (${n}, '2026-09-24T00:00:00Z')`);
+    p.exec(`INSERT INTO fact (statement, ownership, happened_precision) VALUES ('Fact ${n}.', 'solo', 'within_experience')`);
+    p.exec(`INSERT INTO fact_source (fact_id, chunk_id, quote) VALUES (${n}, ${n}, 'q')`);
+    p.exec(`UPDATE fact SET status = 'confirmed', readback_id = ${n} WHERE id = ${n}`);
+  });
+  p.exec("INSERT INTO skill (name, kind) VALUES ('CRM data hygiene', 'skill')");
+  p.exec("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, 1)");
+  return p;
+}
+
+function fullSurvey(): SectionVerdict[] {
+  return [
+    { section: "Experience", used: [1], leftOut: [] },
+    { section: "Projects and Papers", used: [], leftOut: [{ id: 2, reason: "too thin", facts: [2] }] },
+    { section: "Academic Qualifications", used: [3], leftOut: [] },
+    { section: "Positions of Responsibility", used: [], leftOut: [{ id: 4, reason: "no trait or outlier path for this role", facts: [4] }] },
+    { section: "Extra-Curricular Achievements", used: [5], leftOut: [] },
+    { section: "Skills and Tools", used: [1], leftOut: [] },
+  ];
+}
+
+test("sectionSurvey passes a survey that accounts for every confirmed Experience and Skill, in Section order", () => {
+  const p = surveyPortfolio();
+  expect(sectionSurvey(p, [...fullSurvey()].reverse())).toEqual(fullSurvey());
+});
+
+test("sectionSurvey refuses an Experience or Skill left unaccounted for, misplaced, or counted twice", () => {
+  const p = surveyPortfolio();
+  const skipped = fullSurvey();
+  skipped[1] = { section: "Projects and Papers", used: [], leftOut: [] };
+  skipped[5] = { section: "Skills and Tools", used: [], leftOut: [] };
+  expect(() => sectionSurvey(p, skipped)).toThrow(/Projects and Papers: #2 not surveyed; Skills and Tools: #1 not surveyed/);
+  const misplaced = fullSurvey();
+  misplaced[0] = { section: "Experience", used: [1, 3], leftOut: [] };
+  expect(() => sectionSurvey(p, misplaced)).toThrow(/Experience: #3 isn't a confirmed entry of this Section/);
+  const twice = fullSurvey();
+  twice[0] = { section: "Experience", used: [1], leftOut: [{ id: 1, reason: "too thin", facts: [1] }] };
+  expect(() => sectionSurvey(p, twice)).toThrow(/Experience: #1 is both used and left out/);
+});
+
+test("everything left out carries a reason resting on that entry's own Facts", () => {
+  const p = surveyPortfolio();
+  const wrong = fullSurvey();
+  wrong[1] = { section: "Projects and Papers", used: [], leftOut: [{ id: 2, reason: " ", facts: [3] }] };
+  wrong[3] = { section: "Positions of Responsibility", used: [], leftOut: [{ id: 4, reason: "Gap", facts: [] }] };
+  expect(() => sectionSurvey(p, wrong)).toThrow(
+    /Projects and Papers: #2 needs a reason; Projects and Papers: #2's reason cites Fact 3, which isn't one of its confirmed Facts; Positions of Responsibility: #4 has confirmed Facts \(4\): cite the ones behind its reason/,
+  );
+});
+
+test("an entry with no confirmed Facts is left out without citing one", () => {
+  const p = surveyPortfolio();
+  p.exec("INSERT INTO experience (kind, org, title) VALUES ('project', 'Org 6', 'Draft only')");
+  const bare = fullSurvey();
+  bare[1] = { section: "Projects and Papers", used: [], leftOut: [{ id: 2, reason: "too thin", facts: [2] }, { id: 6, reason: "no confirmed Facts yet", facts: [] }] };
+  expect(sectionSurvey(p, bare)[1]).toEqual(bare[1]);
 });
 
 test("log.ts reads the Portfolio through builder_* views only", () => {

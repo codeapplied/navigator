@@ -1,6 +1,6 @@
 // Brings data/navigator.db up to scripts/documents/schema.ts: rebuilds
 // applications with the 'prospect' status and the job_url rule, and creates
-// sent_document. SQLite can't alter a
+// sent_document, then adds its section_survey column. SQLite can't alter a
 // CHECK, so applications is rebuilt by the documented 12-step procedure
 // (foreign keys off, copy, drop, rename, foreign_key_check). Idempotent: a
 // current db returns [] and is left untouched.
@@ -32,6 +32,13 @@ export function migrate(db: Database): string[] {
       if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sent_document'").get()) {
         for (const sql of SENT_DOCUMENT_SQL) db.exec(sql);
         done.push("created sent_document");
+      }
+      const columns = db.query("PRAGMA table_info(sent_document)").all() as { name: string }[];
+      if (!columns.some((c) => c.name === "section_survey")) {
+        db.exec("ALTER TABLE sent_document ADD COLUMN section_survey TEXT");
+        db.exec("DROP TRIGGER sent_document_frozen"); // re-created to freeze the new column too
+        db.exec(SENT_DOCUMENT_SQL.find((sql) => sql.includes("TRIGGER sent_document_frozen"))!);
+        done.push("sent_document: added section_survey");
       }
       const broken = db.query("PRAGMA foreign_key_check").all();
       if (broken.length) throw new Error(`foreign key check failed: ${JSON.stringify(broken)}`);
