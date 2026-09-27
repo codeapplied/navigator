@@ -33,7 +33,7 @@ export type Check =
 
 export interface Finding {
   check: Check;
-  where: string;
+  where: string; // one claim's where; a claim-limit-prose finding joins every claim it covers with "; "
   message: string;
 }
 
@@ -145,10 +145,11 @@ type Limit = { id: number; subject: string; must_not_say: string; pattern: strin
 // The Claim limits binding a claim: those on an Experience one of its Facts
 // belongs to, and those guarding one of its Facts directly. A pattern limit
 // is tested against the claim; a prose one can only be read, so it is listed
-// once per document for the agent to check by hand.
+// once per document, after the pattern findings, naming every claim it covers,
+// for the agent to check by hand.
 function claimLimitFindings(db: Database, claims: CitedClaim[]): Finding[] {
   const findings: Finding[] = [];
-  const listed = new Set<number>();
+  const prose = new Map<number, { limit: Limit; wheres: string[] }>();
   for (const c of claims) {
     if (!c.facts.length) continue;
     const ph = c.facts.map(() => "?").join(",");
@@ -168,11 +169,18 @@ function claimLimitFindings(db: Database, claims: CitedClaim[]): Finding[] {
           continue;
         }
         if (re.test(c.text)) findings.push({ check: "claim-limit-pattern", where: c.where, message: `matches Claim limit ${l.id} (${l.subject}): must not say ${l.must_not_say}` });
-      } else if (!listed.has(l.id)) {
-        listed.add(l.id);
-        findings.push({ check: "claim-limit-prose", where: c.where, message: `check by hand, Claim limit ${l.id} (${l.subject}): must not say ${l.must_not_say}` });
+      } else {
+        let entry = prose.get(l.id);
+        if (!entry) {
+          entry = { limit: l, wheres: [] };
+          prose.set(l.id, entry);
+        }
+        entry.wheres.push(c.where);
       }
     }
+  }
+  for (const { limit: l, wheres } of prose.values()) {
+    findings.push({ check: "claim-limit-prose", where: wheres.join("; "), message: `check by hand, Claim limit ${l.id} (${l.subject}): must not say ${l.must_not_say}` });
   }
   return findings;
 }

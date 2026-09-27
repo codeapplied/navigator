@@ -92,7 +92,7 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
   }
   const unresolved = d.findings.filter((f) => !f.resolution?.trim());
   if (unresolved.length) {
-    throw new Error(`every verify finding needs a resolution; missing for: ${unresolved.map((f) => `${f.check} at ${f.where}`).join("; ")}`);
+    throw new Error(`every verify finding needs a resolution; missing for: ${unresolved.map((f) => `${f.check} (${f.where})`).join("; ")}`);
   }
   if (!d.body.trim()) throw new Error("body is the Document's text as sent; it can't be empty");
   let sha256: string | null = null;

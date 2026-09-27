@@ -103,7 +103,7 @@ test("a pattern Claim limit fires on its own Experience or guarded Fact only; a 
   ];
   expect(verifyClaims(db, claims).map((f) => [f.check, f.where])).toEqual([
     ["claim-limit-pattern", "b1"],
-    ["claim-limit-prose", "b1"],
+    ["claim-limit-prose", "b1; b2"],
   ]);
   // Experience 2's limit binds once it guards a cited Fact directly.
   db.query("INSERT INTO claim_limit_fact (claim_limit_id, fact_id) VALUES (3, ?)").run(a);
@@ -268,6 +268,27 @@ test("Claim limits and links bind a Sent Document only", () => {
   expect(verifyDocument(db, { kind: "cover_letter", parts }).map((f) => f.check)).toEqual(["claim-limit-pattern", "link-not-linkable"]);
   expect(verifyDocument(db, { kind: "gap_report", parts })).toEqual([]);
   expect(verifyDocument(db, { kind: "cover_letter", parts: [{ text: "Built a tender tracker.", facts: [a] }] }, { links: ["https://github.com/x/pdf-only"] }).map((f) => f.where)).toEqual(["PDF"]);
+});
+
+test("a prose Claim limit is listed once per Document, naming every part it covers; pattern limits stay per part", () => {
+  const db = seeded();
+  const a = addFact(db, 1, "Built a tender tracker.");
+  const b = addFact(db, 1, "Logged tenders into the CRM.");
+  const c = addFact(db, 2, "Cold-called retailers.");
+  db.exec(`INSERT INTO claim_limit (experience_id, subject, must_not_say, pattern, status, readback_id) VALUES
+    (1, 'Who used it', 'that the sales team used it', NULL, 'confirmed', 1),
+    (1, 'Impact', 'any win rate', 'win rate', 'confirmed', 1)`);
+  const parts = [
+    { text: "Cold-called retailers.", facts: [c] },
+    { text: "Built a tender tracker that raised the win rate.", facts: [a] },
+    { text: "Logged tenders into the CRM.", facts: [b] },
+    { text: "The CRM tracker lifted the win rate.", facts: [a, b] },
+  ];
+  expect(verifyDocument(db, { kind: "form_answer", parts }).map((f) => [f.check, f.where])).toEqual([
+    ["claim-limit-pattern", "form_answer: part 2"],
+    ["claim-limit-pattern", "form_answer: part 4"],
+    ["claim-limit-prose", "form_answer: part 2; form_answer: part 3; form_answer: part 4"],
+  ]);
 });
 
 test("number provenance and hedges bind every Document, Private included", () => {

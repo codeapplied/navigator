@@ -78,7 +78,7 @@ test("supersedes_id must name an earlier Document of the same kind for the same 
 
 test("every logged finding needs a resolution, createdAt must be UTC ISO, and a path must exist", () => {
   const db = navigator();
-  expect(() => logDocument(db, input({ findings: [{ check: "unmatched-number", where: "b1", message: "m", resolution: " " }] }))).toThrow(/needs a resolution.*unmatched-number at b1/);
+  expect(() => logDocument(db, input({ findings: [{ check: "unmatched-number", where: "b1", message: "m", resolution: " " }] }))).toThrow(/needs a resolution.*unmatched-number \(b1\)/);
   expect(() => logDocument(db, input({ createdAt: "2026-09-24 10:00" }))).toThrow(/UTC ISO/);
   expect(() => logDocument(db, input({ path: join(TMP, "missing.pdf") }))).toThrow(/no file at/);
 });
