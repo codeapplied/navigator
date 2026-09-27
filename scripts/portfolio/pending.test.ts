@@ -63,3 +63,14 @@ test("context with no date and a non-weakness attribute with no evidence carry t
   expect(p.context.map((c: any) => c.blockers)).toEqual([["date"]]);
   expect(p.attributes.map((a: any) => [a.statement, a.blockers])).toEqual([["starts things", ["evidence"]], ["opinion only", []]]);
 });
+
+test("lists unconfirmed viewpoints and goals whose source chunk belongs to the Experience", () => {
+  const db = seeded();
+  db.exec("INSERT INTO viewpoint (statement) VALUES ('elocity view'), ('easy flux view')");
+  db.exec("INSERT INTO viewpoint_source (viewpoint_id, chunk_id, quote) VALUES (1, 1, 'q'), (2, 2, 'q')");
+  db.exec("INSERT INTO goal (kind, statement) VALUES ('learn', 'playbook')");
+  db.exec("INSERT INTO goal_source (goal_id, chunk_id, quote) VALUES (1, 1, 'q')");
+  const p = pendingDrafts(db, 1);
+  expect(p.viewpoints.map((v: any) => v.statement)).toEqual(["elocity view"]);
+  expect(p.goals.map((g: any) => g.statement)).toEqual(["playbook"]);
+});

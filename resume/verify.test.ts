@@ -241,6 +241,25 @@ test("learnings and attributes must be confirmed; a part citing nothing at all i
   ]);
 });
 
+test("a part may rest on a confirmed viewpoint or goal, in a Sent Document too; an unconfirmed one is reported", () => {
+  const db = seeded();
+  db.exec("INSERT INTO viewpoint (statement, status, readback_id) VALUES ('automate the manual, not the important', 'confirmed', 1), ('draft view', 'unconfirmed', NULL)");
+  db.exec("INSERT INTO goal (kind, statement, status, readback_id) VALUES ('learn', 'build a sales playbook', 'confirmed', 1), ('build', 'draft goal', 'unconfirmed', NULL)");
+  const doc: DocumentContent = {
+    kind: "cover_letter",
+    parts: [
+      { text: "I automate the manual, never the important.", facts: [], viewpoints: [1] },
+      { text: "Next, I want to learn to build a sales playbook.", facts: [], goals: [1] },
+      { text: "A draft view.", facts: [], viewpoints: [2] },
+      { text: "A draft goal.", facts: [], goals: [2] },
+    ],
+  };
+  expect(verifyDocument(db, doc).map((f) => [f.check, f.where])).toEqual([
+    ["viewpoint-not-confirmed", "cover_letter: part 3"],
+    ["goal-not-confirmed", "cover_letter: part 4"],
+  ]);
+});
+
 test("Claim limits and links bind a Sent Document only", () => {
   const db = seeded();
   const a = addFact(db, 1, "Built a tender tracker.");

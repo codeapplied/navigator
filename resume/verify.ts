@@ -26,6 +26,8 @@ export type Check =
   | "page-count"
   | "ownership-verb"
   | "learning-not-confirmed"
+  | "viewpoint-not-confirmed"
+  | "goal-not-confirmed"
   | "attribute-not-confirmed"
   | "self-assessment-in-sent";
 
@@ -269,13 +271,21 @@ export function verifyDocument(db: Database, doc: DocumentContent, pdf?: { links
     const add = (check: Check, message: string) => findings.push({ check, where, message });
     const learned = p.learned ?? [];
     const attributes = p.attributes ?? [];
-    if (!p.facts.length && !learned.length && !attributes.length && !p.words?.trim()) {
-      add("uncited", `"${p.text}" cites no Fact, learning, Self-assessment item or words of the job seeker`);
+    const viewpoints = p.viewpoints ?? [];
+    const goals = p.goals ?? [];
+    if (!p.facts.length && !learned.length && !viewpoints.length && !goals.length && !attributes.length && !p.words?.trim()) {
+      add("uncited", `"${p.text}" cites no Fact, learning, viewpoint, goal, Self-assessment item or words of the job seeker`);
       return;
     }
     if (p.facts.length) claims.push({ text: p.text, facts: p.facts, link: p.link, where });
     for (const id of learned) {
       if (!db.query("SELECT 1 FROM builder_context WHERE id = ? AND section = 'learned'").get(id)) add("learning-not-confirmed", `context ${id} is not a confirmed learning`);
+    }
+    for (const id of viewpoints) {
+      if (!db.query("SELECT 1 FROM builder_viewpoint WHERE id = ?").get(id)) add("viewpoint-not-confirmed", `viewpoint ${id} is not confirmed`);
+    }
+    for (const id of goals) {
+      if (!db.query("SELECT 1 FROM builder_goal WHERE id = ?").get(id)) add("goal-not-confirmed", `goal ${id} is not confirmed`);
     }
     for (const id of attributes) {
       if (!db.query("SELECT 1 FROM builder_attribute WHERE id = ?").get(id)) add("attribute-not-confirmed", `attribute ${id} is not a confirmed Self-assessment item`);

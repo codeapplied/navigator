@@ -98,12 +98,13 @@ Summary, Skills, Tools and Certifications sit outside this table.
 `builder_skill` lists each Skill (an ability: CRM data hygiene) and Tool (a
 named product: Pipedrive) with the confirmed Fact that shows it. Also read
 `builder_attribute` in full, the learnings (`builder_context`,
-`section='learned'`), and `builder_linkable_artifact`.
+`section='learned'`), `builder_viewpoint`, `builder_goal` and
+`builder_linkable_artifact`.
 
 Done when:
 - all five Sections have been read (an empty one is a seen-and-decided
   omission)
-- `builder_skill` has been read
+- `builder_skill`, `builder_viewpoint` and `builder_goal` have been read
 - every confirmed `experience_id` and `attribute_id` has been read in this
   run
 
@@ -158,9 +159,14 @@ rests on:
 - `facts`: the confirmed Facts its claims cite.
 - `learned`: confirmed learnings, for Sent Documents other than a Resume
   when relevant, and for Private ones.
+- `viewpoints`: confirmed views on their field, stated as their view ("what
+  GTM engineering means to me"), any kind.
+- `goals`: confirmed goals, stated as intent only ("what I want to learn
+  next"), never as done, any kind.
 - `attributes`: Self-assessment items, Private only.
 - `words`: motivation, as the job seeker's own words verbatim. When a Sent
-  Document needs motivation you don't have in their words, ask them for it.
+  Document needs motivation you don't have in their words or a goal, ask
+  them for it.
 - `link`: a `builder_linkable_artifact` location.
 
 Every Sent Document follows [wording.md](wording.md). A Gap is written only

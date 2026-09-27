@@ -56,3 +56,13 @@ test("confirmRows confirms a real row when history triggers also write a row_his
   confirmRows(db, id, [{ table: "fact", id: 1 }]);
   expect((db.query("SELECT status FROM fact WHERE id = 1").get() as any).status).toBe("confirmed");
 });
+
+test("confirmRows confirms a viewpoint and a goal", () => {
+  const db = seeded();
+  db.exec("INSERT INTO viewpoint (statement) VALUES ('v')");
+  db.exec("INSERT INTO goal (kind, statement) VALUES ('build', 'g')");
+  const id = recordReadback(db, 1, "yes");
+  confirmRows(db, id, [{ table: "viewpoint", id: 1 }, { table: "goal", id: 1 }]);
+  expect((db.query("SELECT status FROM viewpoint WHERE id = 1").get() as any).status).toBe("confirmed");
+  expect((db.query("SELECT status FROM goal WHERE id = 1").get() as any).status).toBe("confirmed");
+});

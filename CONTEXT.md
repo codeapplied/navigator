@@ -99,6 +99,14 @@ _Avoid_: Format, style, theme
 One named block of a Resume (Experience, Projects and Papers, Academic Qualifications, Skills, and so on), chosen per Resume along with its order. Every Section the Template knows has a fixed shape; a Resume picks from them and doesn't invent a new shape.
 _Avoid_: Block, group
 
+**Viewpoint**:
+A view the job seeker holds on their field, confirmed in their own words. It is an opinion, not something that happened, so it is never a Fact; a Document may state it as their view, and ties it to the Facts that show it in practice.
+_Avoid_: Belief, philosophy, learning (a learning comes from one Experience's own work)
+
+**Goal**:
+Something the job seeker wants to learn, build or become next. It is confirmed like a Fact but claims nothing done: a Document may carry it only as intent. Once done, it becomes an Experience.
+_Avoid_: Plan, aspiration, wish
+
 **Self-assessment**:
 The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it appears only in a Private Document.
 _Avoid_: SWOT, profile, review

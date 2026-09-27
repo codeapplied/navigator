@@ -293,3 +293,27 @@ test("schemaStatements returns every CREATE statement in order, and replaying th
   const all = (d: Database) => d.query("SELECT type, name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").all();
   expect(all(replayed)).toEqual(all(direct));
 });
+
+test("viewpoint and goal confirm only through a confirmed read-back; their builder views show confirmed rows only", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO viewpoint (statement, experience_id) VALUES ('automate the manual, not the important', 1)");
+  db.exec("INSERT INTO goal (kind, statement) VALUES ('learn', 'build a sales playbook')");
+  expect(blocked(() => db.exec("UPDATE viewpoint SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  expect(blocked(() => db.exec("UPDATE goal SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  expect(db.query("SELECT * FROM builder_viewpoint").all()).toEqual([]);
+  expect(db.query("SELECT * FROM builder_goal").all()).toEqual([]);
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-27T00:00:00Z')");
+  db.exec("UPDATE viewpoint SET status='confirmed', readback_id=1 WHERE id=1");
+  db.exec("UPDATE goal SET status='confirmed', readback_id=1 WHERE id=1");
+  expect((db.query("SELECT statement FROM builder_viewpoint").get() as any).statement).toBe("automate the manual, not the important");
+  expect(db.query("SELECT kind, progress FROM builder_goal").get()).toEqual({ kind: "learn", progress: "open" });
+  expect(blocked(() => db.exec("INSERT INTO goal (kind, statement) VALUES ('wish', 'x')"))).toBeTruthy();
+});
+
+test("fact_dependents includes a viewpoint that cites the Fact", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO fact (statement) VALUES ('s')");
+  db.exec("INSERT INTO viewpoint (statement) VALUES ('v')");
+  db.exec("INSERT INTO viewpoint_fact (viewpoint_id, fact_id) VALUES (1, 1)");
+  expect(db.query("SELECT dependent_table FROM fact_dependents WHERE fact_id = 1").all()).toEqual([{ dependent_table: "viewpoint_fact" }]);
+});

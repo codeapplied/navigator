@@ -35,6 +35,7 @@ confirmation while anything is still unresolved:
 | `attribute` | no cited evidence, **except** `kind='weakness'`: an opinion-only Weakness confirms with none |
 | `artifact` | `own_work` still NULL |
 | `experience_party` | (read-back only) |
+| `viewpoint`, `goal` | (read-back only) |
 
 `builder_attribute.evidenced` (computed) tells an evidenced Weakness from an
 opinion-only one. Never trust `limit_offer` or the row's `kind` alone for that.
@@ -105,6 +106,19 @@ number, several Facts per Bullet). Read and write it through
 improved it. It is the agent's editorial choice, so it has no confirm step, but it
 cites only that Experience's confirmed Facts.
 
+**`viewpoint`**: a view the job seeker holds on their field ("automate the
+manual, not the important"), not something that happened. `experience_id`
+optionally names where it formed. Sourced via **`viewpoint_source`**;
+**`viewpoint_fact`** links the Facts that show it in practice. A lesson from
+one Experience's own work stays a `context` row, `section='learned'`.
+
+**`goal`**: something the job seeker wants to `learn`, `build` or become
+(`role`), with `progress` open/done/dropped; `experience_id` is set once it
+is done and has become an Experience. Sourced via **`goal_source`**.
+
+A viewpoint or goal is read back with the Experience its source chunk was
+told under.
+
 **`open_question`**: an unknown becomes a question here, never a guess.
 
 **`row_history`**: one row per change, written by the history triggers
@@ -132,6 +146,7 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_skill`: one row per (Skill or Tool, confirmed Fact that shows it)
 - `builder_experience_tag`: an Experience's domain tags
 - `builder_framing`: a saved Framing's Bullets, confirmed Facts only
+- `builder_viewpoint`, `builder_goal`: confirmed viewpoints and goals
 
 `fact_dependents` lists everything that cites a Fact, for checking before a delete.
 

@@ -63,7 +63,10 @@ brought it:
   and date where the source states them (else `unknown`), and a
   `fact_number` per number: `~` is `approx`, `+` is `at_least`
 - `context` rows (situation, process, tools, result, learned) and their
-  `context_fact` links
+  `context_fact` links; `learned` is a lesson from that Experience's own work
+- `viewpoint` rows for views on the field, with `viewpoint_source` and
+  `viewpoint_fact`; `goal` rows for what the job seeker wants to learn,
+  build or become, with `goal_source`
 - `skill` rows, `kind` skill or tool, each linked by `skill_fact` to the
   Facts that show it
 - an `artifact` for every URL or file the source names

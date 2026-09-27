@@ -188,6 +188,42 @@ CREATE TABLE framing (id INTEGER PRIMARY KEY AUTOINCREMENT, experience_id INTEGE
 -- position = bullet number; several Facts share a position when they make one bullet, and a Fact may support more than one bullet
 CREATE TABLE framing_fact (framing_id INTEGER REFERENCES framing(id), fact_id INTEGER REFERENCES fact(id), position INTEGER NOT NULL, PRIMARY KEY (framing_id, position, fact_id));
 
+-- the job seeker's own view on their field, not tied to what happened in one
+-- Experience; experience_id optionally names where it was formed
+CREATE TABLE viewpoint (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  statement TEXT NOT NULL,
+  experience_id INTEGER REFERENCES experience(id),
+  status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
+  readback_id INTEGER REFERENCES readback(id)
+);
+CREATE TABLE viewpoint_source (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  viewpoint_id INTEGER NOT NULL REFERENCES viewpoint(id),
+  chunk_id INTEGER NOT NULL REFERENCES chunk(id),
+  quote TEXT NOT NULL
+);
+-- the Facts that show the view in practice
+CREATE TABLE viewpoint_fact (viewpoint_id INTEGER REFERENCES viewpoint(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (viewpoint_id, fact_id));
+
+-- something the job seeker wants to learn, build or become; experience_id is
+-- set once it is done and has become an Experience
+CREATE TABLE goal (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL CHECK (kind IN ('learn','build','role')),
+  statement TEXT NOT NULL,
+  progress TEXT NOT NULL DEFAULT 'open' CHECK (progress IN ('open','done','dropped')),
+  experience_id INTEGER REFERENCES experience(id),
+  status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
+  readback_id INTEGER REFERENCES readback(id)
+);
+CREATE TABLE goal_source (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  goal_id INTEGER NOT NULL REFERENCES goal(id),
+  chunk_id INTEGER NOT NULL REFERENCES chunk(id),
+  quote TEXT NOT NULL
+);
+
 -- unknowns become questions, never guesses
 CREATE TABLE open_question (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -270,6 +306,15 @@ CREATE TRIGGER experience_party_confirm_gate BEFORE UPDATE OF status ON experien
     OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
 END;
 
+CREATE TRIGGER viewpoint_confirm_gate BEFORE UPDATE OF status ON viewpoint WHEN NEW.status='confirmed' BEGIN
+  SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+END;
+CREATE TRIGGER goal_confirm_gate BEFORE UPDATE OF status ON goal WHEN NEW.status='confirmed' BEGIN
+  SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+END;
+
 -- everything that cites a Fact -- clear these before deleting it.
 CREATE VIEW fact_dependents AS
   SELECT fact_id, 'fact_number' AS dependent_table, id AS dependent_id FROM fact_number
@@ -282,7 +327,9 @@ CREATE VIEW fact_dependents AS
   UNION ALL
   SELECT fact_id, 'skill_fact', skill_id FROM skill_fact
   UNION ALL
-  SELECT fact_id, 'attribute_evidence', attribute_id FROM attribute_evidence WHERE fact_id IS NOT NULL;
+  SELECT fact_id, 'attribute_evidence', attribute_id FROM attribute_evidence WHERE fact_id IS NOT NULL
+  UNION ALL
+  SELECT fact_id, 'viewpoint_fact', viewpoint_id FROM viewpoint_fact;
 
 -- ---- what the builder may see: confirmed rows only ----
 CREATE VIEW builder_fact AS SELECT * FROM fact WHERE status='confirmed';
@@ -340,6 +387,8 @@ CREATE VIEW builder_experience_tag AS
   SELECT et.experience_id, t.name FROM experience_tag et JOIN tag t ON t.id = et.tag_id;
 -- a saved Framing's Bullets, confirmed Facts only (spec decision 15): one row
 -- per (Framing, Bullet position, Fact)
+CREATE VIEW builder_viewpoint AS SELECT * FROM viewpoint WHERE status='confirmed';
+CREATE VIEW builder_goal AS SELECT * FROM goal WHERE status='confirmed';
 CREATE VIEW builder_framing AS
   SELECT fr.id AS framing_id, fr.experience_id, fr.discipline, fr.lead, ff.position, ff.fact_id
   FROM framing fr JOIN framing_fact ff ON ff.framing_id = fr.id JOIN fact f ON f.id = ff.fact_id

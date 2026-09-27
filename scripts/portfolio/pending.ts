@@ -16,6 +16,8 @@ export interface PendingDrafts {
   parties: Row[];
   claimLimits: Row[];
   attributes: Row[];
+  viewpoints: Row[];
+  goals: Row[];
   openQuestions: Row[];
 }
 
@@ -51,6 +53,15 @@ export function pendingDrafts(db: Database, experienceId: number): PendingDrafts
     ).all(experienceId) as Row[],
     claimLimits: db.query("SELECT * FROM claim_limit WHERE experience_id = ? AND status = 'unconfirmed' ORDER BY id").all(experienceId) as Row[],
     attributes,
+    // A viewpoint or goal need not belong to one Experience; it is read back with the Experience its source was told under.
+    viewpoints: db.query(
+      `SELECT DISTINCT v.* FROM viewpoint v JOIN viewpoint_source s ON s.viewpoint_id = v.id JOIN chunk c ON c.id = s.chunk_id
+       WHERE c.experience_id = ? AND v.status = 'unconfirmed' ORDER BY v.id`,
+    ).all(experienceId) as Row[],
+    goals: db.query(
+      `SELECT DISTINCT g.* FROM goal g JOIN goal_source s ON s.goal_id = g.id JOIN chunk c ON c.id = s.chunk_id
+       WHERE c.experience_id = ? AND g.status = 'unconfirmed' ORDER BY g.id`,
+    ).all(experienceId) as Row[],
     openQuestions: db.query(
       `SELECT q.* FROM open_question q JOIN chunk c ON c.id = q.chunk_id
        WHERE c.experience_id = ? AND q.answer IS NULL ORDER BY q.id`,

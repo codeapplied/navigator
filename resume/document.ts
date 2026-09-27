@@ -23,13 +23,15 @@ export function isSent(kind: string): boolean {
 }
 
 // One paragraph or sentence group of a Document, with what it rests on. A
-// factual claim cites Facts; a learning, a Self-assessment item or the job
-// seeker's own words back what isn't a Fact. Which of these a kind may carry
+// factual claim cites Facts; a learning, a viewpoint, a goal, a
+// Self-assessment item or the job seeker's own words back what isn't a Fact. Which of these a kind may carry
 // is ADR 0004's table; resume/verify.ts's verifyDocument() reports a breach.
 export interface Part {
   text: string;
   facts: number[]; // confirmed Facts its claims cite
   learned?: number[]; // builder_context ids with section 'learned'
+  viewpoints?: number[]; // builder_viewpoint ids: the job seeker's confirmed views on their field
+  goals?: number[]; // builder_goal ids: what they want to learn, build or become
   attributes?: number[]; // builder_attribute ids: Self-assessment, Private Documents only
   words?: string; // motivation: the job seeker's own words it restates, verbatim
   link?: string; // a builder_linkable_artifact location, written out in full
