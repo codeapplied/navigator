@@ -2,7 +2,8 @@
 // learnings and Self-assessment it cites (spec decisions 16, 17). It never
 // blocks: it lists what to look at, and the agent fixes the Document or
 // accepts the finding. The rules are /write's Honesty rules
-// (.claude/skills/write/SKILL.md). Reads builder_* views only.
+// (.claude/skills/write/SKILL.md). Reads builder_* views only. Given a
+// Resume's PDF, it also measures the page (layout.ts).
 //
 // Run: bun resume/verify.ts <content.json> [document.pdf]
 //   content.json is the <name>.json compile() / compileLetter() writes beside
@@ -11,6 +12,7 @@ import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { readPdf, type Claim, type ResumeContent } from "./build";
 import { isSent, type DocumentContent } from "./document";
+import { verifyLayout } from "./layout";
 import { DEFAULT_ROOT, claimLimitRegex, dbPath } from "../scripts/portfolio/write";
 
 export type Check =
@@ -29,7 +31,9 @@ export type Check =
   | "viewpoint-not-confirmed"
   | "goal-not-confirmed"
   | "attribute-not-confirmed"
-  | "self-assessment-in-sent";
+  | "self-assessment-in-sent"
+  | "layout-edge"
+  | "layout-gap";
 
 export interface Finding {
   check: Check;
@@ -325,7 +329,9 @@ if (import.meta.main) {
   const content = JSON.parse(readFileSync(jsonPath, "utf8")) as ResumeContent | DocumentContent;
   const db = new Database(dbPath(DEFAULT_ROOT), { readonly: true });
   const pdf = pdfPath ? readPdf(pdfPath) : undefined;
-  const findings = "sections" in content ? verifyResume(db, content, pdf) : verifyDocument(db, content, pdf);
+  const findings = "sections" in content
+    ? [...verifyResume(db, content, pdf), ...(pdfPath ? verifyLayout(pdfPath) : [])]
+    : verifyDocument(db, content, pdf);
   db.close();
   if (!findings.length) console.log("no findings");
   for (const f of findings) console.log(`${f.check.padEnd(24)}${f.where}\n${" ".repeat(24)}${f.message}`);

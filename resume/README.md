@@ -23,6 +23,8 @@ LaTeX Templates and build tooling for Documents. Choosing what a Document says i
   - a page count other than 1
   - sole-credit verbs on a Fact that is `collaborated` or `contributed`
   - for a Document: parts citing nothing, unconfirmed learnings or Self-assessment, and Self-assessment in a Sent Document (Claim limits and links are checked for Sent Documents only)
+  - given a Resume's PDF, its layout (`layout.ts`): a grey bar or Section rule off the 0.5in margins (`layout-edge`), or a blank line's height above a Section rule (`layout-gap`)
+- `layout.ts`: `verifyLayout(pdf)` renders page 1 to grayscale and measures it; `layoutFindings(img)` is the pure check behind it.
 - `citation-checklist.ts`: `citationChecklist(db)` and `groupBySection()` list every confirmed Experience with its confirmed Facts, bucketed by the kind-derived Sections. Use them to survey the whole Portfolio before curating.
 - `access-contract.ts`: `assertNoBaseTableAccess(file)`. Code here reads `builder_*` views only, never a base table.
 - `build/`: scratch output, gitignored.
@@ -31,5 +33,5 @@ LaTeX Templates and build tooling for Documents. Choosing what a Document says i
 
 - **Tectonic 0.17.0**, invoked by full path (`C:\Users\navaneeth\AppData\Local\Programs\tectonic\tectonic.exe`), bundle pinned to `https://relay.fullyjustified.net/default_bundle_v33.tar`.
 - Fonts (Calibri, 4 weights) are copied from `C:\Windows\Fonts` at build time, never committed.
-- `pdftotext` reads the page count. Link targets are read from the PDF's compressed streams (`pdfLinks()`).
+- `pdftotext` reads the page count, and `pdftoppm` renders the page for the layout check (both Poppler). Link targets are read from the PDF's compressed streams (`pdfLinks()`).
 - **Fallback**: MiKTeX's `xelatex` can compile `template.tex` with the fonts in a `fonts/` folder beside it. Manual only.

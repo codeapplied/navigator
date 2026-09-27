@@ -80,7 +80,10 @@ back to the Sections and adjacent matches you passed over.
 ## Verify
 
 `bun resume/verify.ts resume/build/<name>/<name>.json resume/build/<name>/<name>.pdf`,
-as in SKILL.md step 7.
+as in SKILL.md step 7. With the PDF, it also measures the page. A
+`layout-edge` or `layout-gap` finding is a template bug: fix
+`resume/template.tex`, rebuild, and add the case to `resume/layout.test.ts`.
+Its resolution is that fix, never an acceptance.
 
 ## Finalize
 
