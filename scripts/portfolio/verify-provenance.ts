@@ -8,14 +8,10 @@
 //
 // Run: bun scripts/portfolio/verify-provenance.ts
 import { readdirSync, readFileSync, existsSync } from "fs";
-import { createHash } from "crypto";
 import { join, dirname } from "path";
+import { sha256File as sha256 } from "./inbox-status";
 
 const ROOT = join(import.meta.dir, "..", "..", "inbox");
-
-function sha256(path: string): string {
-  return createHash("sha256").update(readFileSync(path)).digest("hex");
-}
 
 function findPdfs(dir: string): string[] {
   const out: string[] = [];

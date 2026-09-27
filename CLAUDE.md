@@ -50,6 +50,7 @@ The user learns as they decide and may not know the concepts, methods, terms or 
 - **Unknown facts**: when they say they don't know, keep the fact as *unconfirmed*.
 - **Research first**: when a question turns on how something is usually done (an industry practice, a tool's built-in features), research it before asking, then ask them to pick from what you found, with sources.
 - **Skill gaps**: when a skill is outdated or limits the task at hand, finish the task, then report the gap and how the skill could be improved. Leave the skill unchanged; the user decides.
+- **Prevent, don't patch**: when you spot a problem that will surface later, fix its cause before calling the task done. A "fix it if it happens" note is not done.
 
 ## Job application workflow
 
@@ -73,4 +74,5 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 - **Resume upload** on Breezy auto-fills the form with mis-parsed values: re-read every field and overwrite before the user reviews.
 - **Empty snapshot file**: take a fresh `browser_snapshot`.
 - **Tectonic "File ... not found"** (e.g. `size11.clo` on a Cover letter): `build.ts` compiles cache-only (`-C`), so a package no earlier build used is missing. Fill the cache once: in a scratch directory holding `letter.tex` (or `template.tex`), a `fonts/` copy and a `content.tex`, run Tectonic's `-X compile <file> --bundle` with `TECTONIC_BUNDLE` from `build.ts`, without `-C`.
+- **Line endings change file hashes**: `core.autocrlf=true` stores text as LF and checks it out as CRLF, so a file written with LF gets new bytes on its next checkout. Record every file hash (`artifact.sha256`, a provenance `txt_hash`) with `sha256File` from `scripts/portfolio/inbox-status.ts`, which reads CRLF as LF.
 - **Windows paths in scripts**: `bun -e` in bash strips backslashes, so write the script to the scratchpad and `bun run` it. A PowerShell command chained to `Remove-Item` was blocked and never ran, so leave scratch scripts in the scratchpad.

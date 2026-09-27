@@ -18,6 +18,10 @@ Done when every source for this run is named.
 
 ## 2. Read each source whole
 
+Settle the source's context before its content: what it is, who made it,
+how, why, and whose experience it describes. Ask the job seeker whatever
+the file itself doesn't show.
+
 - Markdown or text: read the file.
 - PDF: extract with poppler's pdftotext, the tool every existing sidecar
   names (`/mingw64/bin/pdftotext`, first on the bash PATH, is xpdf and
@@ -25,8 +29,9 @@ Done when every source for this run is named.
   `"$LOCALAPPDATA/Microsoft/WinGet/Packages/oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe/poppler-25.07.0/Library/bin/pdftotext" -raw -enc ASCII7 <file> <file>.txt`,
   write
   `<file>.provenance.json` in the shape of the existing sidecars
-  (`source_pdf_hash`, `txt_hash` as sha256, `tool`, `version`, `flags`,
-  `extracted_at`), then run `bun scripts/portfolio/verify-provenance.ts`.
+  (`source_pdf_hash`, `txt_hash`, both from `sha256File`, `tool`,
+  `version`, `flags`, `extracted_at`), then run
+  `bun scripts/portfolio/verify-provenance.ts`.
 - Word, slides, images: use the matching document skill, or read the image.
 
 For each source, settle two things: the Experience it belongs to (add an
@@ -48,7 +53,8 @@ an Experience and a provenance.
 In one `withWrite` per source, reply = the job seeker's message that
 brought it:
 
-- the source's `artifact` row (`location`, `sha256`, `public` only for a
+- the source's `artifact` row (`location`, `sha256` from `sha256File` in
+  `scripts/portfolio/inbox-status.ts`, `public` only for a
   URL that opens without login), and its text as `chunk` rows with
   `artifact_id` set; split a long source by section. A `changed` file
   keeps its existing row: UPDATE its `sha256`, and draft only what the new
@@ -104,7 +110,9 @@ An answer of "I don't know" leaves that item unconfirmed: leave it out of
 `confirmRows`. When `confirmRows` throws, the whole `withWrite` rolled back:
 the error names the blocked row. Rerun with that row left out, and carry it
 as a question into the next Read-back. Carry every unsettled item forward
-the same way.
+the same way, including every item the reply doesn't mention. A blanket
+reply ("rest are confirmed") confirms only items with no open question
+attached; ask those questions again.
 
 Done when `pending.ts` shows only the items the reply left unsettled, and
 you have listed those back to the job seeker.

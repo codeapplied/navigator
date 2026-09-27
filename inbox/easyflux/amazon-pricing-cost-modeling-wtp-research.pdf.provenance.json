@@ -1,6 +1,6 @@
 {
   "source_pdf_hash": "34a2f97abcc200d0ac44016e05fa8f1e261a96c4ac2c3bb42234d61a2f05edca",
-  "txt_hash": "d9e4842a49576fb4c8d5d6c8bb8cbc32cc6ce607a1e6e0ba5b89ee89b45c561c",
+  "txt_hash": "3f88528eb3105d259df629478a274af7b60889959827635b155dfc31740692dd",
   "tool": "poppler pdftotext",
   "version": "25.07.0",
   "flags": "-raw -enc ASCII7",

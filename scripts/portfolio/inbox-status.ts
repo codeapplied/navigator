@@ -12,8 +12,14 @@ import { DEFAULT_ROOT, dbPath } from "./write";
 
 const NOT_SOURCES = [/\.provenance\.json$/, /\.pdf\.txt$/, /^experience\.db$/];
 
+// Text files hash with CRLF read as LF: git (core.autocrlf) stores them as LF
+// and checks them out as CRLF, and a hash must survive either copy.
+const TEXT_EXTENSIONS = /\.(md|txt|json|csv|tsv|tex|html?|xml|ya?ml)$/i;
+
 export function sha256File(path: string): string {
-  return createHash("sha256").update(readFileSync(path)).digest("hex");
+  const bytes = readFileSync(path);
+  const content = TEXT_EXTENSIONS.test(path) ? Buffer.from(bytes.toString("utf8").replace(/\r\n/g, "\n"), "utf8") : bytes;
+  return createHash("sha256").update(content).digest("hex");
 }
 
 export function inboxFiles(inboxDir: string, repoRoot: string): { path: string; abs: string }[] {

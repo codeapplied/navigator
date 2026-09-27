@@ -31,7 +31,7 @@ export function pendingDrafts(db: Database, experienceId: number): PendingDrafts
     for (const n of numbers) if (n.precision === "unknown") blockers.push(`precision of ${n.label}`);
     return { ...f, numbers, blockers };
   });
-  const artifacts = (db.query("SELECT * FROM artifact WHERE experience_id = ? AND status = 'unconfirmed' AND public = 1 ORDER BY id").all(experienceId) as Row[])
+  const artifacts = (db.query("SELECT * FROM artifact WHERE experience_id = ? AND status = 'unconfirmed' ORDER BY id").all(experienceId) as Row[])
     .map((a) => ({ ...a, blockers: a.own_work === null ? ["own_work"] : [] }));
   // Blockers mirror the confirm gates in schema.ts: context needs a date; a non-weakness attribute needs evidence.
   const context = (db.query("SELECT * FROM context WHERE experience_id = ? AND status = 'unconfirmed' ORDER BY id").all(experienceId) as Row[])

@@ -37,7 +37,7 @@ test("lists one Experience's unconfirmed drafts, with what blocks each Fact and 
   expect(p.facts[0].blockers).toEqual(["ownership", "date", "precision of records"]);
   expect(p.facts[0].numbers.map((n: any) => n.value)).toEqual([7670]);
   expect(p.context.map((c: any) => c.body)).toEqual(["a lesson"]);
-  expect(p.artifacts.map((a: any) => [a.title, a.blockers])).toEqual([["public repo", ["own_work"]]]);
+  expect(p.artifacts.map((a: any) => [a.title, a.blockers])).toEqual([["public repo", ["own_work"]], ["private deck", ["own_work"]]]);
   expect(p.parties.map((x: any) => [x.name, x.role])).toEqual([["Founder", "manager"]]);
   expect(p.claimLimits.map((c: any) => c.subject)).toEqual(["tender"]);
   expect(p.attributes.map((a: any) => a.statement)).toEqual(["starts things"]);
@@ -47,7 +47,7 @@ test("lists one Experience's unconfirmed drafts, with what blocks each Fact and 
 test("the summary counts pending drafts per Experience and leaves out Experiences with none", () => {
   const db = seeded();
   expect(pendingSummary(db)).toEqual([
-    { experience_id: 1, org: "Elocity", title: "MT", total: 7 },
+    { experience_id: 1, org: "Elocity", title: "MT", total: 8 },
     { experience_id: 2, org: "Easy Flux", title: "BD Intern", total: 2 },
   ]);
   db.exec("DELETE FROM open_question WHERE chunk_id = 2");

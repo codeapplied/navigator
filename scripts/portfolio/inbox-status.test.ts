@@ -53,6 +53,16 @@ test("a file edited after it was ingested, or recorded with no hash, is changed"
   ]);
 });
 
+test("a text file hashes the same with CRLF or LF line endings; a binary file hashes its exact bytes", () => {
+  const p = (name: string) => join(root, "inbox", name);
+  writeFileSync(p("crlf.md"), "line one\r\nline two\r\n");
+  writeFileSync(p("lf.md"), "line one\nline two\n");
+  expect(sha256File(p("crlf.md"))).toBe(sha256File(p("lf.md")));
+  writeFileSync(p("crlf.pdf"), "line one\r\nline two\r\n");
+  writeFileSync(p("lf.pdf"), "line one\nline two\n");
+  expect(sha256File(p("crlf.pdf"))).not.toBe(sha256File(p("lf.pdf")));
+});
+
 test("a re-ingested file is current when any of its Artifact rows holds its hash, even an older row is stale", () => {
   const sha = sha256File(join(root, "inbox", "story.md"));
   db.query("INSERT INTO artifact (kind, title, location, sha256) VALUES ('file', 'story', 'inbox/story.md', 'stale')").run();
