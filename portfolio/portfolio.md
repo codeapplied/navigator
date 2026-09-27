@@ -86,7 +86,9 @@ evidenced Weakness: offer once, never re-ask. **`attribute_evidence`** cites
 the chunk quote (and optionally the `fact_id`) that shows it.
 
 **`claim_limit`**: layer 4, a rule the job seeker set on how an Experience
-may be told (`subject`, `may_say`, `must_not_say`, optional regex `pattern`,
+may be told (`subject`, `may_say`, `must_not_say`, optional `pattern`: a
+JavaScript regex `resume/verify.ts` matches case-insensitively, so no
+inline flags such as `(?i)`,
 `attribute_id` when it came from an accepted Weakness offer).
 **`claim_limit_fact`** ties it to the Facts it guards;
 **`claim_limit_source`** to its quotes. It binds every Sent Document.
