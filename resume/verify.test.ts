@@ -206,6 +206,18 @@ test("a sole-credit verb is reported when a cited Fact is collaborated or contri
   expect(check("Pitched alongside a co-intern.", [shared])).toEqual([]);
 });
 
+test("saying the work was done solo is reported on every claim, even when the Fact is solo", () => {
+  const db = seeded();
+  const own = addFact(db, 1, "Scored the inbound leads.", [], true, "solo");
+  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [own] }]).filter((f) => f.check === "solo-wording").map((f) => f.message);
+  expect(check("Scored inbound leads solo.")).toEqual([`"solo" says the work was done alone: state what was done, not that it was done alone`]);
+  for (const text of ["Built it single-handedly.", "Built it singlehandedly.", "Scored leads alone.", "Built it by myself.", "Built it on his own.", "Independently built the scorer.", "Sole builder of the scorer."]) {
+    expect(check(text)).toHaveLength(1);
+  }
+  expect(check("Scored inbound leads into hot, warm and cold tiers.")).toEqual([]);
+  expect(check("Kept a single source of truth for close dates.")).toEqual([]);
+});
+
 function withSelfKnowledge(db: Database): { learning: number; weakness: number } {
   db.exec("INSERT INTO context (experience_id, section, body, happened_precision) VALUES (1, 'learned', 'Check scraped fields before trusting them.', 'within_experience')");
   db.exec("UPDATE context SET status = 'confirmed', readback_id = 1 WHERE id = 1");

@@ -29,6 +29,21 @@ A missing result is never passed as done.
 - Source: the job seeker, 2026-09-28, critique (a) "tasks, not results",
   confirmed as this rule.
 
+## Tools
+
+**T1. The category leads; the tool is named.** Every tool claim opens with
+the category a posting would recognise (CRM, lead enrichment, outbound
+sequencing, workflow automation) as its hook, and names the tool actually
+used (Pipedrive; Clay, Hunter, RocketReach) in the same Bullet, so exact-
+keyword screening still finds it. This applies to every tool, not only a
+Requirement translation.
+- Checked by: reviewer
+- Source: the job seeker, 2026-09-28: "pipedrive is a CRM tool, instead of
+  using pipedrive. you can use the CRM as hook and then probably mention
+  pipedrive if needed", and, on keeping the tool named under the category:
+  "agree to this. and doesnt apply only for CRM framework. should be used
+  for others too if such things come up."
+
 ## Density
 
 From `docs/research/resume-density-and-white-space.md`, "What this means for

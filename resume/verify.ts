@@ -27,6 +27,7 @@ export type Check =
   | "skill-not-linked"
   | "page-count"
   | "ownership-verb"
+  | "solo-wording"
   | "learning-not-confirmed"
   | "viewpoint-not-confirmed"
   | "goal-not-confirmed"
@@ -104,6 +105,10 @@ function derivedShare(text: string, n: TextNumber, values: number[]): boolean {
 const SOLE_CREDIT = /\b(led|owned|independently|single-handedly|drove|spearheaded|closed|quoted|negotiated)\b/i;
 const SHARED_OWNERSHIP = new Set(["collaborated", "contributed"]);
 
+// Words saying the work was done alone. The job seeker never wants that
+// stated, whatever the Fact's ownership (wording.md, "Solo work").
+const SOLO = /\b(solo|alone|single-?handedly|sole|independently|by (?:my|him|her|them)sel(?:f|ves)|on (?:my|his|her|their) own)\b/i;
+
 type FactNumber = { fact_id: number; value: number | null; precision: string; basis: string | null };
 
 export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLimits?: boolean } = {}): Finding[] {
@@ -122,6 +127,8 @@ export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLi
     if (verb && shared.length) {
       add("ownership-verb", `"${verb[0]}" claims sole credit, but Fact ${shared.map((f) => f.id).join(", ")} is ${shared[0].ownership}: pick a lower verb`);
     }
+    const solo = c.text.match(SOLO);
+    if (solo) add("solo-wording", `"${solo[0]}" says the work was done alone: state what was done, not that it was done alone`);
 
     const numbers = db.query(`SELECT fact_id, value, precision, basis FROM builder_fact_number WHERE fact_id IN (${ph})`).all(...c.facts) as FactNumber[];
     const values = numbers.flatMap((x) => (x.value == null ? [] : [x.value]));

@@ -51,6 +51,15 @@ and would otherwise read as one point split across lines.
   different Entries. This is a coherence check, not a quota. Every Bullet
   still rests on a real Fact.
 
+## Solo work
+
+State what was done, and let the verb carry the ownership. Every Document,
+Sent or Private, leaves out that the work was done alone: no "solo", "alone",
+"single-handedly", "independently", "sole", "by myself" or "on my own", even
+when the cited Fact's `ownership` is `solo`. `verify` reports it as
+`solo-wording`. The job seeker, 2026-09-28: "i dont want my resume or
+anywhere in futre writing globe about myself saying i did it solo".
+
 ## Quantifying the result
 
 In order of preference:
