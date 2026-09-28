@@ -1,5 +1,5 @@
 ---
-name: log-outcome
+name: yaarjoy-navi-log-outcome
 description: Records an Application's outcome and feeds it into the fit playbook. Use when an Application reaches screening, interview, offer, rejected, no_response or withdrawn, or when the job seeker asks what the outcomes show.
 ---
 
@@ -7,7 +7,7 @@ description: Records an Application's outcome and feeds it into the fit playbook
 
 Outcomes feed `docs/fit-playbook.md`: Observations are logged raw, always.
 Learned entries are written only on the job seeker's explicit confirmation,
-and `/write` reads them before it chooses a Framing. Every comparison is
+and `/yaarjoy-navi-write` reads them before it chooses a Framing. Every comparison is
 your judgement over named Applications. It is never a rate or a percentage,
 because small-N outcomes can't carry one (`docs/research/resume-outcome-feedback-methodology.md`).
 Timestamps are UTC ISO from the system clock at write time.

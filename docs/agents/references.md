@@ -17,7 +17,7 @@ The Briefing: what it claims, what could be acted on, what is weak or unproven, 
 
 ## 3. Grill
 
-Grill the user on what is useful and what is not, until each part has an outcome: an Upgrade to an existing skill (check first), a new skill, agent or tool, a playbook note, a Portfolio entry, or nothing (with one line why). A Reference the user says describes them (`me`) goes through `/ingest`: a Viewpoint, Goal or Stand-in source confirmed in their own words, never a Fact or trait on its own. A thing the user wants to build themselves goes on `docs/pet-projects.md`.
+Grill the user on what is useful and what is not, until each part has an outcome: an Upgrade to an existing skill (check first), a new skill, agent or tool, a playbook note, a Portfolio entry, or nothing (with one line why). A Reference the user says describes them (`me`) goes through `/yaarjoy-navi-ingest`: a Viewpoint, Goal or Stand-in source confirmed in their own words, never a Fact or trait on its own. A thing the user wants to build themselves goes on `docs/pet-projects.md`.
 
 ## 4. Build and hand over
 

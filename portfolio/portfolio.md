@@ -186,5 +186,5 @@ checks the two-file rule.
   (additive, idempotent; it fails loudly on a column it has no entry for),
   then `bun test scripts/portfolio/`.
 - **New material** (a file in `inbox/`, a story told in chat) goes through
-  the `ingest` skill: `inbox-status.ts` finds it, `pending.ts` lists what
+  the `yaarjoy-navi-ingest` skill: `inbox-status.ts` finds it, `pending.ts` lists what
   awaits a Read-back, `readback.ts` confirms what the reply settled.

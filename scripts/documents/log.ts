@@ -62,7 +62,7 @@ export interface FramingUsed {
   discipline: string;
 }
 
-// A Resume's Section survey (/write step 4): per Section, which entries it
+// A Resume's Section survey (/yaarjoy-navi-write step 4): per Section, which entries it
 // used and why it left each other one out. Ids are experience ids, or skill
 // ids under Skills and Tools. Recording what was left out, not only what made
 // the page, is what shows a skipped Section in the log.

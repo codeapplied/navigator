@@ -160,7 +160,7 @@ export function promoteToLearned(filePath: string, pattern: CandidatePattern, op
   appendToSection(filePath, "Learned", line);
 }
 
-// The confirmed patterns /write reads before choosing a Framing (spec
+// The confirmed patterns /yaarjoy-navi-write reads before choosing a Framing (spec
 // decision 18). Observations and candidate patterns are not returned: only
 // Learned steers anything.
 export function learnedEntries(filePath: string): string[] {

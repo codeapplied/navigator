@@ -24,17 +24,17 @@ Exactly three sections, one line per item, the next step after the arrow. A sect
 
 ```
 Inbox
-- inbox/elocity/deck.pdf (new) → /ingest
+- inbox/elocity/deck.pdf (new) → /yaarjoy-navi-ingest
 
 Read-backs
-- Elocity Technologies -- Management Trainee: 5 drafts → /ingest Read-back
+- Elocity Technologies -- Management Trainee: 5 drafts → /yaarjoy-navi-ingest Read-back
 
 Applications
-- EcoCeres -- Sales Analyst: applied 7d ago → follow-up Outreach message via /write
+- EcoCeres -- Sales Analyst: applied 7d ago → follow-up Outreach message via /yaarjoy-navi-write
 - Signzy -- GTM / Outbound Associate: prospect 3d → apply, or skip with a reason
-- Old Co -- Role: applied 28d ago → /log-outcome no_response
+- Old Co -- Role: applied 28d ago → /yaarjoy-navi-log-outcome no_response
 ```
 
-Next step per reason: `stale_prospect` → apply, or skip with a reason; `follow_up` → follow-up Outreach message via /write; `no_response` → /log-outcome no_response.
+Next step per reason: `stale_prospect` → apply, or skip with a reason; `follow_up` → follow-up Outreach message via /yaarjoy-navi-write; `no_response` → /yaarjoy-navi-log-outcome no_response.
 
 End with the report. Nothing before or after it.

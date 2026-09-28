@@ -1,6 +1,6 @@
 // Everything still waiting on a Read-back for one Experience, with what
 // blocks each Fact and Artifact from confirming -- the material for one
-// batch Read-back (see .claude/skills/ingest/SKILL.md).
+// batch Read-back (see .claude/skills/yaarjoy-navi-ingest/SKILL.md).
 //
 // Run: bun scripts/portfolio/pending.ts              one line per Experience with drafts
 //      bun scripts/portfolio/pending.ts <experience_id>   that Experience's drafts, as JSON

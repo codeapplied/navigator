@@ -1,5 +1,5 @@
 ---
-name: ingest
+name: yaarjoy-navi-ingest
 description: Turns new career material into Portfolio drafts and confirms them in one batch Read-back. Use when a file lands in inbox/, when the job seeker tells a career story or correction in chat, or when drafts are waiting on a Read-back.
 ---
 

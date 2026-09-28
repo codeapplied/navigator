@@ -28,7 +28,7 @@ One rendered line-item under an Entry on a Resume, drawn from one or more cited 
 _Avoid_: Line, item, entry (Entry is the whole block a Bullet lives under, not the Bullet itself)
 
 **Selection**:
-The agent's choice, for one build, of which confirmed Experiences and Bullets go on a Resume, plus the build's target and instructions. Decided fresh each build by the agent's own judgement, following the `/write` skill — nothing mechanical grades it. The act of producing one is *curating*.
+The agent's choice, for one build, of which confirmed Experiences and Bullets go on a Resume, plus the build's target and instructions. Decided fresh each build by the agent's own judgement, following the `/yaarjoy-navi-write` skill — nothing mechanical grades it. The act of producing one is *curating*.
 _Avoid_: Shortlist, build spec
 
 **Entry**:

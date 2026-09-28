@@ -1,6 +1,6 @@
 # resume/
 
-LaTeX Templates and build tooling for Documents. Choosing what a Document says is the agent's own judgement, following the `/write` skill (`.claude/skills/write/`). This folder turns a finished Selection into a Resume PDF and enforces the one-page rule, renders the other Document kinds, and reports what a finished Document claims that its Facts don't back.
+LaTeX Templates and build tooling for Documents. Choosing what a Document says is the agent's own judgement, following the `/yaarjoy-navi-write` skill (`.claude/skills/yaarjoy-navi-write/`). This folder turns a finished Selection into a Resume PDF and enforces the one-page rule, renders the other Document kinds, and reports what a finished Document claims that its Facts don't back.
 
 - `template.tex`: layout only. It holds one macro per Section type, and each macro is the only place that Section's title lives: Summary, Experience, Projects and Papers, Academic Qualifications, Positions of Responsibility, Extra-Curricular Achievements, Skills, Tools, Certifications. There is no Links Section. `\Person` prints the name and one centred contact line. `\LinkTag` prints a hyperlinked `[URL]`. 10pt type and a 0.5in margin are fixed floors.
 - `build.ts`:

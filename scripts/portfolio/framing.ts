@@ -1,6 +1,6 @@
 // Framings (spec decision 15): a saved way of telling one Experience's Facts
 // for one discipline -- its lead and its Bullets in order, each Bullet the
-// Facts it draws on. /write starts from the saved Framing, adjusts it, and
+// Facts it draws on. /yaarjoy-navi-write starts from the saved Framing, adjusts it, and
 // saves the better version back with saveFraming(), in a write session
 // carrying the job seeker's approval, so row_history can undo it.
 import type { Database } from "bun:sqlite";

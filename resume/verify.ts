@@ -1,8 +1,8 @@
 // Report-only check of a finished Document against the confirmed Facts,
 // learnings and Self-assessment it cites (spec decisions 16, 17). It never
 // blocks: it lists what to look at, and the agent fixes the Document or
-// accepts the finding. The rules are /write's Honesty rules
-// (.claude/skills/write/SKILL.md). Reads builder_* views only. Given a
+// accepts the finding. The rules are /yaarjoy-navi-write's Honesty rules
+// (.claude/skills/yaarjoy-navi-write/SKILL.md). Reads builder_* views only. Given a
 // Resume's PDF, it also measures the page (layout.ts).
 //
 // Run: bun resume/verify.ts <content.json> [document.pdf]

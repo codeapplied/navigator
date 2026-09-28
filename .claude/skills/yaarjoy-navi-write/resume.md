@@ -1,6 +1,6 @@
 # Resume
 
-The Resume branch of `/write` steps 6–9. Every Resume is one page, whether
+The Resume branch of `/yaarjoy-navi-write` steps 6–9. Every Resume is one page, whether
 it's for a Job or standalone. That's a Fit rule, and `finalize()` refuses
 more. A standalone (base) Resume follows these steps identically, with step
 2's target discipline in place of a posting.

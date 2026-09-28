@@ -1,11 +1,11 @@
 ---
-name: write
+name: yaarjoy-navi-write
 description: Writes any Document from the Portfolio (Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Story card, Gap report) and logs every Sent one. Use when asked for any of these, for a Job or standalone, or when an application form needs text written.
 ---
 
 # Write
 
-`/write <kind> [job]`. Read `portfolio/portfolio.md` first. Read the
+`/yaarjoy-navi-write <kind> [job]`. Read `portfolio/portfolio.md` first. Read the
 Portfolio through `builder_*` views only: a base table can hand back
 unconfirmed or dropped rows. Query fresh every run, since the Portfolio may
 have changed since you last read it.
