@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../portfolio/schema";
-import { logDocument, markSent, factsSnapshot, sectionSurvey, standingApplication, documentsFor, SURVEY_SECTIONS, type SectionVerdict, type SentDocumentInput } from "./log";
+import { logDocument, markSent, factsSnapshot, sectionSurvey, standingApplication, standingDocuments, documentsFor, SURVEY_SECTIONS, type SectionVerdict, type SentDocumentInput } from "./log";
 import { assertNoBaseTableAccess } from "../../resume/access-contract";
 import { migrate as migrateFreelance, addPlatformProfile, recordGig, openProposal } from "../freelance/freelance";
 
@@ -234,6 +234,25 @@ function freelanceDb(): Database {
 
 const freelanceInput = (over: Partial<SentDocumentInput>) =>
   input({ applicationId: undefined, gaps: [], translations: [], framings: [], ...over });
+
+test("standingDocuments lists the current version of each standing public Document, and nothing tied to one Job or Proposal", () => {
+  const db = navigator();
+  const f = freelanceDb();
+  const linkedin = standingApplication(db, "linkedin", "2026-09-24T10:00:00Z");
+  const resume = standingApplication(db, "standalone_resume", "2026-09-24T10:00:00Z");
+  const li1 = logDocument(db, input({ applicationId: linkedin, kind: "linkedin_copy", createdAt: "2026-09-25T10:00:00Z" }));
+  const li2 = logDocument(db, input({ applicationId: linkedin, kind: "linkedin_copy", createdAt: "2026-09-26T10:00:00Z", supersedesId: li1 }));
+  const cv = logDocument(db, input({ applicationId: resume, kind: "resume", createdAt: "2026-09-25T10:00:00Z", sectionSurvey: sectionSurvey(emptyPortfolio(), emptySurvey()) }));
+  const p1 = logDocument(db, freelanceInput({ kind: "platform_profile", platformProfileId: 1, freelance: f, createdAt: "2026-09-28T08:00:00Z" }));
+  const p2 = logDocument(db, freelanceInput({ kind: "platform_profile", platformProfileId: 1, freelance: f, createdAt: "2026-09-28T09:00:00Z", supersedesId: p1 }));
+  logDocument(db, freelanceInput({ kind: "proposal_letter", proposalId: 1, freelance: f }));
+  logDocument(db, input({ applicationId: 1, kind: "form_answer" }));
+  expect(standingDocuments(db).map((d) => [d.id, d.surface])).toEqual([
+    [li2, "LinkedIn"],
+    [cv, "Standalone Resume"],
+    [p2, "Platform profile #1"],
+  ]);
+});
 
 test("a Proposal letter is logged against its Proposal, a Platform profile against its platform profile", () => {
   const db = navigator();

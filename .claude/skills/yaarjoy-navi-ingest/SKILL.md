@@ -108,3 +108,16 @@ attached; ask those questions again.
 
 Done when `pending.ts` shows only the items the reply left unsettled, and
 you have listed those back to the job seeker.
+
+## 6. Flag stale standing Documents
+
+A standing Document stays public after it is sent: the LinkedIn copy, the
+standalone Resume, each platform profile. A Portfolio change can leave it
+stale. When this run confirmed a Skill or Tool no standing Document shows
+yet, or changed a job title, a date or a Claim limit, run
+`bun scripts/documents/log.ts standing`. For each Document it lists, read
+its text and tell the job seeker what it now misses or contradicts, and
+offer its rewrite through `/yaarjoy-navi-write`.
+
+Done when every standing Document has been checked against this run's
+changes, and each stale one is named to the job seeker with what changed.

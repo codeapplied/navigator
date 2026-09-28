@@ -261,6 +261,31 @@ export function standingApplication(db: Database, which: keyof typeof STANDING, 
   ).id;
 }
 
+// A standing Document stays public after it is sent (LinkedIn copy, the
+// standalone Resume, each platform profile), so a Portfolio change can leave
+// it stale. Returns the current version of each: the newest row nothing
+// supersedes. A Document for one Job or one Proposal is never standing.
+export function standingDocuments(db: Database) {
+  return db
+    .query(
+      `SELECT s.id, s.kind, s.created_at, s.sent_at, s.path,
+              CASE WHEN s.platform_profile_id IS NOT NULL THEN 'Platform profile #' || s.platform_profile_id
+                   WHEN a.job_title = 'Profile copy' THEN 'LinkedIn' ELSE a.job_title END AS surface
+       FROM sent_document s LEFT JOIN applications a ON a.id = s.application_id
+       WHERE NOT EXISTS (SELECT 1 FROM sent_document n WHERE n.supersedes_id = s.id)
+         AND (s.platform_profile_id IS NOT NULL
+              OR (a.status = 'prospect' AND (${Object.values(STANDING).map(() => "(a.company = ? AND a.job_title = ?)").join(" OR ")})))
+       ORDER BY s.platform_profile_id IS NOT NULL, s.id`,
+    )
+    .all(...Object.values(STANDING).flatMap((s) => [s.company, s.jobTitle])) as { id: number; kind: string; created_at: string; sent_at: string | null; path: string | null; surface: string }[];
+}
+
+if (import.meta.main && process.argv[2] === "standing") {
+  const db = openNavigator();
+  for (const d of standingDocuments(db)) console.log(`#${d.id}  ${d.surface.padEnd(20)} ${d.kind.padEnd(17)} ${d.created_at}  ${d.path ?? "(text in the log)"}`);
+  db.close();
+}
+
 export function documentsFor(db: Database, applicationId: number) {
   return db
     .query("SELECT id, kind, created_at, sent_at, supersedes_id FROM sent_document WHERE application_id = ? ORDER BY id")
