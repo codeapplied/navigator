@@ -16,7 +16,7 @@ A permanent Application that Documents written for no particular Job are logged 
 _Avoid_: Placeholder application, dummy row
 
 **Fact**:
-A true statement about the job seeker's experience, project, position, skill or credential, as it happened. No Document claims anything that no Fact supports.
+A true statement about the job seeker's experience, project, position, skill or credential, as it happened. A credential's Facts include what an official body says about the institution that awarded it (a ranking or accreditation), named with its edition. No Document claims anything that no Fact supports.
 _Avoid_: Entry, record, achievement
 
 **Framing**:
@@ -28,7 +28,7 @@ One rendered line-item under an Entry on a Resume, drawn from one or more cited 
 _Avoid_: Line, item, entry (Entry is the whole block a Bullet lives under, not the Bullet itself)
 
 **Selection**:
-The agent's choice, for one build, of which confirmed Experiences and Bullets go on a Resume, plus the build's target and instructions. Decided fresh each build by the agent's own judgement, following the `/yaarjoy-navi-write` skill — nothing mechanical grades it. The act of producing one is *curating*.
+The agent's choice, for one build, of which confirmed Experiences and Bullets go on a Resume, plus the build's target and instructions. Decided fresh each build by the agent's own judgement, following the `/yaarjoy-navi-write` skill — nothing mechanical grades it, but the finished Resume is reviewed against the Quality bar. The act of producing one is *curating*.
 _Avoid_: Shortlist, build spec
 
 **Entry**:
@@ -50,6 +50,14 @@ _Avoid_: Internal document, notes
 **Resume**:
 The Document built as a PDF for a stated target from Facts, told through Framings. It is one page, whether made for an Application or to stand alone.
 _Avoid_: CV
+
+**Base Resume**:
+The approved Resume for one story the job seeker tells (such as GTM engineering, which spans building GTM systems and running sales and revenue operations), got right once. Every Resume for a Job telling that story starts from it and changes only what the posting needs, and it is also the Resume sent when there is no Job. It has an India and an international version, which differ only in how Education is presented.
+_Avoid_: Master resume, template (the Template is the layout), standalone resume
+
+**Quality bar**:
+The written rules for whether a Resume reads strong to a recruiter, as opposed to whether its claims are allowed. Each rule comes from a critique the job seeker confirmed in their own words or from cited research, and every Resume is reviewed against it before the job seeker sees it.
+_Avoid_: Rubric, checklist, standards
 
 **Artifact**:
 Something that exists outside the job seeker's own words and shows an Experience happened or what it produced: a file, a URL, a published post, a deck, a news article, a video. An Artifact can be the source a Fact is drawn from, or a link a Document points a reader to. A Sent Document links only a public Artifact of the job seeker's own work, never a company's private file, and never someone else's work such as a forked repo or a research source.

@@ -57,6 +57,40 @@ export interface LimitChecked {
   claimLimitId: number;
   how: string;
 }
+// One Requirement a Resume was mapped against (/yaarjoy-navi-write step 5),
+// with its verdict and the Facts behind it. The whole list is the build's
+// matrix: several Facts can back one Requirement, and one Fact can back
+// several. A Base Resume's list is reused by its next rebuild.
+export const VERDICTS = ["direct", "adjacent", "translated", "gap"] as const;
+export interface RequirementMapping {
+  requirement: string;
+  verdict: (typeof VERDICTS)[number];
+  facts: number[]; // empty only for a gap
+}
+
+function checkRequirementMap(map: RequirementMapping[], translations: Translation[]): void {
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const r of map) {
+    const text = r.requirement?.trim() ?? "";
+    if (!text) {
+      problems.push("a Requirement needs its text");
+      continue;
+    }
+    const key = text.toLowerCase();
+    if (seen.has(key)) problems.push(`${text} appears twice`);
+    seen.add(key);
+    if (!(VERDICTS as readonly string[]).includes(r.verdict)) problems.push(`${text}: verdict must be direct, adjacent, translated or gap`);
+    else if (r.verdict === "gap" && r.facts.length) problems.push(`${text}: a Gap cites no Fact`);
+    else if (r.verdict !== "gap" && !r.facts.length) problems.push(`${text}: a ${r.verdict} verdict cites its Facts`);
+  }
+  const translated = new Set(map.filter((r) => r.verdict === "translated").map((r) => r.requirement.trim().toLowerCase()));
+  for (const t of translations) {
+    if (!translated.has(t.requirement.trim().toLowerCase())) problems.push(`${t.requirement} is a translation but isn't mapped as translated`);
+  }
+  refuse(problems);
+}
+
 export interface FramingUsed {
   framingId: number;
   experienceId: number;
@@ -164,6 +198,7 @@ export interface SentDocumentInput {
   translations: Translation[];
   limitsChecked: LimitChecked[];
   sectionSurvey?: SectionVerdict[]; // a Resume's, via sectionSurvey(); required for a Resume
+  requirementMap?: RequirementMapping[]; // required for a Resume
   note?: string | null;
 }
 
@@ -197,7 +232,9 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
   }
   if (d.kind === "resume") {
     if (!d.sectionSurvey || !checkedSurveys.has(d.sectionSurvey)) throw new Error("a Resume needs its Section survey: pass sectionSurvey(<portfolio db>, verdicts)");
+    if (!d.requirementMap?.length) throw new Error("a Resume needs its Requirement map: one {requirement, verdict, facts} per Requirement");
   }
+  if (d.requirementMap) checkRequirementMap(d.requirementMap, d.translations);
   if (!d.body.trim()) throw new Error("body is the Document's text as sent; it can't be empty");
   let sha256: string | null = null;
   if (d.path) {
@@ -208,8 +245,8 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
   const row = db
     .query(
       `INSERT INTO sent_document (application_id, proposal_id, platform_profile_id, kind, created_at, supersedes_id, path, sha256, body, content,
-         facts_snapshot, framings, findings, gaps, translations, limits_checked, section_survey, note)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         facts_snapshot, framings, findings, gaps, translations, limits_checked, section_survey, requirement_map, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .get(
       d.applicationId ?? null,
@@ -229,6 +266,7 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
       JSON.stringify(d.translations),
       JSON.stringify(d.limitsChecked),
       d.sectionSurvey ? JSON.stringify(d.sectionSurvey) : null,
+      d.requirementMap ? JSON.stringify(d.requirementMap) : null,
       d.note ?? null,
     ) as { id: number };
   return row.id;

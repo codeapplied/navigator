@@ -38,6 +38,10 @@ function input(over: Partial<SentDocumentInput> = {}): SentDocumentInput {
     gaps: ["Salesforce"],
     translations: [{ requirement: "HubSpot experience", category: "CRM", substitute: "Pipedrive", facts: [6] }],
     limitsChecked: [{ claimLimitId: 2, how: "no claim the sales team used the backend" }],
+    requirementMap: [
+      { requirement: "HubSpot experience", verdict: "translated", facts: [6] },
+      { requirement: "Salesforce", verdict: "gap", facts: [] },
+    ],
     ...over,
   };
 }
@@ -140,6 +144,33 @@ test("a Resume is logged only with a survey sectionSurvey() checked, stored with
   const id = logDocument(db, input({ kind: "resume", sectionSurvey: survey }));
   expect(JSON.parse((db.query("SELECT section_survey FROM sent_document WHERE id = ?").get(id) as any).section_survey)).toEqual(fullSurvey());
   expect((db.query("SELECT section_survey FROM sent_document WHERE id = ?").get(logDocument(db, input())) as any).section_survey).toBeNull();
+});
+
+test("a Resume is logged with its whole Requirement map, one verdict per Requirement", () => {
+  const db = navigator();
+  const survey = () => sectionSurvey(surveyPortfolio(), fullSurvey());
+  expect(() => logDocument(db, input({ kind: "resume", sectionSurvey: survey(), requirementMap: undefined }))).toThrow(/a Resume needs its Requirement map/);
+  expect(() => logDocument(db, input({ kind: "resume", sectionSurvey: survey(), requirementMap: [] }))).toThrow(/a Resume needs its Requirement map/);
+  const map = [
+    { requirement: "CRM administration", verdict: "direct", facts: [234, 236] },
+    { requirement: "Outbound sequencing", verdict: "adjacent", facts: [255] },
+    { requirement: "HubSpot experience", verdict: "translated", facts: [6] },
+    { requirement: "Salesforce", verdict: "gap", facts: [] },
+  ] as const;
+  const id = logDocument(db, input({ kind: "resume", sectionSurvey: survey(), requirementMap: [...map] }));
+  expect(JSON.parse((db.query("SELECT requirement_map FROM sent_document WHERE id = ?").get(id) as any).requirement_map)).toEqual(map);
+  expect((db.query("SELECT requirement_map FROM sent_document WHERE id = ?").get(logDocument(db, input({ requirementMap: undefined }))) as any).requirement_map).toBeNull();
+});
+
+test("a Requirement map names each Requirement once, backs every verdict but a Gap with Facts, and agrees with the translations", () => {
+  const db = navigator();
+  const bad = (requirementMap: any[]) => () => logDocument(db, input({ requirementMap }));
+  expect(bad([{ requirement: "CRM", verdict: "strong", facts: [1] }, ...input().requirementMap!])).toThrow(/CRM: verdict must be direct, adjacent, translated or gap/);
+  expect(bad([{ requirement: "CRM", verdict: "direct", facts: [] }, ...input().requirementMap!])).toThrow(/CRM: a direct verdict cites its Facts/);
+  expect(bad([{ requirement: "Salesforce", verdict: "gap", facts: [3] }, ...input().requirementMap!.slice(0, 1)])).toThrow(/Salesforce: a Gap cites no Fact/);
+  expect(bad([...input().requirementMap!, { requirement: "salesforce ", verdict: "gap", facts: [] }])).toThrow(/Salesforce appears twice/i);
+  expect(bad([{ requirement: "  ", verdict: "gap", facts: [] }, ...input().requirementMap!])).toThrow(/a Requirement needs its text/);
+  expect(bad(input().requirementMap!.filter((r) => r.verdict !== "translated"))).toThrow(/HubSpot experience is a translation but isn't mapped as translated/);
 });
 
 test("sectionSurvey needs every survey Section exactly once, an empty one included", () => {

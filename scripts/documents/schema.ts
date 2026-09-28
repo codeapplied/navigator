@@ -66,12 +66,13 @@ export const SENT_DOCUMENT_SQL = [
   limits_checked  TEXT NOT NULL,   -- JSON: [{claimLimitId, how}]
   note            TEXT,
   section_survey  TEXT,            -- JSON: a Resume's [{section, used, leftOut: [{id, reason, facts}]}]; NULL for other kinds and for Resumes logged before the survey
+  requirement_map TEXT,            -- JSON: a Resume's [{requirement, verdict, facts}], every Requirement it was mapped against; NULL for other kinds and for Resumes logged before the map
   CHECK ((path IS NULL) = (sha256 IS NULL)),
   CHECK ((kind = 'proposal_letter') = (proposal_id IS NOT NULL)),
   CHECK ((kind = 'platform_profile') = (platform_profile_id IS NOT NULL)),
   CHECK ((kind IN ('proposal_letter','platform_profile')) = (application_id IS NULL))
 )`,
-  `CREATE TRIGGER sent_document_frozen BEFORE UPDATE OF id, application_id, proposal_id, platform_profile_id, kind, created_at, supersedes_id, path, sha256, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked, note, section_survey ON sent_document
+  `CREATE TRIGGER sent_document_frozen BEFORE UPDATE OF id, application_id, proposal_id, platform_profile_id, kind, created_at, supersedes_id, path, sha256, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked, note, section_survey, requirement_map ON sent_document
   BEGIN SELECT RAISE(ABORT, 'a logged Document is never edited: log a new one that supersedes it'); END`,
   `CREATE TRIGGER sent_document_sent_once BEFORE UPDATE OF sent_at ON sent_document WHEN OLD.sent_at IS NOT NULL
   BEGIN SELECT RAISE(ABORT, 'sent_at is already set'); END`,

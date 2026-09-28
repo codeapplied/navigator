@@ -1,0 +1,118 @@
+# Quality bar
+
+Whether a Resume reads strong to a recruiter. Whether a claim is *allowed*
+is the Honesty rules in `SKILL.md`; how a sentence reads is
+[wording.md](wording.md). This file judges the whole page, and binds
+Resumes only.
+
+Each rule is checked by the **reviewer** (the `yaarjoy-navi-resume-review`
+agent, which reads the PDF cold, as a recruiter would) or by the
+**writer** (you, holding the Portfolio). A rule the reviewer can't see from
+the page is the writer's.
+
+## Adding a rule
+
+A rule comes from one of two sources, named on its `Source` line:
+- **A critique the job seeker confirmed.** When they criticise a draft, read
+  the critique back as a proposed rule. It joins this file only on their
+  confirmation, quoted in their own words.
+- **Cited research** in `docs/research/`, by file and rule id.
+
+## Outcomes
+
+**O1. Each bullet says what changed or what was produced, not what the role
+covered.** A bullet with no outcome Fact behind it is a **missing result**:
+the reviewer flags it, and the writer either finds the outcome Fact or
+reports it to the job seeker as a question for the recall session (#65).
+A missing result is never passed as done.
+- Checked by: reviewer (flags), writer (resolves)
+- Source: the job seeker, 2026-09-28, critique (a) "tasks, not results",
+  confirmed as this rule.
+
+## Density
+
+From `docs/research/resume-density-and-white-space.md`, "What this means for
+the rules" (1). Confirmed by the job seeker on 2026-09-28.
+
+**D1. Qualifier test.** A phrase is a *truth qualifier* when deleting it
+widens the claim's scope, role, certainty or precision ("about", "as one of
+two interns", "with the director's confirmation"). Delete it and reread
+against the Fact: if the bullet now claims more, it stays, in every build.
+- Checked by: writer
+
+**D2. List test.** A list of three or more parallel attributes, sub-steps or
+tools that passes D1 is a *detail list*. Keep at most the one item the Job's
+Requirements name; the rest belong to Skills or Tools, or the Story card.
+- Checked by: reviewer (flags lists of three or more), writer (applies D1
+  before cutting)
+
+**D3. Specifics stay.** Every bullet keeps at least one checkable anchor: a
+number, a scale, a result or a named tool.
+- Checked by: reviewer
+
+**D4. Cut a bullet, not a qualifier.** When space is short, drop the weakest
+whole bullet before shortening any bullet past D1.
+- Checked by: writer
+
+**D5. Bullet count (guideline).** About 3–4 bullets for the most recent
+relevant role and 2–3 for a secondary one. Evidence is weak (Folk), so the
+reviewer mentions a count outside this band and never fails a draft on it.
+- Checked by: reviewer (mention only)
+
+## Space
+
+From the same research file, "What this means for the rules" (2).
+Confirmed by the job seeker on 2026-09-28.
+
+**W1. Readability floors, not a fill percentage.** Margins at least 0.5in,
+type at least 10pt, no text block over 6 lines, a visible gap between
+Sections. No target share of white space: the old 40–50% rule traced to no
+source.
+- Checked by: reviewer
+
+**W2. Content earns space by passing a bar.** An item goes into leftover
+space only if (a) it answers a Requirement or is an Outlier recognition
+(ADR 0003), and (b) it is at least as strong as the weakest item already on
+the page. Otherwise the space stays white.
+- Checked by: writer, naming for each backfill item the Requirement or
+  recognition and the weaker item it beats
+
+**W3. Backfill order.** (1) A Position of Responsibility or leadership item
+with a stated scale, relevant ones first. (2) Academic distinctions (CAT
+percentile, JEE rank). (3) Skills and Tools backed by a Fact.
+- Checked by: writer
+
+**W4. No school-era activities.** Class X and XII scores follow the market
+(E1).
+- Checked by: reviewer
+
+**W5. Report a sparse page; never pad it.** When the page still looks sparse
+after W2–W3, show the job seeker the items W2 rejected and why, and let them
+choose between white space and a weaker item.
+- Checked by: writer
+
+## Education by market
+
+From `docs/research/resume-institution-rankings.md`, rules R1–R4, R6 and R8.
+Confirmed by the job seeker on 2026-09-28. A Base Resume is built for one
+`market`, `india` or `international`, and the two versions differ only here.
+
+**E1. India: names only.** "Indian Institute of Technology Madras" and
+"Indian Institute of Management Udaipur", with no rank or accreditation.
+- Checked by: reviewer
+
+**E2. International: full name, country, one gloss from an official body.**
+IIT Madras: `ranked #1 in India (Govt. of India NIRF, 2019–2025)`. IIM
+Udaipur: `AACSB-accredited`. The range must include the degree year and
+match the latest NIRF edition: recheck nirfindia.org once NIRF 2026 is out.
+Each gloss cites its ranking or accreditation Fact.
+- Checked by: reviewer (shape), writer (Fact and edition)
+
+**E3. The candidate's own standing comes first.** CAT percentile and JEE
+rank, with their scale, before any institution gloss.
+- Checked by: reviewer
+
+**E4. Official bodies only.** Never an aggregator, a media ranking, an
+institution's own superlative, or an edition that doesn't cover the degree
+year.
+- Checked by: writer

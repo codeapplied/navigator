@@ -76,9 +76,13 @@ outbound sales role") can't be mapped against Facts.
 
 Done when you can say in your own words what this hiring pipeline is likely
 optimizing for, and every requirement line of the posting is its own item.
-A standalone Resume or LinkedIn copy takes the discipline the job seeker
-names as its target instead. A Proposal letter or Platform profile follows
-[freelance.md](freelance.md) instead.
+A Base Resume or LinkedIn copy has no posting. Its Requirement list is the
+current Base Resume's `requirement_map` in `sent_document`, shown to the job
+seeker to confirm or edit. With no base yet, build the list once: from the
+postings of tracked Applications telling the same story (where still
+reachable), plus this step's research on what postings for that story ask
+for, and have the job seeker confirm it. A Proposal letter or Platform
+profile follows [freelance.md](freelance.md) instead.
 
 ## 3. Read what's been learned
 
@@ -158,7 +162,8 @@ specific phrase ("Sales / revenue operations"), not an umbrella
 
 Done when:
 - every Requirement is direct, adjacent (with its Fact), translated
-  (Requirement → category → Fact → literal substitute) or a Gap
+  (Requirement → category → Fact → literal substitute) or a Gap, with its
+  Facts, as the list step 9 logs as the Requirement map
 - every Experience you'll use has a Framing
 
 ## 6. Write
@@ -192,7 +197,8 @@ Done when every part cites something and passes every Honesty rule.
 
 ## 7. Render and verify
 
-- **Resume**: [resume.md](resume.md) (compile, cut, fill).
+- **Resume**: [resume.md](resume.md) (compile, cut, verify, review against
+  the [Quality bar](quality-bar.md)).
 - **Cover letter PDF**: `compileLetter(doc, person, "resume/build/<name>", name)`,
   with `person` built as in [resume.md](resume.md).
 - **Anything else**: `renderText(doc)`. Save `doc` as
@@ -213,6 +219,9 @@ Show the job seeker the Document (the PDF path or the text), with:
 - the Requirement translations
 - the Claim limits checked
 - the findings you accepted
+- for a Resume: the reviewer's six-second read, its flags left standing with
+  why, the missing results as questions for the recall session (#65), any
+  items W5 rejected, and for a Job the diff from the Base Resume
 
 Wait for their approval. A correction sends you back to step 6.
 
@@ -246,6 +255,9 @@ Use the approval reply, verbatim, as the words for every write.
      (Gap, too thin, superseded by a stronger Fact, no trait or outlier
      path) and the Fact ids that drove the call. A Section with nothing in
      it gets an empty verdict.
+   - for a Resume, `requirementMap`: step 5's whole mapping, one
+     `{ requirement, verdict, facts }` per Requirement (`direct`,
+     `adjacent`, `translated` or `gap`, a Gap with no Facts)
    - `supersedesId` when this replaces an earlier version for the same
      Application, Proposal or platform profile
 

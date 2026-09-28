@@ -2,8 +2,25 @@
 
 The Resume branch of `/yaarjoy-navi-write` steps 6–9. Every Resume is one page, whether
 it's for a Job or standalone. That's a Fit rule, and `finalize()` refuses
-more. A standalone (base) Resume follows these steps identically, with step
-2's target discipline in place of a posting.
+more. Every Resume is reviewed against the [Quality bar](quality-bar.md)
+before the job seeker sees it.
+
+## Base Resume
+
+The Base Resume is the approved Resume for one story (today: GTM
+engineering), in an `india` and an `international` version that differ only
+in Education ([Quality bar](quality-bar.md) E1–E4). It is logged against
+`standingApplication(db, "standalone_resume", <now>)`, and is also what goes
+out when there's no Job. The current one per market is the newest row on
+that Application that nothing supersedes (`standingDocuments(db)`).
+
+- **Building the base**: follow these steps with the base's Requirement list
+  (SKILL.md step 2) in place of a posting.
+- **Building for a Job**: start from the current base's Selection (the JSON
+  beside its PDF) for the Job's market. Map the posting's Requirements, then
+  keep every Entry and Bullet the posting doesn't touch, and swap, reorder or
+  reword only for Requirements the base doesn't answer. Report that diff to
+  the job seeker with the draft.
 
 ## Build the Selection
 
@@ -23,13 +40,12 @@ most once and is never empty. There is no Links Section.
 - Every claim is `{ text, facts }`. A `link` prints as `[URL]`.
 - Within a Section, order Entries most-recent-first (by end date, or start
   date if ongoing). Nothing else orders them.
-- Bullets per Entry scale with recency and relevance to the Job:
-  - 4–6 for the most recent and most relevant Entry
-  - 2–3 for a real but secondary one
-  - one line, no XYZ, for an Entry admitted by a hold-back path below
-
-  This is a target band, not a quota: an Entry with less to say stays
-  short.
+- Bullets per Entry scale with recency and relevance to the Job: the
+  guideline band is Quality bar D5, and an Entry admitted by a hold-back
+  path below gets one line, no XYZ. An Entry with less to say stays short.
+- Education: the market's lines per Quality bar E1–E4. A gloss goes on the
+  `degreeField` line and cites its ranking or accreditation Fact, so
+  `verify` checks its numbers.
 
 Done when every Bullet passes the Honesty rules in `SKILL.md` and reads
 right by [wording.md](wording.md).
@@ -44,7 +60,8 @@ page, cut in this order:
 2. Whole low-relevance Sections or Entries.
 3. Bullets mapped only to context terms.
 
-Cutting a Bullet shorter must keep every qualifier and every number whole.
+Shortening a Bullet follows Quality bar D1–D4: truth qualifiers and numbers
+stay whole, detail lists go, and a whole Bullet is cut before a qualifier.
 
 Two paths hold a Positions of Responsibility or Extra-Curricular entry back
 until the rest of bucket 1 is cut. Either one is enough:
@@ -65,17 +82,10 @@ Either way, gloss an unfamiliar institution or event in one clause (NCC,
 Swachh Bharat, Asia Book of Records), so the reader sees a fit signal
 rather than a bare name.
 
-## Fill
+## Leftover space
 
-One page isn't the same as a full page. Read the PDF and judge content
-against white space:
-- ~40–50% white space reads as healthy
-- under ~40% content reads thin ("may cause recruiters to question your
-  experience")
-- over ~70% content reads as a wall of text
-
-A build under ~40% filled means step 4's survey wasn't followed through: go
-back to the Sections and adjacent matches you passed over.
+Leftover space is filled only by Quality bar W2–W3, and a page that still
+looks sparse is reported to the job seeker (W5), never padded.
 
 ## Verify
 
@@ -85,10 +95,27 @@ as in SKILL.md step 7. With the PDF, it also measures the page. A
 `resume/template.tex`, rebuild, and add the case to `resume/layout.test.ts`.
 Its resolution is that fix, never an acceptance.
 
+## Review
+
+Dispatch the `yaarjoy-navi-resume-review` agent with the PDF path, the
+target (the Job's title and Requirements, or the base's story and market)
+and the Quality bar path. Pass nothing from the Portfolio: its read is cold
+on purpose. Then, for each item in its report:
+
+- **Flag**: fix the wording and rebuild, or, when the flag rests on a
+  Portfolio fact the reviewer can't see, write down why it stands.
+- **Missing result**: find the outcome Fact. If none is confirmed, keep the
+  Bullet and add the question to step 8's list for the recall session (#65).
+
+Re-review after each fix, at most 3 rounds. Done when the report has no
+flag left without a fix or a written reason. Show the job seeker the last
+report's six-second read, and whatever is still open.
+
 ## Finalize
 
 On approval, run `finalize(result,
 "data/resumes/<role-slug>[-<company-slug>]_navaneeth_6369555936_<UTC-ISO-basic>.pdf")`.
 It writes the PDF and the Selection JSON beside it, and refuses anything but
-one page. A Job-targeted Resume carries its company slug. Log it with that
+one page. A Job-targeted Resume carries its company slug; a Base Resume's
+role slug is `<story>-base-<market>` (`gtm-engineering-base-india`). Log it with that
 `path` and `body: readPdf(path).text` (SKILL.md step 9).
