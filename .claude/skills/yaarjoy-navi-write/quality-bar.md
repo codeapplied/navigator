@@ -106,6 +106,40 @@ after W2–W3, show the job seeker the items W2 rejected and why, and let them
 choose between white space and a weaker item.
 - Checked by: writer
 
+## Non-work entries
+
+From `docs/research/resume-tangible-and-intangible-signals.md`, "What this
+means for the rules". Confirmed by the job seeker on 2026-09-28. A Resume
+balances tangible signals (skills, tools, results) with intangible ones
+(traits); these rules decide which Positions of Responsibility and
+Extra-Curricular entries carry the traits. They extend ADR 0002 and 0003.
+
+**S1. Leading or being elected outranks topic relevance.** Between two
+entries that clear ADR 0002, prefer the one led or elected over one merely
+joined.
+- Checked by: writer
+
+**S2. A named deliverable is the floor.** An entry needs something delivered
+(an event run, a device built, a scale) to earn a line; bare membership
+stays in the Story card.
+- Checked by: reviewer
+
+**S3. Gloss what an outside reader wouldn't know,** in one clause, for every
+non-work entry, recognitions included.
+- Checked by: reviewer
+
+**S4. No age cutoff for a college-era entry.** It is cut for failing a gate,
+not for its year; school-era entries follow W4.
+- Checked by: writer
+
+**S5. No bare trait words.** "Leadership", "team player" and the like never
+stand alone on an entry; the described action carries the trait.
+- Checked by: reviewer
+
+**S6. Flag an entry whose date against college enrollment is unknown,**
+rather than including or excluding it silently.
+- Checked by: writer
+
 ## Education by market
 
 From `docs/research/resume-institution-rankings.md`, rules R1–R4, R6 and R8.
@@ -123,9 +157,14 @@ match the latest NIRF edition: recheck nirfindia.org once NIRF 2026 is out.
 Each gloss cites its ranking or accreditation Fact.
 - Checked by: reviewer (shape), writer (Fact and edition)
 
-**E3. The candidate's own standing comes first.** CAT percentile and JEE
-rank, with their scale, before any institution gloss.
+**E3. The candidate's own standing keeps its own line.** CAT percentile and
+JEE rank stay on the scores line under the degrees, behind the dotted
+divider, in every market; an institution gloss goes on its degree line.
 - Checked by: reviewer
+- Source: research R6 (own standing before institution rank), overridden in
+  placement by the job seeker, 2026-09-28: "CAT2023:96.8percentile &
+  JEEAdvanced2016:AllIndiaRank175 moved from the line we fixed earlier. i
+  dont want that. let that be in its original position"
 
 **E4. Official bodies only.** Never an aggregator, a media ranking, an
 institution's own superlative, or an edition that doesn't cover the degree

@@ -1,0 +1,219 @@
+{
+  "person": {
+    "name": "Joypal Navaneeth Bhukya",
+    "location": "Udaipur, India, 313001",
+    "email": "joypalnavaneeth@gmail.com",
+    "phone": "+91 6369555936",
+    "profiles": [
+      "https://www.linkedin.com/in/joypalnavaneeth",
+      "https://github.com/codeapplied"
+    ]
+  },
+  "sections": [
+    {
+      "type": "experience",
+      "entries": [
+        {
+          "org": "Elocity Technologies",
+          "title": "Management Associate - Sales & Marketing Engineer",
+          "dates": "Apr 2026 - Aug 2026",
+          "bullets": [
+            {
+              "text": "Built a lead-enrichment waterfall in Clay and Hunter that turned 7,670 Canadian EV-market records into 634 decision-maker contacts and 309 leads for a 4-person sales team",
+              "facts": [
+                233,
+                239,
+                248,
+                5,
+                3
+              ]
+            },
+            {
+              "text": "Built GTM tooling with AI agents (Claude Code), matching the model to each task to control cost; the enrichment workflow took about 3 hours against roughly 1-2 weeks by hand (recalled)",
+              "facts": [
+                247,
+                282
+              ]
+            },
+            {
+              "text": "Administered the CRM (Pipedrive): removed about 1,500 duplicate organizations (about 30%) and 500+ duplicate contacts with a custom dedup pipeline, and documented its 200 fields in a reference guide",
+              "facts": [
+                234,
+                236,
+                262
+              ]
+            },
+            {
+              "text": "Ran most of the team's outbound sequencing (Pipedrive campaigns, Outlook) from the reps' own mailboxes, timing sends on buying signals such as new tenders and permits and tracking opens and clicks",
+              "facts": [
+                254,
+                255,
+                284,
+                252
+              ]
+            },
+            {
+              "text": "Opened a tender channel: built a discovery system across 5 Canadian procurement portals in one month that logged fit-filtered tenders into the CRM (Pipedrive), with roughly 3-4 reaching bid submission",
+              "facts": [
+                10,
+                24,
+                20,
+                21,
+                23
+              ]
+            },
+            {
+              "text": "Analysed pipeline conversion and velocity across reps with CRM reporting (Pipedrive Insights and API), and fixed the stage bottlenecks within reach",
+              "facts": [
+                244,
+                285
+              ]
+            }
+          ]
+        },
+        {
+          "org": "Easy Flux Polymers Pvt Ltd",
+          "title": "Marketing Executive Intern",
+          "dates": "Apr 2025 - Jun 2025",
+          "bullets": [
+            {
+              "text": "Cold-pitched 150 new B2B prospects in Udaipur with a live biodegradability demonstration, as one of two interns, setting 22 meetings and drawing 13 sample requests and 2 orders, handed to the director",
+              "facts": [
+                103,
+                105,
+                108,
+                109,
+                110,
+                111,
+                112,
+                113
+              ]
+            },
+            {
+              "text": "Scraped competitor listings (Tavily and Firecrawl APIs) and ran a correlation analysis in Python to choose title keywords across a product line; ranking and visibility were judged to have improved",
+              "facts": [
+                73,
+                94,
+                95,
+                96,
+                196,
+                101
+              ]
+            },
+            {
+              "text": "Built a cost-floor pricing model covering the full Amazon fee and cost stack across 4 pack sizes, and set the live listing prices with the director's confirmation",
+              "facts": [
+                44,
+                45,
+                47,
+                49
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "education",
+      "entries": [
+        {
+          "school": "Indian Institute of Management Udaipur",
+          "degreeField": "MBA, Business Administration and Management",
+          "dates": "2024 - 2026",
+          "facts": [
+            201
+          ]
+        },
+        {
+          "school": "Indian Institute of Technology Madras",
+          "degreeField": "B.Tech in Engineering Design, M.Tech in Biomedical Design",
+          "dates": "2017 - 2023",
+          "facts": [
+            203
+          ]
+        }
+      ],
+      "scores": {
+        "text": "CAT 2023: 96.8 percentile | JEE Advanced 2016: AIR 175",
+        "facts": [
+          201,
+          203
+        ]
+      }
+    },
+    {
+      "type": "positions",
+      "entries": [
+        {
+          "org": "Research Scholars Day, IIT Madras",
+          "title": "Cultural Core (Head/Organizer)",
+          "dates": "2019",
+          "bullets": [
+            {
+              "text": "Led the closing cultural day of IIT Madras's week-long research festival through three sub-teams and 150 performers on a roughly ₹3 lakh budget, and secured Red Bull as an in-kind sponsor",
+              "facts": [
+                175,
+                177,
+                178,
+                181,
+                179
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "extracurricular",
+      "entries": [
+        {
+          "org": "IIT Madras Centre for Innovation",
+          "title": "Asia Book of Records",
+          "dates": "Oct 2017",
+          "bullets": [
+            {
+              "text": "Built one of 45 cleaning robots in a 270-student Swachh Bharat (national cleanliness drive) event adjudicated by the Asia Book of Records",
+              "facts": [
+                126,
+                121,
+                122,
+                123,
+                125
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "skills",
+      "items": [
+        "Data enrichment",
+        "Waterfall enrichment",
+        "CRM administration",
+        "CRM data hygiene",
+        "Lead scoring",
+        "Lead routing",
+        "Signal-based prospecting",
+        "Email sequencing",
+        "Pipeline analysis",
+        "Python",
+        "SQL",
+        "Web scraping",
+        "AI-augmented tooling (Claude Code)"
+      ]
+    },
+    {
+      "type": "tools",
+      "items": [
+        "Pipedrive",
+        "Clay",
+        "Hunter",
+        "RocketReach",
+        "HubSpot",
+        "Outlook",
+        "Azure"
+      ]
+    }
+  ]
+}
