@@ -1,0 +1,8 @@
+{
+  "source_pdf_hash": "b9392808d67eba67a7f897b0d8027aa0d6f0df2d31776782360730bb77a42be2",
+  "txt_hash": "a7580c48eea350dab02f469c741db9c351abf7da4140be73ceabe1cbaeb1412c",
+  "tool": "poppler pdftotext",
+  "version": "25.07.0",
+  "flags": "-raw -enc ASCII7",
+  "extracted_at": "2026-09-28T09:03:23Z"
+}
