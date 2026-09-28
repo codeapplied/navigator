@@ -36,11 +36,11 @@ One Experience's block within a Section: an org, a title, a date range and, exce
 _Avoid_: Item, row, block
 
 **Document**:
-Anything the agent writes from the Portfolio for the job seeker's career: a Resume, Cover letter, Form answer, Story card, LinkedIn copy, Outreach message, Case study or Gap report. Every kind draws its claims from Facts. A Document is either sent or private.
+Anything the agent writes from the Portfolio for the job seeker's career: a Resume, Cover letter, Form answer, Story card, LinkedIn copy, Outreach message, Case study, Proposal letter, Platform profile or Gap report. Every kind draws its claims from Facts. A Document is either sent or private.
 _Avoid_: Output, deliverable, pitch, asset
 
 **Sent Document**:
-A Document someone other than the job seeker will read: a Resume, Cover letter, Form answer, Outreach message, LinkedIn copy or Case study. It obeys every Claim limit, carries motivation only in words the job seeker gave or confirmed, never shows Self-assessment, and is logged against the Application it went with.
+A Document someone other than the job seeker will read: a Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter or Platform profile. It obeys every Claim limit, carries motivation only in words the job seeker gave or confirmed, never shows Self-assessment, and is logged against the Application or Proposal it went with.
 _Avoid_: Public document, external document
 
 **Private Document**:
@@ -129,6 +129,30 @@ _Avoid_: Plan, aspiration, wish
 **Pet project**:
 Something the job seeker builds themselves, often to solve their own pain point. It never appears on a Resume; it may be shown on GitHub, LinkedIn or an online showcase. Distinct from a Goal.
 _Avoid_: Side project, prototype
+
+**Gig**:
+A posted piece of freelance work the job seeker could bid on, on a platform such as Upwork or asked for directly. Distinct from a Job, even where the platform calls it a job.
+_Avoid_: Job, listing, project
+
+**Proposal**:
+The job seeker's bid on one Gig, from drafting through the decision to send or skip, to won or lost.
+_Avoid_: Application, bid
+
+**Proposal letter**:
+The Sent Document that goes with one Proposal: short, written to one Client's problem, and read on the platform. Not a Cover letter.
+_Avoid_: Cover letter, pitch
+
+**Platform profile**:
+The Sent Document that is the job seeker's profile on one freelance platform: its title, overview, and portfolio and employment texts, written for buyers. Not LinkedIn copy.
+_Avoid_: Profile copy, bio
+
+**Client**:
+A person or organisation that hires the job seeker for freelance work.
+_Avoid_: Customer, buyer
+
+**Engagement**:
+One contract with a Client, from its start to its close. Finished Engagements feed Facts into the job seeker's freelance Experience.
+_Avoid_: Contract, project, gig
 
 **Self-assessment**:
 The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it appears only in a Private Document.
