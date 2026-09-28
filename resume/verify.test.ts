@@ -309,3 +309,15 @@ test("factIdsOf collects every cited Fact from a Resume or a Document", () => {
   expect(factIdsOf(resume)).toEqual([2, 4]);
   expect(factIdsOf({ kind: "form_answer", parts: [{ text: "a", facts: [9, 3] }, { text: "b", facts: [], words: "w" }] })).toEqual([3, 9]);
 });
+
+test("a part may rest on an applicant detail (the profile table's languages); an unknown one is reported", () => {
+  const db = seeded();
+  const doc: DocumentContent = {
+    kind: "platform_profile",
+    parts: [
+      { field: "Languages", text: "English: Fluent", facts: [], applicant: ["languages"] },
+      { field: "Hobbies", text: "Chess", facts: [], applicant: ["hobbies"] },
+    ],
+  };
+  expect(verifyDocument(db, doc).map((f) => [f.check, f.where])).toEqual([["applicant-field-unknown", "platform_profile: part 2"]]);
+});

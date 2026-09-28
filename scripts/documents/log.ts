@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { isSent } from "../../resume/document";
 import { SECTION_ORDER, citationChecklist, groupBySection } from "../../resume/citation-checklist";
+import { openFreelance } from "../freelance/freelance";
 
 const ROOT = join(import.meta.dir, "..", "..");
 export const NAVIGATOR_DB = join(ROOT, "data", "navigator.db");
@@ -136,8 +137,20 @@ export function sectionSurvey(portfolio: Database, verdicts: SectionVerdict[]): 
   return ordered;
 }
 
+// What a Sent Document is logged against (ADR 0005): a Proposal letter
+// against its Proposal, a Platform profile against its platform profile,
+// every other kind against an Application.
+const TARGET_OF: Record<string, "proposalId" | "platformProfileId"> = {
+  proposal_letter: "proposalId",
+  platform_profile: "platformProfileId",
+};
+const TARGET_NAME = { applicationId: "an Application", proposalId: "a Proposal", platformProfileId: "a platform profile" } as const;
+
 export interface SentDocumentInput {
-  applicationId: number;
+  applicationId?: number;
+  proposalId?: number; // freelance.db proposal.id
+  platformProfileId?: number; // freelance.db platform_profile.id
+  freelance?: Database; // freelance.db, for checking those two; opened from its default path when omitted
   kind: string;
   createdAt: string; // UTC ISO, when the job seeker approved it
   supersedesId?: number | null;
@@ -157,13 +170,25 @@ export interface SentDocumentInput {
 export function logDocument(db: Database, d: SentDocumentInput): number {
   if (!isSent(d.kind)) throw new Error(`a ${d.kind} is a Private Document: Private Documents aren't logged`);
   if (!ISO.test(d.createdAt)) throw new Error(`createdAt must be UTC ISO (YYYY-MM-DDTHH:MM:SSZ): ${d.createdAt}`);
-  if (!db.query("SELECT 1 FROM applications WHERE id = ?").get(d.applicationId)) {
-    throw new Error(`no Application #${d.applicationId}: create it first (status 'prospect' if not applied yet)`);
+  const target = TARGET_OF[d.kind] ?? "applicationId";
+  const given = (["applicationId", "proposalId", "platformProfileId"] as const).filter((k) => d[k] != null);
+  if (given.length !== 1 || given[0] !== target) throw new Error(`a ${d.kind} is logged against ${TARGET_NAME[target]}, and only that`);
+  if (target === "applicationId") {
+    if (!db.query("SELECT 1 FROM applications WHERE id = ?").get(d.applicationId!)) {
+      throw new Error(`no Application #${d.applicationId}: create it first (status 'prospect' if not applied yet)`);
+    }
+  } else {
+    const freelance = d.freelance ?? openFreelance();
+    const [table, name] = target === "proposalId" ? ["proposal", "Proposal"] : ["platform_profile", "platform profile"];
+    const found = freelance.query(`SELECT 1 FROM ${table} WHERE id = ?`).get(d[target]!);
+    if (!d.freelance) freelance.close();
+    if (!found) throw new Error(`no ${name} #${d[target]} in freelance.db: record it first`);
   }
+  const column = { applicationId: "application_id", proposalId: "proposal_id", platformProfileId: "platform_profile_id" }[target];
   if (d.supersedesId != null) {
-    const prev = db.query("SELECT application_id, kind FROM sent_document WHERE id = ?").get(d.supersedesId) as { application_id: number; kind: string } | null;
-    if (!prev || prev.application_id !== d.applicationId || prev.kind !== d.kind) {
-      throw new Error(`sent_document #${d.supersedesId} is not an earlier ${d.kind} for Application #${d.applicationId}`);
+    const prev = db.query(`SELECT ${column} AS target, kind FROM sent_document WHERE id = ?`).get(d.supersedesId) as { target: number | null; kind: string } | null;
+    if (!prev || prev.target !== d[target] || prev.kind !== d.kind) {
+      throw new Error(`sent_document #${d.supersedesId} is not an earlier ${d.kind} for ${TARGET_NAME[target].replace(/^an? /, "")} #${d[target]}`);
     }
   }
   const unresolved = d.findings.filter((f) => !f.resolution?.trim());
@@ -182,12 +207,14 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
   }
   const row = db
     .query(
-      `INSERT INTO sent_document (application_id, kind, created_at, supersedes_id, path, sha256, body, content,
+      `INSERT INTO sent_document (application_id, proposal_id, platform_profile_id, kind, created_at, supersedes_id, path, sha256, body, content,
          facts_snapshot, framings, findings, gaps, translations, limits_checked, section_survey, note)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .get(
-      d.applicationId,
+      d.applicationId ?? null,
+      d.proposalId ?? null,
+      d.platformProfileId ?? null,
       d.kind,
       d.createdAt,
       d.supersedesId ?? null,

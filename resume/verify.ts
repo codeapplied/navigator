@@ -11,7 +11,7 @@
 import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { readPdf, type Claim, type ResumeContent } from "./build";
-import { isSent, type DocumentContent } from "./document";
+import { APPLICANT_FIELDS, isSent, type DocumentContent } from "./document";
 import { verifyLayout } from "./layout";
 import { DEFAULT_ROOT, claimLimitRegex, dbPath } from "../scripts/portfolio/write";
 
@@ -32,6 +32,7 @@ export type Check =
   | "goal-not-confirmed"
   | "attribute-not-confirmed"
   | "self-assessment-in-sent"
+  | "applicant-field-unknown"
   | "layout-edge"
   | "layout-gap";
 
@@ -286,9 +287,13 @@ export function verifyDocument(db: Database, doc: DocumentContent, pdf?: { links
     const attributes = p.attributes ?? [];
     const viewpoints = p.viewpoints ?? [];
     const goals = p.goals ?? [];
-    if (!p.facts.length && !learned.length && !viewpoints.length && !goals.length && !attributes.length && !p.words?.trim()) {
-      add("uncited", `"${p.text}" cites no Fact, learning, viewpoint, goal, Self-assessment item or words of the job seeker`);
+    const applicant = p.applicant ?? [];
+    if (!p.facts.length && !learned.length && !viewpoints.length && !goals.length && !attributes.length && !p.words?.trim() && !applicant.length) {
+      add("uncited", `"${p.text}" cites no Fact, learning, viewpoint, goal, Self-assessment item, applicant detail or words of the job seeker`);
       return;
+    }
+    for (const field of applicant.filter((a) => !APPLICANT_FIELDS.includes(a))) {
+      add("applicant-field-unknown", `"${field}" isn't an applicant detail; those are: ${APPLICANT_FIELDS.join(", ")}`);
     }
     if (p.facts.length) claims.push({ text: p.text, facts: p.facts, link: p.link, where });
     for (const id of learned) {

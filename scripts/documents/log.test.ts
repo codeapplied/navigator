@@ -10,6 +10,7 @@ import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./s
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../portfolio/schema";
 import { logDocument, markSent, factsSnapshot, sectionSurvey, standingApplication, documentsFor, SURVEY_SECTIONS, type SectionVerdict, type SentDocumentInput } from "./log";
 import { assertNoBaseTableAccess } from "../../resume/access-contract";
+import { migrate as migrateFreelance, addPlatformProfile, recordGig, openProposal } from "../freelance/freelance";
 
 const TMP = mkdtempSync(join(tmpdir(), "sent-document-test-"));
 afterAll(() => rmSync(TMP, { recursive: true, force: true }));
@@ -218,4 +219,41 @@ test("an entry with no confirmed Facts is left out without citing one", () => {
 
 test("log.ts reads the Portfolio through builder_* views only", () => {
   assertNoBaseTableAccess(join(import.meta.dir, "log.ts"));
+});
+
+// A freelance.db holding one Upwork profile (#1) and one Proposal (#1).
+function freelanceDb(): Database {
+  const f = new Database(":memory:");
+  f.exec("PRAGMA foreign_keys = ON");
+  migrateFreelance(f);
+  const profile = addPlatformProfile(f, { platform: "upwork", url: "https://www.upwork.com/freelancers/~01", now: "2026-09-28T06:00:00Z" });
+  const gig = recordGig(f, { platform: "upwork", url: "https://www.upwork.com/jobs/~01", title: "Clean our Pipedrive", now: "2026-09-28T06:00:00Z" });
+  openProposal(f, { gigId: gig, platformProfileId: profile, now: "2026-09-28T06:00:00Z" });
+  return f;
+}
+
+const freelanceInput = (over: Partial<SentDocumentInput>) =>
+  input({ applicationId: undefined, gaps: [], translations: [], framings: [], ...over });
+
+test("a Proposal letter is logged against its Proposal, a Platform profile against its platform profile", () => {
+  const db = navigator();
+  const f = freelanceDb();
+  const letter = logDocument(db, freelanceInput({ kind: "proposal_letter", proposalId: 1, freelance: f }));
+  const profile = logDocument(db, freelanceInput({ kind: "platform_profile", platformProfileId: 1, freelance: f }));
+  expect(db.query("SELECT kind, application_id, proposal_id, platform_profile_id FROM sent_document WHERE id IN (?, ?) ORDER BY id").all(letter, profile)).toEqual([
+    { kind: "proposal_letter", application_id: null, proposal_id: 1, platform_profile_id: null },
+    { kind: "platform_profile", application_id: null, proposal_id: null, platform_profile_id: 1 },
+  ]);
+  expect(logDocument(db, freelanceInput({ kind: "platform_profile", platformProfileId: 1, supersedesId: profile, freelance: f }))).toBeGreaterThan(profile);
+});
+
+test("each kind belongs to exactly its own target, and a freelance target must exist", () => {
+  const db = navigator();
+  const f = freelanceDb();
+  expect(() => logDocument(db, freelanceInput({ kind: "proposal_letter", freelance: f }))).toThrow(/a proposal_letter is logged against a Proposal/);
+  expect(() => logDocument(db, freelanceInput({ kind: "proposal_letter", proposalId: 1, applicationId: 1, freelance: f }))).toThrow(/a proposal_letter is logged against a Proposal/);
+  expect(() => logDocument(db, freelanceInput({ kind: "platform_profile", proposalId: 1, freelance: f }))).toThrow(/a platform_profile is logged against a platform profile/);
+  expect(() => logDocument(db, input({ proposalId: 1, freelance: f }))).toThrow(/a form_answer is logged against an Application/);
+  expect(() => logDocument(db, freelanceInput({ kind: "proposal_letter", proposalId: 9, freelance: f }))).toThrow(/no Proposal #9 in freelance.db/);
+  expect(() => logDocument(db, freelanceInput({ kind: "platform_profile", platformProfileId: 9, freelance: f }))).toThrow(/no platform profile #9 in freelance.db/);
 });

@@ -184,3 +184,75 @@ test("a sent_document from before the Section survey gains section_survey, keeps
   expect(() => db.query("UPDATE sent_document SET section_survey = '[]' WHERE id = ?").run(id)).toThrow(/never edited/);
   expect(migrate(db)).toEqual([]);
 });
+
+// sent_document exactly as it stood before the freelance kinds (main = 5713649).
+const PRE_FREELANCE_SENT_DOCUMENT_SQL = [
+  `CREATE TABLE sent_document (
+  id              INTEGER PRIMARY KEY,
+  application_id  INTEGER NOT NULL REFERENCES applications(id),
+  kind            TEXT NOT NULL CHECK (kind IN ('resume','cover_letter','form_answer','outreach_message','linkedin_copy','case_study')),
+  created_at      TEXT NOT NULL,
+  sent_at         TEXT,
+  supersedes_id   INTEGER REFERENCES sent_document(id),
+  path            TEXT,
+  sha256          TEXT,
+  body            TEXT NOT NULL,
+  content         TEXT NOT NULL,
+  facts_snapshot  TEXT NOT NULL,
+  framings        TEXT NOT NULL,
+  findings        TEXT NOT NULL,
+  gaps            TEXT NOT NULL,
+  translations    TEXT NOT NULL,
+  limits_checked  TEXT NOT NULL,
+  note            TEXT,
+  section_survey  TEXT,
+  CHECK ((path IS NULL) = (sha256 IS NULL))
+)`,
+  `CREATE TRIGGER sent_document_frozen BEFORE UPDATE OF id, application_id, kind, created_at, supersedes_id, path, sha256, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked, note, section_survey ON sent_document
+  BEGIN SELECT RAISE(ABORT, 'a logged Document is never edited: log a new one that supersedes it'); END`,
+  `CREATE TRIGGER sent_document_sent_once BEFORE UPDATE OF sent_at ON sent_document WHEN OLD.sent_at IS NOT NULL
+  BEGIN SELECT RAISE(ABORT, 'sent_at is already set'); END`,
+  `CREATE TRIGGER sent_document_kept BEFORE DELETE ON sent_document
+  BEGIN SELECT RAISE(ABORT, 'a logged Document is never removed'); END`,
+];
+
+function preFreelance(): Database {
+  const db = new Database(":memory:");
+  db.exec("PRAGMA foreign_keys = ON");
+  db.exec(APPLICATIONS_SQL);
+  db.exec(APPLICATIONS_TOUCH_SQL);
+  for (const sql of PRE_FREELANCE_SENT_DOCUMENT_SQL) db.exec(sql);
+  db.exec("CREATE TABLE profile (id INTEGER PRIMARY KEY, full_name TEXT NOT NULL)");
+  db.exec("INSERT INTO applications (id, company, job_title, status) VALUES (1, 'Signzy', 'GTM Associate', 'prospect')");
+  const first = addDocument(db);
+  db.query(
+    `INSERT INTO sent_document (application_id, kind, created_at, supersedes_id, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked)
+     VALUES (1, 'resume', '2026-09-25T10:00:00Z', ?, 'text 2', '{}', '[]', '[]', '[]', '[]', '[]', '[]')`,
+  ).run(first);
+  db.exec(`UPDATE sent_document SET sent_at = '2026-09-24T11:00:00Z' WHERE id = ${first}`);
+  return db;
+}
+
+const freelanceRow = (kind: string, column: string) =>
+  `INSERT INTO sent_document (${column}, kind, created_at, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked)
+   VALUES (1, '${kind}', '2026-09-28T10:00:00Z', 't', '{}', '[]', '[]', '[]', '[]', '[]', '[]')`;
+
+test("a pre-freelance sent_document is rebuilt for Proposals and platform profiles, keeping every row and its rules; profile gains languages", () => {
+  const db = preFreelance();
+  const before = db.query("SELECT * FROM sent_document ORDER BY id").all();
+  expect(migrate(db)).toEqual(["sent_document: can belong to a Proposal or a platform profile", "profile: added languages"]);
+  expect(db.prepare("SELECT * FROM sent_document ORDER BY id").all()).toEqual(
+    (before as object[]).map((r) => ({ ...r, proposal_id: null, platform_profile_id: null })),
+  );
+  expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
+  db.exec(freelanceRow("proposal_letter", "proposal_id"));
+  db.exec(freelanceRow("platform_profile", "platform_profile_id"));
+  expect(() => db.exec(freelanceRow("proposal_letter", "application_id"))).toThrow(/CHECK constraint/);
+  expect(() => db.exec(freelanceRow("resume", "proposal_id"))).toThrow(/CHECK constraint/);
+  expect(() => db.exec(freelanceRow("platform_profile", "proposal_id"))).toThrow(/CHECK constraint/);
+  expect(() => db.exec("UPDATE sent_document SET proposal_id = 2 WHERE kind = 'proposal_letter'")).toThrow(/never edited/);
+  expect(() => db.exec("UPDATE sent_document SET sent_at = '2026-09-28T12:00:00Z' WHERE id = 1")).toThrow(/already set/);
+  expect(() => db.exec("DELETE FROM sent_document WHERE id = 1")).toThrow(/never removed/);
+  db.exec(`UPDATE profile SET languages = '[{"language":"English","level":"Fluent"}]'`);
+  expect(migrate(db)).toEqual([]);
+});

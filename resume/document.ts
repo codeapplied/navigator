@@ -1,5 +1,5 @@
 // Every Document other than a Resume (spec decisions 1, 2, 4, 8). A Resume
-// is build.ts's ResumeContent; the other seven kinds are a DocumentContent.
+// is build.ts's ResumeContent; every other kind is a DocumentContent.
 
 export const DOCUMENT_KINDS = [
   "resume",
@@ -8,6 +8,8 @@ export const DOCUMENT_KINDS = [
   "outreach_message",
   "linkedin_copy",
   "case_study",
+  "proposal_letter",
+  "platform_profile",
   "story_card",
   "gap_report",
 ] as const;
@@ -34,8 +36,14 @@ export interface Part {
   goals?: number[]; // builder_goal ids: what they want to learn, build or become
   attributes?: number[]; // builder_attribute ids: Self-assessment, Private Documents only
   words?: string; // motivation: the job seeker's own words it restates, verbatim
+  applicant?: string[]; // applicant details it restates, by column of data/navigator.db's profile table (APPLICANT_FIELDS)
   link?: string; // a builder_linkable_artifact location, written out in full
+  field?: string; // platform_profile: the profile field this part fills ("Title", "Overview", "Employment: Elocity", ...)
 }
+
+// Applicant details a part may cite: facts about the job seeker that aren't
+// career context (freelance spec, decision 16).
+export const APPLICANT_FIELDS: readonly string[] = ["languages"];
 
 export interface DocumentContent {
   kind: DocumentKind;
@@ -53,6 +61,10 @@ const MARKDOWN_KINDS: ReadonlySet<string> = new Set(["case_study", "story_card",
 export function renderText(doc: DocumentContent): string {
   if (!doc.parts.length) throw new Error(`${doc.kind} has no parts`);
   const body = doc.parts.map((p) => (p.link ? `${p.text} ${p.link}` : p.text));
+  if (doc.kind === "platform_profile") {
+    if (doc.parts.some((p) => !p.field?.trim())) throw new Error("every part of a platform_profile names its field");
+    return [`# ${doc.heading ?? doc.kind}`, ...doc.parts.map((p, i) => `## ${p.field}\n\n${body[i]}`)].join("\n\n") + "\n";
+  }
   if (MARKDOWN_KINDS.has(doc.kind)) return [`# ${doc.heading ?? doc.kind}`, ...body].join("\n\n") + "\n";
   const blocks = doc.kind === "form_answer" ? body : [doc.heading, ...body, doc.signoff];
   return blocks.filter((b): b is string => !!b?.trim()).join("\n\n") + "\n";

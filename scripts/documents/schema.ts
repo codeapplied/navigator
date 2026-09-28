@@ -40,12 +40,17 @@ export const APPLICATIONS_TOUCH_SQL = `CREATE TRIGGER applications_touch AFTER U
 // One row per Sent Document the job seeker approved (the kinds below are the
 // Sent ones; a Private Document is never logged). JSON columns hold what the
 // Document claimed and what backed it at approval time. Append-only: a later
-// version is a new row whose supersedes_id names this one.
+// version is a new row whose supersedes_id names this one. A row belongs to
+// exactly one of an Application, a Proposal or a platform profile (ADR 0005);
+// the last two live in freelance/freelance.db, so they aren't foreign keys and
+// log.ts checks them.
 export const SENT_DOCUMENT_SQL = [
   `CREATE TABLE sent_document (
-  id              INTEGER PRIMARY KEY,
-  application_id  INTEGER NOT NULL REFERENCES applications(id),
-  kind            TEXT NOT NULL CHECK (kind IN ('resume','cover_letter','form_answer','outreach_message','linkedin_copy','case_study')),
+  id                  INTEGER PRIMARY KEY,
+  application_id      INTEGER REFERENCES applications(id),
+  proposal_id         INTEGER,     -- freelance.db proposal.id, for a Proposal letter
+  platform_profile_id INTEGER,     -- freelance.db platform_profile.id, for a Platform profile
+  kind            TEXT NOT NULL CHECK (kind IN ('resume','cover_letter','form_answer','outreach_message','linkedin_copy','case_study','proposal_letter','platform_profile')),
   created_at      TEXT NOT NULL,   -- UTC ISO: when the job seeker approved it
   sent_at         TEXT,            -- UTC ISO: when it was submitted or sent; NULL = approved, not sent
   supersedes_id   INTEGER REFERENCES sent_document(id),
@@ -61,9 +66,12 @@ export const SENT_DOCUMENT_SQL = [
   limits_checked  TEXT NOT NULL,   -- JSON: [{claimLimitId, how}]
   note            TEXT,
   section_survey  TEXT,            -- JSON: a Resume's [{section, used, leftOut: [{id, reason, facts}]}]; NULL for other kinds and for Resumes logged before the survey
-  CHECK ((path IS NULL) = (sha256 IS NULL))
+  CHECK ((path IS NULL) = (sha256 IS NULL)),
+  CHECK ((kind = 'proposal_letter') = (proposal_id IS NOT NULL)),
+  CHECK ((kind = 'platform_profile') = (platform_profile_id IS NOT NULL)),
+  CHECK ((kind IN ('proposal_letter','platform_profile')) = (application_id IS NULL))
 )`,
-  `CREATE TRIGGER sent_document_frozen BEFORE UPDATE OF id, application_id, kind, created_at, supersedes_id, path, sha256, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked, note, section_survey ON sent_document
+  `CREATE TRIGGER sent_document_frozen BEFORE UPDATE OF id, application_id, proposal_id, platform_profile_id, kind, created_at, supersedes_id, path, sha256, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked, note, section_survey ON sent_document
   BEGIN SELECT RAISE(ABORT, 'a logged Document is never edited: log a new one that supersedes it'); END`,
   `CREATE TRIGGER sent_document_sent_once BEFORE UPDATE OF sent_at ON sent_document WHEN OLD.sent_at IS NOT NULL
   BEGIN SELECT RAISE(ABORT, 'sent_at is already set'); END`,

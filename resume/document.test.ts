@@ -29,3 +29,18 @@ test("markdown kinds open with the heading as a title", () => {
 test("a Document with no parts is refused", () => {
   expect(() => renderText({ kind: "linkedin_copy", parts: [] })).toThrow(/linkedin_copy has no parts/);
 });
+
+test("the freelance kinds are Sent: a Proposal letter is plain text, a Platform profile markdown with one heading per field", () => {
+  expect(isSent("proposal_letter") && isSent("platform_profile")).toBe(true);
+  expect(renderText({ kind: "proposal_letter", parts: [{ text: "I clean Pipedrive data.", facts: [7] }] })).toBe("I clean Pipedrive data.\n");
+  const profile: DocumentContent = {
+    kind: "platform_profile",
+    heading: "Upwork",
+    parts: [
+      { field: "Title", text: "GTM Engineer | Pipedrive, Clay & Python", facts: [], words: "i can coin GTM Engineer" },
+      { field: "Languages", text: "English: Fluent", facts: [], applicant: ["languages"] },
+    ],
+  };
+  expect(renderText(profile)).toBe("# Upwork\n\n## Title\n\nGTM Engineer | Pipedrive, Clay & Python\n\n## Languages\n\nEnglish: Fluent\n");
+  expect(() => renderText({ kind: "platform_profile", parts: [{ text: "x", facts: [1] }] })).toThrow(/every part of a platform_profile names its field/);
+});

@@ -1,6 +1,6 @@
 ---
 name: yaarjoy-navi-write
-description: Writes any Document from the Portfolio (Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Story card, Gap report) and logs every Sent one. Use when asked for any of these, for a Job or standalone, or when an application form needs text written.
+description: Writes any Document from the Portfolio (Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter, Platform profile, Story card, Gap report) and logs every Sent one. Use when asked for any of these, for a Job, a Gig or standalone, or when an application form or a freelance profile needs text written.
 ---
 
 # Write
@@ -20,6 +20,8 @@ have changed since you last read it.
 | `outreach_message` | Sent | plain text | the log |
 | `linkedin_copy` | Sent | plain text | the log |
 | `case_study` | Sent | markdown | `data/documents/` |
+| `proposal_letter` | Sent | plain text | the log ([freelance.md](freelance.md)) |
+| `platform_profile` | Sent | markdown, one heading per profile field | `data/documents/` ([freelance.md](freelance.md)) |
 | `story_card` | Private | markdown | `data/documents/` |
 | `gap_report` | Private | markdown | `data/documents/` |
 
@@ -34,10 +36,16 @@ including what went wrong and what was learned. A Gap report lists each Gap
 for a Job: the Requirement, why no Fact supports it, and the nearest adjacent
 Fact.
 
-## 1. Settle the Application
+## 1. Settle what it's logged against
 
-A Sent Document is always logged against an Application in `data/navigator.db`.
-Find it, or create it now:
+A Sent Document is logged against exactly one of these (ADR 0005). Find it,
+or create it now:
+
+- **Proposal letter**: its Proposal in `freelance/freelance.db`, opened by
+  `yaarjoy-navi-gig`.
+- **Platform profile**: the platform's `platform_profile` row in
+  `freelance/freelance.db`.
+- Every other kind: an Application in `data/navigator.db`, as below.
 
 - **For a Job**: that Job's Application. Not applied yet: status `prospect`.
 - **Outreach or a letter with no Job**: status `prospect`, the company,
@@ -48,7 +56,8 @@ Find it, or create it now:
 
 A Private Document needs none.
 
-Done when you hold the Application id, or the Document is Private.
+Done when you hold the Application, Proposal or platform profile id, or the
+Document is Private.
 
 ## 2. Research the Job
 
@@ -68,7 +77,8 @@ outbound sales role") can't be mapped against Facts.
 Done when you can say in your own words what this hiring pipeline is likely
 optimizing for, and every requirement line of the posting is its own item.
 A standalone Resume or LinkedIn copy takes the discipline the job seeker
-names as its target instead.
+names as its target instead. A Proposal letter or Platform profile follows
+[freelance.md](freelance.md) instead.
 
 ## 3. Read what's been learned
 
@@ -170,6 +180,9 @@ rests on:
   Document needs motivation you don't have in their words or a goal, ask
   them for it.
 - `link`: a `builder_linkable_artifact` location.
+- `applicant`: applicant details it restates, by `profile` column
+  (`APPLICANT_FIELDS` in `resume/document.ts`: languages).
+- `field`: a Platform profile's field this part fills.
 
 Every Sent Document follows [wording.md](wording.md). A Gap is written only
 in a Gap report. Check every part against the Honesty rules below as you
@@ -218,7 +231,8 @@ Use the approval reply, verbatim, as the words for every write.
    - Markdown kind: write the rendered text to `data/documents/<name>.md`.
 3. **Log** (Sent only): `logDocument(openNavigator(), {...})`
    (`scripts/documents/log.ts`) with:
-   - `createdAt` now, and the Application id
+   - `createdAt` now, and step 1's `applicationId`, `proposalId` or
+     `platformProfileId`
    - `body` (the text as sent: `renderText()`, or `readPdf(path).text`),
      `content`, and `path` for a file
    - `factsSnapshot(<portfolio db>, factIdsOf(content))`
@@ -233,10 +247,12 @@ Use the approval reply, verbatim, as the words for every write.
      path) and the Fact ids that drove the call. A Section with nothing in
      it gets an empty verdict.
    - `supersedesId` when this replaces an earlier version for the same
-     Application
+     Application, Proposal or platform profile
 
-   A Private Document is not logged.
-4. Commit the file (if any) and `data/navigator.db`.
+   A Private Document is not logged. A freelance kind then follows
+   [freelance.md](freelance.md)'s "After logging".
+4. Commit the file (if any), `data/navigator.db`, and
+   `freelance/freelance.db` when it changed.
 
 When the job seeker gives the go-ahead to Submit or Send, and it's done:
 - run `markSent(db, <id>, <now>)`
