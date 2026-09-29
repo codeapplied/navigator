@@ -26,9 +26,9 @@ that Application that nothing supersedes (`standingDocuments(db)`).
 
 The Selection is a `ResumeContent` (`resume/build.ts`): `person`, plus
 `sections` in the order the Resume shows them. The Section types are
-`summary`, `experience`, `projects`, `education`, `positions`,
-`extracurricular`, `skills`, `tools` and `certifications`. Each appears at
-most once and is never empty. There is no Links Section.
+`summary`, `experience`, `projects`, `education`, `leadership`, `skills`
+and `certifications`. Each appears at most once and is never empty. There
+is no Links Section.
 
 - `person`:
   - from `data/navigator.db`'s `profile`: `full_name`, `address` as the
@@ -45,7 +45,18 @@ most once and is never empty. There is no Links Section.
   path below gets one line, no XYZ. An Entry with less to say stays short.
 - Education: the market's lines per Quality bar E1–E4. A gloss goes on the
   `degreeField` line and cites its ranking or accreditation Fact, so
-  `verify` checks its numbers.
+  `verify` checks its numbers. `location` is its own field, never part of
+  `school`.
+- `leadership` ("Leadership & Activities") holds positions of
+  responsibility and achievements together.
+- `summary`: 3–4 lines on what the job seeker brings: the fit for the
+  story, 2–3 skills the Bullets show, and one confirmed metric. It states
+  value, not a goal or a seniority label.
+- `skills`: `groups`, one printed line each, `{ label, kind, items }`.
+  Label a group by function (`GTM systems`, `Data & scripting`, `Tools`);
+  `kind` is `skill` or `tool` for every item in it. Traits show inside
+  Bullets (Quality bar S5), so no group lists them. A Languages group waits
+  for a recorded language beyond English. Every item passes Quality bar K1.
 
 Done when every Bullet passes the Honesty rules in `SKILL.md` and reads
 right by [wording.md](wording.md).
@@ -63,7 +74,7 @@ page, cut in this order:
 Shortening a Bullet follows Quality bar D1–D4: truth qualifiers and numbers
 stay whole, detail lists go, and a whole Bullet is cut before a qualifier.
 
-Two paths hold a Positions of Responsibility or Extra-Curricular entry back
+Two paths hold a Leadership & Activities entry back
 until the rest of bucket 1 is cut. Either one is enough:
 
 - **Trait match** (ADR 0002): `builder_attribute` tags it with a trait this

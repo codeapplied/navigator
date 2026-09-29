@@ -44,6 +44,17 @@ Requirement translation.
   "agree to this. and doesnt apply only for CRM framework. should be used
   for others too if such things come up."
 
+## Skills
+
+**K1. A Skills item prints only when a Bullet on the same page shows it.**
+The Bullet cites a Fact the item is linked to in `builder_skill`, and its
+words show the skill in use. The Summary doesn't count: it restates what
+the Bullets show. An item no Bullet shows is cut from Skills.
+- Checked by: `verify` (`skill-not-shown`: no Bullet cites a linked Fact),
+  writer (the Bullet's words show the skill)
+- Source: `docs/research/resume-summary-skills-sections.md` §2.4, confirmed
+  by the job seeker on 2026-09-29 (issue #68, S3).
+
 ## Density
 
 From `docs/research/resume-density-and-white-space.md`, "What this means for
@@ -94,7 +105,7 @@ the page. Otherwise the space stays white.
 
 **W3. Backfill order.** (1) A Position of Responsibility or leadership item
 with a stated scale, relevant ones first. (2) Academic distinctions (CAT
-percentile, JEE rank). (3) Skills and Tools backed by a Fact.
+percentile, JEE rank). (3) Skills items that pass K1.
 - Checked by: writer
 
 **W4. No school-era activities.** Class X and XII scores follow the market
@@ -111,8 +122,9 @@ choose between white space and a weaker item.
 From `docs/research/resume-tangible-and-intangible-signals.md`, "What this
 means for the rules". Confirmed by the job seeker on 2026-09-28. A Resume
 balances tangible signals (skills, tools, results) with intangible ones
-(traits); these rules decide which Positions of Responsibility and
-Extra-Curricular entries carry the traits. They extend ADR 0002 and 0003.
+(traits); these rules decide which Leadership & Activities entries (positions
+of responsibility and achievements) carry the traits. They extend ADR 0002
+and 0003.
 
 **S1. Leading or being elected outranks topic relevance.** Between two
 entries that clear ADR 0002, prefer the one led or elected over one merely

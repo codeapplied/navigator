@@ -104,11 +104,10 @@ the Section its `experience.kind` maps to:
 |---|---|
 | `job`, `internship` | Experience |
 | `project` | Projects and Papers |
-| `education` | Academic Qualifications |
-| `position` | Positions of Responsibility |
-| `achievement` | Extra-Curricular Achievements |
+| `education` | Education |
+| `position`, `achievement` | Leadership & Activities |
 
-Summary, Skills, Tools and Certifications sit outside this table.
+Summary, Skills and Certifications sit outside this table.
 `builder_skill` lists each Skill (an ability: CRM data hygiene) and Tool (a
 named product: Pipedrive) with the confirmed Fact that shows it. Also read
 `builder_attribute` in full, the learnings (`builder_context`,
@@ -116,7 +115,7 @@ named product: Pipedrive) with the confirmed Fact that shows it. Also read
 `builder_linkable_artifact`.
 
 Done when:
-- all five Sections have been read (an empty one is a seen-and-decided
+- all four Sections have been read (an empty one is a seen-and-decided
   omission)
 - `builder_skill`, `builder_viewpoint` and `builder_goal` have been read
 - every confirmed `experience_id` and `attribute_id` has been read in this
@@ -250,7 +249,7 @@ Use the approval reply, verbatim, as the words for every write.
    - the Gaps left open, each translation, and each Claim limit checked
      with how
    - for a Resume, `sectionSurvey(<portfolio db>, verdicts)`: one verdict
-     per Section (step 4's five, plus Skills and Tools by `builder_skill`
+     per Section (step 4's four, plus Skills and Tools by `builder_skill`
      id), each listing the ids used and each id left out with its reason
      (Gap, too thin, superseded by a stronger Fact, no trait or outlier
      path) and the Fact ids that drove the call. A Section with nothing in
@@ -320,4 +319,4 @@ as you write.
   crm-dedup-hygiene-toolkit) is described as a rebuild (Claim limits 6, 36).
   A PDF shows `[URL]` inline. Plain text and markdown write the full URL.
 - **Skills and Tools**: an item prints only when `builder_skill` lists it,
-  with a `kind` that matches its Section.
+  with the `kind` its Skills group names.

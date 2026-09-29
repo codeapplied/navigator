@@ -20,7 +20,8 @@ unless the rule catches a concrete failure.
 **"Accomplished [X], as measured by [Y], by doing [Z]"**: the result, the
 number that measures it, and the action that produced it. ("Increased sales
 by 25% by launching a new B2B channel.") PAR (Project → Activity → Result) is
-the same three ingredients in another order. Use whichever reads better.
+the same three ingredients in another order. Which verb leads is the rule
+below.
 
 - Open with an action verb from the bank below.
 - 1–2 lines.
@@ -28,6 +29,24 @@ the same three ingredients in another order. Use whichever reads better.
 - Active voice: "shipped projects ahead of schedule".
 - State what changed, not what the role covered.
 - Vary the opening verb across one Entry's Bullets.
+
+## Which verb leads
+
+Both formulas open with an action verb. Choose which one:
+- **Build verb** (Built, Engineered, Administered) when the tool or system
+  is a keyword the Requirements screen for (Clay, enrichment waterfall, CRM
+  administration), or when owning the system is the point.
+- **Outcome verb** (Converted, Increased, Reduced) when the Requirements ask
+  for a metric and the tool isn't a screened keyword.
+
+The outcome stays in the Bullet either way (Quality bar O1). Source:
+`docs/research/resume-bullet-wording-hedges-order-outcomes.md` W2,
+confirmed by the job seeker on 2026-09-29 (issue #68, W2).
+
+## Spelling
+
+A Resume uses US spelling in both market versions: Analyzed, Organized,
+prioritized. The job seeker, 2026-09-29 (issue #68, W5).
 
 ## Wording a Requirement translation
 
@@ -74,7 +93,7 @@ itself as the result. Always give a real count where you'd reach for "various",
 
 ## Character-signaling entries
 
-A Positions of Responsibility or Extra-Curricular entry admitted for its trait
+A Leadership & Activities entry admitted for its trait
 or recognition (`resume.md`, hold-back paths) is one line: the activity, the
 role, and one clause glossing what the program is. Its credibility comes from
 the activity's own reputation, and a forced metric reads as padding. An entry
@@ -116,7 +135,8 @@ answer to the ownership ceiling in `SKILL.md`.
 
 ## Before a sentence is final
 
-- Opens with an action verb (a Bullet).
+- Opens with an action verb (a Bullet), build or outcome as above.
+- US spelling (a Resume).
 - Active voice, and specific: a real count, never "various".
 - Quantified where a real metric exists, and never invented.
 - 1–2 lines.

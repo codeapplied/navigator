@@ -26,6 +26,7 @@ export type Check =
   | "claim-limit-prose"
   | "link-not-linkable"
   | "skill-not-linked"
+  | "skill-not-shown"
   | "page-count"
   | "ownership-verb"
   | "solo-wording"
@@ -256,15 +257,20 @@ export function verifyLinks(db: Database, links: { where: string; url: string }[
   return findings;
 }
 
-// A Skill or Tool prints only when linked to a confirmed Fact (spec decision 7).
+// A Skill or Tool prints only when linked to a confirmed Fact (spec decision
+// 7), and only when a Bullet on the page cites one of those Facts (Quality
+// bar K1). A Summary is not a Bullet: it restates what the Bullets show.
 export function verifySkills(db: Database, content: ResumeContent): Finding[] {
   const findings: Finding[] = [];
+  const bulletFacts = new Set(claimsOf(content).filter((c) => c.where.includes(", bullet ")).flatMap((c) => c.facts));
   for (const s of content.sections) {
     if (s.type !== "skills") continue;
     for (const g of s.groups) {
-      const names = new Set((db.query("SELECT DISTINCT name FROM builder_skill WHERE kind = ?").all(g.kind) as { name: string }[]).map((r) => r.name));
+      const where = `skills: ${g.label}`;
       for (const item of g.items) {
-        if (!names.has(item)) findings.push({ check: "skill-not-linked", where: `skills: ${g.label}`, message: `"${item}" is not a ${g.kind} linked to a confirmed Fact` });
+        const facts = (db.query("SELECT fact_id FROM builder_skill WHERE kind = ? AND name = ?").all(g.kind, item) as { fact_id: number }[]).map((r) => r.fact_id);
+        if (!facts.length) findings.push({ check: "skill-not-linked", where, message: `"${item}" is not a ${g.kind} linked to a confirmed Fact` });
+        else if (!facts.some((f) => bulletFacts.has(f))) findings.push({ check: "skill-not-shown", where, message: `"${item}" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to` });
       }
     }
   }

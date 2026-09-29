@@ -139,6 +139,7 @@ test("a Skills item prints only when it is its group's kind and linked to a conf
   const content: ResumeContent = {
     person: PERSON,
     sections: [
+      { type: "experience", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [{ text: "Deduplicated the Pipedrive workspace.", facts: [a] }] }] },
       { type: "skills", groups: [
         { label: "Tools", kind: "tool", items: ["Pipedrive"] },
         { label: "Sales", kind: "skill", items: ["Pipedrive", "Pricing analysis"] },
@@ -148,6 +149,26 @@ test("a Skills item prints only when it is its group's kind and linked to a conf
   expect(verifySkills(db, content).map((f) => f.message)).toEqual([
     '"Pipedrive" is not a skill linked to a confirmed Fact',
     '"Pricing analysis" is not a skill linked to a confirmed Fact',
+  ]);
+});
+
+test("a Skills item prints only when a Bullet on the page cites a Fact that shows it (Quality bar K1)", () => {
+  const db = seeded();
+  const shown = addFact(db, 1, "Deduplicated the Pipedrive workspace.");
+  const unshown = addFact(db, 1, "Built a Clay table.");
+  db.exec("INSERT INTO skill (name, kind) VALUES ('Pipedrive', 'tool'), ('Clay', 'tool')");
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?)").run(shown, unshown);
+  const content: ResumeContent = {
+    person: PERSON,
+    sections: [
+      // a Summary is not a Bullet: citing the Clay Fact there doesn't show it
+      { type: "summary", claim: { text: "Built a Clay table.", facts: [unshown] } },
+      { type: "leadership", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [{ text: "Deduplicated the Pipedrive workspace.", facts: [shown] }] }] },
+      { type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Pipedrive", "Clay"] }] },
+    ],
+  };
+  expect(verifySkills(db, content)).toEqual([
+    { check: "skill-not-shown", where: "skills: Tools", message: '"Clay" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to' },
   ]);
 });
 
