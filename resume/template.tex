@@ -41,7 +41,10 @@
 % visual marker of where one Section ends and the next begins, matching the
 % project's own earlier plain-paragraph resume (bd-resume.png) rather than
 % the bordered-table style it had most recently switched to.
-\newtcolorbox{Section}[2][]{enhanced,colback=white,boxrule=0pt,arc=0pt,
+% halign=left: body text is ragged-right, not justified (job seeker,
+% 2026-09-29: "keep it left alignment rather than justify"). A tcolorbox
+% resets paragraph shape, so a preamble \raggedright would not reach here.
+\newtcolorbox{Section}[2][]{enhanced,colback=white,boxrule=0pt,arc=0pt,halign=left,
   left=3pt,right=3pt,top=1pt,bottom=1pt,boxsep=1pt,before skip=4pt,after skip=0pt,
   title={\makebox[\dimexpr\linewidth-8pt\relax][l]{\textbf{#2}\ifstrempty{#1}{}{\hfill\textbf{#1}}}},
   coltitle=black,colbacktitle=bar,fonttitle=\small\scshape,
