@@ -3,7 +3,7 @@
 import { test, expect, afterAll } from "bun:test";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { compile, finalize, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, FIXTURE, type ResumeContent, type Person } from "./build";
+import { compile, finalize, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
 import type { DocumentContent } from "./document";
 
 const SCRATCH = join(import.meta.dir, "build", "test-scratch");
@@ -232,3 +232,27 @@ test("compileLetter builds a one-page PDF whose link target is exactly the URL, 
   expect(existsSync(dest)).toBe(true);
   expect(JSON.parse(readFileSync(join(SCRATCH, "kept", "letter.json"), "utf8"))).toEqual(LETTER);
 }, 60_000);
+
+// Calibri's hyphen glyph also serves U+2010, and xdvipdfmx's ToUnicode map
+// picks U+2010 for it, so an ATS reading the PDF saw "lead‐enrichment" and
+// missed a search for "lead-enrichment". Every PDF must read back an ASCII hyphen.
+test("a typed hyphen reads back from the PDF as an ASCII hyphen, in a Resume and a Cover letter", () => {
+  const utf8 = (pdf: string) => Bun.spawnSync(["pdftotext", "-enc", "UTF-8", pdf, "-"]).stdout.toString();
+  const resume = utf8(compile(FIXTURE, join(SCRATCH, "hyphen"), "hyphen").pdfPath);
+  expect(resume).toContain("Jan 2023 - Present");
+  expect(resume).not.toContain("‐");
+  const letter = { ...LETTER, parts: [{ text: "I built a lead-enrichment waterfall.", facts: [10] }] };
+  const text = utf8(compileLetter(letter, FIXTURE.person, join(SCRATCH, "hyphen-letter"), "hyphen-letter").pdfPath);
+  expect(text).toContain("lead-enrichment");
+  expect(text).not.toContain("‐");
+}, 60_000);
+
+test("fixHyphenToUnicode maps U+2010 to U+002D in place, and refuses what it can't rewrite", () => {
+  const cmap = (body: string) => Buffer.from(`/ToUnicode 5 0 R\nstream\nbegincmap\n${body}\nendcmap\nendstream`, "latin1");
+  const fixed = fixHyphenToUnicode(cmap("1 beginbfchar\n<0372> <2010>\nendbfchar"));
+  expect(fixed.toString("latin1")).toContain("<0372> <002D>");
+  expect(fixed.length).toBe(cmap("1 beginbfchar\n<0372> <2010>\nendbfchar").length);
+  expect(() => fixHyphenToUnicode(cmap("1 beginbfrange\n<0370> <0373> <200E>\nendbfrange"))).toThrow(/covers U\+2010/);
+  expect(() => fixHyphenToUnicode(cmap("1 beginbfrange\n<0370> <0371> [<0041> <2010>]\nendbfrange"))).toThrow(/covers U\+2010/);
+  expect(() => fixHyphenToUnicode(Buffer.from("/ToUnicode 5 0 R\nstream\nx\x9c...\nendstream", "latin1"))).toThrow(/compressed/);
+});

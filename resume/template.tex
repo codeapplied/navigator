@@ -5,6 +5,9 @@
 %
 % Fixed floors (issue #27): 10pt type, 0.5in margin.
 \documentclass[10pt]{article}
+% Uncompressed PDF, so build.ts can correct the hyphen's ToUnicode entry in
+% place (fixHyphenToUnicode). Don't remove: the build refuses without it.
+\special{dvipdfmx:config z 0}
 \usepackage[letterpaper,margin=0.5in]{geometry}
 \usepackage{fontspec}
 \setmainfont{calibri.ttf}[Path=./fonts/,BoldFont=calibrib.ttf,ItalicFont=calibrii.ttf,BoldItalicFont=calibriz.ttf]

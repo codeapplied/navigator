@@ -269,6 +269,34 @@ interface TexBuild {
   tectonicVersion: string;
 }
 
+// Calibri draws U+002D and U+2010 with one glyph, and xdvipdfmx's ToUnicode
+// map names U+2010 for it, so a typed hyphen read back from the PDF as
+// U+2010 and an ATS searching "lead-enrichment" missed it. The templates turn
+// PDF compression off, so each map is plain text here: "2010" -> "002D" keeps
+// every byte offset, and the xref stays valid. A map that covers U+2010 in a
+// form this doesn't rewrite fails the build rather than ship the wrong hyphen.
+export function fixHyphenToUnicode(pdf: Buffer): Buffer {
+  const s = pdf.toString("latin1");
+  const cmaps = [...s.matchAll(/begincmap[\s\S]*?endcmap/g)];
+  if (s.includes("/ToUnicode") && !cmaps.length) {
+    throw new Error("the PDF's ToUnicode maps are compressed: the template needs \\special{dvipdfmx:config z 0}");
+  }
+  let out = s;
+  for (const m of cmaps) {
+    const fixed = m[0].replace(/beginbfchar[\s\S]*?endbfchar/g, (block) => block.replace(/(<[0-9A-Fa-f]+>\s*)<2010>/g, "$1<002D>"));
+    for (const r of fixed.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
+      for (const [, lo, hi, dst] of r[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<[0-9A-Fa-f]+>|\[[^\]]*\])/g)) {
+        const covers = dst.startsWith("[")
+          ? /<2010>/i.test(dst)
+          : parseInt(dst.slice(1, -1), 16) <= 0x2010 && 0x2010 <= parseInt(dst.slice(1, -1), 16) + parseInt(hi, 16) - parseInt(lo, 16);
+        if (covers) throw new Error(`a ToUnicode bfrange <${lo}> <${hi}> ${dst} covers U+2010; extend fixHyphenToUnicode`);
+      }
+    }
+    out = out.replace(m[0], () => fixed);
+  }
+  return Buffer.from(out, "latin1");
+}
+
 // Copies a template and the fonts into a fresh outDir, writes content.tex,
 // compiles with Tectonic, and reads the PDF back. outDir is caller-owned
 // scratch space; it is wiped at the start of every call, so each name should
@@ -293,7 +321,7 @@ function tectonicBuild(templateFile: string, contentTex: string, outDir: string,
   if (r.exitCode !== 0) throw new Error(`tectonic compile failed:\n${r.stderr.toString()}`);
 
   const pdfPath = join(outDir, `${name}.pdf`);
-  copyFileSync(join(outDir, "out", templateFile.replace(/\.tex$/, ".pdf")), pdfPath);
+  writeFileSync(pdfPath, fixHyphenToUnicode(readFileSync(join(outDir, "out", templateFile.replace(/\.tex$/, ".pdf")))));
   const read = readPdf(pdfPath);
   const txtPath = join(outDir, `${name}.txt`);
   writeFileSync(txtPath, read.text);
