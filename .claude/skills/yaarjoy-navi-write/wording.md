@@ -45,8 +45,10 @@ confirmed by the job seeker on 2026-09-29 (issue #68, W2).
 
 ## Spelling
 
-A Resume uses US spelling in both market versions: Analyzed, Organized,
-prioritized. The job seeker, 2026-09-29 (issue #68, W5).
+Every Sent Document uses US spelling, a Resume in both market versions:
+Analyzed, Organized, prioritized. The job seeker, 2026-09-29 (issue #68,
+W5), and on extending it past Resumes: "yes, US spelling applies beyond
+Resumes".
 
 ## Wording a Requirement translation
 
@@ -136,7 +138,7 @@ answer to the ownership ceiling in `SKILL.md`.
 ## Before a sentence is final
 
 - Opens with an action verb (a Bullet), build or outcome as above.
-- US spelling (a Resume).
+- US spelling.
 - Active voice, and specific: a real count, never "various".
 - Quantified where a real metric exists, and never invented.
 - 1–2 lines.
