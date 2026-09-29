@@ -39,6 +39,7 @@ export interface EntryBlock {
 }
 export interface EduEntry {
   school: string;
+  location?: string; // its own field, never appended to school: a parser can't split "Udaipur, India" off a name that holds a city
   degreeField: string;
   dates: string;
   facts: number[];
@@ -51,14 +52,25 @@ export interface CertEntry {
   link?: string;
 }
 
+// One labelled Skills line. kind says which builder_skill kind every item
+// must be, so a Tools line and a skills line are checked apart.
+export interface SkillGroup {
+  label: string;
+  kind: "skill" | "tool";
+  items: string[];
+}
+
+// leadership holds positions of responsibility and achievements alike, in
+// one Section (grilled 2026-09-29): a parser drops a heading it doesn't
+// recognize, and "Positions of Responsibility" is one.
 export type Section =
   | { type: "summary"; claim: Claim }
-  | { type: "experience" | "projects" | "positions" | "extracurricular"; entries: EntryBlock[] }
+  | { type: "experience" | "projects" | "leadership"; entries: EntryBlock[] }
   // other: de-emphasized incomplete/withdrawn programs, one line (issue #38).
   // sideNote: right-aligned on the title bar (issue #37), e.g. a CAT percentile.
   // scores: one plain line under the degrees, e.g. entrance-exam ranks.
   | { type: "education"; entries: EduEntry[]; other?: Claim; sideNote?: Claim; scores?: Claim }
-  | { type: "skills" | "tools"; items: string[] }
+  | { type: "skills"; groups: SkillGroup[] }
   | { type: "certifications"; entries: CertEntry[] };
 export type SectionType = Section["type"];
 
@@ -81,10 +93,8 @@ const SECTION_MACRO: Record<SectionType, string> = {
   experience: "ExperienceSection",
   projects: "ProjectsSection",
   education: "EducationSection",
-  positions: "PositionsSection",
-  extracurricular: "ExtracurricularSection",
+  leadership: "LeadershipSection",
   skills: "SkillsSection",
-  tools: "ToolsSection",
   certifications: "CertificationsSection",
 };
 
@@ -117,8 +127,7 @@ const linkTag = (url?: string) => (url ? ` \\LinkTag{${texUrl(url)}}` : "");
 
 // One Entry shape for every Entry Section (issue #55 grill): a bold
 // org/title/dates line via \EntryHeader, then one \TBul paragraph per Bullet.
-// An Entry's own [URL] sits in the right column before its dates: the org's
-// fixed-width zone has no room for it beside a long name.
+// An Entry's own [URL] sits just before its dates.
 function entryBlock(e: EntryBlock): string {
   const bullets = e.bullets.map((b) => `\\TBul{${tex(b.text)}${linkTag(b.link)}}`).join("\n");
   const dates = e.link ? `\\LinkTag{${texUrl(e.link)}} ${tex(e.dates)}` : tex(e.dates);
@@ -129,41 +138,22 @@ function entriesBlock(entries: EntryBlock[]): string {
   return entries.map(entryBlock).join("\\vspace{4pt}\n");
 }
 
-const SKILLS_GRID_COLUMNS = 4;
-
-// Borderless word-bank grid (issue #39), used by Skills and Tools alike:
-// items flow row-major across SKILLS_GRID_COLUMNS equal-width columns, the
-// last row padded with empty cells so every row has the same column count.
-function skillsGrid(items: string[]): string {
-  const colspec = "X[1,l,t]".repeat(SKILLS_GRID_COLUMNS);
-  let out = `\\begin{tblr}{colspec={${colspec}}}\n`;
-  for (let i = 0; i < items.length; i += SKILLS_GRID_COLUMNS) {
-    const row = items.slice(i, i + SKILLS_GRID_COLUMNS);
-    while (row.length < SKILLS_GRID_COLUMNS) row.push("");
-    out += row.map((s) => (s ? `\\Skill{${tex(s)}}` : "")).join(" & ") + " \\\\\n";
-  }
-  out += "\\end{tblr}\n";
-  return out;
-}
-
 function sectionBody(s: Section): string {
   switch (s.type) {
     case "summary":
       return `${tex(s.claim.text)}\\par`;
     case "experience":
     case "projects":
-    case "positions":
-    case "extracurricular":
+    case "leadership":
       return entriesBlock(s.entries);
     case "education": {
-      const rows = s.entries.map((e) => `\\EduRow{${tex(e.school)}}{${tex(e.degreeField)}}{${tex(e.dates)}}`);
+      const rows = s.entries.map((e) => `\\EduRow{${tex(e.school)}}{${tex(e.location ?? "")}}{${tex(e.degreeField)}}{${tex(e.dates)}}`);
       if (s.scores) rows.push(`\\EduScoresRow{${tex(s.scores.text)}}`);
       if (s.other) rows.push(`\\EduOtherRow{${tex(s.other.text)}}`);
       return rows.join("\n");
     }
     case "skills":
-    case "tools":
-      return skillsGrid(s.items);
+      return s.groups.map((g) => `\\SkillGroup{${tex(g.label)}}{${g.items.map(tex).join(", ")}}`).join("\n");
     case "certifications":
       return s.entries.map((c) => `\\CertRow{${tex(c.name)}${linkTag(c.link)}}{${tex(c.issuer)}}{${tex(c.dates)}}`).join("\n");
   }
@@ -171,7 +161,7 @@ function sectionBody(s: Section): string {
 
 function isEmpty(s: Section): boolean {
   if (s.type === "summary") return !s.claim.text.trim();
-  if (s.type === "skills" || s.type === "tools") return !s.items.length;
+  if (s.type === "skills") return !s.groups.length || s.groups.some((g) => !g.items.length);
   return !s.entries.length;
 }
 
@@ -428,8 +418,13 @@ export const FIXTURE: ResumeContent = {
         },
       ],
     },
-    { type: "skills", items: ["CRM data hygiene", "Pricing analysis", "Market research"] },
-    { type: "tools", items: ["Pipedrive", "Seller Central", "Claude Code", "Bun", "LaTeX"] },
+    {
+      type: "skills",
+      groups: [
+        { label: "GTM systems", kind: "skill", items: ["CRM data hygiene", "Pricing analysis", "Market research"] },
+        { label: "Tools", kind: "tool", items: ["Pipedrive", "Seller Central", "Claude Code", "Bun", "LaTeX"] },
+      ],
+    },
     {
       type: "projects",
       entries: [
@@ -445,11 +440,16 @@ export const FIXTURE: ResumeContent = {
     {
       type: "education",
       sideNote: { text: "CAT 2023: 96.8%ile", facts: [6] },
-      entries: [{ school: "Fixture Institute of Technology", degreeField: "B.Tech, Computer Science", dates: "2019 - 2023", facts: [7] }],
+      entries: [{ school: "Fixture Institute of Technology", location: "Pune, India", degreeField: "B.Tech, Computer Science", dates: "2019 - 2023", facts: [7] }],
       other: { text: "Fixture College - Year 1 of 4, 2015 - 2016", facts: [8] },
     },
-    { type: "positions", entries: [{ org: "Fixture Society", title: "Coordinator", dates: "2022", bullets: [{ text: "Ran a fixture event end to end.", facts: [9] }] }] },
-    { type: "extracurricular", entries: [{ org: "Fixture Club", title: "Member", dates: "2021 - 2023", bullets: [{ text: "Organised a fixture workshop series.", facts: [10] }] }] },
+    {
+      type: "leadership",
+      entries: [
+        { org: "Fixture Club", title: "Member", dates: "2021 - 2023", bullets: [{ text: "Organized a fixture workshop series for performers.", facts: [10] }] },
+        { org: "Fixture Society", title: "Coordinator", dates: "2022", bullets: [{ text: "Ran a fixture event end to end.", facts: [9] }] },
+      ],
+    },
     { type: "certifications", entries: [{ name: "Fixture Analytics Certificate", issuer: "Fixture Academy", dates: "2024", facts: [11] }] },
   ],
 };

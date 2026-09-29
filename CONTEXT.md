@@ -120,7 +120,7 @@ The layout every Resume is compiled into — its type size, margins, and the sha
 _Avoid_: Format, style, theme
 
 **Section**:
-One named block of a Resume (Experience, Projects and Papers, Academic Qualifications, Skills, and so on), chosen per Resume along with its order. Every Section the Template knows has a fixed shape; a Resume picks from them and doesn't invent a new shape.
+One named block of a Resume (Summary, Experience, Projects and Papers, Education, Leadership & Activities, Skills, and so on), chosen per Resume along with its order. Every Section the Template knows has a fixed shape; a Resume picks from them and doesn't invent a new shape.
 _Avoid_: Block, group
 
 **Section survey**:

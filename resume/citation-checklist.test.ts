@@ -110,11 +110,12 @@ test("groupBySection buckets Experiences by their kind's Section", () => {
   const job = addExperience(db, "Co A", "Engineer", "job");
   const project = addExperience(db, "Thesis", "Author", "project");
   const position = addExperience(db, "Club", "Head", "position");
+  const achievement = addExperience(db, "Robot drive", "Builder", "achievement");
 
   const bySection = groupBySection(citationChecklist(db));
   expect(bySection["Experience"]!.map((e) => e.id)).toEqual([job]);
   expect(bySection["Projects and Papers"]!.map((e) => e.id)).toEqual([project]);
-  expect(bySection["Positions of Responsibility"]!.map((e) => e.id)).toEqual([position]);
+  expect(bySection["Leadership & Activities"]!.map((e) => e.id).sort()).toEqual([position, achievement].sort());
 });
 
 test("groupBySection keeps a Section with zero Experiences visible as an empty array", () => {
@@ -122,6 +123,6 @@ test("groupBySection keeps a Section with zero Experiences visible as an empty a
   addExperience(db, "Co A", "Engineer", "job");
 
   const bySection = groupBySection(citationChecklist(db));
-  expect(bySection["Extra-Curricular Achievements"]).toEqual([]);
+  expect(bySection["Leadership & Activities"]).toEqual([]);
   expect(Object.keys(bySection).sort()).toEqual([...SECTION_ORDER].sort());
 });

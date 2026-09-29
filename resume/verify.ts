@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { readPdf, type Claim, type ResumeContent } from "./build";
 import { APPLICANT_FIELDS, isSent, type DocumentContent } from "./document";
 import { verifyLayout } from "./layout";
+import { verifyParse } from "./parse-check";
 import { DEFAULT_ROOT, claimLimitRegex, dbPath } from "../scripts/portfolio/write";
 
 export type Check =
@@ -208,8 +209,7 @@ export function claimsOf(content: ResumeContent): CitedClaim[] {
         break;
       case "experience":
       case "projects":
-      case "positions":
-      case "extracurricular":
+      case "leadership":
         for (const e of s.entries) e.bullets.forEach((b, i) => out.push({ ...b, where: `${s.type}: ${e.org}, bullet ${i + 1}` }));
         break;
       case "education":
@@ -231,7 +231,7 @@ export function claimsOf(content: ResumeContent): CitedClaim[] {
 export function linksOf(content: ResumeContent): { where: string; url: string }[] {
   const out = content.person.profiles.map((url) => ({ where: "contact line", url }));
   for (const s of content.sections) {
-    if (s.type === "experience" || s.type === "projects" || s.type === "positions" || s.type === "extracurricular") {
+    if (s.type === "experience" || s.type === "projects" || s.type === "leadership") {
       for (const e of s.entries) {
         if (e.link) out.push({ where: `${s.type}: ${e.org}`, url: e.link });
         e.bullets.forEach((b, i) => b.link && out.push({ where: `${s.type}: ${e.org}, bullet ${i + 1}`, url: b.link }));
@@ -260,11 +260,12 @@ export function verifyLinks(db: Database, links: { where: string; url: string }[
 export function verifySkills(db: Database, content: ResumeContent): Finding[] {
   const findings: Finding[] = [];
   for (const s of content.sections) {
-    if (s.type !== "skills" && s.type !== "tools") continue;
-    const kind = s.type === "skills" ? "skill" : "tool";
-    const names = new Set((db.query("SELECT DISTINCT name FROM builder_skill WHERE kind = ?").all(kind) as { name: string }[]).map((r) => r.name));
-    for (const item of s.items) {
-      if (!names.has(item)) findings.push({ check: "skill-not-linked", where: s.type, message: `"${item}" is not a ${kind} linked to a confirmed Fact` });
+    if (s.type !== "skills") continue;
+    for (const g of s.groups) {
+      const names = new Set((db.query("SELECT DISTINCT name FROM builder_skill WHERE kind = ?").all(g.kind) as { name: string }[]).map((r) => r.name));
+      for (const item of g.items) {
+        if (!names.has(item)) findings.push({ check: "skill-not-linked", where: `skills: ${g.label}`, message: `"${item}" is not a ${g.kind} linked to a confirmed Fact` });
+      }
     }
   }
   return findings;
@@ -342,7 +343,7 @@ if (import.meta.main) {
   const db = new Database(dbPath(DEFAULT_ROOT), { readonly: true });
   const pdf = pdfPath ? readPdf(pdfPath) : undefined;
   const findings = "sections" in content
-    ? [...verifyResume(db, content, pdf), ...(pdfPath ? verifyLayout(pdfPath) : [])]
+    ? [...verifyResume(db, content, pdf), ...(pdfPath ? [...verifyLayout(pdfPath), ...verifyParse(content, pdfPath, { docling: true })] : [])]
     : verifyDocument(db, content, pdf);
   db.close();
   if (!findings.length) console.log("no findings");

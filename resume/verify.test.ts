@@ -130,7 +130,7 @@ test("only confirmed, public, own-work Artifacts may be linked, each URL reporte
   ]);
 });
 
-test("a Skills or Tools item prints only when it is that kind and linked to a confirmed Fact", () => {
+test("a Skills item prints only when it is its group's kind and linked to a confirmed Fact", () => {
   const db = seeded();
   const a = addFact(db, 1, "Deduplicated the Pipedrive workspace.");
   const draft = addFact(db, 1, "Set prices.", [], false);
@@ -139,8 +139,10 @@ test("a Skills or Tools item prints only when it is that kind and linked to a co
   const content: ResumeContent = {
     person: PERSON,
     sections: [
-      { type: "tools", items: ["Pipedrive"] },
-      { type: "skills", items: ["Pipedrive", "Pricing analysis"] },
+      { type: "skills", groups: [
+        { label: "Tools", kind: "tool", items: ["Pipedrive"] },
+        { label: "Sales", kind: "skill", items: ["Pipedrive", "Pricing analysis"] },
+      ] },
     ],
   };
   expect(verifySkills(db, content).map((f) => f.message)).toEqual([
@@ -162,6 +164,7 @@ test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over o
         ] }],
       },
       { type: "education", entries: [{ school: "IIT Madras", degreeField: "B.Tech", dates: "2017 - 2023", facts: [3] }], sideNote: { text: "CAT 96.8%ile", facts: [4] }, scores: { text: "JEE AIR 175", facts: [3] } },
+      { type: "leadership", entries: [{ org: "CFI", title: "Builder", dates: "2017", bullets: [{ text: "Built a robot.", facts: [6], link: "https://github.com/x/l" }] }] },
       { type: "certifications", entries: [{ name: "Cert", issuer: "Academy", dates: "2024", facts: [5], link: "https://example.com/c" }] },
     ],
   };
@@ -172,9 +175,10 @@ test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over o
     "education: IIT Madras",
     "education: side note",
     "education: scores",
+    "leadership: CFI, bullet 1",
     "certifications: Cert",
   ]);
-  expect(linksOf(content).map((l) => l.url)).toEqual(["https://github.com/x", "https://github.com/x/r", "https://github.com/x/b", "https://example.com/c"]);
+  expect(linksOf(content).map((l) => l.url)).toEqual(["https://github.com/x", "https://github.com/x/r", "https://github.com/x/b", "https://github.com/x/l", "https://example.com/c"]);
   expect(verifyResume(seeded(), content, { pages: 2, links: [] }).filter((f) => f.check === "page-count")).toHaveLength(1);
   expect(verifyResume(seeded(), content, { pages: 1, links: [] }).filter((f) => f.check === "page-count")).toHaveLength(0);
 });

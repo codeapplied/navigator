@@ -42,21 +42,20 @@ export const SECTION_BY_KIND: Record<string, string> = {
   job: "Experience",
   internship: "Experience",
   project: "Projects and Papers",
-  education: "Academic Qualifications",
-  position: "Positions of Responsibility",
-  achievement: "Extra-Curricular Achievements",
+  education: "Education",
+  position: "Leadership & Activities",
+  achievement: "Leadership & Activities",
 };
 
 // The order groupBySection() lists the kind-derived Sections in when
 // surveying. A Resume's own Section order is chosen per Selection
-// (build.ts ResumeContent.sections); Summary, Skills, Tools and
-// Certifications aren't kind-derived, so they aren't listed here.
+// (build.ts ResumeContent.sections); Summary, Skills and Certifications
+// aren't kind-derived, so they aren't listed here.
 export const SECTION_ORDER = [
   "Experience",
   "Projects and Papers",
-  "Academic Qualifications",
-  "Positions of Responsibility",
-  "Extra-Curricular Achievements",
+  "Education",
+  "Leadership & Activities",
 ] as const;
 
 // Pure array regroup, no DB access -- buckets an already-fetched checklist

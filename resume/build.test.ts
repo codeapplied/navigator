@@ -31,7 +31,7 @@ test("displayUrl drops the scheme, www and a trailing slash", () => {
 });
 
 test("renderContentTex writes the Sections in the Selection's order, whatever it is", () => {
-  const skills = { type: "skills" as const, items: ["SQL"] };
+  const skills = { type: "skills" as const, groups: [{ label: "Data", kind: "skill" as const, items: ["SQL"] }] };
   const experience = { type: "experience" as const, entries: [{ org: "Co", title: "Eng", dates: "2020", bullets: [{ text: "did a thing", facts: [1] }] }] };
   const a = only([skills, experience]);
   const b = only([experience, skills]);
@@ -42,8 +42,10 @@ test("renderContentTex writes the Sections in the Selection's order, whatever it
 });
 
 test("renderContentTex refuses a Section listed twice or an empty Section", () => {
-  const tools = { type: "tools" as const, items: ["Bun"] };
-  expect(() => only([tools, tools])).toThrow(/tools appears twice/);
+  const skills = { type: "skills" as const, groups: [{ label: "Tools", kind: "tool" as const, items: ["Bun"] }] };
+  expect(() => only([skills, skills])).toThrow(/skills appears twice/);
+  expect(() => only([{ type: "skills", groups: [] }])).toThrow(/skills is empty/);
+  expect(() => only([{ type: "skills", groups: [{ label: "Tools", kind: "tool", items: [] }] }])).toThrow(/skills is empty/);
   expect(() => only([{ type: "experience", entries: [] }])).toThrow(/experience is empty/);
   expect(() => only([{ type: "summary", claim: { text: "  ", facts: [1] } }])).toThrow(/summary is empty/);
 });
@@ -68,7 +70,7 @@ test("an Entry link renders as \\LinkTag before its dates; a Bullet link after i
 });
 
 test("every Entry Section renders with the same EntryHeader + TBul shape", () => {
-  for (const type of ["experience", "projects", "positions", "extracurricular"] as const) {
+  for (const type of ["experience", "projects", "leadership"] as const) {
     const out = only([{ type, entries: [{ org: "Org", title: "Role", dates: "2022", bullets: [{ text: "did it", facts: [1] }] }] }]);
     expect(out).toContain("\\EntryHeader{Org}{Role}{2022}\n\\TBul{did it}");
     expect(out).not.toContain("\\begin{tblr}");
@@ -79,31 +81,30 @@ test("Summary renders as one escaped paragraph", () => {
   expect(only([{ type: "summary", claim: { text: "Cut costs 30% & more.", facts: [1] } }])).toContain("\\SummarySection{%\nCut costs 30\\% \\& more.\\par}");
 });
 
-test("Education renders EduRows, an optional scores line under them, an optional EduOtherRow, and its side note on the title bar", () => {
+test("Education renders EduRows with an optional location, an optional scores line under them, an optional EduOtherRow, and its side note on the title bar", () => {
   const out = only([{
     type: "education",
     sideNote: { text: "CAT 2023: 96.8%ile", facts: [1] },
     entries: [
-      { school: "Fixture U", degreeField: "B.Tech, CS", dates: "2019 - 2023", facts: [2] },
+      { school: "Fixture U", location: "Pune, India", degreeField: "B.Tech, CS", dates: "2019 - 2023", facts: [2] },
       { school: "Fixture High", degreeField: "Class XII", dates: "2017 - 2019", facts: [3] },
     ],
     scores: { text: "JEE Advanced 2019: AIR 175", facts: [5] },
     other: { text: "Fixture College - Year 1 of 4", facts: [4] },
   }]);
-  expect(out).toContain("\\EducationSection{CAT 2023: 96.8\\%ile}{%\n\\EduRow{Fixture U}{B.Tech, CS}{2019 - 2023}\n\\EduRow{Fixture High}{Class XII}{2017 - 2019}\n\\EduScoresRow{JEE Advanced 2019: AIR 175}\n\\EduOtherRow{Fixture College - Year 1 of 4}}");
+  expect(out).toContain("\\EducationSection{CAT 2023: 96.8\\%ile}{%\n\\EduRow{Fixture U}{Pune, India}{B.Tech, CS}{2019 - 2023}\n\\EduRow{Fixture High}{}{Class XII}{2017 - 2019}\n\\EduScoresRow{JEE Advanced 2019: AIR 175}\n\\EduOtherRow{Fixture College - Year 1 of 4}}");
   expect(only([{ type: "education", entries: [{ school: "U", degreeField: "D", dates: "2020", facts: [1] }] }])).toContain("\\EducationSection{}{%");
 });
 
-test("Skills and Tools each render as their own borderless grid, the last row padded", () => {
-  const out = only([
-    { type: "skills", items: ["CRM data hygiene", "Pricing analysis"] },
-    { type: "tools", items: ["Pipedrive", "Seller Central", "Claude Code", "Bun", "LaTeX"] },
-  ]);
-  expect(out).toContain("\\SkillsSection{%\n\\begin{tblr}");
-  expect(out).toContain("\\Skill{CRM data hygiene} & \\Skill{Pricing analysis} &  &  \\\\");
-  expect(out).toContain("\\ToolsSection{%\n\\begin{tblr}");
-  expect(out).toContain("\\Skill{Pipedrive} & \\Skill{Seller Central} & \\Skill{Claude Code} & \\Skill{Bun} \\\\");
-  expect(out).toContain("\\Skill{LaTeX} &  &  &  \\\\");
+// Labelled lines, not a grid (docs/research/resume-parsing.md): a grid reads
+// column by column in a geometry-order parser.
+test("Skills render one labelled, comma-separated line per group, with no grid", () => {
+  const out = only([{ type: "skills", groups: [
+    { label: "GTM systems", kind: "skill", items: ["CRM data hygiene", "Pricing analysis"] },
+    { label: "Tools", kind: "tool", items: ["Pipedrive", "Seller Central & more"] },
+  ] }]);
+  expect(out).toContain("\\SkillsSection{%\n\\SkillGroup{GTM systems}{CRM data hygiene, Pricing analysis}\n\\SkillGroup{Tools}{Pipedrive, Seller Central \\& more}}");
+  expect(out).not.toContain("tblr");
 });
 
 test("Certifications render one CertRow each, with an optional link", () => {
@@ -118,7 +119,7 @@ test("compiling FIXTURE gives one page with every Section, in the Selection's or
   expect(result.tectonicVersion).toContain("0.17.0");
   expect(result.tectonicBundle).toContain("default_bundle_v33");
   const text = readFileSync(result.txtPath, "utf8");
-  const order = ["SUMMARY", "EXPERIENCE", "SKILLS", "TOOLS", "PROJECTS AND PAPERS", "ACADEMIC QUALIFICATIONS", "POSITIONS OF RESPONSIBILITY", "EXTRA-CURRICULAR ACHIEVEMENTS", "CERTIFICATIONS"];
+  const order = ["SUMMARY", "EXPERIENCE", "SKILLS", "PROJECTS AND PAPERS", "EDUCATION", "LEADERSHIP & ACTIVITIES", "CERTIFICATIONS"];
   const at = order.map((h) => text.indexOf(h));
   expect(at.every((i) => i >= 0)).toBe(true);
   expect([...at].sort((x, y) => x - y)).toEqual(at);
@@ -137,7 +138,7 @@ test("a Section left out of the Selection is absent from the PDF", () => {
   const sections = FIXTURE.sections.filter((s) => s.type !== "skills");
   const text = readFileSync(compile({ ...FIXTURE, sections }, join(SCRATCH, "no-skills"), "no-skills").txtPath, "utf8");
   expect(text).not.toContain("SKILLS");
-  expect(text).toContain("TOOLS");
+  expect(text).toContain("EXPERIENCE");
 }, 60_000);
 
 test("the built PDF's link targets are exactly the URLs given, escaping included", () => {
@@ -200,7 +201,7 @@ test("finalize refuses a destination that isn't a .pdf, so the JSON can't overwr
   expect(existsSync(dest)).toBe(false);
 }, 60_000);
 
-test("an Entry's [URL] prints in the right column, just before its dates", () => {
+test("an Entry's [URL] prints just before its dates", () => {
   const text = readFileSync(compile(FIXTURE, join(SCRATCH, "entry-link"), "entry-link").txtPath, "utf8");
   expect(text).toContain("[URL] 2023");
 }, 60_000);

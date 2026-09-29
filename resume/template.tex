@@ -13,17 +13,22 @@
 \setmainfont{calibri.ttf}[Path=./fonts/,BoldFont=calibrib.ttf,ItalicFont=calibrii.ttf,BoldItalicFont=calibriz.ttf]
 \usepackage[most]{tcolorbox}
 \usepackage{xcolor}
-\usepackage{tabularray}
 \usepackage[hidelinks]{hyperref}
 \definecolor{bar}{gray}{0.85}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
 \linespread{0.98}
-% Consistent row spacing for the Skills grid (#39) -- the only tblr table
-% left in the document since entries dropped their bordered-table shape
-% (issue #55 grill).
-\SetTblrInner{rowsep=1pt}
+% No automatic hyphenation: a word broken across lines ("per-" / "formers")
+% reads back as two words, and a keyword search misses it
+% (docs/research/resume-parsing.md).
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+% XeTeX writes no space characters into the PDF, so a parser finds word
+% breaks by the gap between glyphs. In 9pt text Calibri's space is narrower
+% than pdfplumber's 3pt default gap, and the contact line and Section titles
+% read back as one run-together word. \ParserSpace widens the space there.
+\newcommand{\ParserSpace}{\spaceskip=0.5em plus 0.1em\relax}
 
 % --- boxed section: grey title bar + body ---
 % Second argument (optional, issue #37): a right-aligned side note on the
@@ -49,7 +54,7 @@
 % resets paragraph shape, so a preamble \raggedright would not reach here.
 \newtcolorbox{Section}[2][]{enhanced,colback=white,boxrule=0pt,arc=0pt,halign=left,
   left=3pt,right=3pt,top=1pt,bottom=1pt,boxsep=1pt,before skip=4pt,after skip=0pt,
-  title={\makebox[\dimexpr\linewidth-8pt\relax][l]{\textbf{#2}\ifstrempty{#1}{}{\hfill\textbf{#1}}}},
+  title={\makebox[\dimexpr\linewidth-8pt\relax][l]{\ParserSpace\textbf{#2}\ifstrempty{#1}{}{\hfill\textbf{#1}}}},
   coltitle=black,colbacktitle=bar,fonttitle=\small\scshape,
   % The bar pads its text like the box does (3pt + 1pt a side), so its inner
   % width is \linewidth less those 8pt: the bar spans the margins exactly,
@@ -65,7 +70,10 @@
   % decision 8). The old 0.3/0.4/0.3 split can't hold two profile links in
   % a 0.3 zone; a single line measured on 2026-09-24 still fits at 135
   % characters, against the real line's ~118.
-  {\centering\small #2\par}}
+  {\centering\small\ParserSpace #2\par}%
+  % Without this gap Xpdf's default reading ran the contact line into a
+  % Summary title below it (measured 2026-09-29).
+  \vspace{2pt}}
 % An Artifact link beside the Entry or Bullet it proves (spec decision 8).
 % hidelinks keeps it black; the [URL] text is the visible cue.
 \newcommand{\LinkTag}[1]{\href{#1}{[URL]}}
@@ -78,12 +86,12 @@
 % single plain-paragraph shape removes the column-width squeeze entirely,
 % at the cost of the vertical-centering trick tabularray gave for free.
 %
-% \EntryHeader is the same fixed-width 3-way split idea as \Person (issue
-% #36): org / title / dates on one bold line. Unlike the old
-% \EntryHeaderSplit, this runs directly in the page's own text flow rather
-% than a table cell, so it uses \Person's outer 0.3/0.4/0.3 split (no cell
-% padding to leave room for).
-\newcommand{\EntryHeader}[3]{\makebox[0.3\linewidth][l]{\textbf{#1}}\makebox[0.4\linewidth][c]{\textbf{#2}}\makebox[0.3\linewidth][r]{\textbf{#3}}\par}
+% \EntryHeader: "org | title | dates", one bold run of text. It was a fixed
+% 0.3/0.4/0.3 split (issue #36), then dates pushed right with \hfill; any
+% wide blank gap let a geometry-order reader (Xpdf default, docling) read the
+% dates as a separate column, gathered away from their entry whenever the
+% lines around them were short (resume/parse-check.test.ts, 2026-09-29).
+\newcommand{\EntryHeader}[3]{\textbf{#1 | #2 | #3}\par}
 % \TBul (issue #50, revised -- inconsistent inter-bullet spacing): each
 % Bullet is its own real paragraph (\par inside a group), not a \parbox
 % stacked on its neighbors via \\. A multi-line \parbox's depth swallows all
@@ -100,7 +108,9 @@
 \newlength{\bulindent}
 \settowidth{\bulindent}{\BulMark}
 \newcommand{\TBul}[1]{{\hangindent=\bulindent\hangafter=1 \BulMark#1\par}}
-\newcommand{\EduRow}[3]{\textbf{#1}\hfill #3\par{\itshape #2}\par}
+% School, then its location when given, then the dates, one run of text
+% like \EntryHeader; the degree on the line under it.
+\newcommand{\EduRow}[4]{\textbf{#1}\ifstrempty{#2}{}{ | #2} | #4\par{\itshape #3}\par}
 % A dotted leader rule setting a trailing line apart from the degrees above.
 % A bare rule-height box, not a text line, so no blank line opens above it.
 \newcommand{\EduDivider}{\par\nointerlineskip\vspace{3pt}\noindent\hbox to\linewidth{\leaders\hbox to 6pt{\hss\rule{3pt}{0.4pt}\hss}\hfill}\par}
@@ -112,27 +122,30 @@
 % rendered by build.ts after the Education rows when the Selection sets
 % education.other.
 \newcommand{\EduOtherRow}[1]{\EduDivider{\small\textcolor{gray}{\textbf{#1}}}\par}
-% Borderless word-bank grid for Skills (issue #39), ported from an older
-% resume build: skills flow row-major across equal-width columns via
-% tabularray's tblr, no headers or rules. \Skill is a thin per-cell hook
-% (parity with \TBul); the tblr environment + colspec is built by build.ts's
-% skillsGrid(), which knows the skill list and column count.
-\newcommand{\Skill}[1]{#1}
+% One labelled Skills line: "GTM systems: a, b, c". It replaced a 4-column
+% grid (issue #39) that a geometry-order parser read column by column.
+\newcommand{\SkillGroup}[2]{{\hangindent=1em\hangafter=1 \textbf{#1:} #2\par}}
 % One certification per line: name (and its link), issuer, date on the right.
 \newcommand{\CertRow}[3]{\textbf{#1}, #2\hfill #3\par}
 
 % --- one macro per Section type: the only place a Section's title lives.
 % \EducationSection's first argument is the title bar's side note (may be
 % empty), e.g. a CAT percentile.
-\newcommand{\SummarySection}[1]{\begin{Section}{SUMMARY}#1\end{Section}}
+% \BodyGap opens a Section whose body is plain text. Without it, Xpdf's
+% default reading runs the title into the first line ("SKILLS Skills:
+% ..."). 1.5pt was the smallest gap tried that keeps them apart (measured
+% 2026-09-29).
+\newcommand{\BodyGap}{\vspace*{1.5pt}}
+\newcommand{\SummarySection}[1]{\begin{Section}{SUMMARY}\BodyGap#1\end{Section}}
 \newcommand{\ExperienceSection}[1]{\begin{Section}{EXPERIENCE}#1\end{Section}}
 \newcommand{\ProjectsSection}[1]{\begin{Section}{PROJECTS AND PAPERS}#1\end{Section}}
-\newcommand{\EducationSection}[2]{\begin{Section}[#1]{ACADEMIC QUALIFICATIONS}#2\end{Section}}
-\newcommand{\PositionsSection}[1]{\begin{Section}{POSITIONS OF RESPONSIBILITY}#1\end{Section}}
-\newcommand{\ExtracurricularSection}[1]{\begin{Section}{EXTRA-CURRICULAR ACHIEVEMENTS}#1\end{Section}}
-\newcommand{\SkillsSection}[1]{\begin{Section}{SKILLS}#1\end{Section}}
-\newcommand{\ToolsSection}[1]{\begin{Section}{TOOLS}#1\end{Section}}
-\newcommand{\CertificationsSection}[1]{\begin{Section}{CERTIFICATIONS}#1\end{Section}}
+% Titles are the standard headings a parser maps to fields (grilled
+% 2026-09-29, docs/research/resume-parsing.md): "Education", not "Academic
+% Qualifications"; positions and achievements share one Section.
+\newcommand{\EducationSection}[2]{\begin{Section}[#1]{EDUCATION}#2\end{Section}}
+\newcommand{\LeadershipSection}[1]{\begin{Section}{LEADERSHIP \& ACTIVITIES}#1\end{Section}}
+\newcommand{\SkillsSection}[1]{\begin{Section}{SKILLS}\BodyGap#1\end{Section}}
+\newcommand{\CertificationsSection}[1]{\begin{Section}{CERTIFICATIONS}\BodyGap#1\end{Section}}
 
 \input{content.tex}
 
