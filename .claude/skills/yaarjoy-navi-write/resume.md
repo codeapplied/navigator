@@ -65,14 +65,19 @@ right by [wording.md](wording.md).
 
 Run `compile(content, "resume/build/<name>", name)` rather than estimating
 length, and read `pages` and `overflowLines`. When the build runs over one
-page, cut in this order:
+page, or something new needs room, make it in this order:
 
-1. Bullets mapped to no Requirement.
-2. Whole low-relevance Sections or Entries.
-3. Bullets mapped only to context terms.
+1. **Tighten spills.** Reword each Bullet whose last line holds a word or
+   two until it fits one line less. Shortening follows Quality bar D1–D4:
+   truth qualifiers and numbers stay whole, detail lists go.
+2. **Cut Bullets, weakest first**, each to its Experience's Story card:
+   1. Bullets mapped to no Requirement.
+   2. Whole low-relevance Sections or Entries.
+   3. Bullets mapped only to context terms.
+3. **Merge a pair** only when the two Bullets are equally strong.
 
-Shortening a Bullet follows Quality bar D1–D4: truth qualifiers and numbers
-stay whole, detail lists go, and a whole Bullet is cut before a qualifier.
+The page stays one page with no sub-headings inside an Entry. Source: the
+job seeker, 2026-09-29 (issue #68, S4a), and "s4a order- go".
 
 Two paths hold a Leadership & Activities entry back
 until the rest of bucket 1 is cut. Either one is enough:
