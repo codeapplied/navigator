@@ -31,6 +31,16 @@ test("lists source files only, skipping sidecars and the retired experience.db",
   expect(inboxFiles(join(root, "inbox"), root).map((f) => f.path)).toEqual(["inbox/elocity/deck.pdf", "inbox/story.md"]);
 });
 
+test("a Work export folder offers only the files beside its export, not the export itself", () => {
+  const wx = join(root, "inbox", "elocity", "workFiles");
+  mkdirSync(join(wx, "export", "sp"), { recursive: true });
+  mkdirSync(join(wx, "phase2"), { recursive: true });
+  for (const f of ["work-export.md", "work-export.db", "phase1-run.log", "dryrun-report.txt", "export/sp/a.pdf", "phase2/drafts.md", "report.pdf"])
+    writeFileSync(join(wx, f), "x");
+  expect(inboxFiles(join(root, "inbox"), root).map((f) => f.path)).toEqual([
+    "inbox/elocity/deck.pdf", "inbox/elocity/workFiles/report.pdf", "inbox/story.md"]);
+});
+
 test("a file with no Artifact row is new", () => {
   expect(inboxStatus(db, join(root, "inbox"), root).map((e) => [e.path, e.state])).toEqual([
     ["inbox/elocity/deck.pdf", "new"],

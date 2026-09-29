@@ -12,6 +12,13 @@ import { DEFAULT_ROOT, dbPath } from "./write";
 
 const NOT_SOURCES = [/\.provenance\.json$/, /\.pdf\.txt$/, /^experience\.db$/];
 
+// A Work export (see CONTEXT.md) is the folder holding work-export.md. It is
+// ingested as one Artifact, its work-export.db, through its own phased read,
+// so its copy (export/), working folders (phase<N>/) and run files are not
+// sources. Other files beside it (a deck, a report) still are.
+const WORK_EXPORT_MARKER = "work-export.md";
+const WORK_EXPORT_NOT_SOURCES = [/^export$/, /^phase\d+$/, /^work-export\.(md|db)$/, /\.log$/, /^dryrun-report\.txt$/];
+
 // Text files hash with CRLF read as LF: git (core.autocrlf) stores them as LF
 // and checks them out as CRLF, and a hash must survive either copy.
 const TEXT_EXTENSIONS = /\.(md|txt|json|csv|tsv|tex|html?|xml|ya?ml)$/i;
@@ -25,7 +32,10 @@ export function sha256File(path: string): string {
 export function inboxFiles(inboxDir: string, repoRoot: string): { path: string; abs: string }[] {
   const out: { path: string; abs: string }[] = [];
   const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const entries = readdirSync(dir, { withFileTypes: true });
+    const workExport = entries.some((e) => e.isFile() && e.name === WORK_EXPORT_MARKER);
+    for (const entry of entries) {
+      if (workExport && WORK_EXPORT_NOT_SOURCES.some((re) => re.test(entry.name))) continue;
       const abs = join(dir, entry.name);
       if (entry.isDirectory()) walk(abs);
       else if (!NOT_SOURCES.some((re) => re.test(entry.name))) out.push({ path: relative(repoRoot, abs).replaceAll("\\", "/"), abs });
