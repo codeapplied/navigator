@@ -153,6 +153,15 @@ Done when:
 
 ## 6. Write
 
+Before drafting a Resume's bullets, set a voice sample from the job seeker's
+own words:
+
+- Read `chunk` rows with `provenance='own_words'`.
+- "Enough to define voice" means at least three own-words chunks that are
+  paragraph-length (about 280+ characters each), not only short approvals.
+- If that bar is not met, ask the job seeker to rewrite 2–3 current bullets in
+  their own words. Ingest those replies first, then draft.
+
 A Resume follows [resume.md](resume.md). Every other kind is a
 `DocumentContent` (`resume/document.ts`): a `heading`, a `signoff`, and
 `parts`. Each part is one paragraph or sentence group, carrying what it

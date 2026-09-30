@@ -15,6 +15,16 @@ to push higher once a sentence already reads naturally, honestly and
 specifically. When a rule and natural readability pull apart, readability wins
 unless the rule catches a concrete failure.
 
+## Voice fidelity (Quality bar)
+
+The wording should read like the job seeker, not generic assistant prose.
+
+- Keep 2–3 "voice anchors": short passages from the job seeker's own words.
+- If the job seeker flags wording as fake, keep the exact phrase(s) as a ban
+  list for this draft.
+- A line fails this bar if it reuses a banned phrase, or if its rhythm and
+  diction diverge from the voice anchors.
+
 ## The Bullet formula: XYZ
 
 **"Accomplished [X], as measured by [Y], by doing [Z]"**: the result, the
