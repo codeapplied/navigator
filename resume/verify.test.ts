@@ -87,6 +87,22 @@ test("a recalled number needs the claim to say it is recalled", () => {
   expect(check("Managed a roughly ₹3 lakh budget.")).toEqual(["missing-recalled"]);
 });
 
+test("'estimated' before a recalled number both hedges it and says it is recalled (wording.md, Endings, hedges and joins)", () => {
+  const db = seeded();
+  const f = addFact(db, 1, "Built it in about 3 hours; by hand it would take 1-2 weeks.", [[3, "approx", "recalled"], [1, "approx", "recalled"], [2, "approx", "recalled"]]);
+  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }]).map((x) => x.check);
+  expect(check("Built it in an estimated 3 hours versus roughly 1-2 weeks by hand.")).toEqual([]);
+  expect(check("Built it in about 3 hours versus roughly 1-2 weeks by hand.")).toEqual(["missing-recalled", "missing-recalled", "missing-recalled"]);
+});
+
+test("a hedge before a range covers both of its ends", () => {
+  const db = seeded();
+  const f = addFact(db, 1, "Roughly 3-4 tenders reached bid submission.", [[3, "approx"], [4, "approx"]]);
+  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }]).map((x) => x.check);
+  expect(check("roughly 3-4 reached bid submission")).toEqual([]);
+  expect(check("3-4 reached bid submission")).toEqual(["missing-hedge", "missing-hedge"]);
+});
+
 const PERSON: Person = { name: "A", location: "", email: "", phone: "", profiles: [] };
 
 test("a pattern Claim limit fires on its own Experience or guarded Fact only; a prose limit is listed once", () => {

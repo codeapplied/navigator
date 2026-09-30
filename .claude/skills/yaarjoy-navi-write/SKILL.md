@@ -288,8 +288,11 @@ as you write.
   - for a percentage only, the floor-rounded share of two of the Facts' own
     numbers, never rounded up (a Derived figure)
 - **Precision hedges**: an `approx` number takes about / roughly / around /
-  nearly / ~ right before it. `at_least` takes "+" or "at least". A `recalled`
-  basis needs the claim to say so ("recalled", "from memory").
+  nearly / estimated / ~ right before it; a hedge before a range covers both
+  ends. `at_least` takes "+" or "at least". A `recalled` basis needs the
+  claim to say so. In a Resume that is "estimated" right before the first
+  recalled number ("an estimated 3 hours"), never a trailing tag; other
+  kinds may also say "recalled" or "from memory".
 - **Ownership ceiling**: when any cited Fact's `ownership` is `collaborated` or
   `contributed`, the claim can't use a sole-credit verb (led, owned,
   independently, single-handedly, drove, spearheaded, closed, quoted,

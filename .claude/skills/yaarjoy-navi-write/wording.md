@@ -37,11 +37,42 @@ Both formulas open with an action verb. Choose which one:
   is a keyword the Requirements screen for (Clay, enrichment waterfall, CRM
   administration), or when owning the system is the point.
 - **Outcome verb** (Converted, Increased, Reduced) when the Requirements ask
-  for a metric and the tool isn't a screened keyword.
+  for a metric and the tool isn't a screened keyword, and the outcome's
+  Facts are all `solo`.
+- **Shared outcome**: when any outcome Fact is `collaborated` or
+  `contributed`, the job seeker's own action leads and the outcome follows
+  with "supporting" or "contributing to" ("Ran outbound sequencing…,
+  supporting an estimated 3 demo sessions"). Never open on "Contributed
+  to", "Helped" or "Assisted".
 
 The outcome stays in the Bullet either way (Quality bar O1). Source:
 `docs/research/resume-bullet-wording-hedges-order-outcomes.md` W2,
-confirmed by the job seeker on 2026-09-29 (issue #68, W2).
+confirmed by the job seeker on 2026-09-29 (issue #68, W2); the shared
+outcome from `docs/research/resume-links-and-status-labels.md` §12,
+confirmed 2026-09-30.
+
+## Endings, hedges and joins
+
+From `docs/research/resume-links-and-status-labels.md`, confirmed by the
+job seeker on 2026-09-30. Readers stress what ends a sentence, so a Bullet
+ends on its result or the evidence for it.
+- **Hedges go before the number** ("about 1,500", "an estimated 3 hours",
+  "roughly 1-2 weeks"), never as a tag after the claim.
+- **Brackets**: at most one pair per Bullet, and only for a gloss ("the CRM
+  (Pipedrive)"). Scale and evidence go into the sentence: "across 45 runs
+  with no logged errors".
+- **Joins claim a cause.** "By…", "resulting in" and a participle ("…,
+  completing…") say one thing produced the other: use them only when a
+  Fact records it. Otherwise "; …" or "which ended in…". Every verb in a
+  series must be true of its subject: the tender system didn't write bids.
+- **Qualifiers sit beside what they limit** ("set 22 meetings as one of 2
+  interns"), never parked at the end after a semicolon.
+- **Funnels run in the order they happened**: 150 prospects, 22 meetings,
+  13 sample requests, 2 orders.
+- **A percentage names its base** when a Fact records it ("about 30% of
+  all organizations").
+- **Characters**: numerals for every count ("2 interns"), a hyphen for
+  ranges, no em dashes.
 
 ## Spelling
 
@@ -137,7 +168,8 @@ answer to the ownership ceiling in `SKILL.md`.
 
 ## Before a sentence is final
 
-- Opens with an action verb (a Bullet), build or outcome as above.
+- Opens with an action verb (a Bullet), build or outcome as above, and
+  ends on its result.
 - US spelling.
 - Active voice, and specific: a real count, never "various".
 - Quantified where a real metric exists, and never invented.

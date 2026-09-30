@@ -49,9 +49,15 @@ is no Links Section.
   `school`.
 - `leadership` ("Leadership & Activities") holds positions of
   responsibility and achievements together.
-- `summary`: 3–4 lines on what the job seeker brings: the fit for the
-  story, 2–3 skills the Bullets show, and one confirmed metric. It states
-  value, not a goal or a seniority label.
+- `summary`: 3–4 lines on what the job seeker brings, in this order: a
+  role noun for the story ("GTM systems builder"), the degrees as its
+  descriptor ("with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA"),
+  then 3 results the Bullets show, 1–2 of them with a confirmed number. It
+  states value, not a goal or a seniority label, and names a tool only as
+  part of a result. For a Job, the role noun, the results chosen and the
+  keywords follow the posting; the Facts don't change. Source:
+  `docs/research/resume-summary-structure.md`, confirmed by the job seeker
+  on 2026-09-30.
 - `skills`: `groups`, one printed line each, `{ label, kind, items }`.
   Label a group by function (`GTM systems`, `Data & scripting`, `Tools`);
   `kind` is `skill` or `tool` for every item in it. Traits show inside

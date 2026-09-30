@@ -77,20 +77,27 @@ export function numbersIn(text: string): TextNumber[] {
 
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
+// Words that tell the reader a number comes from memory. "Estimated", put
+// before the number, is the Resume's form (wording.md, "Endings, hedges and joins").
+const RECALLED_SAID = /\brecalled\b|\bfrom memory\b|\bestimated?\b/i;
+
 const HEDGE_BEFORE: Record<string, RegExp> = {
-  approx: /(?:\babout|\broughly|\baround|\bnearly|\bapproximately|\bapprox\.?|~)\s*[₹$]?\s*$/i,
+  approx: /(?:\babout|\broughly|\baround|\bnearly|\bapproximately|\bapprox\.?|\bestimated|~)\s*[₹$]?\s*$/i,
   at_least: /(?:\bat least|\bmore than|\bover)\s*[₹$]?\s*$/i,
   at_most: /(?:\bup to|\bat most|\bunder|\bless than)\s*[₹$]?\s*$/i,
 };
 const HEDGE_NEEDED: Record<string, string> = {
-  approx: "about / roughly / around / nearly / ~ before it",
+  approx: "about / roughly / around / nearly / estimated / ~ before it",
   at_least: '"+" after it or "at least" before it',
   at_most: '"up to" or "at most" before it',
 };
 
 function hedged(text: string, n: TextNumber, precision: string): boolean {
   if (!(precision in HEDGE_BEFORE)) return true; // exact
-  const before = text.slice(Math.max(0, n.index - 20), n.index);
+  // The far end of a range ("roughly 1-2 weeks") takes the hedge before its near end.
+  const range = text.slice(0, n.index).match(/\d[\d,.]*\s*[-–]\s*$/);
+  const start = range ? n.index - range[0].length : n.index;
+  const before = text.slice(Math.max(0, start - 20), start);
   if (precision === "at_least" && text.slice(n.end).startsWith("+")) return true;
   return HEDGE_BEFORE[precision].test(before);
 }
@@ -146,8 +153,8 @@ export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLi
       if (!matches.some((x) => hedged(c.text, n, x.precision))) {
         add("missing-hedge", `"${n.raw}" is ${matches[0].precision} in Fact ${matches[0].fact_id}: needs ${HEDGE_NEEDED[matches[0].precision]}`);
       }
-      if (matches.every((x) => x.basis === "recalled") && !/\brecalled\b|\bfrom memory\b/i.test(c.text)) {
-        add("missing-recalled", `"${n.raw}" is recalled in Fact ${matches[0].fact_id}: say so (recalled / from memory)`);
+      if (matches.every((x) => x.basis === "recalled") && !RECALLED_SAID.test(c.text)) {
+        add("missing-recalled", `"${n.raw}" is recalled in Fact ${matches[0].fact_id}: say so ("estimated" before it, or recalled / from memory)`);
       }
     }
   }
