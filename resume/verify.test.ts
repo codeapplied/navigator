@@ -245,6 +245,9 @@ test("a sole-credit verb is reported when a cited Fact is collaborated or contri
   expect(check("Negotiated an in-kind sponsorship.", [own])).toEqual([]);
   expect(check("Negotiated it together.", [own, shared])).toHaveLength(1);
   expect(check("Pitched alongside a co-intern.", [shared])).toEqual([]);
+  // "led to" says one thing caused another; it credits no one with leading.
+  expect(check("Ran the outreach, which led to 3 demo sessions.", [minor])).toEqual([]);
+  expect(check("Led the outreach, which led to 3 demo sessions.", [minor])).toHaveLength(1);
 });
 
 test("saying the work was done solo is reported on every claim, even when the Fact is solo", () => {

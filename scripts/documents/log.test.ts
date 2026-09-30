@@ -204,9 +204,8 @@ function fullSurvey(): SectionVerdict[] {
   return [
     { section: "Experience", used: [1], leftOut: [] },
     { section: "Projects and Papers", used: [], leftOut: [{ id: 2, reason: "too thin", facts: [2] }] },
-    { section: "Academic Qualifications", used: [3], leftOut: [] },
-    { section: "Positions of Responsibility", used: [], leftOut: [{ id: 4, reason: "no trait or outlier path for this role", facts: [4] }] },
-    { section: "Extra-Curricular Achievements", used: [5], leftOut: [] },
+    { section: "Education", used: [3], leftOut: [] },
+    { section: "Leadership & Activities", used: [5], leftOut: [{ id: 4, reason: "no trait or outlier path for this role", facts: [4] }] },
     { section: "Skills and Tools", used: [1], leftOut: [] },
   ];
 }
@@ -220,7 +219,7 @@ test("sectionSurvey refuses an Experience or Skill left unaccounted for, misplac
   const p = surveyPortfolio();
   const skipped = fullSurvey();
   skipped[1] = { section: "Projects and Papers", used: [], leftOut: [] };
-  skipped[5] = { section: "Skills and Tools", used: [], leftOut: [] };
+  skipped[4] = { section: "Skills and Tools", used: [], leftOut: [] };
   expect(() => sectionSurvey(p, skipped)).toThrow(/Projects and Papers: #2 not surveyed; Skills and Tools: #1 not surveyed/);
   const misplaced = fullSurvey();
   misplaced[0] = { section: "Experience", used: [1, 3], leftOut: [] };
@@ -234,9 +233,9 @@ test("everything left out carries a reason resting on that entry's own Facts", (
   const p = surveyPortfolio();
   const wrong = fullSurvey();
   wrong[1] = { section: "Projects and Papers", used: [], leftOut: [{ id: 2, reason: " ", facts: [3] }] };
-  wrong[3] = { section: "Positions of Responsibility", used: [], leftOut: [{ id: 4, reason: "Gap", facts: [] }] };
+  wrong[3] = { section: "Leadership & Activities", used: [5], leftOut: [{ id: 4, reason: "Gap", facts: [] }] };
   expect(() => sectionSurvey(p, wrong)).toThrow(
-    /Projects and Papers: #2 needs a reason; Projects and Papers: #2's reason cites Fact 3, which isn't one of its confirmed Facts; Positions of Responsibility: #4 has confirmed Facts \(4\): cite the ones behind its reason/,
+    /Projects and Papers: #2 needs a reason; Projects and Papers: #2's reason cites Fact 3, which isn't one of its confirmed Facts; Leadership & Activities: #4 has confirmed Facts \(4\): cite the ones behind its reason/,
   );
 });
 

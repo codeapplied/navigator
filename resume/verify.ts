@@ -111,7 +111,8 @@ function derivedShare(text: string, n: TextNumber, values: number[]): boolean {
 
 // Verbs that claim sole credit (the ownership ceiling, spec decision 16):
 // never on a claim citing a Fact the job seeker shared or only contributed to.
-const SOLE_CREDIT = /\b(led|owned|independently|single-handedly|drove|spearheaded|closed|quoted|negotiated)\b/i;
+// "led to" is a cause ("which led to 3 demo sessions"), not leading anyone.
+const SOLE_CREDIT = /\b(led(?! to\b)|owned|independently|single-handedly|drove|spearheaded|closed|quoted|negotiated)\b/i;
 const SHARED_OWNERSHIP = new Set(["collaborated", "contributed"]);
 
 // Words saying the work was done alone. The job seeker never wants that
