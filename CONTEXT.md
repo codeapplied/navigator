@@ -71,6 +71,10 @@ _Avoid_: Context, profile
 The folder where the job seeker drops raw material about their career, in any file format. Its files stay as the original sources; the Portfolio is built from them by the agent and kept up to date as files arrive.
 _Avoid_: Stories folder, uploads
 
+**Work export**:
+A read-only copy of the job seeker's own records (mail, calendar, files) pulled from a former employer's systems as proof of their work. It is kept verbatim; its confidential specifics (client and contact names, prices, internal financials, colleagues' names) become descriptive placeholders whenever anything taken from it reaches a Read-back, Fact or Document, while the job seeker's own counts and outcomes stay as they are. Facts and their numbers are drawn from it; a Sent Document never links or quotes it.
+_Avoid_: Dump, backup, archive
+
 **Stand-in source**:
 Another person's first-person account that the job seeker adopts as a template for their own experience, dropped in the Inbox in place of typing their own story. Every specific in it (employer, dates, tools, numbers, events) is a placeholder until the job seeker gives the real version, and its words are never quoted as theirs.
 _Avoid_: Template, proxy story

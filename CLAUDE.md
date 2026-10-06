@@ -74,7 +74,7 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 ## Environment gotchas
 
 - **Playwright "browser not installed"**: run `bunx @playwright/mcp@latest install-browser chrome-for-testing`. Plain `playwright install chromium` installs a build that doesn't match the MCP server.
-- **Scripting**: use bun (`bun:sqlite` for the DB) or PowerShell. Python is not installed (`python` is only Windows' shortcut to the Microsoft Store). Node 24 is installed.
+- **Scripting**: use bun (`bun:sqlite` for the DB) or PowerShell. Node 24 is installed. Python 3.14 is managed by uv: run it with `uv run` or `python3.14`, and add packages with `uv add`, not `pip`.
 - **Workday postings**: read them in the browser. `WebFetch` returns an empty page because Workday renders with JavaScript.
 - **LinkedIn redirect links** (`linkedin.com/safety/go/?url=...`) return 404 in Playwright: open the decoded `url` parameter instead.
 - **Click blocked by an overlay** (Breezy chat widget): navigate to the link's `href` instead.

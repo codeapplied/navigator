@@ -115,9 +115,13 @@ A standing Document stays public after it is sent: the LinkedIn copy, the
 standalone Resume, each platform profile. A Portfolio change can leave it
 stale. When this run confirmed a Skill or Tool no standing Document shows
 yet, or changed a job title, a date or a Claim limit, run
-`bun scripts/documents/log.ts standing`. For each Document it lists, read
-its text and tell the job seeker what it now misses or contradicts, and
-offer its rewrite through `/yaarjoy-navi-write`.
+`bun scripts/documents/log.ts standing`. For each LinkedIn copy and
+standalone Resume it lists, read its text and tell the job seeker what it
+now misses or contradicts, and offer its rewrite through
+`/yaarjoy-navi-write`. Platform profiles wait for a freelance session, where
+the job seeker updates them internally first (job seeker, 2026-09-29): pass
+over the `platform_profile` rows here.
 
-Done when every standing Document has been checked against this run's
-changes, and each stale one is named to the job seeker with what changed.
+Done when every LinkedIn copy and standalone Resume has been checked
+against this run's changes, and each stale one is named to the job seeker
+with what changed.

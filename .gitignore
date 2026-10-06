@@ -3,3 +3,5 @@
 resume/build/
 data/backups/
 nimbalyst-local/
+.env
+inbox/elocity/workFiles/
