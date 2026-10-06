@@ -86,12 +86,18 @@
 % single plain-paragraph shape removes the column-width squeeze entirely,
 % at the cost of the vertical-centering trick tabularray gave for free.
 %
-% \EntryHeader: "org | title | dates", one bold run of text. It was a fixed
-% 0.3/0.4/0.3 split (issue #36), then dates pushed right with \hfill; any
-% wide blank gap let a geometry-order reader (Xpdf default, docling) read the
-% dates as a separate column, gathered away from their entry whenever the
-% lines around them were short (resume/parse-check.test.ts, 2026-09-29).
-\newcommand{\EntryHeader}[3]{\textbf{#1 | #2 | #3}\par}
+% \EntryHeader: "org | title | dates", one bold line, with a 0.75em gap on
+% each side of the bars. It was a fixed 0.3/0.4/0.3 split (issue #36), then
+% dates pushed right with \hfill: any wide blank gap let a geometry-order
+% reader (Xpdf default, docling) read the dates as a column of their own,
+% gathered away from their entry whenever the lines around them were short.
+% Then a tight inline run (2026-09-29), which OpenResume's parser (pdf.js)
+% read as one text item, filling company and date with the whole line and
+% leaving the title empty. A gap wider than one character splits the items
+% for pdf.js; one this narrow keeps the line whole for Xpdf and docling
+% (measured on v4o and FIXTURE, issue #68, 2026-10-06).
+\newcommand{\FieldGap}{\hspace{0.75em}|\hspace{0.75em}}
+\newcommand{\EntryHeader}[3]{\textbf{#1\FieldGap#2\FieldGap#3}\par}
 % \TBul (issue #50, revised -- inconsistent inter-bullet spacing): each
 % Bullet is its own real paragraph (\par inside a group), not a \parbox
 % stacked on its neighbors via \\. A multi-line \parbox's depth swallows all
@@ -108,9 +114,9 @@
 \newlength{\bulindent}
 \settowidth{\bulindent}{\BulMark}
 \newcommand{\TBul}[1]{{\hangindent=\bulindent\hangafter=1 \BulMark#1\par}}
-% School, then its location when given, then the dates, one run of text
+% School, then its location when given, then the dates, one line spaced
 % like \EntryHeader; the degree on the line under it.
-\newcommand{\EduRow}[4]{\textbf{#1}\ifstrempty{#2}{}{ | #2} | #4\par{\itshape #3}\par}
+\newcommand{\EduRow}[4]{\textbf{#1}\ifstrempty{#2}{}{\FieldGap#2}\FieldGap#4\par{\itshape #3}\par}
 % A dotted leader rule setting a trailing line apart from the degrees above.
 % A bare rule-height box, not a text line, so no blank line opens above it.
 \newcommand{\EduDivider}{\par\nointerlineskip\vspace{3pt}\noindent\hbox to\linewidth{\leaders\hbox to 6pt{\hss\rule{3pt}{0.4pt}\hss}\hfill}\par}
