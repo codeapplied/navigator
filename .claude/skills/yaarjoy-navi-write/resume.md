@@ -50,7 +50,13 @@ is no Links Section.
 - `leadership` ("Leadership & Activities") holds positions of
   responsibility and achievements together.
 - `summary`: 3–4 lines on what the job seeker brings, in this order: a
-  role noun for the story ("GTM systems builder"), the degrees as its
+  role noun phrase built from function terms that target postings use
+  ("GTM engineering and CRM operations builder"), never a coined phrase
+  alone. It names GTM engineering as the discipline, never "GTM Engineer"
+  as a title (Claim limits 39, 40), and names RevOps, sales ops or another
+  function only in a Job's tailored Resume whose Facts cover that
+  function's scope (`docs/research/resume-master-summary-and-keywords.md`,
+  approved with v4o on 2026-10-06). Then the degrees as its
   descriptor ("with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA"),
   then 3 results the Bullets show, 1–2 of them with a confirmed number. It
   states value, not a goal or a seniority label, and names a tool only as

@@ -74,7 +74,8 @@ function entryHeads(content: ResumeContent): { where: string; head: string; date
   const out: { where: string; head: string; dates: string }[] = [];
   for (const s of content.sections) {
     if (s.type === "experience" || s.type === "projects" || s.type === "leadership") {
-      for (const e of s.entries) out.push({ where: `${s.type}: ${e.org}`, head: `${e.org} | ${e.title}`, dates: e.dates });
+      // An Entry's [URL] prints just before its dates (build.ts entryBlock).
+      for (const e of s.entries) out.push({ where: `${s.type}: ${e.org}`, head: `${e.org} | ${e.title}`, dates: e.link ? `[URL] ${e.dates}` : e.dates });
     }
     if (s.type === "education") {
       for (const e of s.entries) out.push({ where: `education: ${e.school}`, head: e.location ? `${e.school} | ${e.location}` : e.school, dates: e.dates });
