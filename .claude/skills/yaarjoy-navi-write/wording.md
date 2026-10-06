@@ -32,24 +32,33 @@ below.
 
 ## Which verb leads
 
-Both formulas open with an action verb. Choose which one:
-- **Build verb** (Built, Engineered, Administered) when the tool or system
-  is a keyword the Requirements screen for (Clay, enrichment waterfall, CRM
-  administration), or when owning the system is the point.
-- **Outcome verb** (Converted, Increased, Reduced) when the Requirements ask
-  for a metric and the tool isn't a screened keyword, and the outcome's
-  Facts are all `solo`.
+Both formulas open with an action verb. Choose by the outcome's Facts:
+- **Result first (default)**: when every outcome Fact is `solo` with an
+  exact, documented number, and a Fact records that the action produced
+  it, open with the outcome verb (Converted, Removed, Cut) and put the
+  build in a "by" clause in the same sentence ("Converted 7,670 records
+  into 634 contacts… by building a lead-enrichment waterfall in Clay and
+  Hunter"). The tool stays named there: a keyword matches wherever it sits.
+- **Build first**: when the outcome number is recalled or approximate,
+  when no Fact records that the system caused the outcome, or when the
+  system itself is the point. The outcome follows in the same clause or
+  the next, and the Bullet ends on it.
 - **Shared outcome**: when any outcome Fact is `collaborated` or
-  `contributed`, the job seeker's own action leads and the outcome follows
-  with "supporting" or "contributing to" ("Ran outbound sequencing…,
-  supporting an estimated 3 demo sessions"). Never open on "Contributed
-  to", "Helped" or "Assisted".
+  `contributed`, the job seeker's own action leads. The outcome follows in
+  a plain clause using the Fact's own verb ("which led to", "drew") and
+  names who held or closed it ("for the sales team"). "Contributing to" is
+  the second choice. "Supporting" takes a person or team as its object
+  ("supporting the reps"), never an outcome. Never open on "Contributed
+  to", "Supported", "Helped" or "Assisted", and never put a sole-credit
+  verb (Generated, Booked, Drove, Closed) over a shared outcome Fact.
 
-The outcome stays in the Bullet either way (Quality bar O1). Source:
-`docs/research/resume-bullet-wording-hedges-order-outcomes.md` W2,
-confirmed by the job seeker on 2026-09-29 (issue #68, W2); the shared
-outcome from `docs/research/resume-links-and-status-labels.md` §12,
-confirmed 2026-09-30.
+Before a Bullet is final, list each outcome Fact's `ownership` and its
+number's `precision` and `basis`, and for each verb in a series ask
+whether it is true of the subject on its own. The outcome stays in the
+Bullet either way (Quality bar O1). Source:
+`docs/research/resume-master-bullet-order-and-credit.md`, adopted with
+Base Resume v4o, approved by the job seeker on 2026-10-06 (issue #68). It
+replaces W2 from `docs/research/resume-bullet-wording-hedges-order-outcomes.md`.
 
 ## Endings, hedges and joins
 
@@ -65,8 +74,12 @@ ends on its result or the evidence for it.
   completing…") say one thing produced the other: use them only when a
   Fact records it. Otherwise "; …" or "which ended in…". Every verb in a
   series must be true of its subject: the tender system didn't write bids.
-- **Qualifiers sit beside what they limit** ("set 22 meetings as one of 2
-  interns"), never parked at the end after a semicolon.
+- **Qualifiers sit beside what they limit**, never parked at the end after
+  a semicolon. A team-size qualifier that limits a run of numbers leads the
+  sentence, so it covers the verb and every number after it ("With 1 other
+  intern, prospected 150 new B2B accounts…, setting 22 meetings…").
+  Source: `docs/research/resume-master-disclosures.md`, conflict 5,
+  approved with v4o on 2026-10-06.
 - **Funnels run in the order they happened**: 150 prospects, 22 meetings,
   13 sample requests, 2 orders.
 - **A percentage names its base** when a Fact records it ("about 30% of

@@ -319,7 +319,13 @@ as you write.
 - **Links (Sent)**: only `builder_linkable_artifact`: confirmed, public, and the job
   seeker's own work. That rules out a company file, a fork and a research
   source. A public rebuild (tender-tracking-system, data-enrichment-system,
-  crm-dedup-hygiene-toolkit) is described as a rebuild (Claim limits 6, 36).
+  crm-dedup-hygiene-toolkit) is never linked from an Elocity Bullet. On a
+  Resume it goes in a Projects entry titled "open-source version(s)", whose
+  line says it is independent, with no Elocity code, names or credentials
+  (Claim limits 6, 36; "rebuild" need not be the word). Any other Document
+  still says it is a rebuild or an independent version, never Elocity's
+  own work. Source: `docs/research/resume-master-disclosures.md`,
+  conflict 2, approved with v4o on 2026-10-06.
   A PDF shows `[URL]` inline. Plain text and markdown write the full URL.
 - **Skills and Tools**: an item prints only when `builder_skill` lists it,
   with the `kind` its Skills group names.
