@@ -13,8 +13,8 @@ read.
 
 The dispatch gives you:
 - the Resume PDF path
-- the target: the Job's title and its Requirements, or for a Base Resume
-  its story and market (`india` or `international`)
+- the target: the Base Resume's Requirement list and market (`india` or
+  `international`)
 - the Quality bar: `.claude/skills/yaarjoy-navi-write/quality-bar.md`
 
 ## Steps

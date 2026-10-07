@@ -386,8 +386,8 @@ export function keep(result: BuildResult, destPdf: string): void {
   copyFileSync(result.jsonPath, destPdf.replace(/\.pdf$/, ".json"));
 }
 
-// The one-page rule (spec decision 5, a Fit rule): every Resume is one page,
-// job-targeted or standalone. A build becomes a Resume only here, and only
+// The one-page rule (spec decision 5, a Build rule): every Resume is one
+// page. A build becomes a Resume only here, and only
 // when it is one page. The page count is read again from the PDF itself, so
 // a stale or edited BuildResult can't carry a longer build through.
 //

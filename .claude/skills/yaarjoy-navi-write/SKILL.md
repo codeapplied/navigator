@@ -51,7 +51,7 @@ or create it now:
 - **Outreach or a letter with no Job**: status `prospect`, the company,
   `job_title` naming the approach ("Outreach: Head of Growth"), and `job_url`
   set to the careers page when known.
-- **LinkedIn copy or a standalone Resume**: `standingApplication(db,
+- **LinkedIn copy or the Base Resume**: `standingApplication(db,
   "linkedin" | "standalone_resume", <now>)` (`scripts/documents/log.ts`).
 
 A Private Document needs none.
@@ -61,8 +61,10 @@ Document is Private.
 
 ## 2. Research the Job
 
-For a Document aimed at a Job or a company, dispatch parallel research on
-two questions:
+A Job never gets its own Resume: it gets the Base Resume after a Fit check
+([resume.md](resume.md), ADR 0006), which needs only the Requirement list
+below. For any other Document aimed at a Job or a company, first dispatch
+parallel research on two questions:
 - what the company does, and how a role like this one is likely screened
 - what wins for this function and seniority: structure, tone, and what a
   screener scans for first
@@ -78,10 +80,12 @@ Done when you can say in your own words what this hiring pipeline is likely
 optimizing for, and every requirement line of the posting is its own item.
 A Base Resume or LinkedIn copy has no posting. Its Requirement list is the
 current Base Resume's `requirement_map` in `sent_document`, shown to the job
-seeker to confirm or edit. With no base yet, build the list once: from the
-postings of tracked Applications telling the same story (where still
-reachable), plus this step's research on what postings for that story ask
-for, and have the job seeker confirm it. A Proposal letter or Platform
+seeker to confirm or edit. When rebuilding, add the needs that recur
+across the Fit checks logged since (`requirement_map` on rows `sendBase()`
+wrote), whatever the Job's title: GTM engineering, sales, marketing. With
+no base yet, build the list once from the postings of tracked Applications
+(where still reachable), plus this step's research on what those postings
+ask for, and have the job seeker confirm it. A Proposal letter or Platform
 profile follows [freelance.md](freelance.md) instead.
 
 ## 3. Read what's been learned
@@ -220,7 +224,7 @@ Show the job seeker the Document (the PDF path or the text), with:
 - the findings you accepted
 - for a Resume: the reviewer's six-second read, its flags left standing with
   why, the missing results as questions for the recall session (#65), any
-  items W5 rejected, and for a Job the diff from the Base Resume
+  items W5 rejected
 
 Wait for their approval. A correction sends you back to step 6.
 
@@ -267,9 +271,10 @@ Use the approval reply, verbatim, as the words for every write.
 
 When the job seeker gives the go-ahead to Submit or Send, and it's done,
 record the send in the same step, with one `<now>` for every write:
-- run `markSent(db, <id>, <now>)` for every Document that went out with it;
-  each is logged on this Application, because a Job's Resume is always
-  built for it from the Base Resume ([resume.md](resume.md))
+- run `markSent(db, <id>, <now>)` for every Document logged on this
+  Application that went out with it
+- record the Base Resume, when it went too, with `sendBase()` after its Fit
+  check ([resume.md](resume.md))
 - if the Application was `prospect` and this was the application itself,
   set its status to `applied` and its `applied_at` to `<now>`
 
