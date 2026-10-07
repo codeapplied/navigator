@@ -8,27 +8,18 @@
 //     db.query("INSERT INTO ...").run(...);
 //   });
 import { Database } from "bun:sqlite";
-import { copyFileSync, mkdirSync, readdirSync, statSync, unlinkSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
+import { backupDb } from "../backups";
 
 export const DEFAULT_ROOT = process.env.PORTFOLIO_ROOT ?? join(import.meta.dir, "..", "..");
-const MAX_BACKUPS = 20;
 
 export function dbPath(root = DEFAULT_ROOT): string {
   return join(root, "portfolio", "portfolio.db");
 }
 
 export function backupPortfolio(root = DEFAULT_ROOT): string {
-  const dir = join(root, "data", "backups");
-  mkdirSync(dir, { recursive: true });
-  const dest = join(dir, `portfolio-${new Date().toISOString().replace(/[:.]/g, "-")}.db`);
-  copyFileSync(dbPath(root), dest);
-  const backups = readdirSync(dir)
-    .filter((f) => f.startsWith("portfolio-") && f.endsWith(".db"))
-    .map((f) => ({ f, t: statSync(join(dir, f)).mtimeMs }))
-    .sort((a, b) => b.t - a.t);
-  for (const stale of backups.slice(MAX_BACKUPS)) unlinkSync(join(dir, stale.f));
-  return dest;
+  return backupDb(dbPath(root), "portfolio", root);
 }
 
 export function verifyTwoFileRule(root = DEFAULT_ROOT): void {

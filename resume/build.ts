@@ -13,7 +13,8 @@
 // unavailable, MiKTeX can compile template.tex with the same four fonts
 // copied into ./fonts/ (`xelatex` or `lualatex` -- \usepackage{fontspec}
 // needs one of them); that path is not automated here.
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { inflateSync } from "node:zlib";
 import type { DocumentContent } from "./document";
@@ -287,35 +288,41 @@ export function fixHyphenToUnicode(pdf: Buffer): Buffer {
   return Buffer.from(out, "latin1");
 }
 
-// Copies a template and the fonts into a fresh outDir, writes content.tex,
-// compiles with Tectonic, and reads the PDF back. outDir is caller-owned
-// scratch space; it is wiped at the start of every call, so each name should
-// get its own subdirectory.
+// Compiles in a temporary working folder (the template, the fonts, content.tex
+// and Tectonic's output), then writes only <name>.pdf and <name>.txt to outDir
+// and deletes the working folder. Files already in outDir are left alone, so
+// Drafts for several targets sit side by side in resume/drafts/, and a rebuild
+// of the same name replaces its last Draft.
 function tectonicBuild(templateFile: string, contentTex: string, outDir: string, name: string): TexBuild {
-  rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(join(outDir, "fonts"), { recursive: true });
-  mkdirSync(join(outDir, "out"), { recursive: true });
-  for (const f of FONT_FILES) copyFileSync(`C:/Windows/Fonts/${f}.ttf`, join(outDir, "fonts", `${f}.ttf`));
-  copyFileSync(join(HERE, templateFile), join(outDir, templateFile));
-  writeFileSync(join(outDir, "content.tex"), contentTex);
+  const work = mkdtempSync(join(tmpdir(), "navigator-tex-"));
+  try {
+    mkdirSync(join(work, "fonts"));
+    mkdirSync(join(work, "out"));
+    for (const f of FONT_FILES) copyFileSync(`C:/Windows/Fonts/${f}.ttf`, join(work, "fonts", `${f}.ttf`));
+    copyFileSync(join(HERE, templateFile), join(work, templateFile));
+    writeFileSync(join(work, "content.tex"), contentTex);
 
-  const tectonicVersion = Bun.spawnSync([TECTONIC, "--version"]).stdout.toString().trim();
+    const tectonicVersion = Bun.spawnSync([TECTONIC, "--version"]).stdout.toString().trim();
 
-  const t0 = Date.now();
-  const r = Bun.spawnSync(
-    [TECTONIC, "-X", "compile", templateFile, "--outdir", "out", "--bundle", TECTONIC_BUNDLE, "-C"],
-    { cwd: outDir }
-  );
-  const seconds = (Date.now() - t0) / 1000;
-  console.log(`tectonic ${tectonicVersion} | bundle ${TECTONIC_BUNDLE} | ${seconds.toFixed(1)}s`);
-  if (r.exitCode !== 0) throw new Error(`tectonic compile failed:\n${r.stderr.toString()}`);
+    const t0 = Date.now();
+    const r = Bun.spawnSync(
+      [TECTONIC, "-X", "compile", templateFile, "--outdir", "out", "--bundle", TECTONIC_BUNDLE, "-C"],
+      { cwd: work }
+    );
+    const seconds = (Date.now() - t0) / 1000;
+    console.log(`tectonic ${tectonicVersion} | bundle ${TECTONIC_BUNDLE} | ${seconds.toFixed(1)}s`);
+    if (r.exitCode !== 0) throw new Error(`tectonic compile failed:\n${r.stderr.toString()}`);
 
-  const pdfPath = join(outDir, `${name}.pdf`);
-  writeFileSync(pdfPath, fixHyphenToUnicode(readFileSync(join(outDir, "out", templateFile.replace(/\.tex$/, ".pdf")))));
-  const read = readPdf(pdfPath);
-  const txtPath = join(outDir, `${name}.txt`);
-  writeFileSync(txtPath, read.text);
-  return { pdfPath, txtPath, read, seconds, tectonicVersion };
+    mkdirSync(outDir, { recursive: true });
+    const pdfPath = join(outDir, `${name}.pdf`);
+    writeFileSync(pdfPath, fixHyphenToUnicode(readFileSync(join(work, "out", templateFile.replace(/\.tex$/, ".pdf")))));
+    const read = readPdf(pdfPath);
+    const txtPath = join(outDir, `${name}.txt`);
+    writeFileSync(txtPath, read.text);
+    return { pdfPath, txtPath, read, seconds, tectonicVersion };
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 }
 
 function buildResult(b: TexBuild, jsonPath: string): BuildResult {
@@ -376,13 +383,24 @@ export function keep(result: BuildResult, destPdf: string): void {
 // job-targeted or standalone. A build becomes a Resume only here, and only
 // when it is one page. The page count is read again from the PDF itself, so
 // a stale or edited BuildResult can't carry a longer build through.
-export function finalize(result: BuildResult, destPdf: string): void {
+//
+// Approval turns the Draft into a Resume, so the Draft's files are deleted.
+// A Base Resume also passes `current` (`gtm-engineering-india`): its PDF is
+// copied to current/<current>.pdf beside destPdf, replacing the last one, so
+// the Resume to send is always at one short path.
+export function finalize(result: BuildResult, destPdf: string, opts: { current?: string } = {}): void {
   if (!/\.pdf$/.test(destPdf)) throw new Error(`finalize writes a .pdf; got ${destPdf}`);
   const { pages, overflowLines } = readPdf(result.pdfPath);
   if (pages !== 1) {
     throw new Error(`a Resume is one page; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
   }
   keep(result, destPdf);
+  if (opts.current) {
+    const currentDir = join(dirname(destPdf), "current");
+    mkdirSync(currentDir, { recursive: true });
+    copyFileSync(destPdf, join(currentDir, `${opts.current}.pdf`));
+  }
+  for (const f of [result.pdfPath, result.txtPath, result.jsonPath]) rmSync(f, { force: true });
 }
 
 // Every Section, in an order unlike the old fixed one, with links that need
@@ -455,7 +473,7 @@ export const FIXTURE: ResumeContent = {
 };
 
 if (import.meta.main) {
-  const outDir = join(HERE, "build", "fixture");
+  const outDir = join(HERE, "drafts");
   const result = compile(FIXTURE, outDir, "fixture");
   console.log(`built ${result.pdfPath} | pages=${result.pages} | links=${result.links.length}`);
   if (result.pages !== 1) {

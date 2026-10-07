@@ -1,7 +1,7 @@
 # Freelance kinds
 
 The Proposal letter and Platform profile branch of `/yaarjoy-navi-write`
-(freelance spec, `docs/superpowers/specs/2026-09-28-freelance-design.md`).
+(freelance spec, `docs/specs/2026-09-28-freelance-design.md`).
 Read `freelance/freelance.md` first. Both kinds are Sent: every Honesty rule
 in SKILL.md binds them. How platforms rank and show a profile is in
 `docs/research/freelance-profile-structure.md`; check a platform rule

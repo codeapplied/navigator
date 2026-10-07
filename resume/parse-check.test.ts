@@ -3,11 +3,12 @@
 // the last tests read a real compiled Resume with every reader.
 import { test, expect, afterAll } from "bun:test";
 import { rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseFindings, verifyParse, type Reading } from "./parse-check";
 import { compile, FIXTURE, type ResumeContent } from "./build";
 
-const SCRATCH = join(import.meta.dir, "build", "parse-test-scratch");
+const SCRATCH = join(tmpdir(), "navigator-parse-test");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
 
 const CONTENT: ResumeContent = {

@@ -4,7 +4,7 @@ The job seeker's freelance work, kept apart from job hunting (see
 `CONTEXT.md` for Gig, Proposal, Client, Engagement). Schema in
 `scripts/freelance/schema.ts`; read and write it through
 `scripts/freelance/freelance.ts`, which checks every move. Design:
-`docs/superpowers/specs/2026-09-28-freelance-design.md`.
+`docs/specs/2026-09-28-freelance-design.md`.
 
 `freelance/` holds exactly two files, this one and `freelance.db`.
 

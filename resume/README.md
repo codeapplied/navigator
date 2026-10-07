@@ -8,8 +8,8 @@ LaTeX Templates and build tooling for Documents. Choosing what a Document says i
   - Every claim is `{ text, facts }`: Bullets, Summary, education rows, the side note, certifications. `facts` are the confirmed Fact ids it cites.
   - `person.profiles` are the LinkedIn and GitHub URLs from `builder_linkable_artifact` (kind `profile`). A Bullet or certification `link` prints as `[URL]` after its text; an Entry's prints just before its dates.
   - Section types: `summary`, `experience`, `projects`, `education`, `leadership` (positions of responsibility and achievements together), `skills`, `certifications`. An Education entry's `location` is its own field, never part of `school`. `skills` is a list of labelled groups, each `{ label, kind: "skill" | "tool", items }`, printed one line per group.
-  - `compile(content, outDir, name)` writes the PDF, its text, and `<name>.json` (the Selection). It returns `pages`, `overflowLines` (how far past page 1) and `links`.
-  - `finalize(result, "data/resumes/<name>.pdf")` is the only way a build becomes a Resume. It refuses anything but one page.
+  - `compile(content, outDir, name)` compiles in a temporary folder and writes only `<name>.pdf`, `<name>.txt` and `<name>.json` (the Selection) to `outDir`, normally `resume/drafts`. It returns `pages`, `overflowLines` (how far past page 1) and `links`.
+  - `finalize(result, "data/resumes/<name>.pdf", { current? })` is the only way a Draft becomes a Resume. It refuses anything but one page, deletes the Draft, and with `current` also copies the PDF to `data/resumes/current/<current>.pdf`.
   - `bun resume/build.ts` builds a fixture with every Section.
   - `compileLetter(doc, person, outDir, name)` builds a Cover letter PDF from `letter.tex`, and `keep(result, dest)` copies it with its JSON.
 - `document.ts`: `DocumentContent` for the seven non-Resume kinds. Its `parts` cite `facts`, `learned`, `attributes` (Private only) or `words` (motivation), and carry an optional `link`. `renderText(doc)` gives plain text or markdown with links written out in full. `isSent(kind)` sorts Sent from Private (ADR 0004).
@@ -30,7 +30,7 @@ LaTeX Templates and build tooling for Documents. Choosing what a Document says i
 - `parse-check.ts`: `verifyParse(content, pdf, { docling })` reads the PDF five ways (Xpdf `pdftotext` default, `-layout` and `-raw`; pdfplumber; docling's layout model) and checks each reading against the Selection; `parseFindings(content, readings)` is the pure check. pdfplumber and docling run from `tools/parse-check/` (`read.py`, its own uv project, git-ignored `.venv`); docling's layout model is read from `%USERPROFILE%\.cache\docling\models`, offline.
 - `citation-checklist.ts`: `citationChecklist(db)` and `groupBySection()` list every confirmed Experience with its confirmed Facts, bucketed by the kind-derived Sections. Use them to survey the whole Portfolio before curating.
 - `access-contract.ts`: `assertNoBaseTableAccess(file)`. Code here reads `builder_*` views only, never a base table.
-- `build/`: scratch output, gitignored.
+- `drafts/`: the latest Draft per target, gitignored.
 
 ## Toolchain
 

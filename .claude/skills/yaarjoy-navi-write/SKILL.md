@@ -198,10 +198,10 @@ Done when every part cites something and passes every Honesty rule.
 
 - **Resume**: [resume.md](resume.md) (compile, cut, verify, review against
   the [Quality bar](quality-bar.md)).
-- **Cover letter PDF**: `compileLetter(doc, person, "resume/build/<name>", name)`,
+- **Cover letter PDF**: `compileLetter(doc, person, "resume/drafts", name)`,
   with `person` built as in [resume.md](resume.md).
 - **Anything else**: `renderText(doc)`. Save `doc` as
-  `resume/build/<name>/<name>.json`; a markdown kind's text becomes its
+  `resume/drafts/<name>.json`; a markdown kind's text becomes its
   file at step 9.
 
 Then run `bun resume/verify.ts <content.json> [the PDF]`. It reports and never
@@ -265,10 +265,17 @@ Use the approval reply, verbatim, as the words for every write.
 4. Commit the file (if any), `data/navigator.db`, and
    `freelance/freelance.db` when it changed.
 
-When the job seeker gives the go-ahead to Submit or Send, and it's done:
-- run `markSent(db, <id>, <now>)`
+When the job seeker gives the go-ahead to Submit or Send, and it's done,
+record the send in the same step, with one `<now>` for every write:
+- run `markSent(db, <id>, <now>)` for every Document that went out with it
+- a Document logged on another Application (the Base Resume on the
+  standing one) gets its own row on this Application, with the same
+  `path`, `body` and `content`, and that row is the one marked sent
 - if the Application was `prospect` and this was the application itself,
-  set its status to `applied` and its `applied_at` to now
+  set its status to `applied` and its `applied_at` to `<now>`
+
+An Application set to `applied` with no Document marked sent on it is a
+send left unrecorded: find what went out and record it before moving on.
 
 Done when a Sent Document has its `sent_document` row, or a Private
 Document has its file.

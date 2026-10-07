@@ -75,8 +75,11 @@ right by [wording.md](wording.md).
 
 ## Compile and cut
 
-Run `compile(content, "resume/build/<name>", name)` rather than estimating
-length, and read `pages` and `overflowLines`. When the build runs over one
+Run `compile(content, "resume/drafts", name)` rather than estimating
+length, and read `pages` and `overflowLines`. It writes the Draft as
+`resume/drafts/<name>.pdf`, `.txt` and `.json`. Name it for its target
+alone (`gtm-engineering-india`, `<role-slug>-<company-slug>`), so each
+rebuild replaces the last Draft for that target. When the build runs over one
 page, or something new needs room, make it in this order:
 
 1. **Tighten spills.** Reword each Bullet whose last line holds a word or
@@ -117,7 +120,7 @@ looks sparse is reported to the job seeker (W5), never padded.
 
 ## Verify
 
-`bun resume/verify.ts resume/build/<name>/<name>.json resume/build/<name>/<name>.pdf`,
+`bun resume/verify.ts resume/drafts/<name>.json resume/drafts/<name>.pdf`,
 as in SKILL.md step 7. With the PDF, it also measures the page. A
 `layout-edge` or `layout-gap` finding is a template bug: fix
 `resume/template.tex`, rebuild, and add the case to `resume/layout.test.ts`.
@@ -144,6 +147,10 @@ report's six-second read, and whatever is still open.
 On approval, run `finalize(result,
 "data/resumes/<role-slug>[-<company-slug>]_navaneeth_6369555936_<UTC-ISO-basic>.pdf")`.
 It writes the PDF and the Selection JSON beside it, and refuses anything but
-one page. A Job-targeted Resume carries its company slug; a Base Resume's
-role slug is `<story>-base-<market>` (`gtm-engineering-base-india`). Log it with that
-`path` and `body: readPdf(path).text` (SKILL.md step 9).
+one page, then deletes the Draft. A Job-targeted Resume carries its company
+slug; a Base Resume's role slug is `<story>-base-<market>`
+(`gtm-engineering-base-india`). A Base Resume also passes
+`{ current: "<story>-<market>" }`, which copies it to
+`data/resumes/current/gtm-engineering-india.pdf`: the one file the job
+seeker opens to send it. Log it with the timestamped `path` and
+`body: readPdf(path).text` (SKILL.md step 9).
