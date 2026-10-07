@@ -155,9 +155,17 @@ Views, confirmed rows only. The builder never queries a base table directly:
 
 ## Writing
 
-Open a write session with the job seeker's words that drove the change,
-write plain SQL, and close it. Put the script in the scratchpad and
-`bun run` it.
+A Read-back reply goes through `scripts/portfolio/apply-readback.ts`: it
+saves the reply as an `own_words` chunk, records the Read-back, sets
+fields, answers open questions and confirms rows, all in one session. Pipe
+it the plan as JSON (shape in the file's header comment) and it prints the
+new `chunk` and `readback` ids.
+
+Any other write: open a session with the job seeker's words that drove the
+change, write plain SQL, and close it. Pipe the code into `bun run -` (see
+CLAUDE.md, One-off code). When the same reply also adds or deletes rows,
+call `applyReadback(db, plan)` inside the same `withWrite` and cite its
+returned `chunk` in the new rows' sources.
 
 ```ts
 import { withWrite } from "F:/navigator/scripts/portfolio/write.ts";

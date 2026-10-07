@@ -87,20 +87,22 @@ Wait for the reply. Nothing is confirmed before it.
 
 ## 5. Apply the reply
 
-In one `withWrite`, with the reply verbatim:
+Pipe the plan into `bun scripts/portfolio/apply-readback.ts`, with the
+reply verbatim. It saves the reply as an `own_words` chunk, records the
+Read-back, and then:
 
-1. Insert the reply as a `chunk` under the Experience, provenance
-   `own_words`, and `recordReadback(db, <that chunk's id>, reply)` from
-   `scripts/portfolio/readback.ts`. Corrections cite this chunk.
-2. A correction: edit the row to match their words, add a `fact_source`
-   (or `context_source`) quoting the reply chunk, then confirm it.
-3. Drop what they dropped: its dependents first, then the row.
-4. `confirmRows` for every confirmed or corrected item. Answer the open
-   questions they answered.
+1. `set`: edit each corrected row to match their words.
+2. `answers`: the open questions they answered.
+3. `confirm`: every confirmed or corrected item.
+
+When the reply also adds or drops rows (a correction's `fact_source` or
+`context_source` quoting the reply chunk, a dropped row with its dependents
+first), write that as code: one `withWrite` that calls
+`applyReadback(db, plan)` and uses its returned `chunk`.
 
 An answer of "I don't know" leaves that item unconfirmed: leave it out of
-`confirmRows`. When `confirmRows` throws, the whole `withWrite` rolled back:
-the error names the blocked row. Rerun with that row left out, and carry it
+`confirm`. When a confirm throws, the whole write rolled back: the error
+names the blocked row. Rerun with that row left out, and carry it
 as a question into the next Read-back. Carry every unsettled item forward
 the same way, including every item the reply doesn't mention. A blanket
 reply ("rest are confirmed") confirms only items with no open question

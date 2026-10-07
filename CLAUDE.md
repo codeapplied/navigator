@@ -37,11 +37,12 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 │   ├── portfolio.db     SQLite: raw stories, Facts, narrative context, capabilities, working style, traits
 │   └── portfolio.md     describes what is in portfolio.db, so an agent can find its way around it
 ├── docs/
-│   ├── agents/          how skills use the issue tracker and domain docs; references.md for handling a Reference
+│   ├── agents/          how skills use the issue tracker and domain docs; references.md for handling a Reference; work-export.md for working through a Work export
 │   ├── adr/             architecture decisions, created when first recorded
 │   ├── specs/           design specs the code and skills cite as "spec decision N"
 │   ├── research/        cited research behind the writing rules
 │   └── pet-projects.md  things the user builds themselves; structure not yet designed
+├── scratch/             one-off code that needs several runs, emptied at the end of each task (git-ignored)
 └── .playwright-mcp/     browser snapshots and logs (git-ignored)
 ```
 
@@ -89,4 +90,13 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 - **Empty snapshot file**: take a fresh `browser_snapshot`.
 - **Tectonic "File ... not found"** (e.g. `size11.clo` on a Cover letter): `build.ts` compiles cache-only (`-C`), so a package no earlier build used is missing. Fill the cache once: in a scratch directory holding `letter.tex` (or `template.tex`), a `fonts/` copy and a `content.tex`, run Tectonic's `-X compile <file> --bundle` with `TECTONIC_BUNDLE` from `build.ts`, without `-C`.
 - **Line endings change file hashes**: `core.autocrlf=true` stores text as LF and checks it out as CRLF, so a file written with LF gets new bytes on its next checkout. Record every file hash (`artifact.sha256`, a provenance `txt_hash`) with `sha256File` from `scripts/portfolio/inbox-status.ts`, which reads CRLF as LF.
-- **Windows paths in scripts**: `bun -e` in bash strips backslashes, so write the script to the scratchpad and `bun run` it. A PowerShell command chained to `Remove-Item` was blocked and never ran, so leave scratch scripts in the scratchpad.
+
+## One-off code
+
+Every repeated job has a command; reach for it before writing code.
+
+- **Database lookups**: `sqlite3 <path to .db> "SELECT ..."`, no file.
+- **Read-back replies**: pipe the plan into `bun scripts/portfolio/apply-readback.ts` (`portfolio/portfolio.md`, Writing).
+- **Resume versions**: edit the version's Selection JSON with Edit, then pipe a three-line `compile(JSON.parse(readFileSync(...)), "resume/drafts", name)` into `bun run -`.
+- **Anything else**: pipe the code into `bun run -` from a PowerShell single-quoted here-string (`@'...'@ | bun run -`), which keeps backslashes and `$` intact; `bun -e` in bash strips backslashes. Code that needs several runs goes in `scratch/` (git-ignored). At the end of the task, move `scratch/`'s files to the Recycle Bin in a command of its own: a PowerShell command chained to a delete was blocked and never ran.
+- **Code needed a second time** becomes a tested command in `scripts/`.

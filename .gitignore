@@ -1,6 +1,7 @@
 .playwright-mcp/
 .claude/worktrees/
 resume/drafts/
+scratch/
 .lavish/
 data/backups/
 .env

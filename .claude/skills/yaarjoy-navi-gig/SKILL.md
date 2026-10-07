@@ -6,8 +6,8 @@ description: Records a freelance Gig, drafts its Proposal letter and tracks the 
 # Gig
 
 Read `freelance/freelance.md` first. Write `freelance/freelance.db` only
-through `scripts/freelance/freelance.ts`; put each script in the scratchpad
-and `bun run` it. Every `now` is `nowIso()`, read at write time.
+through `scripts/freelance/freelance.ts`, piping the code into `bun run -`.
+Every `now` is `nowIso()`, read at write time.
 
 A Gig is never a Job: it gets no `applications` row.
 
