@@ -6,6 +6,7 @@
 // ignores them, and resume/verify.ts checks the finished Resume against them.
 //
 // Run: bun resume/build.ts   (builds FIXTURE, proving the toolchain end to end)
+//      bun resume/build.ts <selection.json> <draft name>   (builds a saved Selection into drafts/)
 //
 // Tectonic 0.17.0, invoked by full path (never relies on PATH):
 //   C:\Users\navaneeth\AppData\Local\Programs\tectonic\tectonic.exe
@@ -348,6 +349,12 @@ export function compile(content: ResumeContent, outDir: string, name: string): B
   return buildResult(b, jsonPath);
 }
 
+// compile() for a Selection saved as JSON: the command line's way to build a
+// Resume version after editing its file.
+export function compileFile(jsonPath: string, outDir: string, name: string): BuildResult {
+  return compile(JSON.parse(readFileSync(jsonPath, "utf8")) as ResumeContent, outDir, name);
+}
+
 // A Cover letter as a PDF, for an upload (spec decision 4). Its links show
 // as [URL], as on a Resume. Plain-text letters go through renderText().
 export function renderLetterTex(doc: DocumentContent, person: Person): string {
@@ -474,7 +481,12 @@ export const FIXTURE: ResumeContent = {
 
 if (import.meta.main) {
   const outDir = join(HERE, "drafts");
-  const result = compile(FIXTURE, outDir, "fixture");
+  const [jsonPath, name] = process.argv.slice(2);
+  if (jsonPath && !name) {
+    console.error("Usage: bun resume/build.ts [<selection.json> <draft name>]");
+    process.exit(2);
+  }
+  const result = jsonPath ? compileFile(jsonPath, outDir, name) : compile(FIXTURE, outDir, "fixture");
   console.log(`built ${result.pdfPath} | pages=${result.pages} | links=${result.links.length}`);
   if (result.pages !== 1) {
     console.error(`FAILED: expected exactly 1 page, got ${result.pages} (${result.overflowLines} lines over)`);

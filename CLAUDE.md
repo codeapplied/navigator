@@ -97,6 +97,6 @@ Every repeated job has a command; reach for it before writing code.
 
 - **Database lookups**: `sqlite3 <path to .db> "SELECT ..."`, no file.
 - **Read-back replies**: pipe the plan into `bun scripts/portfolio/apply-readback.ts` (`portfolio/portfolio.md`, Writing).
-- **Resume versions**: edit the version's Selection JSON with Edit, then pipe a three-line `compile(JSON.parse(readFileSync(...)), "resume/drafts", name)` into `bun run -`.
+- **Resume versions**: edit the version's Selection JSON with Edit, then `bun resume/build.ts <selection.json> <draft name>` builds it into `resume/drafts/`.
 - **Anything else**: pipe the code into `bun run -` from a PowerShell single-quoted here-string (`@'...'@ | bun run -`), which keeps backslashes and `$` intact; `bun -e` in bash strips backslashes. Code that needs several runs goes in `scratch/` (git-ignored). At the end of the task, move `scratch/`'s files to the Recycle Bin in a command of its own: a PowerShell command chained to a delete was blocked and never ran.
 - **Code needed a second time** becomes a tested command in `scripts/`.

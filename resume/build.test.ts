@@ -1,10 +1,10 @@
 // Tests for resume/build.ts. renderContentTex() is checked as a pure
 // function (fast); the compile() tests invoke Tectonic and are the slow ones.
 import { test, expect, afterAll } from "bun:test";
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { compile, finalize, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
+import { compile, compileFile, finalize, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
 import type { DocumentContent } from "./document";
 
 const SCRATCH = join(tmpdir(), "navigator-build-test");
@@ -161,6 +161,16 @@ test("the contact line with both profile links stays on one line", () => {
 
 test("compile saves the Selection it rendered as JSON beside the PDF", () => {
   const result = compile(FIXTURE, join(SCRATCH, "json"), "json");
+  expect(JSON.parse(readFileSync(result.jsonPath, "utf8"))).toEqual(FIXTURE);
+}, 60_000);
+
+test("compileFile builds a Selection read from a JSON file, the same as compile", () => {
+  const dir = join(SCRATCH, "from-file");
+  mkdirSync(dir, { recursive: true });
+  const src = join(dir, "selection.json");
+  writeFileSync(src, JSON.stringify(FIXTURE));
+  const result = compileFile(src, dir, "from-file");
+  expect(result.pages).toBe(1);
   expect(JSON.parse(readFileSync(result.jsonPath, "utf8"))).toEqual(FIXTURE);
 }, 60_000);
 
