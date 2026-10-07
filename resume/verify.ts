@@ -267,9 +267,10 @@ export function verifyLinks(db: Database, links: { where: string; url: string }[
 }
 
 // A Skill or Tool prints only when linked to a confirmed Fact (spec decision
-// 7), and only when a Bullet on the page cites one of those Facts and names
-// it (Quality bar K1). A Summary is not a Bullet: it restates what the
-// Bullets show.
+// 7), and only when a Bullet on the page cites one of those Facts (Quality
+// bar K1). A Skill's name must also be in that Bullet; a Tool's need not,
+// since the Bullet shows the work it did ("lead enrichment" for RocketReach).
+// A Summary is not a Bullet: it restates what the Bullets show.
 export function verifySkills(db: Database, content: ResumeContent): Finding[] {
   const findings: Finding[] = [];
   const bullets = claimsOf(content).filter((c) => c.where.includes(", bullet "));
@@ -282,7 +283,7 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
         const facts = (db.query("SELECT fact_id FROM builder_skill WHERE kind = ? AND name = ?").all(g.kind, item) as { fact_id: number }[]).map((r) => r.fact_id);
         if (!facts.length) findings.push({ check: "skill-not-linked", where, message: `"${item}" is not a ${g.kind} linked to a confirmed Fact` });
         else if (!facts.some((f) => bulletFacts.has(f))) findings.push({ check: "skill-not-shown", where, message: `"${item}" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to` });
-        else if (!bullets.some((b) => b.facts.some((f) => facts.includes(f)) && namesItem(b.text, item, g.kind))) {
+        else if (g.kind === "skill" && !bullets.some((b) => b.facts.some((f) => facts.includes(f)) && namesSkill(b.text, item))) {
           findings.push({ check: "skill-not-worded", where, message: `"${item}" is named in no Bullet that cites its Facts: name it there, or cut it from Skills` });
         }
       }
@@ -291,11 +292,10 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
   return findings;
 }
 
-// Whether a Bullet's words name a Skills item. A Tool is a product name, so
-// every word of it must appear as written ("LinkedIn Sales Navigator"). A
-// Skill is named when any of its distinctive words appears in any form, so
-// "Scored inbound leads" names "Lead scoring" and "the CRM" names "CRM data
-// hygiene"; words every skill shares ("data", "management") don't count.
+// Whether a Bullet's words name a Skill: any of its distinctive words, in any
+// form, so "Scored inbound leads" names "Lead scoring" and "the CRM" names
+// "CRM data hygiene"; words every skill shares ("data", "management") don't
+// count.
 const GENERIC_SKILL_WORDS = new Set(["and", "the", "of", "for", "with", "based", "data", "management"]);
 const wordsOf = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 const stem = (w: string) => w.replace(/(ations?|ings?|ers?|ed|es|s)$/, "");
@@ -304,10 +304,9 @@ function sameWord(a: string, b: string): boolean {
   const n = Math.min(5, x.length, y.length);
   return n >= 3 && x.slice(0, n) === y.slice(0, n);
 }
-function namesItem(text: string, item: string, kind: "skill" | "tool"): boolean {
+function namesSkill(text: string, item: string): boolean {
   const said = wordsOf(text);
   const named = wordsOf(item);
-  if (kind === "tool") return named.every((w) => said.includes(w));
   return named.filter((w) => !GENERIC_SKILL_WORDS.has(w)).some((w) => said.some((s) => sameWord(w, s)));
 }
 

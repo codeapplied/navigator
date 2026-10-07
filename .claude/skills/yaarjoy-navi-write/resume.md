@@ -96,10 +96,11 @@ is no Links Section.
 - `summary`: the first Section, written to [Quality bar](quality-bar.md)
   U1.
 - `skills`: `groups`, one printed line each, `{ label, kind, items }`.
-  Label a group by function (`GTM systems`, `Data & scripting`, `Tools`);
-  `kind` is `skill` or `tool` for every item in it. Traits show inside
-  Bullets (Quality bar S5), so no group lists them. A Languages group waits
-  for a recorded language beyond English. Every item passes Quality bar K1.
+  Label a group by function (`GTM systems`, `Data & scripting`), and split
+  Tools into broad category groups (Quality bar K2); `kind` is `skill` or
+  `tool` for every item in it. Traits show inside Bullets (Quality bar S5),
+  so no group lists them. A Languages group waits for a recorded language
+  beyond English. Every item passes Quality bar K1.
 
 Done when every Bullet passes the Honesty rules in `SKILL.md` and reads
 right by [wording.md](wording.md).

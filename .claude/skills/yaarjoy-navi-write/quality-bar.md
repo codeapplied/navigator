@@ -69,15 +69,28 @@ Requirement translation.
 ## Skills
 
 **K1. A Skills item prints only when a Bullet on the same page shows it.**
-The Bullet cites a Fact the item is linked to in `builder_skill`, and its
-words show the skill in use. The Summary doesn't count: it restates what
-the Bullets show. An item no Bullet shows is cut from Skills.
+The Bullet cites a Fact the item is linked to in `builder_skill`. A Skill is
+also named in that Bullet's words, in use. A Tool need not be: the Bullet
+shows the work it did (RocketReach and HubSpot under a lead-enrichment
+Bullet that names Clay and Hunter). The Summary doesn't count: it restates
+what the Bullets show. An item no Bullet shows is cut from Skills.
 - Checked by: `verify` (`skill-not-shown`: no Bullet cites a linked Fact;
-  `skill-not-worded`: no Bullet citing one names the item, a Tool by every
-  word, a Skill by one distinctive word in any form), writer (the Bullet's
-  words show the skill in use, not just its name)
+  `skill-not-worded`: no Bullet citing one names a Skill, by one distinctive
+  word in any form), writer (the Bullet shows the Skill in use, or the work
+  the Tool did)
 - Source: `docs/research/resume-summary-skills-sections.md` §2.4, confirmed
-  by the job seeker on 2026-09-29 (issue #68, S3).
+  by the job seeker on 2026-09-29 (issue #68, S3). The Tool exception: the
+  job seeker, 2026-10-07: "a skill which is actually mentioned in the resume
+  may or may not be part of the bullet points, but it needs to be there
+  because [of] the bucket which I'm using as a lead enrichment tool. So
+  this goes with other buckets, like CRM, Azure etc." (fillers removed)
+
+**K2. Tools are grouped by broad category.** Each Tools line carries a
+broad category label, so a reader sees what kind of work each tool did.
+The label is broad, never one task's name such as CRM or lead enrichment.
+- Checked by: reviewer
+- Source: the job seeker, 2026-10-07, choosing to group Tools: "the
+  category doesnt need to be at granualar level like CRM, lead enrichment"
 
 ## Density
 

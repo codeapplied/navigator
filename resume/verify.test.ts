@@ -188,7 +188,7 @@ test("a Skills item prints only when a Bullet on the page cites a Fact that show
   ]);
 });
 
-test("a Skills item is named in a Bullet that cites its Facts: a Tool by every word, a Skill by one word in any form", () => {
+test("a Skill is named, in one word in any form, by a Bullet that cites its Facts; a Tool needs only the citing Bullet", () => {
   const db = seeded();
   const enrich = addFact(db, 1, "Found contacts with Hunter, RocketReach and HubSpot.");
   const score = addFact(db, 1, "Scored inbound leads.");
@@ -198,7 +198,8 @@ test("a Skills item is named in a Bullet that cites its Facts: a Tool by every w
   const content: ResumeContent = {
     person: PERSON,
     sections: [
-      // HubSpot is named only in the Summary, which doesn't count
+      // HubSpot and LinkedIn Sales Navigator are named in no Bullet, but the
+      // enrichment Bullet cites their Fact and shows the work they did (K1)
       { type: "summary", claim: { text: "Used HubSpot.", facts: [enrich] } },
       { type: "experience", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [
         { text: "Built a lead-enrichment waterfall in Hunter for the sales team", facts: [enrich] },
@@ -212,8 +213,6 @@ test("a Skills item is named in a Bullet that cites its Facts: a Tool by every w
     ],
   };
   expect(verifySkills(db, content).map((f) => [f.check, f.message])).toEqual([
-    ["skill-not-worded", '"HubSpot" is named in no Bullet that cites its Facts: name it there, or cut it from Skills'],
-    ["skill-not-worded", '"LinkedIn Sales Navigator" is named in no Bullet that cites its Facts: name it there, or cut it from Skills'],
     ["skill-not-worded", '"Supplier sourcing" is named in no Bullet that cites its Facts: name it there, or cut it from Skills'],
   ]);
 });

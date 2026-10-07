@@ -20,7 +20,7 @@ LaTeX Templates and build tooling for Documents. Choosing what a Document says i
   - missing hedges (approx, at least, recalled)
   - `pattern` Claim limits hit, and prose Claim limits to check by hand
   - links outside `builder_linkable_artifact`
-  - Skills items not linked to a confirmed Fact (`skill-not-linked`), or linked only to Facts no Bullet on the page cites (`skill-not-shown`), or never named by a Bullet that cites them (`skill-not-worded`: a Tool by every word, a Skill by one distinctive word in any form)
+  - Skills items not linked to a confirmed Fact (`skill-not-linked`), or linked only to Facts no Bullet on the page cites (`skill-not-shown`), or, for a Skill, never named by a Bullet that cites them (`skill-not-worded`: one distinctive word in any form; a Tool needs only the citing Bullet)
   - a page count other than 1
   - sole-credit verbs on a Fact that is `collaborated` or `contributed`
   - for a Document: parts citing nothing, unconfirmed learnings or Self-assessment, and Self-assessment in a Sent Document (Claim limits and links are checked for Sent Documents only)
