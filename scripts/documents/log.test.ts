@@ -3,7 +3,7 @@
 import { test, expect, afterAll } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
@@ -285,6 +285,30 @@ test("currentBase finds the newest unsuperseded Base Resume per market", () => {
   const { india } = withBase(db);
   expect(currentBase(db, "india").id).toBe(india);
   expect(currentBase(db, "international").path).toContain("gtm-engineering-base-international");
+});
+
+test("currentBase finds a base finalized in place under data/resumes/current/", () => {
+  const db = navigator();
+  const { india } = withBase(db);
+  mkdirSync(join(TMP, "current"), { recursive: true });
+  const path = join(TMP, "current", "gtm-engineering-india.pdf");
+  writeFileSync(path, "rebuilt");
+  const rebuilt = logDocument(db, input({
+    applicationId: currentBaseApp(db), kind: "resume", path, supersedesId: india, createdAt: "2026-10-08T10:00:00Z",
+    factsSnapshot: [{ id: 6, statement: "Fact 6.", ownership: "solo", numbers: [] }],
+    sectionSurvey: sectionSurvey(emptyPortfolio(), emptySurvey()),
+  }));
+  expect(currentBase(db, "india").id).toBe(rebuilt);
+  expect(currentBase(db, "international").path).toContain("gtm-engineering-base-international");
+});
+
+test("currentBase returns what a Fit check judges against", () => {
+  const db = navigator();
+  withBase(db);
+  const base = currentBase(db, "india");
+  expect(base.facts_snapshot.map((f) => f.id)).toEqual([6, 234]);
+  expect(base.section_survey).toEqual(sectionSurvey(emptyPortfolio(), emptySurvey()));
+  expect(Array.isArray(base.requirement_map)).toBe(true);
 });
 
 test("sendBase copies the Base Resume onto the Job's Application, sent, with the Job's Fit check", () => {

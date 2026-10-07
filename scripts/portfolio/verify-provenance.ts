@@ -6,55 +6,46 @@
 // wayfinder map, issue #18: a fresh extraction on this machine did not
 // reproduce that committed .txt byte-for-byte).
 //
+// It checks the source files inbox-status.ts lists, so a Work export's raw
+// copy (export/), which is ingested as one work-export.db, is skipped.
+//
 // Run: bun scripts/portfolio/verify-provenance.ts
-import { readdirSync, readFileSync, existsSync } from "fs";
-import { join, dirname } from "path";
-import { sha256File as sha256 } from "./inbox-status";
+import { readFileSync, existsSync } from "fs";
+import { join } from "path";
+import { inboxFiles, sha256File as sha256 } from "./inbox-status";
 
-const ROOT = join(import.meta.dir, "..", "..", "inbox");
+export function provenanceProblems(inboxDir: string, repoRoot: string): { checked: number; problems: string[] } {
+  const pdfs = inboxFiles(inboxDir, repoRoot).filter((f) => f.path.toLowerCase().endsWith(".pdf"));
+  const problems: string[] = [];
 
-function findPdfs(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...findPdfs(p));
-    else if (entry.name.toLowerCase().endsWith(".pdf")) out.push(p);
+  for (const { path: rel, abs: pdfPath } of pdfs) {
+    const txtPath = pdfPath + ".txt";
+    const provPath = pdfPath + ".provenance.json";
+
+    if (!existsSync(provPath)) {
+      problems.push(`MISSING provenance: ${rel}`);
+      continue;
+    }
+    if (!existsSync(txtPath)) {
+      problems.push(`MISSING .txt extraction: ${rel}`);
+      continue;
+    }
+
+    const provenance = JSON.parse(readFileSync(provPath, "utf8"));
+    if (sha256(pdfPath) !== provenance.source_pdf_hash) {
+      problems.push(`DRIFT: ${rel} — source PDF hash no longer matches its provenance sidecar`);
+    }
+    if (sha256(txtPath) !== provenance.txt_hash) {
+      problems.push(`DRIFT: ${rel} — .txt extraction no longer matches its provenance sidecar (re-extraction needed)`);
+    }
   }
-  return out;
+  return { checked: pdfs.length, problems };
 }
 
-const pdfs = findPdfs(ROOT).sort();
-let problems = 0;
-
-for (const pdfPath of pdfs) {
-  const txtPath = pdfPath + ".txt";
-  const provPath = pdfPath + ".provenance.json";
-  const rel = pdfPath.slice(dirname(ROOT).length + 1);
-
-  if (!existsSync(provPath)) {
-    console.log(`MISSING provenance: ${rel}`);
-    problems++;
-    continue;
-  }
-  if (!existsSync(txtPath)) {
-    console.log(`MISSING .txt extraction: ${rel}`);
-    problems++;
-    continue;
-  }
-
-  const provenance = JSON.parse(readFileSync(provPath, "utf8"));
-  const pdfHash = sha256(pdfPath);
-  const txtHash = sha256(txtPath);
-
-  if (pdfHash !== provenance.source_pdf_hash) {
-    console.log(`DRIFT: ${rel} — source PDF hash no longer matches its provenance sidecar`);
-    problems++;
-  }
-  if (txtHash !== provenance.txt_hash) {
-    console.log(`DRIFT: ${rel} — .txt extraction no longer matches its provenance sidecar (re-extraction needed)`);
-    problems++;
-  }
+if (import.meta.main) {
+  const repoRoot = join(import.meta.dir, "..", "..");
+  const { checked, problems } = provenanceProblems(join(repoRoot, "inbox"), repoRoot);
+  for (const p of problems) console.log(p);
+  console.log(`\nchecked ${checked} PDF(s), ${problems.length} problem(s)`);
+  process.exit(problems.length ? 1 : 0);
 }
-
-console.log(`\nchecked ${pdfs.length} PDF(s), ${problems} problem(s)`);
-process.exit(problems ? 1 : 0);

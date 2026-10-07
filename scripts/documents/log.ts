@@ -332,18 +332,39 @@ if (import.meta.main && process.argv[2] === "standing") {
 
 // The current Base Resume for one market (`india` or `international`): the
 // newest Resume on the standing Application that nothing supersedes.
-export function currentBase(db: Database, market: "india" | "international"): { id: number; path: string; created_at: string } {
+export interface CurrentBase {
+  id: number;
+  path: string;
+  created_at: string;
+  requirement_map: RequirementMapping[];
+  facts_snapshot: FactSnapshot[];
+  section_survey: SectionVerdict[];
+}
+
+// A base is found by its file name: the timestamped
+// gtm-engineering-base-<market>_... of bases logged before 2026-10-07, or
+// data/resumes/current/gtm-engineering-<market>.pdf, where finalize() now
+// replaces it in place. In the second pattern `_` matches either path
+// separator.
+export function currentBase(db: Database, market: "india" | "international"): CurrentBase {
   const app = findStanding(db, "standalone_resume");
   const base = db
     .query(
-      `SELECT id, path, created_at FROM sent_document s
-       WHERE application_id = ? AND kind = 'resume' AND path LIKE ? ESCAPE '\\'
+      `SELECT id, path, created_at, requirement_map, facts_snapshot, section_survey FROM sent_document s
+       WHERE application_id = ? AND kind = 'resume' AND (path LIKE ? ESCAPE '\\' OR path LIKE ?)
          AND NOT EXISTS (SELECT 1 FROM sent_document n WHERE n.supersedes_id = s.id)
        ORDER BY id DESC LIMIT 1`,
     )
-    .get(app, `%-base-${market}\\_%`) as { id: number; path: string; created_at: string } | null;
+    .get(app, `%-base-${market}\\_%`, `%current_gtm-engineering-${market}.pdf`) as Record<string, any> | null;
   if (!base) throw new Error(`no current ${market} Base Resume on the standing Application`);
-  return base;
+  return {
+    id: base.id,
+    path: base.path,
+    created_at: base.created_at,
+    requirement_map: JSON.parse(base.requirement_map ?? "[]"),
+    facts_snapshot: JSON.parse(base.facts_snapshot),
+    section_survey: JSON.parse(base.section_survey ?? "[]"),
+  };
 }
 
 // One Requirement of a Job's Fit check (ADR 0006): its verdict against the
