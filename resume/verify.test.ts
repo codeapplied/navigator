@@ -168,6 +168,24 @@ test("a Skills item prints only when it is its group's kind and linked to a conf
   ]);
 });
 
+test("a line with no kind mixes Skills and Tools, each checked as its own kind", () => {
+  const db = seeded();
+  const dedup = addFact(db, 1, "Deduplicated the Pipedrive workspace.");
+  db.exec("INSERT INTO skill (name, kind) VALUES ('Pipedrive', 'tool'), ('CRM data hygiene', 'skill'), ('Lead scoring', 'skill')");
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?), (3, ?)").run(dedup, dedup, dedup);
+  const content: ResumeContent = {
+    person: PERSON,
+    sections: [
+      { type: "experience", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [{ text: "Deduplicated the Pipedrive workspace and cleaned the CRM.", facts: [dedup] }] }] },
+      { type: "skills", groups: [{ label: "Sales & CRM", items: ["CRM data hygiene", "Lead scoring", "Pipedrive", "Hubspot"] }] },
+    ],
+  };
+  expect(verifySkills(db, content).map((f) => [f.check, f.message])).toEqual([
+    ["skill-not-worded", '"Lead scoring" is named in no Bullet that cites its Facts: name it there, or cut it from Skills'],
+    ["skill-not-linked", '"Hubspot" is not a skill or tool linked to a confirmed Fact'],
+  ]);
+});
+
 test("a Skills item prints only when a Bullet on the page cites a Fact that shows it (Quality bar K1)", () => {
   const db = seeded();
   const shown = addFact(db, 1, "Deduplicated the Pipedrive workspace.");

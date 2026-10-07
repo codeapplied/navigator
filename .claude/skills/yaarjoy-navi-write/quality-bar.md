@@ -85,12 +85,24 @@ what the Bullets show. An item no Bullet shows is cut from Skills.
   because [of] the bucket which I'm using as a lead enrichment tool. So
   this goes with other buckets, like CRM, Azure etc." (fillers removed)
 
-**K2. Tools are grouped by broad category.** Each Tools line carries a
-broad category label, so a reader sees what kind of work each tool did.
-The label is broad, never one task's name such as CRM or lead enrichment.
+**K2. Skills lines are grouped by broad function.** Each line holds one
+function's Skills, then the Tools used for them ("Sales & CRM: Data
+enrichment, CRM data hygiene, ..., Pipedrive, Clay"), so a reader sees what
+work each tool did. A task name such as CRM may sit beside a broader word
+("Sales & CRM"), never as the whole label ("CRM", "Lead enrichment").
 - Checked by: reviewer
 - Source: the job seeker, 2026-10-07, choosing to group Tools: "the
-  category doesnt need to be at granualar level like CRM, lead enrichment"
+  category doesnt need to be at granualar level like CRM, lead enrichment",
+  and on a reviewer's flag against "Sales & CRM tools": "Sales & CRM Tools
+  is workable". Skills and Tools share a line: the job seeker's own layout,
+  2026-10-07 ("Sales & CRM - Data enrichment, CRM Data hygiene, lead scoring
+  and routing, pipedrive, clay, hunter, ...")
+
+**K3. No two Skills labels share a word.** Each label names its own area,
+so a reader never sees the same category twice.
+- Checked by: reviewer
+- Source: the job seeker, 2026-10-07: "the skills are repeated. the
+  category is repeated. should not happen."
 
 ## Density
 

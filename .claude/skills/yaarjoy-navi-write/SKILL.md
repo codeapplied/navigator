@@ -339,4 +339,4 @@ as you write.
   conflict 2, approved with v4o on 2026-10-06.
   A PDF shows `[URL]` inline. Plain text and markdown write the full URL.
 - **Skills and Tools**: an item prints only when `builder_skill` lists it,
-  with the `kind` its Skills group names.
+  with the `kind` its Skills group names when the group sets one.

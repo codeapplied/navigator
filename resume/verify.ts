@@ -280,10 +280,12 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
     for (const g of s.groups) {
       const where = `skills: ${g.label}`;
       for (const item of g.items) {
-        const facts = (db.query("SELECT fact_id FROM builder_skill WHERE kind = ? AND name = ?").all(g.kind, item) as { fact_id: number }[]).map((r) => r.fact_id);
-        if (!facts.length) findings.push({ check: "skill-not-linked", where, message: `"${item}" is not a ${g.kind} linked to a confirmed Fact` });
+        const rows = db.query("SELECT fact_id, kind FROM builder_skill WHERE name = ?1 AND (?2 IS NULL OR kind = ?2)").all(item, g.kind ?? null) as { fact_id: number; kind: "skill" | "tool" }[];
+        const facts = rows.map((r) => r.fact_id);
+        const kind = rows[0]?.kind;
+        if (!facts.length) findings.push({ check: "skill-not-linked", where, message: `"${item}" is not a ${g.kind ?? "skill or tool"} linked to a confirmed Fact` });
         else if (!facts.some((f) => bulletFacts.has(f))) findings.push({ check: "skill-not-shown", where, message: `"${item}" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to` });
-        else if (g.kind === "skill" && !bullets.some((b) => b.facts.some((f) => facts.includes(f)) && namesSkill(b.text, item))) {
+        else if (kind === "skill" && !bullets.some((b) => b.facts.some((f) => facts.includes(f)) && namesSkill(b.text, item))) {
           findings.push({ check: "skill-not-worded", where, message: `"${item}" is named in no Bullet that cites its Facts: name it there, or cut it from Skills` });
         }
       }

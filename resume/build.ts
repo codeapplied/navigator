@@ -54,11 +54,12 @@ export interface CertEntry {
   link?: string;
 }
 
-// One labelled Skills line. kind says which builder_skill kind every item
-// must be, so a Tools line and a skills line are checked apart.
+// One labelled Skills line. kind, when set, says which builder_skill kind
+// every item must be; a line without it groups one function's Skills and
+// Tools together, each item checked as the kind builder_skill records.
 export interface SkillGroup {
   label: string;
-  kind: "skill" | "tool";
+  kind?: "skill" | "tool";
   items: string[];
 }
 

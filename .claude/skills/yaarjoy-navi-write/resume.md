@@ -95,12 +95,12 @@ is no Links Section.
   responsibility and achievements together.
 - `summary`: the first Section, written to [Quality bar](quality-bar.md)
   U1.
-- `skills`: `groups`, one printed line each, `{ label, kind, items }`.
-  Label a group by function (`GTM systems`, `Data & scripting`), and split
-  Tools into broad category groups (Quality bar K2); `kind` is `skill` or
-  `tool` for every item in it. Traits show inside Bullets (Quality bar S5),
-  so no group lists them. A Languages group waits for a recorded language
-  beyond English. Every item passes Quality bar K1.
+- `skills`: `groups`, one printed line each, `{ label, items }`. Each line
+  is one broad function, its Skills first, then the Tools used for them
+  (Quality bar K2, K3). Leave `kind` unset so the line can mix them; set it
+  only for a line that must be all `skill` or all `tool`. Traits show inside
+  Bullets (Quality bar S5), so no group lists them. A Languages group waits
+  for a recorded language beyond English. Every item passes Quality bar K1.
 
 Done when every Bullet passes the Honesty rules in `SKILL.md` and reads
 right by [wording.md](wording.md).
@@ -171,9 +171,13 @@ on purpose. Then, for each item in its report:
 - **Missing result**: find the outcome Fact. If none is confirmed, keep the
   Bullet and add the question to step 8's list for the recall session (#65).
 
-Re-review after each fix, at most 3 rounds. Done when the report has no
-flag left without a fix or a written reason. Show the job seeker the last
-report's six-second read, and whatever is still open.
+Re-review after each fix to a Bullet, an Entry, the Summary or which
+Sections appear, at most 3 rounds. A minor change (a Skills label, item
+order, dropping or restoring a Skills item) gets `verify` and goes
+straight to the job seeker, with no review (the job seeker, 2026-10-07:
+"dont run the cold reviews when i am making minor changes"). Done when the
+report has no flag left without a fix or a written reason. Show the job
+seeker the last report's six-second read, and whatever is still open.
 
 ## Finalize
 
