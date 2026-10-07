@@ -51,6 +51,10 @@ _Avoid_: Internal document, notes
 The Document built as a PDF for a stated target from Facts, told through Framings. It is one page, whether made for an Application or to stand alone.
 _Avoid_: CV
 
+**Draft**:
+A Resume compiled but not yet approved by the job seeker. Only the latest Draft per target is kept; approval makes it a Resume and the Draft is discarded.
+_Avoid_: Version, build, v4o
+
 **Base Resume**:
 The approved Resume for one story the job seeker tells (such as GTM engineering, which spans building GTM systems and running sales and revenue operations), got right once. Every Resume for a Job telling that story starts from it and changes only what the posting needs, and it is also the Resume sent when there is no Job. It has an India and an international version, which differ only in how Education is presented.
 _Avoid_: Master resume, template (the Template is the layout), standalone resume

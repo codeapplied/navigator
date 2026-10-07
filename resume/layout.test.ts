@@ -2,11 +2,12 @@
 // drawn at 1 px per pt; the last test renders a real compiled Resume.
 import { test, expect, afterAll } from "bun:test";
 import { rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { layoutFindings, verifyLayout, type Gray } from "./layout";
 import { compile, FIXTURE } from "./build";
 
-const SCRATCH = join(import.meta.dir, "build", "layout-test-scratch");
+const SCRATCH = join(tmpdir(), "navigator-layout-test");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
 
 const W = 612, H = 792;

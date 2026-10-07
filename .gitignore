@@ -1,6 +1,8 @@
 .playwright-mcp/
 .claude/worktrees/
 resume/build/
+resume/drafts/
+.lavish/
 data/backups/
 nimbalyst-local/
 .env

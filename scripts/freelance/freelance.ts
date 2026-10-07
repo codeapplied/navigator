@@ -5,8 +5,9 @@
 //
 // Run: bun scripts/freelance/freelance.ts   (creates or migrates the db, backing it up first)
 import { Database } from "bun:sqlite";
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { backupDb } from "../backups";
 import { SCHEMA_SQL, TABLES, type ProposalStatus } from "./schema";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -237,11 +238,7 @@ export function moveProposal(db: Database, id: number, to: ProposalStatus, m: Mo
 
 if (import.meta.main) {
   mkdirSync(join(ROOT, "freelance"), { recursive: true });
-  if (existsSync(FREELANCE_DB)) {
-    const backups = join(ROOT, "data", "backups");
-    mkdirSync(backups, { recursive: true });
-    copyFileSync(FREELANCE_DB, join(backups, `freelance-${nowIso().replace(/:/g, "-")}.db`));
-  }
+  if (existsSync(FREELANCE_DB)) backupDb(FREELANCE_DB, "freelance", ROOT);
   const db = openFreelance();
   const done = migrate(db);
   db.close();

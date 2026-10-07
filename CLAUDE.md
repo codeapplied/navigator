@@ -22,7 +22,12 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 ├── data/
 │   ├── navigator.db     SQLite: profile (applicant details), applications (every job reviewed or approached), accounts (site logins), sent_document (every Sent Document), build_log (frozen, pre-2026-09-23 Resumes)
 │   ├── resumes/         finalized Resume PDFs, each with its Selection JSON
-│   └── documents/       other Documents kept as files: Cover letter PDFs, markdown
+│   │   └── current/     the Base Resume to send, one PDF per market (gtm-engineering-india.pdf)
+│   ├── documents/       other Documents kept as files: Cover letter PDFs, markdown
+│   └── backups/         database copies made before each write (git-ignored, newest 20 per database)
+├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
+├── scripts/             Portfolio, Document log, freelance and fit-playbook code
+├── tools/parse-check/   Python readers (pdfplumber, docling) behind verify's parse check; .venv git-ignored
 ├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from
 ├── references/          one folder per Reference (video, article, book): text.md, briefing.md, decisions.md
 ├── freelance/           freelance work, apart from job hunting; exactly two files
@@ -34,6 +39,8 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 ├── docs/
 │   ├── agents/          how skills use the issue tracker and domain docs; references.md for handling a Reference
 │   ├── adr/             architecture decisions, created when first recorded
+│   ├── specs/           design specs the code and skills cite as "spec decision N"
+│   ├── research/        cited research behind the writing rules
 │   └── pet-projects.md  things the user builds themselves; structure not yet designed
 └── .playwright-mcp/     browser snapshots and logs (git-ignored)
 ```
@@ -66,7 +73,7 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 - **`ref <url>` message**: a Reference (see `CONTEXT.md`), never a Job. An optional last word says how well the user knows it: `gist` (the default), `know`, or `me` ("that's so me"). Follow `docs/agents/references.md`.
 - **Browser actions**: read pages and fill fields from the `profile` table. Submit and Send wait for the user's go-ahead in chat.
 - **Missing information**: ask the user to type it into the page. On "done" or "next", snapshot the page and capture the entered values.
-- **Records**: each job reviewed gets an `applications` row. Status is `prospect` while preparing (also a company approached with no Job, and the standing LinkedIn / standalone-Resume rows), `applied` on submit, or `skipped` with a `skip_reason` when the user drops it. Timestamps are UTC ISO read from the system clock at write time, never a remembered date.
+- **Records**: each job reviewed gets an `applications` row. Status is `prospect` while preparing (also a company approached with no Job, and the standing LinkedIn / standalone-Resume rows), `applied` on submit (recorded with the Documents sent, by `/yaarjoy-navi-write`'s last step), or `skipped` with a `skip_reason` when the user drops it. Timestamps are UTC ISO read from the system clock at write time, never a remembered date.
 - **Documents**: any Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter, Platform profile, Story card or Gap report, for a Job, a Gig or standalone, goes through `/yaarjoy-navi-write`. It holds the research, curation, wording and honesty rules, and logs every Sent Document in `sent_document`, the only record of what was claimed.
 - **Outcomes**: when an Application reaches `screening`, `interview`, `offer`, `rejected`, `no_response` or `withdrawn`, run `/yaarjoy-navi-log-outcome` right away. It feeds `docs/fit-playbook.md`, and only writes to Learned on the user's explicit confirmation.
 - **Storage**: `data/navigator.db` (SQLite, committed, private repo) holds everything captured, passwords included, until the user says otherwise. Freelance records (Gigs, Proposals, platform profiles) live in `freelance/freelance.db`: read `freelance/freelance.md` first. The schema grows on demand: ask the user what to record and when before adding a table. The exception is the career context (raw stories, Facts, narrative context, capabilities, working style, traits): it lives in `portfolio/portfolio.db`, never in `data/navigator.db`. Read `portfolio/portfolio.md` first, before any query or write. `sent_document` in `data/navigator.db` (and the frozen `build_log` before it) is a narrower, settled exception: it snapshots each cited Fact's statement and numbers as they were when the Document was approved, as that Document's own audit record, not a second home for career context.

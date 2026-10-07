@@ -1,12 +1,13 @@
 // Tests for resume/build.ts. renderContentTex() is checked as a pure
 // function (fast); the compile() tests invoke Tectonic and are the slow ones.
 import { test, expect, afterAll } from "bun:test";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compile, finalize, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
 import type { DocumentContent } from "./document";
 
-const SCRATCH = join(import.meta.dir, "build", "test-scratch");
+const SCRATCH = join(tmpdir(), "navigator-build-test");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
 
 const PERSON: Person = { name: "A", location: "", email: "", phone: "", profiles: [] };
@@ -182,6 +183,21 @@ test("finalize copies a one-page build's PDF and Selection JSON to the destinati
   finalize(result, dest);
   expect(existsSync(dest)).toBe(true);
   expect(JSON.parse(readFileSync(join(SCRATCH, "final", "ok.json"), "utf8"))).toEqual(FIXTURE);
+}, 60_000);
+
+test("compile leaves only the Draft's PDF, text and JSON in outDir, beside other Drafts", () => {
+  const dir = join(SCRATCH, "drafts");
+  compile(FIXTURE, dir, "one");
+  compile(FIXTURE, dir, "two");
+  expect(readdirSync(dir).sort()).toEqual(["one.json", "one.pdf", "one.txt", "two.json", "two.pdf", "two.txt"]);
+}, 60_000);
+
+test("finalize discards the Draft, and with `current` also writes current/<name>.pdf", () => {
+  const result = compile(FIXTURE, join(SCRATCH, "drafts-final"), "base-india");
+  const dest = join(SCRATCH, "resumes", "base-india_20260101T000000Z.pdf");
+  finalize(result, dest, { current: "story-india" });
+  expect(readFileSync(join(SCRATCH, "resumes", "current", "story-india.pdf"))).toEqual(readFileSync(dest));
+  expect(readdirSync(join(SCRATCH, "drafts-final"))).toEqual([]);
 }, 60_000);
 
 test("finalize re-reads the PDF: a two-page build is refused even if its result claims one page", () => {

@@ -10,8 +10,8 @@
 //
 // Run: bun scripts/documents/migrate.ts   (backs up to data/backups/ first)
 import { Database } from "bun:sqlite";
-import { copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { backupDb } from "../backups";
 import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 const APPLICATION_COLUMNS =
@@ -81,9 +81,7 @@ export function migrate(db: Database): string[] {
 if (import.meta.main) {
   const root = join(import.meta.dir, "..", "..");
   const path = join(root, "data", "navigator.db");
-  const backups = join(root, "data", "backups");
-  mkdirSync(backups, { recursive: true });
-  copyFileSync(path, join(backups, `navigator-${new Date().toISOString().replace(/[:.]/g, "-")}.db`));
+  backupDb(path, "navigator", root);
   const db = new Database(path);
   const done = migrate(db);
   db.close();
