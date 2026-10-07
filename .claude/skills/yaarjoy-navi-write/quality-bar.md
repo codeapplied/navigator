@@ -50,8 +50,10 @@ Requirement translation.
 The Bullet cites a Fact the item is linked to in `builder_skill`, and its
 words show the skill in use. The Summary doesn't count: it restates what
 the Bullets show. An item no Bullet shows is cut from Skills.
-- Checked by: `verify` (`skill-not-shown`: no Bullet cites a linked Fact),
-  writer (the Bullet's words show the skill)
+- Checked by: `verify` (`skill-not-shown`: no Bullet cites a linked Fact;
+  `skill-not-worded`: no Bullet citing one names the item, a Tool by every
+  word, a Skill by one distinctive word in any form), writer (the Bullet's
+  words show the skill in use, not just its name)
 - Source: `docs/research/resume-summary-skills-sections.md` §2.4, confirmed
   by the job seeker on 2026-09-29 (issue #68, S3).
 

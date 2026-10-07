@@ -188,6 +188,36 @@ test("a Skills item prints only when a Bullet on the page cites a Fact that show
   ]);
 });
 
+test("a Skills item is named in a Bullet that cites its Facts: a Tool by every word, a Skill by one word in any form", () => {
+  const db = seeded();
+  const enrich = addFact(db, 1, "Found contacts with Hunter, RocketReach and HubSpot.");
+  const score = addFact(db, 1, "Scored inbound leads.");
+  const quote = addFact(db, 1, "Sent 102 quote requests to distributors.");
+  db.exec("INSERT INTO skill (name, kind) VALUES ('Hunter', 'tool'), ('HubSpot', 'tool'), ('LinkedIn Sales Navigator', 'tool'), ('Lead scoring', 'skill'), ('CRM data hygiene', 'skill'), ('Supplier sourcing', 'skill')");
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?), (3, ?), (4, ?), (5, ?), (6, ?)").run(enrich, enrich, enrich, score, score, quote);
+  const content: ResumeContent = {
+    person: PERSON,
+    sections: [
+      // HubSpot is named only in the Summary, which doesn't count
+      { type: "summary", claim: { text: "Used HubSpot.", facts: [enrich] } },
+      { type: "experience", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [
+        { text: "Built a lead-enrichment waterfall in Hunter for the sales team", facts: [enrich] },
+        { text: "Scored inbound leads and deduplicated the CRM", facts: [score] },
+        { text: "Sent 102 quote requests to 27 distributors", facts: [quote] },
+      ] }] },
+      { type: "skills", groups: [
+        { label: "Tools", kind: "tool", items: ["Hunter", "HubSpot", "LinkedIn Sales Navigator"] },
+        { label: "GTM", kind: "skill", items: ["Lead scoring", "CRM data hygiene", "Supplier sourcing"] },
+      ] },
+    ],
+  };
+  expect(verifySkills(db, content).map((f) => [f.check, f.message])).toEqual([
+    ["skill-not-worded", '"HubSpot" is named in no Bullet that cites its Facts: name it there, or cut it from Skills'],
+    ["skill-not-worded", '"LinkedIn Sales Navigator" is named in no Bullet that cites its Facts: name it there, or cut it from Skills'],
+    ["skill-not-worded", '"Supplier sourcing" is named in no Bullet that cites its Facts: name it there, or cut it from Skills'],
+  ]);
+});
+
 test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over one page", () => {
   const content: ResumeContent = {
     person: { ...PERSON, profiles: ["https://github.com/x"] },

@@ -267,10 +267,9 @@ Use the approval reply, verbatim, as the words for every write.
 
 When the job seeker gives the go-ahead to Submit or Send, and it's done,
 record the send in the same step, with one `<now>` for every write:
-- run `markSent(db, <id>, <now>)` for every Document that went out with it
-- a Document logged on another Application (the Base Resume on the
-  standing one) gets its own row on this Application, with the same
-  `path`, `body` and `content`, and that row is the one marked sent
+- run `markSent(db, <id>, <now>)` for every Document that went out with it;
+  each is logged on this Application, because a Job's Resume is always
+  built for it from the Base Resume ([resume.md](resume.md))
 - if the Application was `prospect` and this was the application itself,
   set its status to `applied` and its `applied_at` to `<now>`
 
