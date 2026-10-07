@@ -75,11 +75,13 @@ right by [wording.md](wording.md).
 
 ## Compile and cut
 
-Run `compile(content, "resume/drafts", name)` rather than estimating
-length, and read `pages` and `overflowLines`. It writes the Draft as
-`resume/drafts/<name>.pdf`, `.txt` and `.json`. Name it for its target
-alone (`gtm-engineering-india`, `<role-slug>-<company-slug>`), so each
-rebuild replaces the last Draft for that target. When the build runs over one
+Save the Selection as `resume/drafts/<name>.json` and run
+`bun resume/build.ts resume/drafts/<name>.json <name>` rather than
+estimating length. It prints `pages`, and on a build over one page, the
+lines over. It writes the Draft as `resume/drafts/<name>.pdf`, `.txt` and
+`.json`. Each cut below is an Edit to that JSON and a rerun. Name it for
+its target alone (`gtm-engineering-india`, `<role-slug>-<company-slug>`),
+so each rebuild replaces the last Draft for that target. When the build runs over one
 page, or something new needs room, make it in this order:
 
 1. **Tighten spills.** Reword each Bullet whose last line holds a word or
