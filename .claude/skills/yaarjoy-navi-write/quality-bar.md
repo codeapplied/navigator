@@ -18,6 +18,28 @@ A rule comes from one of two sources, named on its `Source` line:
   confirmation, quoted in their own words.
 - **Cited research** in `docs/research/`, by file and rule id.
 
+## Summary
+
+**U1. The Resume opens with a 3–4 line Summary of what the job seeker
+brings.** In this order: a role noun phrase built from function terms that
+target postings use ("GTM engineering and CRM operations builder"), never a
+coined phrase alone; the degrees as its descriptor ("with an IIT Madras
+B.Tech/M.Tech and an IIM Udaipur MBA"); then 3 results the Bullets below
+show, 1–2 of them with a number. It states value, so it carries no goal
+("Seeking a ___ role") and no seniority label ("Entry-level"), and names a
+tool only as part of a result.
+- Checked by: reviewer (present, 3–4 lines, the order above, each result
+  shown in a Bullet, value rather than goal), writer (GTM engineering named
+  as the discipline, never "GTM Engineer" as a title, per Claim limits 39
+  and 40; RevOps, sales ops or another function named only when its Facts
+  cover that function's scope; each number from a confirmed Fact)
+- Source: `docs/research/resume-summary-skills-sections.md` §1 (keep a
+  Summary, written as value, not an objective), adopted in issue #68's
+  Section shape on 2026-09-29; `docs/research/resume-summary-structure.md`,
+  confirmed by the job seeker on 2026-09-30;
+  `docs/research/resume-master-summary-and-keywords.md` (the role noun),
+  approved with the Base Resume on 2026-10-06.
+
 ## Outcomes
 
 **O1. Each bullet says what changed or what was produced, not what the role
