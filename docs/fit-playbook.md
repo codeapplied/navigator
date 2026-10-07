@@ -11,8 +11,8 @@ Every trigger, logged raw, always, as soon as it happens. Never edited or remove
 - An Application reaching `screening` or `interview` logs a positive observation immediately, without waiting for the Application to close.
 - An Application closing (`rejected`, `offer`, or `no_response`) logs a closing observation. `withdrawn` is excluded — nothing is logged for it.
 - When the agent notices a possible pattern while reading these, it logs a "Candidate pattern noticed" entry here too, naming the claim and its axis, timestamped now — never backdated to when the evidence happened.
-
-(none yet)
+- **2026-10-07T06:35:17Z** — Application #1 (EcoCeres — Sales Analyst) reached `no_response` (closing). No reply 17 days after applying (2026-09-20); the job seeker called it no response on 2026-10-07. Silence after two weeks is ambiguous: it doesn't separate an ATS or keyword filter from a slow or closed process. No Sent Document is logged: the Resume (data/resumes/sales-analyst-ecoceres_..._20260920.pdf, made with pandoc before the write skill existed) predates the log, so no Framing, Gap or translation can be compared. Confounds unseen: referral, headcount, timing; a Sales Analyst role sits outside the GTM engineering story later Resumes tell.
+- **2026-10-07T06:35:17Z** — Application #8 (Swish Club — GTM - Onboarding & Operations Intern) reached `no_response` (closing) · sent_document #8, #19. No reply 10 days after applying through a Google Form (2026-09-27); the job seeker called it no response on 2026-10-07. Sent: the general GTM / Sales / BD Resume (#19, a copy of #7, logged on the standing Application) and one form answer (#8). Ten days of silence is ambiguous for an early-stage startup's intern role; a form, not an ATS, received it, so a keyword filter is unlikely. Confounds unseen: hiring timing, how many applied, whether the role was filled.
 
 ## Learned
 
