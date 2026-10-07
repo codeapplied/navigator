@@ -48,16 +48,16 @@ A Document only the job seeker reads: a Story card or Gap report. It is written 
 _Avoid_: Internal document, notes
 
 **Resume**:
-The Document built as a PDF from Facts, told through Framings. It is one page. The only Resume built is the Base Resume.
-_Avoid_: CV
+The Document built as a PDF from Facts, told through Framings. It is one page. The Base Resume is the only Resume: none is built for a single Job.
+_Avoid_: CV, tailored resume
 
 **Draft**:
 A Resume compiled but not yet approved by the job seeker. Only the latest Draft per target is kept; approval makes it a Resume and the Draft is discarded.
 _Avoid_: Version, build, v4o
 
 **Base Resume**:
-The one approved Resume, got right once and sent unchanged with every Application and when there is no Job. Jobs titled GTM engineering, sales, marketing and the like ask for much the same work, so one Resume serves them all. It has an India and an international version, which differ only in how Education is presented; a Job gets the version for where it is based.
-_Avoid_: Master resume, template (the Template is the layout), standalone resume, tailored resume
+The one approved Resume, got right once and sent unchanged with every Application and when there is no Job. Jobs titled GTM engineering, sales, marketing and the like ask for much the same work, so one Resume serves them all. It has an India and an international version, which differ only in how Education is presented; a Job gets the version for where it is based. Approving a new Base Resume replaces the old one; what each earlier one said survives only as its Sent Document record.
+_Avoid_: Master resume, template (the Template is the layout), standalone resume
 
 **Quality bar**:
 The written rules for whether a Resume reads strong to a recruiter, as opposed to whether its claims are allowed. Each rule comes from a critique the job seeker confirmed in their own words or from cited research, and every Resume is reviewed against it before the job seeker sees it.

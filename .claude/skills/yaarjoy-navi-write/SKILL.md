@@ -14,7 +14,7 @@ have changed since you last read it.
 
 | kind | Sent or Private | format | kept in |
 |---|---|---|---|
-| `resume` | Sent | PDF, one page | `data/resumes/`, via `finalize()` ([resume.md](resume.md)) |
+| `resume` | Sent | PDF, one page | `data/resumes/current/`, via `finalize()` ([resume.md](resume.md)) |
 | `cover_letter` | Sent | PDF for an upload; plain text for a text box | PDF: `data/documents/`, via `compileLetter()` + `keep()`; text: the log |
 | `form_answer` | Sent | plain text | the log |
 | `outreach_message` | Sent | plain text | the log |

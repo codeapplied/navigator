@@ -3,7 +3,7 @@
 import { test, expect, afterAll } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { compile, compileFile, finalize, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
 import type { DocumentContent } from "./document";
 
@@ -202,11 +202,17 @@ test("compile leaves only the Draft's PDF, text and JSON in outDir, beside other
   expect(readdirSync(dir).sort()).toEqual(["one.json", "one.pdf", "one.txt", "two.json", "two.pdf", "two.txt"]);
 }, 60_000);
 
-test("finalize discards the Draft, and with `current` also writes current/<name>.pdf", () => {
+test("finalize discards the Draft and replaces the Resume already at the destination", () => {
+  const dest = join(SCRATCH, "resumes", "current", "base-india.pdf");
+  mkdirSync(dirname(dest), { recursive: true });
+  writeFileSync(dest, "the last Resume");
+  writeFileSync(dest.replace(/\.pdf$/, ".json"), "{}");
   const result = compile(FIXTURE, join(SCRATCH, "drafts-final"), "base-india");
-  const dest = join(SCRATCH, "resumes", "base-india_20260101T000000Z.pdf");
-  finalize(result, dest, { current: "story-india" });
-  expect(readFileSync(join(SCRATCH, "resumes", "current", "story-india.pdf"))).toEqual(readFileSync(dest));
+  const pdf = readFileSync(result.pdfPath);
+  finalize(result, dest);
+  expect(readFileSync(dest)).toEqual(pdf);
+  expect(JSON.parse(readFileSync(dest.replace(/\.pdf$/, ".json"), "utf8"))).toEqual(FIXTURE);
+  expect(readdirSync(join(SCRATCH, "resumes", "current")).sort()).toEqual(["base-india.json", "base-india.pdf"]);
   expect(readdirSync(join(SCRATCH, "drafts-final"))).toEqual([]);
 }, 60_000);
 

@@ -392,21 +392,17 @@ export function keep(result: BuildResult, destPdf: string): void {
 // a stale or edited BuildResult can't carry a longer build through.
 //
 // Approval turns the Draft into a Resume, so the Draft's files are deleted.
-// A Base Resume also passes `current` (`gtm-engineering-india`): its PDF is
-// copied to current/<current>.pdf beside destPdf, replacing the last one, so
-// the Resume to send is always at one short path.
-export function finalize(result: BuildResult, destPdf: string, opts: { current?: string } = {}): void {
+// destPdf is the Base Resume's one path per market
+// (data/resumes/current/gtm-engineering-india.pdf): the new Resume replaces
+// the last one there. What each earlier one said stays in its sent_document
+// row, and its file in git history.
+export function finalize(result: BuildResult, destPdf: string): void {
   if (!/\.pdf$/.test(destPdf)) throw new Error(`finalize writes a .pdf; got ${destPdf}`);
   const { pages, overflowLines } = readPdf(result.pdfPath);
   if (pages !== 1) {
     throw new Error(`a Resume is one page; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
   }
   keep(result, destPdf);
-  if (opts.current) {
-    const currentDir = join(dirname(destPdf), "current");
-    mkdirSync(currentDir, { recursive: true });
-    copyFileSync(destPdf, join(currentDir, `${opts.current}.pdf`));
-  }
   for (const f of [result.pdfPath, result.txtPath, result.jsonPath]) rmSync(f, { force: true });
 }
 

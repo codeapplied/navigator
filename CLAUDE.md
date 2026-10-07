@@ -21,8 +21,8 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 ├── CONTEXT.md           domain language (Job, Application, ...)
 ├── data/
 │   ├── navigator.db     SQLite: profile (applicant details), applications (every job reviewed or approached), accounts (site logins), sent_document (every Sent Document), build_log (frozen, pre-2026-09-23 Resumes)
-│   ├── resumes/         finalized Resume PDFs, each with its Selection JSON
-│   │   └── current/     the Base Resume to send, one PDF per market (gtm-engineering-india.pdf)
+│   ├── resumes/
+│   │   └── current/     the Base Resume to send, one PDF and its Selection JSON per market (gtm-engineering-india.pdf); earlier versions live in git history
 │   ├── documents/       other Documents kept as files: Cover letter PDFs, markdown
 │   └── backups/         database copies made before each write (git-ignored, newest 20 per database)
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)

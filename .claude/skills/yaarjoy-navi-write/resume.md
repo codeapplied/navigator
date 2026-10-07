@@ -93,20 +93,8 @@ is no Links Section.
   `school`.
 - `leadership` ("Leadership & Activities") holds positions of
   responsibility and achievements together.
-- `summary`: 3–4 lines on what the job seeker brings, in this order: a
-  role noun phrase built from function terms that target postings use
-  ("GTM engineering and CRM operations builder"), never a coined phrase
-  alone. It names GTM engineering as the discipline, never "GTM Engineer"
-  as a title (Claim limits 39, 40), and names RevOps, sales ops or another
-  function only when its Facts cover that function's scope
-  (`docs/research/resume-master-summary-and-keywords.md`, approved with v4o
-  on 2026-10-06). Then the degrees as its
-  descriptor ("with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA"),
-  then 3 results the Bullets show, 1–2 of them with a confirmed number. It
-  states value, not a goal or a seniority label, and names a tool only as
-  part of a result. Source:
-  `docs/research/resume-summary-structure.md`, confirmed by the job seeker
-  on 2026-09-30.
+- `summary`: the first Section, written to [Quality bar](quality-bar.md)
+  U1.
 - `skills`: `groups`, one printed line each, `{ label, kind, items }`.
   Label a group by function (`GTM systems`, `Data & scripting`, `Tools`);
   `kind` is `skill` or `tool` for every item in it. Traits show inside
@@ -189,10 +177,9 @@ report's six-second read, and whatever is still open.
 ## Finalize
 
 On approval, run `finalize(result,
-"data/resumes/gtm-engineering-base-<market>_navaneeth_6369555936_<UTC-ISO-basic>.pdf",
-{ current: "gtm-engineering-<market>" })`. It writes the PDF and the
-Selection JSON beside it, and refuses anything but one page, then deletes
-the Draft. `current` copies it to
-`data/resumes/current/gtm-engineering-india.pdf`: the one file the job
-seeker opens to send it. Log it with the timestamped `path` and
-`body: readPdf(path).text` (SKILL.md step 9).
+"data/resumes/current/gtm-engineering-<market>.pdf")`. It refuses anything
+but one page, replaces the last Base Resume's PDF and Selection JSON at that
+path, then deletes the Draft. That path is the one file the job seeker
+opens to send it. Log it with that `path` and `body: readPdf(path).text`
+(SKILL.md step 9): the log row is the record of each version; git history
+holds the earlier files.
