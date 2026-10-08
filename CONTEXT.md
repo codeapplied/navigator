@@ -19,6 +19,14 @@ _Avoid_: Placeholder application, dummy row
 A true statement about the job seeker's experience, project, position, skill or credential, as it happened. A credential's Facts include what an official body says about the institution that awarded it (a ranking or accreditation), named with its edition. No Document claims anything that no Fact supports.
 _Avoid_: Entry, record, achievement
 
+**Skill**:
+An ability the job seeker can demonstrate, shown by at least one confirmed Fact.
+_Avoid_: Note, reminder, candidate phrase
+
+**Tool**:
+A named product the job seeker has used, shown by at least one confirmed Fact.
+_Avoid_: Skill, stack list, keyword bucket
+
 **Framing**:
 One way of telling a Fact, or a group of Facts, for a particular discipline or audience. It chooses what to emphasise and adds nothing the Facts don't hold. One project can have several Framings. A Framing is kept and reused: writing for a Job starts from the saved Framing for that discipline, adjusts it, and saves the better version back, so every Document for that kind of role tells the same story.
 _Avoid_: Version, rewrite, spin
