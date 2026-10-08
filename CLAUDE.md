@@ -1,28 +1,14 @@
-## Agent skills
-
-### Issue tracker
-
-Issues are tracked in GitHub Issues via the `gh` CLI. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Defaults kept as-is: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
-
 ## Folder structure
 
 ```
 /
 ├── CLAUDE.md            agent instructions (this file)
-├── AGENTS.md            copy of the Agent skills section, for non-Claude tools
+├── AGENTS.md            issue tracker, triage labels, domain docs; loaded beside this file
 ├── CONTEXT.md           domain language (Job, Application, ...)
 ├── data/
 │   ├── navigator.db     SQLite: profile (applicant details), applications (every job reviewed or approached), accounts (site logins), sent_document (every Sent Document), build_log (frozen, pre-2026-09-23 Resumes)
 │   ├── resumes/         finalized Resume PDFs, each with its Selection JSON
-│   │   └── current/     the Base Resume to send, one PDF per market (gtm-engineering-india.pdf)
+│   │   └── current/     the Base Resume to send, one PDF per market (gtm-engineering-<market>.pdf)
 │   ├── documents/       other Documents kept as files: Cover letter PDFs, markdown
 │   └── backups/         database copies made before each write (git-ignored, newest 20 per database)
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
@@ -41,7 +27,9 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 │   ├── adr/             architecture decisions, created when first recorded
 │   ├── specs/           design specs the code and skills cite as "spec decision N"
 │   ├── research/        cited research behind the writing rules
+│   ├── fit-playbook.md  what Outcomes taught about fit; fed by /yaarjoy-navi-log-outcome
 │   └── pet-projects.md  things the user builds themselves; structure not yet designed
+├── .lavish/             Lavish pages and the files they show (git-ignored)
 └── .playwright-mcp/     browser snapshots and logs (git-ignored)
 ```
 
