@@ -220,7 +220,7 @@ Show the job seeker the Document (the PDF path or the text), with:
 - the findings you accepted
 - for a Resume: the reviewer's six-second read, its flags left standing with
   why, the missing results as questions for the recall session (#65), any
-  items W5 rejected, and for a Job the diff from the Base Resume
+  items W5 rejected
 
 Wait for their approval. A correction sends you back to step 6.
 
@@ -268,8 +268,8 @@ Use the approval reply, verbatim, as the words for every write.
 When the job seeker gives the go-ahead to Submit or Send, and it's done,
 record the send in the same step, with one `<now>` for every write:
 - run `markSent(db, <id>, <now>)` for every Document that went out with it;
-  each is logged on this Application, because a Job's Resume is always
-  built for it from the Base Resume ([resume.md](resume.md))
+  each is logged on this Application, because a Job gets a copy of the
+  current Base Resume's row ([ADR 0006](../../../docs/adr/0006-one-base-resume-for-every-job.md))
 - if the Application was `prospect` and this was the application itself,
   set its status to `applied` and its `applied_at` to `<now>`
 

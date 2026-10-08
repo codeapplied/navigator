@@ -16,11 +16,12 @@ that Application that nothing supersedes (`standingDocuments(db)`).
 
 - **Building the base**: follow these steps with the base's Requirement list
   (SKILL.md step 2) in place of a posting.
-- **Building for a Job**: start from the current base's Selection (the JSON
-  beside its PDF) for the Job's market. Map the posting's Requirements, then
-  keep every Entry and Bullet the posting doesn't touch, and swap, reorder or
-  reword only for Requirements the base doesn't answer. Report that diff to
-  the job seeker with the draft.
+- **For a Job**: send the current base for the Job's market unchanged
+  ([ADR 0006](../../../docs/adr/0006-one-base-resume-for-every-job.md)). Map
+  the posting's Requirements only to check fit and write the Gap report; a
+  Requirement the base doesn't answer goes to the Cover letter or Form
+  answers, never the Resume. On send, log a copy of the base's
+  `sent_document` row on the Job's Application.
 
 ## Build the Selection
 
@@ -54,14 +55,13 @@ is no Links Section.
   ("GTM engineering and CRM operations builder"), never a coined phrase
   alone. It names GTM engineering as the discipline, never "GTM Engineer"
   as a title (Claim limits 39, 40), and names RevOps, sales ops or another
-  function only in a Job's tailored Resume whose Facts cover that
-  function's scope (`docs/research/resume-master-summary-and-keywords.md`,
-  approved with v4o on 2026-10-06). Then the degrees as its
+  function only when the Facts cover that function's scope
+  (`docs/research/resume-master-summary-and-keywords.md`, approved with v4o
+  on 2026-10-06). Then the degrees as its
   descriptor ("with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA"),
   then 3 results the Bullets show, 1–2 of them with a confirmed number. It
   states value, not a goal or a seniority label, and names a tool only as
-  part of a result. For a Job, the role noun, the results chosen and the
-  keywords follow the posting; the Facts don't change. Source:
+  part of a result. Source:
   `docs/research/resume-summary-structure.md`, confirmed by the job seeker
   on 2026-09-30.
 - `skills`: `groups`, one printed line each, `{ label, kind, items }`.
