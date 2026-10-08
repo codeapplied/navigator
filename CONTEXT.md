@@ -56,7 +56,7 @@ A Resume compiled but not yet approved by the job seeker. Only the latest Draft 
 _Avoid_: Version, build, v4o
 
 **Base Resume**:
-The approved Resume for one story the job seeker tells (such as GTM engineering, which spans building GTM systems and running sales and revenue operations), got right once. Every Resume for a Job telling that story starts from it and changes only what the posting needs, and it is also the Resume sent when there is no Job. It has an India and an international version, which differ only in how Education is presented.
+The approved Resume for one story the job seeker tells (such as GTM engineering, which spans building GTM systems and running sales and revenue operations), got right once. It is sent unchanged to every Job in that story's bucket, whatever the title (GTM Engineer, RevOps, Sales Engineer and the like): the Jobs share one intersection of work, and the job seeker's experience sits inside it, so a title is never a reason to rebuild it. It has an India and an international version, which differ only in how Education is presented.
 _Avoid_: Master resume, template (the Template is the layout), standalone resume
 
 **Quality bar**:
