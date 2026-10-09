@@ -76,7 +76,7 @@ The folder where the job seeker drops raw material about their career, in any fi
 _Avoid_: Stories folder, uploads
 
 **Work export**:
-A read-only copy of the job seeker's own records (mail, calendar, files) pulled from a former employer's systems as proof of their work. It is kept verbatim; its confidential specifics (client and contact names, prices, internal financials, colleagues' names) become descriptive placeholders whenever anything taken from it reaches a Read-back, Fact or Document, while the job seeker's own counts and outcomes stay as they are. Facts and their numbers are drawn from it; a Sent Document never links or quotes it.
+A read-only copy of the records of the job seeker's work (mail, calendar, files, CRM records and their change history) pulled from a former employer's systems as proof of their work, together with the company records needed to read them, such as colleagues' deals in a shared pipeline. It is kept as pulled; its confidential specifics (client and contact names, prices, internal financials, colleagues' names) become descriptive placeholders whenever anything taken from it reaches a Read-back, Fact or Document, while the job seeker's own counts and outcomes stay as they are. Facts and their numbers are drawn from the job seeker's own part of it; a Sent Document never links or quotes it.
 _Avoid_: Dump, backup, archive
 
 **Stand-in source**:
