@@ -12,7 +12,7 @@
 │   ├── documents/       other Documents kept as files: Cover letter PDFs, markdown
 │   └── backups/         database copies made before each write (git-ignored, newest 20 per database)
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
-├── scripts/             Portfolio, Document log, freelance and fit-playbook code; vm/ holds files installed on navigator-vm
+├── scripts/             Portfolio, Document log, freelance and fit-playbook code
 ├── tools/parse-check/   Python readers (pdfplumber, docling) behind verify's parse check; .venv git-ignored
 ├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from
 ├── references/          one folder per Reference (video, article, book): text.md, briefing.md, decisions.md

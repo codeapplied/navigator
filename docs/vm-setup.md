@@ -12,33 +12,20 @@ Every step is a Write: it needs the job seeker's yes first (`~/.claude/rules/saf
 ssh -i ~/.ssh/azure_navigator joy@98.70.60.8
 ```
 
-Start and stop it from the laptop:
+## 1. Starting and stopping
+
+The job seeker starts and stops the VM by hand, from the laptop, and checks each time that it stopped:
 
 ```
 az vm start -g navigator-rg -n navigator-vm
 az vm deallocate -g navigator-rg -n navigator-vm
+az vm show -d -g navigator-rg -n navigator-vm --query powerState -o tsv
 ```
 
-## 1. Self-stop
+The last line prints `VM deallocated` once the VM is off. Shutting down from inside Ubuntu leaves the VM billed; deallocate is what stops the charge.
 
-Deallocates the VM after 30 minutes with no SSH connection (VS Code included) and no `claude`, `bun`, `uv` or `docling` process. An open `claude` counts as busy, even when idle. Uses the VM's system-assigned managed identity, which holds Virtual Machine Contributor on `navigator-vm` only. Nothing installed: curl, python3, `ss`, `pgrep`.
+Backstop: Azure's auto-shutdown deallocates the VM daily at 01:00 IST (19:30 UTC), also stopping any job still running. Turn it off with `az vm auto-shutdown -g navigator-rg -n navigator-vm --off`; set it again with `--time 1930`.
 
-Files: `scripts/vm/self-stop`, `self-stop.service`, `self-stop.timer`. Install, from the repo root on the laptop:
+`az vm start` can fail with `ZonalAllocationFailed` when zone 3 has no free `B2as_v2`; on 2026-10-09 the next try, minutes later, worked.
 
-```
-scp -i ~/.ssh/azure_navigator scripts/vm/self-stop scripts/vm/self-stop.service scripts/vm/self-stop.timer joy@98.70.60.8:
-ssh -i ~/.ssh/azure_navigator joy@98.70.60.8
-sudo install -m 755 self-stop /usr/local/bin/self-stop
-sudo install -m 644 self-stop.service self-stop.timer /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now self-stop.timer
-rm self-stop self-stop.service self-stop.timer
-```
-
-The files must have LF line endings; `file /usr/local/bin/self-stop` must not say "CRLF".
-
-Check: `sudo systemctl start self-stop; journalctl -u self-stop -n 5` shows `busy: 1 ssh, ...` while connected. Then disconnect and, after about 35 minutes, `az vm get-instance-view -g navigator-rg -n navigator-vm --query "instanceView.statuses[?starts_with(code,'PowerState')].displayStatus" -o tsv` on the laptop shows `VM deallocated`.
-
-Change the idle time: add `Environment=IDLE_MIN=<minutes>` under `[Service]`, then `sudo systemctl daemon-reload`.
-
-Undo: `sudo systemctl disable --now self-stop.timer`, then delete the three installed files.
+A self-stop script (deallocate after 30 idle minutes, through the VM's managed identity) was installed and removed on 2026-10-09: the job seeker chose to stop the VM by hand. It is in git history (`scripts/vm/`, commit `5bc61ca`). The VM's system-assigned managed identity remains, with no role.
