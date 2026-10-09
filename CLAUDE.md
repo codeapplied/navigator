@@ -26,7 +26,7 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 │   ├── documents/       other Documents kept as files: Cover letter PDFs, markdown
 │   └── backups/         database copies made before each write (git-ignored, newest 20 per database)
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
-├── scripts/             Portfolio, Document log, freelance and fit-playbook code
+├── scripts/             Portfolio, Document log, freelance and fit-playbook code; vm/ holds files installed on navigator-vm
 ├── tools/parse-check/   Python readers (pdfplumber, docling) behind verify's parse check; .venv git-ignored
 ├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from
 ├── references/          one folder per Reference (video, article, book): text.md, briefing.md, decisions.md
@@ -41,6 +41,7 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 │   ├── adr/             architecture decisions, created when first recorded
 │   ├── specs/           design specs the code and skills cite as "spec decision N"
 │   ├── research/        cited research behind the writing rules
+│   ├── vm-setup.md      how navigator-vm is built, step by step, to rebuild or change it
 │   └── pet-projects.md  things the user builds themselves; structure not yet designed
 ├── scratch/             one-off code that needs several runs, emptied at the end of each task (git-ignored)
 └── .playwright-mcp/     browser snapshots and logs (git-ignored)
