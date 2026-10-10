@@ -105,6 +105,23 @@ Gotchas:
 - After the laptop sleeps, the old connection holds VM port 9222 until sshd drops it (`ClientAliveInterval 120`, `ClientAliveCountMax 3`: up to 6 min); the launcher retries every 10 s meanwhile.
 - Chrome opens the debug port only when it starts. A navigator-chrome window already open without it makes a new launch join that window, port still closed: close every navigator-chrome window first.
 
+## 4. Claude settings
+
+The VM's Claude Code behaves like the laptop's, adapted to Linux (#91, 2026-10-10). `~/.claude` is backed up to the private repo `codeapplied/claude-config` (allowlist `.gitignore`, no credentials; push by hand); each file below is there. The laptop's files came over by `scp` into a holding folder, were compared key by key, then trashed.
+
+- **`~/.claude/settings.json`**: the laptop's settings (effort high, focus view, vim, fullscreen, no auto-compact, artifacts and feedback drafts off, and the rest), minus `outputStyle: Proactive` (source not yet found on the laptop) and kitty notifications. Added on the VM:
+  - `timeFormat: 24-hour`, with the VM clock on `Asia/Kolkata` (`sudo timedatectl set-timezone Asia/Kolkata`; undo with `Etc/UTC`). Code that writes UTC timestamps is unaffected.
+  - Deny reads of `~/.claude/.credentials.json`, `~/.config/gh/hosts.yml`, `~/.ssh/**`.
+  - Ask-first: the laptop's Linux-relevant rules plus `sudo`, `trash-put`, `git reset --hard`, `git clean`, `git checkout --`, `gh repo delete`, `gh pr merge`, `az * delete`, `az vm deallocate`, `apt`, `apt-get`.
+  - Sandbox (below).
+- **Statusline**: `~/.claude/statusline.js`, the laptop's script run with bun, plus a VM row (uptime with compute cost since boot, browser bridge up or down).
+- **Plugins** (claude-plugins-official): commit-commands, security-guidance, claude-md-management, typescript-lsp. typescript-lsp needs Node 24 and `typescript-language-server` with `typescript@5.9.3` (TypeScript 7 has no tsserver); security-guidance needs `python3-venv`. Left off: duplicates of what the VM already has (skill-creator, playwright, ralph-loop, superpowers) and unused ones (greptile, agent-sdk-dev, pal MCP, omniroute).
+- **Navigator permissions**: `.claude/settings.local.json` (git-ignored), the laptop's allow rules minus Windows paths, PowerShell and one-offs.
+- **Lavish**: the skill plus `~/.claude/lavish.md` (fixed port 4900, reached through the browser bridge, step 3).
+- **Sandbox**: Bash commands run in bubblewrap (`bubblewrap`, `socat`, and the AppArmor profile `/etc/apparmor.d/bwrap`, because Ubuntu 24.04 sets `kernel.apparmor_restrict_unprivileged_userns = 1`). Writes: the project, temp, and `~/.cache`, `~/.bun/install/cache`, `~/.npm`, `~/.local/share/uv`, `~/.lavish-axi-chats`. Network: GitHub, npm, PyPI, nodejs.org, huggingface.co; another host prompts. `~/.claude` is outside the fence: git there runs unsandboxed after a prompt. Sandbox settings load at Claude startup. Inside the sandbox, `git status` lists `.bashrc`, `.mcp.json`, `.claude/settings.json` and others as untracked: they are `/dev/null` masks the sandbox mounts over protected paths, absent on disk. Stage files by name; `git status` outside the sandbox shows the real tree.
+
+Checked 2026-10-10: statusline output against `/proc/uptime` and port 9222; `bun test` 255/255 inside the sandbox; a write to `~` refused; a Lavish note round trip through port 4900. Not yet checked: the network allowlist (needs a new session), typescript-lsp answering, security-guidance's venv build.
+
 ## Earlier: self-stop
 
 A self-stop script (deallocate after 30 idle minutes, through the VM's managed identity) was installed and removed on 2026-10-09: the job seeker chose to stop the VM by hand. It is in git history (`scripts/vm/`, commit `5bc61ca`). The VM's system-assigned managed identity remains, with no role.
