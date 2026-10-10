@@ -5,13 +5,25 @@
 #
 # Claude runs this outside its sandbox (sandbox.excludedCommands) and every run asks first, so the
 # helper refuses anything that could print the key, read a local file into a post, or start another
-# program. Allowed: repo fork|view|clone, issue, pr, search, and push: 'gh-public push <clone> <remote>
-# [<refspec>...]', a git push from ~/forks/<clone>, allowlisted to those plus -u, --set-upstream,
-# --force-with-lease and --dry-run.
-# Forks are cloned into ~/forks. Key file: ~/.config/gh-public/token (mode 600, unreadable to Claude).
+# program, and takes nothing from places Claude can write: not the environment, not gh's or git's
+# usual config, not the working directory. Allowed: repo fork|view|clone, issue, pr, search, and
+# 'push <clone> <remote> [<refspec>...]' from ~/forks/<clone> (plus -u, --set-upstream,
+# --force-with-lease, --dry-run). Clones land in ~/forks.
+#
+# The copy that runs is ~/.local/bin/gh-public, installed from this file with
+# 'install -m 755 scripts/vm/gh-public ~/.local/bin/gh-public'; the sandbox can write the repo,
+# so a link here would let a sandboxed command change what runs unsandboxed.
 set -euo pipefail
 
-KEY_FILE="$HOME/.config/gh-public/token"
+# A clean environment: nothing Claude Code or an earlier command set (proxies, GH_*, GIT_*, BASH_ENV)
+# reaches gh or git. The test copy swaps this PATH for one with fakes in front.
+SAFE_PATH=/usr/bin:/bin
+if [ -z "${GH_PUBLIC_CLEAN:-}" ]; then
+  exec /usr/bin/env -i HOME="$HOME" PATH="$SAFE_PATH" LANG=C.UTF-8 GH_PUBLIC_CLEAN=1 /bin/bash "$0" "$@"
+fi
+
+STATE="$HOME/.config/gh-public"
+KEY_FILE="$STATE/token"
 FORKS="$HOME/forks"
 
 refuse() { echo "gh-public: $*" >&2; exit 2; }
@@ -57,18 +69,21 @@ else
     case "$a" in
       # '--' hands the rest to git, where --upload-pack and -c run programs
       --) refuse "'--' (extra git options) is not allowed" ;;
-      # a body file or a recovered draft could post a local secret publicly; pass text with --body.
-      # -[!-]*F* catches short flags bundled with F, such as -wF.
-      -F*|--body-file*|--recover*|-[!-]*F*) refuse "'$a': file input is not allowed; pass the text with --body" ;;
+      # a body file, a recovered draft or a template file could post a local secret publicly; pass
+      # text with --body. -[!-]*F* and -[!-]*T* catch short flags bundled with F or T, such as -wF.
+      -F*|--body-file*|--recover*|-T*|--template*|-[!-]*F*|-[!-]*T*) refuse "'$a': file input is not allowed; pass the text with --body" ;;
+      # fork --clone would clone wherever gh is; clone the fork with 'repo clone' instead
+      --clone*) refuse "'$a' is not allowed; run 'repo clone <owner>/<repo>' after the fork" ;;
     esac
   done
 fi
 
-# Nothing gh or git might launch (browser, pager, editor, prompts, a clone's hooks or fsmonitor, a
-# non-HTTPS transport) comes from config Claude could edit. GIT_CONFIG_* outranks every config
-# file and reaches the git commands gh runs too.
+# Nothing gh or git might launch (browser, pager, editor, prompts, hooks, fsmonitor, a non-HTTPS
+# transport) comes from config Claude could edit. gh gets its own config folder, git reads no global
+# or system file, and GIT_CONFIG_* outranks the rest and reaches the git commands gh runs too.
 export GH_BROWSER=false BROWSER=false GH_PAGER=cat PAGER=cat GH_EDITOR=false EDITOR=false VISUAL=false
-export GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0
+export GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0 GH_CONFIG_DIR="$STATE/gh"
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_CEILING_DIRECTORIES="$STATE"
 # A per-protocol setting beats protocol.allow from any scope, so each other transport is pinned too.
 pins=(core.hooksPath=/dev/null core.fsmonitor=false protocol.allow=never protocol.https.allow=always
   protocol.http.allow=never protocol.file.allow=never protocol.ext.allow=never protocol.ssh.allow=never
@@ -78,18 +93,11 @@ for i in "${!pins[@]}"; do
   export "GIT_CONFIG_KEY_$i=${pins[$i]%%=*}" "GIT_CONFIG_VALUE_$i=${pins[$i]#*=}"
 done
 
-if [ "$cmd" = repo ] && { [ "$sub" = clone ] || [[ " $* " == *" --clone "* ]]; }; then
-  if [ "$sub" = clone ] && [ $# -gt 3 ]; then refuse "'repo clone' takes only the repo; it clones into $FORKS"; fi
-  mkdir -p "$FORKS"
-  cd "$FORKS"
-fi
-
 if [ "$cmd" = push ]; then
   cd "$FORKS/$clone"
-  # Only the clone's own config is read (no global or system file), and it may hold only the
-  # settings a clone made by gh has. Anything else (a proxy, a CA file, an insteadOf rewrite, an
-  # include) could steer the key away from GitHub, so it is refused.
-  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  # Only the clone's own config is read, and it may hold only the settings a clone made by gh has.
+  # Anything else (a proxy, a CA file, an insteadOf rewrite, an include, a filter) could steer the
+  # key away from GitHub or run a program, so it is refused.
   safe='^(core\.(repositoryformatversion|filemode|bare|logallrefupdates|ignorecase|precomposeunicode)|remote\.[A-Za-z0-9_-]+\.(url|fetch|gh-resolved)|branch\.[A-Za-z0-9._/-]+\.(remote|merge|gh-merge-base))$'
   while read -r scope key; do
     case "$scope" in local|worktree) [[ "$key" =~ $safe ]] || refuse "the clone's git config has '$key'; push refuses settings a gh clone doesn't have" ;; esac
@@ -101,6 +109,19 @@ if [ "$cmd" = push ]; then
   exec git -c http.sslVerify=true -c credential.helper= \
     -c 'credential.helper=!f() { test "$1" = get || exit 0; p=; h=; while IFS== read -r k v && [ -n "$k" ]; do case "$k" in protocol) p=$v;; host) h=$v;; esac; done; [ "$p" = https ] && [ "$h" = github.com ] || exit 0; printf "username=x-access-token\npassword=%s\n" "$(cat "$HOME/.config/gh-public/token")"; }; f' \
     "$@"
+fi
+
+# gh runs in an empty folder of its own, so no repo config Claude could edit is read.
+mkdir -p -m 700 "$STATE/gh" "$STATE/cwd"
+[ -z "$(ls -A "$STATE/cwd")" ] || refuse "$STATE/cwd must be empty"
+cd "$STATE/cwd"
+if [ "$cmd" = repo ] && [ "$sub" = clone ]; then
+  [ $# -eq 3 ] || refuse "'repo clone' takes only <owner>/<repo>; it clones into $FORKS"
+  [[ "$3" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/([A-Za-z0-9_][A-Za-z0-9_.-]*)$ ]] || refuse "'$3' is not <owner>/<repo>"
+  dest="$FORKS/${BASH_REMATCH[1]}"
+  [ ! -e "$dest" ] || refuse "$dest already exists"
+  mkdir -p "$FORKS"
+  set -- repo clone "$3" "$dest"
 fi
 
 GH_TOKEN=$(<"$KEY_FILE")
