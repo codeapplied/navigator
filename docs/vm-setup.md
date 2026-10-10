@@ -55,6 +55,9 @@ sudo apt-get install -y poppler-utils
 (cd ~/navigator/tools/parse-check && uv run docling-tools models download layout -o ~/.cache/docling/models)
 sudo apt-get install -y fonts-crosextra-carlito
 sudo apt-get install -y sqlite3
+wget https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb && sudo dpkg -i packages-microsoft-prod.deb
+sudo apt-get update && sudo apt-get install -y powershell
+pwsh -c 'Install-Module Pester -Scope CurrentUser -Force'
 ```
 
 `~/.profile` puts `~/.local/bin` (claude, uv, bun, tectonic) on PATH for login shells; a plain `ssh host 'cmd'` doesn't read it, so use `bash -lc 'cmd'` there. Checked: `bash -lc 'bun --version'` prints 1.4.2, `bash -lc 'tectonic --version'` prints 0.17.0. `resume/build.ts` finds Tectonic on PATH.
@@ -71,6 +74,36 @@ Gotchas:
 - Resume and Cover letter builds use Carlito (`fonts-crosextra-carlito`), not Calibri (#93).
 - `build.ts` compiles cache-only (`-C`), so a fresh VM fails with `failed to open input file "tectonic-format-latex.tex"` until `template.tex` and `letter.tex` are each compiled once without `-C` (the CLAUDE.md "Tectonic File ... not found" recipe). The cache lands in `~/.cache/tectonic` (45 MB).
 - docling's layout model is read offline from `~/.cache/docling/models`; without it the docling parse check fails with `artifacts_path ... is not valid`. `download layout` fetches both the PyTorch and ONNX copies (328 MB).
+
+## 3. Browser bridge
+
+Playwright MCP on the VM drives the laptop's Chrome through an SSH reverse tunnel (#98). Two ends:
+
+- **Laptop: `scripts/laptop/browser-bridge.ps1`**, started by the desktop shortcut "Navigator browser". It starts Chrome (port 9222, profile `%LOCALAPPDATA%\navigator-chrome`) unless Chrome already answers, refuses and names the program when something else holds the port, and keeps the tunnel open, reconnecting after sleep or a network drop. Closing its window stops the tunnel; Chrome stays open.
+- **VM: `bun scripts/browser-doctor.ts`** checks each hop (MCP config, VM port, Chrome, DevTools websocket, no second Claude session) and prints the fix for the first broken one.
+
+Laptop setup, once:
+
+1. Copy `scripts/laptop/browser-bridge.ps1` to `%USERPROFILE%\navigator-bridge\` (VS Code Explorer: right-click → Download).
+2. Add the alias to `~\.ssh\config`. The forward itself is in the launcher, so the alias holds only the host:
+   ```
+   Host navigator-bridge
+     HostName 98.70.60.8
+     User joy
+     IdentityFile ~/.ssh/azure_navigator
+   ```
+3. Remove the `RemoteForward` line from the `navigator-vm` entry: one owner for the tunnel. Two owners made sshd refuse the second (`bind [127.0.0.1]:9222: Address already in use`).
+4. Desktop shortcut named "Navigator browser", target: `powershell.exe -ExecutionPolicy Bypass -NoExit -File "%USERPROFILE%\navigator-bridge\browser-bridge.ps1"`.
+5. In laptop VS Code's User Settings (JSON), `"remote.autoForwardPorts": false` and `"remote.restoreForwardedPorts": false`, then stop any forward listed in the Ports tab and reconnect. Otherwise VS Code forwards the tunnel's VM port back to the laptop (seen as `9223 Code`), and takes 9222 itself when Chrome isn't running yet: a loop. Checked 2026-10-10. Not enough: `remote.portsAttributes` 9222 `onAutoForward: ignore` in the VM's `~/.vscode-server/data/Machine/settings.json`; the same setting alone on the laptop was not tested. Ports you want on the laptop are now added by hand (Ports tab, Forward a Port).
+
+Playwright MCP is `claude mcp add playwright --scope user -- bunx @playwright/mcp@0.0.83 --cdp-endpoint http://localhost:9222`. It uploads only files under `/home/joy/navigator`; Resume upload through the bridge checked 2026-10-10 (216895 bytes arrived intact).
+
+Checked 2026-10-10 (#98): Chrome closed, tunnel down, VM port taken, laptop port taken and VS Code forwarding each get a named diagnosis; the launcher reconnects on its own once the VM port frees; a short laptop sleep keeps the tunnel. Not yet checked: a sleep long enough to drop the connection, and a cold start after a laptop reboot.
+
+Gotchas:
+- The forward target must be `127.0.0.1`: `localhost` on Windows resolved to `::1`, where Chrome doesn't listen, and every request got an empty reply.
+- After the laptop sleeps, the old connection holds VM port 9222 until sshd drops it (`ClientAliveInterval 120`, `ClientAliveCountMax 3`: up to 6 min); the launcher retries every 10 s meanwhile.
+- Chrome opens the debug port only when it starts. A navigator-chrome window already open without it makes a new launch join that window, port still closed: close every navigator-chrome window first.
 
 ## Earlier: self-stop
 
