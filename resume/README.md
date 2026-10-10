@@ -27,14 +27,14 @@ LaTeX Templates and build tooling for Documents. Choosing what a Document says i
   - given a Resume's PDF, its layout (`layout.ts`): a grey bar or Section rule off the 0.5in margins (`layout-edge`), or a blank line's height above a Section rule (`layout-gap`)
   - given a Resume's PDF, how parsers read it (`parse-check.ts`): a heading not on a line of its own (`parse-heading`), an entry's dates away from its heading (`parse-entry`), a contact detail that runs into its neighbours (`parse-contact`), or a Bullet, degree, Skills line or Summary that doesn't read back whole and in order (`parse-text`). This takes about a minute, most of it docling.
 - `layout.ts`: `verifyLayout(pdf)` renders page 1 to grayscale and measures it; `layoutFindings(img)` is the pure check behind it.
-- `parse-check.ts`: `verifyParse(content, pdf, { docling })` reads the PDF five ways (Xpdf `pdftotext` default, `-layout` and `-raw`; pdfplumber; docling's layout model) and checks each reading against the Selection; `parseFindings(content, readings)` is the pure check. pdfplumber and docling run from `tools/parse-check/` (`read.py`, its own uv project, git-ignored `.venv`); docling's layout model is read from `%USERPROFILE%\.cache\docling\models`, offline.
+- `parse-check.ts`: `verifyParse(content, pdf, { docling })` reads the PDF five ways (Xpdf `pdftotext` default, `-layout` and `-raw`; pdfplumber; docling's layout model) and checks each reading against the Selection; `parseFindings(content, readings)` is the pure check. pdfplumber and docling run from `tools/parse-check/` (`read.py`, its own uv project, git-ignored `.venv`); docling's layout model is read from `~/.cache/docling/models`, offline.
 - `citation-checklist.ts`: `citationChecklist(db)` and `groupBySection()` list every confirmed Experience with its confirmed Facts, bucketed by the kind-derived Sections. Use them to survey the whole Portfolio before curating.
 - `access-contract.ts`: `assertNoBaseTableAccess(file)`. Code here reads `builder_*` views only, never a base table.
 - `drafts/`: the latest Draft per target, gitignored.
 
 ## Toolchain
 
-- **Tectonic 0.17.0**, invoked by full path (`C:\Users\navaneeth\AppData\Local\Programs\tectonic\tectonic.exe`), bundle pinned to `https://relay.fullyjustified.net/default_bundle_v33.tar`.
-- Fonts (Calibri, 4 weights) are copied from `C:\Windows\Fonts` at build time, never committed.
+- **Tectonic 0.17.0**, found on PATH (`findTectonic()`; on navigator-vm `~/.local/bin/tectonic`, `docs/vm-setup.md`), bundle pinned to `https://relay.fullyjustified.net/default_bundle_v33.tar`.
+- Fonts: Carlito (4 weights, OFL-1.1, apt `fonts-crosextra-carlito`), metric-compatible with Calibri, copied from `/usr/share/fonts/truetype/crosextra` at build time, never committed. Resumes built before 2026-10-10 used Calibri.
 - `pdftotext` reads the page count, and `pdftoppm` renders the page for the layout check (both Poppler). Link targets are read from the PDF's compressed streams (`pdfLinks()`).
 - **Fallback**: MiKTeX's `xelatex` can compile `template.tex` with the fonts in a `fonts/` folder beside it. Manual only.
