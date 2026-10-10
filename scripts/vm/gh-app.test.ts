@@ -37,7 +37,7 @@ in=\${in%$'\\n'}
 url=; for a in "$@"; do case "$a" in https://*) url=$a;; esac; done
 { printf 'curl %s\\n' "$*"; printf 'stdin %s\\n' "$in"; } >> "${log}"
 case "$url" in
-  */app/installations/170077555/access_tokens) printf '%s' "$in" > "${dir}/jwt-config"; for a in "$@"; do printf '%s\\n' "$a"; done > "${dir}/token-args"; cat "${dir}/token-answer" ;;
+  */app/installations/*/access_tokens) printf '%s' "$in" > "${dir}/jwt-config"; for a in "$@"; do printf '%s\\n' "$a"; done > "${dir}/token-args"; cat "${dir}/token-answer" ;;
   */login/device/code) echo '{"device_code":"DEV1","user_code":"ABCD-1234","verification_uri":"https://github.com/login/device","expires_in":900,"interval":0}' ;;
   */login/oauth/access_token)
     if [[ "$in" == *refresh_token* ]]; then cat "${dir}/refresh-answer"
@@ -159,6 +159,20 @@ test("gh gets no stdin, so a redirect on the command line can't feed it a file",
 test("--only narrows the app key to the named permissions", () => {
   expect(run(["gh", "--only", "issues=write,contents=read", "issue", "list"]).code).toBe(0);
   expect(readFileSync(join(dir, "token-args"), "utf8")).toContain('{"permissions":{"issues":"write","contents":"read"}}');
+});
+
+test("--on takes the app key from the organization's install, and only that one", () => {
+  expect(run(["gh", "issue", "list"]).code).toBe(0);
+  expect(readFileSync(join(dir, "token-args"), "utf8")).toContain("/app/installations/170077555/access_tokens");
+  expect(run(["gh", "--on", "codeapplied-hq", "--only", "organization_projects=write", "project", "list"]).code).toBe(0);
+  const args = readFileSync(join(dir, "token-args"), "utf8");
+  expect(args).toContain("/app/installations/170093389/access_tokens");
+  expect(args).toContain('{"permissions":{"organization_projects":"write"}}');
+  rmSync(log);
+  for (const args of [["gh", "--on", "someone", "issue", "list"], ["gh", "--on"], ["git", "--on", "codeapplied-hq", "clone", "a/b"],
+    ["me", "gh", "--on", "codeapplied-hq", "issue", "list"], ["gh", "--only", "issues=read", "--on", "codeapplied-hq", "issue", "list"]]) {
+    expect(run(args)).toMatchObject({ code: 2, log: "" });
+  }
 });
 
 test("an app key GitHub refuses stops the run with GitHub's reason and runs nothing", () => {

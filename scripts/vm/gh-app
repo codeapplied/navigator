@@ -1,7 +1,9 @@
 #!/usr/bin/env -S -i PATH=/usr/bin:/bin LANG=C.UTF-8 /bin/bash --noprofile --norc
 # GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed
 # on all of codeapplied's repositories. Keys are made per run and never printed:
-#   gh-app gh [--only <perm>=<level>,...] <gh args>   gh with a 1-hour app key, optionally narrowed
+#   gh-app gh [--on codeapplied-hq] [--only <perm>=<level>,...] <gh args>
+#                                                      gh with a 1-hour app key, optionally narrowed; --on
+#                                                      takes the key from the organization's install
 #   gh-app me gh <gh args>                             gh as the job seeker: the 8-hour user key, for
 #                                                      account work (new repos, gists, SSH/GPG keys)
 #   gh-app git clone <owner>/<repo>[.wiki]             clone into ~/forks/<repo>[.wiki] with an app key
@@ -31,6 +33,9 @@ OWNER=codeapplied
 APP_ID=5267191
 CLIENT_ID=Iv23liiOMZCKr6l2IXPe
 INSTALLATION=170077555
+# The organization holds the Projects board: GitHub keeps personal-account boards out of an app's reach.
+ORG=codeapplied-hq
+ORG_INSTALLATION=170093389
 STATE="$HOME/.config/gh-app"
 KEY_FILE="$STATE/app.pem"
 USER_FILE="$STATE/user.json"
@@ -42,6 +47,13 @@ private() { [ -s "$1" ] || refuse "no $1 ($2)"; [ "$(stat -c %a "$1")" = 600 ] |
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 only=
+installation=$INSTALLATION
+if [ "$cmd" = gh ] && [ "${1:-}" = --on ]; then
+  # An app key works only inside the install it came from.
+  [ "${2:-}" = "$ORG" ] || refuse "--on takes only $ORG"
+  installation=$ORG_INSTALLATION
+  shift 2
+fi
 if [ "$cmd" = gh ] || [ "$cmd" = git ]; then
   if [ "${1:-}" = --only ]; then
     # <perm>=<read|write|admin>, comma-separated: GitHub refuses permissions the app lacks.
@@ -115,7 +127,7 @@ app_token() {
   if [ -n "$only" ]; then
     body=$(jq -cn --arg s "$only" '{permissions: ($s | split(",") | map(split("=") | {(.[0]): .[1]}) | add)}')
   fi
-  r=$(api_post "$API/app/installations/$INSTALLATION/access_tokens" "$body" 3< <(printf 'header = "Authorization: Bearer %s"\n' "$(jwt)"))
+  r=$(api_post "$API/app/installations/$installation/access_tokens" "$body" 3< <(printf 'header = "Authorization: Bearer %s"\n' "$(jwt)"))
   jq -er '.token // empty' <<<"$r" || refuse "GitHub gave no app key: $(jq -r '.message // "no answer"' <<<"$r" 2>/dev/null || echo "unreadable answer")"
 }
 # Posts a form to GitHub's sign-in endpoint on stdin, without the newline a here-string adds: GitHub
