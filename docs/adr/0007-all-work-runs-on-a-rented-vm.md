@@ -13,7 +13,7 @@ All Claude Code work runs on `navigator-vm`, an Azure VM (`Standard_B2as_v2`, 2 
 ## Consequences
 
 - It costs about USD 15.60/month at 8 h/day, so the credit lasts to about April 2027; what comes after (student renewal, Oracle, paid) is decided before then. The subscription is never upgraded and its spending limit stays on.
-- The VM is billed while it runs: the job seeker deallocates it by hand, and Azure's 01:00 IST auto-shutdown is the backstop, which also stops any job still running then.
+- The VM is billed while it runs: the job seeker deallocates it by hand. Amended 2026-10-11: the 01:00 IST auto-shutdown backstop was removed so long jobs can run overnight; a forgotten VM costs about USD 1.30 a day, and the budget alerts are what remains to catch it.
 - Browser work stays on the laptop's Chrome, driven from the VM through an SSH reverse tunnel (the Browser bridge, `docs/vm-setup.md` step 3). Files a page uploads must sit on the VM.
 - The VM has its own `~/.claude`, edited for Linux, backed up to the private repo `codeapplied/claude-config` and not synced with the laptop's. The two drift apart by design.
 - The laptop copy `F:\navigator` is frozen, not edited, until the gate in #91 passes; then it is removed except `inbox/` and `data/backups`, kept as an archive.
