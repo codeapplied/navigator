@@ -131,7 +131,7 @@ test("gh runs with a fresh app key from a signed JWT, its own folder and config,
   const r = run(["gh", "issue", "list", "--state", "open"]);
   expect(r.code).toBe(0);
   expect(r.log).toContain("gh issue list --state open\n");
-  expect(r.log).toContain(`cwd=${join(state, "cwd")} GH_TOKEN=ghs_APPKEY GH_REPO=codeapplied/navigator GH_BROWSER=false GH_CONFIG_DIR=${join(state, "gh")} GH_HOST=\n`);
+  expect(r.log).toContain(`cwd=${join(state, "cwd")} GH_TOKEN=ghs_APPKEY GH_REPO=codeapplied-hq/navigator GH_BROWSER=false GH_CONFIG_DIR=${join(state, "gh")} GH_HOST=\n`);
   expect(existsSync(join(dir, "bash-env-ran"))).toBe(false);
   // The JWT goes to curl on stdin, not in its arguments, and verifies with the app's public key.
   expect(readFileSync(join(dir, "token-args"), "utf8")).not.toContain("Bearer");
@@ -161,13 +161,15 @@ test("--only narrows the app key to the named permissions", () => {
   expect(readFileSync(join(dir, "token-args"), "utf8")).toContain('{"permissions":{"issues":"write","contents":"read"}}');
 });
 
-test("--on takes the app key from the organization's install, and only that one", () => {
+test("gh takes the organization's app key, or with --on the personal account's, and no other", () => {
+  const tokenUrl = () => readFileSync(join(dir, "token-args"), "utf8");
   expect(run(["gh", "issue", "list"]).code).toBe(0);
-  expect(readFileSync(join(dir, "token-args"), "utf8")).toContain("/app/installations/170077555/access_tokens");
+  expect(tokenUrl()).toContain("/app/installations/170093389/access_tokens");
   expect(run(["gh", "--on", "codeapplied-hq", "--only", "organization_projects=write", "project", "list"]).code).toBe(0);
-  const args = readFileSync(join(dir, "token-args"), "utf8");
-  expect(args).toContain("/app/installations/170093389/access_tokens");
-  expect(args).toContain('{"permissions":{"organization_projects":"write"}}');
+  expect(tokenUrl()).toContain("/app/installations/170093389/access_tokens");
+  expect(tokenUrl()).toContain('{"permissions":{"organization_projects":"write"}}');
+  expect(run(["gh", "--on", "codeapplied", "repo", "view", "codeapplied/learn-vm"]).code).toBe(0);
+  expect(tokenUrl()).toContain("/app/installations/170077555/access_tokens");
   rmSync(log);
   for (const args of [["gh", "--on", "someone", "issue", "list"], ["gh", "--on"], ["git", "--on", "codeapplied-hq", "clone", "a/b"],
     ["me", "gh", "--on", "codeapplied-hq", "issue", "list"], ["gh", "--only", "issues=read", "--on", "codeapplied-hq", "issue", "list"]]) {
@@ -231,15 +233,18 @@ test("login shows the code, waits for approval and saves the user key privately"
 });
 
 test("git clone goes through a private folder into ~/forks, never through a planted link", () => {
-  const r = run(["git", "clone", "codeapplied/navigator.wiki"]);
+  const r = run(["git", "clone", "codeapplied-hq/navigator.wiki"]);
   expect(r.code).toBe(0);
   expect(existsSync(join(home, "forks/navigator.wiki/.git"))).toBe(true);
-  expect(r.log).toContain(`clone -q https://github.com/codeapplied/navigator.wiki.git ${join(state, "work.")}`);
+  expect(r.log).toContain(`clone -q https://github.com/codeapplied-hq/navigator.wiki.git ${join(state, "work.")}`);
   expect(readdirSync(state).filter((f) => f.startsWith("work."))).toEqual([]);
   for (const args of [["git", "clone", "a/b", "/tmp/x"], ["git", "clone", "../x"], ["git", "clone", "a/.."]]) {
     expect(run(args)).toMatchObject({ code: 2 });
   }
-  expect(run(["git", "clone", "codeapplied/navigator.wiki"]).code).toBe(2); // already there
+  expect(readFileSync(join(dir, "token-args"), "utf8")).toContain("/app/installations/170093389/access_tokens");
+  expect(run(["git", "clone", "codeapplied-hq/navigator.wiki"]).code).toBe(2); // already there
+  expect(run(["git", "clone", "codeapplied/learn-vm"]).code).toBe(0);
+  expect(readFileSync(join(dir, "token-args"), "utf8")).toContain("/app/installations/170077555/access_tokens");
   const target = join(dir, "elsewhere");
   mkdirSync(target, { recursive: true });
   symlinkSync(target, join(home, "forks/c"));
@@ -248,7 +253,7 @@ test("git clone goes through a private folder into ~/forks, never through a plan
 });
 
 // A clone as git makes it, with one commit on branch master, plus whatever extra config a test adds.
-const makeClone = (extra = "", url = "https://github.com/codeapplied/navigator.wiki.git") => {
+const makeClone = (extra = "", url = "https://github.com/codeapplied-hq/navigator.wiki.git") => {
   const clone = join(home, "forks/w");
   rmSync(clone, { recursive: true, force: true });
   mkdirSync(clone, { recursive: true });
@@ -268,7 +273,7 @@ test("git push sends branches from a private copy, only to the job seeker's own 
   }
   const r = run(["git", "push", "w", "origin", "--dry-run", "master"]);
   expect(r.code).toBe(0);
-  expect(r.log).toContain("push --dry-run https://github.com/codeapplied/navigator.wiki.git master");
+  expect(r.log).toContain("push --dry-run https://github.com/codeapplied-hq/navigator.wiki.git master");
   const args = readFileSync(`${log}.args`, "utf8").split("\0").filter(Boolean);
   expect(args.find((a) => a.startsWith("--git-dir="))).toContain(join(state, "work."));
   expect(existsSync(marker)).toBe(false);
@@ -279,6 +284,11 @@ test("git push sends branches from a private copy, only to the job seeker's own 
   }
   makeClone('[remote "origin"]\n\tpushurl = https://evil.example/a/b\n');
   expect(run(["git", "push", "w", "origin", "master"])).toMatchObject({ code: 2 });
+  // Each owner's repos push with that owner's install key.
+  expect(readFileSync(join(dir, "token-args"), "utf8")).toContain("/app/installations/170093389/access_tokens");
+  makeClone("", "https://github.com/codeapplied/learn-vm.git");
+  expect(run(["git", "push", "w", "origin", "master"]).code).toBe(0);
+  expect(readFileSync(join(dir, "token-args"), "utf8")).toContain("/app/installations/170077555/access_tokens");
 });
 
 test("git's credential helper replaces every other and answers only github.com over HTTPS", () => {

@@ -1,14 +1,16 @@
 #!/usr/bin/env -S -i PATH=/usr/bin:/bin LANG=C.UTF-8 /bin/bash --noprofile --norc
 # GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed
-# on all of codeapplied's repositories. Keys are made per run and never printed:
-#   gh-app gh [--on codeapplied-hq] [--only <perm>=<level>,...] <gh args>
-#                                                      gh with a 1-hour app key, optionally narrowed; --on
-#                                                      takes the key from the organization's install
+# on all repositories of the organization codeapplied-hq (navigator and its board) and of the personal
+# account codeapplied. Keys are made per run and never printed:
+#   gh-app gh [--on codeapplied] [--only <perm>=<level>,...] <gh args>
+#                                                      gh with a 1-hour app key, optionally narrowed; the key
+#                                                      reaches the organization, or with --on the personal account
 #   gh-app me gh <gh args>                             gh as the job seeker: the 8-hour user key, for
 #                                                      account work (new repos, gists, SSH/GPG keys)
 #   gh-app git clone <owner>/<repo>[.wiki]             clone into ~/forks/<repo>[.wiki] with an app key
 #   gh-app git push <clone> <remote> [+]<branch>[:<branch>]... [--dry-run]
-#                                                      push a clone in ~/forks with an app key
+#                                                      push a clone in ~/forks with an app key; clone and
+#                                                      push take the key of the repo owner's install
 #   gh-app login                                       one-time device sign-in for 'me'; the user key
 #                                                      renews itself until 6 months go unused
 #
@@ -29,13 +31,15 @@ export PATH HOME
 API=https://api.github.com
 WEB=https://github.com
 
-OWNER=codeapplied
 APP_ID=5267191
 CLIENT_ID=Iv23liiOMZCKr6l2IXPe
-INSTALLATION=170077555
-# The organization holds the Projects board: GitHub keeps personal-account boards out of an app's reach.
+# An app key works only inside the install it came from. navigator lives in the organization because
+# GitHub keeps personal-account Projects boards out of an app's reach, and a board takes issues only
+# from repos its key can see.
 ORG=codeapplied-hq
 ORG_INSTALLATION=170093389
+OWNER=codeapplied
+OWNER_INSTALLATION=170077555
 STATE="$HOME/.config/gh-app"
 KEY_FILE="$STATE/app.pem"
 USER_FILE="$STATE/user.json"
@@ -46,12 +50,17 @@ private() { [ -s "$1" ] || refuse "no $1 ($2)"; [ "$(stat -c %a "$1")" = 600 ] |
 
 cmd=${1:-}
 [ $# -gt 0 ] && shift
+install_of() { # <owner>
+  case "$1" in
+    "$ORG") installation=$ORG_INSTALLATION ;;
+    "$OWNER") installation=$OWNER_INSTALLATION ;;
+    *) refuse "the app is installed only on $ORG and $OWNER, not '$1'" ;;
+  esac
+}
 only=
-installation=$INSTALLATION
+installation=$ORG_INSTALLATION
 if [ "$cmd" = gh ] && [ "${1:-}" = --on ]; then
-  # An app key works only inside the install it came from.
-  [ "${2:-}" = "$ORG" ] || refuse "--on takes only $ORG"
-  installation=$ORG_INSTALLATION
+  install_of "${2:-}"
   shift 2
 fi
 if [ "$cmd" = gh ] || [ "$cmd" = git ]; then
@@ -197,7 +206,7 @@ case "$cmd" in
     # Commands that need a repo get navigator unless they name one; the working folder holds no clone.
     # stdin is closed: a redirect on the caller's command line runs outside the sandbox and could feed
     # gh a file the sandbox can't read ('--body-file -', 'secret set' with no --body).
-    GH_TOKEN=$key GH_REPO="$OWNER/navigator" exec gh "$@" </dev/null ;;
+    GH_TOKEN=$key GH_REPO="$ORG/navigator" exec gh "$@" </dev/null ;;
 
   git)
     sub=${1:-}
@@ -207,6 +216,8 @@ case "$cmd" in
         [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/([A-Za-z0-9_][A-Za-z0-9_.-]*)$ ]] || refuse "'$2' is not <owner>/<repo>"
         name=${BASH_REMATCH[1]}
         [[ "$name" != *..* ]] || refuse "'$2' is not <owner>/<repo>"
+        # Any other owner's public repo clones with the organization's key.
+        [ "${2%%/*}" = "$OWNER" ] && installation=$OWNER_INSTALLATION
         key=$(app_token)
         start
         private_work
@@ -243,8 +254,11 @@ case "$cmd" in
         [ -f "$conf" ] || refuse "no clone at $FORKS/$clone"
         [ -z "$(git config --file "$conf" --get "remote.$remote.pushurl" || true)" ] || refuse "remote '$remote' has a pushurl; push refuses it"
         url=$(git config --file "$conf" --get "remote.$remote.url") || refuse "no remote '$remote' in $clone"
-        [[ "$url" =~ ^https://github\.com/$OWNER/([A-Za-z0-9_.-]+)$ ]] || refuse "remote '$remote' is '$url', not https://github.com/$OWNER/<repo>"
-        repo=${BASH_REMATCH[1]%.git}
+        [[ "$url" =~ ^https://github\.com/($ORG|$OWNER)/([A-Za-z0-9_.-]+)$ ]] ||
+          refuse "remote '$remote' is '$url', not https://github.com/$ORG/<repo> or https://github.com/$OWNER/<repo>"
+        owner=${BASH_REMATCH[1]}
+        repo=${BASH_REMATCH[2]%.git}
+        install_of "$owner"
         key=$(app_token)
         start
         private_work
@@ -255,7 +269,7 @@ case "$cmd" in
         for r in "${refspecs[@]}"; do src=${r#+}; src=${src%%:*}; fetchspecs+=("+refs/heads/$src:refs/heads/$src"); done
         git -c protocol.file.allow=always --git-dir="$work/repo" fetch -q --no-tags "$FORKS/$clone" "${fetchspecs[@]}" ||
           refuse "couldn't read the branches from $clone"
-        git_with_key "$key" --git-dir="$work/repo" push "${dry[@]}" "https://github.com/$OWNER/$repo.git" "${refspecs[@]}" ;;
+        git_with_key "$key" --git-dir="$work/repo" push "${dry[@]}" "https://github.com/$owner/$repo.git" "${refspecs[@]}" ;;
       *) refuse "git allows only 'clone' and 'push'" ;;
     esac ;;
 
