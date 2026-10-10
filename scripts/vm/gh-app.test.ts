@@ -108,8 +108,20 @@ test("refuses gh commands that could print a key, run a program or move local fi
     ["gh", "release", "create", "v1", "/home/joy/.config/gh-app/app.pem"], ["gh", "release", "create", "v1", "../app.pem"],
     ["gh", "release", "create", "v1", "x/../../app.pem"], ["gh", "release", "create", "v1", "~/.ssh/id_ed25519"],
     ["gh", "release", "edit", "v1", "--notes-file=/x"], ["gh", "secret", "set", "X", "-f", "x.env"], ["gh", "variable", "set", "-fx.env"],
-    ["gh", "api", "/user"], ["git", "fetch"], ["git", "pull"], ["login", "x"]]) {
+    ["gh", "api", "/user"], ["git", "fetch"], ["git", "pull"], ["login", "x"],
+    // A flag before the subcommand hides it from the subcommand checks; a path can hide inside a flag's value.
+    ["gh", "release", "-R", "o/r", "download", "--dir=/x"], ["gh", "run", "-R", "o/r", "download", "-D/x"],
+    ["gh", "variable", "-R", "o/r", "set", "-f/home/joy/x"], ["gh", "secret", "-R", "o/r", "set", "X", "-f/home/joy/x"],
+    ["gh", "secret", "set", "X", "-f/x"], ["gh", "api", "user", "--output=/x"], ["gh", "issue", "list", "--x=~/y"],
+    ["gh", "issue", "list", "-R../y"], ["gh", "issue", "list", "--x=a/../../y"]]) {
     expect(run(args)).toMatchObject({ code: 2, log: "" });
+  }
+});
+
+test("flags after the subcommand, and flag values that name no outside path, still run", () => {
+  for (const args of [["gh", "issue", "list", "-R", "o/r"], ["gh", "issue", "list", "-Ro/r"], ["gh", "issue", "create", "--title=a/b"],
+    ["gh", "api", "-X", "GET", "x", "-f", "ref=refs/heads/y"], ["gh", "api", "x", "--method=GET"], ["gh", "status", "-o", "codeapplied"]]) {
+    expect(run(args).code).toBe(0);
   }
 });
 

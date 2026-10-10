@@ -64,12 +64,19 @@ check_gh() {
     issue|pr|repo|release|project|label|api|workflow|run|search|gist|ssh-key|gpg-key|secret|variable|cache|ruleset|status|org) ;;
     *) refuse "gh '${1:-}' is not allowed; allowed: issue, pr, repo, release, project, label, api, workflow, run, search, gist, ssh-key, gpg-key, secret, variable, cache, ruleset, status, org" ;;
   esac
+  # gh reads flags anywhere, so 'release -R o/r download' is 'release download': the subcommand checks
+  # below need it second. api and status have no subcommands.
+  [[ $1 == api || $1 == status || ${2:-} != -* ]] || refuse "'$2': put flags after 'gh $1 <subcommand>'"
   case "${1:-} ${2:-}" in
     "repo clone"|"gist create"|"gist edit"|"gist clone"|"release upload"|"ssh-key add"|"gpg-key add"|"run download"|"release download")
       refuse "'gh $1 $2' reads or writes local files; use 'gh-app git clone', or pass text through 'gh api' with -f" ;;
   esac
-  local a sub="${1:-} ${2:-}"
+  local a v sub="${1:-} ${2:-}"
   for a in "$@"; do
+    # A value inside --flag=value or a short flag's -Xvalue gets the same path check as a whole word.
+    v=
+    case "$a" in --*=*) v=${a#*=} ;; -[!-]?*) v=${a:2} ;; esac
+    case "$v" in /*|~*|../*|*/../*|*/..|..) refuse "'$a': paths outside the working folder are not allowed" ;; esac
     case "$a" in
       --) refuse "'--' is not allowed" ;;
       # file input: -F/--body-file/--notes-file/--recover/--template/--input/--env-file and any @file
