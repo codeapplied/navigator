@@ -54,6 +54,7 @@ sudo apt-get install -y poppler-utils
 (cd ~/navigator/tools/parse-check && uv sync --locked)
 (cd ~/navigator/tools/parse-check && uv run docling-tools models download layout -o ~/.cache/docling/models)
 sudo apt-get install -y fonts-crosextra-carlito
+sudo apt-get install -y sqlite3
 ```
 
 `~/.profile` puts `~/.local/bin` (claude, uv, bun, tectonic) on PATH for login shells; a plain `ssh host 'cmd'` doesn't read it, so use `bash -lc 'cmd'` there. Checked: `bash -lc 'bun --version'` prints 1.4.2, `bash -lc 'tectonic --version'` prints 0.17.0. `resume/build.ts` finds Tectonic on PATH.
