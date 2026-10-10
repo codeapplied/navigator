@@ -1,0 +1,113 @@
+#!/usr/bin/env -S -i PATH=/usr/bin:/bin LANG=C.UTF-8 /bin/bash --noprofile --norc
+# gh with the board key: a classic GitHub token with only the project scope, for the Navigator
+# board (GitHub Projects) that shows which issue to deal with when. The everyday key is fine-grained,
+# and fine-grained keys can't reach a project owned by a personal account.
+#
+# Claude runs this outside its sandbox (sandbox.excludedCommands). Reads run without asking; init
+# and set ask first. Like gh-public it trusts nothing a sandboxed command can write: the shebang's
+# 'env -i' starts bash with an empty environment, and gh gets its own config and an empty working folder.
+# Allowed:
+#   list | view | field-list | item-list [flags]             read the board (gh project's own flags)
+#   init                                                     create the board and its When and Deal by fields
+#   set <issue> <when> <YYYY-MM-DD|-> [<issue> <when> <date>]...
+#                                                            put issues on the board, in a When column,
+#                                                            with a Deal by date ('-' clears it)
+#
+# The copy that runs is ~/.local/bin/gh-project, installed from this file with
+# 'install -m 755 scripts/vm/gh-project ~/.local/bin/gh-project'; the sandbox can write the repo,
+# so a link here would let a sandboxed command change what runs unsandboxed.
+set -euo pipefail
+
+# The test copy swaps these two lines for a fake PATH and a test home.
+PATH=/usr/bin:/bin
+HOME=$(getent passwd "$(id -u)" | cut -d: -f6)
+export PATH HOME
+
+OWNER=codeapplied
+REPO=navigator
+TITLE=Navigator
+WHEN=("This week" Next Waiting Later)
+STATE="$HOME/.config/gh-project"
+KEY_FILE="$STATE/token"
+
+refuse() { echo "gh-project: $*" >&2; exit 2; }
+
+[ -s "$KEY_FILE" ] || refuse "no key at $KEY_FILE (docs/vm-setup.md, board key)"
+[ "$(stat -c %a "$KEY_FILE")" = 600 ] || refuse "$KEY_FILE must be mode 600: chmod 600 $KEY_FILE"
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  list|view|field-list|item-list)
+    for a in "$@"; do
+      case "$a" in
+        --) refuse "'--' is not allowed" ;;
+        -w|--web|--web=*) refuse "'$a': open the board in your own browser instead" ;;
+      esac
+    done ;;
+  init) [ $# -eq 0 ] || refuse "init takes no arguments" ;;
+  set)
+    # Every triple is checked before anything changes, so a typo can't leave the board half set.
+    [ $# -gt 0 ] && [ $(($# % 3)) -eq 0 ] || refuse "set takes <issue> <when> <YYYY-MM-DD|-> triples"
+    args=("$@")
+    for ((i = 0; i < $#; i += 3)); do
+      [[ "${args[i]}" =~ ^[1-9][0-9]*$ ]] || refuse "'${args[i]}' is not an issue number"
+      ok=
+      for w in "${WHEN[@]}"; do [ "${args[i + 1]}" = "$w" ] && ok=1; done
+      [ -n "$ok" ] || refuse "'${args[i + 1]}' is not one of: This week, Next, Waiting, Later"
+      d=${args[i + 2]}
+      [ "$d" = - ] || { [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && date -d "$d" +%F >/dev/null 2>&1; } ||
+        refuse "'$d' is not a date (YYYY-MM-DD) or '-'"
+    done ;;
+  *) refuse "allowed: list, view, field-list, item-list, init, set" ;;
+esac
+
+# Nothing gh might launch (browser, pager, editor, prompts) comes from config Claude could edit.
+export GH_BROWSER=false BROWSER=false GH_PAGER=cat PAGER=cat GH_EDITOR=false EDITOR=false VISUAL=false
+export GH_PROMPT_DISABLED=1 GH_CONFIG_DIR="$STATE/gh"
+mkdir -p -m 700 "$STATE/gh" "$STATE/cwd"
+[ -z "$(ls -A "$STATE/cwd")" ] || refuse "$STATE/cwd must be empty"
+cd "$STATE/cwd"
+GH_TOKEN=$(<"$KEY_FILE")
+export GH_TOKEN
+
+case "$cmd" in
+  list|view|field-list|item-list) exec gh project "$cmd" "$@" ;;
+esac
+
+board() { gh project list --owner "$OWNER" --format json --jq "[.projects[] | select(.title == \"$TITLE\") | .number][0] // empty"; }
+num=$(board)
+
+if [ "$cmd" = init ]; then
+  if [ -z "$num" ]; then
+    num=$(gh project create --owner "$OWNER" --title "$TITLE" --format json --jq .number)
+    echo "created board $TITLE (number $num)"
+  fi
+  fields=$(gh project field-list "$num" --owner "$OWNER" --format json --jq '.fields[].name')
+  if ! grep -qx When <<<"$fields"; then
+    gh project field-create "$num" --owner "$OWNER" --name When --data-type SINGLE_SELECT \
+      --single-select-options "$(IFS=,; echo "${WHEN[*]}")" >/dev/null
+    echo "added field When: ${WHEN[*]}"
+  fi
+  if ! grep -qx "Deal by" <<<"$fields"; then
+    gh project field-create "$num" --owner "$OWNER" --name "Deal by" --data-type DATE >/dev/null
+    echo "added field Deal by"
+  fi
+  echo "board ready: https://github.com/users/$OWNER/projects/$num"
+  exit
+fi
+
+[ -n "$num" ] || refuse "no board named $TITLE yet: run 'gh-project init' first"
+for ((i = 0; i < ${#args[@]}; i += 3)); do
+  n=${args[i]} w=${args[i + 1]} d=${args[i + 2]}
+  url="https://github.com/$OWNER/$REPO/issues/$n"
+  # Adding an issue already on the board returns its existing item.
+  gh project item-add "$num" --owner "$OWNER" --url "$url" >/dev/null
+  gh project item-edit "$num" --owner "$OWNER" --url "$url" --field When --value "$w" >/dev/null
+  if [ "$d" = - ]; then
+    gh project item-edit "$num" --owner "$OWNER" --url "$url" --field "Deal by" --clear >/dev/null
+  else
+    gh project item-edit "$num" --owner "$OWNER" --url "$url" --field "Deal by" --date "$d" >/dev/null
+  fi
+  echo "#$n: $w, ${d/#-/no date}"
+done

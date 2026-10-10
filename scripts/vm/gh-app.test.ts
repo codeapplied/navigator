@@ -1,0 +1,278 @@
+import { test, expect, afterAll, beforeEach } from "bun:test";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const dir = mkdtempSync(join(tmpdir(), "navigator-gh-app-test-"));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+const home = join(dir, "home");
+const bin = join(dir, "bin");
+const log = join(dir, "calls.log");
+const state = join(home, ".config/gh-app");
+const keyFile = join(state, "app.pem");
+const userFile = join(state, "user.json");
+const pubKey = join(dir, "app.pub");
+const testKey = join(dir, "test.pem");
+Bun.spawnSync(["openssl", "genrsa", "-out", testKey, "2048"]);
+Bun.spawnSync(["openssl", "rsa", "-in", testKey, "-pubout", "-out", pubKey]);
+
+// The helper starts with an empty environment and sets PATH and HOME itself; the test copy swaps
+// those two lines for the fakes and the test home, and runs through the real shebang.
+const SCRIPT = join(dir, "gh-app");
+const source = readFileSync(join(import.meta.dir, "gh-app"), "utf8");
+const pinned = '\nPATH=/usr/bin:/bin\nHOME=$(getent passwd "$(id -u)" | cut -d: -f6)\n';
+if (!source.includes(pinned)) throw new Error("gh-app's PATH/HOME lines changed");
+writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=${home}\n`));
+chmodSync(SCRIPT, 0o755);
+
+// Fake curl: logs its arguments and stdin, answers by URL. The device-flow poll says "pending" once.
+// Fake gh: logs arguments, working folder and the variables the helper sets. Fake git: hands
+// everything but network clone/push to the real git, and makes a repo for clone.
+const fakes: Record<string, string> = {
+  curl: `#!/bin/bash
+in=$(cat; echo x); in=\${in%x}
+[[ "$in" == *$'\\n' && "$*" == *login/oauth* ]] && echo "FORM ENDS WITH NEWLINE" >> "${log}"
+in=\${in%$'\\n'}
+url=; for a in "$@"; do case "$a" in https://*) url=$a;; esac; done
+{ printf 'curl %s\\n' "$*"; printf 'stdin %s\\n' "$in"; } >> "${log}"
+case "$url" in
+  */app/installations/170077555/access_tokens) printf '%s' "$in" > "${dir}/jwt-config"; for a in "$@"; do printf '%s\\n' "$a"; done > "${dir}/token-args"; cat "${dir}/token-answer" ;;
+  */login/device/code) echo '{"device_code":"DEV1","user_code":"ABCD-1234","verification_uri":"https://github.com/login/device","expires_in":900,"interval":0}' ;;
+  */login/oauth/access_token)
+    if [[ "$in" == *refresh_token* ]]; then cat "${dir}/refresh-answer"
+    elif [ ! -e "${dir}/polled" ]; then touch "${dir}/polled"; echo '{"error":"authorization_pending"}'
+    else echo '{"access_token":"ghu_FIRST","expires_in":28800,"refresh_token":"ghr_FIRST","refresh_token_expires_in":15897600}'; fi ;;
+  */user) echo '{"login":"codeapplied"}' ;;
+esac
+`,
+  gh: `#!/bin/bash
+[ -z "$(cat)" ] || echo "STDIN NOT EMPTY" >> "${log}"
+{ echo "gh $*"; echo "cwd=$PWD GH_TOKEN=\${GH_TOKEN:-} GH_REPO=\${GH_REPO:-} GH_BROWSER=\${GH_BROWSER:-} GH_CONFIG_DIR=\${GH_CONFIG_DIR:-} GH_HOST=\${GH_HOST:-}"; } >> "${log}"
+`,
+  git: `#!/bin/bash
+net=; for a in "$@"; do case "$a" in clone|push) net=$a;; esac; done
+[ -z "$net" ] && exec /usr/bin/git "$@"
+{ echo "git $*"; echo "cwd=$PWD"; env | grep '^GIT_CONFIG_' | sort; } >> "${log}"
+for a in "$@"; do printf '%s\\0' "$a"; done > "${log}.args"
+if [ "$net" = clone ]; then /usr/bin/git init -q "\${@: -1}"; fi
+`,
+};
+
+beforeEach(() => {
+  rmSync(home, { recursive: true, force: true });
+  mkdirSync(state, { recursive: true });
+  writeFileSync(keyFile, readFileSync(testKey));
+  chmodSync(keyFile, 0o600);
+  mkdirSync(bin, { recursive: true });
+  for (const [name, body] of Object.entries(fakes)) {
+    writeFileSync(join(bin, name), body);
+    chmodSync(join(bin, name), 0o755);
+  }
+  writeFileSync(join(dir, "token-answer"), '{"token":"ghs_APPKEY","expires_at":"2026-10-11T00:00:00Z"}');
+  writeFileSync(join(dir, "refresh-answer"), '{"access_token":"ghu_NEW","expires_in":28800,"refresh_token":"ghr_NEW","refresh_token_expires_in":15897600}');
+  rmSync(join(dir, "polled"), { force: true });
+  rmSync(log, { force: true });
+});
+
+const run = (args: string[]) => {
+  // Variables a caller could leave behind; the shebang's env -i must drop them all.
+  const r = Bun.spawnSync([SCRIPT, ...args], {
+    cwd: dir,
+    env: { HOME: "/nonexistent", PATH: "/usr/bin:/bin", GH_HOST: "evil.example", GH_TOKEN: "other", HTTPS_PROXY: "http://evil.example",
+      GIT_CONFIG_PARAMETERS: "'core.hooksPath'='/x'", BASH_ENV: join(dir, "bash-env") },
+  });
+  return { code: r.exitCode, err: r.stderr.toString(), out: r.stdout.toString(), log: existsSync(log) ? readFileSync(log, "utf8") : "" };
+};
+const now = () => Math.floor(Date.now() / 1000);
+const writeUser = (u: object) => { writeFileSync(userFile, JSON.stringify(u)); chmodSync(userFile, 0o600); };
+
+test("refuses without the private key, or with one others can read", () => {
+  rmSync(keyFile);
+  expect(run(["gh", "issue", "list"])).toMatchObject({ code: 2, log: "" });
+  writeFileSync(keyFile, readFileSync(testKey));
+  chmodSync(keyFile, 0o644);
+  const r = run(["gh", "issue", "list"]);
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("mode 600");
+});
+
+test("refuses gh commands that could print a key, run a program or move local files", () => {
+  for (const args of [["gh", "auth", "token"], ["gh", "config", "get", "x"], ["gh", "alias", "set", "x", "!sh"], ["gh", "extension", "install", "a/b"],
+    ["gh", "codespace", "ssh"], ["gh"], [], ["token"], ["me"], ["me", "auth", "token"], ["gh", "repo", "clone", "a/b"],
+    ["gh", "gist", "create", "/etc/passwd"], ["gh", "release", "upload", "v1", "/x"], ["gh", "ssh-key", "add", "/x"],
+    ["gh", "issue", "create", "-F", "/x"], ["gh", "issue", "create", "--body-file=/x"], ["gh", "pr", "comment", "1", "-wF", "/x"],
+    ["gh", "api", "user", "--input", "/x"], ["gh", "api", "repos/a/b/issues", "-f", "body=@/x"], ["gh", "api", "x", "-F", "a=1"],
+    ["gh", "secret", "set", "--env-file", "/x"], ["gh", "repo", "create", "x", "--source=."], ["gh", "repo", "fork", "a/b", "--clone"],
+    ["gh", "issue", "list", "--", "x"], ["gh", "--only", "issues=all", "issue", "list"], ["gh", "--only", "issues", "issue", "list"],
+    ["gh", "release", "create", "v1", "/home/joy/.config/gh-app/app.pem"], ["gh", "release", "create", "v1", "../app.pem"],
+    ["gh", "release", "create", "v1", "x/../../app.pem"], ["gh", "release", "create", "v1", "~/.ssh/id_ed25519"],
+    ["gh", "release", "edit", "v1", "--notes-file=/x"], ["gh", "secret", "set", "X", "-f", "x.env"], ["gh", "variable", "set", "-fx.env"],
+    ["gh", "api", "/user"], ["git", "fetch"], ["git", "pull"], ["login", "x"]]) {
+    expect(run(args)).toMatchObject({ code: 2, log: "" });
+  }
+});
+
+test("gh runs with a fresh app key from a signed JWT, its own folder and config, and a clean environment", () => {
+  writeFileSync(join(dir, "bash-env"), `touch ${join(dir, "bash-env-ran")}\n`);
+  const r = run(["gh", "issue", "list", "--state", "open"]);
+  expect(r.code).toBe(0);
+  expect(r.log).toContain("gh issue list --state open\n");
+  expect(r.log).toContain(`cwd=${join(state, "cwd")} GH_TOKEN=ghs_APPKEY GH_REPO=codeapplied/navigator GH_BROWSER=false GH_CONFIG_DIR=${join(state, "gh")} GH_HOST=\n`);
+  expect(existsSync(join(dir, "bash-env-ran"))).toBe(false);
+  // The JWT goes to curl on stdin, not in its arguments, and verifies with the app's public key.
+  expect(readFileSync(join(dir, "token-args"), "utf8")).not.toContain("Bearer");
+  const jwt = readFileSync(join(dir, "jwt-config"), "utf8").match(/Bearer ([^"]+)"/)![1];
+  const [h, p, s] = jwt.split(".");
+  const claims = JSON.parse(Buffer.from(p, "base64url").toString());
+  expect(claims.iss).toBe("5267191");
+  expect(claims.exp - claims.iat).toBe(600);
+  writeFileSync(join(dir, "jwt.sig"), Buffer.from(s, "base64url"));
+  writeFileSync(join(dir, "jwt.data"), `${h}.${p}`);
+  const v = Bun.spawnSync(["openssl", "dgst", "-sha256", "-verify", pubKey, "-signature", join(dir, "jwt.sig"), join(dir, "jwt.data")]);
+  expect(v.stdout.toString()).toContain("Verified OK");
+  mkdirSync(join(state, "cwd/x"), { recursive: true });
+  expect(run(["gh", "issue", "list"]).code).toBe(2);
+});
+
+test("gh gets no stdin, so a redirect on the command line can't feed it a file", () => {
+  const r = Bun.spawnSync([SCRIPT, "gh", "issue", "create", "--title", "t", "--body", "b"], { cwd: dir, stdin: Buffer.from("SECRET FROM A REDIRECT\n"), env: { PATH: "/usr/bin:/bin" } });
+  expect(r.exitCode).toBe(0);
+  const out = readFileSync(log, "utf8");
+  expect(out).toContain("gh issue create --title t --body b");
+  expect(out).not.toContain("STDIN NOT EMPTY");
+});
+
+test("--only narrows the app key to the named permissions", () => {
+  expect(run(["gh", "--only", "issues=write,contents=read", "issue", "list"]).code).toBe(0);
+  expect(readFileSync(join(dir, "token-args"), "utf8")).toContain('{"permissions":{"issues":"write","contents":"read"}}');
+});
+
+test("an app key GitHub refuses stops the run with GitHub's reason and runs nothing", () => {
+  writeFileSync(join(dir, "token-answer"), '{"message":"The permissions requested are not granted to this installation."}');
+  const r = run(["gh", "issue", "list"]);
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("not granted");
+  expect(r.log).not.toContain("gh issue");
+});
+
+test("me gh uses the saved user key while it is fresh", () => {
+  expect(run(["me", "gh", "repo", "list"]).code).toBe(2); // not signed in yet
+  writeUser({ access_token: "ghu_SAVED", refresh_token: "ghr_SAVED", expires_at: now() + 3600, refresh_expires_at: now() + 86400 });
+  const r = run(["me", "gh", "repo", "list"]);
+  expect(r.code).toBe(0);
+  expect(r.log).toContain("GH_TOKEN=ghu_SAVED");
+  expect(r.log).not.toContain("access_tokens");
+});
+
+test("me gh renews an expiring user key and saves the rotated refresh key", () => {
+  writeUser({ access_token: "ghu_OLD", refresh_token: "ghr_OLD", expires_at: now() + 60, refresh_expires_at: now() + 86400 });
+  const r = run(["me", "gh", "repo", "list"]);
+  expect(r.code).toBe(0);
+  expect(r.log).toContain("grant_type=refresh_token&refresh_token=ghr_OLD");
+  expect(r.log).not.toMatch(/curl [^\n]*ghr_OLD/); // the refresh key goes on stdin, not in arguments
+  expect(r.log).toContain("GH_TOKEN=ghu_NEW");
+  expect(r.log).not.toContain("FORM ENDS WITH NEWLINE");
+  const saved = JSON.parse(readFileSync(userFile, "utf8"));
+  expect(saved).toMatchObject({ access_token: "ghu_NEW", refresh_token: "ghr_NEW" });
+  expect(saved.expires_at).toBeGreaterThan(now() + 28000);
+  expect((Bun.spawnSync(["stat", "-c", "%a", userFile]).stdout.toString().trim())).toBe("600");
+  expect(readdirSync(state).filter((f) => f.startsWith("user."))).toEqual(["user.json"]);
+});
+
+test("a failed renewal keeps the old sign-in file and asks for a new login", () => {
+  writeUser({ access_token: "ghu_OLD", refresh_token: "ghr_OLD", expires_at: now() + 60, refresh_expires_at: now() + 86400 });
+  writeFileSync(join(dir, "refresh-answer"), '{"error":"bad_refresh_token"}');
+  const r = run(["me", "gh", "repo", "list"]);
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("gh-app login");
+  expect(JSON.parse(readFileSync(userFile, "utf8")).refresh_token).toBe("ghr_OLD");
+  writeUser({ access_token: "ghu_OLD", refresh_token: "ghr_OLD", expires_at: now() - 60, refresh_expires_at: now() - 1 });
+  expect(run(["me", "gh", "repo", "list"])).toMatchObject({ code: 2 });
+});
+
+test("login shows the code, waits for approval and saves the user key privately", () => {
+  rmSync(state, { recursive: true });
+  const r = run(["login"]);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("Open https://github.com/login/device and enter the code ABCD-1234");
+  expect(r.out).toContain("signed in as codeapplied");
+  expect(r.out).not.toContain("ghu_FIRST");
+  expect(r.log).not.toContain("FORM ENDS WITH NEWLINE");
+  expect(JSON.parse(readFileSync(userFile, "utf8"))).toMatchObject({ access_token: "ghu_FIRST", refresh_token: "ghr_FIRST" });
+  expect((Bun.spawnSync(["stat", "-c", "%a", userFile]).stdout.toString().trim())).toBe("600");
+});
+
+test("git clone goes through a private folder into ~/forks, never through a planted link", () => {
+  const r = run(["git", "clone", "codeapplied/navigator.wiki"]);
+  expect(r.code).toBe(0);
+  expect(existsSync(join(home, "forks/navigator.wiki/.git"))).toBe(true);
+  expect(r.log).toContain(`clone -q https://github.com/codeapplied/navigator.wiki.git ${join(state, "work.")}`);
+  expect(readdirSync(state).filter((f) => f.startsWith("work."))).toEqual([]);
+  for (const args of [["git", "clone", "a/b", "/tmp/x"], ["git", "clone", "../x"], ["git", "clone", "a/.."]]) {
+    expect(run(args)).toMatchObject({ code: 2 });
+  }
+  expect(run(["git", "clone", "codeapplied/navigator.wiki"]).code).toBe(2); // already there
+  const target = join(dir, "elsewhere");
+  mkdirSync(target, { recursive: true });
+  symlinkSync(target, join(home, "forks/c"));
+  expect(run(["git", "clone", "a/c"]).code).toBe(2);
+  expect(readdirSync(target)).toEqual([]);
+});
+
+// A clone as git makes it, with one commit on branch master, plus whatever extra config a test adds.
+const makeClone = (extra = "", url = "https://github.com/codeapplied/navigator.wiki.git") => {
+  const clone = join(home, "forks/w");
+  rmSync(clone, { recursive: true, force: true });
+  mkdirSync(clone, { recursive: true });
+  const g = (...a: string[]) => Bun.spawnSync(["/usr/bin/git", "-C", clone, ...a], { env: { HOME: home, PATH: "/usr/bin:/bin" } });
+  g("init", "-q", "-b", "master");
+  g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x");
+  g("remote", "add", "origin", url);
+  if (extra) writeFileSync(join(clone, ".git/config"), readFileSync(join(clone, ".git/config"), "utf8") + extra);
+};
+
+test("git push sends branches from a private copy, only to the job seeker's own repos", () => {
+  const marker = join(dir, "clone-config-ran");
+  makeClone(`[core]\n\tfsmonitor = touch ${marker}\n[credential]\n\thelper = !touch ${marker}\n`);
+  for (const args of [["git", "push"], ["git", "push", "w"], ["git", "push", "w", "origin"], ["git", "push", "w", "origin", "--force", "master"],
+    ["git", "push", "w", "origin", "--receive-pack=sh", "master"], ["git", "push", "../w", "origin", "master"], ["git", "push", "w", "origin", "a:../b"]]) {
+    expect(run(args)).toMatchObject({ code: 2 });
+  }
+  const r = run(["git", "push", "w", "origin", "--dry-run", "master"]);
+  expect(r.code).toBe(0);
+  expect(r.log).toContain("push --dry-run https://github.com/codeapplied/navigator.wiki.git master");
+  const args = readFileSync(`${log}.args`, "utf8").split("\0").filter(Boolean);
+  expect(args.find((a) => a.startsWith("--git-dir="))).toContain(join(state, "work."));
+  expect(existsSync(marker)).toBe(false);
+  expect(r.log).toContain("GIT_CONFIG_KEY_0=core.hooksPath");
+  for (const url of ["https://github.com/someone/b.git", "https://evil.example/codeapplied/b.git", "git@github.com:codeapplied/b.git"]) {
+    makeClone("", url);
+    expect(run(["git", "push", "w", "origin", "master"])).toMatchObject({ code: 2 });
+  }
+  makeClone('[remote "origin"]\n\tpushurl = https://evil.example/a/b\n');
+  expect(run(["git", "push", "w", "origin", "master"])).toMatchObject({ code: 2 });
+});
+
+test("git's credential helper replaces every other and answers only github.com over HTTPS", () => {
+  makeClone();
+  run(["git", "push", "w", "origin", "master"]);
+  const args = readFileSync(`${log}.args`, "utf8").split("\0").filter(Boolean);
+  const gitConfig = args.slice(0, args.findIndex((a) => a.startsWith("--git-dir=")));
+  // The work folder is gone after the run; put the key file back where the helper reads it.
+  const keyPath = gitConfig.join(" ").match(/cat '([^']+)'/)![1];
+  mkdirSync(join(keyPath, ".."), { recursive: true });
+  writeFileSync(keyPath, "ghs_APPKEY");
+  const globalConfig = join(dir, "gitconfig");
+  writeFileSync(globalConfig, `[credential "https://github.com"]\n\thelper = \n\thelper = "!f() { echo username=everyday; echo password=EVERYDAY_KEY; }; f"\n`);
+  const fill = (input: string, global: string) => Bun.spawnSync(["/usr/bin/git", ...gitConfig, "credential", "fill"], {
+    stdin: Buffer.from(input), env: { HOME: home, GIT_CONFIG_GLOBAL: global, GIT_TERMINAL_PROMPT: "0", PATH: "/usr/bin:/bin" },
+  }).stdout.toString();
+  const ok = fill("protocol=https\nhost=github.com\n\n", globalConfig);
+  expect(ok).toContain("password=ghs_APPKEY");
+  expect(ok).not.toContain("EVERYDAY_KEY");
+  for (const input of ["protocol=https\nhost=evil.example\n\n", "protocol=http\nhost=github.com\n\n"]) {
+    expect(fill(input, "/dev/null")).not.toContain("ghs_APPKEY");
+  }
+  rmSync(join(keyPath, ".."), { recursive: true });
+});
