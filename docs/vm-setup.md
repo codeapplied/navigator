@@ -26,6 +26,8 @@ The last line prints `VM deallocated` once the VM is off. Shutting down from ins
 
 Backstop: Azure's auto-shutdown deallocates the VM daily at 01:00 IST (19:30 UTC), also stopping any job still running. Turn it off with `az vm auto-shutdown -g navigator-rg -n navigator-vm --off`; set it again with `--time 1930`.
 
+Claude Code runs inside tmux, so work keeps going when VS Code disconnects or the laptop sleeps. After logging in, `tmux new -As main` (attaches to `main` if it exists, else creates it), then `claude`. Detach with `Ctrl-b d`.
+
 `az vm start` can fail with `ZonalAllocationFailed` when zone 3 has no free `B2as_v2`; on 2026-10-09 the next try, minutes later, worked.
 
 ## 2. Updates and tools
@@ -57,6 +59,8 @@ sudo apt-get install -y fonts-crosextra-carlito
 `~/.profile` puts `~/.local/bin` (claude, uv, bun, tectonic) on PATH for login shells; a plain `ssh host 'cmd'` doesn't read it, so use `bash -lc 'cmd'` there. Checked: `bash -lc 'bun --version'` prints 1.4.2, `bash -lc 'tectonic --version'` prints 0.17.0. `resume/build.ts` finds Tectonic on PATH.
 
 The parse-check `.venv` is installed as locked: torch with NVIDIA CUDA libraries, unused on this GPU-less VM (5.9 GB `.venv`; about 7 GB of disk with uv's cache and Python 3.14). GPU or CPU-only torch: #95.
+
+Speed, checked 2026-10-10: `bun test` 242/242 in 97 s; one docling parse of `data/resumes/current/gtm-engineering-india.pdf` 9 s, 1.3 GB peak RAM. Not compared with the laptop (dropped as unneeded).
 
 Gotchas:
 - bun's installer needs `unzip`, which the image lacks.
