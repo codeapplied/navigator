@@ -4,7 +4,7 @@ import { test, expect, afterAll } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { compile, compileFile, finalize, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
+import { findTectonic, compile, compileFile, finalize, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
 import type { DocumentContent } from "./document";
 
 const SCRATCH = join(tmpdir(), "navigator-build-test");
@@ -12,6 +12,14 @@ afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
 
 const PERSON: Person = { name: "A", location: "", email: "", phone: "", profiles: [] };
 const only = (sections: ResumeContent["sections"]) => renderContentTex({ person: PERSON, sections });
+
+test("findTectonic() returns the tectonic found on PATH", () => {
+  expect(findTectonic((cmd) => (cmd === "tectonic" ? "/home/joy/.local/bin/tectonic" : null))).toBe("/home/joy/.local/bin/tectonic");
+});
+
+test("findTectonic() names the setup step when tectonic is missing", () => {
+  expect(() => findTectonic(() => null)).toThrow(/tectonic not found on PATH.*docs\/vm-setup\.md/);
+});
 
 test("tex() escapes LaTeX special characters", () => {
   expect(tex("100% & $5 #1 _a {b} ~c ^d \\e")).toBe(

@@ -8,9 +8,8 @@
 // Run: bun resume/build.ts   (builds FIXTURE, proving the toolchain end to end)
 //      bun resume/build.ts <selection.json> <draft name>   (builds a saved Selection into drafts/)
 //
-// Tectonic 0.17.0, invoked by full path (never relies on PATH):
-//   C:\Users\navaneeth\AppData\Local\Programs\tectonic\tectonic.exe
-// Bundle is pinned below and logged on every build. Fallback: if Tectonic is
+// Tectonic 0.17.0, found on PATH (navigator-vm: ~/.local/bin/tectonic,
+// docs/vm-setup.md step 2). Bundle is pinned below and logged on every build. Fallback: if Tectonic is
 // unavailable, MiKTeX can compile template.tex with the same four fonts
 // copied into ./fonts/ (`xelatex` or `lualatex` -- \usepackage{fontspec}
 // needs one of them); that path is not automated here.
@@ -21,7 +20,6 @@ import { inflateSync } from "node:zlib";
 import type { DocumentContent } from "./document";
 
 const HERE = import.meta.dir;
-const TECTONIC = "C:/Users/navaneeth/AppData/Local/Programs/tectonic/tectonic.exe";
 const TECTONIC_BUNDLE = "https://relay.fullyjustified.net/default_bundle_v33.tar";
 const FONT_FILES = ["calibri", "calibrib", "calibrii", "calibriz"];
 
@@ -290,6 +288,13 @@ export function fixHyphenToUnicode(pdf: Buffer): Buffer {
   return Buffer.from(out, "latin1");
 }
 
+// The Tectonic binary on PATH; which is injectable for tests.
+export function findTectonic(which: (cmd: string) => string | null = Bun.which): string {
+  const path = which("tectonic");
+  if (!path) throw new Error("tectonic not found on PATH: install Tectonic 0.17.0 (docs/vm-setup.md, 2. Updates and tools)");
+  return path;
+}
+
 // Compiles in a temporary working folder (the template, the fonts, content.tex
 // and Tectonic's output), then writes only <name>.pdf and <name>.txt to outDir
 // and deletes the working folder. Files already in outDir are left alone, so
@@ -304,11 +309,12 @@ function tectonicBuild(templateFile: string, contentTex: string, outDir: string,
     copyFileSync(join(HERE, templateFile), join(work, templateFile));
     writeFileSync(join(work, "content.tex"), contentTex);
 
-    const tectonicVersion = Bun.spawnSync([TECTONIC, "--version"]).stdout.toString().trim();
+    const tectonic = findTectonic();
+    const tectonicVersion = Bun.spawnSync([tectonic, "--version"]).stdout.toString().trim();
 
     const t0 = Date.now();
     const r = Bun.spawnSync(
-      [TECTONIC, "-X", "compile", templateFile, "--outdir", "out", "--bundle", TECTONIC_BUNDLE, "-C"],
+      [tectonic, "-X", "compile", templateFile, "--outdir", "out", "--bundle", TECTONIC_BUNDLE, "-C"],
       { cwd: work }
     );
     const seconds = (Date.now() - t0) / 1000;
