@@ -79,7 +79,7 @@ Gotchas:
 
 Playwright MCP on the VM drives the laptop's Chrome through an SSH reverse tunnel (#98). Two ends:
 
-- **Laptop: `scripts/laptop/browser-bridge.ps1`**, started by the desktop shortcut "Navigator browser". It starts Chrome (port 9222, profile `%LOCALAPPDATA%\navigator-chrome`) unless Chrome already answers, refuses and names the program when something else holds the port, and keeps the tunnel open, reconnecting after sleep or a network drop. Closing its window stops the tunnel; Chrome stays open.
+- **Laptop: `scripts/laptop/browser-bridge.ps1`**, started by the desktop shortcut "Navigator browser". It starts Chrome (port 9222, profile `%LOCALAPPDATA%\navigator-chrome`) unless Chrome already answers, refuses and names the program when something else holds the port, and keeps the tunnel open, reconnecting after sleep or a network drop. The same tunnel forwards laptop port 4900 to the VM's Lavish server (`~/.claude/lavish.md` on the VM), so Chrome opens Lavish pages. Closing its window stops the tunnel; Chrome stays open.
 - **VM: `bun scripts/browser-doctor.ts`** checks each hop (MCP config, VM port, Chrome, DevTools websocket, no second Claude session) and prints the fix for the first broken one.
 
 Laptop setup, once:

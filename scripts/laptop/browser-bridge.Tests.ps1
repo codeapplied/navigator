@@ -41,6 +41,13 @@ Describe 'Get-SshArgs' {
     $sshArgs | Should -Contain 'ServerAliveInterval=15'
     $sshArgs[-1] | Should -Be 'navigator-bridge'
   }
+
+  It 'brings the VM Lavish port back to the laptop browser' {
+    $sshArgs = Get-SshArgs
+    $i = [array]::IndexOf($sshArgs, '4900:127.0.0.1:4900')
+    $i | Should -BeGreaterThan 0
+    $sshArgs[$i - 1] | Should -Be '-L'
+  }
 }
 
 Describe 'Initialize-Chrome' {
