@@ -1,0 +1,108 @@
+#!/bin/bash
+# gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91).
+# For forks of other people's projects and the reports and fixes sent upstream; the everyday
+# key (fine-grained, three private repos) can't post to public projects the job seeker isn't in.
+#
+# Claude runs this outside its sandbox (sandbox.excludedCommands) and every run asks first, so the
+# helper refuses anything that could print the key, read a local file into a post, or start another
+# program. Allowed: repo fork|view|clone, issue, pr, search, and push: 'gh-public push <clone> <remote>
+# [<refspec>...]', a git push from ~/forks/<clone>, allowlisted to those plus -u, --set-upstream,
+# --force-with-lease and --dry-run.
+# Forks are cloned into ~/forks. Key file: ~/.config/gh-public/token (mode 600, unreadable to Claude).
+set -euo pipefail
+
+KEY_FILE="$HOME/.config/gh-public/token"
+FORKS="$HOME/forks"
+
+refuse() { echo "gh-public: $*" >&2; exit 2; }
+
+[ -s "$KEY_FILE" ] || refuse "no key at $KEY_FILE (docs/vm-setup.md step 5)"
+[ "$(stat -c %a "$KEY_FILE")" = 600 ] || refuse "$KEY_FILE must be mode 600: chmod 600 $KEY_FILE"
+
+cmd=${1:-}
+sub=${2:-}
+case "$cmd" in
+  repo)
+    case "$sub" in fork|view|clone) ;; *) refuse "only 'repo fork', 'repo view' and 'repo clone' are allowed" ;; esac ;;
+  issue|pr|search|push) ;;
+  *) refuse "allowed: repo fork|view|clone, issue, pr, search, push" ;;
+esac
+
+if [ "$cmd" = push ]; then
+  # Allowlist: a clone name, a remote name, refspecs, and four vetted flags. Anything else that
+  # starts with '-' (--receive-pack, --exec, -c, ...) could run a program, so it is refused.
+  shift
+  clone=${1:-}
+  [[ "$clone" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]] && [ -d "$FORKS/$clone/.git" ] ||
+    refuse "push needs a clone in $FORKS first, e.g. 'gh-public push lavish-axi origin my-fix'"
+  shift
+  positional=0
+  for a in "$@"; do
+    case "$a" in
+      -u|--set-upstream|--force-with-lease|-n|--dry-run) continue ;;
+      -*) refuse "push allows only -u, --set-upstream, --force-with-lease, --dry-run; not '$a'" ;;
+    esac
+    if [ $positional -eq 0 ]; then
+      [[ "$a" =~ ^[A-Za-z0-9_-]+$ ]] || refuse "push's first argument must be a remote name, not '$a'"
+      remote=$a
+    else
+      [[ "$a" =~ ^\+?[A-Za-z0-9._/-]+(:[A-Za-z0-9._/-]+)?$ ]] || refuse "'$a' is not a branch or refspec"
+    fi
+    positional=$((positional + 1))
+  done
+  [ $positional -gt 0 ] || refuse "push needs a remote name, e.g. 'gh-public push $clone origin my-fix'"
+  set -- push "$@"
+else
+  for a in "$@"; do
+    case "$a" in
+      # '--' hands the rest to git, where --upload-pack and -c run programs
+      --) refuse "'--' (extra git options) is not allowed" ;;
+      # a body file or a recovered draft could post a local secret publicly; pass text with --body.
+      # -[!-]*F* catches short flags bundled with F, such as -wF.
+      -F*|--body-file*|--recover*|-[!-]*F*) refuse "'$a': file input is not allowed; pass the text with --body" ;;
+    esac
+  done
+fi
+
+# Nothing gh or git might launch (browser, pager, editor, prompts, a clone's hooks or fsmonitor, a
+# non-HTTPS transport) comes from config Claude could edit. GIT_CONFIG_* outranks every config
+# file and reaches the git commands gh runs too.
+export GH_BROWSER=false BROWSER=false GH_PAGER=cat PAGER=cat GH_EDITOR=false EDITOR=false VISUAL=false
+export GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0
+# A per-protocol setting beats protocol.allow from any scope, so each other transport is pinned too.
+pins=(core.hooksPath=/dev/null core.fsmonitor=false protocol.allow=never protocol.https.allow=always
+  protocol.http.allow=never protocol.file.allow=never protocol.ext.allow=never protocol.ssh.allow=never
+  protocol.git.allow=never)
+export GIT_CONFIG_COUNT=${#pins[@]}
+for i in "${!pins[@]}"; do
+  export "GIT_CONFIG_KEY_$i=${pins[$i]%%=*}" "GIT_CONFIG_VALUE_$i=${pins[$i]#*=}"
+done
+
+if [ "$cmd" = repo ] && { [ "$sub" = clone ] || [[ " $* " == *" --clone "* ]]; }; then
+  if [ "$sub" = clone ] && [ $# -gt 3 ]; then refuse "'repo clone' takes only the repo; it clones into $FORKS"; fi
+  mkdir -p "$FORKS"
+  cd "$FORKS"
+fi
+
+if [ "$cmd" = push ]; then
+  cd "$FORKS/$clone"
+  # Only the clone's own config is read (no global or system file), and it may hold only the
+  # settings a clone made by gh has. Anything else (a proxy, a CA file, an insteadOf rewrite, an
+  # include) could steer the key away from GitHub, so it is refused.
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  safe='^(core\.(repositoryformatversion|filemode|bare|logallrefupdates|ignorecase|precomposeunicode)|remote\.[A-Za-z0-9_-]+\.(url|fetch|gh-resolved)|branch\.[A-Za-z0-9._/-]+\.(remote|merge|gh-merge-base))$'
+  while read -r scope key; do
+    case "$scope" in local|worktree) [[ "$key" =~ $safe ]] || refuse "the clone's git config has '$key'; push refuses settings a gh clone doesn't have" ;; esac
+  done < <(git config --list --name-only --show-scope --includes)
+  url=$(git remote get-url --push "$remote") || refuse "no remote '$remote' in this clone"
+  [[ "$url" =~ ^https://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || refuse "remote '$remote' is '$url', not a github.com repo over HTTPS"
+  # Empty credential.helper resets every earlier helper. This one answers only for github.com over
+  # HTTPS and reads the key file itself, so the key is in no environment.
+  exec git -c http.sslVerify=true -c credential.helper= \
+    -c 'credential.helper=!f() { test "$1" = get || exit 0; p=; h=; while IFS== read -r k v && [ -n "$k" ]; do case "$k" in protocol) p=$v;; host) h=$v;; esac; done; [ "$p" = https ] && [ "$h" = github.com ] || exit 0; printf "username=x-access-token\npassword=%s\n" "$(cat "$HOME/.config/gh-public/token")"; }; f' \
+    "$@"
+fi
+
+GH_TOKEN=$(<"$KEY_FILE")
+export GH_TOKEN
+exec gh "$@"
