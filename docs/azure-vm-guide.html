@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en" data-theme="emerald">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote work machine: master reference guide</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/daisyui.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/themes.css">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.2.4/dist/index.global.js"></script>
+<style>
+  html { font-size: 90%; }
+  *, *::before, *::after { box-sizing: border-box; }
+  :where(p, li, td, th, .badge) { overflow-wrap: anywhere; }
+  svg { max-width: 100%; height: auto; }
+  .panel { display: none; }
+  .panel.on { display: block; }
+  dt { font-weight: 700; margin-top: .9rem; }
+  dd { margin-left: 0; }
+</style>
+</head>
+<body class="bg-base-100 text-base-content">
+<main class="mx-auto max-w-5xl p-5 lg:p-8">
+
+<header class="mb-4">
+  <h1 class="text-3xl font-bold">Remote work machine: master reference guide</h1>
+  <p class="opacity-70 mt-1">For GitHub issues #91 and #92. Every fact was checked on 2026-10-09 unless marked
+    <span class="badge badge-soft badge-warning badge-sm">unverified</span>. The plan in Tab 10 was built on 2026-10-09 (see #91).</p>
+</header>
+
+<div role="tablist" class="tabs tabs-lift mb-0 flex-wrap" id="tabs">
+  <button role="tab" class="tab tab-active" data-p="start">1. Start here</button>
+  <button role="tab" class="tab" data-p="words">2. Words</button>
+  <button role="tab" class="tab" data-p="map">3. How it fits</button>
+  <button role="tab" class="tab" data-p="account">4. Your Azure account</button>
+  <button role="tab" class="tab" data-p="sizes">5. Machine sizes</button>
+  <button role="tab" class="tab" data-p="money">6. What costs money</button>
+  <button role="tab" class="tab" data-p="outside">7. Outside Microsoft</button>
+  <button role="tab" class="tab" data-p="decide">8. Decisions ahead</button>
+  <button role="tab" class="tab" data-p="sources">9. Sources</button>
+  <button role="tab" class="tab" data-p="plan">10. Build plan</button>
+</div>
+
+<div class="border border-base-300 rounded-b-box rounded-tr-box p-5 bg-base-100">
+
+<!-- 1 START -->
+<section class="panel on" id="start">
+  <h2 class="text-xl font-bold mb-2">The short answer</h2>
+  <p class="mb-3">You want a computer in a data centre that does your Claude Code work, so the laptop's 8 GB of RAM stops killing long jobs.
+    The laptop stays the screen and keyboard. This guide explains the words, what your Azure account already gives you, what exists outside Microsoft,
+    and what each choice costs.</p>
+
+  <div role="alert" class="alert alert-info alert-soft mb-3" id="start-key">
+    <div>
+      <p class="font-bold">The one fact that shapes everything</p>
+      <p>Claude Code needs <b>at least 4 GB of RAM</b>. The VMs Azure gives you free are all 1 GB, too small.
+        Any machine big enough costs money from your USD 100 credit. A 4 GB machine left on all the time uses that credit up in about 5 months.
+        A 16 GB machine left on all the time uses it up in about 6 weeks.</p>
+    </div>
+  </div>
+
+  <h3 class="font-bold mt-4 mb-1">How to read this guide</h3>
+  <ul class="list-disc ml-6 space-y-1">
+    <li><b>Tab 2</b> explains each technical word in plain language. Come back to it whenever a word is unclear.</li>
+    <li><b>Tab 3</b> is a picture of how the pieces connect.</li>
+    <li><b>Tabs 4–6</b> cover what you have, the machine sizes, and what each one costs.</li>
+    <li><b>Tab 7</b> covers options from other companies.</li>
+    <li><b>Tab 8</b> lists the decisions, in order, with what each one changes. You don't have to decide anything while reading.</li>
+  </ul>
+  <p class="mt-3 opacity-70">You can click any paragraph and leave a comment, for example "explain this more" or "I don't get this", and send it back.</p>
+</section>
+
+<!-- 2 WORDS -->
+<section class="panel" id="words">
+  <h2 class="text-xl font-bold mb-2">Words, in plain language</h2>
+  <p class="opacity-70 mb-2">Ordered from the biggest idea to the smallest.</p>
+  <dl>
+    <dt id="w-cloud">Cloud provider</dt>
+    <dd>A company that rents out computers in its data centres by the hour: Microsoft (Azure), Google, Amazon (AWS), Oracle, and smaller ones like Hetzner or DigitalOcean.</dd>
+
+    <dt id="w-vm">VM (virtual machine)</dt>
+    <dd>One rented computer. It is a slice of a big physical server, but to you it behaves like a normal computer that you reach over the internet. "Server", "instance" and "droplet" mean the same thing.</dd>
+
+    <dt id="w-cpu">vCPU</dt>
+    <dd>One processor thread of the VM. More vCPUs let it do more things at once. Your laptop has 8 threads.</dd>
+
+    <dt id="w-ram">RAM (memory)</dt>
+    <dd>The working memory programs use while they run. It is your laptop's actual bottleneck (8 GB). Claude Code needs at least 4 GB.</dd>
+
+    <dt id="w-disk">Disk (managed disk)</dt>
+    <dd>The VM's storage, where Ubuntu, your project and your files live. It is billed separately from the VM and keeps costing money even when the VM is off.</dd>
+
+    <dt id="w-image">Image, Ubuntu</dt>
+    <dd>The operating system the VM starts with. Ubuntu 24.04 is a common, free version of Linux. Windows VMs cost more per hour.</dd>
+
+    <dt id="w-arch">x64 vs Arm</dt>
+    <dd>Two families of processor. Your laptop is x64 (Intel). Arm chips are cheaper on Azure. Claude Code runs on both. Some other tools might not run on Arm (see Tab 5).</dd>
+
+    <dt id="w-burst">Burstable (B-series)</dt>
+    <dd>A cheaper kind of VM that saves up "CPU credits" while idle and spends them on short bursts of full speed. That suits interactive work. A long heavy job can drain the credits and slow down. All sizes in this guide are burstable.</dd>
+
+    <dt id="w-region">Region, zone</dt>
+    <dd>A <b>region</b> is a city where the data centres are. Yours is Central India. A <b>zone</b> is one separate building in that region. Your subscription can only use zone 3 of Central India.</dd>
+
+    <dt id="w-sub">Subscription</dt>
+    <dd>Your Azure billing account. Yours is "Azure for Students". Everything you create is billed to it.</dd>
+
+    <dt id="w-credit">Credit, spending limit</dt>
+    <dd>The <b>credit</b> is free money (USD 100) that pays your bills. The <b>spending limit</b> means Azure stops your resources when the credit runs out instead of charging a card. Yours is On, and we will never turn it off.</dd>
+
+    <dt id="w-budget">Budget, alert</dt>
+    <dd>A spending amount you choose, for example USD 10 a month. Azure emails you when you reach a percentage of it. A budget <b>only warns you and never stops anything</b>.</dd>
+
+    <dt id="w-quota">Quota</dt>
+    <dd>A cap on how many vCPUs you may run at once. Yours is 6 vCPUs in Central India in total. Quota is free; it only limits size.</dd>
+
+    <dt id="w-rg">Resource group</dt>
+    <dd>A labelled folder holding everything for one project: the VM, disk, network and IP. Deleting the folder deletes everything inside it, which is the clean way to undo it all.</dd>
+
+    <dt id="w-vnet">Virtual network (VNet), subnet</dt>
+    <dd>A private network inside Azure that the VM plugs into, like your home Wi-Fi but in the data centre. A subnet is one section of it. Both are free.</dd>
+
+    <dt id="w-ip">Public IP address</dt>
+    <dd>The VM's address on the internet, which your laptop connects to. Since 2026-03-31, new Azure networks have no internet access by default, so the public IP also lets the VM reach the internet (for updates, GitHub, Claude). It costs about USD 3.65 a month, even when the VM is off.</dd>
+
+    <dt id="w-nsg">NSG (network security group)</dt>
+    <dd>A firewall: the list of what may connect to the VM from outside. We allow only SSH. It is free.</dd>
+
+    <dt id="w-ssh">SSH, SSH key</dt>
+    <dd><b>SSH</b> is the secure way to log in to a Linux machine over the internet. An <b>SSH key</b> is a pair of files used instead of a password. The private half stays on your laptop, and the public half (<code>.pub</code>) goes on the VM. You already have one pair, <code>~/.ssh/oracle_navigator</code>, made for Oracle.</dd>
+
+    <dt id="w-remotessh">VS Code Remote-SSH</dt>
+    <dd>A VS Code feature that shows the VM's files and terminal in the laptop's VS Code window as if they were local. The work and the RAM use happen on the VM.</dd>
+
+    <dt id="w-stop">Stop vs deallocate vs delete</dt>
+    <dd><b>Shutting down from inside Ubuntu</b> turns the computer off, but Azure <b>still bills the VM</b>.
+      <b>Deallocate</b> (the "Stop" button in the Azure portal) releases the hardware, so the VM's hourly charge stops. The disk and the IP keep billing.
+      <b>Delete</b> removes it entirely, and all charges stop.</dd>
+
+    <dt id="w-autoshut">Auto-shutdown</dt>
+    <dd>A free Azure setting that deallocates the VM at a fixed time each night, for example 01:00 India time, in case you forget.</dd>
+
+    <dt id="w-idle">Self-stop when idle</dt>
+    <dd>A small script on the VM that deallocates it after, say, 30 minutes with nothing running. To be allowed to do that, the VM needs a <b>managed identity</b>: an Azure login that belongs to the VM itself, with permission to stop only itself.</dd>
+
+    <dt id="w-payg">Pay-as-you-go</dt>
+    <dd>Normal billing to a card with no credit and no limit. We never upgrade to it without your explicit decision.</dd>
+  </dl>
+</section>
+
+<!-- 3 MAP -->
+<section class="panel" id="map">
+  <h2 class="text-xl font-bold mb-2">How the pieces fit</h2>
+  <p class="mb-3">You sit at the laptop. VS Code connects over the internet to the VM's public IP. The firewall lets only SSH through. The VM runs Claude Code, bun and your project from its own disk.</p>
+  <svg viewBox="0 0 900 430" width="100%" role="img" aria-label="Diagram of laptop connecting to Azure VM" style="color: var(--color-base-content)">
+    <g id="d-laptop"><title>Your laptop: screen, keyboard, browser</title>
+      <rect x="10" y="160" width="160" height="110" rx="10" fill="none" stroke="currentColor" stroke-width="2"/>
+      <text x="90" y="195" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">Your laptop</text>
+      <text x="90" y="220" text-anchor="middle" font-size="13" fill="currentColor">VS Code window</text>
+      <text x="90" y="240" text-anchor="middle" font-size="13" fill="currentColor">browser, Playwright</text>
+      <text x="90" y="258" text-anchor="middle" font-size="13" fill="currentColor">private SSH key</text>
+    </g>
+    <g id="d-net"><title>SSH over the internet</title>
+      <line x1="170" y1="215" x2="268" y2="215" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4"/>
+      <polygon points="268,209 280,215 268,221" fill="currentColor"/>
+      <text x="225" y="205" text-anchor="middle" font-size="12" fill="currentColor">SSH</text>
+    </g>
+    <g id="d-sub"><title>Subscription: Azure for Students, pays with the USD 100 credit</title>
+      <rect x="282" y="15" width="608" height="405" rx="12" fill="none" stroke="var(--color-primary)" stroke-width="2"/>
+      <text x="300" y="40" font-size="14" font-weight="700" fill="var(--color-primary)">Subscription "Azure for Students" (USD 100 credit)</text>
+    </g>
+    <g id="d-rg"><title>Resource group: the folder holding everything below</title>
+      <rect x="300" y="55" width="572" height="350" rx="10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="316" y="78" font-size="13" font-weight="700" fill="currentColor">Resource group (folder), region Central India, zone 3</text>
+    </g>
+    <g id="d-ip"><title>Public IP: about USD 3.65 per month, also gives the VM internet access</title>
+      <rect x="316" y="180" width="110" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
+      <text x="371" y="210" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Public IP</text>
+      <text x="371" y="230" text-anchor="middle" font-size="12" fill="currentColor">~$3.65/mo</text>
+    </g>
+    <g id="d-nsg"><title>Firewall (NSG): only SSH may come in. Free.</title>
+      <rect x="450" y="180" width="100" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
+      <text x="500" y="210" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Firewall</text>
+      <text x="500" y="230" text-anchor="middle" font-size="12" fill="currentColor">SSH only, free</text>
+      <line x1="426" y1="215" x2="450" y2="215" stroke="currentColor" stroke-width="2"/>
+    </g>
+    <g id="d-vnet"><title>Virtual network: private network inside Azure. Free.</title>
+      <rect x="570" y="95" width="285" height="290" rx="10" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <text x="586" y="118" font-size="13" font-weight="700" fill="currentColor">Virtual network (free)</text>
+      <line x1="550" y1="215" x2="590" y2="215" stroke="currentColor" stroke-width="2"/>
+    </g>
+    <g id="d-vm"><title>The VM: billed per hour only while running</title>
+      <rect x="590" y="135" width="245" height="135" rx="8" fill="none" stroke="var(--color-primary)" stroke-width="2.5"/>
+      <text x="712" y="162" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">VM (Ubuntu 24.04)</text>
+      <text x="712" y="186" text-anchor="middle" font-size="12" fill="currentColor">Claude Code, bun, uv, git</text>
+      <text x="712" y="206" text-anchor="middle" font-size="12" fill="currentColor">your project</text>
+      <text x="712" y="230" text-anchor="middle" font-size="12" fill="currentColor">public SSH key</text>
+      <text x="712" y="256" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">billed per hour while on</text>
+    </g>
+    <g id="d-disk"><title>Disk: billed per month whether on or off</title>
+      <rect x="640" y="295" width="145" height="65" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
+      <text x="712" y="322" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Disk</text>
+      <text x="712" y="342" text-anchor="middle" font-size="12" fill="currentColor">billed even when off</text>
+      <line x1="712" y1="270" x2="712" y2="295" stroke="currentColor" stroke-width="2"/>
+    </g>
+    <g id="d-budget"><title>Budget: only emails you, never stops anything</title>
+      <text x="316" y="300" font-size="12" fill="currentColor">Budget + alerts:</text>
+      <text x="316" y="318" font-size="12" fill="currentColor">email only, stops nothing</text>
+      <text x="316" y="350" font-size="12" fill="currentColor">Auto-shutdown 01:00:</text>
+      <text x="316" y="368" font-size="12" fill="currentColor">deallocates the VM</text>
+    </g>
+  </svg>
+  <p class="mt-3 opacity-80">Deleting the resource group (the dashed box) removes everything inside it and stops all charges. That is the full undo.</p>
+</section>
+
+<!-- 4 ACCOUNT -->
+<section class="panel" id="account">
+  <h2 class="text-xl font-bold mb-2">What your Azure account has today</h2>
+  <div class="overflow-x-auto rounded-box border border-base-300">
+  <table class="table table-zebra">
+    <thead><tr><th>Item</th><th>What it shows</th><th>Checked with</th></tr></thead>
+    <tbody>
+      <tr id="a-login"><td>Login</td><td>studio.nav@outlook.in</td><td><code>az account show</code></td></tr>
+      <tr id="a-sub"><td>Subscription</td><td>"Azure for Students", <b>Enabled</b>, offer <code>AzureForStudents_2018-01-01</code></td><td><code>az account show</code>, subscription API</td></tr>
+      <tr id="a-limit"><td>Spending limit</td><td><b>On</b>: when the credit is gone, Azure stops your resources instead of charging a card</td><td>subscription API</td></tr>
+      <tr id="a-credit"><td>Credit</td><td>USD 100. <b>Spent so far since 2026-08-01: 0.</b> The remaining balance itself can't be read from the CLI, but nothing has been charged.
+        <span class="badge badge-soft badge-warning badge-sm">balance unverified</span></td><td>Cost Management query: every charge was a "Free" meter at INR 0</td></tr>
+      <tr id="a-expiry"><td>Credit expiry</td><td>Microsoft says the credit lasts 12 months. #91 recorded 2027-08-25 from the portal.
+        <span class="badge badge-soft badge-warning badge-sm">unverified today</span></td><td>Microsoft's Azure for Students page</td></tr>
+      <tr id="a-free"><td>Free for 12 months</td><td>750 hours a month each of three small VMs (B1s, B2pts v2, B2ats v2), and two 64 GB premium disks (P6). <b>Your bill confirms they apply to you:</b> the old Windows B2ats v2 VM and its P6 disk were billed as "B2ats v2 - Free" and "P6 LRS Disk - Free". <b>But each of these VMs has only 1 GB of RAM.</b></td><td>Microsoft's page; Cost Management query</td></tr>
+      <tr id="a-always"><td>Always free</td><td>65+ small services (databases, functions, 5 GB storage and more). None of them is a work machine.</td><td>Microsoft's page</td></tr>
+      <tr id="a-quota"><td>vCPU quota, Central India</td><td>6 in total. Per family: Basv2 10, Bpsv2 10, Bsv2 10, BS 4. 0 in use.</td><td><code>az vm list-usage</code></td></tr>
+      <tr id="a-zone"><td>Usable zone</td><td>Only <b>zone 3</b>; zones 1 and 2 are "NotAvailableForSubscription" for every size checked</td><td><code>az vm list-skus</code></td></tr>
+      <tr id="a-existing"><td>Existing resources</td><td>Only <code>NetworkWatcherRG</code> (Azure creates it automatically; free). The old VM and resource groups are gone.</td><td><code>az group list</code>, <code>az resource list</code></td></tr>
+      <tr id="a-budget"><td>Existing budget</td><td><code>nujoy-annual-budget</code>: USD 100 a year, emails at 50%, 80% and 100% to studio.nav@outlook.in</td><td><code>az consumption budget show</code></td></tr>
+      <tr id="a-renew"><td>Renewal</td><td>If you are still a full-time student at the 12-month mark, you can renew for another USD 100. If not, the subscription is disabled unless upgraded to pay-as-you-go.
+        <span class="badge badge-soft badge-warning badge-sm">your eligibility unverified</span></td><td>Microsoft's education FAQ</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- 5 SIZES -->
+<section class="panel" id="sizes">
+  <h2 class="text-xl font-bold mb-2">Machine sizes you can create</h2>
+  <p class="mb-3">Linux prices in Central India, from Microsoft's price API on 2026-10-09. "All month" is 730 hours, the VM never switched off. Claude Code needs <b>4 GB+ RAM</b> (Anthropic's setup page).</p>
+  <div class="overflow-x-auto rounded-box border border-base-300">
+  <table class="table table-zebra table-sm">
+    <thead><tr><th>Size</th><th>Chip</th><th>vCPU</th><th>RAM</th><th>$ / hour</th><th>$ / month, all month</th><th>Fits Claude Code?</th></tr></thead>
+    <tbody>
+      <tr id="s-b2ats"><td>B2ats v2</td><td>x64</td><td>2</td><td>1 GB</td><td>0.0062</td><td><b>free</b> (750 h, 12 months)</td><td><span class="badge badge-error badge-soft">no, too little RAM</span></td></tr>
+      <tr id="s-b2pts"><td>B2pts v2</td><td>Arm</td><td>2</td><td>1 GB</td><td>0.0056</td><td><b>free</b> (750 h, 12 months)</td><td><span class="badge badge-error badge-soft">no</span></td></tr>
+      <tr id="s-b1s"><td>B1s</td><td>x64</td><td>1</td><td>1 GB</td><td>0.0112</td><td>free (750 h); az didn't list it in Central India today</td><td><span class="badge badge-error badge-soft">no</span></td></tr>
+      <tr id="s-b2pls"><td>B2pls v2</td><td>Arm</td><td>2</td><td>4 GB</td><td>0.0224</td><td>16.35</td><td><span class="badge badge-warning badge-soft">bare minimum</span></td></tr>
+      <tr id="s-b2ps"><td>B2ps v2</td><td>Arm</td><td>2</td><td>8 GB</td><td>0.0448</td><td>32.70</td><td><span class="badge badge-success badge-soft">yes</span></td></tr>
+      <tr id="s-b2as"><td>B2as v2</td><td>x64</td><td>2</td><td>8 GB <span class="badge badge-soft badge-warning badge-xs">unverified</span></td><td>0.0492</td><td>35.92</td><td><span class="badge badge-success badge-soft">yes</span></td></tr>
+      <tr id="s-b4ps"><td>B4ps v2</td><td>Arm</td><td>4</td><td>16 GB <span class="badge badge-soft badge-warning badge-xs">unverified</span></td><td>0.0896</td><td>65.41</td><td><span class="badge badge-success badge-soft">yes</span></td></tr>
+      <tr id="s-b4as"><td>B4as v2</td><td>x64</td><td>4</td><td>16 GB</td><td>0.0984</td><td>71.83</td><td><span class="badge badge-success badge-soft">yes, roomy</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="text-sm opacity-70 mt-2">RAM checked with <code>az vm list-skus</code> for B2ats v2, B2pts v2, B2pls v2 and B2ps v2, and in #91 for B4as v2. "Unverified" sizes use Microsoft's naming pattern only. The 6-vCPU quota allows one 4-vCPU VM plus one 2-vCPU VM at most.</p>
+
+  <h3 class="font-bold mt-4 mb-1" id="s-arm">Arm or x64?</h3>
+  <ul class="list-disc ml-6 space-y-1">
+    <li>Arm is about 10% cheaper for the same size.</li>
+    <li>Claude Code supports Arm (Anthropic's setup page: "x64 or ARM64").</li>
+    <li>Whether bun, Tectonic (Resume PDFs) and docling (parse check) all run on Arm Linux is <span class="badge badge-soft badge-warning badge-sm">unverified</span>. Choosing x64 avoids the question, because it is the same chip family as your laptop.</li>
+  </ul>
+
+  <h3 class="font-bold mt-4 mb-1" id="s-ram">How much RAM is enough?</h3>
+  <p>On the laptop today: VS Code 1.2 GB, Claude Code 567 MB (#91, 2026-10-09). On the VM, VS Code's server part and Claude Code run there, plus bun tests and docling. 4 GB is the stated minimum, which leaves little room. 8 GB is comfortable. 16 GB is what #91 first assumed. <span class="badge badge-soft badge-warning badge-sm">real need unverified until measured</span></p>
+</section>
+
+<!-- 6 MONEY -->
+<section class="panel" id="money">
+  <h2 class="text-xl font-bold mb-2">What costs money, and when</h2>
+  <div class="overflow-x-auto rounded-box border border-base-300 mb-4">
+  <table class="table table-zebra">
+    <thead><tr><th>Piece</th><th>VM running</th><th>VM deallocated ("stopped")</th><th>Deleted</th></tr></thead>
+    <tbody>
+      <tr id="m-vm"><td>VM hours</td><td>billed per hour (Tab 5)</td><td>0</td><td>0</td></tr>
+      <tr id="m-ip"><td>Public IP (Standard, static)</td><td>$0.005/h ≈ $3.65/month</td><td>same, still billed</td><td>0</td></tr>
+      <tr id="m-disk"><td>Disk</td><td colspan="2">32 GB standard SSD $2.64/month, 64 GB $5.28/month. Two 64 GB premium (P6) disks are free for 12 months. Your old VM's P6 disk was billed as "Free".</td><td>0</td></tr>
+      <tr id="m-net"><td>Network, firewall, resource group, auto-shutdown, budget</td><td colspan="3">free</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 class="font-bold mb-2">What USD 100 buys: three example patterns</h3>
+  <p class="text-sm opacity-70 mb-2">Assumes a free P6 disk plus a public IP ($3.65/month). Rounded. These are my sums from the prices above, not Azure quotes.</p>
+  <div class="grid md:grid-cols-3 gap-3">
+    <div class="card card-border" id="m-p1"><div class="card-body p-4">
+      <h4 class="card-title text-base">Small, always on</h4>
+      <p>B2pls v2 (2 vCPU, 4 GB, Arm), 24 hours a day</p>
+      <p class="font-bold">≈ $20/month → credit lasts ~5 months</p>
+      <p class="text-sm opacity-70">The most hours, but the least RAM.</p>
+    </div></div>
+    <div class="card card-border" id="m-p2"><div class="card-body p-4">
+      <h4 class="card-title text-base">Medium, working hours</h4>
+      <p>B2as v2 (2 vCPU, 8 GB, x64), 8 hours a day</p>
+      <p class="font-bold">≈ $16/month → credit lasts ~6 months</p>
+      <p class="text-sm opacity-70">Off overnight; you start it each morning.</p>
+    </div></div>
+    <div class="card card-border" id="m-p3"><div class="card-body p-4">
+      <h4 class="card-title text-base">Big, heavy jobs only</h4>
+      <p>B4as v2 (4 vCPU, 16 GB, x64), ~1 hour a day</p>
+      <p class="font-bold">≈ $7/month → credit lasts the full 12 months</p>
+      <p class="text-sm opacity-70">Daily work stays on the laptop; the VM is for the #88 fetch and docling only.</p>
+    </div></div>
+  </div>
+  <div role="alert" class="alert alert-warning alert-soft mt-4" id="m-warn">
+    <span>If the VM is left on by mistake, a B4as v2 costs about $2.40 a day. The spending limit means you can't owe money, but Azure stops everything once the credit is used up. Auto-shutdown and self-stop guard against forgetting.</span>
+  </div>
+</section>
+
+<!-- 7 OUTSIDE -->
+<section class="panel" id="outside">
+  <h2 class="text-xl font-bold mb-2">Options outside Microsoft</h2>
+  <p class="mb-3 opacity-80">From web sources read 2026-10-09. Third-party blogs are marked. Nothing here was signed up for or tested.</p>
+  <div class="overflow-x-auto rounded-box border border-base-300">
+  <table class="table table-zebra table-sm">
+    <thead><tr><th>Option</th><th>What you get</th><th>Fits a 4 GB+ main machine?</th><th>Catch</th></tr></thead>
+    <tbody>
+      <tr id="o-oracle"><td><b>Oracle Cloud Always Free</b></td><td>2 CPU / 12 GB Arm VM, free forever</td><td>yes</td><td>Blocked: tenancy deleted, appeal sent 2026-10-09 (#92). Would be the best deal if Oracle allows it.</td></tr>
+      <tr id="o-gcp"><td><b>Google Cloud</b></td><td>$300 credit for 90 days (card needed). Always-free e2-micro VM, but only in US regions.</td><td>credit: yes, for 90 days. Free VM: no (about 1 GB RAM <span class="badge badge-soft badge-warning badge-xs">unverified</span>, and far away in the US)</td><td>The credit is gone after 3 months.</td></tr>
+      <tr id="o-aws"><td><b>AWS (Amazon)</b></td><td>New accounts: $100 credit plus up to $100 more for small tasks, for 6 months</td><td>yes, for 6 months</td><td>The plan ends after 6 months or when the credit is used up.</td></tr>
+      <tr id="o-codespaces"><td><b>GitHub Codespaces</b></td><td>120 core-hours plus 15 GB free a month (a 4-core machine = 30 hours)</td><td>yes, but few hours</td><td>#91 ruled it out.</td></tr>
+      <tr id="o-shell"><td><b>Google Cloud Shell</b></td><td>Free small Linux terminal, 5 GB home folder</td><td>no</td><td>Sessions end after 12 hours, or after 40 minutes idle.</td></tr>
+      <tr id="o-do"><td><b>DigitalOcean</b> (Bangalore)</td><td>Paid. 4 CPU / 16 GB around $68/month <span class="badge badge-soft badge-warning badge-xs">blog, unverified</span></td><td>yes</td><td>No free credit: the GitHub Student Pack offer ended 2026-07-31 (blogs).</td></tr>
+      <tr id="o-lightsail"><td><b>AWS Lightsail</b></td><td>Paid, fixed monthly price. 4 CPU / 16 GB $84/month <span class="badge badge-soft badge-warning badge-xs">blog</span></td><td>yes</td><td>Paid.</td></tr>
+      <tr id="o-cloudpe"><td><b>CloudPe</b> (Indian, Mumbai)</td><td>2 vCPU / 8 GB at ₹1,182/month (≈ $14) <span class="badge badge-soft badge-warning badge-xs">their own blog, unverified</span></td><td>yes</td><td>Less-known provider; check reviews before trusting it with data.</td></tr>
+      <tr id="o-hetzner"><td><b>Hetzner</b></td><td>Very cheap in Europe, the US and Singapore. Prices rose 2026; cheapest lines "not available" in Aug 2026 (blogs)</td><td>yes</td><td>No India location; farther away means more lag.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3 class="font-bold mt-4 mb-1" id="o-ruled">Already ruled out in #91 (your decisions)</h3>
+  <p>A RAM upgrade, a second machine you own, a Scheduled Task on the laptop, Claude Code cloud sessions, GitHub Actions and Codespaces.</p>
+</section>
+
+<!-- 8 DECIDE -->
+<section class="panel" id="decide">
+  <h2 class="text-xl font-bold mb-2">Decisions ahead, in order</h2>
+  <div role="alert" class="alert alert-success alert-soft mb-3" id="q-answers">
+    <div><p class="font-bold">Your answers (2026-10-09)</p>
+    <p>1: all daily work · 2: Azure now · 3: as recommended (resizable later) · 4: agree, revisit once in use · 5: agree · 6: new key · 7: project only on the VM. The resulting plan is in Tab 10.</p></div>
+  </div>
+  <ol class="list-decimal ml-6 space-y-3">
+    <li id="q1"><b>What is the remote machine for?</b>
+      <br>(a) all daily work, as #91 planned, or (b) heavy, long jobs only, with daily work on the laptop.
+      <br><span class="opacity-70">This decides everything else. With USD 100, (a) lasts about 5–6 months on a small machine. (b) lasts the full year on a big one.</span></li>
+    <li id="q2"><b>Azure now, or wait or pay for something else?</b>
+      <br><span class="opacity-70">Azure uses credit you already have and needs no new sign-up. Oracle is free but blocked. AWS and Google give new-account credit for a few months. A paid VPS costs about $14–85 a month.</span></li>
+    <li id="q3"><b>Machine size</b>, picked from Tab 5 once the purpose is known.
+      <br><span class="opacity-70">Can be changed later: resizing an existing VM takes a few minutes of downtime.</span></li>
+    <li id="q4"><b>When it switches off</b>: nightly auto-shutdown time, and how long idle before self-stop.</li>
+    <li id="q5"><b>The monthly budget alert amount</b>, matched to the pattern you choose.</li>
+    <li id="q6"><b>SSH key</b>: a new key for Azure (my suggestion, so Oracle and Azure don't share one), or reuse <code>oracle_navigator</code>.</li>
+    <li id="q7"><b>Where the project lives</b> (open in #91): only on the VM, or on both.</li>
+  </ol>
+</section>
+
+<!-- 9 SOURCES -->
+<section class="panel" id="sources">
+  <h2 class="text-xl font-bold mb-2">Sources (all read 2026-10-09)</h2>
+  <h3 class="font-bold mt-2">Commands run on your account (read-only)</h3>
+  <ul class="list-disc ml-6">
+    <li><code>az account show</code>; subscription API (state, spending limit, offer)</li>
+    <li><code>az vm list-usage -l centralindia</code> (quota)</li>
+    <li><code>az vm list-skus -l centralindia</code> (sizes, RAM, zones)</li>
+    <li><code>az group list</code>, <code>az resource list</code>, <code>az network vnet list</code></li>
+    <li><code>az consumption budget list/show</code>; Cost Management query 2026-08-01 to 2026-10-09</li>
+    <li>Azure retail prices API (<code>prices.azure.com</code>), Central India, USD</li>
+  </ul>
+  <h3 class="font-bold mt-3">Web</h3>
+  <ul class="list-disc ml-6">
+    <li><a class="link" href="https://azure.microsoft.com/en-us/free/students">Azure for Students</a> (Microsoft)</li>
+    <li><a class="link" href="https://learn.microsoft.com/en-us/azure/education-hub/azure-dev-tools-teaching/program-faq">Azure Education Hub FAQ</a> (Microsoft; renewal and expiry)</li>
+    <li><a class="link" href="https://learn.microsoft.com/en-us/answers/questions/1440468/no-b2ats-v2-and-b2pts-v2-quota-for-azure-student">Microsoft Q&amp;A: B2ats v2 / B2pts v2 for students</a> (fixed 2024-08-02)</li>
+    <li><a class="link" href="https://code.claude.com/docs/en/setup">Claude Code system requirements</a> (Anthropic; 4 GB+ RAM, x64 or ARM64)</li>
+    <li><a class="link" href="https://cloud.google.com/free-trial/">Google Cloud free trial</a>; <a class="link" href="https://docs.cloud.google.com/shell/docs/limitations">Cloud Shell limits</a></li>
+    <li><a class="link" href="https://aws.amazon.com/about-aws/whats-new/2025/07/aws-free-tier-credits-month-free-plan/">AWS Free Tier credits</a> (AWS, July 2025)</li>
+    <li><a class="link" href="https://agentdeals.dev/vendor/github-codespaces">Codespaces free tier</a> (third-party)</li>
+    <li><a class="link" href="https://cloudpe.com/blog/digitalocean-alternatives-india/">CloudPe: DigitalOcean alternatives India</a> (CloudPe's own blog)</li>
+    <li><a class="link" href="https://agentdeals.dev/hetzner-pricing-2026">Hetzner pricing 2026</a> (third-party)</li>
+    <li><a class="link" href="https://perkstack.co/blog/github-student-pack-guide">GitHub Student Pack guide</a> (third-party, 2026-07-09)</li>
+  </ul>
+</section>
+
+<!-- 10 PLAN -->
+<section class="panel" id="plan">
+  <h2 class="text-xl font-bold mb-2">Build plan, from your answers</h2>
+  <div role="alert" class="alert alert-success alert-soft mb-3" id="p-built">
+    <span><b>Built 2026-10-09.</b> Steps 1–14 all succeeded (step 13 on its second run, from PowerShell). VM address 98.70.60.8; log in with <code>ssh -i ~/.ssh/azure_navigator joy@98.70.60.8</code>. The VM was created with security type "Standard", not Trusted Launch.</span>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-3 mb-4">
+    <div class="card card-border" id="p-size"><div class="card-body p-4">
+      <h4 class="card-title text-base">Machine: B2as v2</h4>
+      <p>2 vCPU, <b>8 GB RAM</b>, x64 (same chip family as your laptop, so no Arm questions). Checked with az today: 8 GB, premium disks supported.</p>
+    </div></div>
+    <div class="card card-border" id="p-cost"><div class="card-body p-4">
+      <h4 class="card-title text-base">Cost: ≈ $15.60 / month</h4>
+      <p>At 8 hours a day: VM $12 + public IP $3.65. Disk free (64 GB P6, free for 12 months). <b>Credit lasts ≈ 6 months</b> (to about April 2027). At 12 hours a day ≈ $21.60, ≈ 4.5 months.</p>
+    </div></div>
+    <div class="card card-border" id="p-budget"><div class="card-body p-4">
+      <h4 class="card-title text-base">Budget alert: $16 / month</h4>
+      <p>Emails at 80% ($12.80) and 100% ($16) to studio.nav@outlook.in. Your old $100/year budget stays as a second alarm.</p>
+    </div></div>
+  </div>
+
+  <div class="overflow-x-auto rounded-box border border-base-300">
+  <table class="table table-zebra table-sm">
+    <thead><tr><th>#</th><th>What it does, in plain words</th><th>Name</th><th>Cost</th><th>Undo</th></tr></thead>
+    <tbody>
+      <tr id="p1"><td>1</td><td>Create the folder for everything</td><td><code>navigator-rg</code> (Central India)</td><td>free</td><td>delete it; removes all below</td></tr>
+      <tr id="p2"><td>2</td><td>Create the private network and its subnet</td><td><code>navigator-vnet</code>, subnet <code>default</code></td><td>free</td><td>yes</td></tr>
+      <tr id="p3"><td>3</td><td>Create the firewall</td><td><code>navigator-nsg</code></td><td>free</td><td>yes</td></tr>
+      <tr id="p4"><td>4</td><td>Firewall rule: let SSH (port 22) in, nothing else</td><td><code>allow-ssh</code></td><td>free</td><td>yes</td></tr>
+      <tr id="p5"><td>5</td><td>Reserve the internet address (zone 3)</td><td><code>navigator-ip</code></td><td>$3.65/mo, on or off</td><td>yes; the address is lost</td></tr>
+      <tr id="p6"><td>6</td><td>Create the network card joining network, firewall and address</td><td><code>navigator-nic</code></td><td>free</td><td>yes</td></tr>
+      <tr id="p7"><td>7</td><td>Make a new SSH key pair on the laptop (no passphrase, like the Oracle key)</td><td><code>~/.ssh/azure_navigator</code></td><td>free</td><td>delete the two files</td></tr>
+      <tr id="p8"><td>8</td><td>Create the VM: Ubuntu 24.04, B2as v2, zone 3, 64 GB premium disk, key-only login, user <code>joy</code></td><td><code>navigator-vm</code>, disk <code>navigator-osdisk</code></td><td>$0.0492/h while on</td><td>yes; deleting also deletes the disk</td></tr>
+      <tr id="p9"><td>9</td><td>Switch on Azure's scheduling service (needed for auto-shutdown)</td><td><code>Microsoft.DevTestLab</code></td><td>free</td><td>can be unregistered</td></tr>
+      <tr id="p10"><td>10</td><td>Auto-shutdown every night at 01:00 India time (19:30 UTC, as az wants UTC)</td><td>on <code>navigator-vm</code></td><td>free</td><td>yes</td></tr>
+      <tr id="p11"><td>11</td><td>Create the $16/month budget with 80% and 100% emails</td><td><code>navigator-monthly</code></td><td>free</td><td>yes</td></tr>
+      <tr id="p12"><td>12</td><td>Give the VM its own Azure login (managed identity)</td><td>on <code>navigator-vm</code></td><td>free</td><td>yes</td></tr>
+      <tr id="p13"><td>13</td><td>Let that login stop this one VM only (role "Virtual Machine Contributor", scope: this VM)</td><td>role assignment</td><td>free</td><td>yes</td></tr>
+      <tr id="p14"><td>14</td><td>First SSH login from the laptop, to prove it works</td><td>—</td><td>—</td><td>—</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 class="font-bold mt-4 mb-1" id="p-after">After that (separate yes, next session step)</h3>
+  <ul class="list-disc ml-6 space-y-1">
+    <li><b>Self-stop script</b> on the VM: every 5 minutes it checks; after 30 minutes with no SSH session and no <code>claude</code>, <code>bun</code>, <code>uv</code> or <code>docling</code> process, it asks Azure to deallocate the VM. It uses <code>curl</code> and the VM's own login, so nothing extra needs installing.</li>
+    <li>VM setup from #91: updates, Claude Code, bun, uv, Tectonic, git. Then moving the project so it lives only on the VM.</li>
+  </ul>
+
+  <div role="alert" class="alert alert-warning alert-soft mt-4" id="p-warn">
+    <div>
+      <p class="font-bold">Two things to know</p>
+      <p>1. The 01:00 auto-shutdown also stops a long job still running at night. The #88 fetch resumes where it stopped, but you'd restart it. You can skip auto-shutdown for one night from the portal.</p>
+      <p>2. SSH is open to the whole internet, but only your private key can log in (no passwords). Limiting it to your home address is safer only if that address never changes, which is unverified.</p>
+    </div>
+  </div>
+</section>
+
+</div>
+</main>
+<script>
+  document.querySelectorAll('#tabs .tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('#tabs .tab').forEach(x => x.classList.remove('tab-active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+    t.classList.add('tab-active');
+    document.getElementById(t.dataset.p).classList.add('on');
+    window.scrollTo(0, 0);
+  }));
+</script>
+</body>
+</html>

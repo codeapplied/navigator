@@ -28,6 +28,7 @@
 │   ├── specs/           design specs the code and skills cite as "spec decision N"
 │   ├── research/        cited research behind the writing rules
 │   ├── fit-playbook.md  what Outcomes taught about fit; fed by /yaarjoy-navi-log-outcome
+│   ├── vm-setup.md      how navigator-vm is built, step by step, to rebuild or change it
 │   └── pet-projects.md  things the user builds themselves; structure not yet designed
 ├── .lavish/             Lavish pages and the files they show (git-ignored)
 └── .playwright-mcp/     browser snapshots and logs (git-ignored)
