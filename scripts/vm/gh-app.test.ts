@@ -113,7 +113,8 @@ test("refuses gh commands that could print a key, run a program or move local fi
     ["gh", "release", "-R", "o/r", "download", "--dir=/x"], ["gh", "run", "-R", "o/r", "download", "-D/x"],
     ["gh", "variable", "-R", "o/r", "set", "-f/home/joy/x"], ["gh", "secret", "-R", "o/r", "set", "X", "-f/home/joy/x"],
     ["gh", "secret", "set", "X", "-f/x"], ["gh", "api", "user", "--output=/x"], ["gh", "issue", "list", "--x=~/y"],
-    ["gh", "issue", "list", "-R../y"], ["gh", "issue", "list", "--x=a/../../y"]]) {
+    ["gh", "issue", "list", "-R../y"], ["gh", "issue", "list", "--x=a/../../y"], ["gh", "issue", "list", "-D=/x"],
+    ["gh", "issue", "list", "-D=~/x"], ["gh", "secret", "set", "X", "-f=/x"]]) {
     expect(run(args)).toMatchObject({ code: 2, log: "" });
   }
 });

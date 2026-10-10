@@ -73,9 +73,10 @@ check_gh() {
   esac
   local a v sub="${1:-} ${2:-}"
   for a in "$@"; do
-    # A value inside --flag=value or a short flag's -Xvalue gets the same path check as a whole word.
+    # A value inside --flag=value or a short flag's -Xvalue or -X=value gets the same path check as a
+    # whole word.
     v=
-    case "$a" in --*=*) v=${a#*=} ;; -[!-]?*) v=${a:2} ;; esac
+    case "$a" in --*=*) v=${a#*=} ;; -[!-]?*) v=${a:2}; v=${v#=} ;; esac
     case "$v" in /*|~*|../*|*/../*|*/..|..) refuse "'$a': paths outside the working folder are not allowed" ;; esac
     case "$a" in
       --) refuse "'--' is not allowed" ;;
