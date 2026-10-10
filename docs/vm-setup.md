@@ -42,14 +42,26 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubc
 sudo apt-get update && sudo apt-get install -y gh
 curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
 sudo apt-get install -y trash-cli
+sudo apt-get install -y unzip
+curl -fsSL https://bun.sh/install | bash -s bun-v1.4.2
+ln -s ~/.bun/bin/bun ~/.local/bin/bun
+sudo apt-get install -y libgraphite2-3
+gh release download tectonic@0.17.0 -R tectonic-typesetting/tectonic -p 'tectonic-0.17.0-x86_64-unknown-linux-gnu.tar.gz'
+tar -xzf tectonic-0.17.0-x86_64-unknown-linux-gnu.tar.gz && mv tectonic ~/.local/bin/
+sudo apt-get install -y poppler-utils
+(cd ~/navigator/tools/parse-check && uv sync --locked)
 ```
 
-`~/.profile` puts `~/.local/bin` (claude, uv) on PATH for login shells; a plain `ssh host 'cmd'` doesn't read it, so use `bash -lc 'cmd'` there.
+`~/.profile` puts `~/.local/bin` (claude, uv, bun, tectonic) on PATH for login shells; a plain `ssh host 'cmd'` doesn't read it, so use `bash -lc 'cmd'` there. Checked: `bash -lc 'bun --version'` prints 1.4.2, `bash -lc 'tectonic --version'` prints 0.17.0. `resume/build.ts` finds Tectonic on PATH.
+
+The parse-check `.venv` is installed as locked: torch with NVIDIA CUDA libraries, unused on this GPU-less VM (5.9 GB `.venv`; about 7 GB of disk with uv's cache and Python 3.14). GPU or CPU-only torch: #95.
 
 Gotchas:
 - bun's installer needs `unzip`, which the image lacks.
-- Tectonic's `x86_64-unknown-linux-gnu` build needs `libgraphite2.so.3`, which the image lacks; the `musl` build is static.
+- bun's installer adds `~/.bun/bin` to PATH at the end of `~/.bashrc`, which returns early in non-interactive shells; the `~/.local/bin/bun` link covers those.
+- Tectonic's `x86_64-unknown-linux-gnu` build needs `libgraphite2.so.3`, which the image lacks (the `musl` build is static; gnu was chosen).
 - Resume builds call `pdftotext` and `pdftoppm` (`poppler-utils`), not on the image.
+- Resume builds still read Calibri from `C:/Windows/Fonts` (`resume/build.ts`), so they fail on the VM until the switch to Carlito (`fonts-crosextra-carlito`, #93).
 
 ## Earlier: self-stop
 
