@@ -53,6 +53,7 @@ tar -xzf tectonic-0.17.0-x86_64-unknown-linux-gnu.tar.gz && mv tectonic ~/.local
 sudo apt-get install -y poppler-utils
 (cd ~/navigator/tools/parse-check && uv sync --locked)
 (cd ~/navigator/tools/parse-check && uv run docling-tools models download layout -o ~/.cache/docling/models)
+(cd ~/navigator && bun install)
 sudo apt-get install -y fonts-crosextra-carlito
 sudo apt-get install -y sqlite3
 wget https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb && sudo dpkg -i packages-microsoft-prod.deb
@@ -61,6 +62,8 @@ pwsh -c 'Install-Module Pester -Scope CurrentUser -Force'
 ```
 
 `~/.profile` puts `~/.local/bin` (claude, uv, bun, tectonic) on PATH for login shells; a plain `ssh host 'cmd'` doesn't read it, so use `bash -lc 'cmd'` there. Checked: `bash -lc 'bun --version'` prints 1.4.2, `bash -lc 'tectonic --version'` prints 0.17.0. `resume/build.ts` finds Tectonic on PATH.
+
+`bun install` fetches the repo's one dev dependency, `@types/bun` (Bun's type definitions, 6.8 MB in `node_modules/`, git-ignored). Without it the typescript-lsp plugin flags every `Bun` and `node:*` use as an error. It doesn't change how code runs.
 
 The parse-check `.venv` is installed as locked: torch with NVIDIA CUDA libraries, unused on this GPU-less VM (5.9 GB `.venv`; about 7 GB of disk with uv's cache and Python 3.14). GPU or CPU-only torch: #95.
 
@@ -116,11 +119,21 @@ The VM's Claude Code behaves like the laptop's, adapted to Linux (#91, 2026-10-1
   - Sandbox (below).
 - **Statusline**: `~/.claude/statusline.js`, the laptop's script run with bun, plus a VM row (uptime with compute cost since boot, browser bridge up or down).
 - **Plugins** (claude-plugins-official): commit-commands, security-guidance, claude-md-management, typescript-lsp. typescript-lsp needs Node 24 and `typescript-language-server` with `typescript@5.9.3` (TypeScript 7 has no tsserver); security-guidance needs `python3-venv`. Left off: duplicates of what the VM already has (skill-creator, playwright, ralph-loop, superpowers) and unused ones (greptile, agent-sdk-dev, pal MCP, omniroute).
+- **GitHub commands outside the sandbox**: `sandbox.excludedCommands` lists `gh issue *`, `gh pr *`, `gh api *`, `gh repo view *`, `gh search *`, `git push *`, `git fetch *`, `git pull *`. They need the `gh` login file, which the sandbox can't read (the `Read(~/.config/gh/hosts.yml)` deny), so inside it they fail. Outside, normal permission rules apply: reads run without a prompt, `git push`, `gh pr merge` and `gh repo delete` still ask, and `git fetch` is allowed. A command matches only as written: a pipe, `cd`, or `git -C <dir>` keeps it in the sandbox, where it fails. Use `--jq` instead of pipes.
+- **Auto mode's environment** (`autoMode.environment`): written by `/auto-mode-setup`, then corrected: the VM and its sandbox, the three private repos (`navigator`, `claude-config`, `learn-vm`), and the sensitive data (`data/navigator.db`, `portfolio/portfolio.db`, `freelance/freelance.db`, `inbox/`, `data/documents/`, `data/resumes/`). Auto mode refuses Claude's own edits to `settings.json` ("Self-Modification"): the job seeker edits it, or leaves auto mode so the edit prompts.
 - **Navigator permissions**: `.claude/settings.local.json` (git-ignored), the laptop's allow rules minus Windows paths, PowerShell and one-offs.
 - **Lavish**: the skill plus `~/.claude/lavish.md` (fixed port 4900, reached through the browser bridge, step 3).
 - **Sandbox**: Bash commands run in bubblewrap (`bubblewrap`, `socat`, and the AppArmor profile `/etc/apparmor.d/bwrap`, because Ubuntu 24.04 sets `kernel.apparmor_restrict_unprivileged_userns = 1`). Writes: the project, temp, and `~/.cache`, `~/.bun/install/cache`, `~/.npm`, `~/.local/share/uv`, `~/.lavish-axi-chats`. Network: GitHub, npm, PyPI, nodejs.org, huggingface.co; another host prompts. `~/.claude` is outside the fence: git there runs unsandboxed after a prompt. Sandbox settings load at Claude startup. Inside the sandbox, `git status` lists `.bashrc`, `.mcp.json`, `.claude/settings.json` and others as untracked: they are `/dev/null` masks the sandbox mounts over protected paths, absent on disk. Stage files by name; `git status` outside the sandbox shows the real tree.
 
-Checked 2026-10-10: statusline output against `/proc/uptime` and port 9222; `bun test` 255/255 inside the sandbox; a write to `~` refused; a Lavish note round trip through port 4900. Not yet checked: the network allowlist (needs a new session), typescript-lsp answering, security-guidance's venv build.
+Checked 2026-10-10: statusline output against `/proc/uptime` and port 9222; `bun test` 255/255 inside the sandbox; a write to `~` refused; a Lavish note round trip through port 4900. In a new session: `example.com` refused (timeout) while `github.com` and `registry.npmjs.org` answer 200; typescript-lsp lists symbols and, after `bun install`, resolves `Bun`; security-guidance built `~/.claude/security/agent-sdk-venv` (claude_agent_sdk 0.2.165 on Python 3.12.3); `gh issue view` and `git fetch` run without a prompt.
+
+## 5. Git and GitHub
+
+- **Commit identity** (`~/.gitconfig`): `codeapplied (vm)` <joypal.careers@outlook.in>. GitHub links commits by email, so they still count as the job seeker's; the name shows which machine made them. Commits made here before 2026-10-10 evening show `Ubuntu <joy@navigator-vm…>`. Also set: `push.autoSetupRemote`, `fetch.prune`, `init.defaultBranch main`. Undo: `git config --global --unset <key>`.
+- **GitHub key**: a fine-grained personal access token `navigator-vm`, created 2026-10-10, **expires 2027-04-10**. It reaches only `navigator`, `claude-config` and `learn-vm`, with Contents, Issues and Pull requests read and write (Metadata read). Stored by `gh` in `~/.config/gh/hosts.yml` (plain text, mode 600; no keyring on a headless VM); git uses it through `gh auth git-credential`. The earlier broad OAuth token (`gist read:org repo workflow`) was revoked on github.com the same day.
+  - Checked: GitHub reports the expiry; private repos visible are only the three; an empty `POST /issues` to `talkingclock` got 403 "Resource not accessible by personal access token", the same to `navigator` got 422 (allowed, nothing created).
+  - Renew or replace: github.com/settings/personal-access-tokens/new with the same settings, then in a VS Code terminal `gh auth login` → GitHub.com → HTTPS → Yes → "Paste an authentication token". Never paste it into a Claude chat. GitHub shows a token once; it isn't saved anywhere else.
+  - Creating a repo or a fork needs more than this token: do a one-off `gh auth login` in the browser for that task, then paste a fresh narrow token back.
 
 ## Earlier: self-stop
 

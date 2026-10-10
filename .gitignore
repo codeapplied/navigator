@@ -7,3 +7,4 @@ scratch/
 data/backups/
 .env
 inbox/elocity/workFiles/
+node_modules/
