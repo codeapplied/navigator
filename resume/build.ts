@@ -21,7 +21,10 @@ import type { DocumentContent } from "./document";
 
 const HERE = import.meta.dir;
 const TECTONIC_BUNDLE = "https://relay.fullyjustified.net/default_bundle_v33.tar";
-const FONT_FILES = ["calibri", "calibrib", "calibrii", "calibriz"];
+// Carlito (OFL-1.1, apt fonts-crosextra-carlito): metric-compatible with
+// Calibri, so line breaks and page fit match Resumes built with Calibri.
+const FONT_DIR = "/usr/share/fonts/truetype/crosextra";
+const FONT_FILES = ["Carlito-Regular", "Carlito-Bold", "Carlito-Italic", "Carlito-BoldItalic"];
 
 export interface Claim {
   text: string;
@@ -305,7 +308,7 @@ function tectonicBuild(templateFile: string, contentTex: string, outDir: string,
   try {
     mkdirSync(join(work, "fonts"));
     mkdirSync(join(work, "out"));
-    for (const f of FONT_FILES) copyFileSync(`C:/Windows/Fonts/${f}.ttf`, join(work, "fonts", `${f}.ttf`));
+    for (const f of FONT_FILES) copyFileSync(join(FONT_DIR, `${f}.ttf`), join(work, "fonts", `${f}.ttf`));
     copyFileSync(join(HERE, templateFile), join(work, templateFile));
     writeFileSync(join(work, "content.tex"), contentTex);
 

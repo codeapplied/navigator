@@ -50,6 +50,8 @@ gh release download tectonic@0.17.0 -R tectonic-typesetting/tectonic -p 'tectoni
 tar -xzf tectonic-0.17.0-x86_64-unknown-linux-gnu.tar.gz && mv tectonic ~/.local/bin/
 sudo apt-get install -y poppler-utils
 (cd ~/navigator/tools/parse-check && uv sync --locked)
+(cd ~/navigator/tools/parse-check && uv run docling-tools models download layout -o ~/.cache/docling/models)
+sudo apt-get install -y fonts-crosextra-carlito
 ```
 
 `~/.profile` puts `~/.local/bin` (claude, uv, bun, tectonic) on PATH for login shells; a plain `ssh host 'cmd'` doesn't read it, so use `bash -lc 'cmd'` there. Checked: `bash -lc 'bun --version'` prints 1.4.2, `bash -lc 'tectonic --version'` prints 0.17.0. `resume/build.ts` finds Tectonic on PATH.
@@ -61,7 +63,9 @@ Gotchas:
 - bun's installer adds `~/.bun/bin` to PATH at the end of `~/.bashrc`, which returns early in non-interactive shells; the `~/.local/bin/bun` link covers those.
 - Tectonic's `x86_64-unknown-linux-gnu` build needs `libgraphite2.so.3`, which the image lacks (the `musl` build is static; gnu was chosen).
 - Resume builds call `pdftotext` and `pdftoppm` (`poppler-utils`), not on the image.
-- Resume builds still read Calibri from `C:/Windows/Fonts` (`resume/build.ts`), so they fail on the VM until the switch to Carlito (`fonts-crosextra-carlito`, #93).
+- Resume and Cover letter builds use Carlito (`fonts-crosextra-carlito`), not Calibri (#93).
+- `build.ts` compiles cache-only (`-C`), so a fresh VM fails with `failed to open input file "tectonic-format-latex.tex"` until `template.tex` and `letter.tex` are each compiled once without `-C` (the CLAUDE.md "Tectonic File ... not found" recipe). The cache lands in `~/.cache/tectonic` (45 MB).
+- docling's layout model is read offline from `~/.cache/docling/models`; without it the docling parse check fails with `artifacts_path ... is not valid`. `download layout` fetches both the PyTorch and ONNX copies (328 MB).
 
 ## Earlier: self-stop
 
