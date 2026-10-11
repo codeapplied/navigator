@@ -1,27 +1,70 @@
 # Resume
 
-The Resume branch of `/yaarjoy-navi-write` steps 6–9. Every Resume is one page, whether
-it's for a Job or standalone. That's a Fit rule, and `finalize()` refuses
-more. Every Resume is reviewed against the [Quality bar](quality-bar.md)
-before the job seeker sees it.
+The Resume branch of `/yaarjoy-navi-write` steps 6–9. Every Resume is one
+page. That's a Build rule, and `finalize()` refuses more. Every Resume is
+reviewed against the [Quality bar](quality-bar.md) before the job seeker
+sees it.
 
 ## Base Resume
 
-The Base Resume is the approved Resume for one story (today: GTM
-engineering), in an `india` and an `international` version that differ only
-in Education ([Quality bar](quality-bar.md) E1–E4). It is logged against
-`standingApplication(db, "standalone_resume", <now>)`, and is also what goes
-out when there's no Job. The current one per market is the newest row on
-that Application that nothing supersedes (`standingDocuments(db)`).
+The Base Resume is the one Resume built (ADR 0006). GTM engineering, sales,
+marketing and similar titles ask for much the same work, so every Job gets
+it unchanged. It comes in an `india` and an `international` version that
+differ only in Education ([Quality bar](quality-bar.md) E1–E4). Both are
+logged against `standingApplication(db, "standalone_resume", <now>)`;
+`currentBase(db, market)` (`scripts/documents/log.ts`) returns the current
+one.
 
-- **Building the base**: follow these steps with the base's Requirement list
-  (SKILL.md step 2) in place of a posting.
-- **For a Job**: send the current base for the Job's market unchanged
-  ([ADR 0006](../../../docs/adr/0006-one-base-resume-for-every-job.md)). Map
-  the posting's Requirements only to check fit and write the Gap report; a
-  Requirement the base doesn't answer goes to the Cover letter or Form
-  answers, never the Resume. On send, log a copy of the base's
-  `sent_document` row on the Job's Application.
+- **Building the base**: follow the sections below Fit check, with the
+  base's Requirement list (SKILL.md step 2) in place of a posting. A rebuild
+  always replaces both versions together.
+- **Applying to a Job**: run the Fit check and send the current file for the
+  Job's market. Nothing is built.
+
+## Fit check
+
+For a Job, this replaces SKILL.md steps 3–9.
+
+1. **Market**: `india` when the employer hires in India (an Indian company,
+   or a global company's India entity); `international` otherwise, a remote
+   Job at a non-Indian company included.
+2. **Requirements**: list the posting's Requirements verbatim (SKILL.md
+   step 2).
+3. **Judge each** against `currentBase(db, market)`'s row: its
+   `requirement_map`, its `facts_snapshot`, and the left-out entries in its
+   `section_survey` with their Facts. Each becomes a `FitCheckEntry`: a
+   verdict and Facts as in SKILL.md step 5, plus `onBase`:
+   - **on the base** (`onBase: true`): every Fact it cites is in the base's
+     `facts_snapshot`
+   - **left off the base** (`onBase: false`): backed only by Facts the base
+     left out
+   - **Gap** (`onBase: false`, no Facts)
+4. **Rebuild prompts**: check the three below.
+5. **Show the job seeker** the count on the base, each left-off Requirement
+   with its Facts, the Gaps, and any rebuild prompt. They decide apply or
+   skip.
+
+Done when every Requirement has its verdict, its Facts and `onBase`.
+
+When the application has gone out on the job seeker's go-ahead, record it
+with `sendBase(db, { applicationId, baseId, fitCheck, translations, sentAt:
+<now> })`. It copies the base's row onto the Job's Application with the Fit
+check, sent. A skipped Job gets no row; its `skip_reason` says why.
+
+### Rebuild prompts
+
+Raise a base rebuild with the job seeker, who decides, when any of these
+holds:
+
+- **Left off three times**: `bun scripts/documents/log.ts left-off` lists
+  every left-off Requirement from earlier Fit checks. The same need, in any
+  posting's wording, left off in 3 of them, this Job's included.
+- **Outcome pattern**: `docs/fit-playbook.md` has a Learned entry that bears
+  on the Resume and is newer than the base.
+- **New Facts**: a confirmed Experience or Skill in `citationChecklist(db)`
+  or `builder_skill` that the base's `section_survey` neither used nor left
+  out is new since the base. Raise it when its Facts would beat a Bullet on
+  the base.
 
 ## Build the Selection
 
@@ -41,7 +84,7 @@ is no Links Section.
 - Every claim is `{ text, facts }`. A `link` prints as `[URL]`.
 - Within a Section, order Entries most-recent-first (by end date, or start
   date if ongoing). Nothing else orders them.
-- Bullets per Entry scale with recency and relevance to the Job: the
+- Bullets per Entry scale with recency and relevance to the Requirements: the
   guideline band is Quality bar D5, and an Entry admitted by a hold-back
   path below gets one line, no XYZ. An Entry with less to say stays short.
 - Education: the market's lines per Quality bar E1–E4. A gloss goes on the
@@ -50,23 +93,12 @@ is no Links Section.
   `school`.
 - `leadership` ("Leadership & Activities") holds positions of
   responsibility and achievements together.
-- `summary`: 3–4 lines on what the job seeker brings, in this order: a
-  role noun phrase built from function terms that target postings use
-  ("GTM engineering and CRM operations builder"), never a coined phrase
-  alone. It names GTM engineering as the discipline, never "GTM Engineer"
-  as a title (Claim limits 39, 40), and names RevOps, sales ops or another
-  function only when the Facts cover that function's scope
-  (`docs/research/resume-master-summary-and-keywords.md`, approved with v4o
-  on 2026-10-06). Then the degrees as its
-  descriptor ("with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA"),
-  then 3 results the Bullets show, 1–2 of them with a confirmed number. It
-  states value, not a goal or a seniority label, and names a tool only as
-  part of a result. Source:
-  `docs/research/resume-summary-structure.md`, confirmed by the job seeker
-  on 2026-09-30.
-- `skills`: `groups`, one printed line each, `{ label, kind, items }`.
-  Label a group by function (`GTM systems`, `Data & scripting`, `Tools`);
-  `kind` is `skill` or `tool` for every item in it. Traits show inside
+- `summary`: the first Section, written to [Quality bar](quality-bar.md)
+  U1.
+- `skills`: `groups`, one printed line each, `{ label, items }`. Each line
+  is one broad function, its Skills first, then the Tools used for them
+  (Quality bar K2, K3). Leave `kind` unset so the line can mix them; set it
+  only for a line that must be all `skill` or all `tool`. Traits show inside
   Bullets (Quality bar S5), so no group lists them. A Languages group waits
   for a recorded language beyond English. Every item passes Quality bar K1.
 
@@ -75,11 +107,13 @@ right by [wording.md](wording.md).
 
 ## Compile and cut
 
-Run `compile(content, "resume/drafts", name)` rather than estimating
-length, and read `pages` and `overflowLines`. It writes the Draft as
-`resume/drafts/<name>.pdf`, `.txt` and `.json`. Name it for its target
-alone (`gtm-engineering-india`, `<role-slug>-<company-slug>`), so each
-rebuild replaces the last Draft for that target. When the build runs over one
+Save the Selection as `resume/drafts/<name>.json` and run
+`bun resume/build.ts resume/drafts/<name>.json <name>` rather than
+estimating length. It prints `pages`, and on a build over one page, the
+lines over. It writes the Draft as `resume/drafts/<name>.pdf`, `.txt` and
+`.json`. Each cut below is an Edit to that JSON and a rerun. Name it for
+its market alone (`gtm-engineering-india`), so each rebuild replaces the
+last Draft for that market. When the build runs over one
 page, or something new needs room, make it in this order:
 
 1. **Tighten spills.** Reword each Bullet whose last line holds a word or
@@ -97,9 +131,9 @@ job seeker, 2026-09-29 (issue #68, S4a), and "s4a order- go".
 Two paths hold a Leadership & Activities entry back
 until the rest of bucket 1 is cut. Either one is enough:
 
-- **Trait match** (ADR 0002): `builder_attribute` tags it with a trait this
-  role's culture credits, per step 2's research: leadership or initiative for
-  a people-facing, leadership-selling or civic-adjacent role. This is
+- **Trait match** (ADR 0002): `builder_attribute` tags it with a trait the
+  base's target roles credit, per step 2's research: leadership or initiative
+  for a people-facing, leadership-selling or civic-adjacent role. This is
   decided fresh each build: for a purely technical screen the entry is
   first-cut like any other.
 - **Outlier recognition** (ADR 0003): it carries a singular, named external
@@ -129,8 +163,7 @@ Its resolution is that fix, never an acceptance.
 ## Review
 
 Dispatch the `yaarjoy-navi-resume-review` agent with the PDF path, the
-target (the Job's title and Requirements, or the base's story and market)
-and the Quality bar path. Pass nothing from the Portfolio: its read is cold
+target (the base's Requirement list and market) and the Quality bar path. Pass nothing from the Portfolio: its read is cold
 on purpose. Then, for each item in its report:
 
 - **Flag**: fix the wording and rebuild, or, when the flag rests on a
@@ -138,19 +171,20 @@ on purpose. Then, for each item in its report:
 - **Missing result**: find the outcome Fact. If none is confirmed, keep the
   Bullet and add the question to step 8's list for the recall session (#65).
 
-Re-review after each fix, at most 3 rounds. Done when the report has no
-flag left without a fix or a written reason. Show the job seeker the last
-report's six-second read, and whatever is still open.
+Re-review after each fix to a Bullet, an Entry, the Summary or which
+Sections appear, at most 3 rounds. A minor change (a Skills label, item
+order, dropping or restoring a Skills item) gets `verify` and goes
+straight to the job seeker, with no review (the job seeker, 2026-10-07:
+"dont run the cold reviews when i am making minor changes"). Done when the
+report has no flag left without a fix or a written reason. Show the job
+seeker the last report's six-second read, and whatever is still open.
 
 ## Finalize
 
 On approval, run `finalize(result,
-"data/resumes/<role-slug>[-<company-slug>]_navaneeth_6369555936_<UTC-ISO-basic>.pdf")`.
-It writes the PDF and the Selection JSON beside it, and refuses anything but
-one page, then deletes the Draft. A Job-targeted Resume carries its company
-slug; a Base Resume's role slug is `<story>-base-<market>`
-(`gtm-engineering-base-india`). A Base Resume also passes
-`{ current: "<story>-<market>" }`, which copies it to
-`data/resumes/current/gtm-engineering-india.pdf`: the one file the job
-seeker opens to send it. Log it with the timestamped `path` and
-`body: readPdf(path).text` (SKILL.md step 9).
+"data/resumes/current/gtm-engineering-<market>.pdf")`. It refuses anything
+but one page, replaces the last Base Resume's PDF and Selection JSON at that
+path, then deletes the Draft. That path is the one file the job seeker
+opens to send it. Log it with that `path` and `body: readPdf(path).text`
+(SKILL.md step 9): the log row is the record of each version; git history
+holds the earlier files.

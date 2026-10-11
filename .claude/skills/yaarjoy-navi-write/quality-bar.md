@@ -18,6 +18,36 @@ A rule comes from one of two sources, named on its `Source` line:
   confirmation, quoted in their own words.
 - **Cited research** in `docs/research/`, by file and rule id.
 
+## Summary
+
+**U1. The Resume opens with a 3–4 line Summary of what the job seeker
+brings.** In this order: a role noun phrase built from function terms that
+target postings use ("GTM engineering and CRM operations builder"), never a
+coined phrase alone; the degrees as its descriptor ("with an IIT Madras
+B.Tech/M.Tech and an IIM Udaipur MBA"); then 3 results the Bullets below
+show, 1–2 of them with a number. It states value, so it carries no goal
+("Seeking a ___ role") and no seniority label ("Entry-level"), and names a
+tool only as part of a result.
+- Checked by: reviewer (present, 3–4 lines, the order above, each result
+  shown in a Bullet, value rather than goal), writer (GTM engineering named
+  as the discipline, never "GTM Engineer" as a title, per Claim limits 39
+  and 40; RevOps, sales ops or another function named only when its Facts
+  cover that function's scope; each number from a confirmed Fact; the role
+  noun's function term appears in postings of at least two target families,
+  from the repo's posting scans)
+- Also checked by: reviewer (a cold reader can name, from the Summary alone,
+  what joins the engineering degree, the MBA and the GTM role; the Summary
+  carries no prose bridge, "career changer" label or objective). The *why* of
+  each move belongs in the Cover letter and Story card.
+- Source: `docs/research/resume-summary-skills-sections.md` §1 (keep a
+  Summary, written as value, not an objective), adopted in issue #68's
+  Section shape on 2026-09-29; `docs/research/resume-summary-structure.md`,
+  confirmed by the job seeker on 2026-09-30;
+  `docs/research/resume-master-summary-and-keywords.md` (the role noun),
+  approved with the Base Resume on 2026-10-06. The two added checks are
+  B2 and B6 from `docs/research/resume-dimensions-and-storytelling.md`,
+  folded into U1, agreed by the job seeker on 2026-10-08 ("agree").
+
 ## Outcomes
 
 **O1. Each bullet says what changed or what was produced, not what the role
@@ -28,6 +58,61 @@ A missing result is never passed as done.
 - Checked by: reviewer (flags), writer (resolves)
 - Source: the job seeker, 2026-09-28, critique (a) "tasks, not results",
   confirmed as this rule.
+
+## Potential
+
+From `docs/research/resume-signals-of-potential.md`, "What this means for the
+rules". Each rule was confirmed by the job seeker on 2026-10-08 (issue #83),
+by "agree" to the wording below.
+
+**P1. Potential is shown, never claimed, anywhere on the page.** No "fast
+learner", "quick to ramp", "high-potential", "aspiring" or "eager to learn" in
+the Summary or a Bullet; the Fact behind the trait (time to build, tool
+learned and used, scope taken) carries it. S5 keeps bare trait words on
+non-work entries; P1 keeps potential words on the whole page.
+- Checked by: reviewer (flags any self-description of learning, potential or
+  drive with no Fact-backed anchor in the same sentence)
+- Source: research P1; the job seeker, 2026-10-08, kept P1, S5 and B5's flag
+  as separate rules, each with its own word list ("agree"). B5 is parked.
+
+**P2. Outcome ladder for incomplete outcomes.** Each Bullet states the
+highest rung its Facts support: (1) measured change, (2) adoption or use,
+(3) scale produced or processed, (4) speed or replacement against a baseline,
+(5) the deliverable and its status. An intended effect appears only as a
+purpose clause ("to ..."), never as a result. Rungs 2–5 satisfy O1; D1
+qualifiers stay at every rung.
+- Checked by: writer (names the rung per Bullet in the build report; below
+  rung 2, adds the recall question that could lift it), reviewer (flags a
+  result phrased past its Fact)
+- Source: research P2; the job seeker, 2026-10-08 ("agree").
+
+**P3. Show at least one potential signal per Experience where a Fact
+supports it:** speed with a baseline, a tool learned and used, scope beyond
+the title (who asked, who used it), or a self-initiated build. "Self-initiated"
+and "beyond the title" need a Fact saying so; otherwise they are unconfirmed
+and go to the recall session, not the page.
+- Checked by: writer (tags each Experience's Bullets with the signal shown,
+  or reports "none supported" with the question to ask)
+- Source: research P3; the job seeker, 2026-10-08 ("agree").
+
+**P4. Every story gets a bullet-quality Framing; the page carries only the
+ones that answer the Base Resume's thesis.** Writing a story to bullet
+quality is never skipped. A Framing left off the page is routed, by name, to a
+Story card, a Case study or LinkedIn copy.
+- Checked by: writer (the build report lists each confirmed story not on the
+  page and the channel it is kept for)
+- Source: research P4, reworded against ADR 0006 (no per-Job Resumes); the
+  job seeker, 2026-10-08 ("agree").
+
+**P5. A self-initiated project counts as a potential signal only with a
+public link to the work itself.** The Projects line names what was built, that
+it was the job seeker's own initiative (if a Fact says so), and a working
+public link to each piece of work, not only to a profile. One entry may carry
+several links.
+- Checked by: `verify` or reviewer (a Projects entry has a resolvable link to
+  the job seeker's own public work)
+- Source: research P5; the job seeker, 2026-10-08, chose one entry with one
+  link per project ("agree"). This settles the open Projects-link question.
 
 ## Tools
 
@@ -47,15 +132,40 @@ Requirement translation.
 ## Skills
 
 **K1. A Skills item prints only when a Bullet on the same page shows it.**
-The Bullet cites a Fact the item is linked to in `builder_skill`, and its
-words show the skill in use. The Summary doesn't count: it restates what
-the Bullets show. An item no Bullet shows is cut from Skills.
+The Bullet cites a Fact the item is linked to in `builder_skill`. A Skill is
+also named in that Bullet's words, in use. A Tool need not be: the Bullet
+shows the work it did (RocketReach and HubSpot under a lead-enrichment
+Bullet that names Clay and Hunter). The Summary doesn't count: it restates
+what the Bullets show. An item no Bullet shows is cut from Skills.
 - Checked by: `verify` (`skill-not-shown`: no Bullet cites a linked Fact;
-  `skill-not-worded`: no Bullet citing one names the item, a Tool by every
-  word, a Skill by one distinctive word in any form), writer (the Bullet's
-  words show the skill in use, not just its name)
+  `skill-not-worded`: no Bullet citing one names a Skill, by one distinctive
+  word in any form), writer (the Bullet shows the Skill in use, or the work
+  the Tool did)
 - Source: `docs/research/resume-summary-skills-sections.md` §2.4, confirmed
-  by the job seeker on 2026-09-29 (issue #68, S3).
+  by the job seeker on 2026-09-29 (issue #68, S3). The Tool exception: the
+  job seeker, 2026-10-07: "a skill which is actually mentioned in the resume
+  may or may not be part of the bullet points, but it needs to be there
+  because [of] the bucket which I'm using as a lead enrichment tool. So
+  this goes with other buckets, like CRM, Azure etc." (fillers removed)
+
+**K2. Skills lines are grouped by broad function.** Each line holds one
+function's Skills, then the Tools used for them ("Sales & CRM: Data
+enrichment, CRM data hygiene, ..., Pipedrive, Clay"), so a reader sees what
+work each tool did. A task name such as CRM may sit beside a broader word
+("Sales & CRM"), never as the whole label ("CRM", "Lead enrichment").
+- Checked by: reviewer
+- Source: the job seeker, 2026-10-07, choosing to group Tools: "the
+  category doesnt need to be at granualar level like CRM, lead enrichment",
+  and on a reviewer's flag against "Sales & CRM tools": "Sales & CRM Tools
+  is workable". Skills and Tools share a line: the job seeker's own layout,
+  2026-10-07 ("Sales & CRM - Data enrichment, CRM Data hygiene, lead scoring
+  and routing, pipedrive, clay, hunter, ...")
+
+**K3. No two Skills labels share a word.** Each label names its own area,
+so a reader never sees the same category twice.
+- Checked by: reviewer
+- Source: the job seeker, 2026-10-07: "the skills are repeated. the
+  category is repeated. should not happen."
 
 ## Density
 
@@ -184,3 +294,40 @@ divider, in every market; an institution gloss goes on its degree line.
 institution's own superlative, or an edition that doesn't cover the degree
 year.
 - Checked by: writer
+
+## One Base Resume
+
+From `docs/research/resume-dimensions-and-storytelling.md`, "What this means
+for the rules", and ADR 0006. Each rule was confirmed by the job seeker on
+2026-10-08 (issue #83) by "agree" to the wording below. B5 is parked until
+the job seeker defines "Relationships & well-being"; B2 and B6 are checks
+inside U1; B4 was dropped (strongest result stays first).
+
+**B1. The Base Resume goes unchanged to every title.** The Fit check shows
+how much of a posting's core is a Gap. A Fact is never reworded to close a
+Gap, and a posting that is mostly Gap (a presales Sales Engineer posting) is
+still sent the Base when the job seeker decides to apply.
+- Checked by: writer (the Fit check names each Requirement as on the base,
+  left off the base, or a Gap)
+- Source: research B1, reworded: the job seeker decided on 2026-10-08 to
+  apply to Sales Engineer postings with the Base, so "flag edge postings"
+  became "show the Gaps"; agreed 2026-10-08 ("agree").
+
+**B3. Skills considers the union of the target families' keywords.** The most
+frequent requirement terms across every target family, in the postings' own
+spelling, are the candidates. K1 decides which print, K2 how they are
+grouped, T1 how they read. Nothing is added for coverage alone.
+- Checked by: writer (lists which family each Skills item serves)
+- Source: research B3, kept as the intake rule by the job seeker on
+  2026-10-08 ("3a. agree"), who disagreed with dropping it.
+
+**B7. Each Application records its title family.** Every Application carries
+the `title_family` of its posting (GTM engineering, RevOps, Sales Engineer),
+so `/yaarjoy-navi-log-outcome` can compare screening by family and show
+whether one Base serves all of them. The Cover letter, Form answers and
+Outreach message carry the posting's own title and top Requirements (ADR
+0006).
+- Checked by: writer (the `applications` row has `title_family` before it is
+  `applied`)
+- Source: research B7, title-family half only; the job seeker, 2026-10-08
+  ("agree").

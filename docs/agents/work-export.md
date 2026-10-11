@@ -1,0 +1,68 @@
+# Working through a Work export
+
+A Work export (`CONTEXT.md`) is pulled once, while access lasts, and worked
+from the local copy after that. Elocity (Microsoft 365, pulled 2026-09-29)
+is the only one so far: its copy and its own notes, `work-export.md`, sit in
+`inbox/elocity/workFiles/` (git-ignored). Its code was one-off and is gone;
+these steps are what carries over to the next one. Code for a step that
+needs several runs goes in `scratch/`.
+
+## 1. Pull
+
+Before pulling anything, prove the access reaches only the job seeker's own
+records: a request for another user's mailbox, the user list, every site
+and every group is refused. Elocity's dry run logged each as
+`Lock: <request> -> refused`.
+
+Store the copy verbatim: one SQLite file, `work-export.db`, beside an
+`export/` folder of downloaded files. One table per kind of record
+(messages, attachments, calendar events, files), each file row with its
+`local_path` and `sha256`, and a `call_log` of every request (url, status,
+UTC time). Write `work-export.md` beside it: what each table holds, what was
+left out and why (the job seeker's decision, or out of reach), and the
+confidentiality rule from `CONTEXT.md`.
+
+Done when every in-scope folder's stored count matches the source's own
+count, or `work-export.md` explains the difference.
+
+## 2. Filter
+
+Give every message a named keep or drop rule, saved as message id, thread
+id, rule. Rules that held for Elocity:
+
+- keep: sent by the job seeker, their drafts, mail from a person
+- keep: task-tool notifications that carry task names the export can't reach
+- drop: meeting replies (Accepted, Declined, Tentative, Canceled), newsletters
+  and no-reply senders
+- drop: notifications from a tool that gets its own session (Elocity's
+  Pipedrive mail, flagged for the Pipedrive session)
+
+A thread is kept when any of its messages is kept.
+
+Done when the rule counts add up to the total message count.
+
+## 3. Thread map
+
+One line per thread: date, tier, workstream, signal, latest sender, folder,
+subject. Tier by the job seeker's part in it: wrote it, copied or named,
+task or invite, a person but no sign of the job seeker, automated only.
+Group every thread the job seeker wrote, or was copied or named on, into
+workstreams (Elocity's included outreach and demos, supplier sourcing,
+tenders, CRM). Show the counts per workstream.
+
+Done when every such thread sits in exactly one workstream and the job
+seeker has picked which workstreams to read in full.
+
+## 4. Read and draft
+
+Read the chosen threads and files. Draft candidate Facts with their
+numbers, each citing its message or file id. Mark anything the Portfolio
+already holds, and anything that contradicts it.
+
+Done when every chosen thread is drafted, a duplicate, or not career
+content.
+
+## 5. Read-back
+
+Hand the drafts to `/yaarjoy-navi-ingest`. Nothing becomes a Fact before the
+job seeker confirms it.

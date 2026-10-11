@@ -288,10 +288,16 @@ const STANDING = {
   standalone_resume: { company: "(standalone)", jobTitle: "Standalone Resume" },
 } as const;
 
-export function standingApplication(db: Database, which: keyof typeof STANDING, createdAt: string): number {
+function findStanding(db: Database, which: keyof typeof STANDING): number | null {
   const s = STANDING[which];
   const found = db.query("SELECT id FROM applications WHERE company = ? AND job_title = ? AND status = 'prospect'").get(s.company, s.jobTitle) as { id: number } | null;
-  if (found) return found.id;
+  return found?.id ?? null;
+}
+
+export function standingApplication(db: Database, which: keyof typeof STANDING, createdAt: string): number {
+  const s = STANDING[which];
+  const found = findStanding(db, which);
+  if (found) return found;
   return (
     db
       .query("INSERT INTO applications (company, job_title, status, created_at, updated_at) VALUES (?, ?, 'prospect', ?, ?) RETURNING id")
@@ -321,6 +327,118 @@ export function standingDocuments(db: Database) {
 if (import.meta.main && process.argv[2] === "standing") {
   const db = openNavigator();
   for (const d of standingDocuments(db)) console.log(`#${d.id}  ${d.surface.padEnd(20)} ${d.kind.padEnd(17)} ${d.created_at}  ${d.path ?? "(text in the log)"}`);
+  db.close();
+}
+
+// The current Base Resume for one market (`india` or `international`): the
+// newest Resume on the standing Application that nothing supersedes.
+export interface CurrentBase {
+  id: number;
+  path: string;
+  created_at: string;
+  requirement_map: RequirementMapping[];
+  facts_snapshot: FactSnapshot[];
+  section_survey: SectionVerdict[];
+}
+
+// A base is found by its file name: the timestamped
+// gtm-engineering-base-<market>_... of bases logged before 2026-10-07, or
+// data/resumes/current/gtm-engineering-<market>.pdf, where finalize() now
+// replaces it in place. In the second pattern `_` matches either path
+// separator.
+export function currentBase(db: Database, market: "india" | "international"): CurrentBase {
+  const app = findStanding(db, "standalone_resume");
+  const base = db
+    .query(
+      `SELECT id, path, created_at, requirement_map, facts_snapshot, section_survey FROM sent_document s
+       WHERE application_id = ? AND kind = 'resume' AND (path LIKE ? ESCAPE '\\' OR path LIKE ?)
+         AND NOT EXISTS (SELECT 1 FROM sent_document n WHERE n.supersedes_id = s.id)
+       ORDER BY id DESC LIMIT 1`,
+    )
+    .get(app, `%-base-${market}\\_%`, `%current_gtm-engineering-${market}.pdf`) as Record<string, any> | null;
+  if (!base) throw new Error(`no current ${market} Base Resume on the standing Application`);
+  return {
+    id: base.id,
+    path: base.path,
+    created_at: base.created_at,
+    requirement_map: JSON.parse(base.requirement_map ?? "[]"),
+    facts_snapshot: JSON.parse(base.facts_snapshot),
+    section_survey: JSON.parse(base.section_survey ?? "[]"),
+  };
+}
+
+// One Requirement of a Job's Fit check (ADR 0006): its verdict against the
+// Portfolio, and whether the Base Resume shows it. A Gap is never on the base.
+export interface FitCheckEntry extends RequirementMapping {
+  onBase: boolean;
+}
+
+// Every Job gets the Base Resume unchanged (ADR 0006). Records one send: a
+// copy of the base's row on the Job's Application, with the base's file,
+// claims and survey as approved, the Job's Fit check as its Requirement map,
+// and sent_at stamped. Call it once the application has gone out; a skipped
+// Job leaves no row.
+export function sendBase(
+  db: Database,
+  d: { applicationId: number; baseId: number; fitCheck: FitCheckEntry[]; translations?: Translation[]; sentAt: string },
+): number {
+  if (!ISO.test(d.sentAt)) throw new Error(`sentAt must be UTC ISO (YYYY-MM-DDTHH:MM:SSZ): ${d.sentAt}`);
+  const standing = findStanding(db, "standalone_resume");
+  const base = db.query("SELECT application_id, kind, facts_snapshot FROM sent_document WHERE id = ?").get(d.baseId) as
+    | { application_id: number | null; kind: string; facts_snapshot: string }
+    | null;
+  if (!base || base.kind !== "resume" || base.application_id !== standing) throw new Error(`sent_document #${d.baseId} is not a Base Resume`);
+  if (db.query("SELECT 1 FROM sent_document WHERE supersedes_id = ?").get(d.baseId)) throw new Error(`Base Resume #${d.baseId} is superseded: send the current one`);
+  if (d.applicationId === standing) throw new Error("the Base Resume is sent to a Job's Application, not its own standing one");
+  if (!db.query("SELECT 1 FROM applications WHERE id = ?").get(d.applicationId)) throw new Error(`no Application #${d.applicationId}: create it first`);
+  if (!d.fitCheck.length) throw new Error("a send needs its Fit check: one entry per Requirement of the posting");
+  const translations = d.translations ?? [];
+  checkRequirementMap(d.fitCheck, translations);
+  const onBase = new Set((JSON.parse(base.facts_snapshot) as FactSnapshot[]).map((f) => f.id));
+  const problems: string[] = [];
+  for (const r of d.fitCheck) {
+    if (r.verdict === "gap") {
+      if (r.onBase) problems.push(`${r.requirement}: a Gap is never on the base`);
+    } else if (r.onBase) {
+      const off = r.facts.filter((f) => !onBase.has(f));
+      if (off.length) problems.push(`${r.requirement}: Fact ${off.join(", ")} isn't on the base, so it isn't answered on the base`);
+    } else if (r.facts.every((f) => onBase.has(f))) {
+      problems.push(`${r.requirement}: every Fact it cites is on the base, so it's on the base`);
+    }
+  }
+  refuse(problems);
+  const gaps = d.fitCheck.filter((r) => r.verdict === "gap").map((r) => r.requirement);
+  return (
+    db
+      .query(
+        `INSERT INTO sent_document (application_id, kind, created_at, sent_at, path, sha256, body, content, facts_snapshot, framings,
+           findings, gaps, translations, limits_checked, section_survey, requirement_map, note)
+         SELECT ?, kind, created_at, ?, path, sha256, body, content, facts_snapshot, framings,
+           findings, ?, ?, limits_checked, section_survey, ?, ?
+         FROM sent_document WHERE id = ? RETURNING id`,
+      )
+      .get(d.applicationId, d.sentAt, JSON.stringify(gaps), JSON.stringify(translations), JSON.stringify(d.fitCheck), `Base Resume #${d.baseId} sent as-is`, d.baseId) as { id: number }
+  ).id;
+}
+
+// Every Requirement a Fit check found in the Portfolio but left off the base,
+// across the sends of the Base Resume it was checked against. The same need
+// left off in three Fit checks is a reason to rebuild the base (ADR 0006).
+export function leftOffBase(db: Database) {
+  return db
+    .query(
+      `SELECT s.id AS sendId, a.company, a.job_title AS jobTitle, json_extract(r.value, '$.requirement') AS requirement, json_extract(r.value, '$.facts') AS facts
+       FROM sent_document s JOIN applications a ON a.id = s.application_id, json_each(s.requirement_map) r
+       WHERE s.note LIKE 'Base Resume #% sent as-is' AND json_extract(r.value, '$.onBase') = 0 AND json_extract(r.value, '$.verdict') != 'gap'
+       ORDER BY s.id`,
+    )
+    .all()
+    .map((r: any) => ({ ...r, facts: JSON.parse(r.facts) as number[] })) as { sendId: number; company: string; jobTitle: string; requirement: string; facts: number[] }[];
+}
+
+if (import.meta.main && process.argv[2] === "left-off") {
+  const db = openNavigator();
+  for (const r of leftOffBase(db)) console.log(`#${r.sendId}  ${r.company} (${r.jobTitle})  ${r.requirement}  Facts ${r.facts.join(", ")}`);
   db.close();
 }
 

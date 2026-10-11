@@ -1,0 +1,300 @@
+#!/usr/bin/env -S -i PATH=/usr/bin:/bin LANG=C.UTF-8 /bin/bash --noprofile --norc
+# GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed
+# on all repositories of the personal account codeapplied. Keys are made per run and never printed:
+#   gh-app gh [--only <perm>=<level>,...] <gh args>    gh with a 1-hour app key, optionally narrowed
+#   gh-app me gh <gh args>                             gh as the job seeker: the 8-hour user key, for
+#                                                      account work (new repos, gists, SSH/GPG keys)
+#   gh-app git clone <owner>/<repo>[.wiki]             clone into ~/forks/<repo>[.wiki] with an app key
+#   gh-app git push <clone> <remote> [+]<branch>[:<branch>]... [--dry-run]
+#                                                      push a clone in ~/forks, or 'navigator' for the
+#                                                      project checkout ~/navigator, with an app key
+#   gh-app git fetch <clone> <remote>                  fetch that remote's branches into the mirror
+#                                                      ~/.local/share/gh-app/<clone>.git; then, in the clone,
+#                                                      git fetch <mirror> '+refs/heads/*:refs/remotes/<remote>/*'
+#   gh-app login                                       one-time device sign-in for 'me'; the user key
+#                                                      renews itself until 6 months go unused
+#
+# Claude runs this outside its sandbox (sandbox.excludedCommands), so like gh-public it trusts nothing a
+# sandboxed command can write: the shebang's 'env -i' starts bash with an empty environment, gh gets its
+# own config and an empty working folder, and git never runs with a key inside a folder the sandbox can
+# write. It refuses anything that could print a key, read a local file into GitHub, or start another program.
+#
+# The copy that runs is ~/.local/bin/gh-app, installed from this file with
+# 'install -m 755 scripts/vm/gh-app ~/.local/bin/gh-app'; the sandbox can write the repo,
+# so a link here would let a sandboxed command change what runs unsandboxed.
+set -euo pipefail
+
+# The test copy swaps these two lines for a fake PATH and a test home.
+PATH=/usr/bin:/bin
+HOME=$(getent passwd "$(id -u)" | cut -d: -f6)
+export PATH HOME
+API=https://api.github.com
+WEB=https://github.com
+
+APP_ID=5267191
+CLIENT_ID=Iv23liiOMZCKr6l2IXPe
+# An app key works only inside the install it came from: the personal account's. The app can't reach
+# the Projects board (GitHub keeps personal-account boards out of an app's reach); gh-project does.
+OWNER=codeapplied
+OWNER_INSTALLATION=170077555
+STATE="$HOME/.config/gh-app"
+KEY_FILE="$STATE/app.pem"
+USER_FILE="$STATE/user.json"
+FORKS="$HOME/forks"
+# 'navigator' as a clone name means the project checkout. Fetches land in a mirror only this helper
+# writes; the sandbox can read it, so git in the checkout fetches from there without a key.
+PROJECT="$HOME/navigator"
+MIRRORS="$HOME/.local/share/gh-app"
+
+refuse() { echo "gh-app: $*" >&2; exit 2; }
+private() { [ -s "$1" ] || refuse "no $1 ($2)"; [ "$(stat -c %a "$1")" = 600 ] || refuse "$1 must be mode 600: chmod 600 $1"; }
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+only=
+installation=$OWNER_INSTALLATION
+if [ "$cmd" = gh ] || [ "$cmd" = git ]; then
+  if [ "${1:-}" = --only ]; then
+    # <perm>=<read|write|admin>, comma-separated: GitHub refuses permissions the app lacks.
+    [[ "${2:-}" =~ ^[a-z_]+=(read|write|admin)(,[a-z_]+=(read|write|admin))*$ ]] || refuse "--only takes <perm>=<read|write|admin>,..."
+    only=$2
+    shift 2
+  fi
+fi
+mode=app
+if [ "$cmd" = me ]; then
+  [ "${1:-}" = gh ] || refuse "'me' runs only gh: gh-app me gh <args>"
+  mode=user cmd=gh
+  shift
+fi
+
+# Checks on gh's arguments: commands that could print a key, read a local file into GitHub, run another
+# program or write outside the empty working folder are refused.
+check_gh() {
+  case "${1:-}" in
+    issue|pr|repo|release|project|label|api|workflow|run|search|gist|ssh-key|gpg-key|secret|variable|cache|ruleset|status|org) ;;
+    *) refuse "gh '${1:-}' is not allowed; allowed: issue, pr, repo, release, project, label, api, workflow, run, search, gist, ssh-key, gpg-key, secret, variable, cache, ruleset, status, org" ;;
+  esac
+  # gh reads flags anywhere, so 'release -R o/r download' is 'release download': the subcommand checks
+  # below need it second. api and status have no subcommands.
+  [[ $1 == api || $1 == status || ${2:-} != -* ]] || refuse "'$2': put flags after 'gh $1 <subcommand>'"
+  case "${1:-} ${2:-}" in
+    "repo clone"|"gist create"|"gist edit"|"gist clone"|"release upload"|"ssh-key add"|"gpg-key add"|"run download"|"release download")
+      refuse "'gh $1 $2' reads or writes local files; use 'gh-app git clone', or pass text through 'gh api' with -f" ;;
+  esac
+  local a v sub="${1:-} ${2:-}"
+  for a in "$@"; do
+    # A value inside --flag=value or a short flag's -Xvalue or -X=value gets the same path check as a
+    # whole word.
+    v=
+    case "$a" in --*=*) v=${a#*=} ;; -[!-]?*) v=${a:2}; v=${v#=} ;; esac
+    case "$v" in /*|~*|../*|*/../*|*/..|..) refuse "'$a': paths outside the working folder are not allowed" ;; esac
+    case "$a" in
+      --) refuse "'--' is not allowed" ;;
+      # file input: -F/--body-file/--notes-file/--recover/--template/--input/--env-file and any @file
+      # value. -[!-]*F* and -[!-]*T* catch short flags bundled with F or T, such as -wF.
+      -F*|--body-file*|--notes-file*|--recover*|-T*|--template*|-[!-]*F*|-[!-]*T*|--input*|--env-file*|@*|*=@*)
+        refuse "'$a': file input is not allowed; pass the text with --body or -f" ;;
+      # A path argument (release assets, and anything a missed flag would read) can only name files
+      # in the empty working folder: absolute, home and parent paths are refused. API endpoints go
+      # without the leading slash ('gh api user', not 'gh api /user').
+      /*|~*|../*|*/../*|*/..|..) refuse "'$a': paths outside the working folder are not allowed (for gh api, drop the leading '/')" ;;
+      --clone*|--source*|--web|-w) refuse "'$a' is not allowed" ;;
+    esac
+    # For secret and variable, -f is --env-file.
+    case "$sub $a" in "secret set -f"*|"variable set -f"*) refuse "'$a': file input is not allowed; pass the value with --body" ;; esac
+  done
+}
+
+b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+# A 9-minute app JWT signed with the private key; GitHub allows at most 10.
+jwt() {
+  local now h p
+  now=$(date +%s)
+  h=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
+  p=$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now - 60)) $((now + 540)) "$APP_ID" | b64url)
+  printf '%s.%s.%s' "$h" "$p" "$(printf '%s.%s' "$h" "$p" | openssl dgst -sha256 -sign "$KEY_FILE" -binary | b64url)"
+}
+# Secrets reach curl through its config on stdin, never through arguments another process could read.
+api_post() { # <url> <json body>; the Authorization line comes on fd 3
+  curl -sS -X POST --config - "$1" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" \
+    --data-binary "$2" <&3
+}
+app_token() {
+  private "$KEY_FILE" "the app's private key, docs/vm-setup.md"
+  local body='{}' r
+  if [ -n "$only" ]; then
+    body=$(jq -cn --arg s "$only" '{permissions: ($s | split(",") | map(split("=") | {(.[0]): .[1]}) | add)}')
+  fi
+  r=$(api_post "$API/app/installations/$installation/access_tokens" "$body" 3< <(printf 'header = "Authorization: Bearer %s"\n' "$(jwt)"))
+  jq -er '.token // empty' <<<"$r" || refuse "GitHub gave no app key: $(jq -r '.message // "no answer"' <<<"$r" 2>/dev/null || echo "unreadable answer")"
+}
+# Posts a form to GitHub's sign-in endpoint on stdin, without the newline a here-string adds: GitHub
+# answers a trailing newline with "incorrect_client_credentials" (checked 2026-10-11).
+form() { printf '%s' "$1" | curl -sS -X POST "$WEB/login/oauth/access_token" -H "Accept: application/json" --data-binary @-; }
+# Saves a sign-in answer as user.json in one rename, so a refresh never leaves half a file.
+save_user() {
+  local now t
+  now=$(date +%s)
+  t=$(mktemp "$STATE/user.XXXXXX")
+  # An error answer has no keys; 'null' makes jq -e fail, so the saved sign-in stays as it was.
+  jq -e --argjson now "$now" 'if (.access_token | type) == "string" and (.refresh_token | type) == "string"
+    and (.expires_in | type) == "number" and (.refresh_token_expires_in | type) == "number"
+    then {access_token, refresh_token, expires_at: ($now + .expires_in), refresh_expires_at: ($now + .refresh_token_expires_in)}
+    else null end' <<<"$1" >"$t" || { rm -f "$t"; return 1; }
+  chmod 600 "$t"
+  mv -f "$t" "$USER_FILE"
+}
+user_token() {
+  private "$USER_FILE" "sign in once with 'gh-app login'"
+  local now r
+  now=$(date +%s)
+  if [ "$(jq -r .expires_at "$USER_FILE")" -gt $((now + 300)) ]; then jq -r .access_token "$USER_FILE"; return; fi
+  [ "$(jq -r .refresh_expires_at "$USER_FILE")" -gt "$now" ] || refuse "the sign-in has lapsed; run 'gh-app login' again"
+  # GitHub rotates the refresh key on every use; the new one must be saved or the next refresh fails.
+  r=$(form "client_id=$CLIENT_ID&grant_type=refresh_token&refresh_token=$(jq -r .refresh_token "$USER_FILE")")
+  save_user "$r" 2>/dev/null || refuse "renewing the sign-in failed ($(jq -r '.error // "no answer"' <<<"$r" 2>/dev/null)); run 'gh-app login' again"
+  jq -r .access_token "$USER_FILE"
+}
+
+# Nothing gh or git might launch (browser, pager, editor, prompts, hooks, fsmonitor, a non-HTTPS
+# transport) comes from config Claude could edit; same pins as gh-public.
+export GH_BROWSER=false BROWSER=false GH_PAGER=cat PAGER=cat GH_EDITOR=false EDITOR=false VISUAL=false
+export GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0 GH_CONFIG_DIR="$STATE/gh"
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_CEILING_DIRECTORIES="$STATE"
+pins=(core.hooksPath=/dev/null core.fsmonitor=false protocol.allow=never protocol.https.allow=always
+  protocol.http.allow=never protocol.file.allow=never protocol.ext.allow=never protocol.ssh.allow=never
+  protocol.git.allow=never)
+export GIT_CONFIG_COUNT=${#pins[@]}
+for i in "${!pins[@]}"; do
+  export "GIT_CONFIG_KEY_$i=${pins[$i]%%=*}" "GIT_CONFIG_VALUE_$i=${pins[$i]#*=}"
+done
+
+start() {
+  mkdir -p -m 700 "$STATE/gh" "$STATE/cwd"
+  [ -z "$(ls -A "$STATE/cwd")" ] || refuse "$STATE/cwd must be empty"
+  cd "$STATE/cwd"
+}
+private_work() { work=$(mktemp -d "$STATE/work.XXXXXX"); trap 'rm -rf "$work"' EXIT; }
+# git with one key, from a folder only this helper writes. The empty credential.helper resets every
+# earlier helper; this one answers only github.com over HTTPS and reads the key from a private file.
+git_with_key() { # <key> <git args>
+  printf '%s' "$1" >"$work/key"
+  shift
+  git -c http.sslVerify=true -c credential.helper= \
+    -c "credential.helper=!f() { test \"\$1\" = get || exit 0; p=; h=; while IFS== read -r k v && [ -n \"\$k\" ]; do case \"\$k\" in protocol) p=\$v;; host) h=\$v;; esac; done; [ \"\$p\" = https ] && [ \"\$h\" = github.com ] || exit 0; printf 'username=x-access-token\npassword=%s\n' \"\$(cat '$work/key')\"; }; f" \
+    "$@"
+}
+
+name_re='^[A-Za-z0-9_][A-Za-z0-9_.-]*$'
+branch_re='^[A-Za-z0-9_][A-Za-z0-9._/-]*$'
+case "$cmd" in
+  gh)
+    check_gh "$@"
+    if [ "$mode" = user ]; then key=$(user_token); else key=$(app_token); fi
+    start
+    # Commands that need a repo get navigator unless they name one; the working folder holds no clone.
+    # stdin is closed: a redirect on the caller's command line runs outside the sandbox and could feed
+    # gh a file the sandbox can't read ('--body-file -', 'secret set' with no --body).
+    GH_TOKEN=$key GH_REPO="$OWNER/navigator" exec gh "$@" </dev/null ;;
+
+  git)
+    sub=${1:-}
+    case "$sub" in
+      clone)
+        [ $# -eq 2 ] || refuse "'git clone' takes only <owner>/<repo>[.wiki]; it clones into $FORKS"
+        [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/([A-Za-z0-9_][A-Za-z0-9_.-]*)$ ]] || refuse "'$2' is not <owner>/<repo>"
+        name=${BASH_REMATCH[1]}
+        [[ "$name" != *..* ]] || refuse "'$2' is not <owner>/<repo>"
+        key=$(app_token)
+        start
+        private_work
+        # Cloned in the private work folder, then moved into ~/forks in one rename: a link planted at
+        # the destination makes the rename fail instead of sending files through it.
+        git_with_key "$key" clone -q "https://github.com/$2.git" "$work/$name"
+        rm -f "$work/key"
+        mkdir -p "$FORKS"
+        mv -T "$work/$name" "$FORKS/$name" || refuse "couldn't move the clone to $FORKS/$name (something is already there)"
+        echo "cloned into $FORKS/$name" ;;
+      push|fetch)
+        shift
+        clone=${1:-}
+        [[ "$clone" =~ $name_re ]] || refuse "$sub needs a clone name in $FORKS or 'navigator', e.g. 'gh-app git $sub navigator origin'"
+        remote=${2:-}
+        [[ "$remote" =~ ^[A-Za-z0-9_-]+$ ]] || refuse "$sub's second argument must be a remote name, not '$remote'"
+        shift 2
+        if [ "$clone" = navigator ]; then src_dir=$PROJECT; else src_dir="$FORKS/$clone"; fi
+        # The destination is read from the clone's config as plain data and must be one of the job
+        # seeker's own repos on github.com, where the app is installed.
+        conf="$src_dir/.git/config"
+        [ -f "$conf" ] || refuse "no clone at $src_dir"
+        [ -z "$(git config --file "$conf" --get "remote.$remote.pushurl" || true)" ] || refuse "remote '$remote' has a pushurl; $sub refuses it"
+        url=$(git config --file "$conf" --get "remote.$remote.url") || refuse "no remote '$remote' in $clone"
+        [[ "$url" =~ ^https://github\.com/$OWNER/([A-Za-z0-9_.-]+)$ ]] ||
+          refuse "remote '$remote' is '$url', not https://github.com/$OWNER/<repo>"
+        repo=${BASH_REMATCH[1]%.git}
+        if [ "$sub" = fetch ]; then
+          [ $# -eq 0 ] || refuse "fetch takes only <clone> <remote>; it fetches every branch"
+          key=$(app_token)
+          start
+          private_work
+          # The mirror is fetched into in place: nothing but this helper writes under $MIRRORS.
+          mkdir -p -m 755 "$MIRRORS"
+          mirror="$MIRRORS/$clone.git"
+          [ -d "$mirror" ] || git init -q --bare "$mirror"
+          git_with_key "$key" --git-dir="$mirror" fetch -q --prune --no-tags "https://github.com/$OWNER/$repo.git" "+refs/heads/*:refs/heads/*"
+          echo "fetched into $mirror; now, in $src_dir: git fetch $mirror '+refs/heads/*:refs/remotes/$remote/*'"
+          exit
+        fi
+        dry=()
+        refspecs=()
+        for a in "$@"; do
+          case "$a" in
+            -n|--dry-run) dry=(--dry-run); continue ;;
+            -*) refuse "push allows only --dry-run; not '$a'" ;;
+          esac
+          src=${a#+}; dst=${src#*:}; src=${src%%:*}
+          [[ "$src" =~ $branch_re && "$dst" =~ $branch_re && "$src" != *..* && "$dst" != *..* ]] ||
+            refuse "'$a' is not <branch> or <branch>:<branch>"
+          refspecs+=("$a")
+        done
+        [ ${#refspecs[@]} -gt 0 ] || refuse "push needs at least one branch"
+        key=$(app_token)
+        start
+        private_work
+        # The branches are copied into a private bare repo and pushed from there, so nothing a sandboxed
+        # command changes in the clone, even mid-push, takes part in the push.
+        git init -q --bare "$work/repo"
+        fetchspecs=()
+        for r in "${refspecs[@]}"; do src=${r#+}; src=${src%%:*}; fetchspecs+=("+refs/heads/$src:refs/heads/$src"); done
+        git -c protocol.file.allow=always --git-dir="$work/repo" fetch -q --no-tags "$src_dir" "${fetchspecs[@]}" ||
+          refuse "couldn't read the branches from $clone"
+        git_with_key "$key" --git-dir="$work/repo" push "${dry[@]}" "https://github.com/$OWNER/$repo.git" "${refspecs[@]}" ;;
+      *) refuse "git allows only 'clone', 'push' and 'fetch'" ;;
+    esac ;;
+
+  login)
+    [ $# -eq 0 ] || refuse "login takes no arguments"
+    mkdir -p -m 700 "$STATE"
+    r=$(curl -sS -X POST "$WEB/login/device/code" -H "Accept: application/json" --data-binary "client_id=$CLIENT_ID")
+    device=$(jq -er .device_code <<<"$r") || refuse "GitHub refused the sign-in: $(jq -r '.error_description // .error // "no answer"' <<<"$r")"
+    interval=$(jq -r '.interval // 5' <<<"$r")
+    deadline=$(($(date +%s) + $(jq -r '.expires_in // 900' <<<"$r")))
+    echo "Open $(jq -r .verification_uri <<<"$r") and enter the code $(jq -r .user_code <<<"$r")"
+    while [ "$(date +%s)" -lt "$deadline" ]; do
+      sleep "$interval"
+      r=$(form "client_id=$CLIENT_ID&device_code=$device&grant_type=urn:ietf:params:oauth:grant-type:device_code")
+      case "$(jq -r '.error // "ok"' <<<"$r")" in
+        ok) save_user "$r" >/dev/null || refuse "GitHub's answer had no key"
+            login=$(curl -sS --config - "$API/user" <<<"header = \"Authorization: Bearer $(jq -r .access_token "$USER_FILE")\"" | jq -r '.login // "unknown"')
+            echo "signed in as $login"
+            exit ;;
+        authorization_pending) ;;
+        slow_down) interval=$((interval + 5)) ;;
+        *) refuse "sign-in stopped: $(jq -r '.error_description // .error' <<<"$r")" ;;
+      esac
+    done
+    refuse "the code expired; run 'gh-app login' again" ;;
+
+  *) refuse "allowed: gh, me gh, git clone, git push, git fetch, login" ;;
+esac

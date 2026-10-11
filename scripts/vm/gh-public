@@ -1,0 +1,145 @@
+#!/usr/bin/env -S -i PATH=/usr/bin:/bin LANG=C.UTF-8 /bin/bash --noprofile --norc
+# gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91).
+# For forks of other people's projects and the reports and fixes sent upstream; the everyday
+# key (fine-grained, three private repos) can't post to public projects the job seeker isn't in.
+#
+# Claude runs this outside its sandbox (sandbox.excludedCommands) and every run asks first, so the
+# helper refuses anything that could print the key, read a local file into a post, or start another
+# program, and trusts nothing a sandboxed command can write: the shebang's 'env -i' starts bash
+# with an empty environment, gh gets its own config and an empty working folder, and git never runs
+# inside ~/forks with the key (a sandboxed command can change files there at any moment).
+# Allowed: repo fork|view|clone, issue, pr, search, and 'push <clone> <remote> [+]<branch>[:<branch>]...'
+# (plus --dry-run) to the job seeker's own fork. Clones land in ~/forks/<repo>.
+#
+# The copy that runs is ~/.local/bin/gh-public, installed from this file with
+# 'install -m 755 scripts/vm/gh-public ~/.local/bin/gh-public'; the sandbox can write the repo,
+# so a link here would let a sandboxed command change what runs unsandboxed.
+set -euo pipefail
+
+# The test copy swaps these two lines for a fake PATH and a test home.
+PATH=/usr/bin:/bin
+HOME=$(getent passwd "$(id -u)" | cut -d: -f6)
+export PATH HOME
+
+OWNER=codeapplied
+STATE="$HOME/.config/gh-public"
+KEY_FILE="$STATE/token"
+FORKS="$HOME/forks"
+
+refuse() { echo "gh-public: $*" >&2; exit 2; }
+
+[ -s "$KEY_FILE" ] || refuse "no key at $KEY_FILE (docs/vm-setup.md step 5)"
+[ "$(stat -c %a "$KEY_FILE")" = 600 ] || refuse "$KEY_FILE must be mode 600: chmod 600 $KEY_FILE"
+
+cmd=${1:-}
+sub=${2:-}
+case "$cmd" in
+  repo)
+    case "$sub" in fork|view|clone) ;; *) refuse "only 'repo fork', 'repo view' and 'repo clone' are allowed" ;; esac ;;
+  issue|pr|search|push) ;;
+  *) refuse "allowed: repo fork|view|clone, issue, pr, search, push" ;;
+esac
+
+name_re='^[A-Za-z0-9_][A-Za-z0-9_.-]*$'
+branch_re='^[A-Za-z0-9_][A-Za-z0-9._/-]*$'
+if [ "$cmd" = push ]; then
+  # Allowlist: a clone name, a remote name, branch refspecs and --dry-run. Anything else that
+  # starts with '-' (--receive-pack, --exec, -c, ...) could run a program, so it is refused.
+  shift
+  clone=${1:-}
+  [[ "$clone" =~ $name_re ]] || refuse "push needs a clone name, e.g. 'gh-public push lavish-axi origin my-fix'"
+  remote=${2:-}
+  [[ "$remote" =~ ^[A-Za-z0-9_-]+$ ]] || refuse "push's second argument must be a remote name, not '$remote'"
+  shift 2
+  dry=()
+  refspecs=()
+  for a in "$@"; do
+    case "$a" in
+      -n|--dry-run) dry=(--dry-run); continue ;;
+      -*) refuse "push allows only --dry-run; not '$a'" ;;
+    esac
+    src=${a#+}; dst=${src#*:}; src=${src%%:*}
+    [[ "$src" =~ $branch_re && "$dst" =~ $branch_re && "$src" != *..* && "$dst" != *..* ]] ||
+      refuse "'$a' is not <branch> or <branch>:<branch>"
+    refspecs+=("$a")
+  done
+  [ ${#refspecs[@]} -gt 0 ] || refuse "push needs at least one branch, e.g. 'gh-public push $clone $remote my-fix'"
+else
+  for a in "$@"; do
+    case "$a" in
+      # '--' hands the rest to git, where --upload-pack and -c run programs
+      --) refuse "'--' (extra git options) is not allowed" ;;
+      # a body file, a recovered draft or a template file could post a local secret publicly; pass
+      # text with --body. -[!-]*F* and -[!-]*T* catch short flags bundled with F or T, such as -wF.
+      -F*|--body-file*|--recover*|-T*|--template*|-[!-]*F*|-[!-]*T*) refuse "'$a': file input is not allowed; pass the text with --body" ;;
+      # fork --clone would clone wherever gh is; clone the fork with 'repo clone' instead
+      --clone*) refuse "'$a' is not allowed; run 'repo clone <owner>/<repo>' after the fork" ;;
+    esac
+  done
+fi
+
+# Nothing gh or git might launch (browser, pager, editor, prompts, hooks, fsmonitor, a non-HTTPS
+# transport) comes from config Claude could edit. gh gets its own config folder, git reads no global
+# or system file, and GIT_CONFIG_* outranks the rest and reaches the git commands gh runs too.
+export GH_BROWSER=false BROWSER=false GH_PAGER=cat PAGER=cat GH_EDITOR=false EDITOR=false VISUAL=false
+export GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0 GH_CONFIG_DIR="$STATE/gh"
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_CEILING_DIRECTORIES="$STATE"
+# A per-protocol setting beats protocol.allow from any scope, so each other transport is pinned too.
+pins=(core.hooksPath=/dev/null core.fsmonitor=false protocol.allow=never protocol.https.allow=always
+  protocol.http.allow=never protocol.file.allow=never protocol.ext.allow=never protocol.ssh.allow=never
+  protocol.git.allow=never)
+export GIT_CONFIG_COUNT=${#pins[@]}
+for i in "${!pins[@]}"; do
+  export "GIT_CONFIG_KEY_$i=${pins[$i]%%=*}" "GIT_CONFIG_VALUE_$i=${pins[$i]#*=}"
+done
+
+mkdir -p -m 700 "$STATE/gh" "$STATE/cwd"
+[ -z "$(ls -A "$STATE/cwd")" ] || refuse "$STATE/cwd must be empty"
+cd "$STATE/cwd"
+# Push and clone work in a folder in $STATE, which no sandboxed command can write; it goes when
+# the helper ends.
+private_work() { work=$(mktemp -d "$STATE/work.XXXXXX"); trap 'rm -rf "$work"' EXIT; }
+
+if [ "$cmd" = push ]; then
+  private_work
+  # The destination comes from the clone's config read as plain data, and must be the job seeker's
+  # own fork on github.com: a push publishes, so a fork is the only place it may go.
+  conf="$FORKS/$clone/.git/config"
+  [ -f "$conf" ] || refuse "no clone at $FORKS/$clone"
+  [ -z "$(git config --file "$conf" --get "remote.$remote.pushurl" || true)" ] || refuse "remote '$remote' has a pushurl; push refuses it"
+  url=$(git config --file "$conf" --get "remote.$remote.url") || refuse "no remote '$remote' in $clone"
+  [[ "$url" =~ ^https://github\.com/$OWNER/([A-Za-z0-9_.-]+)$ ]] || refuse "remote '$remote' is '$url', not https://github.com/$OWNER/<repo>"
+  repo=${BASH_REMATCH[1]%.git}
+  GH_TOKEN=$(<"$KEY_FILE") gh repo view "$OWNER/$repo" --json isFork --jq .isFork | grep -qx true ||
+    refuse "$OWNER/$repo is not a fork; push only goes to forks"
+  # The branches are copied into a private bare repo, and the push runs from there with a config
+  # the helper writes itself, so nothing a sandboxed command changes in the clone mid-push counts.
+  git init -q --bare "$work/repo"
+  fetchspecs=()
+  for r in "${refspecs[@]}"; do src=${r#+}; src=${src%%:*}; fetchspecs+=("+refs/heads/$src:refs/heads/$src"); done
+  git -c protocol.file.allow=always --git-dir="$work/repo" fetch -q --no-tags "$FORKS/$clone" "${fetchspecs[@]}" ||
+    refuse "couldn't read the branches from $clone"
+  # Empty credential.helper resets every earlier helper. This one answers only for github.com over
+  # HTTPS and reads the key file itself, so the key is in no environment.
+  git --git-dir="$work/repo" -c http.sslVerify=true -c credential.helper= \
+    -c 'credential.helper=!f() { test "$1" = get || exit 0; p=; h=; while IFS== read -r k v && [ -n "$k" ]; do case "$k" in protocol) p=$v;; host) h=$v;; esac; done; [ "$p" = https ] && [ "$h" = github.com ] || exit 0; printf "username=x-access-token\npassword=%s\n" "$(cat "$HOME/.config/gh-public/token")"; }; f' \
+    push "${dry[@]}" "https://github.com/$OWNER/$repo.git" "${refspecs[@]}"
+  exit
+fi
+
+GH_TOKEN=$(<"$KEY_FILE")
+export GH_TOKEN
+if [ "$cmd" = repo ] && [ "$sub" = clone ]; then
+  # Cloned in the private work folder, then moved into ~/forks in one rename: a link planted at
+  # the destination makes the rename fail instead of sending files through it.
+  [ $# -eq 3 ] || refuse "'repo clone' takes only <owner>/<repo>; it clones into $FORKS"
+  [[ "$3" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/([A-Za-z0-9_][A-Za-z0-9_.-]*)$ ]] || refuse "'$3' is not <owner>/<repo>"
+  name=${BASH_REMATCH[1]}
+  private_work
+  gh repo clone "$3" "$work/$name"
+  mkdir -p "$FORKS"
+  mv -T "$work/$name" "$FORKS/$name" || refuse "couldn't move the clone to $FORKS/$name (something is already there)"
+  echo "cloned into $FORKS/$name"
+  exit
+fi
+exec gh "$@"

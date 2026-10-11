@@ -7,8 +7,8 @@
 ├── CONTEXT.md           domain language (Job, Application, ...)
 ├── data/
 │   ├── navigator.db     SQLite: profile (applicant details), applications (every job reviewed or approached), accounts (site logins), sent_document (every Sent Document), build_log (frozen, pre-2026-09-23 Resumes)
-│   ├── resumes/         finalized Resume PDFs, each with its Selection JSON
-│   │   └── current/     the Base Resume to send, one PDF per market (gtm-engineering-<market>.pdf)
+│   ├── resumes/
+│   │   └── current/     the Base Resume to send, one PDF and its Selection JSON per market (gtm-engineering-india.pdf); earlier versions live in git history
 │   ├── documents/       other Documents kept as files: Cover letter PDFs, markdown
 │   └── backups/         database copies made before each write (git-ignored, newest 20 per database)
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
@@ -23,13 +23,14 @@
 │   ├── portfolio.db     SQLite: raw stories, Facts, narrative context, capabilities, working style, traits
 │   └── portfolio.md     describes what is in portfolio.db, so an agent can find its way around it
 ├── docs/
-│   ├── agents/          how skills use the issue tracker and domain docs; references.md for handling a Reference
+│   ├── agents/          how skills use the issue tracker and domain docs; references.md for handling a Reference; work-export.md for working through a Work export
 │   ├── adr/             architecture decisions, created when first recorded
 │   ├── specs/           design specs the code and skills cite as "spec decision N"
 │   ├── research/        cited research behind the writing rules
 │   ├── fit-playbook.md  what Outcomes taught about fit; fed by /yaarjoy-navi-log-outcome
 │   ├── vm-setup.md      how navigator-vm is built, step by step, to rebuild or change it
 │   └── pet-projects.md  things the user builds themselves; structure not yet designed
+├── scratch/             one-off code that needs several runs, emptied at the end of each task (git-ignored)
 ├── .lavish/             Lavish pages and the files they show (git-ignored)
 └── .playwright-mcp/     browser snapshots and logs (git-ignored)
 ```
@@ -60,7 +61,7 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 - **Bare URL message**: a Job posting. Open it in the Playwright browser and wait for the user.
 - **Gig message**: an `upwork.com/jobs/...` URL, or `gig <url>` for a direct request, is a Gig (see `CONTEXT.md`), never a Job. Run `yaarjoy-navi-gig`.
 - **`ref <url>` message**: a Reference (see `CONTEXT.md`), never a Job. An optional last word says how well the user knows it: `gist` (the default), `know`, or `me` ("that's so me"). Follow `docs/agents/references.md`.
-- **Browser bridge**: the browser is the laptop's Chrome, reached through a tunnel. Before a session's first browser action, run `bun scripts/browser-doctor.ts`; on `FAIL`, give the user its `fix:` lines and wait for "done". One Claude session drives the browser at a time.
+- **Browser bridge**: the browser is the laptop's Chrome, reached through a tunnel. Before a session's first browser action, run `bun scripts/browser-doctor.ts` outside the sandbox (inside it, VM port 9222 is hidden and the tunnel reads as down); on `FAIL`, give the user its `fix:` lines and wait for "done". One Claude session drives the browser at a time.
 - **Browser actions**: read pages and fill fields from the `profile` table. After every `browser_file_upload`, snapshot and confirm the page shows the file's name. Submit and Send wait for the user's go-ahead in chat.
 - **Missing information**: ask the user to type it into the page. On "done" or "next", snapshot the page and capture the entered values.
 - **Records**: each job reviewed gets an `applications` row. Status is `prospect` while preparing (also a company approached with no Job, and the standing LinkedIn / standalone-Resume rows), `applied` on submit (recorded with the Documents sent, by `/yaarjoy-navi-write`'s last step), or `skipped` with a `skip_reason` when the user drops it. Timestamps are UTC ISO read from the system clock at write time, never a remembered date.
@@ -81,4 +82,13 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 - **Several "[File chooser]" modal states**: the user clicked "Choose file" in Chrome while Playwright held the picker, which queues pickers and can swallow an upload silently. Clear each with `browser_file_upload` and no paths, then click the input and upload again.
 - **Tectonic "File ... not found"** (e.g. `size11.clo` on a Cover letter): `build.ts` compiles cache-only (`-C`), so a package no earlier build used is missing. Fill the cache once: in a scratch directory holding `letter.tex` (or `template.tex`), a `fonts/` copy and a `content.tex`, run Tectonic's `-X compile <file> --bundle` with `TECTONIC_BUNDLE` from `build.ts`, without `-C`.
 - **Line endings change file hashes**: `core.autocrlf=true` stores text as LF and checks it out as CRLF, so a file written with LF gets new bytes on its next checkout. Record every file hash (`artifact.sha256`, a provenance `txt_hash`) with `sha256File` from `scripts/portfolio/inbox-status.ts`, which reads CRLF as LF.
-- **Windows paths in scripts**: `bun -e` in bash strips backslashes, so write the script to the scratchpad and `bun run` it. A PowerShell command chained to `Remove-Item` was blocked and never ran, so leave scratch scripts in the scratchpad.
+
+## One-off code
+
+Every repeated job has a command; reach for it before writing code.
+
+- **Database lookups**: `sqlite3 <path to .db> "SELECT ..."`, no file.
+- **Read-back replies**: pipe the plan into `bun scripts/portfolio/apply-readback.ts` (`portfolio/portfolio.md`, Writing).
+- **Resume versions**: edit the version's Selection JSON with Edit, then `bun resume/build.ts <selection.json> <draft name>` builds it into `resume/drafts/`.
+- **Anything else**: pipe the code into `bun run -` from a PowerShell single-quoted here-string (`@'...'@ | bun run -`), which keeps backslashes and `$` intact; `bun -e` in bash strips backslashes. Code that needs several runs goes in `scratch/` (git-ignored). At the end of the task, move `scratch/`'s files to the Recycle Bin in a command of its own: a PowerShell command chained to a delete was blocked and never ran.
+- **Code needed a second time** becomes a tested command in `scripts/`.

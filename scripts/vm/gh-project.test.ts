@@ -1,0 +1,131 @@
+import { test, expect, afterAll, beforeEach } from "bun:test";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const KEY = "ghp_boardkey123";
+const dir = mkdtempSync(join(tmpdir(), "navigator-gh-project-test-"));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+const home = join(dir, "home");
+const bin = join(dir, "bin");
+const log = join(dir, "calls.log");
+const state = join(home, ".config/gh-project");
+const keyFile = join(state, "token");
+
+// The helper starts with an empty environment and sets PATH and HOME itself; the test copy swaps
+// those two lines for the fake gh and the test home, and runs through the real shebang.
+const SCRIPT = join(dir, "gh-project");
+const source = readFileSync(join(import.meta.dir, "gh-project"), "utf8");
+const pinned = '\nPATH=/usr/bin:/bin\nHOME=$(getent passwd "$(id -u)" | cut -d: -f6)\n';
+if (!source.includes(pinned)) throw new Error("gh-project's PATH/HOME lines changed");
+writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=${home}\n`));
+chmodSync(SCRIPT, 0o755);
+
+// The fake gh appends each call, one argument per field, plus the variables the helper sets. It
+// answers 'project view' from $dir/title and 'project field-list' from $dir/fields.
+writeFileSync(join(dir, "fake-gh"), `#!/bin/bash
+{ printf '%s|' "$@"; echo; echo "cwd=$PWD GH_TOKEN=\${GH_TOKEN:-} GH_BROWSER=\${GH_BROWSER:-} GH_CONFIG_DIR=\${GH_CONFIG_DIR:-} GH_HOST=\${GH_HOST:-}"; } >> "${log}"
+case "$1 $2" in
+  "project view") cat "${dir}/title" ;;
+  "project field-list") cat "${dir}/fields" ;;
+esac
+`);
+
+beforeEach(() => {
+  rmSync(home, { recursive: true, force: true });
+  mkdirSync(state, { recursive: true });
+  writeFileSync(keyFile, KEY);
+  chmodSync(keyFile, 0o600);
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(bin, "gh"), readFileSync(join(dir, "fake-gh")));
+  chmodSync(join(bin, "gh"), 0o755);
+  writeFileSync(join(dir, "title"), "@codeapplied's navigator\n");
+  writeFileSync(join(dir, "fields"), "Title\nStatus\n");
+  rmSync(log, { force: true });
+});
+
+const run = (args: string[]) => {
+  // Variables a caller could leave behind; the shebang's env -i must drop them all.
+  const r = Bun.spawnSync([SCRIPT, ...args], {
+    cwd: dir,
+    env: { HOME: "/nonexistent", PATH: "/usr/bin:/bin", GH_HOST: "evil.example", GH_TOKEN: "other", BASH_ENV: join(dir, "bash-env") },
+  });
+  const calls = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter((l) => !l.startsWith("cwd=") && l) : [];
+  return { code: r.exitCode, err: r.stderr.toString(), out: r.stdout.toString(), log: existsSync(log) ? readFileSync(log, "utf8") : "", calls };
+};
+
+test("refuses without a key file, or with one others can read", () => {
+  rmSync(keyFile);
+  expect(run(["item-list", "3"])).toMatchObject({ code: 2, calls: [] });
+  writeFileSync(keyFile, KEY);
+  chmodSync(keyFile, 0o644);
+  const r = run(["item-list", "3"]);
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("mode 600");
+});
+
+test("refuses anything but board reads, init, set and delete", () => {
+  for (const args of [[], ["item-delete", "3"], ["field-delete"], ["copy", "3"], ["auth", "token"], ["api", "user"],
+    ["project", "list"], ["item-list", "3", "--web"], ["view", "3", "-w"], ["list", "--", "x"], ["init", "extra"]]) {
+    expect(run(args)).toMatchObject({ code: 2, calls: [] });
+  }
+});
+
+test("reads run gh project with the board key, its own config and folder, and a clean environment", () => {
+  writeFileSync(join(dir, "bash-env"), `touch ${join(dir, "bash-env-ran")}\n`);
+  const r = run(["item-list", "3", "--owner", "codeapplied", "--format", "json"]);
+  expect(r.code).toBe(0);
+  expect(r.calls).toEqual(["project|item-list|3|--owner|codeapplied|--format|json|"]);
+  expect(r.log).toContain(`cwd=${join(state, "cwd")} GH_TOKEN=${KEY} GH_BROWSER=false GH_CONFIG_DIR=${join(state, "gh")} GH_HOST=\n`);
+  expect(existsSync(join(dir, "bash-env-ran"))).toBe(false);
+  mkdirSync(join(state, "cwd/x"), { recursive: true });
+  expect(run(["list"]).code).toBe(2);
+});
+
+test("set checks every pair before it changes anything", () => {
+  for (const args of [["set"], ["set", "97"], ["set", "x", "Job hunt"], ["set", "0", "Job hunt"], ["set", "97", "Soon"],
+    ["set", "97", "job hunt"], ["set", "97", "Job hunt", "85", "Later"], ["set", "97", "Job hunt", "85"]]) {
+    expect(run(args)).toMatchObject({ code: 2, calls: [] });
+  }
+});
+
+test("set adds each issue to the board, then sets or clears its Track", () => {
+  const r = run(["set", "97", "Repo upkeep", "85", "-"]);
+  expect(r.code).toBe(0);
+  const u = (n: number) => `--url|https://github.com/codeapplied/navigator/issues/${n}|`;
+  expect(r.calls).toEqual([
+    `project|item-add|6|--owner|codeapplied|${u(97)}`,
+    `project|item-edit|6|--owner|codeapplied|${u(97)}--field|Track|--value|Repo upkeep|`,
+    `project|item-add|6|--owner|codeapplied|${u(85)}`,
+    `project|item-edit|6|--owner|codeapplied|${u(85)}--field|Track|--clear|`,
+  ]);
+  expect(r.out).toBe("#97: Repo upkeep\n#85: No Track\n");
+});
+
+test("delete removes one other board and never board 6", () => {
+  for (const args of [["delete"], ["delete", "6"], ["delete", "x"], ["delete", "7", "8"], ["delete", "0"]]) {
+    expect(run(args)).toMatchObject({ code: 2, calls: [] });
+  }
+  const r = run(["delete", "7"]);
+  expect(r.code).toBe(0);
+  expect(r.calls).toEqual(["project|delete|7|--owner|codeapplied|"]);
+});
+
+test("init names board 6 and adds only the fields it lacks", () => {
+  let r = run(["init"]);
+  expect(r.code).toBe(0);
+  expect(r.calls).toEqual([
+    "project|view|6|--owner|codeapplied|--format|json|--jq|.title|",
+    "project|edit|6|--owner|codeapplied|--title|Navigator|",
+    "project|field-list|6|--owner|codeapplied|--format|json|--jq|.fields[].name|",
+    "project|field-create|6|--owner|codeapplied|--name|Track|--data-type|SINGLE_SELECT|--single-select-options|Job hunt,Elocity evidence,VM & tools,Repo upkeep|",
+  ]);
+  expect(r.out).toContain("https://github.com/users/codeapplied/projects/6");
+  rmSync(log);
+  writeFileSync(join(dir, "title"), "Navigator\n");
+  writeFileSync(join(dir, "fields"), "Title\nTrack\n");
+  r = run(["init"]);
+  expect(r.code).toBe(0);
+  expect(r.calls.map((c) => c.split("|")[1])).toEqual(["view", "field-list"]);
+});

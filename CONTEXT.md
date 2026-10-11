@@ -12,7 +12,7 @@ _Avoid_: Role, opening, listing, vacancy
 The job seeker's tracked handling of one Job, or of an approach to a company with no Job yet, from preparing it (a prospect) through the decision to apply or skip, to the outcome. Every Sent Document belongs to one.
 
 **Standing Application**:
-A permanent Application that Documents written for no particular Job are logged against, such as the standalone Resume or LinkedIn copy. It is never prepared, applied to or skipped, so it stays a prospect for good.
+A permanent Application that Documents written for no particular Job are logged against, such as the Base Resume or LinkedIn copy. It is never prepared, applied to or skipped, so it stays a prospect for good.
 _Avoid_: Placeholder application, dummy row
 
 **Fact**:
@@ -48,15 +48,15 @@ A Document only the job seeker reads: a Story card or Gap report. It is written 
 _Avoid_: Internal document, notes
 
 **Resume**:
-The Document built as a PDF for a stated target from Facts, told through Framings. It is one page, whether made for an Application or to stand alone.
-_Avoid_: CV
+The Document built as a PDF from Facts, told through Framings. It is one page. The Base Resume is the only Resume: none is built for a single Job.
+_Avoid_: CV, tailored resume
 
 **Draft**:
 A Resume compiled but not yet approved by the job seeker. Only the latest Draft per target is kept; approval makes it a Resume and the Draft is discarded.
 _Avoid_: Version, build, v4o
 
 **Base Resume**:
-The approved Resume for one story the job seeker tells (such as GTM engineering, which spans building GTM systems and running sales and revenue operations), got right once. It is sent unchanged to every Job in that story's bucket, whatever the title (GTM Engineer, RevOps, Sales Engineer and the like): the Jobs share one intersection of work, and the job seeker's experience sits inside it, so a title is never a reason to rebuild it. It has an India and an international version, which differ only in how Education is presented.
+The one approved Resume, got right once and sent unchanged with every Application and when there is no Job. Jobs titled GTM engineering, sales, marketing and the like ask for much the same work, so one Resume serves them all. It has an India and an international version, which differ only in how Education is presented; a Job gets the version for where it is based. Approving a new Base Resume replaces the old one; what each earlier one said survives only as its Sent Document record.
 _Avoid_: Master resume, template (the Template is the layout), standalone resume
 
 **Quality bar**:
@@ -99,13 +99,21 @@ _Avoid_: Manual, readme
 A rule the job seeker sets on how an experience may be told, which every Sent Document obeys.
 _Avoid_: Guardrail, disclaimer, caveat
 
-**Fit rule**:
-A rule about how a Resume is built that binds every Resume, whoever the Job or the job seeker is. A Claim limit is set by the job seeker; a Fit rule is set by the design of the machine.
-_Avoid_: Guardrail, check
+**Build rule**:
+A rule about how a Resume is built that binds every Resume, such as one page. A Claim limit is set by the job seeker; a Build rule is set by the design of the machine.
+_Avoid_: Fit rule (its older name), guardrail, check
 
 **Requirement**:
-One stated need or responsibility on a Job's posting, judged against the whole Portfolio when building a Selection.
+One stated need or responsibility on a Job's posting, or on the Base Resume's own list, which is drawn from the needs that recur across tracked postings. A Job's Requirements are judged in its Fit check; the base's are judged against the whole Portfolio when building its Selection.
 _Avoid_: Qualification, must-have, ask
+
+**Fit check**:
+Judging each of a Job's Requirements against the Base Resume, before deciding to apply or skip. Each comes out on the base, in the Portfolio but left off the base, or a Gap. It is kept with the Base Resume as sent to that Job. A Requirement found left off the base in three Fit checks is a reason to rebuild the base.
+_Avoid_: Match score, tailoring
+
+**Title family**:
+The group of Job titles that ask for much the same work (GTM engineering, RevOps, Sales Engineer). Each Application records its family, so outcomes can show whether the one Base Resume serves every family or one screens it out.
+_Avoid_: Role type, job category
 
 **Requirement translation**:
 Restating a Requirement's literal wording — a named tool, credential or method — as the underlying task, decision or output it actually tests for, so a Fact built on a different tool or method can support it. Valid only when the Fact demonstrates that same task, decision or output in specifics, not merely a shared category label with it; nothing bounds how far the wording can shift except that test. A translated Requirement's Bullet still names the literal substitute alongside the category, so exact-keyword screening isn't lost to the reframing.

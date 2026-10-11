@@ -3,12 +3,12 @@
 import { test, expect, afterAll } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../portfolio/schema";
-import { logDocument, markSent, factsSnapshot, sectionSurvey, standingApplication, standingDocuments, documentsFor, SURVEY_SECTIONS, type SectionVerdict, type SentDocumentInput } from "./log";
+import { logDocument, markSent, factsSnapshot, sectionSurvey, standingApplication, standingDocuments, documentsFor, currentBase, sendBase, leftOffBase, SURVEY_SECTIONS, type SectionVerdict, type SentDocumentInput } from "./log";
 import { assertNoBaseTableAccess } from "../../resume/access-contract";
 import { migrate as migrateFreelance, addPlatformProfile, recordGig, openProposal } from "../freelance/freelance";
 
@@ -250,6 +250,102 @@ test("an entry with no confirmed Facts is left out without citing one", () => {
 test("log.ts reads the Portfolio through builder_* views only", () => {
   assertNoBaseTableAccess(join(import.meta.dir, "log.ts"));
 });
+
+// A navigator.db holding an india Base Resume citing Facts 6 and 234, superseded
+// once, and an international one; returns the current india base's id.
+function withBase(db: Database): { india: number; old: number } {
+  const standing = standingApplication(db, "standalone_resume", "2026-10-01T10:00:00Z");
+  const pdf = (name: string) => {
+    const p = join(TMP, name);
+    writeFileSync(p, name);
+    return p;
+  };
+  const base = (path: string, supersedesId?: number) =>
+    logDocument(db, input({
+      applicationId: standing, kind: "resume", path, supersedesId, createdAt: "2026-10-01T10:00:00Z",
+      factsSnapshot: [6, 234].map((id) => ({ id, statement: `Fact ${id}.`, ownership: "solo", numbers: [] })),
+      sectionSurvey: sectionSurvey(emptyPortfolio(), emptySurvey()),
+    }));
+  const old = base(pdf("gtm-engineering-base-india_n_1.pdf"));
+  const india = base(pdf("gtm-engineering-base-india_n_2.pdf"), old);
+  base(pdf("gtm-engineering-base-international_n_2.pdf"));
+  return { india, old };
+}
+
+const fitCheck = [
+  { requirement: "CRM administration", verdict: "direct", facts: [234], onBase: true },
+  { requirement: "HubSpot experience", verdict: "translated", facts: [6], onBase: true },
+  { requirement: "Event marketing", verdict: "adjacent", facts: [300], onBase: false },
+  { requirement: "Salesforce admin certification", verdict: "gap", facts: [], onBase: false },
+] as const;
+
+test("currentBase finds the newest unsuperseded Base Resume per market", () => {
+  const db = navigator();
+  expect(() => currentBase(db, "india")).toThrow(/no current india Base Resume/);
+  const { india } = withBase(db);
+  expect(currentBase(db, "india").id).toBe(india);
+  expect(currentBase(db, "international").path).toContain("gtm-engineering-base-international");
+});
+
+test("currentBase finds a base finalized in place under data/resumes/current/", () => {
+  const db = navigator();
+  const { india } = withBase(db);
+  mkdirSync(join(TMP, "current"), { recursive: true });
+  const path = join(TMP, "current", "gtm-engineering-india.pdf");
+  writeFileSync(path, "rebuilt");
+  const rebuilt = logDocument(db, input({
+    applicationId: currentBaseApp(db), kind: "resume", path, supersedesId: india, createdAt: "2026-10-08T10:00:00Z",
+    factsSnapshot: [{ id: 6, statement: "Fact 6.", ownership: "solo", numbers: [] }],
+    sectionSurvey: sectionSurvey(emptyPortfolio(), emptySurvey()),
+  }));
+  expect(currentBase(db, "india").id).toBe(rebuilt);
+  expect(currentBase(db, "international").path).toContain("gtm-engineering-base-international");
+});
+
+test("currentBase returns what a Fit check judges against", () => {
+  const db = navigator();
+  withBase(db);
+  const base = currentBase(db, "india");
+  expect(base.facts_snapshot.map((f) => f.id)).toEqual([6, 234]);
+  expect(base.section_survey).toEqual(sectionSurvey(emptyPortfolio(), emptySurvey()));
+  expect(Array.isArray(base.requirement_map)).toBe(true);
+});
+
+test("sendBase copies the Base Resume onto the Job's Application, sent, with the Job's Fit check", () => {
+  const db = navigator();
+  const { india } = withBase(db);
+  const id = sendBase(db, { applicationId: 1, baseId: india, fitCheck: [...fitCheck], sentAt: "2026-10-07T09:00:00Z" });
+  const [copy, base] = [id, india].map((i) => db.query("SELECT * FROM sent_document WHERE id = ?").get(i) as any);
+  for (const col of ["kind", "created_at", "path", "sha256", "body", "content", "facts_snapshot", "framings", "findings", "limits_checked", "section_survey"]) expect(copy[col]).toBe(base[col]);
+  expect(copy.application_id).toBe(1);
+  expect(copy.sent_at).toBe("2026-10-07T09:00:00Z");
+  expect(copy.supersedes_id).toBeNull();
+  expect(JSON.parse(copy.requirement_map)).toEqual(fitCheck);
+  expect(JSON.parse(copy.gaps)).toEqual(["Salesforce admin certification"]);
+  expect(JSON.parse(copy.translations)).toEqual([]);
+  expect(copy.note).toBe(`Base Resume #${india} sent as-is`);
+  expect(leftOffBase(db)).toEqual([{ sendId: id, company: "Signzy", jobTitle: "GTM Associate", requirement: "Event marketing", facts: [300] }]);
+});
+
+test("sendBase sends only the current base, to a Job, with an honest Fit check", () => {
+  const db = navigator();
+  const { india, old } = withBase(db);
+  const send = (over: object) => () => sendBase(db, { applicationId: 1, baseId: india, fitCheck: [...fitCheck], sentAt: "2026-10-07T09:00:00Z", ...over });
+  expect(send({ baseId: old })).toThrow(/is superseded: send the current one/);
+  expect(send({ baseId: logDocument(db, input()) })).toThrow(/is not a Base Resume/);
+  expect(send({ applicationId: currentBaseApp(db) })).toThrow(/sent to a Job's Application/);
+  expect(send({ applicationId: 99 })).toThrow(/no Application #99/);
+  expect(send({ fitCheck: [] })).toThrow(/needs its Fit check/);
+  expect(send({ sentAt: "2026-10-07" })).toThrow(/UTC ISO/);
+  expect(send({ fitCheck: [{ requirement: "Event marketing", verdict: "adjacent", facts: [300], onBase: true }] })).toThrow(/Fact 300 isn't on the base/);
+  expect(send({ fitCheck: [{ requirement: "CRM administration", verdict: "direct", facts: [234], onBase: false }] })).toThrow(/every Fact it cites is on the base/);
+  expect(send({ fitCheck: [{ requirement: "Salesforce", verdict: "gap", facts: [], onBase: true }] })).toThrow(/a Gap is never on the base/);
+  expect(db.query("SELECT COUNT(*) AS n FROM sent_document WHERE application_id = 1 AND kind = 'resume'").get()).toEqual({ n: 0 });
+});
+
+function currentBaseApp(db: Database): number {
+  return standingApplication(db, "standalone_resume", "2026-10-01T10:00:00Z");
+}
 
 // A freelance.db holding one Upwork profile (#1) and one Proposal (#1).
 function freelanceDb(): Database {

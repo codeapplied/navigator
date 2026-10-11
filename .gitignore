@@ -1,7 +1,10 @@
 .playwright-mcp/
 .claude/worktrees/
+.claude/settings.local.json
 resume/drafts/
+scratch/
 .lavish/
 data/backups/
 .env
 inbox/elocity/workFiles/
+node_modules/

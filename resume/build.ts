@@ -6,6 +6,7 @@
 // ignores them, and resume/verify.ts checks the finished Resume against them.
 //
 // Run: bun resume/build.ts   (builds FIXTURE, proving the toolchain end to end)
+//      bun resume/build.ts <selection.json> <draft name>   (builds a saved Selection into drafts/)
 //
 // Tectonic 0.17.0, found on PATH (navigator-vm: ~/.local/bin/tectonic,
 // docs/vm-setup.md step 2). Bundle is pinned below and logged on every build. Fallback: if Tectonic is
@@ -54,11 +55,12 @@ export interface CertEntry {
   link?: string;
 }
 
-// One labelled Skills line. kind says which builder_skill kind every item
-// must be, so a Tools line and a skills line are checked apart.
+// One labelled Skills line. kind, when set, says which builder_skill kind
+// every item must be; a line without it groups one function's Skills and
+// Tools together, each item checked as the kind builder_skill records.
 export interface SkillGroup {
   label: string;
-  kind: "skill" | "tool";
+  kind?: "skill" | "tool";
   items: string[];
 }
 
@@ -357,6 +359,12 @@ export function compile(content: ResumeContent, outDir: string, name: string): B
   return buildResult(b, jsonPath);
 }
 
+// compile() for a Selection saved as JSON: the command line's way to build a
+// Resume version after editing its file.
+export function compileFile(jsonPath: string, outDir: string, name: string): BuildResult {
+  return compile(JSON.parse(readFileSync(jsonPath, "utf8")) as ResumeContent, outDir, name);
+}
+
 // A Cover letter as a PDF, for an upload (spec decision 4). Its links show
 // as [URL], as on a Resume. Plain-text letters go through renderText().
 export function renderLetterTex(doc: DocumentContent, person: Person): string {
@@ -388,27 +396,23 @@ export function keep(result: BuildResult, destPdf: string): void {
   copyFileSync(result.jsonPath, destPdf.replace(/\.pdf$/, ".json"));
 }
 
-// The one-page rule (spec decision 5, a Fit rule): every Resume is one page,
-// job-targeted or standalone. A build becomes a Resume only here, and only
+// The one-page rule (spec decision 5, a Build rule): every Resume is one
+// page. A build becomes a Resume only here, and only
 // when it is one page. The page count is read again from the PDF itself, so
 // a stale or edited BuildResult can't carry a longer build through.
 //
 // Approval turns the Draft into a Resume, so the Draft's files are deleted.
-// A Base Resume also passes `current` (`gtm-engineering-india`): its PDF is
-// copied to current/<current>.pdf beside destPdf, replacing the last one, so
-// the Resume to send is always at one short path.
-export function finalize(result: BuildResult, destPdf: string, opts: { current?: string } = {}): void {
+// destPdf is the Base Resume's one path per market
+// (data/resumes/current/gtm-engineering-india.pdf): the new Resume replaces
+// the last one there. What each earlier one said stays in its sent_document
+// row, and its file in git history.
+export function finalize(result: BuildResult, destPdf: string): void {
   if (!/\.pdf$/.test(destPdf)) throw new Error(`finalize writes a .pdf; got ${destPdf}`);
   const { pages, overflowLines } = readPdf(result.pdfPath);
   if (pages !== 1) {
     throw new Error(`a Resume is one page; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
   }
   keep(result, destPdf);
-  if (opts.current) {
-    const currentDir = join(dirname(destPdf), "current");
-    mkdirSync(currentDir, { recursive: true });
-    copyFileSync(destPdf, join(currentDir, `${opts.current}.pdf`));
-  }
   for (const f of [result.pdfPath, result.txtPath, result.jsonPath]) rmSync(f, { force: true });
 }
 
@@ -483,7 +487,12 @@ export const FIXTURE: ResumeContent = {
 
 if (import.meta.main) {
   const outDir = join(HERE, "drafts");
-  const result = compile(FIXTURE, outDir, "fixture");
+  const [jsonPath, name] = process.argv.slice(2);
+  if (jsonPath && !name) {
+    console.error("Usage: bun resume/build.ts [<selection.json> <draft name>]");
+    process.exit(2);
+  }
+  const result = jsonPath ? compileFile(jsonPath, outDir, name) : compile(FIXTURE, outDir, "fixture");
   console.log(`built ${result.pdfPath} | pages=${result.pages} | links=${result.links.length}`);
   if (result.pages !== 1) {
     console.error(`FAILED: expected exactly 1 page, got ${result.pages} (${result.overflowLines} lines over)`);
