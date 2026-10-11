@@ -1,34 +1,9 @@
-## Agent skills
-
-### Issue tracker
-
-Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on navigator-vm. See `docs/agents/issue-tracker.md`.
-
-### Issue order
-
-Every open issue sits on the `Navigator` board in a Track, a line of work that moves in parallel with the others; blocked-by links on the issues give the order within and across Tracks. The board is how the job seeker cross-checks the work and how each session avoids starting something out of order.
-
-- **Starting an issue**: read its blockers (`gh issue view <n> --json blockedBy`). An open blocker: name it and stop. Otherwise assign the issue to `codeapplied` first, so other sessions skip it; unassign it if the session ends with the issue still open.
-- **Filing an issue**: place it in a Track (`gh-project set <n> <track>`) and add the links it needs.
-- **Finding an order**: when one issue must come before another, add the link (`gh issue edit <n> --add-blocked-by <m>`) and comment the one-line reason on the blocked issue.
-- **Closing an issue**: name in chat what it unblocked.
-- **Choosing what's next**: among open, unblocked, unassigned issues, the one that unblocks the most others.
-- Every change to Tracks or links is listed in chat, one line each.
-
-### Triage labels
-
-Defaults kept as-is: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
-
 ## Folder structure
 
 ```
 /
 ├── CLAUDE.md            agent instructions (this file)
-├── AGENTS.md            copy of the Agent skills section, for non-Claude tools
+├── AGENTS.md            issue tracker, triage labels, domain docs; loaded beside this file
 ├── CONTEXT.md           domain language (Job, Application, ...)
 ├── data/
 │   ├── navigator.db     SQLite: profile (applicant details), applications (every job reviewed or approached), accounts (site logins), sent_document (every Sent Document), build_log (frozen, pre-2026-09-23 Resumes)
@@ -52,9 +27,11 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 │   ├── adr/             architecture decisions, created when first recorded
 │   ├── specs/           design specs the code and skills cite as "spec decision N"
 │   ├── research/        cited research behind the writing rules
+│   ├── fit-playbook.md  what Outcomes taught about fit; fed by /yaarjoy-navi-log-outcome
 │   ├── vm-setup.md      how navigator-vm is built, step by step, to rebuild or change it
 │   └── pet-projects.md  things the user builds themselves; structure not yet designed
 ├── scratch/             one-off code that needs several runs, emptied at the end of each task (git-ignored)
+├── .lavish/             Lavish pages and the files they show (git-ignored)
 └── .playwright-mcp/     browser snapshots and logs (git-ignored)
 ```
 
