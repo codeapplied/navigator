@@ -48,6 +48,13 @@ Describe 'Get-SshArgs' {
     $i | Should -BeGreaterThan 0
     $sshArgs[$i - 1] | Should -Be '-L'
   }
+
+  It 'brings the VM local model port back to the laptop browser' {
+    $sshArgs = Get-SshArgs
+    $i = [array]::IndexOf($sshArgs, '4901:127.0.0.1:4901')
+    $i | Should -BeGreaterThan 0
+    $sshArgs[$i - 1] | Should -Be '-L'
+  }
 }
 
 Describe 'Initialize-Chrome' {
