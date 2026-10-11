@@ -1,15 +1,35 @@
-# Triage Labels
+# Labels
 
-The skills speak in terms of five canonical triage roles. This file maps those roles to the actual label strings used in this repo's issue tracker.
+Every open issue carries one **move** label (whose move it is next) and one **area** label (which part of the job hunt it serves). A wayfinder ticket carries its `wayfinder:<type>` label as well (`issue-tracker.md`, Wayfinding operations).
 
-| Label in mattpocock/skills | Label in our tracker | Meaning                                  |
-| --------------------------- | --------------------- | ----------------------------------------- |
-| `needs-triage`              | `needs-triage`         | Maintainer needs to evaluate this issue  |
-| `needs-info`                | `needs-info`           | Waiting on reporter for more information |
-| `ready-for-agent`           | `ready-for-agent`      | Fully specified, ready for an AFK agent  |
-| `ready-for-human`           | `ready-for-human`      | Requires human implementation            |
-| `wontfix`                   | `wontfix`              | Will not be actioned                     |
+## The job seeker confirms every label
 
-When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
+The job seeker is new to labels, so Claude chooses and the job seeker confirms:
 
-Edit the right-hand column to match whatever vocabulary you actually use.
+1. Create the issue with no label: an unlabelled issue is waiting for the job seeker's confirmation.
+2. In the same message, propose one move and one area label, with a one-line reason: `#112 → you-next, setup: needs your Azure login, which Claude can't do.`
+3. Apply them on the job seeker's reply ("ok", or the labels they name).
+
+Every later change follows the same three steps: work starting, a blocker closing, an issue closing as `dropped`, a `wayfinder:*` label. This holds for skills that label issues themselves (`to-spec`, `to-tickets`, `triage`, `wayfinder`): they propose too.
+
+## Move labels
+
+| Label | Meaning | mattpocock-skills role |
+| --- | --- | --- |
+| `claude-next` | Claude can do the next step without the job seeker | `ready-for-agent` |
+| `you-next` | needs the job seeker's decision, information or action | `ready-for-human`, `needs-info` |
+| `waiting` | waiting on someone outside: a company, Oracle, a recruiter | none |
+| `dropped` | closed; will not be done | `wontfix` |
+| no label | waiting for the job seeker to confirm labels | `needs-triage` |
+
+When a skill names a role ("apply the AFK-ready triage label"), propose the label in its row.
+
+## Area labels
+
+| Label | Covers |
+| --- | --- |
+| `resume` | Resumes, the Base Resume, the Template, build and verify code |
+| `applying` | Jobs, Applications, Cover letters, Form answers, Outreach messages, the browser bridge |
+| `portfolio` | career material: the Inbox, Facts, Read-backs, Elocity evidence, certifications |
+| `freelance` | Gigs, Proposals, Platform profiles |
+| `setup` | the VM, tools, sandbox, board, repo upkeep |
