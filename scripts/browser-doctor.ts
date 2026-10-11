@@ -22,6 +22,7 @@ export type Http =
   | { kind: "other"; detail: string };
 
 export interface Probes {
+  sandboxed: boolean; // run inside Claude Code's sandbox, where the VM's ports are hidden (#101)
   port: number;
   mcpEndpoint: string | null | undefined; // undefined: no playwright MCP server configured
   tcpOpen: boolean;
@@ -53,6 +54,14 @@ function laptopEndFix(port: number): string {
 
 export function diagnose(p: Probes): Step[] {
   const steps: Step[] = [];
+
+  // On Linux a sandboxed command's localhost is its own, so every port probe
+  // would read as a down tunnel whatever the bridge's state.
+  if (p.sandboxed) {
+    steps.push({ hop: "sandbox", ok: false, detail: "running inside Claude Code's sandbox, where VM ports are hidden: no hop can be checked",
+      fix: "Run it again outside the sandbox (Bash with dangerouslyDisableSandbox: true), as CLAUDE.md's Browser bridge says." });
+    return steps;
+  }
 
   if (p.mcpEndpoint === undefined) {
     steps.push({ hop: "mcp", ok: false, detail: "no playwright MCP server in ~/.claude.json",
@@ -250,7 +259,7 @@ export async function probe(port: number): Promise<Probes> {
   const ws = http.kind === "json" ? http.body.webSocketDebuggerUrl : undefined;
   const cdp = ws ? await probeCdp(port, ws) : null;
   const portHolder = tcpOpen ? probePortHolder(port) : null;
-  return { port, mcpEndpoint, tcpOpen, portHolder, http, cdp, bindFailures: parseBindFailures(readJournal(), port), otherSessions: probeOtherSessions(port) };
+  return { sandboxed: process.env.SANDBOX_RUNTIME === "1", port, mcpEndpoint, tcpOpen, portHolder, http, cdp, bindFailures: parseBindFailures(readJournal(), port), otherSessions: probeOtherSessions(port) };
 }
 
 if (import.meta.main) {

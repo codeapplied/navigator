@@ -8,6 +8,7 @@ const dir = mkdtempSync(join(tmpdir(), "navigator-browser-doctor-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const healthy: Probes = {
+  sandboxed: false,
   port: 9222,
   mcpEndpoint: "http://localhost:9222",
   tcpOpen: true,
@@ -23,6 +24,12 @@ test("diagnose passes every hop on a healthy bridge", () => {
   const steps = diagnose(healthy);
   expect(steps.map((s) => s.hop)).toEqual(["mcp", "tunnel", "chrome", "cdp", "session"]);
   expect(steps.every((s) => s.ok)).toBe(true);
+});
+
+test("diagnose stops at the sandbox before probing any hop", () => {
+  const steps = diagnose({ ...healthy, sandboxed: true, tcpOpen: false });
+  expect(steps.map((s) => s.hop)).toEqual(["sandbox"]);
+  expect(steps[0].fix).toContain("outside the sandbox");
 });
 
 test("diagnose names the first broken hop", () => {
