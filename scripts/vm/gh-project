@@ -1,6 +1,7 @@
 #!/usr/bin/env -S -i PATH=/usr/bin:/bin LANG=C.UTF-8 /bin/bash --noprofile --norc
-# gh with the board key: a classic GitHub token (project, repo, read:org, read:discussion), for the
+# gh with the board key: a classic GitHub token (every scope, the job seeker's choice), for the
 # Navigator board (GitHub Projects) that shows which line of work, or Track, each issue belongs to.
+# Only the commands below run, so the key's other powers stay unused.
 # Order between issues lives on the issues themselves (blocked-by links, set with gh-app). Neither the
 # everyday fine-grained key nor the GitHub App can reach a project owned by a personal account.
 #
@@ -9,7 +10,7 @@
 # 'env -i' starts bash with an empty environment, and gh gets its own config and an empty working folder.
 # Allowed:
 #   list | view | field-list | item-list [flags]             read the board (gh project's own flags)
-#   init                                                     create the board and its Track field
+#   init                                                     name board 6 Navigator and add its Track field
 #   set <issue> <track|-> [<issue> <track|->]...             put issues on the board, in a Track
 #                                                            ('-' clears it: the issue shows under No Track)
 #
@@ -26,6 +27,8 @@ export PATH HOME
 OWNER=codeapplied
 REPO=navigator
 TITLE=Navigator
+# The job seeker's own board, made from a GitHub template (its auto-add rule catches new issues).
+NUM=6
 TRACKS=("Job hunt" "Elocity evidence" "VM & tools" "Repo upkeep")
 STATE="$HOME/.config/gh-project"
 KEY_FILE="$STATE/token"
@@ -72,13 +75,12 @@ case "$cmd" in
   list|view|field-list|item-list) exec gh project "$cmd" "$@" ;;
 esac
 
-board() { gh project list --owner "$OWNER" --format json --jq "[.projects[] | select(.title == \"$TITLE\") | .number][0] // empty"; }
-num=$(board)
+num=$NUM
 
 if [ "$cmd" = init ]; then
-  if [ -z "$num" ]; then
-    num=$(gh project create --owner "$OWNER" --title "$TITLE" --format json --jq .number)
-    echo "created board $TITLE (number $num)"
+  if [ "$(gh project view "$num" --owner "$OWNER" --format json --jq .title)" != "$TITLE" ]; then
+    gh project edit "$num" --owner "$OWNER" --title "$TITLE" >/dev/null
+    echo "named board $num $TITLE"
   fi
   fields=$(gh project field-list "$num" --owner "$OWNER" --format json --jq '.fields[].name')
   if ! grep -qx Track <<<"$fields"; then
@@ -90,7 +92,6 @@ if [ "$cmd" = init ]; then
   exit
 fi
 
-[ -n "$num" ] || refuse "no board named $TITLE yet: run 'gh-project init' first"
 for ((i = 0; i < ${#args[@]}; i += 2)); do
   n=${args[i]} t=${args[i + 1]}
   url="https://github.com/$OWNER/$REPO/issues/$n"

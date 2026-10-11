@@ -23,13 +23,11 @@ writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=
 chmodSync(SCRIPT, 0o755);
 
 // The fake gh appends each call, one argument per field, plus the variables the helper sets. It
-// answers 'project list' from $dir/board (the board's number, empty for none), 'project create'
-// with 7, and 'project field-list' from $dir/fields.
+// answers 'project view' from $dir/title and 'project field-list' from $dir/fields.
 writeFileSync(join(dir, "fake-gh"), `#!/bin/bash
 { printf '%s|' "$@"; echo; echo "cwd=$PWD GH_TOKEN=\${GH_TOKEN:-} GH_BROWSER=\${GH_BROWSER:-} GH_CONFIG_DIR=\${GH_CONFIG_DIR:-} GH_HOST=\${GH_HOST:-}"; } >> "${log}"
 case "$1 $2" in
-  "project list") cat "${dir}/board" ;;
-  "project create") echo 7 ;;
+  "project view") cat "${dir}/title" ;;
   "project field-list") cat "${dir}/fields" ;;
 esac
 `);
@@ -42,7 +40,7 @@ beforeEach(() => {
   mkdirSync(bin, { recursive: true });
   writeFileSync(join(bin, "gh"), readFileSync(join(dir, "fake-gh")));
   chmodSync(join(bin, "gh"), 0o755);
-  writeFileSync(join(dir, "board"), "3\n");
+  writeFileSync(join(dir, "title"), "@codeapplied's navigator\n");
   writeFileSync(join(dir, "fields"), "Title\nStatus\n");
   rmSync(log, { force: true });
 });
@@ -97,36 +95,28 @@ test("set adds each issue to the board, then sets or clears its Track", () => {
   expect(r.code).toBe(0);
   const u = (n: number) => `--url|https://github.com/codeapplied/navigator/issues/${n}|`;
   expect(r.calls).toEqual([
-    'project|list|--owner|codeapplied|--format|json|--jq|[.projects[] | select(.title == "Navigator") | .number][0] // empty|',
-    `project|item-add|3|--owner|codeapplied|${u(97)}`,
-    `project|item-edit|3|--owner|codeapplied|${u(97)}--field|Track|--value|Repo upkeep|`,
-    `project|item-add|3|--owner|codeapplied|${u(85)}`,
-    `project|item-edit|3|--owner|codeapplied|${u(85)}--field|Track|--clear|`,
+    `project|item-add|6|--owner|codeapplied|${u(97)}`,
+    `project|item-edit|6|--owner|codeapplied|${u(97)}--field|Track|--value|Repo upkeep|`,
+    `project|item-add|6|--owner|codeapplied|${u(85)}`,
+    `project|item-edit|6|--owner|codeapplied|${u(85)}--field|Track|--clear|`,
   ]);
   expect(r.out).toBe("#97: Repo upkeep\n#85: No Track\n");
 });
 
-test("set refuses until the board exists", () => {
-  writeFileSync(join(dir, "board"), "");
-  const r = run(["set", "97", "Job hunt"]);
-  expect(r.code).toBe(2);
-  expect(r.err).toContain("init");
-});
-
-test("init creates the board and only the fields it lacks", () => {
-  writeFileSync(join(dir, "board"), "");
+test("init names board 6 and adds only the fields it lacks", () => {
   let r = run(["init"]);
   expect(r.code).toBe(0);
-  expect(r.calls.slice(1)).toEqual([
-    "project|create|--owner|codeapplied|--title|Navigator|--format|json|--jq|.number|",
-    "project|field-list|7|--owner|codeapplied|--format|json|--jq|.fields[].name|",
-    "project|field-create|7|--owner|codeapplied|--name|Track|--data-type|SINGLE_SELECT|--single-select-options|Job hunt,Elocity evidence,VM & tools,Repo upkeep|",
+  expect(r.calls).toEqual([
+    "project|view|6|--owner|codeapplied|--format|json|--jq|.title|",
+    "project|edit|6|--owner|codeapplied|--title|Navigator|",
+    "project|field-list|6|--owner|codeapplied|--format|json|--jq|.fields[].name|",
+    "project|field-create|6|--owner|codeapplied|--name|Track|--data-type|SINGLE_SELECT|--single-select-options|Job hunt,Elocity evidence,VM & tools,Repo upkeep|",
   ]);
-  expect(r.out).toContain("https://github.com/users/codeapplied/projects/7");
+  expect(r.out).toContain("https://github.com/users/codeapplied/projects/6");
   rmSync(log);
-  writeFileSync(join(dir, "board"), "3\n");
+  writeFileSync(join(dir, "title"), "Navigator\n");
   writeFileSync(join(dir, "fields"), "Title\nTrack\n");
   r = run(["init"]);
   expect(r.code).toBe(0);
-  expect(r.calls.map((c) => c.split("|")[1])).toEqual(["list", "field-list"]);
+  expect(r.calls.map((c) => c.split("|")[1])).toEqual(["view", "field-list"]);
 });
