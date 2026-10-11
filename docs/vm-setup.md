@@ -81,10 +81,10 @@ Speed, checked 2026-10-10: `bun test` 242/242 in 97 s; one docling parse of `dat
 Local LLM (#119): llama.cpp runs Gemma 4 E2B on the CPU, for simple chores (fields from a Job posting, short summaries); research and writing stay with Claude. Start it in Claude's pane, stop it with Ctrl-C when done, since it holds about 1.5 GB of RAM:
 
 ```
-~/llama.cpp/llama-server -m ~/models/gemma-4-E2B-it-Q3_K_M.gguf -c 4096 --threads 2 --host 127.0.0.1 --port 8080
+~/llama.cpp/llama-server -m ~/models/gemma-4-E2B-it-Q3_K_M.gguf -c 4096 --threads 2 --host 127.0.0.1 --port 4901
 ```
 
-It serves an OpenAI-style API and a chat page at `http://127.0.0.1:8080`. Send `"chat_template_kwargs":{"enable_thinking":false}` with each request: with thinking on, a 300-token answer was all thinking and came back empty. Checked 2026-10-11: a Job posting's fields came back correct as JSON in 27 s (5.4 tokens/s written, 18 tokens/s read).
+It serves an OpenAI-style API and a chat page at `http://127.0.0.1:4901`; the browser bridge (step 3) brings that port to the laptop, so Chrome opens the chat page at `http://localhost:4901`. Send `"chat_template_kwargs":{"enable_thinking":false}` with each request: with thinking on, a 300-token answer was all thinking and came back empty. Checked 2026-10-11: a Job posting's fields came back correct as JSON in 27 s (5.4 tokens/s written, 18 tokens/s read).
 
 Gotchas:
 - bun's installer needs `unzip`, which the image lacks.
@@ -101,7 +101,7 @@ Gotchas:
 
 Playwright MCP on the VM drives the laptop's Chrome through an SSH reverse tunnel (#98). Two ends:
 
-- **Laptop: `scripts/laptop/browser-bridge.ps1`**, started by the desktop shortcut "Navigator browser". It starts Chrome (port 9222, profile `%LOCALAPPDATA%\navigator-chrome`) unless Chrome already answers, refuses and names the program when something else holds the port, and keeps the tunnel open, reconnecting after sleep or a network drop. The same tunnel forwards laptop port 4900 to the VM's Lavish server (`~/.claude/lavish.md` on the VM), so Chrome opens Lavish pages. Closing its window stops the tunnel; Chrome stays open.
+- **Laptop: `scripts/laptop/browser-bridge.ps1`**, started by the desktop shortcut "Navigator browser". It starts Chrome (port 9222, profile `%LOCALAPPDATA%\navigator-chrome`) unless Chrome already answers, refuses and names the program when something else holds the port, and keeps the tunnel open, reconnecting after sleep or a network drop. The same tunnel forwards laptop port 4900 to the VM's Lavish server (`~/.claude/lavish.md` on the VM) and laptop port 4901 to the local model's chat page (step 2), so Chrome opens both. Closing its window stops the tunnel; Chrome stays open.
 - **VM: `bun scripts/browser-doctor.ts`** checks each hop (MCP config, VM port, Chrome, DevTools websocket, no second Claude session) and prints the fix for the first broken one. It runs outside the sandbox: inside, the VM's ports are hidden, so it stops with a `sandbox` FAIL instead of reading a false "tunnel down" (it reads `SANDBOX_RUNTIME=1`, set inside the sandbox only; checked 2026-10-11, #101).
 
 Laptop setup, once:
