@@ -28,6 +28,11 @@ No automatic shutdown: the nightly 01:00 IST auto-shutdown was removed on 2026-1
 
 Claude Code runs inside tmux, so work keeps going when VS Code disconnects or the laptop sleeps. After logging in, `tmux new -As main` (attaches to `main` if it exists, else creates it), then `claude`. Detach with `Ctrl-b d`.
 
+Claude opens its own terminal panes beside its session, started as `CLAUDE_PANE=1 bash -l` (`~/.claude/rules/safe-execution.md`, "Claude's pane"). The job seeker closes one with right-click → Kill, or with `Ctrl-b Q`, which asks y/n and then closes every Claude helper pane in the current window, leaving Claude sessions and the job seeker's own panes alone. Both checked 2026-10-11. Set up with:
+
+- `cp scripts/vm/tmux.conf ~/.tmux.conf` (mouse on, the `Ctrl-b Q` binding) and `install -D -m 755 scripts/vm/close-claude-panes.sh ~/.config/tmux/close-claude-panes.sh` (`<window_id> --dry-run` lists what it would close). Load with `tmux source-file ~/.tmux.conf`; `~/.claude/hooks/tmux-guard.sh` allows Claude that one reload.
+- Laptop VS Code User Settings: `"terminal.integrated.rightClickBehavior": "nothing"`. Its Windows default pastes the clipboard on right-click, so tmux's menu never opens. Paste with `Ctrl+Shift+V`.
+
 `az vm start` can fail with `ZonalAllocationFailed` when zone 3 has no free `B2as_v2`; on 2026-10-09 the next try, minutes later, worked.
 
 ## 2. Updates and tools
