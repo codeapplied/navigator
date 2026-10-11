@@ -1,12 +1,13 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues in `codeapplied-hq/navigator`. Use the `gh` CLI for all operations.
+Issues and specs for this repo live as GitHub issues in `codeapplied/navigator`. Use the `gh` CLI for all operations.
 
 ## Running gh on navigator-vm
 
-Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the full path, which runs outside the sandbox with the GitHub App's key (`docs/vm-setup.md`, "GitHub App and `gh-app`"). Plain `gh` fails here: the sandbox can't read its key, and that key doesn't reach `codeapplied-hq` (403, checked 2026-10-11).
+Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the full path, which runs outside the sandbox with the GitHub App's key (`docs/vm-setup.md`, "GitHub App and `gh-app`"). Plain `gh` fails here: the sandbox can't read its key.
 
-- `gh-app` sets the repo to `codeapplied-hq/navigator`. For a personal-account repo, put `--on codeapplied` before the gh arguments and `-R codeapplied/<repo>` after the subcommand.
+- `gh-app` sets the repo to `codeapplied/navigator`; for another of the job seeker's repos, add `-R codeapplied/<repo>` after the subcommand.
+- The board (GitHub Projects) is out of the app's reach: read and place issues on it with `/home/joy/.local/bin/gh-project` (`docs/vm-setup.md`, "Board key and `gh-project`").
 - Pass a body as one quoted `--body "..."`, line breaks included; `--body-file` and other file-reading flags are refused.
 - Write `gh api` endpoints without a leading `/` (`repos/...`).
 

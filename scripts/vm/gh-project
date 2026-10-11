@@ -1,17 +1,17 @@
 #!/usr/bin/env -S -i PATH=/usr/bin:/bin LANG=C.UTF-8 /bin/bash --noprofile --norc
-# gh with the board key: a classic GitHub token with only the project scope, for the Navigator
-# board (GitHub Projects) that shows which issue to deal with when. The everyday key is fine-grained,
-# and fine-grained keys can't reach a project owned by a personal account.
+# gh with the board key: a classic GitHub token (project, repo, read:org, read:discussion), for the
+# Navigator board (GitHub Projects) that shows which line of work, or Track, each issue belongs to.
+# Order between issues lives on the issues themselves (blocked-by links, set with gh-app). Neither the
+# everyday fine-grained key nor the GitHub App can reach a project owned by a personal account.
 #
 # Claude runs this outside its sandbox (sandbox.excludedCommands). Reads run without asking; init
 # and set ask first. Like gh-public it trusts nothing a sandboxed command can write: the shebang's
 # 'env -i' starts bash with an empty environment, and gh gets its own config and an empty working folder.
 # Allowed:
 #   list | view | field-list | item-list [flags]             read the board (gh project's own flags)
-#   init                                                     create the board and its When and Deal by fields
-#   set <issue> <when> <YYYY-MM-DD|-> [<issue> <when> <date>]...
-#                                                            put issues on the board, in a When column,
-#                                                            with a Deal by date ('-' clears it)
+#   init                                                     create the board and its Track field
+#   set <issue> <track|-> [<issue> <track|->]...             put issues on the board, in a Track
+#                                                            ('-' clears it: the issue shows under No Track)
 #
 # The copy that runs is ~/.local/bin/gh-project, installed from this file with
 # 'install -m 755 scripts/vm/gh-project ~/.local/bin/gh-project'; the sandbox can write the repo,
@@ -26,7 +26,7 @@ export PATH HOME
 OWNER=codeapplied
 REPO=navigator
 TITLE=Navigator
-WHEN=("This week" Next Waiting Later)
+TRACKS=("Job hunt" "Elocity evidence" "VM & tools" "Repo upkeep")
 STATE="$HOME/.config/gh-project"
 KEY_FILE="$STATE/token"
 
@@ -47,17 +47,14 @@ case "$cmd" in
     done ;;
   init) [ $# -eq 0 ] || refuse "init takes no arguments" ;;
   set)
-    # Every triple is checked before anything changes, so a typo can't leave the board half set.
-    [ $# -gt 0 ] && [ $(($# % 3)) -eq 0 ] || refuse "set takes <issue> <when> <YYYY-MM-DD|-> triples"
+    # Every pair is checked before anything changes, so a typo can't leave the board half set.
+    [ $# -gt 0 ] && [ $(($# % 2)) -eq 0 ] || refuse "set takes <issue> <track|-> pairs"
     args=("$@")
-    for ((i = 0; i < $#; i += 3)); do
+    for ((i = 0; i < $#; i += 2)); do
       [[ "${args[i]}" =~ ^[1-9][0-9]*$ ]] || refuse "'${args[i]}' is not an issue number"
       ok=
-      for w in "${WHEN[@]}"; do [ "${args[i + 1]}" = "$w" ] && ok=1; done
-      [ -n "$ok" ] || refuse "'${args[i + 1]}' is not one of: This week, Next, Waiting, Later"
-      d=${args[i + 2]}
-      [ "$d" = - ] || { [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && date -d "$d" +%F >/dev/null 2>&1; } ||
-        refuse "'$d' is not a date (YYYY-MM-DD) or '-'"
+      for t in - "${TRACKS[@]}"; do [ "${args[i + 1]}" = "$t" ] && ok=1; done
+      [ -n "$ok" ] || refuse "'${args[i + 1]}' is not '-' or one of: $(IFS=,; echo "${TRACKS[*]}" | sed 's/,/, /g')"
     done ;;
   *) refuse "allowed: list, view, field-list, item-list, init, set" ;;
 esac
@@ -84,30 +81,25 @@ if [ "$cmd" = init ]; then
     echo "created board $TITLE (number $num)"
   fi
   fields=$(gh project field-list "$num" --owner "$OWNER" --format json --jq '.fields[].name')
-  if ! grep -qx When <<<"$fields"; then
-    gh project field-create "$num" --owner "$OWNER" --name When --data-type SINGLE_SELECT \
-      --single-select-options "$(IFS=,; echo "${WHEN[*]}")" >/dev/null
-    echo "added field When: ${WHEN[*]}"
-  fi
-  if ! grep -qx "Deal by" <<<"$fields"; then
-    gh project field-create "$num" --owner "$OWNER" --name "Deal by" --data-type DATE >/dev/null
-    echo "added field Deal by"
+  if ! grep -qx Track <<<"$fields"; then
+    gh project field-create "$num" --owner "$OWNER" --name Track --data-type SINGLE_SELECT \
+      --single-select-options "$(IFS=,; echo "${TRACKS[*]}")" >/dev/null
+    echo "added field Track: $(IFS=,; echo "${TRACKS[*]}" | sed 's/,/, /g')"
   fi
   echo "board ready: https://github.com/users/$OWNER/projects/$num"
   exit
 fi
 
 [ -n "$num" ] || refuse "no board named $TITLE yet: run 'gh-project init' first"
-for ((i = 0; i < ${#args[@]}; i += 3)); do
-  n=${args[i]} w=${args[i + 1]} d=${args[i + 2]}
+for ((i = 0; i < ${#args[@]}; i += 2)); do
+  n=${args[i]} t=${args[i + 1]}
   url="https://github.com/$OWNER/$REPO/issues/$n"
   # Adding an issue already on the board returns its existing item.
   gh project item-add "$num" --owner "$OWNER" --url "$url" >/dev/null
-  gh project item-edit "$num" --owner "$OWNER" --url "$url" --field When --value "$w" >/dev/null
-  if [ "$d" = - ]; then
-    gh project item-edit "$num" --owner "$OWNER" --url "$url" --field "Deal by" --clear >/dev/null
+  if [ "$t" = - ]; then
+    gh project item-edit "$num" --owner "$OWNER" --url "$url" --field Track --clear >/dev/null
   else
-    gh project item-edit "$num" --owner "$OWNER" --url "$url" --field "Deal by" --date "$d" >/dev/null
+    gh project item-edit "$num" --owner "$OWNER" --url "$url" --field Track --value "$t" >/dev/null
   fi
-  echo "#$n: $w, ${d/#-/no date}"
+  echo "#$n: ${t/#-/No Track}"
 done

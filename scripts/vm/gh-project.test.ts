@@ -85,32 +85,30 @@ test("reads run gh project with the board key, its own config and folder, and a 
   expect(run(["list"]).code).toBe(2);
 });
 
-test("set checks every triple before it changes anything", () => {
-  for (const args of [["set"], ["set", "97", "Next"], ["set", "x", "Next", "-"], ["set", "0", "Next", "-"], ["set", "97", "Soon", "-"],
-    ["set", "97", "Next", "14-10-2026"], ["set", "97", "Next", "2026-13-40"], ["set", "97", "Next", "-", "85", "Later", "tomorrow"]]) {
+test("set checks every pair before it changes anything", () => {
+  for (const args of [["set"], ["set", "97"], ["set", "x", "Job hunt"], ["set", "0", "Job hunt"], ["set", "97", "Soon"],
+    ["set", "97", "job hunt"], ["set", "97", "Job hunt", "85", "Later"], ["set", "97", "Job hunt", "85"]]) {
     expect(run(args)).toMatchObject({ code: 2, calls: [] });
   }
 });
 
-test("set adds each issue to the board, then sets its When and its Deal by date", () => {
-  const r = run(["set", "97", "This week", "2026-10-14", "85", "Later", "-"]);
+test("set adds each issue to the board, then sets or clears its Track", () => {
+  const r = run(["set", "97", "Repo upkeep", "85", "-"]);
   expect(r.code).toBe(0);
   const u = (n: number) => `--url|https://github.com/codeapplied/navigator/issues/${n}|`;
   expect(r.calls).toEqual([
     'project|list|--owner|codeapplied|--format|json|--jq|[.projects[] | select(.title == "Navigator") | .number][0] // empty|',
     `project|item-add|3|--owner|codeapplied|${u(97)}`,
-    `project|item-edit|3|--owner|codeapplied|${u(97)}--field|When|--value|This week|`,
-    `project|item-edit|3|--owner|codeapplied|${u(97)}--field|Deal by|--date|2026-10-14|`,
+    `project|item-edit|3|--owner|codeapplied|${u(97)}--field|Track|--value|Repo upkeep|`,
     `project|item-add|3|--owner|codeapplied|${u(85)}`,
-    `project|item-edit|3|--owner|codeapplied|${u(85)}--field|When|--value|Later|`,
-    `project|item-edit|3|--owner|codeapplied|${u(85)}--field|Deal by|--clear|`,
+    `project|item-edit|3|--owner|codeapplied|${u(85)}--field|Track|--clear|`,
   ]);
-  expect(r.out).toBe("#97: This week, 2026-10-14\n#85: Later, no date\n");
+  expect(r.out).toBe("#97: Repo upkeep\n#85: No Track\n");
 });
 
 test("set refuses until the board exists", () => {
   writeFileSync(join(dir, "board"), "");
-  const r = run(["set", "97", "Next", "-"]);
+  const r = run(["set", "97", "Job hunt"]);
   expect(r.code).toBe(2);
   expect(r.err).toContain("init");
 });
@@ -122,13 +120,12 @@ test("init creates the board and only the fields it lacks", () => {
   expect(r.calls.slice(1)).toEqual([
     "project|create|--owner|codeapplied|--title|Navigator|--format|json|--jq|.number|",
     "project|field-list|7|--owner|codeapplied|--format|json|--jq|.fields[].name|",
-    "project|field-create|7|--owner|codeapplied|--name|When|--data-type|SINGLE_SELECT|--single-select-options|This week,Next,Waiting,Later|",
-    "project|field-create|7|--owner|codeapplied|--name|Deal by|--data-type|DATE|",
+    "project|field-create|7|--owner|codeapplied|--name|Track|--data-type|SINGLE_SELECT|--single-select-options|Job hunt,Elocity evidence,VM & tools,Repo upkeep|",
   ]);
   expect(r.out).toContain("https://github.com/users/codeapplied/projects/7");
   rmSync(log);
   writeFileSync(join(dir, "board"), "3\n");
-  writeFileSync(join(dir, "fields"), "Title\nWhen\nDeal by\n");
+  writeFileSync(join(dir, "fields"), "Title\nTrack\n");
   r = run(["init"]);
   expect(r.code).toBe(0);
   expect(r.calls.map((c) => c.split("|")[1])).toEqual(["list", "field-list"]);
