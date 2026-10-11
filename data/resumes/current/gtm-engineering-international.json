@@ -13,7 +13,7 @@
     {
       "type": "summary",
       "claim": {
-        "text": "GTM engineering and CRM operations builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. At Elocity, converted 7,670 Canadian EV-market records into 634 decision-maker contacts, removed about 1,500 duplicate organizations from the CRM (Pipedrive), and automated tender discovery in Python.",
+        "text": "GTM engineering and CRM operations builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. At Elocity, converted 7,670 Canadian EV-market records into 634 decision-maker contacts, removed about 1,500 duplicate organizations from the CRM (Pipedrive), and scored inbound leads with an AI agent (Claude Code); reps used the scores to prioritize.",
         "facts": [
           233,
           239,
@@ -21,9 +21,8 @@
           262,
           236,
           234,
-          10,
-          21,
-          339
+          242,
+          357
         ]
       }
     },
@@ -47,13 +46,6 @@
               ]
             },
             {
-              "text": "Built GTM tooling with AI agents (Claude Code), matching the model to each task to control cost; the enrichment workflow took an estimated 3 hours against roughly 1-2 weeks by hand",
-              "facts": [
-                247,
-                282
-              ]
-            },
-            {
               "text": "Administered the CRM (Pipedrive): audited all 222 fields and built a custom deduplication pipeline that removed about 1,500 duplicate organizations, about 30% of all organizations, and 500+ duplicate contacts",
               "facts": [
                 262,
@@ -63,7 +55,7 @@
               ]
             },
             {
-              "text": "Built CRM dashboards in Pipedrive Insights and reported funnel conversion, from lead to deal, in biweekly and monthly reviews with the CEO and sales team",
+              "text": "Built CRM dashboards in Pipedrive Insights that the CEO and sales reps used in biweekly and monthly reviews, reporting funnel conversion from lead to deal",
               "facts": [
                 351,
                 352
@@ -81,36 +73,15 @@
               ]
             },
             {
-              "text": "Scored inbound leads by fit with Claude Code and routed them to reps by pipeline and region; nurtured a municipality lead from first contact to handoff, which ended in a purchase order",
+              "text": "Scored inbound leads by fit with an AI agent (Claude Code), which reps used to decide which leads to work first, and routed them to reps by pipeline and region",
               "facts": [
                 242,
-                257,
-                346
+                357,
+                257
               ]
             },
             {
-              "text": "Built a Python tender-discovery system in one month that scanned up to 6 procurement portals daily across 45 runs without a logged error and fed fit-filtered tenders into the CRM (Pipedrive); roughly 3-4 of those tenders reached bid submission",
-              "facts": [
-                10,
-                24,
-                20,
-                21,
-                19,
-                337,
-                23,
-                354,
-                339
-              ]
-            },
-            {
-              "text": "Pitched Elocity to 29 publications and directories; one listed it at No. 6 in its Top EV Charger Distributors in Canada",
-              "facts": [
-                331,
-                332
-              ]
-            },
-            {
-              "text": "Analyzed an AI voice support agent: pulled 374 conversation records via the ElevenLabs API into a SQL database (SQLite), found 36% of sessions never started and 0 ratings logged, and recommended 6 next steps in a draft report for the CTO",
+              "text": "Analyzed an AI voice agent: pulled 374 conversation records via the ElevenLabs API into SQL (SQLite), found 36% of sessions never started and 0 ratings logged, and wrote a draft report of findings and 6 next steps, some of which Elocity acted on",
               "facts": [
                 301,
                 261,
@@ -152,12 +123,14 @@
               ]
             },
             {
-              "text": "Set live prices for 4 pack sizes from a cost-floor model of the full Amazon fee and cost stack, with the director's confirmation",
+              "text": "Modeled the cost floor for 4 Amazon pack sizes from the full fee and cost stack, then set the live price from an A/B test, with the director's confirmation; it held for the rest of the internship",
               "facts": [
-                44,
                 45,
                 47,
-                49
+                48,
+                49,
+                195,
+                369
               ]
             }
           ]
@@ -169,17 +142,30 @@
       "entries": [
         {
           "org": "GTM systems, open-source versions",
-          "title": "Enrichment waterfall, CRM dedup toolkit, tender tracker",
+          "title": "Independent Python rebuilds, no Elocity code, names or credentials",
           "dates": "2026",
-          "link": "https://github.com/codeapplied",
           "bullets": [
             {
-              "text": "Rebuilt the Elocity enrichment, CRM deduplication and tender-discovery systems as independent, generalized Python projects (MIT license), with no Elocity code, names or credentials",
+              "text": "Lead-enrichment waterfall, generalized from the Elocity enrichment build",
               "facts": [
-                248,
-                234,
-                10
-              ]
+                248
+              ],
+              "link": "https://github.com/codeapplied/data-enrichment-system"
+            },
+            {
+              "text": "CRM deduplication and hygiene toolkit, generalized from the Elocity CRM cleanup",
+              "facts": [
+                234
+              ],
+              "link": "https://github.com/codeapplied/crm-dedup-hygiene-toolkit"
+            },
+            {
+              "text": "Tender-discovery system that scans public procurement portals, generalized from the Elocity tender tracker",
+              "facts": [
+                10,
+                24
+              ],
+              "link": "https://github.com/codeapplied/tender-tracking-system"
             }
           ]
         }
@@ -261,45 +247,38 @@
       "type": "skills",
       "groups": [
         {
-          "label": "GTM & revenue operations",
-          "kind": "skill",
+          "label": "GTM & Revenue",
+          "items": [
+            "Signal-based prospecting",
+            "Email sequencing",
+            "Funnel analytics",
+            "Dashboarding and reporting"
+          ]
+        },
+        {
+          "label": "Sales & CRM",
           "items": [
             "Data enrichment",
             "Waterfall enrichment",
             "CRM administration",
             "CRM data hygiene",
-            "Lead scoring",
-            "Lead routing",
-            "Lead lifecycle management",
-            "Funnel analytics",
-            "Dashboarding and reporting",
-            "Signal-based prospecting",
-            "Email sequencing"
-          ]
-        },
-        {
-          "label": "Data & scripting",
-          "kind": "skill",
-          "items": [
-            "Python",
-            "SQL",
-            "Web scraping",
-            "AI-augmented tooling (Claude Code)"
-          ]
-        },
-        {
-          "label": "Tools",
-          "kind": "tool",
-          "items": [
+            "Lead scoring and routing",
             "Pipedrive",
             "Clay",
             "Hunter",
             "RocketReach",
             "HubSpot",
-            "Outlook",
+            "Outlook"
+          ]
+        },
+        {
+          "label": "Data & AI",
+          "items": [
+            "Python",
+            "SQL",
+            "Claude Code",
             "Azure",
-            "ElevenLabs",
-            "SQLite"
+            "ElevenLabs"
           ]
         }
       ]
