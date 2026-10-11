@@ -41,6 +41,16 @@ test("a Work export folder offers only the files beside its export, not the expo
     "inbox/elocity/deck.pdf", "inbox/elocity/workFiles/report.pdf", "inbox/story.md"]);
 });
 
+test("a memory-prompts folder is never a source, beside an Experience or inside a Work export", () => {
+  const wx = join(root, "inbox", "elocity", "workFiles");
+  mkdirSync(join(root, "inbox", "elocity", "memory-prompts"), { recursive: true });
+  mkdirSync(join(wx, "memory-prompts", "deals"), { recursive: true });
+  for (const f of ["elocity/memory-prompts/stages.md", "elocity/workFiles/work-export.md", "elocity/workFiles/memory-prompts/deals/bottlenecks.md", "elocity/workFiles/report.pdf"])
+    writeFileSync(join(root, "inbox", f), "x");
+  expect(inboxFiles(join(root, "inbox"), root).map((f) => f.path)).toEqual([
+    "inbox/elocity/deck.pdf", "inbox/elocity/workFiles/report.pdf", "inbox/story.md"]);
+});
+
 test("a file with no Artifact row is new", () => {
   expect(inboxStatus(db, join(root, "inbox"), root).map((e) => [e.path, e.state])).toEqual([
     ["inbox/elocity/deck.pdf", "new"],
