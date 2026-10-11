@@ -65,8 +65,8 @@ test("refuses without a key file, or with one others can read", () => {
   expect(r.err).toContain("mode 600");
 });
 
-test("refuses anything but board reads, init and set", () => {
-  for (const args of [[], ["delete", "3"], ["item-delete", "3"], ["field-delete"], ["copy", "3"], ["auth", "token"], ["api", "user"],
+test("refuses anything but board reads, init, set and delete", () => {
+  for (const args of [[], ["item-delete", "3"], ["field-delete"], ["copy", "3"], ["auth", "token"], ["api", "user"],
     ["project", "list"], ["item-list", "3", "--web"], ["view", "3", "-w"], ["list", "--", "x"], ["init", "extra"]]) {
     expect(run(args)).toMatchObject({ code: 2, calls: [] });
   }
@@ -101,6 +101,15 @@ test("set adds each issue to the board, then sets or clears its Track", () => {
     `project|item-edit|6|--owner|codeapplied|${u(85)}--field|Track|--clear|`,
   ]);
   expect(r.out).toBe("#97: Repo upkeep\n#85: No Track\n");
+});
+
+test("delete removes one other board and never board 6", () => {
+  for (const args of [["delete"], ["delete", "6"], ["delete", "x"], ["delete", "7", "8"], ["delete", "0"]]) {
+    expect(run(args)).toMatchObject({ code: 2, calls: [] });
+  }
+  const r = run(["delete", "7"]);
+  expect(r.code).toBe(0);
+  expect(r.calls).toEqual(["project|delete|7|--owner|codeapplied|"]);
 });
 
 test("init names board 6 and adds only the fields it lacks", () => {

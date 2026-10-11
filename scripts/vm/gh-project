@@ -13,6 +13,7 @@
 #   init                                                     name board 6 Navigator and add its Track field
 #   set <issue> <track|-> [<issue> <track|->]...             put issues on the board, in a Track
 #                                                            ('-' clears it: the issue shows under No Track)
+#   delete <number>                                          delete another board of the account; never 6
 #
 # The copy that runs is ~/.local/bin/gh-project, installed from this file with
 # 'install -m 755 scripts/vm/gh-project ~/.local/bin/gh-project'; the sandbox can write the repo,
@@ -59,7 +60,10 @@ case "$cmd" in
       for t in - "${TRACKS[@]}"; do [ "${args[i + 1]}" = "$t" ] && ok=1; done
       [ -n "$ok" ] || refuse "'${args[i + 1]}' is not '-' or one of: $(IFS=,; echo "${TRACKS[*]}" | sed 's/,/, /g')"
     done ;;
-  *) refuse "allowed: list, view, field-list, item-list, init, set" ;;
+  delete)
+    [ $# -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || refuse "delete takes one board number"
+    [ "$1" != "$NUM" ] || refuse "board $NUM is the Navigator board; delete refuses it" ;;
+  *) refuse "allowed: list, view, field-list, item-list, init, set, delete" ;;
 esac
 
 # Nothing gh might launch (browser, pager, editor, prompts) comes from config Claude could edit.
@@ -73,6 +77,7 @@ export GH_TOKEN
 
 case "$cmd" in
   list|view|field-list|item-list) exec gh project "$cmd" "$@" ;;
+  delete) gh project delete "$1" --owner "$OWNER" >/dev/null; echo "deleted board $1"; exit ;;
 esac
 
 num=$NUM
