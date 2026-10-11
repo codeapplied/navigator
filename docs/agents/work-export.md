@@ -9,10 +9,13 @@ needs several runs goes in `scratch/`.
 
 ## 1. Pull
 
-Before pulling anything, prove the access reaches only the job seeker's own
-records: a request for another user's mailbox, the user list, every site
-and every group is refused. Elocity's dry run logged each as
-`Lock: <request> -> refused`.
+Before pulling anything, prove the access is read-only and narrowed to what
+the pull needs. Where the access can be narrowed (Microsoft Graph), show
+that a request outside it is refused: Elocity's mail dry run logged another
+user's mailbox, the user list, every site and every group each as
+`Lock: <request> -> refused`. Where it can't (a CRM token carries its
+user's full rights), the pull's code sends GET requests only and logs each
+one in `call_log`, so the log shows nothing was changed.
 
 Store the copy verbatim: one SQLite file, `work-export.db`, beside an
 `export/` folder of downloaded files. One table per kind of record
