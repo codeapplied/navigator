@@ -4,7 +4,7 @@ Issues and specs for this repo live as GitHub issues in `codeapplied/navigator`.
 
 ## Running gh on navigator-vm
 
-Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the full path, which runs outside the sandbox with the GitHub App's key (`docs/vm-setup.md`, "GitHub App and `gh-app`"). Plain `gh` fails here: the sandbox can't read its key.
+Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the full path, which runs with the GitHub App's key (`docs/vm-setup.md`, "GitHub App and `gh-app`"). Plain `gh` fails here: its everyday key doesn't reach `navigator`.
 
 - `gh-app` sets the repo to `codeapplied/navigator`; for another of the job seeker's repos, add `-R codeapplied/<repo>` after the subcommand.
 - The board (GitHub Projects) is out of the app's reach: read and place issues on it with `/home/joy/.local/bin/gh-project` (`docs/vm-setup.md`, "Board key and `gh-project`").
