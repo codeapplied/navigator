@@ -1,7 +1,8 @@
 // Which files in inbox/ still need ingesting: a file is "new" when no
 // Artifact row has its path as location, and "changed" when that row's
 // sha256 differs from the file's current hash (or was never recorded).
-// Provenance sidecars and the retired experience.db are not sources.
+// Provenance sidecars, the retired experience.db and Memory prompts are not
+// sources.
 //
 // Run: bun scripts/portfolio/inbox-status.ts
 import { Database } from "bun:sqlite";
@@ -11,6 +12,10 @@ import { join, relative } from "node:path";
 import { DEFAULT_ROOT, dbPath } from "./write";
 
 const NOT_SOURCES = [/\.provenance\.json$/, /\.pdf\.txt$/, /^experience\.db$/];
+
+// A memory-prompts/ folder, at any depth, holds the analyses shown to the job
+// seeker as Memory prompts (CONTEXT.md, ADR 0008): never the source of a Fact.
+const MEMORY_PROMPTS_DIR = "memory-prompts";
 
 // A Work export (see CONTEXT.md) is the folder holding work-export.md. It is
 // ingested as one Artifact, its work-export.db, through its own phased read,
@@ -36,6 +41,7 @@ export function inboxFiles(inboxDir: string, repoRoot: string): { path: string; 
     const workExport = entries.some((e) => e.isFile() && e.name === WORK_EXPORT_MARKER);
     for (const entry of entries) {
       if (workExport && WORK_EXPORT_NOT_SOURCES.some((re) => re.test(entry.name))) continue;
+      if (entry.isDirectory() && entry.name === MEMORY_PROMPTS_DIR) continue;
       const abs = join(dir, entry.name);
       if (entry.isDirectory()) walk(abs);
       else if (!NOT_SOURCES.some((re) => re.test(entry.name))) out.push({ path: relative(repoRoot, abs).replaceAll("\\", "/"), abs });

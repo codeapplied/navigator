@@ -1,6 +1,6 @@
 ---
 name: yaarjoy-navi-ingest
-description: Turns new career material into Portfolio drafts and confirms them in one batch Read-back. Use when a file lands in inbox/, when the job seeker tells a career story or correction in chat, or when drafts are waiting on a Read-back.
+description: Turns new career material into Portfolio drafts and confirms them in one batch Read-back. Use when a file lands in inbox/, when the job seeker tells a career story or correction in chat, when past work must be recalled from memory, or when drafts are waiting on a Read-back.
 ---
 
 # Ingest
@@ -13,6 +13,10 @@ the job seeker's words, verbatim, as the reply.
 Run `bun scripts/portfolio/inbox-status.ts`. Every `new` or `changed` file is
 a source. A story or correction the job seeker tells in chat is a source too:
 its words become a chunk verbatim, provenance `own_words`.
+
+When the job seeker must recall work no source holds (an outcome, a
+diagnosis, what they changed), follow [recall.md](recall.md): it decides
+what held data may become.
 
 Done when every source for this run is named.
 

@@ -83,6 +83,10 @@ _Avoid_: Dump, backup, archive
 Another person's first-person account that the job seeker adopts as a template for their own experience, dropped in the Inbox in place of typing their own story. Every specific in it (employer, dates, tools, numbers, events) is a placeholder until the job seeker gives the real version, and its words are never quoted as theirs.
 _Avoid_: Template, proxy story
 
+**Memory prompt**:
+Held material shown to the job seeker to help them recall their own work: company data that isn't a record of their own action, or the agent's analysis of any held data. It is never the source of a Fact or a Fact number; only what the job seeker then recalls, in their own words, is.
+_Avoid_: Evidence, source, hint
+
 **Reference**:
 Outside material (a video, article, book, talk or post) the job seeker shares for its ideas, not as evidence of their own experience. It becomes a new or upgraded skill, agent or tool, a playbook note, a Viewpoint or Goal, or nothing, as decided with the job seeker. When the job seeker says it describes them, it is a Viewpoint, Goal or Stand-in source to confirm in their own words, never a Fact or trait on its own.
 _Avoid_: Artifact (that shows the job seeker's own work), source, resource
