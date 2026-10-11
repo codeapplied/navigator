@@ -64,6 +64,10 @@ sudo apt-get install -y sqlite3
 wget https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb && sudo dpkg -i packages-microsoft-prod.deb
 sudo apt-get update && sudo apt-get install -y powershell
 pwsh -c 'Install-Module Pester -Scope CurrentUser -Force'
+sudo apt install libgomp1
+curl -L --fail -o ~/llama-b11554-bin-ubuntu-x64.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b11554/llama-b11554-bin-ubuntu-x64.tar.gz
+mkdir ~/llama.cpp && tar -xzf ~/llama-b11554-bin-ubuntu-x64.tar.gz -C ~/llama.cpp --strip-components=1
+mkdir -p ~/models && curl -L --fail -o ~/models/gemma-4-E2B-it-Q3_K_M.gguf https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q3_K_M.gguf
 ```
 
 `~/.profile` puts `~/.local/bin` (claude, uv, bun, tectonic) on PATH for login shells; a plain `ssh host 'cmd'` doesn't read it, so use `bash -lc 'cmd'` there. Checked: `bash -lc 'bun --version'` prints 1.4.2, `bash -lc 'tectonic --version'` prints 0.17.0. `resume/build.ts` finds Tectonic on PATH.
@@ -74,6 +78,14 @@ The parse-check `.venv` is installed as locked: torch with NVIDIA CUDA libraries
 
 Speed, checked 2026-10-10: `bun test` 242/242 in 97 s; one docling parse of `data/resumes/current/gtm-engineering-india.pdf` 9 s, 1.3 GB peak RAM. Not compared with the laptop (dropped as unneeded).
 
+Local LLM (#119): llama.cpp runs Gemma 4 E2B on the CPU, for simple chores (fields from a Job posting, short summaries); research and writing stay with Claude. Start it in Claude's pane, stop it with Ctrl-C when done, since it holds about 1.5 GB of RAM:
+
+```
+~/llama.cpp/llama-server -m ~/models/gemma-4-E2B-it-Q3_K_M.gguf -c 4096 --threads 2 --host 127.0.0.1 --port 8080
+```
+
+It serves an OpenAI-style API and a chat page at `http://127.0.0.1:8080`. Send `"chat_template_kwargs":{"enable_thinking":false}` with each request: with thinking on, a 300-token answer was all thinking and came back empty. Checked 2026-10-11: a Job posting's fields came back correct as JSON in 27 s (5.4 tokens/s written, 18 tokens/s read).
+
 Gotchas:
 - bun's installer needs `unzip`, which the image lacks.
 - bun's installer adds `~/.bun/bin` to PATH at the end of `~/.bashrc`, which returns early in non-interactive shells; the `~/.local/bin/bun` link covers those.
@@ -81,6 +93,8 @@ Gotchas:
 - Resume builds call `pdftotext` and `pdftoppm` (`poppler-utils`), not on the image.
 - Resume and Cover letter builds use Carlito (`fonts-crosextra-carlito`), not Calibri (#93).
 - `build.ts` compiles cache-only (`-C`), so a fresh VM fails with `failed to open input file "tectonic-format-latex.tex"` until `template.tex` and `letter.tex` are each compiled once without `-C` (the CLAUDE.md "Tectonic File ... not found" recipe). The cache lands in `~/.cache/tectonic` (45 MB).
+- llama.cpp's CPU build needs `libgomp.so.1` (`libgomp1`), which the image lacks.
+- In a `tmux send-keys` command, write llama.cpp's thread count as `--threads 2`: the tmux guard reads `-t 2` as a tmux target and blocks it.
 - docling's layout model is read offline from `~/.cache/docling/models`; without it the docling parse check fails with `artifacts_path ... is not valid`. `download layout` fetches both the PyTorch and ONNX copies (328 MB).
 
 ## 3. Browser bridge
