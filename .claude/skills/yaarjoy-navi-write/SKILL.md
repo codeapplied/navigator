@@ -217,7 +217,9 @@ Done when every finding is fixed, or has a written resolution.
 
 ## 8. Show it and wait
 
-Show the job seeker the Document (the PDF path or the text), with:
+Show the job seeker the Document, with:
+- for a file (PDF or markdown), always do both: send it with `SendUserFile` and include its absolute repo path in chat
+- for plain text output, paste the text in chat
 - the Gaps left open
 - the Requirement translations
 - the Claim limits checked
