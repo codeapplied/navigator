@@ -15,9 +15,9 @@ Every open issue sits on the `Navigator` board in a Track, a line of work that m
 - **Choosing what's next**: among open, unblocked, unassigned issues, the one that unblocks the most others.
 - Every change to Tracks or links is listed in chat, one line each.
 
-### Triage labels
+### Labels
 
-Defaults kept as-is: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+Labelling, creating or closing an issue: Claude proposes each label with a reason and applies it only on the job seeker's confirmation. Move and area labels, and the mattpocock-skills roles they replace: `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
