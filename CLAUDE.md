@@ -14,7 +14,7 @@
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
 ├── scripts/             Portfolio, Document log, freelance and fit-playbook code
 ├── tools/parse-check/   Python readers (pdfplumber, docling) behind verify's parse check; .venv git-ignored
-├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from
+├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from; .parked lists what is on hold until an issue closes
 ├── references/          one folder per Reference (video, article, book): text.md, briefing.md, decisions.md
 ├── freelance/           freelance work, apart from job hunting; exactly two files
 │   ├── freelance.db     SQLite: Gigs, Proposals, the platform profile record (account state, versions, weekly stats)

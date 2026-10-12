@@ -1,11 +1,15 @@
 // Everything still waiting on a Read-back for one Experience, with what
 // blocks each Fact and Artifact from confirming -- the material for one
-// batch Read-back (see .claude/skills/yaarjoy-navi-ingest/SKILL.md).
+// batch Read-back (see .claude/skills/yaarjoy-navi-ingest/SKILL.md). An open
+// question listed in inbox/.parked (parked.ts) is held out of the Read-back,
+// under `parked` with the issue it waits on.
 //
 // Run: bun scripts/portfolio/pending.ts              one line per Experience with drafts
 //      bun scripts/portfolio/pending.ts <experience_id>   that Experience's drafts, as JSON
 import { Database } from "bun:sqlite";
+import { join } from "node:path";
 import { DEFAULT_ROOT, dbPath } from "./write";
+import { type Parked, parkedOpenQuestion, readParked } from "./parked";
 
 type Row = Record<string, any>;
 export type PendingFact = Row & { numbers: Row[]; blockers: string[] };
@@ -19,9 +23,14 @@ export interface PendingDrafts {
   viewpoints: Row[];
   goals: Row[];
   openQuestions: Row[];
+  parked: (Row & { issue: number })[];
 }
 
-export function pendingDrafts(db: Database, experienceId: number): PendingDrafts {
+export function pendingDrafts(db: Database, experienceId: number, parkedItems: Parked[] = []): PendingDrafts {
+  const openQuestions = (db.query(
+    `SELECT q.* FROM open_question q JOIN chunk c ON c.id = q.chunk_id
+     WHERE c.experience_id = ? AND q.answer IS NULL ORDER BY q.id`,
+  ).all(experienceId) as Row[]).map((q) => ({ ...q, issue: parkedOpenQuestion(parkedItems, q.id) }));
   const facts = (db.query(
     `SELECT DISTINCT f.* FROM fact f JOIN fact_source fs ON fs.fact_id = f.id JOIN chunk c ON c.id = fs.chunk_id
      WHERE c.experience_id = ? AND f.status = 'unconfirmed' ORDER BY f.id`,
@@ -62,26 +71,45 @@ export function pendingDrafts(db: Database, experienceId: number): PendingDrafts
       `SELECT DISTINCT g.* FROM goal g JOIN goal_source s ON s.goal_id = g.id JOIN chunk c ON c.id = s.chunk_id
        WHERE c.experience_id = ? AND g.status = 'unconfirmed' ORDER BY g.id`,
     ).all(experienceId) as Row[],
-    openQuestions: db.query(
-      `SELECT q.* FROM open_question q JOIN chunk c ON c.id = q.chunk_id
-       WHERE c.experience_id = ? AND q.answer IS NULL ORDER BY q.id`,
-    ).all(experienceId) as Row[],
+    openQuestions: openQuestions.filter((q) => q.issue === undefined).map(({ issue, ...q }) => q),
+    parked: openQuestions.filter((q) => q.issue !== undefined) as (Row & { issue: number })[],
   };
 }
 
-export function pendingSummary(db: Database): { experience_id: number; org: string; title: string; total: number }[] {
-  const out: { experience_id: number; org: string; title: string; total: number }[] = [];
+export interface PendingSummary {
+  experience_id: number;
+  org: string;
+  title: string;
+  total: number;
+  parked: { issue: number; count: number }[];
+}
+
+export function pendingSummary(db: Database, parkedItems: Parked[] = []): PendingSummary[] {
+  const out: PendingSummary[] = [];
   for (const e of db.query("SELECT id, org, title FROM experience ORDER BY id").all() as Row[]) {
-    const total = Object.values(pendingDrafts(db, e.id)).reduce((sum, rows) => sum + rows.length, 0);
-    if (total) out.push({ experience_id: e.id, org: e.org, title: e.title, total });
+    const { parked: held, ...drafts } = pendingDrafts(db, e.id, parkedItems);
+    const total = Object.values(drafts).reduce((sum, rows) => sum + rows.length, 0);
+    const parked: PendingSummary["parked"] = [];
+    for (const r of held) {
+      const p = parked.find((x) => x.issue === r.issue);
+      if (p) p.count++;
+      else parked.push({ issue: r.issue, count: 1 });
+    }
+    if (total || parked.length) out.push({ experience_id: e.id, org: e.org, title: e.title, total, parked });
   }
   return out;
 }
 
 if (import.meta.main) {
   const db = new Database(dbPath(DEFAULT_ROOT), { readonly: true });
+  const parked = readParked(join(DEFAULT_ROOT, "inbox"));
   const arg = process.argv[2];
-  if (arg) console.log(JSON.stringify(pendingDrafts(db, Number(arg)), null, 2));
-  else for (const s of pendingSummary(db)) console.log(`${String(s.experience_id).padStart(3)}  ${String(s.total).padStart(4)} pending  ${s.org} -- ${s.title}`);
+  const line = (id: number, count: number, state: string, s: PendingSummary) =>
+    console.log(`${String(id).padStart(3)}  ${String(count).padStart(4)} ${state}  ${s.org} -- ${s.title}`);
+  if (arg) console.log(JSON.stringify(pendingDrafts(db, Number(arg), parked), null, 2));
+  else for (const s of pendingSummary(db, parked)) {
+    if (s.total) line(s.experience_id, s.total, "pending", s);
+    for (const p of s.parked) line(s.experience_id, p.count, `parked #${p.issue}`, s);
+  }
   db.close();
 }
