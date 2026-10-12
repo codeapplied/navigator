@@ -13,16 +13,17 @@
     {
       "type": "summary",
       "claim": {
-        "text": "GTM engineering and CRM operations builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. At Elocity, converted 7,670 Canadian EV-market records into 634 decision-maker contacts, removed about 1,500 duplicate organizations from the CRM (Pipedrive), and scored inbound leads with an AI agent (Claude Code); reps used the scores to prioritize.",
+        "text": "GTM engineering and CRM operations builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. Built contact enrichment, CRM cleanup and reporting, workflow automation, AI lead scoring and signal-timed outbound for a 4-person B2B sales team. Earlier: B2B field sales and Amazon marketplace marketing.",
         "facts": [
+          3,
           233,
-          239,
-          5,
-          262,
-          236,
           234,
+          351,
+          243,
           242,
-          357
+          252,
+          103,
+          85
         ]
       }
     },
@@ -46,42 +47,56 @@
               ]
             },
             {
-              "text": "Administered the CRM (Pipedrive): audited all 222 fields and built a custom deduplication pipeline that removed about 1,500 duplicate organizations, about 30% of all organizations, and 500+ duplicate contacts",
+              "text": "Set up marketing automation for outbound to those contacts (Pipedrive campaigns and sequences), timed to buying signals such as new tenders; the outreach led to 3 demo sessions for the sales team",
               "facts": [
-                262,
+                284,
+                255,
+                252,
+                288
+              ]
+            },
+            {
+              "text": "Managed 132 outreach, partnership and demo threads to 65 contacts at 38 organizations; 61 of them drew an outside reply",
+              "facts": [
+                345
+              ]
+            },
+            {
+              "text": "Audited all 222 CRM fields in Pipedrive and built a deduplication pipeline that removed about 1,500 duplicate organizations, about 30% of all organizations, and 500+ duplicate contacts",
+              "facts": [
                 347,
+                262,
                 234,
                 349
               ]
             },
             {
-              "text": "Built CRM dashboards in Pipedrive Insights that the CEO and sales reps used in biweekly and monthly reviews, reporting funnel conversion from lead to deal",
+              "text": "Built workflow automation and integrations around the CRM: automatic call follow-ups in Pipedrive, email sent from reps' mailboxes through the Pipedrive and Azure APIs, and Smart BCC email sync",
+              "facts": [
+                243,
+                262,
+                290,
+                323
+              ]
+            },
+            {
+              "text": "Built Pipedrive Insights dashboards for biweekly and monthly sales reviews, reporting funnel conversion by stage and from lead to deal, and deals added",
               "facts": [
                 351,
-                352
+                352,
+                244
               ]
             },
             {
-              "text": "Ran outbound sequencing (Pipedrive campaigns, Outlook) for 2 reps at 100 emails each biweekly, timed on buying signals like new tenders, which led to 3 demo sessions and an estimated 3 deal-stage opportunities for the sales team",
-              "facts": [
-                254,
-                255,
-                291,
-                252,
-                288,
-                292
-              ]
-            },
-            {
-              "text": "Scored inbound leads by fit with an AI agent (Claude Code), which reps used to decide which leads to work first, and routed them to reps by pipeline and region",
+              "text": "Managed the lead lifecycle: scored inbound leads by fit with an AI agent (Claude Code), routed them by pipeline and region, and nurtured one municipality lead to the right rep, which ended in a purchase order",
               "facts": [
                 242,
-                357,
-                257
+                257,
+                346
               ]
             },
             {
-              "text": "Analyzed an AI voice agent: pulled 374 conversation records via the ElevenLabs API into SQL (SQLite), found 36% of sessions never started and 0 ratings logged, and wrote a draft report of findings and 6 next steps, some of which Elocity acted on",
+              "text": "Pulled 374 AI voice-agent records from the ElevenLabs API into SQL (SQLite) for analysis. Found 107 of 295 support sessions never started and 0 ratings were logged; drafted a report with 6 next steps",
               "facts": [
                 301,
                 261,
@@ -100,7 +115,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "With 1 other intern, prospected 150 new B2B accounts in Udaipur with a live biodegradability demonstration, setting 22 meetings and drawing 13 sample requests and 2 orders, handed to the director",
+              "text": "With 1 other intern, pitched 150 new B2B accounts in Udaipur with a live biodegradability demonstration and set 22 meetings; prospects requested 13 samples and placed 2 orders, passed to the director",
               "facts": [
                 103,
                 105,
@@ -113,9 +128,21 @@
               ]
             },
             {
-              "text": "Scraped competitor listings (Tavily, Firecrawl) and ran a Python correlation analysis to pick a product line's title keywords",
+              "text": "Wrote and published 10+ Amazon listings by bulk upload, with every title, description, product image and A+ content; the listings were still live a year later",
+              "facts": [
+                85,
+                86,
+                87,
+                89,
+                90,
+                100
+              ]
+            },
+            {
+              "text": "Ranked title keywords with a Python correlation analysis of scraped competitor listings against rating, reviews and Best Seller Rank, and used the list across each product line's titles",
               "facts": [
                 73,
+                93,
                 94,
                 95,
                 96,
@@ -123,7 +150,16 @@
               ]
             },
             {
-              "text": "Modeled the cost floor for 4 Amazon pack sizes from the full fee and cost stack, then set the live price from an A/B test, with the director's confirmation; it held for the rest of the internship",
+              "text": "Built all 5 pages of the Amazon brand store, designing its banners and writing its About, Mission and Vision copy",
+              "facts": [
+                66,
+                68,
+                77,
+                83
+              ]
+            },
+            {
+              "text": "Modeled the cost floor for 4 Amazon pack sizes, then set the live price from an A/B test with the director’s confirmation",
               "facts": [
                 45,
                 47,
@@ -132,40 +168,15 @@
                 195,
                 369
               ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "type": "projects",
-      "entries": [
-        {
-          "org": "GTM systems, open-source versions",
-          "title": "Independent Python rebuilds, no Elocity code, names or credentials",
-          "dates": "2026",
-          "bullets": [
-            {
-              "text": "Lead-enrichment waterfall, generalized from the Elocity enrichment build",
-              "facts": [
-                248
-              ],
-              "link": "https://github.com/codeapplied/data-enrichment-system"
             },
             {
-              "text": "CRM deduplication and hygiene toolkit, generalized from the Elocity CRM cleanup",
+              "text": "Ran a 480-respondent conjoint survey on willingness to pay; certification carried 31% of attribute weight, price 25%",
               "facts": [
-                234
-              ],
-              "link": "https://github.com/codeapplied/crm-dedup-hygiene-toolkit"
-            },
-            {
-              "text": "Tender-discovery system that scans public procurement portals, generalized from the Elocity tender tracker",
-              "facts": [
-                10,
-                24
-              ],
-              "link": "https://github.com/codeapplied/tender-tracking-system"
+                51,
+                238,
+                52,
+                60
+              ]
             }
           ]
         }
@@ -177,17 +188,18 @@
         {
           "school": "Indian Institute of Management Udaipur",
           "degreeField": "MBA, Business Administration and Management; AACSB-accredited school",
-          "dates": "2024 - 2026",
+          "dates": "Jul 2024 - Apr 2026",
           "facts": [
             201,
-            281
+            281,
+            372
           ],
           "location": "India"
         },
         {
           "school": "Indian Institute of Technology Madras",
           "degreeField": "B.Tech in Engineering Design, M.Tech in Biomedical Design; institute ranked #1 in India (Govt. of India NIRF, 2019-2025)",
-          "dates": "2017 - 2023",
+          "dates": "Jul 2017 - Jul 2023",
           "facts": [
             203,
             280
@@ -251,8 +263,11 @@
           "items": [
             "Signal-based prospecting",
             "Email sequencing",
+            "Marketing automation",
+            "Lifecycle marketing",
             "Funnel analytics",
-            "Dashboarding and reporting"
+            "Dashboarding and reporting",
+            "A/B testing"
           ]
         },
         {
@@ -272,8 +287,10 @@
           ]
         },
         {
-          "label": "Data & AI",
+          "label": "Automation, Data & AI",
           "items": [
+            "Workflow automation",
+            "Systems integration",
             "Python",
             "SQL",
             "Claude Code",
