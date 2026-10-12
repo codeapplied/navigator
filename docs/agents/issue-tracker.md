@@ -25,7 +25,7 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 When each is used and who adds it: `AGENTS.md`, Milestones.
 
 - **List open**: `gh api "repos/codeapplied/navigator/milestones?state=open" --jq '.[] | {number, title, description, due_on, open_issues, closed_issues}'`
-- **Create**, once the job seeker agrees: `gh api --method POST repos/codeapplied/navigator/milestones -f title="..." -f description="..." -f due_on=YYYY-MM-DDT00:00:00Z`. GitHub keeps only the day of `due_on` (sent `18:29Z`, stored `00:00Z`, 2026-10-13), so the time goes in the title or description.
+- **Create**, once the job seeker agrees: `gh api --method POST repos/codeapplied/navigator/milestones -f title="..." -f description="..." -f due_on=YYYY-MM-DDT18:29:00Z` (the IST end of the due day). GitHub keeps only a day and reads it in a timezone behind UTC: `2026-10-23T00:00:00Z` was stored as 22 Oct, `2026-10-23T18:29:00Z` as 23 Oct (2026-10-13). Read the stored `due_on` back after every create or change; the deadline's time goes in the title or description.
 - **Add an issue**: `gh issue edit <number> --milestone "<title>"`; remove it with `--remove-milestone`.
 - **Change or close**: `gh api --method PATCH repos/codeapplied/navigator/milestones/<m> -f title="..." -f description="..." -f due_on=...` or `-f state=closed`.
 
