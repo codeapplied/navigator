@@ -102,8 +102,9 @@ Gotchas:
 Playwright MCP on the VM drives the laptop's Chrome through an SSH reverse tunnel (#98). Two ends:
 
 - **Laptop: `scripts/laptop/browser-bridge.ps1`**, started by the desktop shortcut "Navigator browser". It starts Chrome (port 9222, profile `%LOCALAPPDATA%\navigator-chrome`) unless Chrome already answers, refuses and names the program when something else holds the port, and keeps the tunnel open, reconnecting after sleep or a network drop. The same tunnel forwards laptop port 4900 to the VM's Lavish server (`~/.claude/lavish.md` on the VM) and laptop port 4901 to the local model's chat page (step 2), so Chrome opens both. Closing its window stops the tunnel; Chrome stays open.
+- **Wake port 4902** (#141): the tunnel also carries VM port 4902 to a listener in the launcher on laptop port 4902. A `POST /wake` there starts Chrome, so Chrome closed while the launcher runs stays closed until the next browser step needs it. The doctor sends it.
 - **VS Code leaves 4900-4901 to the bridge**: `~/.vscode-server/data/Machine/settings.json` on the VM sets `"remote.portsAttributes": {"4900-4901": {"onAutoForward": "ignore"}}` (2026-10-11). VS Code auto-forwards any port a VM program opens; holding laptop 4900 or 4901 first, it would make the bridge's ssh exit (`ExitOnForwardFailure`), taking Chrome control down too. Seen 2026-10-11: the chat page opened on laptop 4901 before the bridge carried that port.
-- **VM: `bun scripts/browser-doctor.ts`** checks each hop (MCP config, VM port, Chrome, DevTools websocket, no second Claude session) and prints the fix for the first broken one. It runs outside the sandbox: inside, the VM's ports are hidden, so it stops with a `sandbox` FAIL instead of reading a false "tunnel down" (it reads `SANDBOX_RUNTIME=1`, set inside the sandbox only; checked 2026-10-11, #101).
+- **VM: `bun scripts/browser-doctor.ts`** checks each hop (MCP config, VM port, Chrome, DevTools websocket, no second Claude session) and prints the fix for the first broken one. When the tunnel is up but nothing answers at the laptop end, it posts the wake request, waits for the launcher's reply (up to 30 s) and checks again. It runs outside the sandbox: inside, the VM's ports are hidden, so it stops with a `sandbox` FAIL instead of reading a false "tunnel down" (it reads `SANDBOX_RUNTIME=1`, set inside the sandbox only; checked 2026-10-11, #101).
 
 Laptop setup, once:
 
@@ -125,7 +126,7 @@ Checked 2026-10-10 (#98): Chrome closed, tunnel down, VM port taken, laptop port
 
 Gotchas:
 - The forward target must be `127.0.0.1`: `localhost` on Windows resolved to `::1`, where Chrome doesn't listen, and every request got an empty reply.
-- After the laptop sleeps, the old connection holds VM port 9222 until sshd drops it (`ClientAliveInterval 120`, `ClientAliveCountMax 3`: up to 6 min); the launcher retries every 10 s meanwhile.
+- After the laptop sleeps, the old connection holds VM ports 9222 and 4902 until sshd drops it (`ClientAliveInterval 120`, `ClientAliveCountMax 3`: up to 6 min); the launcher retries every 10 s meanwhile.
 - Chrome opens the debug port only when it starts. A navigator-chrome window already open without it makes a new launch join that window, port still closed: close every navigator-chrome window first.
 
 ## 4. Claude settings

@@ -9,6 +9,9 @@
 // shortcut): it starts Chrome and owns the tunnel. One Claude session drives
 // the browser at a time: sessions share Chrome's window and tabs.
 //
+// When the tunnel is up but Chrome was closed, the doctor asks the launcher to
+// open it, through the tunnel's wake port (#141), and checks again.
+//
 // Run: bun scripts/browser-doctor.ts [port]   (exit 1 when a hop fails)
 import { readFileSync, readlinkSync } from "node:fs";
 import { homedir } from "node:os";
@@ -38,6 +41,8 @@ export interface Session { claudePid: number; mcpPid: number; cwd: string; start
 export interface Step { hop: string; ok: boolean; detail: string; fix?: string }
 
 const LAUNCHER = "double-click Navigator browser (scripts/laptop/browser-bridge.ps1)";
+
+export const WAKE_PORT = 4902;
 
 export function ist(ms: number): string {
   return new Date(ms + 330 * 60_000).toISOString().slice(0, 16).replace("T", " ") + " IST";
@@ -252,6 +257,42 @@ function probePortHolder(port: number): string | null {
   return r.success ? parsePortHolder(r.stdout.toString()) : null;
 }
 
+export interface Wake { ok: boolean; detail: string; fix?: string }
+
+const COPY_LAUNCHER = `Copy scripts/laptop/browser-bridge.ps1 to %USERPROFILE%\\navigator-bridge\\, close the launcher window, then ${LAUNCHER}.`;
+
+// Asks the launcher to open Chrome. It replies once Chrome answers (up to
+// 20 s): 200, or 503 with its chrome line saying why not.
+export async function wake(port: number, timeoutMs = 30_000): Promise<Wake> {
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/wake`, { method: "POST", signal: AbortSignal.timeout(timeoutMs) });
+    const text = (await res.text()).trim();
+    return { ok: res.ok, detail: text || `HTTP ${res.status}` };
+  } catch (e) {
+    const err = e as { name?: string; code?: string; message?: string };
+    if (err.name === "TimeoutError" || err.name === "AbortError") return { ok: false, detail: `the launcher gave no answer within ${timeoutMs / 1000} s` };
+    if (err.code === "ConnectionRefused" || /refused/i.test(err.message ?? ""))
+      return { ok: false, detail: `nothing listens on VM port ${port}: the launcher on the laptop is a copy from before wake`, fix: COPY_LAUNCHER };
+    return { ok: false, detail: `the launcher's wake listener didn't answer (${err.code ?? err.message ?? String(e)}): its window says why`,
+      fix: `Read the launcher window's wake line. A copy from before wake: ${COPY_LAUNCHER}` };
+  }
+}
+
+// Probes and diagnoses. When the tunnel is up but nothing answers at the laptop
+// end, Chrome was closed: ask the launcher to open it, then check again.
+export async function check(port: number, wakePort: number, io = { probe, wake }): Promise<Step[]> {
+  const p = await io.probe(port);
+  const steps = diagnose(p);
+  const last = steps.at(-1);
+  if (last?.ok || last?.hop !== "chrome" || p.http.kind !== "empty") return steps;
+  const w = await io.wake(wakePort);
+  if (!w.ok) return [...steps.slice(0, -1), { hop: "wake", ok: false, detail: `asked the launcher to open Chrome: ${w.detail}`, fix: w.fix }, last];
+  const again = diagnose(await io.probe(port));
+  const i = again.findIndex((s) => s.hop === "chrome");
+  again.splice(i < 0 ? again.length : i, 0, { hop: "wake", ok: true, detail: "Chrome was closed: the launcher opened it" });
+  return again;
+}
+
 export async function probe(port: number): Promise<Probes> {
   const mcpEndpoint = readMcpEndpoint();
   const tcpOpen = await probeTcp(port);
@@ -265,7 +306,7 @@ export async function probe(port: number): Promise<Probes> {
 if (import.meta.main) {
   const fromMcp = readMcpEndpoint();
   const port = Number(process.argv[2] ?? (fromMcp ? new URL(fromMcp).port : 9222));
-  const steps = diagnose(await probe(port));
+  const steps = await check(port, WAKE_PORT);
   console.log(`browser bridge, ${ist(Date.now())}`);
   for (const s of steps) {
     console.log(`${s.ok ? "ok  " : "FAIL"} ${s.hop.padEnd(8)}${s.detail}`);
