@@ -24,12 +24,14 @@ A rule comes from one of two sources, named on its `Source` line:
 brings.** In this order: a role noun phrase built from function terms that
 target postings use ("GTM engineering and CRM operations builder"), never a
 coined phrase alone; the degrees as its descriptor ("with an IIT Madras
-B.Tech/M.Tech and an IIM Udaipur MBA"); then 3 results the Bullets below
-show, 1–2 of them with a number. It states value, so it carries no goal
-("Seeking a ___ role") and no seniority label ("Entry-level"), and names a
-tool only as part of a result.
-- Checked by: reviewer (present, 3–4 lines, the order above, each result
-  shown in a Bullet, value rather than goal), writer (GTM engineering named
+B.Tech/M.Tech and an IIM Udaipur MBA"); then the scope the Bullets below
+cover (the systems built, for whom, and the earlier work behind them). It
+adds scope rather than reprinting a Bullet's numbers, and names no
+employer, market or tool. It states value, so it carries no goal ("Seeking
+a ___ role") and no seniority label ("Entry-level").
+- Checked by: reviewer (present, 3–4 lines, the order above, no Bullet's
+  numbers repeated, no employer, market or tool name, value rather than
+  goal), writer (GTM engineering named
   as the discipline, never "GTM Engineer" as a title, per Claim limits 39
   and 40; RevOps, sales ops or another function named only when its Facts
   cover that function's scope; each number from a confirmed Fact; the role
@@ -46,7 +48,11 @@ tool only as part of a result.
   `docs/research/resume-master-summary-and-keywords.md` (the role noun),
   approved with the Base Resume on 2026-10-06. The two added checks are
   B2 and B6 from `docs/research/resume-dimensions-and-storytelling.md`,
-  folded into U1, agreed by the job seeker on 2026-10-08 ("agree").
+  folded into U1, agreed by the job seeker on 2026-10-08 ("agree"). Scope
+  in place of reprinted results, and no employer, market or tool names: the
+  job seeker, 2026-10-12, Base Resume v5 review (issue #130), ticking R1
+  "Summary adds scope and never reprints a Bullet's numbers" and R2 "No
+  employer, market or tool names in the Summary".
 
 ## Outcomes
 
@@ -58,6 +64,63 @@ A missing result is never passed as done.
 - Checked by: reviewer (flags), writer (resolves)
 - Source: the job seeker, 2026-09-28, critique (a) "tasks, not results",
   confirmed as this rule.
+
+**O2. Every figure is countable and named against its base.** Each number
+says what it counts out of ("61 of 132 threads", "about 30% of all
+organizations"). A line never ends on adoption alone ("used by the CEO"):
+give the countable change it led to, or delete the claim. A figure that
+would need "estimated" (a `recalled` basis) is verified against a
+document or deleted; this tightens the Precision hedges rule for Resumes.
+- Checked by: reviewer (a number with no base, an ending on "used"),
+  writer (each figure's `basis` is `documented`)
+- Source: the job seeker, 2026-10-12, Base Resume v5 review (issue #130),
+  ticking R3 "No line ends on adoption alone (used); use the countable
+  change or delete the claim", R4 "Every number names its base (61 of
+  132)" and R5 "No recalled figure that needs estimated; verify it or
+  delete it".
+
+**O3. The verb matches the result already in the sentence.** "Deduplicated
+the CRM" over "Administered the CRM" when the line counts duplicates
+removed; "Drew replies on 61 of 132" over "Corresponded with". The
+ownership rules in [wording.md](wording.md) still decide who the verb
+credits.
+- Checked by: reviewer
+- Source: the job seeker, 2026-10-12, Base Resume v5 review (issue #130),
+  ticking R7 "The verb matches the result already in the sentence".
+
+**O4. Month and year on every date**, Education included ("Jul 2024 - Apr
+2026"), read from `builder_experience`. An entry whose month isn't on
+record keeps its year and goes on the recall list.
+- Checked by: reviewer (one date system across the page), writer
+- Source: the job seeker, 2026-10-12, Base Resume v5 review (issue #130),
+  ticking R6 "Month and year on every date, education included".
+
+## Line checks
+
+A critique of one line is a check on **every** line: run each of C1–C8
+across the whole page, not only where the reader flagged it. The job
+seeker, 2026-10-12: "when i mentioned 'Why this matters' part of my
+comments. it doesnt just apply to the bullet i meantioned. it applies to
+the whole resume." Saved on "yes, save C1-C8" (Base Resume v5 review,
+issue #130). Checked by: reviewer and writer, every line.
+
+- **C1. Distinct evidence.** No two lines show the same work; overlapping
+  lines are merged or split by what each one proves.
+- **C2. A direct Summary.** Role-fit terms first, short sentences (U1).
+- **C3. Action, then scope, then result** ("Audited all 222 CRM fields
+  ... removed about 1,500 duplicates").
+- **C4. Name what a number counts before the number** ("132 threads ...;
+  61 of them"), with O2's base.
+- **C5. Cause, then what followed**, in one tight sequence ("timed to
+  buying signals ...; the outreach led to 3 demo sessions").
+- **C6. Technical work apart from findings**: the build or data pull in
+  one clause or sentence, what it found in the next.
+- **C7. Outcome verbs that show the job seeker's part** while a shared
+  result stays shared ("set 22 meetings; prospects placed 2 orders"), under
+  the ownership rules in [wording.md](wording.md).
+- **C8. Action, method, result, in that order**, with no method buried
+  mid-phrase ("Ranked title keywords with a Python correlation analysis
+  ..., and used the list across each product line's titles").
 
 ## Potential
 
