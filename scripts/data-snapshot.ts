@@ -33,14 +33,19 @@ export function snapshot(dir = DATA_DIR, now = new Date()): SnapshotResult {
     writeFileSync(join(dir, "history", `${name}.sql`), run(["sqlite3", "-readonly", db, ".dump"], dir));
   }
   const changed = run(["git", "status", "--porcelain", "--untracked-files=all", "--", "history"], dir).split("\n").filter(Boolean).map((l) => l.slice(3));
-  if (!changed.length) return { changed, commit: null, pushed: false };
-  run(["git", "add", "--", "history"], dir);
-  const ist = new Date(now.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
-  run(["git", "commit", "-q", "-m", `Snapshot ${ist} IST: ${changed.map((f) => f.replace(/^history\//, "")).join(", ")}`], dir);
-  const commit = run(["git", "rev-parse", "--short", "HEAD"], dir).trim();
+  let commit: string | null = null;
+  if (changed.length) {
+    run(["git", "add", "--", "history"], dir);
+    const ist = new Date(now.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
+    run(["git", "commit", "-q", "-m", `Snapshot ${ist} IST: ${changed.map((f) => f.replace(/^history\//, "")).join(", ")}`], dir);
+    commit = run(["git", "rev-parse", "--short", "HEAD"], dir).trim();
+  }
+  // Push whenever a commit hasn't reached GitHub yet, including one an
+  // earlier push failed on.
   const hasRemote = run(["git", "remote"], dir).trim().length > 0;
-  if (hasRemote) run(["git", "push", "-q", "origin", "HEAD"], dir);
-  return { changed, commit, pushed: hasRemote };
+  const unpushed = hasRemote && Number(run(["git", "rev-list", "--count", "HEAD", "--not", "--remotes"], dir).trim()) > 0;
+  if (unpushed) run(["git", "push", "-q", "origin", "HEAD"], dir);
+  return { changed, commit, pushed: unpushed };
 }
 
 /** Rebuilds a database from its text copy, beside the live one. */

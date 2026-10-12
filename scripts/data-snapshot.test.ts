@@ -48,13 +48,26 @@ test("no change makes no commit", () => {
   expect(git(dir, "rev-parse", "HEAD")).toBe(head);
 });
 
+test("a commit whose push failed is pushed on the next snapshot", () => {
+  const db = new Database(join(dir, "navigator.db"));
+  db.exec("INSERT INTO applications (company) VALUES ('Initech')");
+  db.close();
+  git(dir, "remote", "set-url", "origin", join(base, "missing.git"));
+  expect(() => snapshot(dir)).toThrow(/push/);
+  git(dir, "remote", "set-url", "origin", remote);
+  const r = snapshot(dir);
+  expect(r.commit).toBe(null);
+  expect(r.pushed).toBe(true);
+  expect(git(remote, "show", "HEAD:history/navigator.sql")).toContain("'Initech'");
+});
+
 test("restore drill: a deleted row comes back from the history", () => {
   const db = new Database(join(dir, "navigator.db"));
   db.exec("DELETE FROM applications WHERE company = 'Globex'");
   db.close();
   const out = restore("navigator", dir);
   const back = new Database(out, { readonly: true });
-  expect((back.query("SELECT company FROM applications ORDER BY id").all() as { company: string }[]).map((r) => r.company)).toEqual(["Acme", "Globex"]);
+  expect((back.query("SELECT company FROM applications ORDER BY id").all() as { company: string }[]).map((r) => r.company)).toEqual(["Acme", "Globex", "Initech"]);
   back.close();
   expect(existsSync(join(dir, "navigator.db"))).toBe(true);
 });
