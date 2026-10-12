@@ -11,12 +11,14 @@ import { isSent } from "../../resume/document";
 import { SECTION_ORDER, citationChecklist, groupBySection } from "../../resume/citation-checklist";
 import { openFreelance } from "../freelance/freelance";
 
+import { NAVIGATOR_DB, openDb } from "../data-dir";
+
 const ROOT = join(import.meta.dir, "..", "..");
-export const NAVIGATOR_DB = join(ROOT, "data", "navigator.db");
+export { NAVIGATOR_DB };
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 export function openNavigator(path = NAVIGATOR_DB): Database {
-  const db = new Database(path);
+  const db = openDb(path);
   db.exec("PRAGMA foreign_keys = ON");
   return db;
 }

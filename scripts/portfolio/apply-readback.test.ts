@@ -1,6 +1,6 @@
 import { test, expect, beforeEach, afterEach } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
@@ -57,24 +57,22 @@ let root: string;
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "portfolio-apply-readback-test-"));
-  mkdirSync(join(root, "portfolio"));
-  const db = seed(new Database(join(root, "portfolio", "portfolio.db")));
+  const db = seed(new Database(join(root, "portfolio.db")));
   installHistoryTriggers(db);
   db.close();
-  writeFileSync(join(root, "portfolio", "portfolio.md"), "placeholder\n");
 });
 
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 function run(stdin: string) {
-  return Bun.spawnSync(["bun", APPLY_TS], { stdin: Buffer.from(stdin), env: { ...process.env, PORTFOLIO_ROOT: root } });
+  return Bun.spawnSync(["bun", APPLY_TS], { stdin: Buffer.from(stdin), env: { ...process.env, NAVIGATOR_DATA: root } });
 }
 
 test("the command reads the plan from stdin and writes it in one backed-up session", () => {
   const r = run(JSON.stringify({ experience_id: 1, reply: "1 yes", confirm: [{ table: "fact", id: 1 }] }));
   expect(r.exitCode).toBe(0);
   expect(JSON.parse(r.stdout.toString())).toEqual({ chunk: 2, readback: 1 });
-  const db = new Database(join(root, "portfolio", "portfolio.db"), { readonly: true });
+  const db = new Database(join(root, "portfolio.db"), { readonly: true });
   expect((db.query("SELECT status FROM fact WHERE id = 1").get() as any).status).toBe("confirmed");
   expect((db.query("SELECT reply_text FROM row_history WHERE table_name = 'fact'").get() as any).reply_text).toBe("1 yes");
   db.close();
@@ -84,7 +82,7 @@ test("the command rolls everything back when one step fails", () => {
   const r = run(JSON.stringify({ experience_id: 1, reply: "1 yes", confirm: [{ table: "fact", id: 999 }] }));
   expect(r.exitCode).not.toBe(0);
   expect(r.stderr.toString()).toMatch(/fact 999/);
-  const db = new Database(join(root, "portfolio", "portfolio.db"), { readonly: true });
+  const db = new Database(join(root, "portfolio.db"), { readonly: true });
   expect((db.query("SELECT COUNT(*) n FROM chunk").get() as any).n).toBe(1);
   db.close();
 });

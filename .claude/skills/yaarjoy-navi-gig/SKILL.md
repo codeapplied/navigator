@@ -5,7 +5,7 @@ description: Records a freelance Gig, drafts its Proposal letter and tracks the 
 
 # Gig
 
-Read `freelance/freelance.md` first. Write `freelance/freelance.db` only
+Read `freelance/freelance.md` first. Write `freelance.db` only
 through `scripts/freelance/freelance.ts`, piping the code into `bun run -`.
 Every `now` is `nowIso()`, read at write time.
 
@@ -52,7 +52,7 @@ Fill the platform's form with the approved letter and bid, submit, then:
 - `updateAccountState(db, platformProfileId, { connectsBalance, now })`
   with the balance the platform now shows
 
-Commit `freelance/freelance.db` and `data/navigator.db`.
+The writes need no commit: the live databases' history records them at the end of the turn (CLAUDE.md, "Live databases").
 
 ## 5. Move it on
 

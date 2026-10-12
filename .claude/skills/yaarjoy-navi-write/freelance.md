@@ -52,7 +52,7 @@ Rules:
   ingest BHEL, Snap Inc., the Sri Chaitanya school and the IISER entry:
   drop them.
 - Languages cite `applicant: ["languages"]` and come from the `profile`
-  table's `languages` column in `data/navigator.db`. When it is empty, ask
+  table's `languages` column in `navigator.db`. When it is empty, ask
   the job seeker for each language and level, and store their answer
   there first.
 - The first ~250 characters of the overview are what search shows: who

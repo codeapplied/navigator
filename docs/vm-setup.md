@@ -178,6 +178,19 @@ Checked 2026-10-10: statusline output against `/proc/uptime` and port 9222; `bun
   - Checked 2026-10-11: `repo view codeapplied/navigator` and a GraphQL schema query work; sign-in works. GitHub refuses projects owned by a personal account to both key kinds (no app permission exists for them), so the board goes to an organization (#104). The organization's key then made a board but couldn't add an issue from `codeapplied/navigator` ("resource not found"), so `navigator` moved to `codeapplied-hq/navigator` the same day. A Free organization lacks Pro's private-repo features (wiki, protected branches), so the job seeker moved it back to `codeapplied/navigator` the same day and chose a hand-made board key (below) over the organization. The move back dropped `navigator` from the fine-grained `navigator-vm` key (`git ls-remote` 403), so git for navigator goes through `gh-app git push|fetch navigator`.
 - **Board key and `gh-project`** (#104): a classic token `navigator-vm projects`, created 2026-10-11, in `~/.config/gh-project/token`, used by `scripts/vm/gh-project` (installed at `~/.local/bin/gh-project`; reads allowed, `init`/`set` ask). Neither app keys nor fine-grained keys can reach a project owned by a personal account (GitHub Docs, fine-grained key limits); the board needs `project`, `repo`, `read:org` and `read:discussion`. The job seeker gave it **every scope** (2026-10-11, their choice after the risk was put to them: a leaked key could delete or rewrite any of their repos); `gh-project` runs only board commands. Board edits show as the job seeker. The board is the job seeker's own [#6](https://github.com/users/codeapplied/projects/6), made from a GitHub template with an auto-add rule; `gh-project init` names it `Navigator` and adds the Track field; `gh-project set <issue> <track|->...` places issues. Tests: `scripts/vm/gh-project.test.ts`.
 
+## 6. Live databases
+
+`navigator.db`, `portfolio.db` and `freelance.db` live in `/home/joy/navigator-data`, outside the repo, one copy for every session (ADR 0009). That folder is the private repo `codeapplied/navigator-data`: git tracks only `history/<name>.sql`, a text copy of each database; the `.db` files and `backups/` stay out of it. The end-of-turn hook `~/.claude/hooks/data-snapshot.sh` runs `bun scripts/data-snapshot.ts` from the main navigator folder, which commits and pushes `history/` when a database changed.
+
+Rebuild on a new machine:
+
+```
+git clone https://github.com/codeapplied/navigator-data.git ~/navigator-data
+cd ~/navigator-data && for n in navigator portfolio freelance; do sqlite3 "$n.db" < "history/$n.sql"; done
+```
+
+Undo a bad write: `bun scripts/data-snapshot.ts restore <name>` rebuilds `<name>.restored.db` beside the live one from the last pushed history; the newest-20 backups in `backups/` hold the moments before each write.
+
 ## Earlier: self-stop
 
 A self-stop script (deallocate after 30 idle minutes, through the VM's managed identity) was installed and removed on 2026-10-09: the job seeker chose to stop the VM by hand. It is in git history (`scripts/vm/`, commit `5bc61ca`). The VM's system-assigned managed identity remains, with no role.

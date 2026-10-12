@@ -1,4 +1,4 @@
-// freelance/freelance.db's schema (freelance spec, decisions 4-11): Gigs and
+// freelance.db's schema (freelance spec, decisions 4-11): Gigs and
 // the Proposals made on them, and the platform profile record in three
 // layers: the profile's account state, its published versions, and weekly
 // stats. Clients and Engagements are added at the first contract (decision

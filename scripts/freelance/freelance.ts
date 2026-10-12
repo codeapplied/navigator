@@ -1,4 +1,4 @@
-// Reads and writes freelance/freelance.db (freelance spec, decisions 4-11):
+// Reads and writes the live freelance.db (scripts/data-dir.ts) (freelance spec, decisions 4-11):
 // the platform profile record, Gigs, and the Proposals made on them. Every
 // write takes `now`, a UTC ISO time read from the clock at write time
 // (nowIso()), so tests can pin it.
@@ -10,8 +10,9 @@ import { join } from "node:path";
 import { backupDb } from "../backups";
 import { SCHEMA_SQL, TABLES, type ProposalStatus } from "./schema";
 
-const ROOT = join(import.meta.dir, "..", "..");
-export const FREELANCE_DB = join(ROOT, "freelance", "freelance.db");
+import { DATA_DIR, FREELANCE_DB, openDb } from "../data-dir";
+
+export { FREELANCE_DB };
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 export const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -22,7 +23,7 @@ function iso(at: string, what = "now"): string {
 }
 
 export function openFreelance(path = FREELANCE_DB): Database {
-  const db = new Database(path);
+  const db = openDb(path);
   db.exec("PRAGMA foreign_keys = ON");
   return db;
 }
@@ -237,8 +238,8 @@ export function moveProposal(db: Database, id: number, to: ProposalStatus, m: Mo
 }
 
 if (import.meta.main) {
-  mkdirSync(join(ROOT, "freelance"), { recursive: true });
-  if (existsSync(FREELANCE_DB)) backupDb(FREELANCE_DB, "freelance", ROOT);
+  mkdirSync(DATA_DIR, { recursive: true });
+  if (existsSync(FREELANCE_DB)) backupDb(FREELANCE_DB, "freelance");
   const db = openFreelance();
   const done = migrate(db);
   db.close();

@@ -8,7 +8,8 @@
 //      bun scripts/portfolio/pending.ts <experience_id>   that Experience's drafts, as JSON
 import { Database } from "bun:sqlite";
 import { join } from "node:path";
-import { DEFAULT_ROOT, dbPath } from "./write";
+import { REPO_ROOT, dbPath } from "./write";
+import { openDb } from "../data-dir";
 import { type Parked, parkedOpenQuestion, readParked } from "./parked";
 
 type Row = Record<string, any>;
@@ -101,8 +102,8 @@ export function pendingSummary(db: Database, parkedItems: Parked[] = []): Pendin
 }
 
 if (import.meta.main) {
-  const db = new Database(dbPath(DEFAULT_ROOT), { readonly: true });
-  const parked = readParked(join(DEFAULT_ROOT, "inbox"));
+  const db = openDb(dbPath(), { readonly: true });
+  const parked = readParked(join(REPO_ROOT, "inbox"));
   const arg = process.argv[2];
   const line = (id: number, count: number, state: string, s: PendingSummary) =>
     console.log(`${String(id).padStart(3)}  ${String(count).padStart(4)} ${state}  ${s.org} -- ${s.title}`);

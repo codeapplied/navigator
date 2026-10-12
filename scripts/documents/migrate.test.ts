@@ -1,4 +1,4 @@
-// Tests for scripts/documents/migrate.ts: bringing data/navigator.db up to
+// Tests for scripts/documents/migrate.ts: bringing navigator.db up to
 // scripts/documents/schema.ts without losing a row.
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";

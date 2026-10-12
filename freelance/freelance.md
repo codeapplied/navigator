@@ -6,7 +6,7 @@ The job seeker's freelance work, kept apart from job hunting (see
 `scripts/freelance/freelance.ts`, which checks every move. Design:
 `docs/specs/2026-09-28-freelance-design.md`.
 
-`freelance/` holds exactly two files, this one and `freelance.db`.
+The live `freelance.db` sits in `/home/joy/navigator-data/`, shared by every session (ADR 0009); open it through `openFreelance()`.
 
 ## Tables
 
@@ -22,7 +22,7 @@ or no earnings within 90 days of the first, is made private.
 **`profile_version`**: append-only; one row per published change, `snapshot`
 holding every section as JSON. `source` `captured` = read from the live
 account (version 0, captured 2026-09-28, is the baseline); `written` = a
-Platform profile logged in `data/navigator.db`'s `sent_document`, whose id
+Platform profile logged in `navigator.db`'s `sent_document`, whose id
 it records. `latestVersion()` is the version live now.
 
 **`stats_snapshot`**: weekly numbers from the platform's stats page, `raw`
@@ -43,5 +43,5 @@ tied to a version.
 
 Clients and Engagements are added at the first contract (spec decision
 17). The Sent Documents written for freelance work (Proposal letter,
-Platform profile) are logged in `data/navigator.db`'s `sent_document`,
+Platform profile) are logged in `navigator.db`'s `sent_document`,
 never here (ADR 0005).

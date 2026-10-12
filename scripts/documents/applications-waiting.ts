@@ -6,6 +6,7 @@
 // Run: bun scripts/documents/applications-waiting.ts
 import { Database } from "bun:sqlite";
 import { NAVIGATOR_DB } from "./log";
+import { openDb } from "../data-dir";
 
 export type WaitReason = "stale_prospect" | "follow_up" | "no_response";
 export interface Waiting { id: number; company: string; job_title: string; reason: WaitReason; days: number }
@@ -39,7 +40,7 @@ export function applicationsWaiting(db: Database, now: Date): Waiting[] {
 }
 
 if (import.meta.main) {
-  const db = new Database(NAVIGATOR_DB, { readonly: true });
+  const db = openDb(NAVIGATOR_DB, { readonly: true });
   const waiting = applicationsWaiting(db, new Date());
   db.close();
   if (!waiting.length) console.log("no applications waiting");

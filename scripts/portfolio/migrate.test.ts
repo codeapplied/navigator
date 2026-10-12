@@ -1,9 +1,9 @@
 // Tests for migrate.ts (issue #34): spawns the real script against a
-// disposable temp directory (via PORTFOLIO_ROOT), same pattern as
+// disposable temp directory (via NAVIGATOR_DATA), same pattern as
 // apply.test.ts.
 import { test, expect, beforeEach, afterEach } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtempSync, mkdirSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
@@ -14,8 +14,6 @@ let root: string;
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "portfolio-migrate-test-"));
-  mkdirSync(join(root, "portfolio"));
-  mkdirSync(join(root, "data"));
 });
 
 afterEach(() => {
@@ -23,7 +21,7 @@ afterEach(() => {
 });
 
 function run(): { exitCode: number; stdout: string; stderr: string } {
-  const r = Bun.spawnSync(["bun", MIGRATE_TS], { env: { ...process.env, PORTFOLIO_ROOT: root } });
+  const r = Bun.spawnSync(["bun", MIGRATE_TS], { env: { ...process.env, NAVIGATOR_DATA: root } });
   return { exitCode: r.exitCode, stdout: r.stdout.toString(), stderr: r.stderr.toString() };
 }
 
@@ -46,7 +44,7 @@ function stripPostIssue29Views(sql: string): string {
 }
 
 test("adds the missing views to a db created before they existed, and backs up first", () => {
-  const dbPath = join(root, "portfolio", "portfolio.db");
+  const dbPath = join(root, "portfolio.db");
   const db = new Database(dbPath);
   db.exec(stripPostIssue29Views(SCHEMA_SQL));
   db.exec(COMPETENCY_SEED_SQL);
@@ -60,12 +58,12 @@ test("adds the missing views to a db created before they existed, and backs up f
   expect(names(dbPath).has("builder_experience")).toBe(true);
   expect(names(dbPath).has("builder_attribute_evidence")).toBe(true);
 
-  const backups = require("node:fs").readdirSync(join(root, "data", "backups"));
+  const backups = require("node:fs").readdirSync(join(root, "backups"));
   expect(backups.length).toBe(1);
 });
 
 test("is a no-op, and doesn't touch the db or write a backup, when nothing is missing", () => {
-  const dbPath = join(root, "portfolio", "portfolio.db");
+  const dbPath = join(root, "portfolio.db");
   const db = new Database(dbPath);
   db.exec(SCHEMA_SQL); // current schema.ts -- already has both views
   db.exec(COMPETENCY_SEED_SQL);
@@ -75,11 +73,11 @@ test("is a no-op, and doesn't touch the db or write a backup, when nothing is mi
   const result = run();
   expect(result.exitCode).toBe(0);
   expect(result.stdout).toContain("nothing to migrate");
-  expect(require("node:fs").existsSync(join(root, "data", "backups"))).toBe(false);
+  expect(require("node:fs").existsSync(join(root, "backups"))).toBe(false);
 });
 
 test("running it twice on a stale db is idempotent", () => {
-  const dbPath = join(root, "portfolio", "portfolio.db");
+  const dbPath = join(root, "portfolio.db");
   const db = new Database(dbPath);
   db.exec(stripPostIssue29Views(SCHEMA_SQL));
   db.exec(COMPETENCY_SEED_SQL);
@@ -105,7 +103,7 @@ function v1DbWithData(dbPath: string): void {
 }
 
 test("brings a v1 db up to schema v2 without losing confirmed rows or legacy history", () => {
-  const dbPath = join(root, "portfolio", "portfolio.db");
+  const dbPath = join(root, "portfolio.db");
   v1DbWithData(dbPath);
 
   const result = run();
@@ -132,7 +130,7 @@ test("brings a v1 db up to schema v2 without losing confirmed rows or legacy his
 });
 
 test("replaces a view whose definition drifted from schema.ts", () => {
-  const dbPath = join(root, "portfolio", "portfolio.db");
+  const dbPath = join(root, "portfolio.db");
   const db = new Database(dbPath);
   db.exec(SCHEMA_SQL);
   db.exec(COMPETENCY_SEED_SQL);
@@ -148,7 +146,7 @@ test("replaces a view whose definition drifted from schema.ts", () => {
 });
 
 test("fails loudly on a schema.ts column it has no migration for", () => {
-  const dbPath = join(root, "portfolio", "portfolio.db");
+  const dbPath = join(root, "portfolio.db");
   const db = new Database(dbPath);
   db.exec(SCHEMA_SQL.replace("  note TEXT,\n  UNIQUE (kind, name)", "  UNIQUE (kind, name)"));
   db.exec(COMPETENCY_SEED_SQL);
@@ -157,5 +155,5 @@ test("fails loudly on a schema.ts column it has no migration for", () => {
   const result = run();
   expect(result.exitCode).not.toBe(0);
   expect(result.stderr).toContain("party.note");
-  expect(require("node:fs").existsSync(join(root, "data", "backups"))).toBe(false);
+  expect(require("node:fs").existsSync(join(root, "backups"))).toBe(false);
 });

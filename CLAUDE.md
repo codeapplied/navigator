@@ -6,21 +6,17 @@
 ├── AGENTS.md            issue tracker, triage labels, domain docs; loaded beside this file
 ├── CONTEXT.md           domain language (Job, Application, ...)
 ├── data/
-│   ├── navigator.db     SQLite: profile (applicant details), applications (every job reviewed or approached), accounts (site logins), sent_document (every Sent Document), build_log (frozen, pre-2026-09-23 Resumes)
 │   ├── resumes/
 │   │   └── current/     the Base Resume to send, one PDF and its Selection JSON per market (gtm-engineering-india.pdf); earlier versions live in git history
-│   ├── documents/       other Documents kept as files: Cover letter PDFs, markdown
-│   └── backups/         database copies made before each write (git-ignored, newest 20 per database)
+│   └── documents/       other Documents kept as files: Cover letter PDFs, markdown
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
 ├── scripts/             Portfolio, Document log, freelance and fit-playbook code
 ├── tools/parse-check/   Python readers (pdfplumber, docling) behind verify's parse check; .venv git-ignored
 ├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from; .parked lists what is on hold until an issue closes
 ├── references/          one folder per Reference (video, article, book): text.md, briefing.md, decisions.md
-├── freelance/           freelance work, apart from job hunting; exactly two files
-│   ├── freelance.db     SQLite: Gigs, Proposals, the platform profile record (account state, versions, weekly stats)
+├── freelance/
 │   └── freelance.md     describes what is in freelance.db
-├── portfolio/           career context on a timeline; exactly two files, nothing else beside them
-│   ├── portfolio.db     SQLite: raw stories, Facts, narrative context, capabilities, working style, traits
+├── portfolio/
 │   └── portfolio.md     describes what is in portfolio.db, so an agent can find its way around it
 ├── docs/
 │   ├── agents/          how skills use the issue tracker and domain docs; references.md for handling a Reference; work-export.md for working through a Work export
@@ -33,6 +29,17 @@
 ├── scratch/             one-off code that needs several runs, emptied at the end of each task (git-ignored)
 ├── .lavish/             Lavish pages and the files they show (git-ignored)
 └── .playwright-mcp/     browser snapshots and logs (git-ignored)
+```
+
+The live databases sit outside the repo, one shared copy for every session and worktree (ADR 0009, `scripts/data-dir.ts`):
+
+```
+/home/joy/navigator-data/   its own private repo, codeapplied/navigator-data
+├── navigator.db     SQLite: profile (applicant details), applications (every job reviewed or approached), accounts (site logins), sent_document (every Sent Document), build_log (frozen, pre-2026-09-23 Resumes)
+├── portfolio.db     SQLite: raw stories, Facts, narrative context, capabilities, working style, traits
+├── freelance.db     SQLite: Gigs, Proposals, the platform profile record (account state, versions, weekly stats)
+├── backups/         copies made before each write (newest 20 per database; not in git)
+└── history/         readable text copy of each database, committed and pushed at the end of each turn that changed one
 ```
 
 ## Agent files
@@ -68,8 +75,8 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 - **Documents**: any Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter, Platform profile, Story card or Gap report, for a Job, a Gig or standalone, goes through `/yaarjoy-navi-write`. It holds the research, curation, wording and honesty rules, and logs every Sent Document in `sent_document`, the only record of what was claimed.
 - **File delivery across Remote Control**: Claude Code does not expose which client (phone vs laptop/VS Code) sent the current message. When you share a file, always do both: send it with `SendUserFile` and include its absolute repo path in chat.
 - **Outcomes**: when an Application reaches `screening`, `interview`, `offer`, `rejected`, `no_response` or `withdrawn`, run `/yaarjoy-navi-log-outcome` right away. It feeds `docs/fit-playbook.md`, and only writes to Learned on the user's explicit confirmation.
-- **Storage**: `data/navigator.db` (SQLite, committed, private repo) holds everything captured, passwords included, until the user says otherwise. Freelance records (Gigs, Proposals, platform profiles) live in `freelance/freelance.db`: read `freelance/freelance.md` first. The schema grows on demand: ask the user what to record and when before adding a table. The exception is the career context (raw stories, Facts, narrative context, capabilities, working style, traits): it lives in `portfolio/portfolio.db`, never in `data/navigator.db`. Read `portfolio/portfolio.md` first, before any query or write. `sent_document` in `data/navigator.db` (and the frozen `build_log` before it) is a narrower, settled exception: it snapshots each cited Fact's statement and numbers as they were when the Document was approved, as that Document's own audit record, not a second home for career context.
-- **One branch writes a database at a time**: git can't merge two copies of a `.db`, so before writing to one, follow `yaarjoy-git`'s `.db` step, which merges the other branch's write first.
+- **Storage**: `navigator.db` (SQLite, in the data folder above, history in a private repo) holds everything captured, passwords included, until the user says otherwise. Freelance records (Gigs, Proposals, platform profiles) live in `freelance.db`: read `freelance/freelance.md` first. The schema grows on demand: ask the user what to record and when before adding a table. The exception is the career context (raw stories, Facts, narrative context, capabilities, working style, traits): it lives in `portfolio.db`, never in `navigator.db`. Read `portfolio/portfolio.md` first, before any query or write. `sent_document` in `navigator.db` (and the frozen `build_log` before it) is a narrower, settled exception: it snapshots each cited Fact's statement and numbers as they were when the Document was approved, as that Document's own audit record, not a second home for career context.
+- **Live databases**: every session reads and writes the same copy, so a write is seen everywhere at once and needs no branch or merge. Open them through `scripts/data-dir.ts` (`openDb` waits for another session's write instead of failing). A schema change may only add, and runs at merge time (`assertNothingRemoved`). Undo a bad write from `backups/` or `history/` (`bun scripts/data-snapshot.ts restore <name>`), on the user's yes.
 
 ## Environment gotchas
 
@@ -88,7 +95,7 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 
 Every repeated job has a command; reach for it before writing code.
 
-- **Database lookups**: `sqlite3 <path to .db> "SELECT ..."`, no file.
+- **Database lookups**: `sqlite3 /home/joy/navigator-data/<name>.db "SELECT ..."`, no file.
 - **Read-back replies**: pipe the plan into `bun scripts/portfolio/apply-readback.ts` (`portfolio/portfolio.md`, Writing).
 - **Resume versions**: edit the version's Selection JSON with Edit, then `bun resume/build.ts <selection.json> <draft name>` builds it into `resume/drafts/`.
 - **Anything else**: pipe the code into `bun run -` from a PowerShell single-quoted here-string (`@'...'@ | bun run -`), which keeps backslashes and `$` intact; `bun -e` in bash strips backslashes. Code that needs several runs goes in `scratch/` (git-ignored). At the end of the task, move `scratch/`'s files to the Recycle Bin in a command of its own: a PowerShell command chained to a delete was blocked and never ran.
