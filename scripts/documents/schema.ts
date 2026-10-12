@@ -1,4 +1,4 @@
-// data/navigator.db's schema for the Sent-Document log and the Applications
+// navigator.db's schema for the Sent-Document log and the Applications
 // it hangs off (spec decision 3). navigator.db grew by hand before this;
 // this file holds the parts Plan 4 settled, and migrate.ts applies them.
 
@@ -42,7 +42,7 @@ export const APPLICATIONS_TOUCH_SQL = `CREATE TRIGGER applications_touch AFTER U
 // Document claimed and what backed it at approval time. Append-only: a later
 // version is a new row whose supersedes_id names this one. A row belongs to
 // exactly one of an Application, a Proposal or a platform profile (ADR 0005);
-// the last two live in freelance/freelance.db, so they aren't foreign keys and
+// the last two live in freelance.db, so they aren't foreign keys and
 // log.ts checks them.
 export const SENT_DOCUMENT_SQL = [
   `CREATE TABLE sent_document (

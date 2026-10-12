@@ -7,7 +7,8 @@ timeline (see `CONTEXT.md`). Schema in `scripts/portfolio/schema.ts`. Write
 only through a write session (see "Writing"). Every insert, update and
 delete is recorded in `row_history` automatically.
 
-`portfolio/` holds exactly two files, this one and `portfolio.db`. Raw
+The live `portfolio.db` sits in `/home/joy/navigator-data/`, shared by every
+session (ADR 0009); `dbPath()` in `scripts/portfolio/write.ts` names it. Raw
 material lives in `inbox/`; scripts and fixtures live in `scripts/portfolio/`.
 
 ## The confirm rule
@@ -174,9 +175,9 @@ withWrite("<the job seeker's reply, verbatim>", (db) => {
 });
 ```
 
-`withWrite` backs up `portfolio.db` to `data/backups/` (keeping the last 20),
-always closes the session so its words never attach to later writes, and
-checks the two-file rule.
+`withWrite` backs up `portfolio.db` to the data folder's `backups/` (keeping
+the last 20), and always closes the session so its words never attach to
+later writes.
 
 - **Widening or contradicting a confirmed row** (it would claim more, or
   conflicts with what's stored): set `status='unconfirmed'` in the same

@@ -14,7 +14,7 @@ Timestamps are UTC ISO from the system clock at write time.
 
 ## 1. Record the status
 
-Set the Application's `status` in `data/navigator.db` (the `updated_at`
+Set the Application's `status` in `navigator.db` (the `updated_at`
 trigger stamps the time). Put a stated reason, such as an email naming why,
 in its `notes`.
 
@@ -67,4 +67,5 @@ When it's eligible, show the job seeker the named Applications, their
 their explicit yes.
 
 Done when every logged candidate has been checked. Then commit
-`data/navigator.db` and `docs/fit-playbook.md`.
+`docs/fit-playbook.md`; the `navigator.db` write needs no commit (CLAUDE.md,
+"Live databases").

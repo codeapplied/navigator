@@ -9,7 +9,7 @@ description: Automates reviewing job postings from a source, presents each for y
 
 ## How It Works
 
-1. **Load Profile**: Reads your applicant details, capabilities, working style, traits, and narrative context from `portfolio/portfolio.db`.
+1. **Load Profile**: Reads your applicant details, capabilities, working style, traits, and narrative context from `portfolio.db`.
 2. **Source Job Postings**: 
    - If `[source]` URL provided, extracts job listings from that page.
    - If no source, uses currently loaded Playwright browser page.
@@ -46,8 +46,8 @@ description: Automates reviewing job postings from a source, presents each for y
 ## Integration
 
 Uses existing Navigator components:
-- Profile data: `portfolio/portfolio.db`
-- Application tracking: `data/navigator.db` (applications table)
+- Profile data: `portfolio.db`
+- Application tracking: `navigator.db` (applications table)
 - Outcome logging: `/yaarjoy-navi-log-outcome`
 - Document writing: `/yaarjoy-navi-write` (if you want to prepare materials first)
 - Browser automation: Playwright MCP server

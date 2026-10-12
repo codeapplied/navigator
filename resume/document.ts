@@ -36,7 +36,7 @@ export interface Part {
   goals?: number[]; // builder_goal ids: what they want to learn, build or become
   attributes?: number[]; // builder_attribute ids: Self-assessment, Private Documents only
   words?: string; // motivation: the job seeker's own words it restates, verbatim
-  applicant?: string[]; // applicant details it restates, by column of data/navigator.db's profile table (APPLICANT_FIELDS)
+  applicant?: string[]; // applicant details it restates, by column of navigator.db's profile table (APPLICANT_FIELDS)
   link?: string; // a builder_linkable_artifact location, written out in full
   field?: string; // platform_profile: the profile field this part fills ("Title", "Overview", "Employment: Elocity", ...)
 }

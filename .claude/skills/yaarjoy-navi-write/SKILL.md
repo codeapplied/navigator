@@ -41,11 +41,11 @@ Fact.
 A Sent Document is logged against exactly one of these (ADR 0005). Find it,
 or create it now:
 
-- **Proposal letter**: its Proposal in `freelance/freelance.db`, opened by
+- **Proposal letter**: its Proposal in `freelance.db`, opened by
   `yaarjoy-navi-gig`.
 - **Platform profile**: the platform's `platform_profile` row in
-  `freelance/freelance.db`.
-- Every other kind: an Application in `data/navigator.db`, as below.
+  `freelance.db`.
+- Every other kind: an Application in `navigator.db`, as below.
 
 - **For a Job**: that Job's Application. Not applied yet: status `prospect`.
 - **Outreach or a letter with no Job**: status `prospect`, the company,
@@ -268,8 +268,8 @@ Use the approval reply, verbatim, as the words for every write.
 
    A Private Document is not logged. A freelance kind then follows
    [freelance.md](freelance.md)'s "After logging".
-4. Commit the file (if any), `data/navigator.db`, and
-   `freelance/freelance.db` when it changed.
+4. Commit the file, if any. The database writes need no commit (CLAUDE.md,
+   "Live databases").
 
 When the job seeker gives the go-ahead to Submit or Send, and it's done,
 record the send in the same step, with one `<now>` for every write:

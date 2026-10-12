@@ -75,7 +75,7 @@ and `certifications`. Each appears at most once and is never empty. There
 is no Links Section.
 
 - `person`:
-  - from `data/navigator.db`'s `profile`: `full_name`, `address` as the
+  - from `navigator.db`'s `profile`: `full_name`, `address` as the
     location, `email`, `phone`
   - `profiles`: the LinkedIn and GitHub URLs in `builder_linkable_artifact`
     with `kind='profile'`
