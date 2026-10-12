@@ -4,7 +4,7 @@
 // saves the better version back with saveFraming(), in a write session
 // carrying the job seeker's approval, so row_history can undo it.
 import type { Database } from "bun:sqlite";
-import { withWrite, DEFAULT_ROOT } from "./write";
+import { withWrite } from "./write";
 
 export interface Framing {
   id: number;
@@ -46,7 +46,7 @@ export function framingsOf(db: Database, experienceId: number): Framing[] {
 // Replaces the Framing for (experienceId, discipline), or creates it. Every
 // Fact must be confirmed and belong to that Experience: a Framing adds
 // nothing its Experience's Facts don't hold (CONTEXT.md).
-export function saveFraming(reply: string, f: FramingInput, root = DEFAULT_ROOT): number {
+export function saveFraming(reply: string, f: FramingInput, dir?: string): number {
   if (!f.bullets.length || f.bullets.some((b) => !b.length)) throw new Error("a Framing needs at least one Bullet, and every Bullet at least one Fact");
   return withWrite(
     reply,
@@ -72,6 +72,6 @@ export function saveFraming(reply: string, f: FramingInput, root = DEFAULT_ROOT)
       });
       return id;
     },
-    root,
+    dir,
   );
 }

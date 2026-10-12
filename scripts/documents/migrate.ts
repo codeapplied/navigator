@@ -1,4 +1,4 @@
-// Brings data/navigator.db up to scripts/documents/schema.ts: rebuilds
+// Brings the live navigator.db (scripts/data-dir.ts) up to scripts/documents/schema.ts: rebuilds
 // applications with the 'prospect' status and the job_url rule, and creates
 // sent_document, then adds its section_survey column, rebuilds it so a row
 // can belong to a Proposal or a platform profile (freelance spec, decision
@@ -10,8 +10,8 @@
 //
 // Run: bun scripts/documents/migrate.ts   (backs up to data/backups/ first)
 import { Database } from "bun:sqlite";
-import { join } from "node:path";
 import { backupDb } from "../backups";
+import { NAVIGATOR_DB, openDb } from "../data-dir";
 import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 const APPLICATION_COLUMNS =
@@ -79,10 +79,8 @@ export function migrate(db: Database): string[] {
 }
 
 if (import.meta.main) {
-  const root = join(import.meta.dir, "..", "..");
-  const path = join(root, "data", "navigator.db");
-  backupDb(path, "navigator", root);
-  const db = new Database(path);
+  backupDb(NAVIGATOR_DB, "navigator");
+  const db = openDb(NAVIGATOR_DB);
   const done = migrate(db);
   db.close();
   console.log(done.length ? done.join("\n") : "already current");

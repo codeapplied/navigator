@@ -14,7 +14,8 @@ import { readPdf, type Claim, type ResumeContent } from "./build";
 import { APPLICANT_FIELDS, isSent, type DocumentContent } from "./document";
 import { verifyLayout } from "./layout";
 import { verifyParse } from "./parse-check";
-import { DEFAULT_ROOT, claimLimitRegex, dbPath } from "../scripts/portfolio/write";
+import { claimLimitRegex, dbPath } from "../scripts/portfolio/write";
+import { openDb } from "../scripts/data-dir";
 
 export type Check =
   | "uncited"
@@ -381,7 +382,7 @@ if (import.meta.main) {
     process.exit(1);
   }
   const content = JSON.parse(readFileSync(jsonPath, "utf8")) as ResumeContent | DocumentContent;
-  const db = new Database(dbPath(DEFAULT_ROOT), { readonly: true });
+  const db = openDb(dbPath(), { readonly: true });
   const pdf = pdfPath ? readPdf(pdfPath) : undefined;
   const findings = "sections" in content
     ? [...verifyResume(db, content, pdf), ...(pdfPath ? [...verifyLayout(pdfPath), ...verifyParse(content, pdfPath, { docling: true })] : [])]

@@ -14,7 +14,8 @@ import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
 import { SCHEMA_SQL, schemaStatements } from "./schema";
 import { historyTriggersCurrent, installHistoryTriggers } from "./history";
-import { DEFAULT_ROOT, dbPath, backupPortfolio } from "./write";
+import { dbPath, backupPortfolio } from "./write";
+import { openDb } from "../data-dir";
 
 // Columns schema.ts gained after the real db was created. Each definition
 // must match the column's own definition inside schema.ts's CREATE TABLE.
@@ -27,10 +28,10 @@ const COLUMN_ADDITIONS = [
   { table: "artifact", column: "sha256", definition: "TEXT" },
 ];
 
-const path = dbPath(DEFAULT_ROOT);
+const path = dbPath();
 if (!existsSync(path)) throw new Error(`${path} does not exist -- run init.ts first`);
 
-const db = new Database(path);
+const db = openDb(path);
 db.exec("PRAGMA journal_mode = DELETE;");
 db.exec("PRAGMA foreign_keys = ON;");
 
@@ -79,7 +80,7 @@ if (!missingColumns.length && !staleRowHistory && !missingStatements.length && !
   process.exit(0);
 }
 
-backupPortfolio(DEFAULT_ROOT);
+backupPortfolio();
 db.transaction(() => {
   for (const c of missingColumns) {
     db.exec(`ALTER TABLE ${c.table} ADD COLUMN ${c.column} ${c.definition}`);

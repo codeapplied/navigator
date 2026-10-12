@@ -10,7 +10,8 @@ import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { DEFAULT_ROOT, dbPath } from "./write";
+import { REPO_ROOT, dbPath } from "./write";
+import { openDb } from "../data-dir";
 import { parkedPath, readParked } from "./parked";
 
 const NOT_SOURCES = [/\.provenance\.json$/, /\.pdf\.txt$/, /^experience\.db$/, /\.db-(shm|wal|journal)$/, /^\.parked$/];
@@ -71,8 +72,8 @@ export function inboxStatus(db: Database, inboxDir: string, repoRoot: string): I
 }
 
 if (import.meta.main) {
-  const db = new Database(dbPath(DEFAULT_ROOT), { readonly: true });
-  const status = inboxStatus(db, join(DEFAULT_ROOT, "inbox"), DEFAULT_ROOT);
+  const db = openDb(dbPath(), { readonly: true });
+  const status = inboxStatus(db, join(REPO_ROOT, "inbox"), REPO_ROOT);
   db.close();
   if (!status.length) console.log("nothing new in inbox/");
   for (const e of status) console.log(`${e.state.padEnd(8)}${e.path}${e.issue ? `  #${e.issue}` : ""}`);

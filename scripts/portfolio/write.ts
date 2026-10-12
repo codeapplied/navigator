@@ -1,51 +1,45 @@
-// A write session on portfolio/portfolio.db: back up, open, and record the job
-// seeker's words in write_context so every change the history triggers log
-// carries them. withWrite runs the work in one transaction, refuses a Claim
-// limit pattern that doesn't compile, and always closes the session, so the
-// words never linger onto later, unrelated writes:
+// A write session on the live portfolio.db (ADR 0009): back up, open, and
+// record the job seeker's words in write_context so every change the history
+// triggers log carries them. withWrite runs the work in one transaction,
+// refuses a Claim limit pattern that doesn't compile, and always closes the
+// session, so the words never linger onto later, unrelated writes:
 //
 //   withWrite("<the job seeker's reply, verbatim>", (db) => {
 //     db.query("INSERT INTO ...").run(...);
 //   });
+//
+// `dir` is the data folder holding portfolio.db and backups/ (scripts/data-dir.ts).
 import { Database } from "bun:sqlite";
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { backupDb } from "../backups";
+import { DATA_DIR, openDb } from "../data-dir";
 
-export const DEFAULT_ROOT = process.env.PORTFOLIO_ROOT ?? join(import.meta.dir, "..", "..");
+export const REPO_ROOT = join(import.meta.dir, "..", "..");
 
-export function dbPath(root = DEFAULT_ROOT): string {
-  return join(root, "portfolio", "portfolio.db");
+export function dbPath(dir = DATA_DIR): string {
+  return join(dir, "portfolio.db");
 }
 
-export function backupPortfolio(root = DEFAULT_ROOT): string {
-  return backupDb(dbPath(root), "portfolio", root);
+export function backupPortfolio(dir = DATA_DIR): string {
+  return backupDb(dbPath(dir), "portfolio", dir);
 }
 
-export function verifyTwoFileRule(root = DEFAULT_ROOT): void {
-  const entries = readdirSync(join(root, "portfolio")).sort();
-  if (entries.join(",") !== "portfolio.db,portfolio.md") {
-    throw new Error(`portfolio/ must hold exactly portfolio.db and portfolio.md; found: ${entries.join(", ")}`);
-  }
-}
-
-export function openForWrite(reply: string, root = DEFAULT_ROOT): Database {
+export function openForWrite(reply: string, dir = DATA_DIR): Database {
   if (!reply.trim()) throw new Error("a write session needs the job seeker's words that drove it");
-  backupPortfolio(root);
-  const db = new Database(dbPath(root));
+  backupPortfolio(dir);
+  const db = openDb(dbPath(dir));
   db.exec("PRAGMA journal_mode = DELETE;");
   db.exec("PRAGMA foreign_keys = ON;");
   db.query("INSERT INTO write_context (id, reply_text) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET reply_text = excluded.reply_text").run(reply);
   return db;
 }
 
-export function closeWrite(db: Database, root = DEFAULT_ROOT): void {
+export function closeWrite(db: Database): void {
   try {
     db.exec("DELETE FROM write_context");
   } finally {
     db.close();
   }
-  verifyTwoFileRule(root);
 }
 
 // How resume/verify.ts matches a Claim limit's pattern: a JavaScript regex,
@@ -71,8 +65,8 @@ function checkClaimLimitPatterns(db: Database): void {
 // Opens a session, runs work in one transaction (any throw rolls it all back),
 // checks Claim limit patterns before commit, and closes the session whether or
 // not work throws.
-export function withWrite<T>(reply: string, work: (db: Database) => T, root = DEFAULT_ROOT): T {
-  const db = openForWrite(reply, root);
+export function withWrite<T>(reply: string, work: (db: Database) => T, dir = DATA_DIR): T {
+  const db = openForWrite(reply, dir);
   try {
     return db.transaction(() => {
       const result = work(db);
@@ -80,6 +74,6 @@ export function withWrite<T>(reply: string, work: (db: Database) => T, root = DE
       return result;
     })();
   } finally {
-    closeWrite(db, root);
+    closeWrite(db);
   }
 }

@@ -2,7 +2,7 @@
 // the better version back (spec decision 15).
 import { test, expect, beforeEach, afterEach } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
@@ -14,7 +14,7 @@ let root: string;
 // holding an open database file.
 let opened: Database[] = [];
 const open = () => {
-  const db = new Database(join(root, "portfolio", "portfolio.db"));
+  const db = new Database(join(root, "portfolio.db"));
   opened.push(db);
   return db;
 };
@@ -23,7 +23,6 @@ const open = () => {
 // holds confirmed Fact 5.
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "portfolio-framing-test-"));
-  mkdirSync(join(root, "portfolio"));
   const db = open();
   db.exec(SCHEMA_SQL);
   db.exec(COMPETENCY_SEED_SQL);
@@ -37,7 +36,6 @@ beforeEach(() => {
   }
   db.exec("UPDATE fact SET status = 'confirmed', readback_id = 1 WHERE id IN (1, 2, 3, 5)");
   db.close();
-  writeFileSync(join(root, "portfolio", "portfolio.md"), "placeholder\n");
 });
 afterEach(() => {
   for (const db of opened) db.close();
