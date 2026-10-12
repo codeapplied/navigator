@@ -95,6 +95,33 @@ record keeps its year and goes on the recall list.
 - Source: the job seeker, 2026-10-12, Base Resume v5 review (issue #130),
   ticking R6 "Month and year on every date, education included".
 
+## Line checks
+
+A critique of one line is a check on **every** line: run each of C1–C8
+across the whole page, not only where the reader flagged it. The job
+seeker, 2026-10-12: "when i mentioned 'Why this matters' part of my
+comments. it doesnt just apply to the bullet i meantioned. it applies to
+the whole resume." Saved on "yes, save C1-C8" (Base Resume v5 review,
+issue #130). Checked by: reviewer and writer, every line.
+
+- **C1. Distinct evidence.** No two lines show the same work; overlapping
+  lines are merged or split by what each one proves.
+- **C2. A direct Summary.** Role-fit terms first, short sentences (U1).
+- **C3. Action, then scope, then result** ("Audited all 222 CRM fields
+  ... removed about 1,500 duplicates").
+- **C4. Name what a number counts before the number** ("132 threads ...;
+  61 of them"), with O2's base.
+- **C5. Cause, then what followed**, in one tight sequence ("timed to
+  buying signals ...; the outreach led to 3 demo sessions").
+- **C6. Technical work apart from findings**: the build or data pull in
+  one clause or sentence, what it found in the next.
+- **C7. Outcome verbs that show the job seeker's part** while a shared
+  result stays shared ("set 22 meetings; prospects placed 2 orders"), under
+  the ownership rules in [wording.md](wording.md).
+- **C8. Action, method, result, in that order**, with no method buried
+  mid-phrase ("Ranked title keywords with a Python correlation analysis
+  ..., and used the list across each product line's titles").
+
 ## Potential
 
 From `docs/research/resume-signals-of-potential.md`, "What this means for the
