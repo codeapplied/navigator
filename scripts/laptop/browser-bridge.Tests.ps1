@@ -49,6 +49,13 @@ Describe 'Get-SshArgs' {
     $sshArgs[$i - 1] | Should -Be '-L'
   }
 
+  It 'carries the VM wake port to the laptop listener' {
+    $sshArgs = Get-SshArgs
+    $i = [array]::IndexOf($sshArgs, '4902:127.0.0.1:4902')
+    $i | Should -BeGreaterThan 0
+    $sshArgs[$i - 1] | Should -Be '-R'
+  }
+
   It 'brings the VM local model port back to the laptop browser' {
     $sshArgs = Get-SshArgs
     $i = [array]::IndexOf($sshArgs, '4901:127.0.0.1:4901')
@@ -84,6 +91,66 @@ Describe 'Initialize-Chrome' {
     Mock Get-PortOwner { $null }
     Initialize-Chrome | Should -BeFalse
     Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*close every navigator-chrome window*' }
+  }
+}
+
+Describe 'wake listener' {
+  # A real listener on a free port; the request is written before
+  # Receive-WakeRequest accepts it, so one thread plays both ends.
+  BeforeAll {
+    function Send-Request($Listener, [string]$Request) {
+      $client = [System.Net.Sockets.TcpClient]::new('127.0.0.1', $Listener.LocalEndpoint.Port)
+      $bytes = [System.Text.Encoding]::ASCII.GetBytes($Request)
+      $client.GetStream().Write($bytes, 0, $bytes.Length)
+      $client
+    }
+    function Read-Reply($Client) {
+      $Client.GetStream().ReadTimeout = 2000
+      [System.IO.StreamReader]::new($Client.GetStream()).ReadToEnd()
+    }
+  }
+  BeforeEach {
+    $listener = Start-WakeListener 0
+    $script:chromeStatus = $null
+  }
+  AfterEach { $listener.Stop() }
+
+  It 'opens Chrome on POST /wake and replies 200 with its chrome line' {
+    Mock Initialize-Chrome { Set-ChromeStatus 'ok: Chrome/155.0.8059.40 on port 9222'; $true }
+    $client = Send-Request $listener "POST /wake HTTP/1.1`r`nHost: 127.0.0.1:4902`r`nContent-Length: 0`r`n`r`n"
+    Receive-WakeRequest $listener
+    $reply = Read-Reply $client
+    $reply | Should -BeLike 'HTTP/1.1 200 OK*'
+    $reply | Should -BeLike '*ok: Chrome/155.0.8059.40 on port 9222'
+    Should -Invoke Initialize-Chrome -Times 1
+  }
+  It 'replies 503 with the reason when Chrome does not open' {
+    Mock Initialize-Chrome { Set-ChromeStatus 'FAIL: laptop port 9222 is held by Code, not Chrome.'; $false }
+    $client = Send-Request $listener "POST /wake HTTP/1.1`r`n`r`n"
+    Receive-WakeRequest $listener
+    $reply = Read-Reply $client
+    $reply | Should -BeLike 'HTTP/1.1 503*'
+    $reply | Should -BeLike '*held by Code*'
+  }
+  It 'leaves Chrome alone on any other request' {
+    Mock Initialize-Chrome { $true }
+    $client = Send-Request $listener "GET / HTTP/1.1`r`n`r`n"
+    Receive-WakeRequest $listener
+    Read-Reply $client | Should -BeLike 'HTTP/1.1 404*'
+    Should -Invoke Initialize-Chrome -Times 0
+  }
+  It 'answers a waiting request while the tunnel runs, and returns when ssh exits' {
+    Mock Initialize-Chrome { Set-ChromeStatus 'ok: Chrome/155.0.8059.40 on port 9222'; $true }
+    $client = Send-Request $listener "POST /wake HTTP/1.1`r`n`r`n"
+    $waits = @{ n = 0 }
+    $ssh = [pscustomobject]@{}
+    $ssh | Add-Member ScriptMethod WaitForExit ({ param($ms) $waits.n++; $waits.n -ge 3 }.GetNewClosure())
+    Wait-Tunnel $ssh $listener
+    Read-Reply $client | Should -BeLike 'HTTP/1.1 200 OK*'
+  }
+  It 'reports a taken port and lets the tunnel run without wake' {
+    Start-WakeListener $listener.LocalEndpoint.Port | Should -BeNullOrEmpty
+    Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*FAIL: laptop port*is taken*double-click Navigator browser*' }
   }
 }
 

@@ -2,7 +2,7 @@ import { test, expect, afterAll } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { claudeAncestor, diagnose, parseBindFailures, parsePortHolder, parseSsClients, probeCdp, probeHttp, probeTcp, readMcpEndpoint, type Probes } from "./browser-doctor";
+import { check, claudeAncestor, diagnose, parseBindFailures, parsePortHolder, parseSsClients, probeCdp, probeHttp, probeTcp, readMcpEndpoint, wake, type Probes, type Wake } from "./browser-doctor";
 
 const dir = mkdtempSync(join(tmpdir(), "navigator-browser-doctor-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -153,4 +153,57 @@ test("probes read a Chrome-like DevTools endpoint over HTTP and websocket", asyn
   const cdp = await probeCdp(server.port, (http as { body: { webSocketDebuggerUrl: string } }).body.webSocketDebuggerUrl);
   expect(cdp).toEqual({ ok: true, detail: "Browser.getVersion → Chrome/155.0.8059.40" });
   server.stop(true);
+});
+
+test("check wakes Chrome when the tunnel is up but Chrome was closed, then checks again", async () => {
+  const probes: Probes[] = [{ ...healthy, http: { kind: "empty" }, cdp: null }, healthy];
+  const woken: number[] = [];
+  const steps = await check(9222, 4902, {
+    probe: async () => probes.shift()!,
+    wake: async (port: number): Promise<Wake> => { woken.push(port); return { ok: true, detail: "ok: Chrome/155.0.8059.40 on port 9222" }; },
+  });
+  expect(woken).toEqual([4902]);
+  expect(steps.map((s) => s.hop)).toEqual(["mcp", "tunnel", "wake", "chrome", "cdp", "session"]);
+  expect(steps.every((s) => s.ok)).toBe(true);
+});
+
+test("check keeps the chrome failure and adds the launcher's reason when the wake fails", async () => {
+  const steps = await check(9222, 4902, {
+    probe: async () => ({ ...healthy, http: { kind: "empty" }, cdp: null }),
+    wake: async () => ({ ok: false, detail: "FAIL: laptop port 9222 is held by Code, not Chrome." }),
+  });
+  expect(steps.map((s) => `${s.hop} ${s.ok}`)).toEqual(["mcp true", "tunnel true", "wake false", "chrome false"]);
+  expect(steps[2].detail).toContain("held by Code");
+  expect(steps[3].fix).toContain("curl.exe");
+});
+
+test("check wakes nothing unless Chrome is all that's missing", async () => {
+  let woken = 0;
+  const io = (p: Partial<Probes>) => ({ probe: async () => ({ ...healthy, ...p }), wake: async () => { woken++; return { ok: true, detail: "" }; } });
+  await check(9222, 4902, io({}));
+  await check(9222, 4902, io({ tcpOpen: false }));
+  await check(9222, 4902, io({ http: { kind: "timeout" } }));
+  await check(9222, 4902, io({ sandboxed: true, http: { kind: "empty" } }));
+  expect(woken).toBe(0);
+});
+
+test("wake reads the launcher's reply and names a launcher from before wake", async () => {
+  const replies = [new Response("ok: Chrome/155.0.8059.40 on port 9222"), new Response("FAIL: Chrome didn't open port 9222 within 20 s.", { status: 503 })];
+  const asked: string[] = [];
+  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(req) { asked.push(`${req.method} ${new URL(req.url).pathname}`); return replies.shift()!; } });
+  expect(await wake(server.port)).toEqual({ ok: true, detail: "ok: Chrome/155.0.8059.40 on port 9222" });
+  expect(await wake(server.port)).toEqual({ ok: false, detail: "FAIL: Chrome didn't open port 9222 within 20 s." });
+  expect(asked).toEqual(["POST /wake", "POST /wake"]);
+  server.stop(true);
+
+  const closed = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
+  const closedPort = closed.port;
+  closed.stop(true);
+  const old = await wake(closedPort);
+  expect(old.detail).toContain("a copy from before wake");
+  expect(old.fix).toContain("%USERPROFILE%\\navigator-bridge\\");
+
+  const empty = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { open(s) { s.end(); }, data() {} } });
+  expect((await wake(empty.port)).detail).toContain("wake listener didn't answer");
+  empty.stop(true);
 });
