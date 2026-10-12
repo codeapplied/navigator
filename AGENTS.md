@@ -9,13 +9,27 @@ Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on na
 Every open issue sits on the `Navigator` board in a Track, a line of work that moves in parallel with the others; blocked-by links on the issues give the order within and across Tracks. The board is how the job seeker cross-checks the work and how each session avoids starting something out of order.
 
 - **Starting an issue**: read its blockers (`gh issue view <n> --json blockedBy`). An open blocker: name it and stop. Otherwise assign the issue to `codeapplied` first, so other sessions skip it; unassign it if the session ends with the issue still open.
-- **Filing an issue**: one change per issue. First list the changes the request holds. The test: if the other parts were dropped, would the job seeker still want this one? Yes: it is its own change, with its own issue. No: it serves another change and goes in that change's issue. When the test is unclear, ask the job seeker one question with your recommendation before filing. Then place each issue in a Track (`gh-project set <n> <track>`) and add the links it needs (Finding an order).
-- **A new ask while an issue is open**: same test. Needed to finish that issue: it goes in. Otherwise: a new issue, linked to it.
+- **Filing an issue**: work that won't be finished in this chat becomes an issue; work finished in this chat needs none. One change per issue. First list the changes the request holds. The test: if the other parts were dropped, would the job seeker still want this one? Yes: it is its own change, with its own issue. No: it serves another change and goes in that change's issue. When the test is unclear, ask the job seeker one question with your recommendation before filing. Then place each issue in a Track (`gh-project set <n> <track>`) and add the links it needs (Finding an order).
+- **A new ask while an issue is open**: same test. Needed to finish that issue: it goes in. Otherwise: done in this chat, or a new issue linked to it.
 - **Shipping**: several issues may ship in one PR, which closes each of them.
 - **Finding an order**: when one issue must come before another, add the link (`gh issue edit <n> --add-blocked-by <m>`) and comment the one-line reason on the blocked issue.
 - **Closing an issue**: name in chat what it unblocked.
 - **Choosing what's next**: among open, unblocked, unassigned issues, the one that unblocks the most others.
 - Every change to Tracks or links is listed in chat, one line each.
+
+### Milestones
+
+A milestone is a finish line over one or more issues: a deadline goal (10 applications by a date), a release (Base Resume v6, WhatsApp working) or an outside event (an interview's date). An issue holds one milestone, so a time box goes in the board's Iteration field and a phase in a Phase field, added once a second phase starts. Commands: `docs/agents/issue-tracker.md`, Milestones.
+
+- **Proposing**: when the job seeker names a goal, or one shows in what they say, propose a milestone: its name, its issues, and a due date, your recommended one with its reason when they gave none. Create it on their ok. A milestone they create, adopt: add the issues that plainly belong, listed in chat one line each. The goal and the date are theirs: changing either needs their ok.
+- **Due date**: GitHub keeps the day only. Write the deadline's time in the title or description, in IST with UTC beside it, and read it from there.
+- **Goals counted in a database** (Applications reaching `applied`): one issue per Job once the job seeker picks it, closed when its row reaches the goal.
+- **Watching**: whats-waiting reports milestones due today or tomorrow, overdue, or with every issue closed. Starting or closing an issue in a milestone, check the milestone too:
+  - due soon with open issues: flag it with the count and the time left;
+  - overdue with open issues: ask the job seeker to push the date, carry the open issues into a new milestone, or close it with a comment of the count reached;
+  - every issue closed: close it and name it in chat;
+  - an issue in it dropped: ask the job seeker to replace it or shrink the goal.
+- **Work in progress** (#149, 2026-10-13): when a case doesn't fit this rule, tell the job seeker what happened, propose the change, and update the rule on their ok.
 
 ### Labels
 

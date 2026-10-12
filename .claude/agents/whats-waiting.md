@@ -1,6 +1,6 @@
 ---
 name: whats-waiting
-description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications and Issues, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
+description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues and Milestones, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
 tools: Bash
 model: haiku
 ---
@@ -22,6 +22,8 @@ You are a read-only reporter. Your whole job is to run the commands below from t
      `/home/joy/.local/bin/gh-app gh issue list --state open --limit 200 --json number,title --jq '.[] | "#\(.number) \(.title)"'`
    - **Placed issues**, those on the Navigator board with a Track:
      `/home/joy/.local/bin/gh-project item-list 6 --owner codeapplied --limit 500 --format json --jq '.items[] | select(.content.type == "Issue" and .track != null) | "#\(.content.number)"'`
+   - **Milestones** due today or tomorrow (IST), overdue, or with every issue closed:
+     `/home/joy/.local/bin/gh-app gh api "repos/codeapplied/navigator/milestones?state=open" --jq '.[] | (if .due_on then (((.due_on|fromdateiso8601)/86400|floor) - (((now+19800)/86400)|floor)) else null end) as $left | select(.open_issues == 0 or ($left != null and $left <= 1)) | "\(.title): \(.closed_issues) of \(.open_issues + .closed_issues) closed, " + (if .open_issues == 0 then "all closed" elif $left < 0 then "overdue \(-$left)d" elif $left == 0 then "due today" else "due tomorrow" end)'`
 3. Not placed = every line of **Open issues** whose number is missing from **Placed issues**.
 4. Parked: for each issue a `parked` line waits on, look for its number in **Open issues**. Still open: the item goes under **Parked**. Closed (missing from Open issues): the hold is over, so the item goes back under Inbox or Read-backs as waiting, with `#<issue> closed; take its line out of inbox/.parked` added to its next step.
 5. If a command errors, report its error line under that section and carry on with the others.
@@ -49,6 +51,7 @@ Issues
 - Start now: #97 unblocks 1: Reconcile split portfolio.db → start it
 - Unblocked: #68 Base Resume v4 → its blockers are closed; start it
 - Not placed: #107 New issue → give it a Track
+- Milestone: 10 applications by 13 Oct EOD IST: 3 of 10 closed, due today → tell the job seeker the count and time left
 
 Parked
 - inbox/elocity/workFiles/pipedrive.db → waits on #88
@@ -56,5 +59,7 @@ Parked
 ```
 
 Next step per reason: `stale_prospect` → apply, or skip with a reason; `follow_up` → follow-up Outreach message via /yaarjoy-navi-write; `no_response` → /yaarjoy-navi-log-outcome no_response.
+
+Next step per milestone: due today or tomorrow → tell the job seeker the count and time left; overdue → the job seeker picks: push the date, carry the open issues into a new milestone, or close it; all closed → close it.
 
 End with the report. Nothing before or after it.
