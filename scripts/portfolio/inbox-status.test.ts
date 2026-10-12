@@ -51,6 +51,30 @@ test("a memory-prompts folder is never a source, beside an Experience or inside 
     "inbox/elocity/deck.pdf", "inbox/elocity/workFiles/report.pdf", "inbox/story.md"]);
 });
 
+test("SQLite's -shm/-wal side-files and the .parked list are never sources", () => {
+  for (const f of ["elocity/crm.db", "elocity/crm.db-shm", "elocity/crm.db-wal", ".parked"]) writeFileSync(join(root, "inbox", f), "x");
+  expect(inboxFiles(join(root, "inbox"), root).map((f) => f.path)).toEqual([
+    "inbox/elocity/crm.db", "inbox/elocity/deck.pdf", "inbox/story.md"]);
+});
+
+test("a file listed in .parked, or inside a listed folder, is parked with its issue until ingested", () => {
+  mkdirSync(join(root, "inbox", "elocity", "fetch"), { recursive: true });
+  writeFileSync(join(root, "inbox", "elocity", "fetch", "a.csv"), "x");
+  writeFileSync(join(root, "inbox", ".parked"), "# on hold\n\ninbox/elocity/deck.pdf #88\r\ninbox/elocity/fetch/ #91\n");
+  expect(inboxStatus(db, join(root, "inbox"), root).map((e) => [e.path, e.state, e.issue])).toEqual([
+    ["inbox/elocity/deck.pdf", "parked", 88],
+    ["inbox/elocity/fetch/a.csv", "parked", 91],
+    ["inbox/story.md", "new", undefined],
+  ]);
+  db.query("INSERT INTO artifact (kind, title, location, sha256) VALUES ('file', 'deck', 'inbox/elocity/deck.pdf', ?)").run(sha256File(join(root, "inbox", "elocity", "deck.pdf")));
+  expect(inboxStatus(db, join(root, "inbox"), root).map((e) => e.path)).toEqual(["inbox/elocity/fetch/a.csv", "inbox/story.md"]);
+});
+
+test("a .parked line without an issue number is an error, not a silent skip", () => {
+  writeFileSync(join(root, "inbox", ".parked"), "inbox/story.md\n");
+  expect(() => inboxStatus(db, join(root, "inbox"), root)).toThrow('"inbox/story.md" is not "<item> #<issue>"');
+});
+
 test("a file with no Artifact row is new", () => {
   expect(inboxStatus(db, join(root, "inbox"), root).map((e) => [e.path, e.state])).toEqual([
     ["inbox/elocity/deck.pdf", "new"],

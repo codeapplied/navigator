@@ -1,8 +1,9 @@
 // Which files in inbox/ still need ingesting: a file is "new" when no
 // Artifact row has its path as location, and "changed" when that row's
 // sha256 differs from the file's current hash (or was never recorded).
-// Provenance sidecars, the retired experience.db and Memory prompts are not
-// sources.
+// Provenance sidecars, SQLite's -shm/-wal side-files, the retired
+// experience.db and Memory prompts are not sources. A file listed in
+// inbox/.parked (parked.ts) is "parked" with the issue it waits on.
 //
 // Run: bun scripts/portfolio/inbox-status.ts
 import { Database } from "bun:sqlite";
@@ -10,8 +11,9 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { DEFAULT_ROOT, dbPath } from "./write";
+import { parkedPath, readParked } from "./parked";
 
-const NOT_SOURCES = [/\.provenance\.json$/, /\.pdf\.txt$/, /^experience\.db$/];
+const NOT_SOURCES = [/\.provenance\.json$/, /\.pdf\.txt$/, /^experience\.db$/, /\.db-(shm|wal|journal)$/, /^\.parked$/];
 
 // A memory-prompts/ folder, at any depth, holds the analyses shown to the job
 // seeker as Memory prompts (CONTEXT.md, ADR 0008): never the source of a Fact.
@@ -51,14 +53,19 @@ export function inboxFiles(inboxDir: string, repoRoot: string): { path: string; 
   return out.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-export function inboxStatus(db: Database, inboxDir: string, repoRoot: string): { path: string; sha256: string; state: "new" | "changed" }[] {
-  const out: { path: string; sha256: string; state: "new" | "changed" }[] = [];
+export type InboxEntry = { path: string; sha256: string; state: "new" | "changed" | "parked"; issue?: number };
+
+export function inboxStatus(db: Database, inboxDir: string, repoRoot: string): InboxEntry[] {
+  const out: InboxEntry[] = [];
+  const parked = readParked(inboxDir);
   for (const f of inboxFiles(inboxDir, repoRoot)) {
     const sha256 = sha256File(f.abs);
     // A path can have several rows (re-ingested, or named by more than one source): current if any holds this hash.
     const hashes = (db.query("SELECT sha256 FROM artifact WHERE location = ?").all(f.path) as { sha256: string | null }[]).map((r) => r.sha256);
-    if (!hashes.length) out.push({ path: f.path, sha256, state: "new" });
-    else if (!hashes.includes(sha256)) out.push({ path: f.path, sha256, state: "changed" });
+    if (hashes.includes(sha256)) continue;
+    const issue = parkedPath(parked, f.path);
+    if (issue !== undefined) out.push({ path: f.path, sha256, state: "parked", issue });
+    else out.push({ path: f.path, sha256, state: hashes.length ? "changed" : "new" });
   }
   return out;
 }
@@ -68,5 +75,5 @@ if (import.meta.main) {
   const status = inboxStatus(db, join(DEFAULT_ROOT, "inbox"), DEFAULT_ROOT);
   db.close();
   if (!status.length) console.log("nothing new in inbox/");
-  for (const e of status) console.log(`${e.state.padEnd(8)}${e.path}`);
+  for (const e of status) console.log(`${e.state.padEnd(8)}${e.path}${e.issue ? `  #${e.issue}` : ""}`);
 }

@@ -47,8 +47,8 @@ test("lists one Experience's unconfirmed drafts, with what blocks each Fact and 
 test("the summary counts pending drafts per Experience and leaves out Experiences with none", () => {
   const db = seeded();
   expect(pendingSummary(db)).toEqual([
-    { experience_id: 1, org: "Elocity", title: "MT", total: 8 },
-    { experience_id: 2, org: "Easy Flux", title: "BD Intern", total: 2 },
+    { experience_id: 1, org: "Elocity", title: "MT", total: 8, parked: [] },
+    { experience_id: 2, org: "Easy Flux", title: "BD Intern", total: 2, parked: [] },
   ]);
   db.exec("DELETE FROM open_question WHERE chunk_id = 2");
   db.exec("DELETE FROM fact_source WHERE fact_id = 3");
@@ -73,4 +73,22 @@ test("lists unconfirmed viewpoints and goals whose source chunk belongs to the E
   const p = pendingDrafts(db, 1);
   expect(p.viewpoints.map((v: any) => v.statement)).toEqual(["elocity view"]);
   expect(p.goals.map((g: any) => g.statement)).toEqual(["playbook"]);
+});
+
+test("a parked open question leaves the Read-back and is counted under its issue", () => {
+  const db = seeded();
+  const parked = [{ item: "open_question 1", issue: 88 }];
+  const p = pendingDrafts(db, 1, parked);
+  expect(p.openQuestions).toEqual([]);
+  expect(p.parked.map((q: any) => [q.question, q.issue])).toEqual([["which month?", 88]]);
+  expect(pendingSummary(db, parked)[0]).toEqual({ experience_id: 1, org: "Elocity", title: "MT", total: 7, parked: [{ issue: 88, count: 1 }] });
+});
+
+test("an Experience whose only drafts are parked is still listed, with nothing pending", () => {
+  const db = seeded();
+  db.exec("DELETE FROM fact_source WHERE fact_id = 3");
+  db.exec("DELETE FROM fact WHERE id = 3");
+  db.exec("INSERT INTO open_question (chunk_id, about, question) VALUES (2, 'held', 'later')");
+  expect(pendingSummary(db, [{ item: "open_question 2", issue: 88 }, { item: "open_question 3", issue: 88 }])[1])
+    .toEqual({ experience_id: 2, org: "Easy Flux", title: "BD Intern", total: 0, parked: [{ issue: 88, count: 2 }] });
 });
