@@ -19,3 +19,33 @@ export function openDb(path: string, options?: { readonly?: boolean; create?: bo
   db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
   return db;
 }
+
+// Schema changes reach the live databases before the code that uses them is
+// merged (ADR 0009), so a migration may only add: every table and column, and
+// every row, that existed before must still exist after. Take a snapshot
+// before migrating and check it inside the same transaction, so a migration
+// that drops anything rolls back.
+export type SchemaSnapshot = Record<string, { columns: string[]; rows: number }>;
+
+export function schemaSnapshot(db: Database): SchemaSnapshot {
+  const out: SchemaSnapshot = {};
+  const tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[];
+  for (const { name } of tables) {
+    const columns = (db.query(`PRAGMA table_info("${name}")`).all() as { name: string }[]).map((c) => c.name);
+    const rows = (db.query(`SELECT COUNT(*) AS n FROM "${name}"`).get() as { n: number }).n;
+    out[name] = { columns, rows };
+  }
+  return out;
+}
+
+export function assertNothingRemoved(before: SchemaSnapshot, db: Database): void {
+  const after = schemaSnapshot(db);
+  const lost: string[] = [];
+  for (const [table, b] of Object.entries(before)) {
+    const a = after[table];
+    if (!a) { lost.push(`table ${table}`); continue; }
+    for (const c of b.columns) if (!a.columns.includes(c)) lost.push(`column ${table}.${c}`);
+    if (a.rows < b.rows) lost.push(`${b.rows - a.rows} row(s) of ${table}`);
+  }
+  if (lost.length) throw new Error(`a migration may only add; it removed ${lost.join(", ")}`);
+}

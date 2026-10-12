@@ -8,10 +8,10 @@
 // (foreign keys off, copy, drop, rename, foreign_key_check). Idempotent: a
 // current db returns [] and is left untouched.
 //
-// Run: bun scripts/documents/migrate.ts   (backs up to data/backups/ first)
+// Run: bun scripts/documents/migrate.ts   (backs up to the data folder's backups/ first)
 import { Database } from "bun:sqlite";
 import { backupDb } from "../backups";
-import { NAVIGATOR_DB, openDb } from "../data-dir";
+import { NAVIGATOR_DB, assertNothingRemoved, openDb, schemaSnapshot } from "../data-dir";
 import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 const APPLICATION_COLUMNS =
@@ -21,6 +21,7 @@ export function migrate(db: Database): string[] {
   const apps = db.query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'applications'").get() as { sql: string } | null;
   if (!apps) throw new Error("navigator.db has no applications table");
   const done: string[] = [];
+  const before = schemaSnapshot(db);
   db.exec("PRAGMA foreign_keys = OFF"); // can't change inside a transaction
   try {
     db.transaction(() => {
@@ -69,6 +70,7 @@ export function migrate(db: Database): string[] {
         db.exec("ALTER TABLE profile ADD COLUMN languages TEXT"); // JSON: [{language, level}], as the job seeker gave them
         done.push("profile: added languages");
       }
+      assertNothingRemoved(before, db);
       const broken = db.query("PRAGMA foreign_key_check").all();
       if (broken.length) throw new Error(`foreign key check failed: ${JSON.stringify(broken)}`);
     })();

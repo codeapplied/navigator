@@ -15,7 +15,7 @@ import { existsSync } from "node:fs";
 import { SCHEMA_SQL, schemaStatements } from "./schema";
 import { historyTriggersCurrent, installHistoryTriggers } from "./history";
 import { dbPath, backupPortfolio } from "./write";
-import { openDb } from "../data-dir";
+import { assertNothingRemoved, openDb, schemaSnapshot } from "../data-dir";
 
 // Columns schema.ts gained after the real db was created. Each definition
 // must match the column's own definition inside schema.ts's CREATE TABLE.
@@ -81,6 +81,7 @@ if (!missingColumns.length && !staleRowHistory && !missingStatements.length && !
 }
 
 backupPortfolio();
+const before = schemaSnapshot(db);
 db.transaction(() => {
   for (const c of missingColumns) {
     db.exec(`ALTER TABLE ${c.table} ADD COLUMN ${c.column} ${c.definition}`);
@@ -107,5 +108,6 @@ db.transaction(() => {
     console.log(`replaced ${s.name}`);
   }
   if (installHistoryTriggers(db)) console.log("installed history triggers");
+  assertNothingRemoved(before, db);
 })();
 db.close();
