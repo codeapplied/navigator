@@ -31,7 +31,7 @@ A milestone is a finish line over one or more issues: a deadline goal (10 applic
 - **Watching**: whats-waiting reports milestones due today or tomorrow, overdue, or with every issue closed. Starting or closing an issue in a milestone, check the milestone too:
   - due soon with open issues: flag it with the count and the time left;
   - overdue with open issues: ask the job seeker to push the date, carry the open issues into a new milestone, or close it with a comment of the count reached;
-  - every issue closed: close it and name it in chat;
+  - every issue closed: ask the job seeker whether the goal itself is met, then close it on their yes, or add an issue for what is left (milestone 1 was closed on its issues alone while the job seeker still saw resume work, 2026-10-13);
   - an issue in it dropped: ask the job seeker to replace it or shrink the goal.
 - **Work in progress** (#149, 2026-10-13): when a case doesn't fit this rule, tell the job seeker what happened, propose the change, and update the rule on their ok.
 

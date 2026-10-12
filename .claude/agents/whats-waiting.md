@@ -60,6 +60,6 @@ Parked
 
 Next step per reason: `stale_prospect` → apply, or skip with a reason; `follow_up` → follow-up Outreach message via /yaarjoy-navi-write; `no_response` → /yaarjoy-navi-log-outcome no_response.
 
-Next step per milestone: due today or tomorrow → tell the job seeker the count and time left; overdue → the job seeker picks: push the date, carry the open issues into a new milestone, or close it; all closed → close it.
+Next step per milestone: due today or tomorrow → tell the job seeker the count and time left; overdue → the job seeker picks: push the date, carry the open issues into a new milestone, or close it; all closed → ask the job seeker whether the goal is met before closing it.
 
 End with the report. Nothing before or after it.
