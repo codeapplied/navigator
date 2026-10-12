@@ -11,6 +11,10 @@ Every open issue sits on the `Navigator` board in a Track, a line of work that m
 - **Starting an issue**: read its blockers (`gh issue view <n> --json blockedBy`). An open blocker: name it and stop. Otherwise assign the issue to `codeapplied` first, so other sessions skip it; unassign it if the session ends with the issue still open.
 - **Filing an issue**: work that won't be finished in this chat becomes an issue; work finished in this chat needs none. One change per issue. First list the changes the request holds. The test: if the other parts were dropped, would the job seeker still want this one? Yes: it is its own change, with its own issue. No: it serves another change and goes in that change's issue. When the test is unclear, ask the job seeker one question with your recommendation before filing. Then place each issue in a Track (`gh-project set <n> <track>`) and add the links it needs (Finding an order).
 - **A new ask while an issue is open**: same test. Needed to finish that issue: it goes in. Otherwise: done in this chat, or a new issue linked to it.
+- **A step fails**: when a check, tool, hook, the sandbox or an outside service fails, or a doc's instruction proves wrong, search open issues for it and read the hits: a shared word isn't a match.
+  - A match: name the issue in chat in the same message, and comment on it once per chat (date and time IST, the issue the chat was on, what failed, what it blocked, the workaround); a repeat in that chat updates that comment. These comments need no yes.
+  - No match: propose filing one.
+  - Claude's own slip (the instructions were right): one comment per chat on #153 instead. Three slips of one kind there: propose a fix as its own issue.
 - **Shipping**: several issues may ship in one PR, which closes each of them.
 - **Finding an order**: when one issue must come before another, add the link (`gh issue edit <n> --add-blocked-by <m>`) and comment the one-line reason on the blocked issue.
 - **Closing an issue**: name in chat what it unblocked.
