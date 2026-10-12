@@ -13,7 +13,7 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 
 ## Conventions
 
-- **Create an issue**: one per outcome (`AGENTS.md`, Filing an issue). `gh issue create --title "..." --body "..."`, with no label; then propose its labels (`triage-labels.md`).
+- **Create an issue**: one per change (`AGENTS.md`, Filing an issue). `gh issue create --title "..." --body "..."`, with no label; then propose its labels (`triage-labels.md`).
 - **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
