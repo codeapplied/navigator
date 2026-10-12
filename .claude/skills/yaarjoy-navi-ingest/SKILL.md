@@ -14,6 +14,10 @@ Run `bun scripts/portfolio/inbox-status.ts`. Every `new` or `changed` file is
 a source. A story or correction the job seeker tells in chat is a source too:
 its words become a chunk verbatim, provenance `own_words`.
 
+A `parked` file waits on the issue at its line's end. Once that issue is
+closed, take every line naming it out of `inbox/.parked`: the file becomes a
+source, and any open question parked on it returns to the Read-back.
+
 When the job seeker must recall work no source holds (an outcome, a
 diagnosis, what they changed), follow [recall.md](recall.md): it decides
 what held data may become.
@@ -82,7 +86,8 @@ One Read-back per Experience: it covers every source drafted into that
 Experience, so each source's drafts are read back together.
 
 Run `bun scripts/portfolio/pending.ts <experience_id>`. Present everything
-pending for that Experience as one numbered list, grouped by kind. Restate
+pending for that Experience as one numbered list, grouped by kind. Its
+`parked` list stays out of the Read-back: each item waits on its `issue`. Restate
 each item in plain words. Turn its `blockers` into questions, and put the
 open questions last. Ask the job seeker to answer by number: confirm,
 correct, or drop.
