@@ -1,9 +1,11 @@
+@AGENTS.md
+
 ## Folder structure
 
 ```
 /
 ├── CLAUDE.md            agent instructions (this file)
-├── AGENTS.md            issue tracker, triage labels, domain docs; loaded beside this file
+├── AGENTS.md            issue tracker, triage labels, domain docs; imported by the line above
 ├── CONTEXT.md           domain language (Job, Application, ...)
 ├── data/
 │   ├── resumes/
