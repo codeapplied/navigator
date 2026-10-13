@@ -124,6 +124,8 @@ Playwright MCP is `claude mcp add playwright --scope user -- bunx @playwright/mc
 
 Checked 2026-10-10 (#98): Chrome closed, tunnel down, VM port taken, laptop port taken and VS Code forwarding each get a named diagnosis; the launcher reconnects on its own once the VM port frees; a short laptop sleep keeps the tunnel. Not yet checked: a sleep long enough to drop the connection, and a cold start after a laptop reboot.
 
+Checked 2026-10-13 05:56 IST (#141): with the launcher running and Chrome closed, the doctor sent the wake request, the launcher opened Chrome, and the doctor reported `bridge ok`.
+
 Gotchas:
 - The forward target must be `127.0.0.1`: `localhost` on Windows resolved to `::1`, where Chrome doesn't listen, and every request got an empty reply.
 - After the laptop sleeps, the old connection holds VM ports 9222 and 4902 until sshd drops it (`ClientAliveInterval 120`, `ClientAliveCountMax 3`: up to 6 min); the launcher retries every 10 s meanwhile.
