@@ -12,6 +12,10 @@ Claude chooses and applies every label itself (the job seeker's choice, 2026-10-
 
 Every later change follows the same steps: work starting, a blocker closing, an issue closing as `dropped`, a `wayfinder:*` label. This holds for skills that label issues themselves (`to-spec`, `to-tickets`, `triage`, `wayfinder`).
 
+## Assignee
+
+`codeapplied` is assigned exactly when an issue is open and `you-next`, so the job seeker's "assigned to me" list is their to-do list (#168). `.github/workflows/assignee-follows-you-next.yml` keeps it in step on every label change, the job seeker's own edits included; Claude changes the label and leaves the assignee to it. Whether a Claude chat is on an issue is the board's Status, In progress (`AGENTS.md`, Starting an issue).
+
 ## Move labels
 
 | Label | Meaning | mattpocock-skills role |

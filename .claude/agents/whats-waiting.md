@@ -14,8 +14,10 @@ You are a read-only reporter. Your whole job is to run the commands below from t
    - `bun scripts/portfolio/pending.ts` → Experiences with drafts waiting on a Read-back (columns: experience id, count, `pending` or `parked #<issue>`, name)
    - `bun scripts/documents/applications-waiting.ts` → Applications needing a move (reason, days, #id, company -- job title)
 2. Run each issue command with Bash, exactly as written (full path, single quotes kept):
-   - **Start now**, open issues nothing blocks and no session has claimed, the 3 that unblock the most:
-     `/home/joy/.local/bin/gh-app gh issue list --state open --search "-is:blocked no:assignee" --limit 100 --json number,title,blocking --jq 'sort_by(-.blocking.totalCount) | .[:3][] | "#\(.number) unblocks \(.blocking.totalCount): \(.title)"'`
+   - **Start now**, open `claude-next` issues nothing blocks, most unblocking first:
+     `/home/joy/.local/bin/gh-app gh issue list --state open --search "-is:blocked label:claude-next" --limit 100 --json number,title,blocking --jq 'sort_by(-.blocking.totalCount) | .[] | "#\(.number) unblocks \(.blocking.totalCount): \(.title)"'`
+   - **In progress**, issues a Claude chat is on now:
+     `/home/joy/.local/bin/gh-project item-list 6 --owner codeapplied --limit 500 --format json --jq '.items[] | select(.content.type == "Issue" and .status == "In progress") | "#\(.content.number)"'`
    - **Unblocked**, open issues whose every blocker is now closed:
      `/home/joy/.local/bin/gh-app gh issue list --state open --limit 200 --json number,title,blockedBy --jq '.[] | select(.blockedBy.totalCount > 0 and ([.blockedBy.nodes[] | select(.state == "OPEN")] | length) == 0) | "#\(.number) \(.title)"'`
    - **Open issues**, all of them:
@@ -24,7 +26,7 @@ You are a read-only reporter. Your whole job is to run the commands below from t
      `/home/joy/.local/bin/gh-project item-list 6 --owner codeapplied --limit 500 --format json --jq '.items[] | select(.content.type == "Issue" and .track != null) | "#\(.content.number)"'`
    - **Milestones** due today or tomorrow (IST), overdue, or with every issue closed:
      `/home/joy/.local/bin/gh-app gh api "repos/codeapplied/navigator/milestones?state=open" --jq '.[] | (if .due_on then (((.due_on|fromdateiso8601)/86400|floor) - (((now+19800)/86400)|floor)) else null end) as $left | select(.open_issues == 0 or ($left != null and $left <= 1)) | "\(.title): \(.closed_issues) of \(.open_issues + .closed_issues) closed, " + (if .open_issues == 0 then "all closed" elif $left < 0 then "overdue \(-$left)d" elif $left == 0 then "due today" else "due tomorrow" end)'`
-3. Not placed = every line of **Open issues** whose number is missing from **Placed issues**.
+3. Not placed = every line of **Open issues** whose number is missing from **Placed issues**. Start now = the first 3 lines of **Start now** whose number is missing from **In progress**.
 4. Parked: for each issue a `parked` line waits on, look for its number in **Open issues**. Still open: the item goes under **Parked**. Closed (missing from Open issues): the hold is over, so the item goes back under Inbox or Read-backs as waiting, with `#<issue> closed; take its line out of inbox/.parked` added to its next step.
 5. If a command errors, report its error line under that section and carry on with the others.
 6. Write the report below. Done when all five sections are present and every line of output is accounted for.
