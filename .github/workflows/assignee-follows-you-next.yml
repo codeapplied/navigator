@@ -1,0 +1,27 @@
+# Assigned to codeapplied means "the job seeker's turn": it follows the you-next label (#168).
+# Runs on every label change, the job seeker's own edits included, and reads the issue's labels live,
+# so a label swap (two events at once) ends in the right state.
+name: Assignee follows you-next
+on:
+  issues:
+    types: [opened, labeled, unlabeled, reopened]
+permissions:
+  issues: write
+concurrency:
+  group: assignee-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          yours=$(gh issue view "$NUMBER" --json state,labels --jq '.state == "OPEN" and any(.labels[]; .name == "you-next")')
+          if [ "$yours" = true ]; then
+            gh issue edit "$NUMBER" --add-assignee codeapplied
+          else
+            gh issue edit "$NUMBER" --remove-assignee codeapplied
+          fi

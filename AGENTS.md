@@ -8,7 +8,7 @@ Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on na
 
 Every open issue sits on the `Navigator` board in a Track, a line of work that moves in parallel with the others; blocked-by links on the issues give the order within and across Tracks. The board is how the job seeker cross-checks the work and how each session avoids starting something out of order.
 
-- **Starting an issue**: read its blockers (`gh issue view <n> --json blockedBy`). An open blocker: name it and stop. Otherwise assign the issue to `codeapplied` first, so other sessions skip it; unassign it if the session ends with the issue still open.
+- **Starting an issue**: read its blockers (`gh issue view <n> --json blockedBy`). An open blocker: name it and stop. Otherwise mark it **In progress** on the board first (`gh-project start <n>`), so other sessions skip it, and work in a worktree named `issue-<n>-<slug>`: when the chat ends, work-guard reads `<n>` from that name and sets the issue back to Open (`gh-project release <n>`). Assignees are not a session's to set: `codeapplied` assigned means the job seeker's turn (`triage-labels.md`, Assignee).
 - **Filing an issue**: work that won't be finished in this chat becomes an issue; other work finished in this chat needs none. Setup work that changes the VM or `~/.claude` gets an issue when it starts, finished in this chat or not, so its record lives in this tracker (#182). One change per issue. First list the changes the request holds. The test: if the other parts were dropped, would the job seeker still want this one? Yes: it is its own change, with its own issue. No: it serves another change and goes in that change's issue. When the test is unclear, ask the job seeker one question with your recommendation before filing. Then place each issue in a Track (`gh-project set <n> <track>`) and add the links it needs (Finding an order).
 - **A new ask while an issue is open**: same test. Needed to finish that issue: it goes in. Otherwise: done in this chat, or a new issue linked to it.
 - **A step fails**: when a check, tool, hook, the sandbox or an outside service fails, or a doc's instruction proves wrong, search open issues for it and read the hits: a shared word isn't a match.
@@ -18,7 +18,7 @@ Every open issue sits on the `Navigator` board in a Track, a line of work that m
 - **Shipping**: several issues may ship in one PR, which closes each of them.
 - **Finding an order**: when one issue must come before another, add the link (`gh issue edit <n> --add-blocked-by <m>`) and comment the one-line reason on the blocked issue.
 - **Closing an issue**: name in chat what it unblocked.
-- **Choosing what's next**: among open, unblocked, unassigned issues, the one that unblocks the most others.
+- **Choosing what's next**: among open, unblocked `claude-next` issues not In progress, the one that unblocks the most others.
 - Every change to Tracks or links is listed in chat, one line each.
 
 ### Milestones
