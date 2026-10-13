@@ -45,9 +45,13 @@ export function historyTriggersCurrent(db: Database): boolean {
   return true;
 }
 
+// One transaction: all triggers or none, and one disk sync instead of one per
+// trigger (seconds on the VM's disk, #169).
 export function installHistoryTriggers(db: Database): boolean {
   if (historyTriggersCurrent(db)) return false;
-  for (const r of db.query(HIST_TRIGGERS).all() as { name: string }[]) db.exec(`DROP TRIGGER ${r.name}`);
-  for (const sql of expected(db).values()) db.exec(sql);
+  db.transaction(() => {
+    for (const r of db.query(HIST_TRIGGERS).all() as { name: string }[]) db.exec(`DROP TRIGGER ${r.name}`);
+    for (const sql of expected(db).values()) db.exec(sql);
+  })();
   return true;
 }
