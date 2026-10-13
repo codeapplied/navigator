@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { findTectonic, compile, compileFile, finalize, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
 import type { DocumentContent } from "./document";
+import { needsTectonic } from "./needs-tectonic";
 
 const SCRATCH = join(tmpdir(), "navigator-build-test");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -121,7 +122,7 @@ test("Certifications render one CertRow each, with an optional link", () => {
   expect(out).toContain("\\CertificationsSection{%\n\\CertRow{Analytics Cert \\LinkTag{https://example.com/cert}}{Academy}{2024}}");
 });
 
-test("compiling FIXTURE gives one page with every Section, in the Selection's order", () => {
+needsTectonic("compiling FIXTURE gives one page with every Section, in the Selection's order", () => {
   const result = compile(FIXTURE, SCRATCH, "fixture-test");
   expect(existsSync(result.pdfPath)).toBe(true);
   expect(result.pages).toBe(1);
@@ -135,7 +136,7 @@ test("compiling FIXTURE gives one page with every Section, in the Selection's or
   expect(text).toContain("[URL]");
 }, 60_000);
 
-test("a Bullet long enough to wrap still compiles to one page", () => {
+needsTectonic("a Bullet long enough to wrap still compiles to one page", () => {
   const long = "Led a cross-functional initiative spanning three time zones to migrate the entire legacy billing pipeline onto a new event-driven architecture, cutting reconciliation errors by eighteen percent within the first full quarter after rollout.";
   const sections = FIXTURE.sections.map((s) =>
     s.type === "experience" ? { ...s, entries: [{ ...s.entries[0], bullets: [{ text: long, facts: [2] }, ...s.entries[0].bullets.slice(1)] }, ...s.entries.slice(1)] } : s
@@ -143,14 +144,14 @@ test("a Bullet long enough to wrap still compiles to one page", () => {
   expect(compile({ ...FIXTURE, sections }, join(SCRATCH, "wrapped"), "wrapped").pages).toBe(1);
 }, 60_000);
 
-test("a Section left out of the Selection is absent from the PDF", () => {
+needsTectonic("a Section left out of the Selection is absent from the PDF", () => {
   const sections = FIXTURE.sections.filter((s) => s.type !== "skills");
   const text = readFileSync(compile({ ...FIXTURE, sections }, join(SCRATCH, "no-skills"), "no-skills").txtPath, "utf8");
   expect(text).not.toContain("SKILLS");
   expect(text).toContain("EXPERIENCE");
 }, 60_000);
 
-test("the built PDF's link targets are exactly the URLs given, escaping included", () => {
+needsTectonic("the built PDF's link targets are exactly the URLs given, escaping included", () => {
   const result = compile(FIXTURE, join(SCRATCH, "links"), "links");
   // sorted: annotations can sit in any stream order
   expect([...result.links].sort()).toEqual([
@@ -161,18 +162,18 @@ test("the built PDF's link targets are exactly the URLs given, escaping included
   ]);
 }, 60_000);
 
-test("the contact line with both profile links stays on one line", () => {
+needsTectonic("the contact line with both profile links stays on one line", () => {
   const text = readFileSync(compile(FIXTURE, join(SCRATCH, "contact"), "contact").txtPath, "utf8");
   const line = text.split(/\r?\n/).find((l) => l.includes("Bengaluru, India"));
   expect(line).toContain("github.com/janefixture");
 }, 60_000);
 
-test("compile saves the Selection it rendered as JSON beside the PDF", () => {
+needsTectonic("compile saves the Selection it rendered as JSON beside the PDF", () => {
   const result = compile(FIXTURE, join(SCRATCH, "json"), "json");
   expect(JSON.parse(readFileSync(result.jsonPath, "utf8"))).toEqual(FIXTURE);
 }, 60_000);
 
-test("compileFile builds a Selection read from a JSON file, the same as compile", () => {
+needsTectonic("compileFile builds a Selection read from a JSON file, the same as compile", () => {
   const dir = join(SCRATCH, "from-file");
   mkdirSync(dir, { recursive: true });
   const src = join(dir, "selection.json");
@@ -182,7 +183,7 @@ test("compileFile builds a Selection read from a JSON file, the same as compile"
   expect(JSON.parse(readFileSync(result.jsonPath, "utf8"))).toEqual(FIXTURE);
 }, 60_000);
 
-test("a build that runs onto page 2 reports its overflow, and finalize refuses it", () => {
+needsTectonic("a build that runs onto page 2 reports its overflow, and finalize refuses it", () => {
   const sections = FIXTURE.sections.map((s) =>
     s.type === "experience" ? { ...s, entries: Array.from({ length: 12 }, () => s.entries[0]) } : s
   );
@@ -194,7 +195,7 @@ test("a build that runs onto page 2 reports its overflow, and finalize refuses i
   expect(existsSync(dest)).toBe(false);
 }, 60_000);
 
-test("finalize copies a one-page build's PDF and Selection JSON to the destination", () => {
+needsTectonic("finalize copies a one-page build's PDF and Selection JSON to the destination", () => {
   const result = compile(FIXTURE, join(SCRATCH, "ok"), "ok");
   expect(result.overflowLines).toBe(0);
   const dest = join(SCRATCH, "final", "ok.pdf");
@@ -203,14 +204,14 @@ test("finalize copies a one-page build's PDF and Selection JSON to the destinati
   expect(JSON.parse(readFileSync(join(SCRATCH, "final", "ok.json"), "utf8"))).toEqual(FIXTURE);
 }, 60_000);
 
-test("compile leaves only the Draft's PDF, text and JSON in outDir, beside other Drafts", () => {
+needsTectonic("compile leaves only the Draft's PDF, text and JSON in outDir, beside other Drafts", () => {
   const dir = join(SCRATCH, "drafts");
   compile(FIXTURE, dir, "one");
   compile(FIXTURE, dir, "two");
   expect(readdirSync(dir).sort()).toEqual(["one.json", "one.pdf", "one.txt", "two.json", "two.pdf", "two.txt"]);
 }, 60_000);
 
-test("finalize discards the Draft and replaces the Resume already at the destination", () => {
+needsTectonic("finalize discards the Draft and replaces the Resume already at the destination", () => {
   const dest = join(SCRATCH, "resumes", "current", "base-india.pdf");
   mkdirSync(dirname(dest), { recursive: true });
   writeFileSync(dest, "the last Resume");
@@ -224,7 +225,7 @@ test("finalize discards the Draft and replaces the Resume already at the destina
   expect(readdirSync(join(SCRATCH, "drafts-final"))).toEqual([]);
 }, 60_000);
 
-test("finalize re-reads the PDF: a two-page build is refused even if its result claims one page", () => {
+needsTectonic("finalize re-reads the PDF: a two-page build is refused even if its result claims one page", () => {
   const sections = FIXTURE.sections.map((s) =>
     s.type === "experience" ? { ...s, entries: Array.from({ length: 12 }, () => s.entries[0]) } : s
   );
@@ -234,14 +235,14 @@ test("finalize re-reads the PDF: a two-page build is refused even if its result 
   expect(existsSync(dest)).toBe(false);
 }, 60_000);
 
-test("finalize refuses a destination that isn't a .pdf, so the JSON can't overwrite it", () => {
+needsTectonic("finalize refuses a destination that isn't a .pdf, so the JSON can't overwrite it", () => {
   const result = compile(FIXTURE, join(SCRATCH, "badname"), "badname");
   const dest = join(SCRATCH, "final", "badname");
   expect(() => finalize(result, dest)).toThrow(/\.pdf/);
   expect(existsSync(dest)).toBe(false);
 }, 60_000);
 
-test("an Entry's [URL] prints just before its dates", () => {
+needsTectonic("an Entry's [URL] prints just before its dates", () => {
   const text = readFileSync(compile(FIXTURE, join(SCRATCH, "entry-link"), "entry-link").txtPath, "utf8");
   expect(text).toContain("[URL] 2023");
 }, 60_000);
@@ -263,7 +264,7 @@ test("renderLetterTex escapes text, links with \\LinkTag and breaks the sign-off
   expect(() => renderLetterTex({ ...LETTER, kind: "outreach_message" }, FIXTURE.person)).toThrow(/renders a cover_letter/);
 });
 
-test("compileLetter builds a one-page PDF whose link target is exactly the URL, and keep copies it with its JSON", () => {
+needsTectonic("compileLetter builds a one-page PDF whose link target is exactly the URL, and keep copies it with its JSON", () => {
   const result = compileLetter(LETTER, FIXTURE.person, join(SCRATCH, "letter"), "letter");
   expect(result.pages).toBe(1);
   expect(result.links).toContain("https://github.com/janefixture/tender_tracker");
@@ -277,7 +278,7 @@ test("compileLetter builds a one-page PDF whose link target is exactly the URL, 
 // Calibri's hyphen glyph also serves U+2010, and xdvipdfmx's ToUnicode map
 // picks U+2010 for it, so an ATS reading the PDF saw "lead‐enrichment" and
 // missed a search for "lead-enrichment". Every PDF must read back an ASCII hyphen.
-test("a typed hyphen reads back from the PDF as an ASCII hyphen, in a Resume and a Cover letter", () => {
+needsTectonic("a typed hyphen reads back from the PDF as an ASCII hyphen, in a Resume and a Cover letter", () => {
   const utf8 = (pdf: string) => Bun.spawnSync(["pdftotext", "-enc", "UTF-8", pdf, "-"]).stdout.toString();
   const resume = utf8(compile(FIXTURE, join(SCRATCH, "hyphen"), "hyphen").pdfPath);
   expect(resume).toContain("Jan 2023 - Present");
