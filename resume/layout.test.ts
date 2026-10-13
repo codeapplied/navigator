@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { layoutFindings, verifyLayout, type Gray } from "./layout";
 import { compile, FIXTURE } from "./build";
+import { needsTectonic } from "./needs-tectonic";
 
 const SCRATCH = join(tmpdir(), "navigator-layout-test");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -58,7 +59,7 @@ test("a blank line's height above a Section rule is a layout-gap finding", () =>
   ]);
 });
 
-test("a compiled Resume has every bar and rule on the margins and no blank line above a rule", () => {
+needsTectonic("a compiled Resume has every bar and rule on the margins and no blank line above a rule", () => {
   const result = compile(FIXTURE, SCRATCH, "layout");
   expect(verifyLayout(result.pdfPath)).toEqual([]);
 });

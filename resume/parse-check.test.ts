@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseFindings, verifyParse, type Reading } from "./parse-check";
 import { compile, FIXTURE, type ResumeContent } from "./build";
+import { needsTectonic } from "./needs-tectonic";
 
 const SCRATCH = join(tmpdir(), "navigator-parse-test");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -81,12 +82,12 @@ test("typographic quotes and extra spaces don't count as a difference", () => {
   expect(parseFindings(content, reading(["jane@example.com", "SUMMARY", "Built   the CEO’s rules", "into a CRM."])).filter((x) => x.check === "parse-text")).toEqual([]);
 });
 
-test("a compiled Resume reads back whole in every Xpdf mode and in pdfplumber", () => {
+needsTectonic("a compiled Resume reads back whole in every Xpdf mode and in pdfplumber", () => {
   const result = compile(FIXTURE, SCRATCH, "parse");
   expect(verifyParse(FIXTURE, result.pdfPath)).toEqual([]);
 }, 120_000);
 
-test("a compiled Resume reads back whole in docling's layout model", () => {
+needsTectonic("a compiled Resume reads back whole in docling's layout model", () => {
   const result = compile(FIXTURE, join(SCRATCH, "docling"), "parse-docling");
   expect(verifyParse(FIXTURE, result.pdfPath, { docling: true }).filter((f) => f.message.startsWith("docling"))).toEqual([]);
 }, 300_000);
