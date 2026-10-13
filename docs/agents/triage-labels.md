@@ -20,7 +20,7 @@ Every later change follows the same steps: work starting, a blocker closing, an 
 
 | Label | Meaning | mattpocock-skills role |
 | --- | --- | --- |
-| `claude-next` | Claude can do the next step without the job seeker | `ready-for-agent` |
+| `claude-next` | Claude's turn: it moves next, starting with the start check (`AGENTS.md`) | `ready-for-agent` |
 | `you-next` | needs the job seeker's decision, information or action | `ready-for-human`, `needs-info` |
 | `waiting` | waiting on someone outside: a company, Oracle, a recruiter | none |
 | `dropped` | closed; will not be done | `wontfix` |
