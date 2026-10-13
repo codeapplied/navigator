@@ -164,11 +164,25 @@ The VM rotates two claude.ai Pro accounts, A and B, switching when one's usage l
 1. In Claude's pane: `claude auth login --claudeai`. It prints a link.
 2. The job seeker opens the link in the laptop browser, signed in as the other account, and pastes the whole code (with the part after any `#`) into the pane. A partial code gives `Invalid code` and leaves the old account signed in.
 3. `claude auth status --text` shows the new email and `Claude Pro account`.
-4. The next new session's start shows `account switch: ... now signed in as <new>` (`~/.claude/hooks/account-switch-check.sh`, state in `~/.claude/state/last-account`, tests in `account-switch-check.test.sh`).
+4. The next new session's start shows `account switch: ... now signed in as <new>` (`~/.claude/hooks/account-switch-check.sh`, state in `~/.claude/state/last-account`, tests in `account-switch-check.test.sh`). Its first run only records the account, silently: the A to B switch of 2026-10-13 went unannounced that way.
 
 Never `/logout`: it resets first-run setup. A sign-in over a sign-in kept it (checked).
 
-**Stays with the account, not the VM**: claude.ai connectors (Claude Docs is on both; Gmail only on A), plugins synced from claude.ai (`<name>@synced`; a same-named local plugin wins, so the two in use were moved local), claude.ai chats, Remote Control (open the signed-in account in the phone app), usage limits.
+**What follows the VM, what follows the account** (audited after the switch to B, 2026-10-13). A broken VM row is fixed on the VM; a broken account row in claude.ai (Settings, Connectors or Privacy), signed in as that account.
+
+| Layer | Lives in | Follows | Check after a switch |
+|---|---|---|---|
+| Sign-in | `~/.claude/.credentials.json`, one for the VM | account | `claude auth status --text`, outside the sandbox (inside, the file is masked and it reads "Not logged in") |
+| Instruction files: `~/.claude/CLAUDE.md`, `~/.claude/rules/*.md`, `navigator/CLAUDE.md`, `AGENTS.md` (imported by CLAUDE.md's `@AGENTS.md` since #190; before that it never loaded) | `~/.claude`, the repo | VM | their text is in a new session's context |
+| Settings, permission rules (allow, ask, deny), sandbox | `~/.claude/settings.json` | VM | a denied read is refused |
+| Hooks | `~/.claude/hooks` | VM | SessionStart messages; the `*.test.sh` and `bun test` suites (141 pass, 2026-10-13) |
+| Personal and project skills, agents, local plugins, MCP servers on the VM (playwright, parallel-search) | `~/.claude`, `navigator/.claude` | VM | the session's skill and tool lists |
+| Chat history, `/resume` | `~/.claude/projects` | VM | |
+| Synced skills (`anthropic-skills:*`) and synced plugins (`<name>@synced`; a same-named local plugin wins, so the two in use were moved local) | claude.ai, cached in `~/.claude/{skills,plugins}/synced/<org>_<account>` | account | the session's skill list |
+| Connectors: Claude Docs on A and B; Gmail on A only (unused by Claude Code, left so on the job seeker's call) | claude.ai | account | the session's tool list |
+| Claude Docs, cloud routines, claude.ai chats | claude.ai | account | none existed under A |
+| GitHub link for cloud sessions | claude.ai | account | `githubWebConnectionStatusCache` in `~/.claude.json` |
+| Usage limits, Remote Control (open the signed-in account in the phone app), privacy choice | claude.ai | account | statusline bars; phone app; claude.ai, Settings, Privacy |
 
 **A new account, before first use**: a Pro plan on it (Claude Code takes no free plan; App Store INR 1,999/mo, Sep 2026); its privacy (model-training) choice set in claude.ai; then the switch above, and check plugins (`claude plugin list`), MCP servers (`claude mcp list`) and the reminder in a new session.
 
