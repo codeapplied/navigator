@@ -10,6 +10,9 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 - The board (GitHub Projects) is out of the app's reach: read and place issues on it with `/home/joy/.local/bin/gh-project` (`docs/vm-setup.md`, "Board key and `gh-project`").
 - Pass a body as one quoted `--body "..."`, line breaks included; `--body-file` and other file-reading flags are refused.
 - Write `gh api` endpoints without a leading `/` (`repos/...`).
+- A number or true/false goes with `-F key=value`; `-f` sends it as text, which some endpoints refuse ("is not of type integer").
+- A list of objects that each hold their own settings (a ruleset's `rules`) can't be built from fields: `gh` starts a new list item at each `rules[][parameters][...]`. Send it through `gh api graphql -f query='mutation { ... }'` with every value written in the query; the `main` ruleset was made with `createRepositoryRuleset` this way (#170).
+- Every PR to `main` must pass the `test` check (the `main` ruleset): wait for it with `gh pr checks <n> --watch` before `gh pr merge`.
 
 ## Conventions
 
