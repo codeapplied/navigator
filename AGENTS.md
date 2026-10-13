@@ -37,7 +37,7 @@ A milestone is a finish line over one or more issues: a deadline goal (10 applic
 
 ### Labels
 
-Labelling, creating or closing an issue: Claude proposes each label with a reason and applies it only on the job seeker's confirmation. Move and area labels, and the mattpocock-skills roles they replace: `docs/agents/triage-labels.md`.
+Labelling, creating or closing an issue: Claude applies each label itself and lists it in chat with a one-line reason; the job seeker corrects any they disagree with. Move and area labels, and the mattpocock-skills roles they replace: `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
