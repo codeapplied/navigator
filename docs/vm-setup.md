@@ -26,7 +26,7 @@ The last line prints `VM deallocated` once the VM is off. Shutting down from ins
 
 No automatic shutdown: the nightly 01:00 IST auto-shutdown was removed on 2026-10-11 at the job seeker's choice, so long jobs run through the night (checked: no `Microsoft.DevTestLab/schedules` resource left in `navigator-rg`). A VM left running costs about USD 1.30 a day (VM plus public IP); the budget emails at 80% and 100% of USD 16 and the statusline's uptime-and-cost row are the reminders. Set it again with `az vm auto-shutdown -g navigator-rg -n navigator-vm --time 1930` (19:30 UTC = 01:00 IST). Azure commands run from the laptop for now; Azure CLI on the VM is installed but can't sign in (#103).
 
-Claude Code runs inside tmux, so work keeps going when VS Code disconnects or the laptop sleeps. After logging in, `tmux new -As main` (attaches to `main` if it exists, else creates it), then `claude`. Detach with `Ctrl-b d`.
+Claude Code runs inside tmux, so work keeps going when VS Code disconnects or the laptop sleeps. Each VS Code terminal tab opens its own numbered tmux session with `claude` already running in its first window (seen 2026-10-13: sessions `0`, `10` to `14`, one per tab). What starts it is set on the laptop, not on the VM, and isn't recorded here yet. Detach with `Ctrl-b d`. Claude can add windows and panes inside a tab, but it can't open a VS Code tab: when a test needs a fresh tab, the job seeker opens one with `+` in the terminal panel and Claude opens its own window in that tab's session.
 
 Claude opens its own terminal panes beside its session, started as `CLAUDE_PANE=1 bash -l` (`~/.claude/rules/safe-execution.md`, "Claude's pane"). The job seeker closes one with right-click → Kill, or with `Ctrl-b Q`, which asks y/n and then closes every Claude helper pane in the current window, leaving Claude sessions and the job seeker's own panes alone. Both checked 2026-10-11. Set up with:
 
@@ -135,13 +135,13 @@ Gotchas:
 
 The VM's Claude Code behaves like the laptop's, adapted to Linux (#91, 2026-10-10). `~/.claude` is backed up to the private repo `codeapplied/claude-config` (allowlist `.gitignore`, no credentials; push by hand); each file below is there. The laptop's files came over by `scp` into a holding folder, were compared key by key, then trashed.
 
-- **`~/.claude/settings.json`**: the laptop's settings (effort high, focus view, vim, fullscreen, no auto-compact, artifacts and feedback drafts off, and the rest), minus `outputStyle: Proactive` (source not yet found on the laptop) and kitty notifications. Added on the VM:
+- **`~/.claude/settings.json`**: the laptop's settings (effort high, Opus 5.5 at medium since 2026-10-13, focus view, vim, fullscreen, no auto-compact, artifacts and feedback drafts off, and the rest), minus `outputStyle: Proactive` (source not yet found on the laptop) and kitty notifications. Added on the VM:
   - `timeFormat: 24-hour`, with the VM clock on `Asia/Kolkata` (`sudo timedatectl set-timezone Asia/Kolkata`; undo with `Etc/UTC`). Code that writes UTC timestamps is unaffected.
   - Deny reads of `~/.claude/.credentials.json`, `~/.config/gh/hosts.yml`, `~/.ssh/**`.
   - Ask-first: the laptop's Linux-relevant rules plus `sudo`, `trash-put`, `git reset --hard`, `git clean`, `git checkout --`, `gh repo delete`, `gh pr merge`, `az * delete`, `az vm deallocate`, `apt`, `apt-get`.
   - Sandbox (below).
 - **Statusline**: `~/.claude/statusline.js`, the laptop's script run with bun, plus a VM row (uptime with compute cost since boot, browser bridge up or down).
-- **Plugins** (claude-plugins-official): commit-commands, security-guidance, claude-md-management, typescript-lsp. typescript-lsp needs Node 24 and `typescript-language-server` with `typescript@5.9.3` (TypeScript 7 has no tsserver); security-guidance needs `python3-venv`. Left off: duplicates of what the VM already has (skill-creator, playwright, ralph-loop, superpowers) and unused ones (greptile, agent-sdk-dev, pal MCP, omniroute).
+- **Plugins** (claude-plugins-official): commit-commands, security-guidance, claude-md-management, typescript-lsp. typescript-lsp needs Node 24 and `typescript-language-server` with `typescript@5.9.3` (TypeScript 7 has no tsserver); security-guidance needs `python3-venv`. Left off: duplicates of what the VM already has (skill-creator, playwright, ralph-loop, superpowers) and unused ones (greptile, agent-sdk-dev, pal MCP, omniroute). From their own GitHub marketplaces, user scope, auto-update on (2026-10-13, #182): `mattpocock-skills@mattpocock` and `parallel@parallel-agent-skills`, so they don't depend on which claude.ai account is signed in.
 - **GitHub commands**: plain `gh` and `git fetch` fail for `navigator` (checked 2026-10-11: "Could not resolve to a Repository", 403), because the everyday `navigator-vm` key lost `navigator` when the repo moved back to the personal account (step 5). GitHub for `navigator` goes through `gh-app` (step 5), which `sandbox.excludedCommands` runs outside the sandbox. `gh api`, `git push`, `git pull`, `gh pr merge` and `gh repo delete` ask.
 - **Auto mode's environment** (`autoMode.environment`): written by `/auto-mode-setup`, then corrected: the VM and its sandbox, the three private repos (`navigator`, `claude-config`, `learn-vm`), and the sensitive data (`data/navigator.db`, `portfolio/portfolio.db`, `freelance/freelance.db`, `inbox/`, `data/documents/`, `data/resumes/`). It names the exceptions to the fence (excluded commands, approved unsandboxed runs), so the reviewer doesn't over-trust it. Auto mode refuses Claude's own edits to `settings.json` ("Self-Modification"): the job seeker edits it, or leaves auto mode so the edit prompts.
 - **Navigator permissions**: `.claude/settings.local.json` (git-ignored), the laptop's allow rules minus Windows paths, PowerShell and one-offs.
@@ -154,6 +154,25 @@ The VM's Claude Code behaves like the laptop's, adapted to Linux (#91, 2026-10-1
 - **Sandbox**: Bash commands run in bubblewrap (`bubblewrap`, `socat`, and the AppArmor profile `/etc/apparmor.d/bwrap`, because Ubuntu 24.04 sets `kernel.apparmor_restrict_unprivileged_userns = 1`). Writes: the project, temp, and `~/.cache`, `~/.bun/install/cache`, `~/.npm`, `~/.lavish-axi-chats`, `~/forks`, and `~/.local/share/Trash` since 2026-10-11, so `trash-put` works inside it (checked). `~/.local/share/uv` (uv-managed Pythons and uv tools such as Azure CLI) is read-only to the sandbox since 2026-10-11, so a sandboxed command can't rewrite a tool that runs outside it; installing a Python or a uv tool goes through a prompt. Network: GitHub, npm, PyPI, nodejs.org, huggingface.co; another host prompts. `~/.claude` is outside the fence: git there runs unsandboxed after a prompt. Sandbox settings load at Claude startup. Inside the sandbox, `git status` lists `.bashrc`, `.mcp.json`, `.claude/settings.json` and others as untracked: they are `/dev/null` masks the sandbox mounts over protected paths, absent on disk. Stage files by name; `git status` outside the sandbox shows the real tree.
 
 Checked 2026-10-10: statusline output against `/proc/uptime` and port 9222; `bun test` 255/255 inside the sandbox; a write to `~` refused; a Lavish note round trip through port 4900. In a new session: `example.com` refused (timeout) while `github.com` and `registry.npmjs.org` answer 200; typescript-lsp lists symbols and, after `bun install`, resolves `Bun`; security-guidance built `~/.claude/security/agent-sdk-venv` (claude_agent_sdk 0.2.165 on Python 3.12.3); `gh issue view` and `git fetch` run without a prompt.
+
+### Claude accounts
+
+The VM rotates two claude.ai Pro accounts, A and B, switching when one's usage limit runs out (#182, 2026-10-13; the job seeker accepted that Anthropic's terms are silent on one person rotating two accounts). Both use the one config folder `~/.claude`, so settings, hooks, rules, skills, local plugins, user MCP servers and chat history stay the same. The sign-in is one file for the whole VM: switching moves every running session.
+
+**Switch** when the statusline's `5h` or `7d` bar nears full:
+
+1. In Claude's pane: `claude auth login --claudeai`. It prints a link.
+2. The job seeker opens the link in the laptop browser, signed in as the other account, and pastes the whole code (with the part after any `#`) into the pane. A partial code gives `Invalid code` and leaves the old account signed in.
+3. `claude auth status --text` shows the new email and `Claude Pro account`.
+4. The next new session's start shows `account switch: ... now signed in as <new>` (`~/.claude/hooks/account-switch-check.sh`, state in `~/.claude/state/last-account`, tests in `account-switch-check.test.sh`).
+
+Never `/logout`: it resets first-run setup. A sign-in over a sign-in kept it (checked).
+
+**Stays with the account, not the VM**: claude.ai connectors (Claude Docs is on both; Gmail only on A), plugins synced from claude.ai (`<name>@synced`; a same-named local plugin wins, so the two in use were moved local), claude.ai chats, Remote Control (open the signed-in account in the phone app), usage limits.
+
+**A new account, before first use**: a Pro plan on it (Claude Code takes no free plan; App Store INR 1,999/mo, Sep 2026); its privacy (model-training) choice set in claude.ai; then the switch above, and check plugins (`claude plugin list`), MCP servers (`claude mcp list`) and the reminder in a new session.
+
+Not set up on the laptop: its login token sits in its settings `env` block; if that is `CLAUDE_CODE_OAUTH_TOKEN`, it outranks a `/login` (Claude Code's authentication docs, precedence list). Not checked yet.
 
 ## 5. Git and GitHub
 
