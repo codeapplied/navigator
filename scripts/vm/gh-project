@@ -5,14 +5,18 @@
 # Order between issues lives on the issues themselves (blocked-by links, set with gh-app). Neither the
 # everyday fine-grained key nor the GitHub App can reach a project owned by a personal account.
 #
-# Claude runs this outside its sandbox (sandbox.excludedCommands). Reads run without asking; init
-# and set ask first. Like gh-public it trusts nothing a sandboxed command can write: the shebang's
+# Claude runs this outside its sandbox (sandbox.excludedCommands). Reads, start and release run
+# without asking; init and set ask first. Like gh-public it trusts nothing a sandboxed command can write: the shebang's
 # 'env -i' starts bash with an empty environment, and gh gets its own config and an empty working folder.
 # Allowed:
 #   list | view | field-list | item-list [flags]             read the board (gh project's own flags)
-#   init                                                     name board 6 Navigator and add its Track field
+#   init                                                     name board 6 Navigator, add its Track field and
+#                                                            trim Status to Open / In progress / Done
 #   set <issue> <track|-> [<issue> <track|->]...             put issues on the board, in a Track
 #                                                            ('-' clears it: the issue shows under No Track)
+#   start <issue>                                            Status In progress: a Claude chat is on it
+#   release <issue>                                          In progress back to Open when that chat ends;
+#                                                            any other Status stays
 #   delete <number>                                          delete another board of the account; never 6
 #
 # The copy that runs is ~/.local/bin/gh-project, installed from this file with
@@ -31,6 +35,10 @@ TITLE=Navigator
 # The job seeker's own board, made from a GitHub template (its auto-add rule catches new issues).
 NUM=6
 TRACKS=("Job hunt" "Elocity evidence" "VM & tools" "Repo upkeep")
+# Status says only whether a Claude chat is on an issue; whose turn it is lives in the move labels
+# (#168). The board's built-in rules set new issues to Open (the template's 'To triage') and closed
+# ones to Done. name:color:description
+STATUSES=("Open:GRAY:Not being worked on" "In progress:YELLOW:A Claude chat is on it" "Done:PURPLE:Closed")
 STATE="$HOME/.config/gh-project"
 KEY_FILE="$STATE/token"
 
@@ -60,10 +68,12 @@ case "$cmd" in
       for t in - "${TRACKS[@]}"; do [ "${args[i + 1]}" = "$t" ] && ok=1; done
       [ -n "$ok" ] || refuse "'${args[i + 1]}' is not '-' or one of: $(IFS=,; echo "${TRACKS[*]}" | sed 's/,/, /g')"
     done ;;
+  start|release)
+    [ $# -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || refuse "$cmd takes one issue number" ;;
   delete)
     [ $# -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || refuse "delete takes one board number"
     [ "$1" != "$NUM" ] || refuse "board $NUM is the Navigator board; delete refuses it" ;;
-  *) refuse "allowed: list, view, field-list, item-list, init, set, delete" ;;
+  *) refuse "allowed: list, view, field-list, item-list, init, set, start, release, delete" ;;
 esac
 
 # Nothing gh might launch (browser, pager, editor, prompts) comes from config Claude could edit.
@@ -82,16 +92,53 @@ esac
 
 num=$NUM
 
+if [ "$cmd" = start ]; then
+  url="https://github.com/$OWNER/$REPO/issues/$1"
+  gh project item-add "$num" --owner "$OWNER" --url "$url" >/dev/null
+  gh project item-edit "$num" --owner "$OWNER" --url "$url" --field Status --value "In progress" >/dev/null
+  echo "#$1: In progress"
+  exit
+fi
+
+if [ "$cmd" = release ]; then
+  status=$(gh project item-list "$num" --owner "$OWNER" --limit 1000 --format json \
+    --jq ".items[] | select(.content.type == \"Issue\" and .content.number == $1) | .status")
+  if [ "$status" = "In progress" ]; then
+    gh project item-edit "$num" --owner "$OWNER" --url "https://github.com/$OWNER/$REPO/issues/$1" \
+      --field Status --value Open >/dev/null
+    echo "#$1: Open"
+  else
+    echo "#$1: left as ${status:-not on the board}"
+  fi
+  exit
+fi
+
 if [ "$cmd" = init ]; then
   if [ "$(gh project view "$num" --owner "$OWNER" --format json --jq .title)" != "$TITLE" ]; then
     gh project edit "$num" --owner "$OWNER" --title "$TITLE" >/dev/null
     echo "named board $num $TITLE"
   fi
-  fields=$(gh project field-list "$num" --owner "$OWNER" --format json --jq '.fields[].name')
-  if ! grep -qx Track <<<"$fields"; then
+  fields=$(gh project field-list "$num" --owner "$OWNER" --format json)
+  if ! jq -e '.fields[] | select(.name == "Track")' <<<"$fields" >/dev/null; then
     gh project field-create "$num" --owner "$OWNER" --name Track --data-type SINGLE_SELECT \
       --single-select-options "$(IFS=,; echo "${TRACKS[*]}")" >/dev/null
     echo "added field Track: $(IFS=,; echo "${TRACKS[*]}" | sed 's/,/, /g')"
+  fi
+  # Each kept Status option keeps its id, so issues keep their values ('To triage' becomes Open).
+  status=$(jq -c '.fields[] | select(.name == "Status")' <<<"$fields")
+  if [ "$(jq -r '[.options[].name] | join(",")' <<<"$status")" != "Open,In progress,Done" ]; then
+    used=$(gh project item-list "$num" --owner "$OWNER" --limit 1000 --format json \
+      --jq '[.items[] | select(.status != null and (.status | IN("To triage", "Open", "In progress", "Done") | not))] | length')
+    [ "$used" = 0 ] || refuse "$used issue(s) have a Status init would remove; move them first"
+    opts=
+    for s in "${STATUSES[@]}"; do
+      IFS=: read -r name color desc <<<"$s"
+      id=$(jq -r --arg n "$name" \
+        '[.options[] | select(.name == $n or ($n == "Open" and .name == "To triage"))] | sort_by(.name != $n) | .[0].id // empty' <<<"$status")
+      opts+="{${id:+id: \"$id\", }name: \"$name\", color: $color, description: \"$desc\"} "
+    done
+    gh api graphql -f query="mutation { updateProjectV2Field(input: {fieldId: \"$(jq -r .id <<<"$status")\", singleSelectOptions: [$opts]}) { clientMutationId } }" >/dev/null
+    echo "trimmed Status to Open, In progress, Done"
   fi
   echo "board ready: https://github.com/users/$OWNER/projects/$num"
   exit

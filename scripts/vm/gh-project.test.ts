@@ -13,6 +13,14 @@ const log = join(dir, "calls.log");
 const state = join(home, ".config/gh-project");
 const keyFile = join(state, "token");
 
+// Board 6's Status options as GitHub's template made them (ids read 2026-10-13), and field-list's JSON.
+const TEMPLATE_STATUS = [["f971fb55", "To triage"], ["f75ad846", "Backlog"], ["856cdede", "Ready"],
+  ["47fc9ee4", "In progress"], ["5ef0dc97", "In review"], ["98236657", "Done"]];
+const fields = (status: string[][], track = false) => JSON.stringify({
+  fields: [{ id: "T", name: "Title" }, ...(track ? [{ id: "TR", name: "Track" }] : []),
+    { id: "PVTSSF_status", name: "Status", options: status.map(([id, name]) => ({ id, name })) }],
+});
+
 // The helper starts with an empty environment and sets PATH and HOME itself; the test copy swaps
 // those two lines for the fake gh and the test home, and runs through the real shebang.
 const SCRIPT = join(dir, "gh-project");
@@ -23,12 +31,14 @@ writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=
 chmodSync(SCRIPT, 0o755);
 
 // The fake gh appends each call, one argument per field, plus the variables the helper sets. It
-// answers 'project view' from $dir/title and 'project field-list' from $dir/fields.
+// answers 'project view' from $dir/title, 'project field-list' from $dir/fields and 'project item-list'
+// from $dir/items.
 writeFileSync(join(dir, "fake-gh"), `#!/bin/bash
 { printf '%s|' "$@"; echo; echo "cwd=$PWD GH_TOKEN=\${GH_TOKEN:-} GH_BROWSER=\${GH_BROWSER:-} GH_CONFIG_DIR=\${GH_CONFIG_DIR:-} GH_HOST=\${GH_HOST:-}"; } >> "${log}"
 case "$1 $2" in
   "project view") cat "${dir}/title" ;;
   "project field-list") cat "${dir}/fields" ;;
+  "project item-list") cat "${dir}/items" ;;
 esac
 `);
 
@@ -41,7 +51,8 @@ beforeEach(() => {
   writeFileSync(join(bin, "gh"), readFileSync(join(dir, "fake-gh")));
   chmodSync(join(bin, "gh"), 0o755);
   writeFileSync(join(dir, "title"), "@codeapplied's navigator\n");
-  writeFileSync(join(dir, "fields"), "Title\nStatus\n");
+  writeFileSync(join(dir, "fields"), fields(TEMPLATE_STATUS));
+  writeFileSync(join(dir, "items"), "");
   rmSync(log, { force: true });
 });
 
@@ -112,20 +123,81 @@ test("delete removes one other board and never board 6", () => {
   expect(r.calls).toEqual(["project|delete|7|--owner|codeapplied|"]);
 });
 
+const TRIMMED = [["f971fb55", "Open"], ["47fc9ee4", "In progress"], ["98236657", "Done"]];
+
 test("init names board 6 and adds only the fields it lacks", () => {
+  writeFileSync(join(dir, "fields"), fields(TRIMMED));
   let r = run(["init"]);
   expect(r.code).toBe(0);
   expect(r.calls).toEqual([
     "project|view|6|--owner|codeapplied|--format|json|--jq|.title|",
     "project|edit|6|--owner|codeapplied|--title|Navigator|",
-    "project|field-list|6|--owner|codeapplied|--format|json|--jq|.fields[].name|",
+    "project|field-list|6|--owner|codeapplied|--format|json|",
     "project|field-create|6|--owner|codeapplied|--name|Track|--data-type|SINGLE_SELECT|--single-select-options|Job hunt,Elocity evidence,VM & tools,Repo upkeep|",
   ]);
   expect(r.out).toContain("https://github.com/users/codeapplied/projects/6");
   rmSync(log);
   writeFileSync(join(dir, "title"), "Navigator\n");
-  writeFileSync(join(dir, "fields"), "Title\nTrack\n");
+  writeFileSync(join(dir, "fields"), fields(TRIMMED, true));
   r = run(["init"]);
   expect(r.code).toBe(0);
   expect(r.calls.map((c) => c.split("|")[1])).toEqual(["view", "field-list"]);
+});
+
+test("init trims Status to Open / In progress / Done, keeping the ids issues hold", () => {
+  writeFileSync(join(dir, "title"), "Navigator\n");
+  writeFileSync(join(dir, "fields"), fields(TEMPLATE_STATUS, true));
+  writeFileSync(join(dir, "items"), "0\n");
+  const r = run(["init"]);
+  expect(r.code).toBe(0);
+  expect(r.calls.map((c) => c.split("|")[1])).toEqual(["view", "field-list", "item-list", "graphql"]);
+  expect(r.calls[3]).toBe(
+    'api|graphql|-f|query=mutation { updateProjectV2Field(input: {fieldId: "PVTSSF_status", singleSelectOptions: [' +
+    '{id: "f971fb55", name: "Open", color: GRAY, description: "Not being worked on"} ' +
+    '{id: "47fc9ee4", name: "In progress", color: YELLOW, description: "A Claude chat is on it"} ' +
+    '{id: "98236657", name: "Done", color: PURPLE, description: "Closed"} ]}) { clientMutationId } }|');
+  expect(r.out).toContain("trimmed Status to Open, In progress, Done");
+});
+
+test("init leaves Status alone while an issue holds a value it would remove", () => {
+  writeFileSync(join(dir, "title"), "Navigator\n");
+  writeFileSync(join(dir, "fields"), fields(TEMPLATE_STATUS, true));
+  writeFileSync(join(dir, "items"), "2\n");
+  const r = run(["init"]);
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("2 issue(s) have a Status init would remove");
+  expect(r.calls.map((c) => c.split("|")[1])).toEqual(["view", "field-list", "item-list"]);
+});
+
+test("start and release take one issue number", () => {
+  for (const args of [["start"], ["start", "x"], ["start", "0"], ["start", "97", "98"], ["release"], ["release", "97", "Open"]]) {
+    expect(run(args)).toMatchObject({ code: 2, calls: [] });
+  }
+});
+
+test("start puts the issue on the board as In progress", () => {
+  const r = run(["start", "168"]);
+  expect(r.code).toBe(0);
+  const u = "--url|https://github.com/codeapplied/navigator/issues/168|";
+  expect(r.calls).toEqual([
+    `project|item-add|6|--owner|codeapplied|${u}`,
+    `project|item-edit|6|--owner|codeapplied|${u}--field|Status|--value|In progress|`,
+  ]);
+  expect(r.out).toBe("#168: In progress\n");
+});
+
+test("release sets In progress back to Open and leaves any other Status", () => {
+  writeFileSync(join(dir, "items"), "In progress\n");
+  let r = run(["release", "168"]);
+  expect(r.code).toBe(0);
+  expect(r.calls).toEqual([
+    'project|item-list|6|--owner|codeapplied|--limit|1000|--format|json|--jq|.items[] | select(.content.type == "Issue" and .content.number == 168) | .status|',
+    "project|item-edit|6|--owner|codeapplied|--url|https://github.com/codeapplied/navigator/issues/168|--field|Status|--value|Open|",
+  ]);
+  expect(r.out).toBe("#168: Open\n");
+  rmSync(log);
+  writeFileSync(join(dir, "items"), "Done\n");
+  r = run(["release", "168"]);
+  expect(r.calls.map((c) => c.split("|")[1])).toEqual(["item-list"]);
+  expect(r.out).toBe("#168: left as Done\n");
 });
