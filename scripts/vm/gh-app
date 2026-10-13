@@ -87,6 +87,10 @@ check_gh() {
     # A value inside --flag=value or a short flag's -Xvalue or -X=value gets the same path check as a
     # whole word.
     v=
+    # gh api's -F/--field sends a typed value (a number, true, false, null), which some endpoints
+    # require (#170). Its only file read is an @ value, which the next word's @ check refuses. Only
+    # for gh api, as its own word: elsewhere -F is --body-file.
+    [[ $1 == api && ( $a == -F || $a == --field ) ]] && continue
     case "$a" in --*=*) v=${a#*=} ;; -[!-]?*) v=${a:2}; v=${v#=} ;; esac
     case "$v" in /*|~*|../*|*/../*|*/..|..) refuse "'$a': paths outside the working folder are not allowed" ;; esac
     case "$a" in
