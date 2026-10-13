@@ -103,7 +103,9 @@ test("refuses gh commands that could print a key, run a program or move local fi
     ["gh", "codespace", "ssh"], ["gh"], [], ["token"], ["me"], ["me", "auth", "token"], ["gh", "repo", "clone", "a/b"],
     ["gh", "gist", "create", "/etc/passwd"], ["gh", "release", "upload", "v1", "/x"], ["gh", "ssh-key", "add", "/x"],
     ["gh", "issue", "create", "-F", "/x"], ["gh", "issue", "create", "--body-file=/x"], ["gh", "pr", "comment", "1", "-wF", "/x"],
-    ["gh", "api", "user", "--input", "/x"], ["gh", "api", "repos/a/b/issues", "-f", "body=@/x"], ["gh", "api", "x", "-F", "a=1"],
+    ["gh", "api", "user", "--input", "/x"], ["gh", "api", "repos/a/b/issues", "-f", "body=@/x"],
+    ["gh", "api", "x", "-F", "a=@x"], ["gh", "api", "x", "--field", "a=@x"], ["gh", "api", "x", "-F", "a=@-"],
+    ["gh", "api", "x", "--field=a=@x"], ["gh", "api", "x", "-Fa=1"], ["gh", "api", "x", "-iF", "a=1"], ["gh", "issue", "create", "--field", "@x"],
     ["gh", "secret", "set", "--env-file", "/x"], ["gh", "repo", "create", "x", "--source=."], ["gh", "repo", "fork", "a/b", "--clone"],
     ["gh", "issue", "list", "--", "x"], ["gh", "--only", "issues=all", "issue", "list"], ["gh", "--only", "issues", "issue", "list"],
     ["gh", "release", "create", "v1", "/home/joy/.config/gh-app/app.pem"], ["gh", "release", "create", "v1", "../app.pem"],
@@ -122,7 +124,9 @@ test("refuses gh commands that could print a key, run a program or move local fi
 
 test("flags after the subcommand, and flag values that name no outside path, still run", () => {
   for (const args of [["gh", "issue", "list", "-R", "o/r"], ["gh", "issue", "list", "-Ro/r"], ["gh", "issue", "create", "--title=a/b"],
-    ["gh", "api", "-X", "GET", "x", "-f", "ref=refs/heads/y"], ["gh", "api", "x", "--method=GET"], ["gh", "status", "-o", "codeapplied"]]) {
+    ["gh", "api", "-X", "GET", "x", "-f", "ref=refs/heads/y"], ["gh", "api", "x", "--method=GET"], ["gh", "status", "-o", "codeapplied"],
+    // gh api's typed values: a number or true/false, sent as JSON rather than a string (#170).
+    ["gh", "api", "x", "-F", "a=1"], ["gh", "api", "x", "--field", "a=true"], ["gh", "api", "x", "-F", "a[][b]=5", "-f", "c=d"]]) {
     expect(run(args).code).toBe(0);
   }
 });
