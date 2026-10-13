@@ -1,0 +1,36 @@
+# Runs the tests on every PR, as a check beside the full local run each chat
+# still does (#169). No path filters: a required check skipped by a filter
+# stays pending and blocks the PR.
+#
+# Starting small: the fast files below, none needing a VM-only tool. Widen to
+# a plain `bun test` once runs are green and the minutes look right.
+name: test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile
+      - run: >-
+          bun test
+          ./resume/document.test.ts
+          ./resume/citation-checklist.test.ts
+          ./scripts/documents/applications-waiting.test.ts
+          ./scripts/fit-playbook/playbook.test.ts
+          ./scripts/freelance/freelance.test.ts
+          ./scripts/portfolio/schema.test.ts
