@@ -1,0 +1,28 @@
+# A job or gig the job seeker found somewhere, filed from the phone (#173).
+# Both area labels go on; sorting keeps the one that matches "Job type".
+name: Job lead
+description: A job you found somewhere
+title: "Job lead: "
+labels: ["applying", "freelance"]
+projects: ["codeapplied/6"]
+body:
+  - type: checkboxes
+    id: job-type
+    attributes:
+      label: Job type
+      options:
+        - label: Gig
+        - label: Job
+  - type: textarea
+    id: details
+    attributes:
+      label: add job posting images, details
+  - type: input
+    id: link
+    attributes:
+      label: Job link
+      placeholder: "https://…"
+  - type: upload
+    id: files
+    attributes:
+      label: Attach a file

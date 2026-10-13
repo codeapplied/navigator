@@ -1,0 +1,16 @@
+# A bug, idea or change the job seeker noticed while using Navigator (#173).
+name: navigator problems
+description: A bug, idea or change while using Navigator
+title: "bug: "
+labels: ["setup"]
+projects: ["codeapplied/6"]
+body:
+  - type: textarea
+    id: comments
+    attributes:
+      label: comments + pictures
+      description: Add comments and pictures
+  - type: upload
+    id: files
+    attributes:
+      label: Attach a file
