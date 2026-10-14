@@ -14,7 +14,8 @@
 #                                                            trim Status to Open / In progress / Done
 #   set <issue> <track|-> [<issue> <track|->]...             put issues on the board, in a Track
 #                                                            ('-' clears it: the issue shows under No Track)
-#   start <issue>                                            Status In progress: a Claude chat is on it
+#   start <issue>                                            Status In progress: a Claude chat is on it;
+#                                                            refuses one already In progress
 #   release <issue>                                          In progress back to Open when that chat ends;
 #                                                            any other Status stays
 #   delete <number>                                          delete another board of the account; never 6
@@ -92,7 +93,16 @@ esac
 
 num=$NUM
 
+status_of() {
+  gh project item-list "$num" --owner "$OWNER" --limit 1000 --format json \
+    --jq ".items[] | select(.content.type == \"Issue\" and .content.number == $1) | .status"
+}
+
 if [ "$cmd" = start ]; then
+  # Another chat's claim stands: taking it over is the job seeker's call (release, then start; #213).
+  # Two chats reading Open in the same second can both pass; GitHub has no check-and-set.
+  [ "$(status_of "$1")" != "In progress" ] ||
+    refuse "#$1 is already In progress: another chat may be on it; ask the job seeker before taking it over (release, then start)"
   url="https://github.com/$OWNER/$REPO/issues/$1"
   gh project item-add "$num" --owner "$OWNER" --url "$url" >/dev/null
   gh project item-edit "$num" --owner "$OWNER" --url "$url" --field Status --value "In progress" >/dev/null
@@ -101,8 +111,7 @@ if [ "$cmd" = start ]; then
 fi
 
 if [ "$cmd" = release ]; then
-  status=$(gh project item-list "$num" --owner "$OWNER" --limit 1000 --format json \
-    --jq ".items[] | select(.content.type == \"Issue\" and .content.number == $1) | .status")
+  status=$(status_of "$1")
   if [ "$status" = "In progress" ]; then
     gh project item-edit "$num" --owner "$OWNER" --url "https://github.com/$OWNER/$REPO/issues/$1" \
       --field Status --value Open >/dev/null

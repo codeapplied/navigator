@@ -175,15 +175,31 @@ test("start and release take one issue number", () => {
   }
 });
 
+const STATUS_OF_168 = 'project|item-list|6|--owner|codeapplied|--limit|1000|--format|json|--jq|.items[] | select(.content.type == "Issue" and .content.number == 168) | .status|';
+
 test("start puts the issue on the board as In progress", () => {
+  for (const status of ["", "Open\n"]) {
+    writeFileSync(join(dir, "items"), status);
+    rmSync(log, { force: true });
+    const r = run(["start", "168"]);
+    expect(r.code).toBe(0);
+    const u = "--url|https://github.com/codeapplied/navigator/issues/168|";
+    expect(r.calls).toEqual([
+      STATUS_OF_168,
+      `project|item-add|6|--owner|codeapplied|${u}`,
+      `project|item-edit|6|--owner|codeapplied|${u}--field|Status|--value|In progress|`,
+    ]);
+    expect(r.out).toBe("#168: In progress\n");
+  }
+});
+
+test("start refuses an issue another chat already has In progress", () => {
+  writeFileSync(join(dir, "items"), "In progress\n");
   const r = run(["start", "168"]);
-  expect(r.code).toBe(0);
-  const u = "--url|https://github.com/codeapplied/navigator/issues/168|";
-  expect(r.calls).toEqual([
-    `project|item-add|6|--owner|codeapplied|${u}`,
-    `project|item-edit|6|--owner|codeapplied|${u}--field|Status|--value|In progress|`,
-  ]);
-  expect(r.out).toBe("#168: In progress\n");
+  expect(r.code).toBe(2);
+  expect(r.calls).toEqual([STATUS_OF_168]);
+  expect(r.err).toContain("#168 is already In progress");
+  expect(r.out).toBe("");
 });
 
 test("release sets In progress back to Open and leaves any other Status", () => {
@@ -191,7 +207,7 @@ test("release sets In progress back to Open and leaves any other Status", () => 
   let r = run(["release", "168"]);
   expect(r.code).toBe(0);
   expect(r.calls).toEqual([
-    'project|item-list|6|--owner|codeapplied|--limit|1000|--format|json|--jq|.items[] | select(.content.type == "Issue" and .content.number == 168) | .status|',
+    STATUS_OF_168,
     "project|item-edit|6|--owner|codeapplied|--url|https://github.com/codeapplied/navigator/issues/168|--field|Status|--value|Open|",
   ]);
   expect(r.out).toBe("#168: Open\n");
