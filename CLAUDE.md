@@ -12,7 +12,7 @@
 │   │   └── current/     the Base Resume to send, one PDF and its Selection JSON per market (gtm-engineering-india.pdf); earlier versions live in git history
 │   └── documents/       other Documents kept as files: Cover letter PDFs, markdown
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
-├── scripts/             Portfolio, Document log, freelance and fit-playbook code
+├── scripts/             Portfolio, Document log, freelance and fit-playbook code; vm/ holds gh-app, gh-project and tmux.conf; laptop/ the browser bridge
 ├── tools/parse-check/   Python readers (pdfplumber, docling) behind verify's parse check; .venv git-ignored
 ├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from; .parked lists what is on hold until an issue closes
 ├── references/          one folder per Reference (video, article, book): text.md, briefing.md, decisions.md
@@ -84,7 +84,8 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 ## Environment gotchas
 
 - **Playwright "browser not installed"**: run `bunx @playwright/mcp@latest install-browser chrome-for-testing`. Plain `playwright install chromium` installs a build that doesn't match the MCP server.
-- **Scripting**: use bun (`bun:sqlite` for the DB) or PowerShell. Node 24 is installed. Python 3.14 is managed by uv: run it with `uv run` or `python3.14`, and add packages with `uv add`, not `pip`.
+- **Tests**: `bun test` runs every suite, the laptop's Pester tests included.
+- **Scripting**: use bun (`bun:sqlite` for the DB). Node 24 is installed. Python 3.14 is managed by uv: run it with `uv run` (`python3.14` is not on PATH), and add packages with `uv add`, not `pip`.
 - **Workday postings**: read them in the browser. `WebFetch` returns an empty page because Workday renders with JavaScript.
 - **LinkedIn redirect links** (`linkedin.com/safety/go/?url=...`) return 404 in Playwright: open the decoded `url` parameter instead.
 - **Click blocked by an overlay** (Breezy chat widget): navigate to the link's `href` instead.
@@ -93,7 +94,7 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 - **Several "[File chooser]" modal states**: the user clicked "Choose file" in Chrome while Playwright held the picker, which queues pickers and can swallow an upload silently. Clear each with `browser_file_upload` and no paths, then click the input and upload again.
 - **Tectonic "File ... not found"** (e.g. `size11.clo` on a Cover letter): `build.ts` compiles cache-only (`-C`), so a package no earlier build used is missing. Fill the cache once: in a scratch directory holding `letter.tex` (or `template.tex`), a `fonts/` copy and a `content.tex`, run Tectonic's `-X compile <file> --bundle` with `TECTONIC_BUNDLE` from `build.ts`, without `-C`.
 - **A tool copies its cache into each worktree** (`Invalid cross-device link` inside the sandbox): uv's 6 GB copies filled the disk (#214). Before adding a tool that installs from a cache, check its size in a fresh worktree: `docs/vm-setup.md`, Disk space.
-- **Line endings change file hashes**: `core.autocrlf=true` stores text as LF and checks it out as CRLF, so a file written with LF gets new bytes on its next checkout. Record every file hash (`artifact.sha256`, a provenance `txt_hash`) with `sha256File` from `scripts/portfolio/inbox-status.ts`, which reads CRLF as LF.
+- **Line endings change file hashes**: a file that passed through the Windows laptop (`core.autocrlf=true` there) can come back CRLF, with new bytes. Record every file hash (`artifact.sha256`, a provenance `txt_hash`) with `sha256File` from `scripts/portfolio/inbox-status.ts`, which reads CRLF as LF.
 
 ## One-off code
 
@@ -102,5 +103,5 @@ Every repeated job has a command; reach for it before writing code.
 - **Database lookups**: `sqlite3 /home/joy/navigator-data/<name>.db "SELECT ..."`, no file.
 - **Read-back replies**: pipe the plan into `bun scripts/portfolio/apply-readback.ts` (`portfolio/portfolio.md`, Writing).
 - **Resume versions**: edit the version's Selection JSON with Edit, then `bun resume/build.ts <selection.json> <draft name>` builds it into `resume/drafts/`.
-- **Anything else**: pipe the code into `bun run -` from a PowerShell single-quoted here-string (`@'...'@ | bun run -`), which keeps backslashes and `$` intact; `bun -e` in bash strips backslashes. Code that needs several runs goes in `scratch/` (git-ignored). At the end of the task, move `scratch/`'s files to the Recycle Bin in a command of its own: a PowerShell command chained to a delete was blocked and never ran.
+- **Anything else**: `bun -e '<code>'` in bash; single quotes keep backslashes and `$` intact. Code that needs several runs goes in `scratch/` (git-ignored). At the end of the task, `trash-put` `scratch/`'s files in a command of its own.
 - **Code needed a second time** becomes a tested command in `scripts/`.
