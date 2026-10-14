@@ -91,6 +91,7 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 - **Empty snapshot file**: take a fresh `browser_snapshot`.
 - **Several "[File chooser]" modal states**: the user clicked "Choose file" in Chrome while Playwright held the picker, which queues pickers and can swallow an upload silently. Clear each with `browser_file_upload` and no paths, then click the input and upload again.
 - **Tectonic "File ... not found"** (e.g. `size11.clo` on a Cover letter): `build.ts` compiles cache-only (`-C`), so a package no earlier build used is missing. Fill the cache once: in a scratch directory holding `letter.tex` (or `template.tex`), a `fonts/` copy and a `content.tex`, run Tectonic's `-X compile <file> --bundle` with `TECTONIC_BUNDLE` from `build.ts`, without `-C`.
+- **A tool copies its cache into each worktree** (`Invalid cross-device link` inside the sandbox): uv's 6 GB copies filled the disk (#214). Before adding a tool that installs from a cache, check its size in a fresh worktree: `docs/vm-setup.md`, Disk space.
 - **Line endings change file hashes**: `core.autocrlf=true` stores text as LF and checks it out as CRLF, so a file written with LF gets new bytes on its next checkout. Record every file hash (`artifact.sha256`, a provenance `txt_hash`) with `sha256File` from `scripts/portfolio/inbox-status.ts`, which reads CRLF as LF.
 
 ## One-off code
