@@ -302,7 +302,7 @@ function workstreamCard(w: WorkstreamView, d: ReviewData, section: string): stri
   <div>${needTags(needs)}</div>
   ${reason}
   ${actPanel(`ws-${w.id}`, w.name, section)}
-  <details class="text-sm"><summary class="cursor-pointer text-xs">All ${w.facts.length} Facts</summary><ul>${w.facts.map((f) => factRow(d.facts[f], section)).join("")}</ul></details>
+  <details class="text-sm lazy"><summary class="cursor-pointer text-xs">All ${w.facts.length} Facts</summary><ul></ul><template>${w.facts.map((f) => factRow(d.facts[f], section)).join("")}</template></details>
 </div></div>`;
 }
 
@@ -312,7 +312,7 @@ function entryBlock(e: EntryView, d: ReviewData): string {
     ${e.leftOutReason ? `<div class="text-sm">Reason: ${esc(e.leftOutReason.reason)} ${whoBadge(e.leftOutReason.who)}</div>${actPanel(`exp-${e.experienceId}`, e.org, e.section)}` : ""}`;
   const bullets = e.bullets.length
     ? `<div class="font-serif text-sm space-y-1">${e.bullets
-        .map((b, i) => `<div class="bullet p-1 rounded cursor-pointer hover:bg-base-200" data-ws="${e.workstreams.filter((w) => w.bullets.includes(i)).map((w) => w.id).join(" ")}">• ${esc(b.text)} ${needTags(b.facts.flatMap((f) => d.facts[f]?.needs ?? []))}${actPanel(`bullet-${e.experienceId}-${i}`, `${e.org} bullet ${i + 1}`, e.section)}</div>`)
+        .map((b, i) => `<div class="bullet p-1 rounded cursor-pointer hover:bg-base-200" data-lavish-action data-ws="${e.workstreams.filter((w) => w.bullets.includes(i)).map((w) => w.id).join(" ")}">• ${esc(b.text)} ${needTags(b.facts.flatMap((f) => d.facts[f]?.needs ?? []))}${actPanel(`bullet-${e.experienceId}-${i}`, `${e.org} bullet ${i + 1}`, e.section)}</div>`)
         .join("")}</div>`
     : `<div class="text-sm opacity-70">No bullets on the page.</div>`;
   return `<section class="card bg-base-100"><div class="card-body gap-2">${head}
@@ -337,7 +337,7 @@ export function renderReviewPage(d: ReviewData): string {
     <li>Open <b>Act on this</b> on anything: bring it in, take it out, swap, reword, never use, or comment. Set the <b>reach</b> when a comment is meant for more than that one item. <b>Add to my list</b> collects it; <b>Why?</b> asks me now.</li>
     <li>The <b>Your list</b> tab holds everything you've added. Press <b>Send my list</b> there, then <b>Send to Agent</b>.</li></ul>
     <div class="opacity-60 mt-1">Built ${esc(ist(d.builtAt))} from Base Resume #${d.bases.india.id} (India) and #${d.bases.international.id} (international), approved ${esc(ist(d.bases.india.createdAt))}.</div></div></div>`]);
-  tabs.push(["summary", "Summary", d.summary ? `<div class="card bg-base-100"><div class="card-body"><div class="font-serif">${esc(d.summary.text)}</div>${actPanel("summary", "Summary", "Summary")}<ul>${d.summary.facts.map((f) => factRow(d.facts[f], "Summary")).join("")}</ul></div></div>` : "No Summary."]);
+  tabs.push(["summary", "Summary", d.summary ? `<div class="card bg-base-100"><div class="card-body"><div class="font-serif">${esc(d.summary.text)}</div>${actPanel("summary", "Summary", "Summary")}<details class="text-sm lazy"><summary class="cursor-pointer text-xs">Its ${d.summary.facts.length} Facts</summary><ul></ul><template>${d.summary.facts.map((f) => factRow(d.facts[f], "Summary")).join("")}</template></details></div></div>` : "No Summary."]);
   tabs.push(["experience", "Experience", exp.map((e) => entryBlock(e, d)).join("")]);
   const eduRows = (m: Market) => d.education[m].map((r) => `<div><b>${esc(r.school)}</b> · ${esc(r.dates)}<br><i>${esc(r.degree)}</i></div>`).join("") + (d.educationExtra[m] ? `<div class="opacity-80">${esc(d.educationExtra[m])}</div>` : "");
   tabs.push(["education", "Education", `<div class="card bg-base-100"><div class="card-body"><div class="grid md:grid-cols-2 gap-3 font-serif text-sm">
@@ -366,6 +366,11 @@ ${tabs.map(([id, , body], i) => `<section id="${id}" class="panel space-y-4${i ?
 </main>
 <script>
 const list = [];
+// Fact lists stay inert in a <template> until opened: the page draws fast.
+document.querySelectorAll('details.lazy').forEach(d => d.addEventListener('toggle', () => {
+  const t = d.querySelector(':scope > template');
+  if (d.open && t) { d.querySelector(':scope > ul').append(t.content.cloneNode(true)); t.remove(); }
+}));
 const tabsEls = document.querySelectorAll('[data-tab]');
 tabsEls.forEach(t => t.addEventListener('click', () => {
   tabsEls.forEach(x => x.classList.toggle('tab-active', x === t));
