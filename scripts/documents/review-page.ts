@@ -3,11 +3,12 @@
 // why, and acts on any of it in Lavish. The page is the job seeker's only
 // window into the data, so it shows as much of it as it can.
 //
-//   bun scripts/documents/review-page.ts [out.html]
+//   bun scripts/documents/review-page.ts [out.html] [--india <selection.json> --international <selection.json>]
 //
-// writes .lavish/resume-review.html by default; open it with lavish-axi.
+// writes .lavish/resume-review.html by default; open it with lavish-axi. With
+// the two Draft Selections it reviews the Draft instead of the current base.
 import { Database } from "bun:sqlite";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { NAVIGATOR_DB, PORTFOLIO_DB, openDb } from "../data-dir";
 import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMapping, type SectionVerdict } from "./log";
@@ -53,6 +54,7 @@ export interface EntryView {
 }
 export interface ReviewData {
   builtAt: string;
+  draft: boolean;
   bases: Record<Market, { id: number; createdAt: string; path: string }>;
   summary: Claim | null;
   entries: EntryView[];
@@ -88,9 +90,17 @@ function contentOf(nav: Database, id: number): any {
   return JSON.parse((nav.query("SELECT content FROM sent_document WHERE id = ?").get(id) as { content: string }).content);
 }
 
-export function reviewData(portfolio: Database, nav: Database, builtAt = new Date().toISOString().replace(/\.\d+Z$/, "Z")): ReviewData {
+// drafts: a Draft's Selection per market, reviewed before approval; without
+// them the page shows the current Base Resume. The Requirement map, Section
+// survey and last Review choices always come from the current base.
+export function reviewData(
+  portfolio: Database,
+  nav: Database,
+  builtAt = new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+  drafts?: Record<Market, unknown>,
+): ReviewData {
   const base: Record<Market, CurrentBase> = { india: currentBase(nav, "india"), international: currentBase(nav, "international") };
-  const content: Record<Market, any> = { india: contentOf(nav, base.india.id), international: contentOf(nav, base.international.id) };
+  const content: Record<Market, any> = drafts ?? { india: contentOf(nav, base.india.id), international: contentOf(nav, base.international.id) };
   const sections = content.india.sections as any[];
   const usedFacts = new Set(claimsOf(content.india).concat(claimsOf(content.international)).flatMap((c) => c.facts));
 
@@ -224,6 +234,7 @@ export function reviewData(portfolio: Database, nav: Database, builtAt = new Dat
   const skillSurvey = survey.find((v) => v.section === "Skills and Tools");
   return {
     builtAt,
+    draft: drafts != null,
     bases: {
       india: { id: base.india.id, createdAt: base.india.created_at, path: base.india.path },
       international: { id: base.international.id, createdAt: base.international.created_at, path: base.international.path },
@@ -336,7 +347,7 @@ export function renderReviewPage(d: ReviewData): string {
     <li>Each tab is one part of the Resume. In Experience, the page as printed sits on the left; every Workstream (a piece of work and its Facts) on the right. Click a bullet to light up its Workstreams.</li>
     <li>Open <b>Act on this</b> on anything: bring it in, take it out, swap, reword, never use, or comment. Set the <b>reach</b> when a comment is meant for more than that one item. <b>Add to my list</b> collects it; <b>Why?</b> asks me now.</li>
     <li>The <b>Your list</b> tab holds everything you've added. Press <b>Send my list</b> there, then <b>Send to Agent</b>.</li></ul>
-    <div class="opacity-60 mt-1">Built ${esc(ist(d.builtAt))} from Base Resume #${d.bases.india.id} (India) and #${d.bases.international.id} (international), approved ${esc(ist(d.bases.india.createdAt))}.</div></div></div>`]);
+    <div class="opacity-60 mt-1">Built ${esc(ist(d.builtAt))} from ${d.draft ? "the new Draft, compared with" : ""} Base Resume #${d.bases.india.id} (India) and #${d.bases.international.id} (international), approved ${esc(ist(d.bases.india.createdAt))}.</div></div></div>`]);
   tabs.push(["summary", "Summary", d.summary ? `<div class="card bg-base-100"><div class="card-body"><div class="font-serif">${esc(d.summary.text)}</div>${actPanel("summary", "Summary", "Summary")}<details class="text-sm lazy"><summary class="cursor-pointer text-xs">Its ${d.summary.facts.length} Facts</summary><ul></ul><template>${d.summary.facts.map((f) => factRow(d.facts[f], "Summary")).join("")}</template></details></div></div>` : "No Summary."]);
   tabs.push(["experience", "Experience", exp.map((e) => entryBlock(e, d)).join("")]);
   const eduRows = (m: Market) => d.education[m].map((r) => `<div><b>${esc(r.school)}</b> · ${esc(r.dates)}<br><i>${esc(r.degree)}</i></div>`).join("") + (d.educationExtra[m] ? `<div class="opacity-80">${esc(d.educationExtra[m])}</div>` : "");
@@ -418,10 +429,19 @@ document.getElementById('send').addEventListener('click', () => {
 }
 
 if (import.meta.main) {
-  const out = process.argv[2] ?? join(import.meta.dir, "..", "..", ".lavish", "resume-review.html");
+  const args = process.argv.slice(2);
+  const flag = (name: string) => {
+    const i = args.indexOf(name);
+    return i >= 0 ? args.splice(i, 2)[1] : undefined;
+  };
+  const india = flag("--india");
+  const international = flag("--international");
+  if ((india == null) !== (international == null)) throw new Error("a Draft review needs both --india and --international");
+  const out = args[0] ?? join(import.meta.dir, "..", "..", ".lavish", "resume-review.html");
   const portfolio = openDb(PORTFOLIO_DB, { readonly: true });
   const nav = openDb(NAVIGATOR_DB, { readonly: true });
-  const data = reviewData(portfolio, nav);
+  const drafts = india && international ? { india: JSON.parse(readFileSync(india, "utf8")), international: JSON.parse(readFileSync(international, "utf8")) } : undefined;
+  const data = reviewData(portfolio, nav, undefined, drafts);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, renderReviewPage(data));
   console.log(out);

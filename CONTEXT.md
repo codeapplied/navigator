@@ -23,6 +23,13 @@ _Avoid_: Entry, record, achievement
 One way of telling a Fact, or a group of Facts, for a particular discipline or audience. It chooses what to emphasise and adds nothing the Facts don't hold. One project can have several Framings. A Framing is kept and reused: writing for a Job starts from the saved Framing for that discipline, adjusts it, and saves the better version back, so every Document for that kind of role tells the same story.
 _Avoid_: Version, rewrite, spin
 
+**Workstream**:
+One distinct piece of work inside an Experience, such as the tender tracker or the CRM cleanup, grouping every Fact about it. Every confirmed Fact sits in one Workstream of its Experience. A Resume review shows each Workstream In, Partly in or Out, so what stays off the page is as visible as what goes on.
+_Avoid_: Story (raw stories and Story cards already use it), project, sub-project
+
+**Review choice**:
+One In/Out decision the job seeker makes on the Resume review page, about a Workstream or a Fact, with its reason and who made it (the job seeker, a rule, or Claude). It is logged with the approved Resume, so the next review starts from it.
+
 **Bullet**:
 One rendered line-item under an Entry on a Resume, drawn from one or more cited Facts via a Framing. A Framing is the editorial choice of what to emphasise; a Bullet is that choice's specific wording in one build — the same Framing can render as different Bullet text across builds.
 _Avoid_: Line, item, entry (Entry is the whole block a Bullet lives under, not the Bullet itself)

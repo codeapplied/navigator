@@ -29,6 +29,7 @@ const fact = (id: number, used: boolean, over: Partial<FactView> = {}): FactView
 function data(): ReviewData {
   return {
     builtAt: "2026-10-14T14:00:00Z",
+    draft: false,
     bases: { india: { id: 24, createdAt: "2026-10-12T12:55:24Z", path: "p" }, international: { id: 25, createdAt: "2026-10-12T12:55:24Z", path: "q" } },
     summary: { text: "Summary text", facts: [1] },
     entries: [
