@@ -1,4 +1,5 @@
-# Run: pwsh -c 'Invoke-Pester scripts/laptop'
+# Run: pwsh -c 'Invoke-Pester scripts/laptop', or `bun test scripts/laptop`
+# from a worktree (pester.test.ts, #159).
 # Windows-only commands (chrome.exe, Get-NetTCPConnection, ssh) are mocked, so
 # this runs on the VM; the real thing is checked by the acceptance run in #98.
 BeforeAll {
