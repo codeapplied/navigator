@@ -192,6 +192,11 @@ Portfolio, so it shows everything the data holds.
 Done when the job seeker approves on the page, with every list item
 accounted for.
 
+**Work in progress** (2026-10-14, "approved for now. i need you to adapt
+the page in future"): when the job seeker asks for a change to the page, or
+it hides something they need, propose the change and make it in
+`scripts/documents/review-page.ts` on their ok, with its test.
+
 ### Cold review
 
 Off until #234 rebuilds the Requirement list from real postings: the old
