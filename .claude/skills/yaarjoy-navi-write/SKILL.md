@@ -224,9 +224,10 @@ Show the job seeker the Document, with:
 - the Requirement translations
 - the Claim limits checked
 - the findings you accepted
-- for a Resume: the reviewer's six-second read, its flags left standing with
-  why, the missing results as questions for the recall session (#65), any
-  items W5 rejected
+- for a Resume: everything above goes on the review page, not in chat
+  ([resume.md](resume.md), Review), with the missing results as questions
+  for the recall session (#65), any items W5 rejected, and the cold
+  reviewer's read when it ran
 
 Wait for their approval. A correction sends you back to step 6.
 
@@ -263,6 +264,9 @@ Use the approval reply, verbatim, as the words for every write.
    - for a Resume, `requirementMap`: step 5's whole mapping, one
      `{ requirement, verdict, facts }` per Requirement (`direct`,
      `adjacent`, `translated` or `gap`, a Gap with no Facts)
+   - for a Resume, `reviewChoices`: one `{ workstreamId, label, status,
+     reason, who, facts }` per Out Workstream and per In the job seeker
+     chose, from the review page; `who` is `job seeker`, `rule` or `Claude`
    - `supersedesId` when this replaces an earlier version for the same
      Application, Proposal or platform profile
 

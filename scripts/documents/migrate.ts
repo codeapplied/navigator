@@ -2,8 +2,8 @@
 // applications with the 'prospect' status and the job_url rule, and creates
 // sent_document, then adds its section_survey column, rebuilds it so a row
 // can belong to a Proposal or a platform profile (freelance spec, decision
-// 13), adds its requirement_map column, and adds profile.languages
-// (decision 16). SQLite can't alter a
+// 13), adds its requirement_map column, adds profile.languages
+// (decision 16), and adds review_choices (#230). SQLite can't alter a
 // CHECK, so applications is rebuilt by the documented 12-step procedure
 // (foreign keys off, copy, drop, rename, foreign_key_check). Idempotent: a
 // current db returns [] and is left untouched.
@@ -64,6 +64,12 @@ export function migrate(db: Database): string[] {
         db.exec("DROP TRIGGER sent_document_frozen"); // re-created to freeze the new column too
         db.exec(SENT_DOCUMENT_SQL.find((sql) => sql.includes("TRIGGER sent_document_frozen"))!);
         done.push("sent_document: added requirement_map");
+      }
+      if (!(db.query("PRAGMA table_info(sent_document)").all() as { name: string }[]).some((c) => c.name === "review_choices")) {
+        db.exec("ALTER TABLE sent_document ADD COLUMN review_choices TEXT");
+        db.exec("DROP TRIGGER sent_document_frozen"); // re-created to freeze the new column too
+        db.exec(SENT_DOCUMENT_SQL.find((sql) => sql.includes("TRIGGER sent_document_frozen"))!);
+        done.push("sent_document: added review_choices");
       }
       const profile = db.query("PRAGMA table_info(profile)").all() as { name: string }[];
       if (profile.length && !profile.some((c) => c.name === "languages")) {

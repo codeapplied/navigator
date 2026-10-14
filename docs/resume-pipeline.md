@@ -47,7 +47,7 @@ flowchart TD
   end
 
   subgraph SH["5 · Review and approve"]
-    SHOW["Shown in chat<br>(PDF + notes)"]
+    SHOW["Review page in Lavish<br>review-page.ts: Resume beside every<br>Workstream, In or Out"]
     APP["The job seeker approves"]
     SHOW --> APP
   end
@@ -55,7 +55,7 @@ flowchart TD
   subgraph SAVE["6 · Saved on approval"]
     FIN["finalize()"]
     CUR[/"data/resumes/current/<br>gtm-engineering-india / international<br>.pdf + .json"/]
-    LOG[("navigator.db sent_document<br>requirement_map, facts_snapshot,<br>section_survey")]
+    LOG[("navigator.db sent_document<br>requirement_map, facts_snapshot,<br>section_survey, review_choices")]
     FR[("portfolio.db Framings<br>updated")]
     HIS[/"navigator-data history + backups"/]
     FIN --> CUR
@@ -92,7 +92,7 @@ flowchart TD
 1. **Capture**: files dropped in `inbox/`, stories told in chat, answers to recall questions.
 2. **Read-back**: they confirm or fix each drafted Fact, as one list in chat. Only confirmed Facts can reach a Resume. #236 moves this to a page.
 3. **Job needs**: they confirm or edit the Requirement list when the base is rebuilt.
-4. **Review**: the draft is shown in chat. #230 moves it to a page showing what goes in and what stays out.
+4. **Review**: on the Resume review page in Lavish, the page as printed sits beside every Workstream, In or Out, with the reason and who decided; they act on any item there.
 5. **Approve**: their approval words are saved with every write.
 6. **Per Job**: they see the Fit check, then decide Apply or Skip. #237 moves this to a page.
 
@@ -102,7 +102,7 @@ Each links to its issue; a closed issue means the problem is fixed.
 
 - **The job-needs list is biased** (#234): it includes needs taken from the job seeker's own history ("Supplier sourcing", "Earned media and list placement (PR)"), and it feeds itself: each new base starts from the last base's list (the arrow from `sent_document` back to the Requirement list).
 - **The cold reviewer judges against that same list** (#230, #234): it stays off until #234 lands.
-- **Left-out Facts are recorded nowhere** (#230): `section_survey` notes whole entries left out, never the Facts inside a role.
+- **Left-out Facts had no recorded reason before v6**: v5 and earlier noted only whole entries left out. From the next approval, each Out Workstream's reason is logged as a Review choice.
 
 ## Every file and table
 
@@ -118,6 +118,8 @@ Each links to its issue; a closed issue means the problem is fixed.
 | Build | `resume/build.ts`, `resume/template.tex` | Selection JSON to a one-page PDF (Tectonic) |
 | Checks | `resume/verify.ts`, `resume/layout.ts`, `resume/parse-check.ts` | Claims vs Facts, numbers, Claim limits, layout, 5 parser readings |
 | Cold reviewer | `.claude/agents/yaarjoy-navi-resume-review.md` | Recruiter-style read of the PDF |
+| Review page | `scripts/documents/review-page.ts` | The Resume beside every Workstream, In or Out, built for Lavish |
+| Workstreams | `workstream`, `workstream_fact` in portfolio.db | Each Experience's Facts grouped by piece of work |
 | Drafts | `resume/drafts/` | Latest Draft per market (git-ignored) |
 | Current Resume | `data/resumes/current/` | The two PDFs to send, with their Selection JSON |
 | Logging | `scripts/documents/log.ts` | `logDocument`, `currentBase`, `sendBase`, the Fit check |

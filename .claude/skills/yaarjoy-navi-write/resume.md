@@ -162,7 +162,47 @@ Its resolution is that fix, never an acceptance.
 
 ## Review
 
-Dispatch the `yaarjoy-navi-resume-review` agent with the PDF path, the
+The job seeker reviews on the **review page**, never in chat (#230): the
+Resume beside every Workstream of every Experience, In, Partly in or Out,
+with each Out's reason and who decided. It is their only window into the
+Portfolio, so it shows everything the data holds.
+
+1. **Build it**: `bun scripts/documents/review-page.ts
+   .lavish/resume-review-<first 8 of $CLAUDE_CODE_SESSION_ID>.html --india
+   resume/drafts/gtm-engineering-india.json --international
+   resume/drafts/gtm-engineering-international.json` (without the two flags
+   it shows the current Base Resume). A confirmed Fact in no Workstream
+   means new material: draft its Workstream first (`portfolio/portfolio.md`,
+   `workstream`) and show it on the page for the job seeker to correct.
+2. **Open it** in Lavish (`~/.claude/lavish.md`) and poll.
+3. **Answer each Why?** in the Conversation panel: the needs the item
+   answers, what it beat, the rule that applied.
+4. **Work the list** the job seeker sends: account for every item. Apply
+   each action at its reach: *this item* or *this section* edits the
+   Selection; *every Resume* is a rule, proposed as a Claim limit or a
+   Quality bar line on their yes. Route each thought: a career story or
+   correction goes through `/yaarjoy-navi-ingest`; an idea for Navigator
+   becomes a proposed issue; a critique of a choice is answered, and a
+   repeat becomes a proposed rule. Rebuild, verify, rebuild the page, and
+   reply with what changed.
+5. **On approval**, every Out Workstream, and every In the job seeker chose
+   themselves, becomes a Review choice with its reason and who decided
+   (`reviewChoices` in SKILL.md step 9).
+
+Done when the job seeker approves on the page, with every list item
+accounted for.
+
+**Work in progress** (2026-10-14, "approved for now. i need you to adapt
+the page in future"): when the job seeker asks for a change to the page, or
+it hides something they need, propose the change and make it in
+`scripts/documents/review-page.ts` on their ok, with its test.
+
+### Cold review
+
+Off until #234 rebuilds the Requirement list from real postings: the old
+list holds needs cut to the job seeker's own history, which biased the
+reviewer (#230, R5). Once #234 closes it is optional: the job seeker asks
+for it. Then dispatch the `yaarjoy-navi-resume-review` agent with the PDF path, the
 target (the base's Requirement list and market) and the Quality bar path. Pass nothing from the Portfolio: its read is cold
 on purpose. Then, for each item in its report:
 

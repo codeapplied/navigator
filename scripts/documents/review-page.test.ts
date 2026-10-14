@@ -1,0 +1,99 @@
+// Tests for scripts/documents/review-page.ts: the Resume review page (#230).
+import { test, expect } from "bun:test";
+import { claimsOf, deciderOf, renderReviewPage, type FactView, type ReviewData } from "./review-page";
+
+test("deciderOf reads who left an entry out from the reason the build wrote", () => {
+  expect(deciderOf("Claim limit 48: the job seeker keeps Subject Representative off every Resume")).toBe("job seeker");
+  expect(deciderOf("school-era score; W4 and E1-E4 keep school records off the base")).toBe("rule");
+  expect(deciderOf("S2/ADR 0002: creative-direction trait fits no GTM engineering trait")).toBe("rule");
+  expect(deciderOf("one year of a programme left; school-era")).toBe("Claude");
+});
+
+test("claimsOf finds every {text, facts} claim in a Selection, in reading order", () => {
+  const selection = {
+    sections: [
+      { type: "summary", claim: { text: "S", facts: [3] } },
+      { type: "experience", entries: [{ org: "A", bullets: [{ text: "b1", facts: [1] }, { text: "b2", facts: [2, 5] }] }] },
+      { type: "education", entries: [{ school: "X", degreeField: "MBA", facts: [7] }], extra: { text: "CAT", facts: [9] } },
+    ],
+  };
+  expect(claimsOf(selection).map((c) => c.text)).toEqual(["S", "b1", "b2", "CAT"]);
+});
+
+const fact = (id: number, used: boolean, over: Partial<FactView> = {}): FactView => ({
+  id, statement: `Fact ${id} <statement>`, ownership: "sole", happenedOn: null, used,
+  numbers: [], sources: [{ quote: "said in chat", provenance: "own_words", toldAt: "2026-10-01T00:00:00Z", artifact: null }],
+  limits: [], openQuestions: [], history: [], skills: [], traits: [], needs: [], ...over,
+});
+
+function data(): ReviewData {
+  return {
+    builtAt: "2026-10-14T14:00:00Z",
+    draft: false,
+    bases: { india: { id: 24, createdAt: "2026-10-12T12:55:24Z", path: "p" }, international: { id: 25, createdAt: "2026-10-12T12:55:24Z", path: "q" } },
+    summary: { text: "Summary text", facts: [1] },
+    entries: [
+      {
+        experienceId: 1, org: "Elocity", title: "MA", section: "Experience", onPage: true,
+        bullets: [{ text: "Enriched 634 contacts", facts: [1] }],
+        workstreams: [
+          { id: 2, experienceId: 1, name: "Lead enrichment", summary: null, facts: [1], usedCount: 1, status: "in", bullets: [0], lastChoice: null },
+          { id: 6, experienceId: 1, name: "Tender tracking system", summary: "tenders", facts: [2], usedCount: 0, status: "out", bullets: [],
+            lastChoice: { workstreamId: 6, label: "Tender tracking system", status: "out", reason: "too technical", who: "job seeker", facts: [2] } },
+        ],
+        leftOutReason: null,
+      },
+      {
+        experienceId: 7, org: "IIM Udaipur", title: null, section: "Leadership & Activities", onPage: false, bullets: [],
+        workstreams: [{ id: 9, experienceId: 7, name: "Subject Representative", summary: null, facts: [3], usedCount: 0, status: "out", bullets: [], lastChoice: null }],
+        leftOutReason: { reason: "the job seeker keeps it off", who: "job seeker" },
+      },
+    ],
+    education: { india: [{ school: "IIM", degree: "MBA", dates: "2024" }], international: [{ school: "IIM", degree: "MBA; AACSB", dates: "2024" }] },
+    educationExtra: { india: "CAT 96.8", international: "CAT 96.8" },
+    skills: [{ label: "GTM", items: ["Clay"] }],
+    skillsLeftOut: [{ name: "Outlook", reason: "weak filler (W2)", who: "rule" }],
+    facts: { 1: fact(1, true, { needs: ["Build enrichment workflows in Clay"] }), 2: fact(2, false), 3: fact(3, false) },
+    needs: [{ requirement: "Build enrichment workflows in Clay", verdict: "direct", answered: true }, { requirement: "Attribution modeling", verdict: "gap", answered: false }],
+  };
+}
+
+test("the page has one tab per Resume part plus Overview and the job seeker's list", () => {
+  const html = renderReviewPage(data());
+  for (const tab of ["Overview", "Summary", "Experience", "Education", "Leadership", "Projects", "Skills", "Your list (0)"]) expect(html).toContain(`>${tab}</button>`);
+});
+
+test("Workstreams show In or Out with counts, and an Out one shows its last decision and who made it", () => {
+  const html = renderReviewPage(data());
+  expect(html).toMatch(/Lead enrichment<\/b>\s*<span class="badge badge-sm badge-success">In<\/span>/);
+  expect(html).toContain("0 of 1 Facts used");
+  expect(html).toContain("Last review: <b>out</b> · too technical");
+  expect(html).toMatch(/data-ws="2"/);
+});
+
+test("an entry left off the page shows its reason and who decided", () => {
+  const html = renderReviewPage(data());
+  expect(html).toContain("Left off the page");
+  expect(html).toContain("Reason: the job seeker keeps it off");
+});
+
+test("every item carries the act panel with reach, and Facts carry their details", () => {
+  const html = renderReviewPage(data());
+  expect(html).toContain('data-item="ws-6"');
+  expect(html).toContain('data-item="fact-2"');
+  expect(html).toContain('data-item="bullet-1-0"');
+  expect(html).toContain("every Resume (a rule)");
+  expect(html).toContain("Where it came from");
+});
+
+test("needs nothing on the page answers are listed, and Education shows both markets", () => {
+  const html = renderReviewPage(data());
+  expect(html).toMatch(/Job needs nothing on the page answers \(1\)/);
+  expect(html).toContain("Attribution modeling");
+  expect(html).toContain("INDIA");
+  expect(html).toContain("MBA; AACSB");
+});
+
+test("text from the data is escaped", () => {
+  expect(renderReviewPage(data())).toContain("Fact 1 &lt;statement&gt;");
+});

@@ -118,6 +118,31 @@ export interface SectionVerdict {
   leftOut: LeftOut[];
 }
 
+// One In/Out choice from a Resume's review page (#230): a Workstream, or a
+// single Fact, kept on or off the page, with the reason and who decided. The
+// next review starts from these instead of from zero.
+export const DECIDERS = ["job seeker", "rule", "Claude"] as const;
+export interface ReviewChoice {
+  workstreamId: number | null; // null for a choice about Facts outside any Workstream
+  label: string;
+  status: "in" | "out";
+  reason: string;
+  who: (typeof DECIDERS)[number];
+  facts: number[];
+}
+
+function checkReviewChoices(choices: ReviewChoice[]): void {
+  const problems: string[] = [];
+  for (const c of choices) {
+    const name = c.label?.trim() || `Workstream #${c.workstreamId}`;
+    if (c.status !== "in" && c.status !== "out") problems.push(`${name}: status must be in or out`);
+    if (!c.reason?.trim()) problems.push(`${name}: needs a reason`);
+    if (!(DECIDERS as readonly string[]).includes(c.who)) problems.push(`${name}: who must be the job seeker, a rule or Claude`);
+    if (c.workstreamId == null && !c.facts.length) problems.push(`${name}: names a Workstream or its Facts`);
+  }
+  refuse(problems);
+}
+
 function refuse(problems: string[]): void {
   if (problems.length) throw new Error(problems.join("; "));
 }
@@ -201,6 +226,7 @@ export interface SentDocumentInput {
   limitsChecked: LimitChecked[];
   sectionSurvey?: SectionVerdict[]; // a Resume's, via sectionSurvey(); required for a Resume
   requirementMap?: RequirementMapping[]; // required for a Resume
+  reviewChoices?: ReviewChoice[]; // a Resume's, from its review page
   note?: string | null;
 }
 
@@ -237,6 +263,7 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
     if (!d.requirementMap?.length) throw new Error("a Resume needs its Requirement map: one {requirement, verdict, facts} per Requirement");
   }
   if (d.requirementMap) checkRequirementMap(d.requirementMap, d.translations);
+  if (d.reviewChoices) checkReviewChoices(d.reviewChoices);
   if (!d.body.trim()) throw new Error("body is the Document's text as sent; it can't be empty");
   let sha256: string | null = null;
   if (d.path) {
@@ -247,8 +274,8 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
   const row = db
     .query(
       `INSERT INTO sent_document (application_id, proposal_id, platform_profile_id, kind, created_at, supersedes_id, path, sha256, body, content,
-         facts_snapshot, framings, findings, gaps, translations, limits_checked, section_survey, requirement_map, note)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         facts_snapshot, framings, findings, gaps, translations, limits_checked, section_survey, requirement_map, review_choices, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .get(
       d.applicationId ?? null,
@@ -269,6 +296,7 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
       JSON.stringify(d.limitsChecked),
       d.sectionSurvey ? JSON.stringify(d.sectionSurvey) : null,
       d.requirementMap ? JSON.stringify(d.requirementMap) : null,
+      d.reviewChoices ? JSON.stringify(d.reviewChoices) : null,
       d.note ?? null,
     ) as { id: number };
   return row.id;
@@ -341,6 +369,7 @@ export interface CurrentBase {
   requirement_map: RequirementMapping[];
   facts_snapshot: FactSnapshot[];
   section_survey: SectionVerdict[];
+  review_choices: ReviewChoice[];
 }
 
 // A base is found by its file name: the timestamped
@@ -352,7 +381,7 @@ export function currentBase(db: Database, market: "india" | "international"): Cu
   const app = findStanding(db, "standalone_resume");
   const base = db
     .query(
-      `SELECT id, path, created_at, requirement_map, facts_snapshot, section_survey FROM sent_document s
+      `SELECT id, path, created_at, requirement_map, facts_snapshot, section_survey, review_choices FROM sent_document s
        WHERE application_id = ? AND kind = 'resume' AND (path LIKE ? ESCAPE '\\' OR path LIKE ?)
          AND NOT EXISTS (SELECT 1 FROM sent_document n WHERE n.supersedes_id = s.id)
        ORDER BY id DESC LIMIT 1`,
@@ -366,6 +395,7 @@ export function currentBase(db: Database, market: "india" | "international"): Cu
     requirement_map: JSON.parse(base.requirement_map ?? "[]"),
     facts_snapshot: JSON.parse(base.facts_snapshot),
     section_survey: JSON.parse(base.section_survey ?? "[]"),
+    review_choices: JSON.parse(base.review_choices ?? "[]"),
   };
 }
 

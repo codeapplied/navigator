@@ -110,6 +110,12 @@ number, several Facts per Bullet). Read and write it through
 improved it. It is the agent's editorial choice, so it has no confirm step, but it
 cites only that Experience's confirmed Facts.
 
+**`workstream`** / **`workstream_fact`**: a Workstream, one distinct piece of
+work inside an Experience (the tender tracker, the CRM cleanup), and the Facts
+it groups. The Resume review page shows each role by Workstream, In or Out.
+The agent drafts the grouping; `approved_at` is set when the job seeker okays
+it on the page. No confirm step: it groups Facts, it claims nothing.
+
 **`viewpoint`**: a view the job seeker holds on their field ("automate the
 manual, not the important"), not something that happened. `experience_id`
 optionally names where it formed. Sourced via **`viewpoint_source`**;
@@ -150,6 +156,7 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_skill`: one row per (Skill or Tool, confirmed Fact that shows it)
 - `builder_experience_tag`: an Experience's domain tags
 - `builder_framing`: a saved Framing's Bullets, confirmed Facts only
+- `builder_workstream`: a Workstream's confirmed Facts
 - `builder_viewpoint`, `builder_goal`: confirmed viewpoints and goals
 
 `fact_dependents` lists everything that cites a Fact, for checking before a delete.
