@@ -18,7 +18,7 @@ Every open issue sits on the `Navigator` board in a Track, a line of work that m
 - **A step fails**: when a check, tool, hook, the sandbox or an outside service fails, or a doc's instruction proves wrong, search open issues for it and read the hits: a shared word isn't a match.
   - A match: name the issue in chat in the same message, and comment on it once per chat (date and time IST, the issue the chat was on, what failed, what it blocked, the workaround); a repeat in that chat updates that comment. These comments need no yes.
   - No match: propose filing one.
-  - Claude's own slip (the instructions were right): one comment per chat on #153 instead. Three slips of one kind there: propose a fix as its own issue.
+  - Claude's own slip (the instructions were right): say it in one line in chat, naming the instruction it missed, and carry on. The weekly slips review finds it in the saved chats and fixes repeats (`docs/agents/slips.md`).
 - **Shipping**: several issues may ship in one PR, which closes each of them.
 - **Finding an order**: when one issue must come before another, add the link (`gh issue edit <n> --add-blocked-by <m>`) and comment the one-line reason on the blocked issue.
 - **Closing an issue**: name in chat what it unblocked.
