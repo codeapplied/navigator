@@ -1,4 +1,5 @@
-# Run: pwsh -c 'Invoke-Pester scripts/laptop'
+# Run: pwsh -c 'Invoke-Pester scripts/laptop', or `bun test scripts/laptop`
+# from a worktree (pester.test.ts, #159).
 # Windows-only commands (chrome.exe, Get-NetTCPConnection, ssh) are mocked, so
 # this runs on the VM; the real thing is checked by the acceptance run in #98.
 BeforeAll {
@@ -154,7 +155,7 @@ Describe 'wake listener' {
   }
 }
 
-Describe 'Lock-Bridge' {
+Describe 'Lock-Bridge' -Tag 'NamedLock' {
   # Another pwsh process stands in for a second launcher window.
   It 'takes a free lock' {
     Lock-Bridge "nav-test-free-$PID" | Should -BeTrue
