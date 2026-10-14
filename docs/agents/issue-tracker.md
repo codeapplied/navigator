@@ -16,6 +16,7 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 
 ## Conventions
 
+- **Layout of a body or comment**: the job seeker skims, so facts, checks, decisions and results go in markdown tables (`| What | Result |`), one row each; prose only for the one or two lines a table can't hold (the cause, the done-when). Bold short headings split a long body.
 - **Create an issue**: one per change (`AGENTS.md`, Filing an issue). `gh issue create --title "..." --body "..." --label "<move>,<area>"`, labels chosen by `triage-labels.md`.
 - **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
