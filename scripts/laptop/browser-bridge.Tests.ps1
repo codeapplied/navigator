@@ -155,7 +155,7 @@ Describe 'wake listener' {
   }
 }
 
-Describe 'Lock-Bridge' {
+Describe 'Lock-Bridge' -Tag 'NamedLock' {
   # Another pwsh process stands in for a second launcher window.
   It 'takes a free lock' {
     Lock-Bridge "nav-test-free-$PID" | Should -BeTrue
