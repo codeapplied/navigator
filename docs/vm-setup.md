@@ -97,6 +97,14 @@ Gotchas:
 - In a `tmux send-keys` command, write llama.cpp's thread count as `--threads 2`: the tmux guard reads `-t 2` as a tmux target and blocks it.
 - docling's layout model is read offline from `~/.cache/docling/models`; without it the docling parse check fails with `artifacts_path ... is not valid`. `download layout` fetches both the PyTorch and ONNX copies (328 MB).
 
+### Disk space
+
+The disk is 61 GB. On 2026-10-14 it filled to 41 MB free (#214): inside the sandbox a hard link from a tool's cache into a worktree fails (`Invalid cross-device link`, separate bind mounts on one disk), so uv copied a 6 GB env into every worktree, and old copies moved to the trash held 30 GB. A full disk breaks every session at once: database writes, Resume builds, tests.
+
+- **Warning**: `bun scripts/disk-space.ts` prints a `Disk:` line under 10 GB free and a `Trash:` line over 5 GB of trash; the start-of-chat hook and whats-waiting run it. To find what grew: `du -xsh ~/* ~/.[!.]* 2>/dev/null | sort -h | tail`, then the same inside the biggest folder.
+- **New tools**: a tool that fills a worktree from a shared cache (a package manager, a model download) gets checked for the copy: build it in a fresh worktree and compare its folder's size with `du -sh`. A full-size copy needs a symlink or shared-folder setting, as uv's `link-mode = "symlink"` (#195).
+- **Rebuildable folders** (`.venv`, `node_modules`) are deleted for good, not trashed (`~/.claude/rules/safe-execution.md`, Deletions).
+
 ## 3. Browser bridge
 
 Playwright MCP on the VM drives the laptop's Chrome through an SSH reverse tunnel (#98). Two ends:

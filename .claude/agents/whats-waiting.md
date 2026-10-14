@@ -1,6 +1,6 @@
 ---
 name: whats-waiting
-description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, Milestones, Dependabot alerts, leftover forks and expiring keys, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
+description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, Milestones, Dependabot alerts, leftover forks, expiring keys and low disk space, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
 tools: Bash
 model: haiku
 ---
@@ -14,6 +14,7 @@ You are a read-only reporter. Your whole job is to run the commands below from t
    - `bun scripts/portfolio/pending.ts` → Experiences with drafts waiting on a Read-back (columns: experience id, count, `pending` or `parked #<issue>`, name)
    - `bun scripts/documents/applications-waiting.ts` → Applications needing a move (reason, days, #id, company -- job title)
    - `bun scripts/keys-expiring.ts` → VM keys that run out within 30 days or already have (name, date, days left, where the renew steps are)
+   - `bun scripts/disk-space.ts` → `Disk:` when free space is under 10 GB, `Trash:` when the trash holds over 5 GB; prints nothing when both are fine
 2. Run each issue command with Bash, exactly as written (full path, single quotes kept):
    - **Start now**, open `claude-next` issues nothing blocks, most unblocking first:
      `/home/joy/.local/bin/gh-app gh issue list --state open --search "-is:blocked label:claude-next" --limit 100 --json number,title,blocking --jq 'sort_by(-.blocking.totalCount) | .[] | "#\(.number) unblocks \(.blocking.totalCount): \(.title)"'`
@@ -64,6 +65,8 @@ Issues
 - Fork: codeapplied/cli (PR https://github.com/cli/cli/pull/123 merged) → delete it: https://github.com/codeapplied/cli/settings
 - Clone: ~/forks/lavish-axi, its fork is gone → Claude moves it to the trash, on the job seeker's yes
 - Key: Board key and `gh-project`: expires 2027-10-04, 12d left → renew: docs/vm-setup.md, Board key and `gh-project`; the job seeker regenerates it on GitHub, then Claude walks them through saving it
+- Disk: 8.2 GB free, under 10.0 GB → find what grew: docs/vm-setup.md, Disk space
+- Trash: 18.7 GB, over 5.0 GB; biggest: issue-97 6.0 GB, .venv 5.9 GB, .venv_2 5.8 GB → Claude empties them on the job seeker's yes
 - Alerts: 4 open → Claude checks each, then updates the library or dismisses it with a reason, on the job seeker's yes
 - Alert: high #3 pillow in tools/parse-check/uv.lock: <summary> → same
 
@@ -77,6 +80,8 @@ Next step per reason: `stale_prospect` → apply, or skip with a reason; `follow
 Alerts go under Issues: the count line only when it isn't `0 open`, then each high or critical line, all with the next step "Claude checks each, then updates the library or dismisses it with a reason, on the job seeker's yes".
 
 Keys go under Issues: one `Key:` line per line of `keys-expiring.ts` output, as printed, with the next step "the job seeker regenerates it on GitHub, then Claude walks them through saving it" added.
+
+Disk and trash go under Issues: each line of `disk-space.ts` output, as printed.
 
 Forks go under Issues: each `Fork:` line as printed whose next step isn't `nothing yet` (deleting a fork is the job seeker's click, Danger Zone at the bottom of its Settings page: no VM key can delete repos), then one `Clone:` line per leftover clone.
 
