@@ -16,13 +16,48 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 
 ## Conventions
 
-- **Layout of a body or comment**: the job seeker skims, so facts, checks, decisions and results go in markdown tables (`| What | Result |`), one row each; prose only for the one or two lines a table can't hold (the cause, the done-when). Bold short headings split a long body.
+- **Layout of a body or comment**: every body and comment follows the Formatting code below.
 - **Create an issue**: one per change (`AGENTS.md`, Filing an issue). `gh issue create --title "..." --body "..." --label "<move>,<area>"`, labels chosen by `triage-labels.md`.
 - **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
+
+## Formatting code
+
+An issue has two readers: a later Claude chat, which needs the full detail, and the job seeker, who skims, often on a phone. The code below lets each kind of content look different, so it is the same in every issue and they learn it (#241, agreed 2026-10-14). Facts, checks, decisions and results go in tables, one row each; prose only for the one or two lines a table can't hold.
+
+**Colored boxes say what it means.** A GitHub alert (`> [!NOTE]` then `>` lines) colors a box; tables, links and bold render inside it.
+
+| Box | Means |
+|---|---|
+| 🟦 `[!NOTE]` | background, facts, sources |
+| 🟩 `[!TIP]` | Claude's recommendation, options |
+| 🟪 `[!IMPORTANT]` | the job seeker's turn: tag `@codeapplied` (a GitHub notification), they answer in a comment |
+| 🟨 `[!WARNING]` | a risk, or something failed |
+| 🟥 `[!CAUTION]` | can't be undone |
+
+**Line-drawn tables say what kind.** Box-drawing characters in a plain code block, plain text only, at most about 40 characters wide so a phone shows them unwrapped.
+
+```
+┌─────────┐  solid: checks and results
+╔═════════╗  double: decisions, settled
+┌┄┄┄┄┄┄┄┄┄┐  dotted: before / after
+```
+
+A plain markdown table holds anything that needs links (issues, files, sources).
+
+**The rest:**
+
+- `##` headings, in this order where they apply: What you asked · Problem · Done when · Not included · Decisions · Result.
+- Task lists (`- [ ]`) for steps and done-when.
+- A fold (`<details><summary>…</summary>`) for logs and commands: hidden while the job seeker skims, read in full by Claude.
+- A Mermaid diagram (` ```mermaid `) only when order or flow matters; a screenshot only for something on screen.
+- `#n` and commit ids for links to other work.
+- Last line of every post, until the job seeker says they know the code: `<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>`
+
+Slash commands and saved replies only type markdown in GitHub's web editor (GitHub docs, 2026-10-14), so write the markdown directly. GitHub strips table borders and inline styles (markdown API, checked 2026-10-14): the boxes and line-drawn tables are the only ways to vary a table's look.
 
 ## Milestones
 
