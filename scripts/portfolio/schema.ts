@@ -188,6 +188,20 @@ CREATE TABLE framing (id INTEGER PRIMARY KEY AUTOINCREMENT, experience_id INTEGE
 -- position = bullet number; several Facts share a position when they make one bullet, and a Fact may support more than one bullet
 CREATE TABLE framing_fact (framing_id INTEGER REFERENCES framing(id), fact_id INTEGER REFERENCES fact(id), position INTEGER NOT NULL, PRIMARY KEY (framing_id, position, fact_id));
 
+-- a Workstream: one distinct piece of work inside an Experience (the tender
+-- tracker, the CRM cleanup), grouping its Facts for the Resume review page
+-- (#230). The agent drafts it; approved_at is set when the job seeker okays
+-- the grouping on the page. No confirm gate: it groups, it claims nothing.
+CREATE TABLE workstream (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  experience_id INTEGER NOT NULL REFERENCES experience(id),
+  name TEXT NOT NULL,
+  summary TEXT,
+  approved_at TEXT,
+  UNIQUE (experience_id, name)
+);
+CREATE TABLE workstream_fact (workstream_id INTEGER REFERENCES workstream(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (workstream_id, fact_id));
+
 -- the job seeker's own view on their field, not tied to what happened in one
 -- Experience; experience_id optionally names where it was formed
 CREATE TABLE viewpoint (
@@ -329,7 +343,9 @@ CREATE VIEW fact_dependents AS
   UNION ALL
   SELECT fact_id, 'attribute_evidence', attribute_id FROM attribute_evidence WHERE fact_id IS NOT NULL
   UNION ALL
-  SELECT fact_id, 'viewpoint_fact', viewpoint_id FROM viewpoint_fact;
+  SELECT fact_id, 'viewpoint_fact', viewpoint_id FROM viewpoint_fact
+  UNION ALL
+  SELECT fact_id, 'workstream_fact', workstream_id FROM workstream_fact;
 
 -- ---- what the builder may see: confirmed rows only ----
 CREATE VIEW builder_fact AS SELECT * FROM fact WHERE status='confirmed';
@@ -392,6 +408,11 @@ CREATE VIEW builder_goal AS SELECT * FROM goal WHERE status='confirmed';
 CREATE VIEW builder_framing AS
   SELECT fr.id AS framing_id, fr.experience_id, fr.discipline, fr.lead, ff.position, ff.fact_id
   FROM framing fr JOIN framing_fact ff ON ff.framing_id = fr.id JOIN fact f ON f.id = ff.fact_id
+  WHERE f.status = 'confirmed';
+-- a Workstream's confirmed Facts: one row per (Workstream, Fact)
+CREATE VIEW builder_workstream AS
+  SELECT w.id AS workstream_id, w.experience_id, w.name, w.summary, w.approved_at, wf.fact_id
+  FROM workstream w JOIN workstream_fact wf ON wf.workstream_id = w.id JOIN fact f ON f.id = wf.fact_id
   WHERE f.status = 'confirmed';
 `;
 
