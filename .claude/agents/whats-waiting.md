@@ -1,6 +1,6 @@
 ---
 name: whats-waiting
-description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, Milestones and Dependabot alerts, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
+description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, Milestones, Dependabot alerts and leftover forks, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
 tools: Bash
 model: haiku
 ---
@@ -26,9 +26,13 @@ You are a read-only reporter. Your whole job is to run the commands below from t
      `/home/joy/.local/bin/gh-project item-list 6 --owner codeapplied --limit 500 --format json --jq '.items[] | select(.content.type == "Issue" and .track != null) | "#\(.content.number)"'`
    - **Milestones** due today or tomorrow (IST), overdue, or with every issue closed:
      `/home/joy/.local/bin/gh-app gh api "repos/codeapplied/navigator/milestones?state=open" --jq '.[] | (if .due_on then (((.due_on|fromdateiso8601)/86400|floor) - (((now+19800)/86400)|floor)) else null end) as $left | select(.open_issues == 0 or ($left != null and $left <= 1)) | "\(.title): \(.closed_issues) of \(.open_issues + .closed_issues) closed, " + (if .open_issues == 0 then "all closed" elif $left < 0 then "overdue \(-$left)d" elif $left == 0 then "due today" else "due tomorrow" end)'`
+   - **Forks**, forks owned by `codeapplied` (`yaarjoy-upstream-contrib` keeps one only while its upstream PR is open): a count line, then one line per fork with its PR's state and next step:
+     `/home/joy/.local/bin/gh-app gh api graphql -f query='{ repositoryOwner(login: "codeapplied") { repositories(first: 100, isFork: true) { nodes { name createdAt } } } search(query: "is:pr author:codeapplied -user:codeapplied sort:created-desc", type: ISSUE, first: 100) { nodes { ... on PullRequest { url state headRepository { nameWithOwner } } } } }' --jq '"\(.data.repositoryOwner.repositories.nodes | length) forks", ([.data.search.nodes[] | select(.headRepository != null)] as $prs | .data.repositoryOwner.repositories.nodes[] | "codeapplied/\(.name)" as $f | [$prs[] | select(.headRepository.nameWithOwner == $f)] as $p | (((now - (.createdAt | fromdateiso8601)) / 86400) | floor) as $age | if ([$p[] | select(.state == "OPEN")] | length) > 0 then "Fork: \($f) (PR \([$p[] | select(.state == "OPEN")][0].url) open) → nothing yet" elif ($p | length) > 0 then "Fork: \($f) (PR \($p[0].url) \($p[0].state | ascii_downcase)) → delete it: https://github.com/\($f)/settings" elif $age < 7 then "Fork: \($f) (no PR yet, \($age)d old) → nothing yet" else "Fork: \($f) (no PR, \($age)d old) → delete it: https://github.com/\($f)/settings" end)'`
+   - **Clones**, fork clones on the VM:
+     `ls -1 /home/joy/forks`
    - **Alerts**, open Dependabot alerts: a count line, then one line per high or critical alert:
      `/home/joy/.local/bin/gh-app gh api "repos/codeapplied/navigator/dependabot/alerts?state=open&per_page=100" --jq '"\(length) open", (.[] | select(.security_advisory.severity == "high" or .security_advisory.severity == "critical") | "\(.security_advisory.severity) #\(.number) \(.dependency.package.name) in \(.dependency.manifest_path): \(.security_advisory.summary)")'`
-3. Not placed = every line of **Open issues** whose number is missing from **Placed issues**. Start now = the first 3 lines of **Start now** whose number is missing from **In progress**.
+3. Not placed = every line of **Open issues** whose number is missing from **Placed issues**. Leftover clones = every line of **Clones** with no `Fork: codeapplied/<name>` line in **Forks**. Start now = the first 3 lines of **Start now** whose number is missing from **In progress**.
 4. Parked: for each issue a `parked` line waits on, look for its number in **Open issues**. Still open: the item goes under **Parked**. Closed (missing from Open issues): the hold is over, so the item goes back under Inbox or Read-backs as waiting, with `#<issue> closed; take its line out of inbox/.parked` added to its next step.
 5. If a command errors, report its error line under that section and carry on with the others.
 6. Write the report below. Done when all five sections are present and every line of output is accounted for.
@@ -56,6 +60,8 @@ Issues
 - Unblocked: #68 Base Resume v4 → its blockers are closed; start it
 - Not placed: #107 New issue → give it a Track
 - Milestone: 10 applications by 13 Oct EOD IST: 3 of 10 closed, due today → tell the job seeker the count and time left
+- Fork: codeapplied/cli (PR https://github.com/cli/cli/pull/123 merged) → delete it: https://github.com/codeapplied/cli/settings
+- Clone: ~/forks/lavish-axi, its fork is gone → Claude moves it to the trash, on the job seeker's yes
 - Alerts: 4 open → Claude checks each, then updates the library or dismisses it with a reason, on the job seeker's yes
 - Alert: high #3 pillow in tools/parse-check/uv.lock: <summary> → same
 
@@ -67,6 +73,8 @@ Parked
 Next step per reason: `stale_prospect` → apply, or skip with a reason; `follow_up` → follow-up Outreach message via /yaarjoy-navi-write; `no_response` → /yaarjoy-navi-log-outcome no_response.
 
 Alerts go under Issues: the count line only when it isn't `0 open`, then each high or critical line, all with the next step "Claude checks each, then updates the library or dismisses it with a reason, on the job seeker's yes".
+
+Forks go under Issues: each `Fork:` line as printed whose next step isn't `nothing yet` (deleting a fork is the job seeker's click, Danger Zone at the bottom of its Settings page: no VM key can delete repos), then one `Clone:` line per leftover clone.
 
 Next step per milestone: due today or tomorrow → tell the job seeker the count and time left; overdue → the job seeker picks: push the date, carry the open issues into a new milestone, or close it; all closed → ask the job seeker whether the goal is met before closing it.
 
