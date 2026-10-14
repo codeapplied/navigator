@@ -74,7 +74,7 @@ mkdir -p ~/models && curl -L --fail -o ~/models/gemma-4-E2B-it-Q3_K_M.gguf https
 
 `bun install` fetches the repo's one dev dependency, `@types/bun` (Bun's type definitions, 6.8 MB in `node_modules/`, git-ignored). Without it the typescript-lsp plugin flags every `Bun` and `node:*` use as an error. It doesn't change how code runs.
 
-The parse-check `.venv` is installed as locked: torch with NVIDIA CUDA libraries, unused on this GPU-less VM (5.9 GB `.venv`; about 7 GB of disk with uv's cache and Python 3.14). GPU or CPU-only torch: #95.
+The parse-check `.venv` is installed as locked: torch with NVIDIA CUDA libraries, unused on this GPU-less VM (about 6 GB in uv's cache; about 7 GB of disk with Python 3.14). GPU or CPU-only torch: #95. `pyproject.toml` sets uv's `link-mode = "symlink"`, so each worktree's `.venv` is about 130 MB of links into `~/.cache/uv` (#195): inside the sandbox a hard link into the cache fails (`Invalid cross-device link`), and uv's fallback copied the full 6 GB into every worktree until the disk filled and torch came out half-written. `uv cache clean` breaks every such `.venv`; rebuild with `uv sync --reinstall` in `tools/parse-check`.
 
 Speed, checked 2026-10-10: `bun test` 242/242 in 97 s; one docling parse of `data/resumes/current/gtm-engineering-india.pdf` 9 s, 1.3 GB peak RAM. Not compared with the laptop (dropped as unneeded).
 

@@ -6,3 +6,9 @@ dependencies = [
     "docling>=2.132.0",
     "pdfplumber>=0.11.10",
 ]
+
+# The sandbox refuses hard links from uv's store into a worktree, and a copied
+# env is 6 GB per worktree (#195). Symlinks cross the sandbox's mounts.
+# `uv cache clean` breaks every env until `uv sync --reinstall`.
+[tool.uv]
+link-mode = "symlink"
