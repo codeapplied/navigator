@@ -122,6 +122,15 @@ test("refuses gh commands that could print a key, run a program or move local fi
   }
 });
 
+test("a gh subcommand without the gh in front gets the corrected command, and runs nothing", () => {
+  const r = run(["issue", "view", "153", "--json", "title"]);
+  expect(r).toMatchObject({ code: 2, log: "" });
+  expect(r.err).toContain("did you mean: /home/joy/.local/bin/gh-app gh issue view 153 --json title");
+  for (const sub of ["pr", "api", "repo", "label", "release", "run", "search", "project", "workflow"])
+    expect(run([sub, "list"]).err).toContain(`gh-app gh ${sub} list`);
+  expect(run(["clone"]).err).toContain("allowed: gh, me gh");
+});
+
 test("flags after the subcommand, and flag values that name no outside path, still run", () => {
   for (const args of [["gh", "issue", "list", "-R", "o/r"], ["gh", "issue", "list", "-Ro/r"], ["gh", "issue", "create", "--title=a/b"],
     ["gh", "api", "-X", "GET", "x", "-f", "ref=refs/heads/y"], ["gh", "api", "x", "--method=GET"], ["gh", "status", "-o", "codeapplied"],

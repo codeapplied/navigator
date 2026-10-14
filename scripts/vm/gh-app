@@ -300,5 +300,8 @@ case "$cmd" in
     done
     refuse "the code expired; run 'gh-app login' again" ;;
 
+  # A gh subcommand with the 'gh' left out: name the command that was meant (#221).
+  issue|pr|api|repo|label|release|run|workflow|search|project|status|browse|cache|ruleset|variable|secret|gist)
+    refuse "did you mean: /home/joy/.local/bin/gh-app gh $cmd $*" ;;
   *) refuse "allowed: gh, me gh, git clone, git push, git fetch, login" ;;
 esac
