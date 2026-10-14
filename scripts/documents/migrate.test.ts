@@ -173,17 +173,17 @@ test("a sent_document from before the Section survey gains section_survey, keeps
   db.exec("PRAGMA foreign_keys = ON");
   db.exec(APPLICATIONS_SQL);
   db.exec(APPLICATIONS_TOUCH_SQL);
-  // Before the survey there was no Requirement map either.
+  // Before the survey there was no Requirement map or review choices either.
   const beforeSurvey = SENT_DOCUMENT_SQL.map((sql) =>
-    sql.replace(/\n  (section_survey|requirement_map) [^\n]*/g, "").replace(", section_survey, requirement_map ON", " ON"),
+    sql.replace(/\n  (section_survey|requirement_map|review_choices) [^\n]*/g, "").replace(", section_survey, requirement_map, review_choices ON", " ON"),
   );
-  expect(beforeSurvey.join()).not.toMatch(/section_survey|requirement_map/);
+  expect(beforeSurvey.join()).not.toMatch(/section_survey|requirement_map|review_choices/);
   for (const sql of beforeSurvey) db.exec(sql);
   db.exec("INSERT INTO applications (id, company, job_title, status) VALUES (1, 'Signzy', 'GTM Associate', 'prospect')");
   const id = addDocument(db);
   const before = db.query("SELECT * FROM sent_document").all();
-  expect(migrate(db)).toEqual(["sent_document: added section_survey", "sent_document: added requirement_map"]);
-  expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, section_survey: null, requirement_map: null })));
+  expect(migrate(db)).toEqual(["sent_document: added section_survey", "sent_document: added requirement_map", "sent_document: added review_choices"]);
+  expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, section_survey: null, requirement_map: null, review_choices: null })));
   expect(() => db.query("UPDATE sent_document SET section_survey = '[]' WHERE id = ?").run(id)).toThrow(/never edited/);
   expect(migrate(db)).toEqual([]);
 });
@@ -193,15 +193,32 @@ test("a sent_document from before the Requirement map gains requirement_map, kee
   db.exec("PRAGMA foreign_keys = ON");
   db.exec(APPLICATIONS_SQL);
   db.exec(APPLICATIONS_TOUCH_SQL);
-  const beforeMap = SENT_DOCUMENT_SQL.map((sql) => sql.replace(/\n  requirement_map [^\n]*/, "").replace(", requirement_map ON", " ON"));
-  expect(beforeMap.join()).not.toContain("requirement_map");
+  const beforeMap = SENT_DOCUMENT_SQL.map((sql) => sql.replace(/\n  (requirement_map|review_choices) [^\n]*/g, "").replace(", requirement_map, review_choices ON", " ON"));
+  expect(beforeMap.join()).not.toMatch(/requirement_map|review_choices/);
   for (const sql of beforeMap) db.exec(sql);
   db.exec("INSERT INTO applications (id, company, job_title, status) VALUES (1, 'Signzy', 'GTM Associate', 'prospect')");
   const id = addDocument(db);
   const before = db.query("SELECT * FROM sent_document").all();
-  expect(migrate(db)).toEqual(["sent_document: added requirement_map"]);
-  expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, requirement_map: null })));
+  expect(migrate(db)).toEqual(["sent_document: added requirement_map", "sent_document: added review_choices"]);
+  expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, requirement_map: null, review_choices: null })));
   expect(() => db.query("UPDATE sent_document SET requirement_map = '[]' WHERE id = ?").run(id)).toThrow(/never edited/);
+  expect(migrate(db)).toEqual([]);
+});
+
+test("a sent_document from before the review page gains review_choices, keeps its rows, and freezes the new column", () => {
+  const db = new Database(":memory:");
+  db.exec("PRAGMA foreign_keys = ON");
+  db.exec(APPLICATIONS_SQL);
+  db.exec(APPLICATIONS_TOUCH_SQL);
+  const beforeReview = SENT_DOCUMENT_SQL.map((sql) => sql.replace(/\n  review_choices [^\n]*/, "").replace(", review_choices ON", " ON"));
+  expect(beforeReview.join()).not.toContain("review_choices");
+  for (const sql of beforeReview) db.exec(sql);
+  db.exec("INSERT INTO applications (id, company, job_title, status) VALUES (1, 'Signzy', 'GTM Associate', 'prospect')");
+  const id = addDocument(db);
+  const before = db.query("SELECT * FROM sent_document").all();
+  expect(migrate(db)).toEqual(["sent_document: added review_choices"]);
+  expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, review_choices: null })));
+  expect(() => db.query("UPDATE sent_document SET review_choices = '[]' WHERE id = ?").run(id)).toThrow(/never edited/);
   expect(migrate(db)).toEqual([]);
 });
 
@@ -262,7 +279,7 @@ test("a pre-freelance sent_document is rebuilt for Proposals and platform profil
   const before = db.query("SELECT * FROM sent_document ORDER BY id").all();
   expect(migrate(db)).toEqual(["sent_document: can belong to a Proposal or a platform profile", "profile: added languages"]);
   expect(db.prepare("SELECT * FROM sent_document ORDER BY id").all()).toEqual(
-    (before as object[]).map((r) => ({ ...r, proposal_id: null, platform_profile_id: null, requirement_map: null })),
+    (before as object[]).map((r) => ({ ...r, proposal_id: null, platform_profile_id: null, requirement_map: null, review_choices: null })),
   );
   expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
   db.exec(freelanceRow("proposal_letter", "proposal_id"));

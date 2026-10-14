@@ -173,6 +173,19 @@ test("a Requirement map names each Requirement once, backs every verdict but a G
   expect(bad(input().requirementMap!.filter((r) => r.verdict !== "translated"))).toThrow(/HubSpot experience is a translation but isn't mapped as translated/);
 });
 
+test("review choices are stored with the row, each with a reason and who decided", () => {
+  const db = navigator();
+  const choice = { workstreamId: 6, label: "Tender tracking system", status: "out" as const, reason: "too technical for sales roles", who: "job seeker" as const, facts: [10, 11] };
+  const id = logDocument(db, input({ reviewChoices: [choice] }));
+  expect(JSON.parse((db.query("SELECT review_choices FROM sent_document WHERE id = ?").get(id) as any).review_choices)).toEqual([choice]);
+  expect((db.query("SELECT review_choices FROM sent_document WHERE id = ?").get(logDocument(db, input())) as any).review_choices).toBeNull();
+  const bad = (over: object) => () => logDocument(db, input({ reviewChoices: [{ ...choice, ...over }] }));
+  expect(bad({ reason: " " })).toThrow(/Tender tracking system: needs a reason/);
+  expect(bad({ who: "someone" })).toThrow(/who must be the job seeker, a rule or Claude/);
+  expect(bad({ status: "maybe" })).toThrow(/status must be in or out/);
+  expect(bad({ workstreamId: null, facts: [] })).toThrow(/names a Workstream or its Facts/);
+});
+
 test("sectionSurvey needs every survey Section exactly once, an empty one included", () => {
   const p = emptyPortfolio();
   expect(sectionSurvey(p, emptySurvey())).toEqual(emptySurvey());
