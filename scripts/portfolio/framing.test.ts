@@ -5,7 +5,7 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
 import { installHistoryTriggers } from "./history";
 import { disciplines, framingsFor, framingsOf, saveFraming } from "./framing";
 
@@ -24,7 +24,7 @@ const open = () => {
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "portfolio-framing-test-"));
   const db = open();
-  db.exec(SCHEMA_SQL);
+  createSchema(db);
   db.exec(COMPETENCY_SEED_SQL);
   installHistoryTriggers(db);
   db.exec("INSERT INTO experience (kind, org, title) VALUES ('job','Elocity','MT'), ('internship','Easy Flux','BD Intern')");

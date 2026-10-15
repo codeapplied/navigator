@@ -1,11 +1,11 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
 import { installHistoryTriggers, historyTriggersCurrent } from "./history";
 
 function freshDb(reply: string | null = "the user said so"): Database {
   const db = new Database(":memory:");
-  db.exec(SCHEMA_SQL);
+  createSchema(db);
   db.exec(COMPETENCY_SEED_SQL);
   installHistoryTriggers(db);
   if (reply !== null) db.query("INSERT INTO write_context (id, reply_text) VALUES (1, ?)").run(reply);

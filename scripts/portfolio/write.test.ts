@@ -3,7 +3,7 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
 import { installHistoryTriggers } from "./history";
 import { openForWrite, closeWrite, withWrite } from "./write";
 
@@ -12,7 +12,7 @@ let root: string;
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "portfolio-write-test-"));
   const db = new Database(join(root, "portfolio.db"));
-  db.exec(SCHEMA_SQL);
+  createSchema(db);
   db.exec(COMPETENCY_SEED_SQL);
   installHistoryTriggers(db);
   db.close();
