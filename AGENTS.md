@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on navigator-vm. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on navigator-vm. See `docs/agents/issue-tracker.md`. Every issue body and comment is laid out by its Formatting code; the gh guard hook refuses a post without the code's key line (#300).
 
 ### Issue order
 

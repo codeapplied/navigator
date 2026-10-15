@@ -55,7 +55,7 @@ A plain markdown table holds anything that needs links (issues, files, sources).
 - A fold (`<details><summary>…</summary>`) for logs and commands: hidden while the job seeker skims, read in full by Claude.
 - A Mermaid diagram (` ```mermaid `) only when order or flow matters; a screenshot only for something on screen.
 - `#n` and commit ids for links to other work.
-- Last line of every post, until the job seeker says they know the code: `<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>`
+- Last line of every post, until the job seeker says they know the code: `<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>`. `~/.claude/hooks/gh-guard.ts` refuses a navigator issue post without it and shows this code (#300); change its `KEY_LINE` and check in the same step as this line.
 
 Slash commands and saved replies only type markdown in GitHub's web editor (GitHub docs, 2026-10-14), so write the markdown directly. GitHub strips table borders and inline styles (markdown API, checked 2026-10-14): the boxes and line-drawn tables are the only ways to vary a table's look.
 
