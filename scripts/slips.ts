@@ -6,7 +6,8 @@
 // Default output feeds what's-waiting: a `Repeat failure:` line for each of the 5
 // kinds of failure seen in the most chats (3 or more) in the last 7 days, then a `Slips review:` line when the
 // newest weekly report in docs/slips/ is 7 or more days old (or missing).
-// --all prints every kind, for the weekly report file.
+// --all prints every kind, then the costly calls and most-searched chats, for
+// the weekly report file.
 //
 // Run: bun scripts/slips.ts [--all]
 
@@ -71,6 +72,54 @@ export function failuresIn(jsonl: string, chat: string): Failure[] {
   return out;
 }
 
+// Two of retro's checks the record can count (#296): tool outputs big enough to
+// crowd Claude's context, and how many searches each chat ran. A chat with many
+// searches is where Claude may have struggled to find a file; the weekly review
+// reads it to judge, since a search finding nothing is often just a check saying "no".
+export const COSTLY_CHARS = 20_000;
+export const COSTLY_TOP = 10;
+export const SEARCH_TOP = 3;
+const SEARCH_CMD = /^\s*(find|grep|rg|ugrep|ls)\b/;
+
+export interface Costly { chat: string; chars: number; tool: string; what: string }
+export interface ChatCalls { chat: string; path: string; searches: number; costly: Costly[] }
+
+const what = (input: any): string =>
+  String(input?.command ?? input?.file_path ?? input?.url ?? input?.pattern ?? JSON.stringify(input ?? {})).trim().replace(/\s+/g, " ").slice(0, 80);
+
+export function callsIn(jsonl: string, chat: string, path: string): ChatCalls {
+  const uses = new Map<string, { name: string; input: any }>();
+  const out: ChatCalls = { chat, path, searches: 0, costly: [] };
+  for (const line of jsonl.split("\n")) {
+    if (!line.trim()) continue;
+    let j: any;
+    try { j = JSON.parse(line); } catch { continue; }
+    const content = j?.message?.content;
+    if (!Array.isArray(content)) continue;
+    for (const part of content) {
+      if (part?.type === "tool_use") {
+        uses.set(part.id, { name: part.name, input: part.input });
+        if (part.name === "Grep" || part.name === "Glob" || (part.name === "Bash" && SEARCH_CMD.test(part.input?.command ?? ""))) out.searches++;
+      }
+      if (part?.type === "tool_result") {
+        const chars = resultText(part.content).length;
+        const u = uses.get(part.tool_use_id);
+        if (chars > COSTLY_CHARS) out.costly.push({ chat, chars, tool: u?.name ?? "?", what: what(u?.input) });
+      }
+    }
+  }
+  return out;
+}
+
+export function costLines(costly: Costly[], chats: ChatCalls[]): string[] {
+  const big = [...costly].sort((a, b) => b.chars - a.chars).slice(0, COSTLY_TOP)
+    .map((c) => `${Math.round(c.chars / 1000)}k chars: ${c.tool} ${c.what} (chat ${c.chat})`);
+  const searched = chats.filter((c) => c.searches > 0).sort((a, b) => b.searches - a.searches).slice(0, SEARCH_TOP)
+    .map((c) => `${c.searches} searches: ${c.path}`);
+  return ["", "Costly calls (outputs over 20,000 characters, biggest first):", ...big,
+    "", "Most searches (the chats to read for slow finds):", ...searched];
+}
+
 // Most chats first, then most failures: a kind repeated across chats is one
 // no single chat's memory can fix.
 export function groupKinds(failures: Failure[], since: number): Kind[] {
@@ -132,6 +181,13 @@ export function report(kinds: Kind[], reportAge: number | null, all: boolean): s
 if (import.meta.main) {
   const now = Date.now();
   const since = now - WINDOW_DAYS * DAY;
-  const failures = chatFiles(PROJECTS, since).flatMap((f) => failuresIn(readFileSync(f.path, "utf8"), f.chat));
-  for (const line of report(groupKinds(failures, since), daysSinceReport(REPORTS, now), process.argv.includes("--all"))) console.log(line);
+  const all = process.argv.includes("--all");
+  const files = chatFiles(PROJECTS, since);
+  const failures = files.flatMap((f) => failuresIn(readFileSync(f.path, "utf8"), f.chat));
+  for (const line of report(groupKinds(failures, since), daysSinceReport(REPORTS, now), all)) console.log(line);
+  if (all) {
+    const calls = files.map((f) => callsIn(readFileSync(f.path, "utf8"), f.chat, f.path));
+    // Subagent files count under their parent chat; their searches are listed per file.
+    for (const line of costLines(calls.flatMap((c) => c.costly), calls)) console.log(line);
+  }
 }

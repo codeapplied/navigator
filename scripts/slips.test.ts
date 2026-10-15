@@ -2,9 +2,9 @@ import { test, expect } from "bun:test";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { kindKey, failuresIn, groupKinds, chatFiles, daysSinceReport, report, type Failure } from "./slips";
+import { kindKey, failuresIn, groupKinds, chatFiles, daysSinceReport, report, callsIn, costLines, type Failure } from "./slips";
 
-const use = (id: string, name: string) => JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id, name, input: {} }] } });
+const use = (id: string, name: string, input: object = {}) => JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id, name, input } ] } });
 const result = (id: string, content: unknown, at = "2026-10-14T03:00:00Z", is_error = true) =>
   JSON.stringify({ type: "user", timestamp: at, message: { content: [{ type: "tool_result", tool_use_id: id, is_error, content }] } });
 const fail = (chat: string, text: string, at = 1000): Failure => ({ chat, tool: "Bash", text, at });
@@ -81,4 +81,39 @@ test("the daily view shows the top 5 kinds seen in 3+ chats, and the review when
   expect(report([], null, false)).toEqual([expect.stringContaining("(none yet)")]);
   expect(report(kinds, null, true)).toHaveLength(7);
   expect(report(kinds, null, true)[6]).toBe("2× in 2 chats: Bash: error 6");
+});
+
+test("calls: outputs over the limit are costly, with what made them; searches are counted", () => {
+  const big = "x".repeat(20_001);
+  const jsonl = [
+    use("a", "Read", { file_path: "/tmp/big.md" }), result("a", big, undefined, false),
+    use("b", "Bash", { command: "grep -rn foo ." }), result("b", "hit", undefined, false),
+    use("c", "Grep", { pattern: "foo" }), result("c", "No files found", undefined, false),
+    use("d", "Bash", { command: "  find . -name x" }), result("d", [{ type: "text", text: big }], undefined, false),
+    use("e", "Bash", { command: "git status" }), result("e", "ok", undefined, false),
+    use("f", "WebFetch", { url: "https://example.com" }), result("f", "x".repeat(20_000), undefined, false),
+  ].join("\n");
+  const got = callsIn(jsonl, "chat1", "/p/chat1.jsonl");
+  expect(got.searches).toBe(3);
+  expect(got.costly).toEqual([
+    { chat: "chat1", chars: 20_001, tool: "Read", what: "/tmp/big.md" },
+    { chat: "chat1", chars: 20_001, tool: "Bash", what: "find . -name x" },
+  ]);
+});
+
+test("cost lines: biggest outputs first, then the 3 chats with the most searches, with their files", () => {
+  const costly = [8, 30, 21].map((k, i) => ({ chat: `c${i}`, chars: k * 1000 + 500, tool: "Read", what: `/f${i}` }));
+  const chats = [4, 40, 0, 7, 5].map((searches, i) => ({ chat: `c${i}`, path: `/p/c${i}.jsonl`, searches, costly: [] }));
+  expect(costLines(costly, chats)).toEqual([
+    "",
+    "Costly calls (outputs over 20,000 characters, biggest first):",
+    "31k chars: Read /f1 (chat c1)",
+    "22k chars: Read /f2 (chat c2)",
+    "9k chars: Read /f0 (chat c0)",
+    "",
+    "Most searches (the chats to read for slow finds):",
+    "40 searches: /p/c1.jsonl",
+    "7 searches: /p/c3.jsonl",
+    "5 searches: /p/c4.jsonl",
+  ]);
 });
