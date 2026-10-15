@@ -101,7 +101,7 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 
 Every repeated job has a command; reach for it before writing code.
 
-- **Database lookups**: `sqlite3 /home/joy/navigator-data/<name>.db "SELECT ..."`, no file.
+- **Database lookups**: `sqlite3 -readonly -safe /home/joy/navigator-data/<name>.db "SELECT ..."`, no file; only this read-only form is pre-approved (#229).
 - **Read-back replies**: pipe the plan into `bun scripts/portfolio/apply-readback.ts` (`portfolio/portfolio.md`, Writing).
 - **Resume versions**: edit the version's Selection JSON with Edit, then `bun resume/build.ts <selection.json> <draft name>` builds it into `resume/drafts/`.
 - **Anything else**: `bun -e '<code>'` in bash; single quotes keep backslashes and `$` intact. Code that needs several runs goes in `scratch/` (git-ignored). At the end of the task, `trash-put` `scratch/`'s files in a command of its own.
