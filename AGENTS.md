@@ -18,6 +18,7 @@ Every open issue sits on the `Navigator` board in a Track, a line of work that m
   - Claude's own slip (the instructions were right): say it in one line in chat, naming the instruction it missed, and carry on. The weekly slips review finds it in the saved chats and fixes repeats (`docs/agents/slips.md`).
 - **Shipping**: several issues may ship in one PR, which closes each of them.
 - **Finding an order**: when one issue must come before another, add the link (`gh issue edit <n> --add-blocked-by <m>`) and comment the one-line reason on the blocked issue.
+- **Ticking**: tick each box Claude wrote (body, rewrite comment, any list) the moment its step finishes; a step not done is struck through with its reason, box left empty: `- [ ] ~~step~~ dropped: why`. The gh guard refuses a close while one is left (#313).
 - **Closing an issue**: name in chat what it unblocked, and check its milestone (`docs/agents/issue-tracker.md`, Milestones, Watching).
 - **Choosing what's next**: among open, unblocked `claude-next` issues not In progress, the one that unblocks the most others.
 - Every change to Tracks or links is listed in chat, one line each.
