@@ -1,0 +1,27 @@
+---
+name: yaarjoy-navi-browser
+description: How to drive the browser in navigator - the laptop's Chrome reached through a tunnel from the VM, via Playwright MCP. Holds the browser doctor check, filling and uploading on job sites, and site gotchas (Workday, LinkedIn redirects, Breezy, file choosers). Use before the first browser action in a session, after any browser action fails, and when a job site misbehaves.
+---
+
+# Driving the browser
+
+The rule lives in `CLAUDE.md`, Job application workflow: one Claude session drives the browser at a time, and Submit and Send wait for the user's go-ahead in chat.
+
+## Before the first action, and after any failure
+
+The browser is the laptop's Chrome, reached through a tunnel. Before a session's first browser action, and after any browser action that fails, run `bun scripts/browser-doctor.ts` outside the sandbox (inside it, VM port 9222 is hidden and the tunnel reads as down), then retry the action. The doctor reopens a Chrome closed while the launcher runs, and Playwright MCP reconnects to it in the same session (checked 2026-10-13, #141). On `FAIL`, give the user its `fix:` lines and wait for "done".
+
+## Filling a page
+
+- **Browser actions**: read pages and fill fields from the `profile` table. After every `browser_file_upload`, snapshot and confirm the page shows the file's name. Submit and Send wait for the user's go-ahead in chat.
+- **Missing information**: ask the user to type it into the page. On "done" or "next", snapshot the page and capture the entered values.
+
+## Gotchas
+
+- **Playwright "browser not installed"**: run `bunx @playwright/mcp@latest install-browser chrome-for-testing`. Plain `playwright install chromium` installs a build that doesn't match the MCP server.
+- **Workday postings**: read them in the browser. `WebFetch` returns an empty page because Workday renders with JavaScript.
+- **LinkedIn redirect links** (`linkedin.com/safety/go/?url=...`) return 404 in Playwright: open the decoded `url` parameter instead.
+- **Click blocked by an overlay** (Breezy chat widget): navigate to the link's `href` instead.
+- **Resume upload** on Breezy auto-fills the form with mis-parsed values: re-read every field and overwrite before the user reviews.
+- **Empty snapshot file**: take a fresh `browser_snapshot`.
+- **Several "[File chooser]" modal states**: the user clicked "Choose file" in Chrome while Playwright held the picker, which queues pickers and can swallow an upload silently. Clear each with `browser_file_upload` and no paths, then click the input and upload again.
