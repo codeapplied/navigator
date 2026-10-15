@@ -94,7 +94,19 @@ A **choice** is a question to the job seeker that outlives the chat asking it: a
 
 ## Milestones
 
-When each is used and who adds it: `AGENTS.md`, Milestones.
+A milestone is a finish line over one or more issues: a deadline goal (10 applications by a date), a release (Base Resume v6, WhatsApp working) or an outside event (an interview's date). An issue holds one milestone, so a time box goes in the board's Iteration field and a phase in a Phase field, added once a second phase starts.
+
+- **Proposing**: when the job seeker names a goal, or one shows in what they say, propose a milestone: its name, its issues, and a due date, your recommended one with its reason when they gave none. Create it on their ok. A milestone they create, adopt: add the issues that plainly belong, listed in chat one line each. The goal and the date are theirs: changing either needs their ok.
+- **Due date**: GitHub keeps the day only. Write the deadline's time in the title or description, in IST with UTC beside it, and read it from there.
+- **Goals counted in a database** (Applications reaching `applied`): one issue per Job once the job seeker picks it, closed when its row reaches the goal.
+- **Watching**: whats-waiting reports milestones due today or tomorrow, overdue, or with every issue closed. Starting or closing an issue in a milestone, check the milestone too:
+  - due soon with open issues: flag it with the count and the time left;
+  - overdue with open issues: ask the job seeker to push the date, carry the open issues into a new milestone, or close it with a comment of the count reached;
+  - every issue closed: ask the job seeker whether the goal itself is met, then close it on their yes, or add an issue for what is left (milestone 1 was closed on its issues alone while the job seeker still saw resume work, 2026-10-13);
+  - an issue in it dropped: ask the job seeker to replace it or shrink the goal.
+- **Work in progress** (#149, 2026-10-13): when a case doesn't fit this rule, tell the job seeker what happened, propose the change, and update the rule on their ok.
+
+Commands:
 
 - **List open**: `gh api "repos/codeapplied/navigator/milestones?state=open" --jq '.[] | {number, title, description, due_on, open_issues, closed_issues}'`
 - **Create**, once the job seeker agrees: `gh api --method POST repos/codeapplied/navigator/milestones -f title="..." -f description="..." -f due_on=YYYY-MM-DDT18:29:00Z` (the IST end of the due day). GitHub keeps only a day and reads it in a timezone behind UTC: `2026-10-23T00:00:00Z` was stored as 22 Oct, `2026-10-23T18:29:00Z` as 23 Oct (2026-10-13). Read the stored `due_on` back after every create or change: it comes back as the stored day at `T00:00:00Z`, so the due day itself is right (`2026-10-23T00:00:00Z` for 23 Oct) and the day before means it was sent too early in UTC. The deadline's time goes in the title or description.
