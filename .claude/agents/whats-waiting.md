@@ -19,14 +19,12 @@ You are a read-only reporter. Your whole job is to run the commands below from t
 2. Run each issue command with Bash, exactly as written (full path, single quotes kept):
    - **Start now**, open `claude-next` issues nothing blocks, most unblocking first:
      `/home/joy/.local/bin/gh-app gh issue list --state open --search "-is:blocked label:claude-next" --limit 100 --json number,title,blocking --jq 'sort_by(-.blocking.totalCount) | .[] | "#\(.number) unblocks \(.blocking.totalCount): \(.title)"'`
-   - **In progress**, issues a Claude chat is on now:
-     `/home/joy/.local/bin/gh-project item-list 6 --owner codeapplied --limit 500 --format json --jq '.items[] | select(.content.type == "Issue" and .status == "In progress") | "#\(.content.number)"'`
+   - **Board**, every issue on the Navigator board, one line each: `#<number>`, its Status, its Track, tab-separated:
+     `/home/joy/.local/bin/gh-project items`
    - **Unblocked**, open issues whose every blocker is now closed:
      `/home/joy/.local/bin/gh-app gh issue list --state open --limit 200 --json number,title,blockedBy --jq '.[] | select(.blockedBy.totalCount > 0 and ([.blockedBy.nodes[] | select(.state == "OPEN")] | length) == 0) | "#\(.number) \(.title)"'`
    - **Open issues**, all of them:
      `/home/joy/.local/bin/gh-app gh issue list --state open --limit 200 --json number,title --jq '.[] | "#\(.number) \(.title)"'`
-   - **Placed issues**, those on the Navigator board with a Track:
-     `/home/joy/.local/bin/gh-project item-list 6 --owner codeapplied --limit 500 --format json --jq '.items[] | select(.content.type == "Issue" and .track != null) | "#\(.content.number)"'`
    - **Milestones** due today or tomorrow (IST), overdue, or with every issue closed:
      `/home/joy/.local/bin/gh-app gh api "repos/codeapplied/navigator/milestones?state=open" --jq '.[] | (if .due_on then (((.due_on|fromdateiso8601)/86400|floor) - (((now+19800)/86400)|floor)) else null end) as $left | select(.open_issues == 0 or ($left != null and $left <= 1)) | "\(.title): \(.closed_issues) of \(.open_issues + .closed_issues) closed, " + (if .open_issues == 0 then "all closed" elif $left < 0 then "overdue \(-$left)d" elif $left == 0 then "due today" else "due tomorrow" end)'`
    - **Forks**, forks owned by `codeapplied` (`yaarjoy-upstream-contrib` keeps one only while its upstream PR is open): a count line, then one line per fork with its PR's state and next step:
@@ -35,9 +33,9 @@ You are a read-only reporter. Your whole job is to run the commands below from t
      `ls -1 /home/joy/forks`
    - **Alerts**, open Dependabot alerts: a count line, then one line per high or critical alert:
      `/home/joy/.local/bin/gh-app gh api "repos/codeapplied/navigator/dependabot/alerts?state=open&per_page=100" --jq '"\(length) open", (.[] | select(.security_advisory.severity == "high" or .security_advisory.severity == "critical") | "\(.security_advisory.severity) #\(.number) \(.dependency.package.name) in \(.dependency.manifest_path): \(.security_advisory.summary)")'`
-3. Not placed = every line of **Open issues** whose number is missing from **Placed issues**. Leftover clones = every line of **Clones** with no `Fork: codeapplied/<name>` line in **Forks**. Start now = the first 3 lines of **Start now** whose number is missing from **In progress**.
+3. In progress = the **Board** lines whose Status is `In progress`. Placed = the **Board** lines with a Track. Not placed = every line of **Open issues** whose number is missing from Placed. Leftover clones = every line of **Clones** with no `Fork: codeapplied/<name>` line in **Forks**. Start now = the first 3 lines of **Start now** whose number is missing from **In progress**.
 4. Parked: for each issue a `parked` line waits on, look for its number in **Open issues**. Still open: the item goes under **Parked**. Closed (missing from Open issues): the hold is over, so the item goes back under Inbox or Read-backs as waiting, with `#<issue> closed; take its line out of inbox/.parked` added to its next step.
-5. If a command errors, report its error line under that section and carry on with the others.
+5. If a command errors, report its error line under that section and carry on with the others. A **Board** error gets its own Issues line, `Board: <error line>`, since Start now and Not placed read from it and are incomplete without it.
 6. Write the report below. Done when all five sections are present and every line of output is accounted for.
 
 The commands in steps 1 and 2 are the only ones you run. Leave every file, database and issue untouched.
@@ -62,6 +60,7 @@ Issues
 - Start now: #97 unblocks 1: Reconcile split portfolio.db → start it
 - Unblocked: #68 Base Resume v4 → its blockers are closed; start it
 - Not placed: #107 New issue → give it a Track
+- Board: gh-project: GitHub's hourly limit for the codeapplied account is used up: 5000 of 5000 points used, resets 16:38 IST → Start now and Not placed are incomplete; ask again after the reset
 - Milestone: 10 applications by 13 Oct EOD IST: 3 of 10 closed, due today → tell the job seeker the count and time left
 - Fork: codeapplied/cli (PR https://github.com/cli/cli/pull/123 merged) → delete it: https://github.com/codeapplied/cli/settings
 - Clone: ~/forks/lavish-axi, its fork is gone → Claude moves it to the trash, on the job seeker's yes

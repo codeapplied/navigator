@@ -31,14 +31,17 @@ writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=
 chmodSync(SCRIPT, 0o755);
 
 // The fake gh appends each call, one argument per field, plus the variables the helper sets. It
-// answers 'project view' from $dir/title, 'project field-list' from $dir/fields and 'project item-list'
-// from $dir/items.
+// answers 'project view' from $dir/title, 'project field-list' from $dir/fields, 'api graphql' (the
+// items query) from $dir/items and 'api rate_limit' from $dir/rate. While $dir/fail exists, every
+// call but rate_limit fails with its text.
 writeFileSync(join(dir, "fake-gh"), `#!/bin/bash
-{ printf '%s|' "$@"; echo; echo "cwd=$PWD GH_TOKEN=\${GH_TOKEN:-} GH_BROWSER=\${GH_BROWSER:-} GH_CONFIG_DIR=\${GH_CONFIG_DIR:-} GH_HOST=\${GH_HOST:-}"; } >> "${log}"
+{ printf '%s|' "$@" | tr '\\n' ' '; echo; echo "cwd=$PWD GH_TOKEN=\${GH_TOKEN:-} GH_BROWSER=\${GH_BROWSER:-} GH_CONFIG_DIR=\${GH_CONFIG_DIR:-} GH_HOST=\${GH_HOST:-}"; } >> "${log}"
+[ "$1 $2" = "api rate_limit" ] && { cat "${dir}/rate"; exit; }
+[ -e "${dir}/fail" ] && { cat "${dir}/fail" >&2; exit 1; }
 case "$1 $2" in
   "project view") cat "${dir}/title" ;;
   "project field-list") cat "${dir}/fields" ;;
-  "project item-list") cat "${dir}/items" ;;
+  "api graphql") printf '%b' "$(cat "${dir}/items")" ;;
 esac
 `);
 
@@ -53,6 +56,8 @@ beforeEach(() => {
   writeFileSync(join(dir, "title"), "@codeapplied's navigator\n");
   writeFileSync(join(dir, "fields"), fields(TEMPLATE_STATUS));
   writeFileSync(join(dir, "items"), "");
+  writeFileSync(join(dir, "rate"), "5000 of 5000 points used, resets 16:38 IST\n");
+  rmSync(join(dir, "fail"), { force: true });
   rmSync(log, { force: true });
 });
 
@@ -66,6 +71,9 @@ const run = (args: string[]) => {
   return { code: r.exitCode, err: r.stderr.toString(), out: r.stdout.toString(), log: existsSync(log) ? readFileSync(log, "utf8") : "", calls };
 };
 
+// A call's kind: the board's lean items query, or gh's own subcommand.
+const kind = (c: string) => (c.startsWith("api|graphql|--paginate|") ? "items" : c.split("|")[1]);
+
 test("refuses without a key file, or with one others can read", () => {
   rmSync(keyFile);
   expect(run(["item-list", "3"])).toMatchObject({ code: 2, calls: [] });
@@ -78,7 +86,7 @@ test("refuses without a key file, or with one others can read", () => {
 
 test("refuses anything but board reads, init, set and delete", () => {
   for (const args of [[], ["item-delete", "3"], ["field-delete"], ["copy", "3"], ["auth", "token"], ["api", "user"],
-    ["project", "list"], ["item-list", "3", "--web"], ["view", "3", "-w"], ["list", "--", "x"], ["init", "extra"]]) {
+    ["project", "list"], ["item-list", "3", "--web"], ["view", "3", "-w"], ["list", "--", "x"], ["init", "extra"], ["items", "--jq", "."], ["rate", "user"]]) {
     expect(run(args)).toMatchObject({ code: 2, calls: [] });
   }
 });
@@ -147,10 +155,10 @@ test("init names board 6 and adds only the fields it lacks", () => {
 test("init trims Status to Open / In progress / Done, keeping the ids issues hold", () => {
   writeFileSync(join(dir, "title"), "Navigator\n");
   writeFileSync(join(dir, "fields"), fields(TEMPLATE_STATUS, true));
-  writeFileSync(join(dir, "items"), "0\n");
+  writeFileSync(join(dir, "items"), "#1\\tTo triage\\t\\n#2\\tIn progress\\tJob hunt\\n#3\\t\\t\\n");
   const r = run(["init"]);
   expect(r.code).toBe(0);
-  expect(r.calls.map((c) => c.split("|")[1])).toEqual(["view", "field-list", "item-list", "graphql"]);
+  expect(r.calls.map(kind)).toEqual(["view", "field-list", "items", "graphql"]);
   expect(r.calls[3]).toBe(
     'api|graphql|-f|query=mutation { updateProjectV2Field(input: {fieldId: "PVTSSF_status", singleSelectOptions: [' +
     '{id: "f971fb55", name: "Open", color: GRAY, description: "Not being worked on"} ' +
@@ -162,11 +170,11 @@ test("init trims Status to Open / In progress / Done, keeping the ids issues hol
 test("init leaves Status alone while an issue holds a value it would remove", () => {
   writeFileSync(join(dir, "title"), "Navigator\n");
   writeFileSync(join(dir, "fields"), fields(TEMPLATE_STATUS, true));
-  writeFileSync(join(dir, "items"), "2\n");
+  writeFileSync(join(dir, "items"), "#1\\tBacklog\\t\\n#2\\tOpen\\t\\n#3\\tReady\\tRepo upkeep\\n");
   const r = run(["init"]);
   expect(r.code).toBe(2);
   expect(r.err).toContain("2 issue(s) have a Status init would remove");
-  expect(r.calls.map((c) => c.split("|")[1])).toEqual(["view", "field-list", "item-list"]);
+  expect(r.calls.map(kind)).toEqual(["view", "field-list", "items"]);
 });
 
 test("start and release take one issue number", () => {
@@ -175,45 +183,84 @@ test("start and release take one issue number", () => {
   }
 });
 
-const STATUS_OF_168 = 'project|item-list|6|--owner|codeapplied|--limit|1000|--format|json|--jq|.items[] | select(.content.type == "Issue" and .content.number == 168) | .status|';
+// Another issue whose number starts the same must not count as #168.
+const board = (status168: string) => `#1680\\tIn progress\\t\\n${status168 && `#168\\t${status168}\\tVM & tools\\n`}`;
 
 test("start puts the issue on the board as In progress", () => {
-  for (const status of ["", "Open\n"]) {
-    writeFileSync(join(dir, "items"), status);
+  for (const status of ["", "Open"]) {
+    writeFileSync(join(dir, "items"), board(status));
     rmSync(log, { force: true });
     const r = run(["start", "168"]);
     expect(r.code).toBe(0);
     const u = "--url|https://github.com/codeapplied/navigator/issues/168|";
-    expect(r.calls).toEqual([
-      STATUS_OF_168,
+    expect(r.calls.slice(1)).toEqual([
       `project|item-add|6|--owner|codeapplied|${u}`,
       `project|item-edit|6|--owner|codeapplied|${u}--field|Status|--value|In progress|`,
     ]);
+    expect(kind(r.calls[0])).toBe("items");
     expect(r.out).toBe("#168: In progress\n");
   }
 });
 
 test("start refuses an issue another chat already has In progress", () => {
-  writeFileSync(join(dir, "items"), "In progress\n");
+  writeFileSync(join(dir, "items"), board("In progress"));
   const r = run(["start", "168"]);
   expect(r.code).toBe(2);
-  expect(r.calls).toEqual([STATUS_OF_168]);
+  expect(r.calls.map(kind)).toEqual(["items"]);
   expect(r.err).toContain("#168 is already In progress");
   expect(r.out).toBe("");
 });
 
 test("release sets In progress back to Open and leaves any other Status", () => {
-  writeFileSync(join(dir, "items"), "In progress\n");
+  writeFileSync(join(dir, "items"), board("In progress"));
   let r = run(["release", "168"]);
   expect(r.code).toBe(0);
-  expect(r.calls).toEqual([
-    STATUS_OF_168,
-    "project|item-edit|6|--owner|codeapplied|--url|https://github.com/codeapplied/navigator/issues/168|--field|Status|--value|Open|",
-  ]);
+  expect(r.calls.map(kind)).toEqual(["items", "item-edit"]);
+  expect(r.calls[1]).toBe(
+    "project|item-edit|6|--owner|codeapplied|--url|https://github.com/codeapplied/navigator/issues/168|--field|Status|--value|Open|");
   expect(r.out).toBe("#168: Open\n");
   rmSync(log);
-  writeFileSync(join(dir, "items"), "Done\n");
+  writeFileSync(join(dir, "items"), board("Done"));
   r = run(["release", "168"]);
-  expect(r.calls.map((c) => c.split("|")[1])).toEqual(["item-list"]);
+  expect(r.calls.map(kind)).toEqual(["items"]);
   expect(r.out).toBe("#168: left as Done\n");
+});
+
+test("items reads the board with the lean query, one line per issue", () => {
+  writeFileSync(join(dir, "items"), board("Open"));
+  const r = run(["items"]);
+  expect(r.code).toBe(0);
+  expect(r.out).toBe("#1680\tIn progress\t\n#168\tOpen\tVM & tools\n");
+  expect(r.calls).toHaveLength(1);
+  expect(r.calls[0]).toContain('fieldValueByName(name: "Status")');
+  expect(r.calls[0]).not.toContain("fieldValues(");
+  rmSync(log);
+  expect(run(["items", "x"])).toMatchObject({ code: 2, calls: [] });
+});
+
+test("rate shows the key's hourly budget", () => {
+  const r = run(["rate"]);
+  expect(r).toMatchObject({ code: 0, out: "5000 of 5000 points used, resets 16:38 IST\n" });
+  expect(r.calls).toEqual(['api|rate_limit|--jq|.resources.graphql | "\\(.used) of \\(.limit) points used, resets \\((.reset + 19800) | strftime("%H:%M")) IST"|']);
+  rmSync(log);
+  expect(run(["rate", "x"])).toMatchObject({ code: 2, calls: [] });
+});
+
+test("a spent budget stops every command with a plain line and the reset time", () => {
+  writeFileSync(join(dir, "fail"), "GraphQL: API rate limit exceeded for user ID 108729460.\n");
+  for (const args of [["items"], ["item-list", "6"], ["start", "168"], ["release", "168"], ["set", "97", "Job hunt"]]) {
+    rmSync(log, { force: true });
+    const r = run(args);
+    expect(r.code).toBe(3);
+    expect(r.err).toBe("gh-project: GitHub's hourly limit for the codeapplied account is used up: 5000 of 5000 points used, resets 16:38 IST\n");
+    expect(r.calls.map(kind)).toEqual([args[0] === "set" ? "item-add" : args[0] === "item-list" ? "item-list" : "items", "rate_limit"]);
+  }
+});
+
+test("other gh errors pass through as they are", () => {
+  writeFileSync(join(dir, "fail"), "GraphQL: Could not resolve to a ProjectV2.\n");
+  const r = run(["start", "168"]);
+  expect(r.code).toBe(1);
+  expect(r.err).toBe("GraphQL: Could not resolve to a ProjectV2.\n");
+  expect(r.calls.map(kind)).toEqual(["items"]);
 });
