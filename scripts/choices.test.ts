@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { parseChoice, parseRule, status, answeredIds, boxes, formTarget, answeredNote, type Post } from "./choices";
+import { parseChoice, parseRule, status, answeredIds, boxes, formTarget, answeredNote, unmarkedChoices, type Post } from "./choices";
 
 const post = (id: number, body: string, author = "codeapplied-navigator[bot]", createdAt = "2026-10-15T05:00:00Z", reactors?: string[]): Post =>
   ({ id, body, author, createdAt, reactors });
@@ -85,6 +85,20 @@ test("E is never met until the board is read, and says why", () => {
   const s = status(parseChoice(post(1, "<!-- choice id=b way=E rule=any -->"))!, [], [], new Set());
   expect(s.met).toBe(false);
   expect(s.why).toContain("board");
+});
+
+test("A with box rule: the named box is not counted as an answer", () => {
+  const s = status(parseChoice(tickList("x--x"))!, [], [], new Set());
+  expect([s.given.length, s.total]).toEqual([1, 3]);
+  expect(s.given.some((g) => g.startsWith("Done choosing"))).toBe(false);
+});
+
+test("a tick list asking the job seeker without a marker is flagged; marked ones and plain task lists are not", () => {
+  const unmarked = tickList("x--x").body.replace(/^<!--.*-->\n/, "");
+  expect(unmarkedChoices([post(5, unmarked)]).map((p) => p.id)).toEqual([5]);
+  expect(unmarkedChoices([post(6, "@codeapplied pick:\n- [ ] A\n- [ ] B")]).map((p) => p.id)).toEqual([6]);
+  expect(unmarkedChoices([tickList("x--x")])).toEqual([]);
+  expect(unmarkedChoices([post(7, "## Done when\n\n- [ ] tests pass\n- [x] doc written")])).toEqual([]);
 });
 
 test("the answered note marks the choice answered for the next check", () => {
