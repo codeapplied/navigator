@@ -91,7 +91,7 @@ Gotchas:
 - bun's installer needs `unzip`, which the image lacks.
 - bun's installer adds `~/.bun/bin` to PATH at the end of `~/.bashrc`, which returns early in non-interactive shells; the `~/.local/bin/bun` link covers those.
 - Tectonic's `x86_64-unknown-linux-gnu` build needs `libgraphite2.so.3`, which the image lacks (the `musl` build is static; gnu was chosen).
-- Resume builds call `pdftotext` and `pdftoppm` (`poppler-utils`), not on the image.
+- Resume builds and PDF extraction call `pdftotext` and `pdftoppm` (`poppler-utils`, 24.02.0), which the image lacks.
 - Resume and Cover letter builds use Carlito (`fonts-crosextra-carlito`), not Calibri (#93).
 - `build.ts` compiles cache-only (`-C`), so a fresh VM fails with `failed to open input file "tectonic-format-latex.tex"` until `template.tex` and `letter.tex` are each compiled once without `-C` (the CLAUDE.md "Tectonic File ... not found" recipe). The cache lands in `~/.cache/tectonic` (45 MB).
 - llama.cpp's CPU build needs `libgomp.so.1` (`libgomp1`), which the image lacks.
