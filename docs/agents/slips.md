@@ -13,15 +13,19 @@ Due when what's-waiting shows `Slips review: weekly report due`, or when the job
 
 1. **Run `/insights`** in a new window the job seeker can see: in their attached tmux session, `tmux new-window -d -P -F '#{pane_id}' -t <session>: -n insights -c /home/joy/navigator "CLAUDE_PANE=1 bash -lc 'claude; exec bash -l'"`, then `tmux select-window`. Once the prompt shows, send `/insights` and Enter. Done when the pane shows `insights report is ready` with a `report-<date>.html` path under `~/.claude/usage-data/`.
 2. **Read the report** as text (strip the tags from `~/.claude/usage-data/report.html`): every finding under "Where Things Go Wrong", with its examples.
-3. **Count**: `bun scripts/slips.ts --all`.
+3. **Count**: `bun scripts/slips.ts --all`: failure kinds, then costly calls and the 3 most-searched chats.
 4. **Sort** each repeated kind (3 or more chats) and each `/insights` finding: slip or tool problem. Tool problems go to their issue, found or proposed, as `AGENTS.md` says.
 5. **Rank** the slips by what they cost the job seeker: wrong information told to them first, then work they had to redo, then a retry that cost only time.
 6. **Pick a fix per slip**, lowest rung that would have stopped it: a clearer error message from the tool → a hook that reminds → a hook that blocks. A line in `CLAUDE.md` or `AGENTS.md` only where no guard can see the slip (an unchecked claim, jargon).
-7. **Write the report** to `docs/slips/<YYYY-MM-DD>.md` (IST date), in the shape below. Quote error text, never a token, key or password.
-8. **Propose the fixes** to the job seeker in plain words. Each yes becomes its own issue with a Track (`AGENTS.md`, Filing an issue).
-9. **Close the insights window** (Claude's own) and commit the report.
+7. **Prune** (from `retro`, #296). Read the 5h usage on the insights window's statusline (`tmux capture-pane -p -t <pane>`) before this step and after it; the difference is the step's cost, for the report.
+   - **Costly calls**: for each line, a cheaper form or "fine as is": a Read of the needed part (`offset`, `limit`), a narrower WebFetch, a command that prints less.
+   - **Slow finds**: in each most-searched chat, read the searches and what followed. Each file or fact Claude hunted for gets a **navigation pointer**: one line, in the doc Claude was reading at the time, naming where it lives.
+   - **No-ops**: read `~/.claude/CLAUDE.md`, `~/.claude/rules/*.md`, navigator `CLAUDE.md` and `AGENTS.md` sentence by sentence. A no-op is a sentence that changes nothing versus Claude's default, repeats another line, or names something that no longer exists; propose deleting the whole sentence.
+8. **Write the report** to `docs/slips/<YYYY-MM-DD>.md` (IST date), in the shape below. Quote error text, never a token, key or password.
+9. **Propose the fixes and removals** to the job seeker in plain words. Each yes becomes its own issue with a Track (`AGENTS.md`, Filing an issue).
+10. **Close the insights window** (Claude's own) and commit the report.
 
-Done when the report is committed, every repeated kind and every `/insights` finding sits in it as a slip or a tool problem, and each proposed fix has the job seeker's yes or no.
+Done when the report is committed, every repeated kind and every `/insights` finding sits in it as a slip or a tool problem, every costly call and most-searched chat has a verdict, every always-loaded file was read for no-ops, and each proposal has the job seeker's yes or no.
 
 ## Report shape
 
@@ -39,6 +43,21 @@ Chats read: <n> (slips.ts, last 7 days) · /insights: <date range>
 ## Tool problems
 | Failure | Seen | Issue |
 |---|---|---|
+
+## Costly calls
+| Call | Size | Cheaper form | Issue |
+|---|---|---|---|
+| WebFetch code.claude.com/docs/en/worktrees | 40k chars | a narrower objective | ... |
+
+## Slow finds
+| Chat | Hunted for | Pointer proposed (file, line) | Issue |
+|---|---|---|---|
+
+## No-ops
+| File | Sentence | Why it changes nothing | Issue |
+|---|---|---|---|
+
+Prune step cost: <5h usage before → after>
 
 ## Counts
 <the --all lines seen in 3 or more chats>
