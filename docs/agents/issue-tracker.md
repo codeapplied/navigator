@@ -88,7 +88,7 @@ A **choice** is a question to the job seeker that outlives the chat asking it: a
 
 **When it's answered**, `.github/workflows/choices.yml` (B: `choices-timer.yml`) runs `scripts/choices.ts`: each choice whose rule is met gets a note of its answers holding `<!-- choice-answered of=<slug> -->`, and once every choice on the issue is answered the issue moves to `claude-next`, unassigned.
 
-**Reading choices**: before working on an issue, run `CHOICES_GH="/home/joy/.local/bin/gh-app gh" bun scripts/choices.ts check <n>` and work from the answers it lists, never from the label alone. Claude ticks its own boxes too (Done-when items as work finishes).
+**Reading choices**: before working on an issue, run `CHOICES_GH="/home/joy/.local/bin/gh-app gh" bun scripts/choices.ts check <n>` and work from the answers it lists, never from the label alone. A choice whose rule is met is the answer: a later note reopens it only when it says in words that the choice is reopened. Act on the answers before the issue's next step (file the picks, then post the next round). A `WARNING` line names a tick list with no marker: add its marker before reading on (#298). Claude ticks its own boxes too (Done-when items as work finishes).
 
 **Trial**: after B or E has been used 5 times, or on 2026-11-12, post a keep/drop choice for each with what the uses showed. B and E have no GitHub event (reactions: community discussion #7168; board items: `projects_v2_item` covers organization boards only, and `codeapplied` is a personal account; checked 2026-10-15). If GitHub adds one, swap the timer for it.
 

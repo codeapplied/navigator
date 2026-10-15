@@ -95,12 +95,16 @@ export function status(choice: Choice, posts: Post[], answers: AnswerIssue[], an
   let given: string[] = [];
   let total = 1;
   let why: string | undefined;
+  let boxMet: boolean | undefined;
   switch (choice.way) {
     case "A": {
-      const all = boxes(choice.post.body);
+      // A box rule's own box ends the choice; it is not one of the answers.
       const rule = choice.rule;
-      total = all.filter((b) => rule.kind !== "box" || !isBox(b.label, rule.label)).length;
-      given = all.filter((b) => b.ticked).map((b) => b.label);
+      const named = (b: { label: string }) => rule.kind === "box" && isBox(b.label, rule.label);
+      const all = boxes(choice.post.body);
+      total = all.filter((b) => !named(b)).length;
+      given = all.filter((b) => b.ticked && !named(b)).map((b) => b.label);
+      if (rule.kind === "box") boxMet = all.some((b) => b.ticked && named(b));
       break;
     }
     case "B": {
@@ -123,7 +127,18 @@ export function status(choice: Choice, posts: Post[], answers: AnswerIssue[], an
       why = "board answers are not read yet: E needs the board key in GitHub (#256)";
       break;
   }
-  return { choice, given, total, met: !why && ruleMet(choice.rule, given, total), answered: answered.has(choice.id), why };
+  const met = !why && (boxMet ?? ruleMet(choice.rule, given, total));
+  return { choice, given, total, met, answered: answered.has(choice.id), why };
+}
+
+// A post that asks the job seeker with tick boxes (a Done choosing box, or a tag)
+// but holds no marker: no check can read it, so it must be marked (#298).
+export function unmarkedChoices(posts: Post[]): Post[] {
+  return posts.filter((p) => {
+    const b = boxes(p.body);
+    if (!b.length || MARKER.test(p.body) || OPTION.test(p.body) || /choice-answered/.test(p.body)) return false;
+    return b.some((x) => isBox(x.label, "Done choosing")) || new RegExp(`@${JOB_SEEKER}\\b`).test(p.body);
+  });
 }
 
 export function ruleText(r: Rule): string {
@@ -191,6 +206,10 @@ function loadAnswers(n: number, choices: Choice[], extra: number[]): AnswerIssue
 export function check(n: number, apply: boolean, extra: number[] = []): Status[] {
   const posts = loadPosts(n);
   const choices = posts.map(parseChoice).filter((c): c is Choice => c !== null);
+  for (const p of unmarkedChoices(posts)) {
+    const where = p.id ? `comment ${p.id}` : "the issue body";
+    console.log(`#${n} WARNING: ${where} ("${firstLine(p.body).slice(0, 50)}") asks with tick boxes but has no choice marker, so it is never read. Add <!-- choice id=<slug> way=A rule=<rule> --> (docs/agents/issue-tracker.md, Posting one).`);
+  }
   if (!choices.length) return [];
   addReactors(posts, choices);
   const answered = answeredIds(posts);
