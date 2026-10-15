@@ -9,7 +9,11 @@
 # without asking; init and set ask first. Like gh-public it trusts nothing a sandboxed command can write: the shebang's
 # 'env -i' starts bash with an empty environment, and gh gets its own config and an empty working folder.
 # Allowed:
-#   list | view | field-list | item-list [flags]             read the board (gh project's own flags)
+#   list | view | field-list | item-list [flags]             read the board (gh project's own flags);
+#                                                            item-list costs about 100 points per 100 items
+#   items                                                    every issue on board 6, one line each:
+#                                                            #<number> TAB <Status> TAB <Track>; 1 point per 100
+#   rate                                                     the key's hourly GraphQL budget; free
 #   init                                                     name board 6 Navigator, add its Track field and
 #                                                            trim Status to Open / In progress / Done
 #   set <issue> <track|-> [<issue> <track|->]...             put issues on the board, in a Track
@@ -24,6 +28,8 @@
 # 'install -m 755 scripts/vm/gh-project ~/.local/bin/gh-project'; the sandbox can write the repo,
 # so a link here would let a sandboxed command change what runs unsandboxed.
 set -euo pipefail
+# A failed board read inside $(...) stops the script, rather than reading as "not on the board".
+shopt -s inherit_errexit
 
 # The test copy swaps these two lines for a fake PATH and a test home.
 PATH=/usr/bin:/bin
@@ -58,7 +64,7 @@ case "$cmd" in
         -w|--web|--web=*) refuse "'$a': open the board in your own browser instead" ;;
       esac
     done ;;
-  init) [ $# -eq 0 ] || refuse "init takes no arguments" ;;
+  init|items|rate) [ $# -eq 0 ] || refuse "$cmd takes no arguments" ;;
   set)
     # Every pair is checked before anything changes, so a typo can't leave the board half set.
     [ $# -gt 0 ] && [ $(($# % 2)) -eq 0 ] || refuse "set takes <issue> <track|-> pairs"
@@ -74,7 +80,7 @@ case "$cmd" in
   delete)
     [ $# -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || refuse "delete takes one board number"
     [ "$1" != "$NUM" ] || refuse "board $NUM is the Navigator board; delete refuses it" ;;
-  *) refuse "allowed: list, view, field-list, item-list, init, set, start, release, delete" ;;
+  *) refuse "allowed: list, view, field-list, item-list, items, rate, init, set, start, release, delete" ;;
 esac
 
 # Nothing gh might launch (browser, pager, editor, prompts) comes from config Claude could edit.
@@ -86,22 +92,61 @@ cd "$STATE/cwd"
 GH_TOKEN=$(<"$KEY_FILE")
 export GH_TOKEN
 
+# GitHub gives the codeapplied account 5,000 GraphQL points an hour, shared by all its keys (#282).
+rate_line() {
+  command gh api rate_limit --jq \
+    '.resources.graphql | "\(.used) of \(.limit) points used, resets \((.reset + 19800) | strftime("%H:%M")) IST"'
+}
+
+# Every gh call goes through here, so a spent budget reads as that, with its reset time, not a bare
+# GraphQL error a caller might pass over.
+gh() {
+  local err
+  err=$(mktemp "$STATE/err.XXXXXX")
+  if command gh "$@" 2>"$err"; then rm -f "$err"; return 0; fi
+  if grep -q "API rate limit exceeded" "$err"; then
+    rm -f "$err"
+    echo "gh-project: GitHub's hourly limit for the codeapplied account is used up: $(rate_line || echo "reset time unknown")" >&2
+    exit 3
+  fi
+  cat "$err" >&2
+  rm -f "$err"
+  return 1
+}
+
+# gh project item-list asks for up to 100 field values per item, with lists inside them: reading the
+# 222-item board cost about 300 points (GitHub's dry run, 2026-10-15). This asks only for what start,
+# release, init and whats-waiting read: 1 point per 100 items.
+ITEMS_QUERY='query($endCursor: String) { user(login: "'$OWNER'") { projectV2(number: '$NUM') {
+  items(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes {
+    content { __typename ... on Issue { number } }
+    status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+    track: fieldValueByName(name: "Track") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } } } }'
+items() {
+  gh api graphql --paginate -f query="$ITEMS_QUERY" --jq '.data.user.projectV2.items.nodes[]
+    | select(.content.__typename == "Issue") | "#\(.content.number)\t\(.status.name // "")\t\(.track.name // "")"'
+}
+
 case "$cmd" in
-  list|view|field-list|item-list) exec gh project "$cmd" "$@" ;;
+  list|view|field-list|item-list) gh project "$cmd" "$@"; exit ;;
+  items) items; exit ;;
+  rate) rate_line; exit ;;
   delete) gh project delete "$1" --owner "$OWNER" >/dev/null; echo "deleted board $1"; exit ;;
 esac
 
 num=$NUM
 
 status_of() {
-  gh project item-list "$num" --owner "$OWNER" --limit 1000 --format json \
-    --jq ".items[] | select(.content.type == \"Issue\" and .content.number == $1) | .status"
+  local all
+  all=$(items)
+  awk -F'\t' -v n="#$1" '$1 == n { print $2 }' <<<"$all"
 }
 
 if [ "$cmd" = start ]; then
   # Another chat's claim stands: taking it over is the job seeker's call (release, then start; #213).
   # Two chats reading Open in the same second can both pass; GitHub has no check-and-set.
-  [ "$(status_of "$1")" != "In progress" ] ||
+  status=$(status_of "$1")
+  [ "$status" != "In progress" ] ||
     refuse "#$1 is already In progress: another chat may be on it; ask the job seeker before taking it over (release, then start)"
   url="https://github.com/$OWNER/$REPO/issues/$1"
   gh project item-add "$num" --owner "$OWNER" --url "$url" >/dev/null
@@ -136,8 +181,8 @@ if [ "$cmd" = init ]; then
   # Each kept Status option keeps its id, so issues keep their values ('To triage' becomes Open).
   status=$(jq -c '.fields[] | select(.name == "Status")' <<<"$fields")
   if [ "$(jq -r '[.options[].name] | join(",")' <<<"$status")" != "Open,In progress,Done" ]; then
-    used=$(gh project item-list "$num" --owner "$OWNER" --limit 1000 --format json \
-      --jq '[.items[] | select(.status != null and (.status | IN("To triage", "Open", "In progress", "Done") | not))] | length')
+    all=$(items)
+    used=$(awk -F'\t' '$2 != "" && $2 !~ /^(To triage|Open|In progress|Done)$/' <<<"$all" | wc -l)
     [ "$used" = 0 ] || refuse "$used issue(s) have a Status init would remove; move them first"
     opts=
     for s in "${STATUSES[@]}"; do
