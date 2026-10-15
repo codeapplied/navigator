@@ -61,7 +61,7 @@ Slash commands and saved replies only type markdown in GitHub's web editor (GitH
 
 ## Asking the job seeker to choose
 
-A **choice** is a question to the job seeker that outlives the chat asking it: a lasting team record that any later chat reads and uses, and both sides tick (#256, agreed 2026-10-15). Chat stays the main way to talk; a choice goes on the issue when the answer matters past this chat (start-check questions, In/Out picks, one-of-several). One-moment answers stay in chat: "go", a yes before a change, "unclear", Submit on an application.
+A **choice** is a question to the job seeker that outlives the chat asking it: a lasting team record that any later chat reads and uses, and both sides tick (#256, agreed 2026-10-15). Chat stays the main way to talk; a choice goes on the issue when the answer matters past this chat (start-check questions, In/Out picks, one-of-several). One-moment answers stay in chat: "go", a yes before a change, "unclear", Submit on an application. So do questions on how Claude runs the work (which model, which window, which tool), start check included: the answer goes in the issue's rewrite comment (#257).
 
 **First, Lavish or the issue.** The issue by default. Lavish when the issue can't show it: a picture, a side-by-side, notes on a draft (`~/.claude/lavish.md`).
 
