@@ -71,8 +71,14 @@ test("D: the form's hidden choice field ties the new issue to its choice", () =>
   const body = "### Choice\n\n256/round2\n\n### Where should it live?\n\nGlobal";
   expect(formTarget(body)).toEqual({ issue: 256, id: "round2" });
   const c = parseChoice(post(1, "<!-- choice id=round2 way=D rule=any -->"))!;
-  expect(status(c, [], [{ number: 300, title: "Answers", body }], new Set()).met).toBe(true);
-  expect(status(c, [], [{ number: 301, title: "x", body: "### Choice\n\n256/other" }], new Set()).met).toBe(false);
+  expect(status(c, [], [{ number: 300, title: "Answers", body, author: "codeapplied" }], new Set()).met).toBe(true);
+  expect(status(c, [], [{ number: 301, title: "x", body: "### Choice\n\n256/other", author: "codeapplied" }], new Set()).met).toBe(false);
+});
+
+test("D: a form filed by anyone but the job seeker answers nothing", () => {
+  const c = parseChoice(post(1, "<!-- choice id=round2 way=D rule=any -->"))!;
+  const body = "### Choice\n\n256/round2";
+  expect(status(c, [], [{ number: 302, title: "x", body, author: "someone-else" }], new Set()).met).toBe(false);
 });
 
 test("E is never met until the board is read, and says why", () => {

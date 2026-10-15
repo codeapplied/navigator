@@ -25,7 +25,7 @@ export type Rule =
 
 export interface Post { id: number; body: string; author: string; createdAt: string; reactors?: string[] }
 export interface Choice { id: string; way: Way; rule: Rule; post: Post }
-export interface AnswerIssue { number: number; title: string; body: string }
+export interface AnswerIssue { number: number; title: string; body: string; author: string }
 export interface Status { choice: Choice; given: string[]; total: number; met: boolean; answered: boolean; why?: string }
 
 const MARKER = /<!--\s*choice\s+([^>]*?)\s*-->/;
@@ -115,7 +115,9 @@ export function status(choice: Choice, posts: Post[], answers: AnswerIssue[], an
         .map((p) => firstLine(p.body));
       break;
     case "D":
-      given = answers.filter((a) => formTarget(a.body)?.id === choice.id).map((a) => `#${a.number} ${a.title}`);
+      given = answers
+        .filter((a) => a.author === JOB_SEEKER && formTarget(a.body)?.id === choice.id)
+        .map((a) => `#${a.number} ${a.title}`);
       break;
     case "E":
       why = "board answers are not read yet: E needs the board key in GitHub (#256)";
@@ -177,10 +179,13 @@ function addReactors(posts: Post[], choices: Choice[]) {
 
 function loadAnswers(n: number, choices: Choice[], extra: number[]): AnswerIssue[] {
   if (!choices.some((c) => c.way === "D")) return [];
-  const found: AnswerIssue[] = api(`search/issues?q=${encodeURIComponent(`repo:${REPO} is:issue in:body "${n}/"`)}`).items;
+  type Raw = { number: number; title: string; body: string | null; user: { login: string } };
+  const raw: Raw[] = api(`search/issues?q=${encodeURIComponent(`repo:${REPO} is:issue in:body "${n}/"`)}`).items;
   // Search lags behind a new issue, so the form's own issue is read directly too.
-  for (const m of extra) if (!found.some((a) => a.number === m)) found.push(api(`repos/${REPO}/issues/${m}`));
-  return found.filter((a) => formTarget(a.body ?? "")?.issue === n);
+  for (const m of extra) if (!raw.some((a) => a.number === m)) raw.push(api(`repos/${REPO}/issues/${m}`));
+  return raw
+    .map((a) => ({ number: a.number, title: a.title, body: a.body ?? "", author: a.user.login }))
+    .filter((a) => formTarget(a.body)?.issue === n);
 }
 
 export function check(n: number, apply: boolean, extra: number[] = []): Status[] {
