@@ -1,11 +1,11 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
 import { pendingDrafts, pendingSummary } from "./pending";
 
 function seeded(): Database {
   const db = new Database(":memory:");
-  db.exec(SCHEMA_SQL);
+  createSchema(db);
   db.exec(COMPETENCY_SEED_SQL);
   db.exec("INSERT INTO experience (kind, org, title) VALUES ('job','Elocity','MT'), ('internship','Easy Flux','BD Intern')");
   db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'elocity words'), (2, 'easy flux words')");

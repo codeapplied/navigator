@@ -7,7 +7,7 @@
 // Run: bun scripts/portfolio/init.ts   (creates the live portfolio.db; refuses if it already exists)
 import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
 import { installHistoryTriggers } from "./history";
 import { PORTFOLIO_DB } from "../data-dir";
 
@@ -17,7 +17,7 @@ if (existsSync(path)) {
 }
 
 const db = new Database(path);
-db.exec(SCHEMA_SQL);
+createSchema(db);
 db.exec(COMPETENCY_SEED_SQL);
 installHistoryTriggers(db);
 db.close(); // leave nothing holding the file open

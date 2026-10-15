@@ -8,11 +8,11 @@
 // chunk, so a failing test can never cascade into unrelated failures.
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL, schemaStatements } from "./schema";
+import { SCHEMA_SQL, createSchema, COMPETENCY_SEED_SQL, schemaStatements } from "./schema";
 
 function freshDb(): Database {
   const db = new Database(":memory:");
-  db.exec(SCHEMA_SQL);
+  createSchema(db);
   db.exec(COMPETENCY_SEED_SQL);
   db.exec("INSERT INTO experience (kind, org, title, start_date) VALUES ('job','Test Co','Tester','2026-01')");
   db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'test words')");
@@ -316,4 +316,14 @@ test("fact_dependents includes a viewpoint that cites the Fact", () => {
   db.exec("INSERT INTO viewpoint (statement) VALUES ('v')");
   db.exec("INSERT INTO viewpoint_fact (viewpoint_id, fact_id) VALUES (1, 1)");
   expect(db.query("SELECT dependent_table FROM fact_dependents WHERE fact_id = 1").all()).toEqual([{ dependent_table: "viewpoint_fact" }]);
+});
+
+test("createSchema builds the same schema as SCHEMA_SQL run bare, with foreign keys on", () => {
+  const built = new Database(":memory:");
+  createSchema(built);
+  const bare = new Database(":memory:");
+  bare.exec(SCHEMA_SQL);
+  const all = (d: Database) => d.query("SELECT type, name, sql FROM sqlite_master ORDER BY name").all();
+  expect(all(built)).toEqual(all(bare));
+  expect(built.query("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
 });

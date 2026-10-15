@@ -6,7 +6,7 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { SCHEMA_SQL, createSchema, COMPETENCY_SEED_SQL } from "./schema";
 import { installHistoryTriggers } from "./history";
 
 const MIGRATE_TS = join(import.meta.dir, "migrate.ts");
@@ -65,7 +65,7 @@ test("adds the missing views to a db created before they existed, and backs up f
 test("is a no-op, and doesn't touch the db or write a backup, when nothing is missing", () => {
   const dbPath = join(root, "portfolio.db");
   const db = new Database(dbPath);
-  db.exec(SCHEMA_SQL); // current schema.ts -- already has both views
+  createSchema(db); // current schema.ts -- already has both views
   db.exec(COMPETENCY_SEED_SQL);
   installHistoryTriggers(db);
   db.close();
@@ -132,7 +132,7 @@ test("brings a v1 db up to schema v2 without losing confirmed rows or legacy his
 test("replaces a view whose definition drifted from schema.ts", () => {
   const dbPath = join(root, "portfolio.db");
   const db = new Database(dbPath);
-  db.exec(SCHEMA_SQL);
+  createSchema(db);
   db.exec(COMPETENCY_SEED_SQL);
   installHistoryTriggers(db);
   db.exec("DROP VIEW builder_artifact");

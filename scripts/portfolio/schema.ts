@@ -31,7 +31,9 @@
 //    Fact, so a writer can clear its dependents before deleting it.
 //  - No FTS5 search table: out of scope for this build (issue #26).
 
-const NOW = "strftime('%Y-%m-%dT%H:%M:%SZ','now')"; // UTC ISO from the system clock at write time
+import type { Database } from "bun:sqlite";
+
+const NOW ="strftime('%Y-%m-%dT%H:%M:%SZ','now')"; // UTC ISO from the system clock at write time
 
 export const SCHEMA_SQL = `
 PRAGMA foreign_keys = ON;
@@ -432,6 +434,17 @@ export function schemaStatements(): { name: string; sql: string }[] {
   for (const m of SCHEMA_SQL.matchAll(/^CREATE (?:TABLE|VIEW) (\w+)\b[\s\S]*?;[ \t]*$/gm)) found.push({ at: m.index!, name: m[1], sql: m[0] });
   for (const m of SCHEMA_SQL.matchAll(/^CREATE TRIGGER (\w+)\b[\s\S]*?\bEND;/gm)) found.push({ at: m.index!, name: m[1], sql: m[0] });
   return found.sort((a, b) => a.at - b.at).map(({ name, sql }) => ({ name, sql }));
+}
+
+// Builds SCHEMA_SQL in one transaction. Run bare, each of its ~90 statements
+// commits and syncs to disk on its own: about 1-2 s per fresh file, enough to
+// push a test past bun's 5 s limit on GitHub's runners (issue #291). Its
+// PRAGMA lines run first, outside: SQLite ignores foreign_keys inside a
+// transaction.
+export function createSchema(db: Database): void {
+  const pragma = /^PRAGMA .*$/gm;
+  for (const line of SCHEMA_SQL.match(pragma) ?? []) db.exec(line);
+  db.transaction(() => db.exec(SCHEMA_SQL.replace(pragma, "")))();
 }
 
 export const COMPETENCY_SEED_SQL = `INSERT INTO competency VALUES

@@ -7,13 +7,13 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { join } from "node:path";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
+import { createSchema, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
 import { citationChecklist, groupBySection, SECTION_ORDER } from "./citation-checklist";
 import { assertNoBaseTableAccess } from "./access-contract";
 
 function freshDb(): Database {
   const db = new Database(":memory:");
-  db.exec(SCHEMA_SQL);
+  createSchema(db);
   db.exec(COMPETENCY_SEED_SQL);
   return db;
 }

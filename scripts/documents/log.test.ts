@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../portfolio/schema";
+import { createSchema, COMPETENCY_SEED_SQL } from "../portfolio/schema";
 import { logDocument, markSent, factsSnapshot, sectionSurvey, standingApplication, standingDocuments, documentsFor, currentBase, sendBase, leftOffBase, SURVEY_SECTIONS, type SectionVerdict, type SentDocumentInput } from "./log";
 import { assertNoBaseTableAccess } from "../../resume/access-contract";
 import { migrate as migrateFreelance, addPlatformProfile, recordGig, openProposal } from "../freelance/freelance";
@@ -110,7 +110,7 @@ test("standingApplication creates the standing prospect once and reuses it", () 
 
 test("factsSnapshot takes each confirmed Fact's statement, ownership and numbers, and refuses an unconfirmed one", () => {
   const p = new Database(":memory:");
-  p.exec(SCHEMA_SQL);
+  createSchema(p);
   p.exec(COMPETENCY_SEED_SQL);
   p.exec("INSERT INTO experience (kind, org, title) VALUES ('job','Elocity','MT')");
   p.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'w')");
@@ -127,7 +127,7 @@ test("factsSnapshot takes each confirmed Fact's statement, ownership and numbers
 // A Portfolio with nothing confirmed in it, and every survey Section empty.
 function emptyPortfolio(): Database {
   const p = new Database(":memory:");
-  p.exec(SCHEMA_SQL);
+  createSchema(p);
   p.exec(COMPETENCY_SEED_SQL);
   return p;
 }

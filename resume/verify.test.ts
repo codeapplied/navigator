@@ -2,7 +2,7 @@
 // against the confirmed Facts it cites.
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
+import { createSchema, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
 import { numbersIn, verifyClaims, verifyLinks, verifySkills, verifyResume, verifyDocument, factIdsOf, claimsOf, linksOf } from "./verify";
 import type { DocumentContent } from "./document";
 import { assertNoBaseTableAccess } from "./access-contract";
@@ -12,7 +12,7 @@ import type { ResumeContent, Person } from "./build";
 // Experience 1 (Elocity) and 2 (Easy Flux); chunk n belongs to Experience n.
 function seeded(): Database {
   const db = new Database(":memory:");
-  db.exec(SCHEMA_SQL);
+  createSchema(db);
   db.exec(COMPETENCY_SEED_SQL);
   db.exec("INSERT INTO experience (kind, org, title) VALUES ('job','Elocity','MT'), ('internship','Easy Flux','BD Intern')");
   db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'elocity words'), (2, 'easy flux words')");

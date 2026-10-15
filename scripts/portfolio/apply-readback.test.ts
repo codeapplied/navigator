@@ -3,14 +3,14 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
 import { installHistoryTriggers } from "./history";
 import { applyReadback } from "./apply-readback";
 
 const APPLY_TS = join(import.meta.dir, "apply-readback.ts");
 
 function seed(db: Database): Database {
-  db.exec(SCHEMA_SQL);
+  createSchema(db);
   db.exec(COMPETENCY_SEED_SQL);
   db.exec("INSERT INTO experience (kind, org, title) VALUES ('job','Elocity','MT')");
   db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'words')");

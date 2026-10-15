@@ -3,7 +3,7 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SCHEMA_SQL, COMPETENCY_SEED_SQL } from "./schema";
+import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
 import { inboxStatus, inboxFiles, sha256File } from "./inbox-status";
 
 let root: string;
@@ -18,7 +18,7 @@ beforeEach(() => {
   writeFileSync(join(root, "inbox", "elocity", "deck.pdf.provenance.json"), "{}");
   writeFileSync(join(root, "inbox", "experience.db"), "old db");
   db = new Database(":memory:");
-  db.exec(SCHEMA_SQL);
+  createSchema(db);
   db.exec(COMPETENCY_SEED_SQL);
 });
 
