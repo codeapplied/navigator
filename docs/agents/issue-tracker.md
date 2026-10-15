@@ -34,7 +34,7 @@ An issue has two readers: a later Claude chat, which needs the full detail, and 
 |---|---|
 | 🟦 `[!NOTE]` | background, facts, sources |
 | 🟩 `[!TIP]` | Claude's recommendation, options |
-| 🟪 `[!IMPORTANT]` | the job seeker's turn: tag `@codeapplied` (a GitHub notification), they answer in a comment |
+| 🟪 `[!IMPORTANT]` | the job seeker's turn: tag `@codeapplied` (a GitHub notification); a choice follows Asking the job seeker to choose, below |
 | 🟨 `[!WARNING]` | a risk, or something failed |
 | 🟥 `[!CAUTION]` | can't be undone |
 
@@ -58,6 +58,39 @@ A plain markdown table holds anything that needs links (issues, files, sources).
 - Last line of every post, until the job seeker says they know the code: `<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>`
 
 Slash commands and saved replies only type markdown in GitHub's web editor (GitHub docs, 2026-10-14), so write the markdown directly. GitHub strips table borders and inline styles (markdown API, checked 2026-10-14): the boxes and line-drawn tables are the only ways to vary a table's look.
+
+## Asking the job seeker to choose
+
+A **choice** is a question to the job seeker that outlives the chat asking it: a lasting team record that any later chat reads and uses, and both sides tick (#256, agreed 2026-10-15). Chat stays the main way to talk; a choice goes on the issue when the answer matters past this chat (start-check questions, In/Out picks, one-of-several). One-moment answers stay in chat: "go", a yes before a change, "unclear", Submit on an application.
+
+**First, Lavish or the issue.** The issue by default. Lavish when the issue can't show it: a picture, a side-by-side, notes on a draft (`~/.claude/lavish.md`).
+
+**Then the way to answer**, picked by what the choice needs:
+
+| Way | Fits | The job seeker | Answers read |
+|---|---|---|---|
+| A tick list | several separate picks; pick one (one box per option, `count:1`) | ticks boxes | at once (comment edited) |
+| B reactions, one comment per option | pick one, quick on a phone. **Trial** | 👍 an option | hourly timer, on only while one is open |
+| C reply | open questions, reasons, corrections | writes a comment | at once (comment posted) |
+| D issue form | a round of several questions, each with its own options | fills a form, which files a new issue | at once (issue opened) |
+| E board field | options that are already issues. **Trial**, not readable yet | picks in the board view | not yet: needs the board key in GitHub, the job seeker's yes first |
+
+**Every choice carries its own rule** for when it is answered: `all` (every box or option), `any` (the first answer), `reply` (a comment from the job seeker), `count:N`, `"box:<label>"` (one named box, e.g. **Done choosing**). Pick the rule from what the work needs: a partial answer leaves the choice open unless its rule says otherwise.
+
+**Posting one:**
+
+1. Put it in a 🟪 `[!IMPORTANT]` box tagging `@codeapplied`, each option with what it gains, gives up and how to undo it, `🟩` on Claude's pick.
+2. Start the post with the hidden marker `<!-- choice id=<slug> way=<A-E> rule=<rule> -->` (quote a rule holding a space: `rule="box:Done choosing"`). The slug is unique on the issue.
+   - A: the boxes go in the same post; a `box` rule's box comes last.
+   - B: one comment per option after the post, each starting `<!-- choice-option of=<slug> -->` then the option on its first line. Then `gh workflow enable choices-timer.yml`.
+   - D: add `.github/ISSUE_TEMPLATE/choice-<issue>-<slug>.yml` to `main` (forms are read from `main` only), holding the questions plus an `input` with `id: choice`; link it as `issues/new?template=choice-<issue>-<slug>.yml&choice=<issue>/<slug>`. URL pre-fill reaches text fields only (GitHub Docs, 2026-10-15), so the options live in the file. Remove the file once answered.
+3. Label the issue `you-next` (`triage-labels.md`).
+
+**When it's answered**, `.github/workflows/choices.yml` (B: `choices-timer.yml`) runs `scripts/choices.ts`: each choice whose rule is met gets a note of its answers holding `<!-- choice-answered of=<slug> -->`, and once every choice on the issue is answered the issue moves to `claude-next`, unassigned.
+
+**Reading choices**: before working on an issue, run `CHOICES_GH="/home/joy/.local/bin/gh-app gh" bun scripts/choices.ts check <n>` and work from the answers it lists, never from the label alone. Claude ticks its own boxes too (Done-when items as work finishes).
+
+**Trial**: after B or E has been used 5 times, or on 2026-11-12, post a keep/drop choice for each with what the uses showed. B and E have no GitHub event (reactions: community discussion #7168; board items: `projects_v2_item` covers organization boards only, and `codeapplied` is a personal account; checked 2026-10-15). If GitHub adds one, swap the timer for it.
 
 ## Milestones
 

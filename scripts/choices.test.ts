@@ -1,0 +1,87 @@
+import { test, expect } from "bun:test";
+import { parseChoice, parseRule, status, answeredIds, boxes, formTarget, answeredNote, type Post } from "./choices";
+
+const post = (id: number, body: string, author = "codeapplied-navigator[bot]", createdAt = "2026-10-15T05:00:00Z", reactors?: string[]): Post =>
+  ({ id, body, author, createdAt, reactors });
+
+const tickList = (ticks: string) => {
+  const [a, b, c, done] = ticks.split("").map((t) => (t === "x" ? "x" : " "));
+  return post(1, [
+    '<!-- choice id=area1 way=A rule="box:Done choosing" -->',
+    "> [!IMPORTANT]",
+    `> - [${a}] 1 Run \`/doctor prompt-audit\``,
+    `> - [${b}] 2 Move procedures`,
+    `> - [${c}] 3 Move the list`,
+    `> - [${done}] **Done choosing** (anything unticked counts as Out)`,
+  ].join("\n"));
+};
+
+test("rules parse; an unknown rule or way makes no choice", () => {
+  expect(parseRule("count:2")).toEqual({ kind: "count", n: 2 });
+  expect(parseRule("box:Done choosing")).toEqual({ kind: "box", label: "Done choosing" });
+  expect(parseRule("most")).toBeNull();
+  expect(parseChoice(post(1, "<!-- choice id=x way=Z rule=any -->"))).toBeNull();
+  expect(parseChoice(post(1, "<!-- choice id=x way=C rule=sometimes -->"))).toBeNull();
+  expect(parseChoice(post(1, "no marker"))).toBeNull();
+});
+
+test("tick boxes read inside a 🟪 box, bold and code stripped", () => {
+  expect(boxes(tickList("x--x").body).map((b) => [b.label.slice(0, 12), b.ticked])).toEqual([
+    ["1 Run /docto", true], ["2 Move proce", false], ["3 Move the l", false], ["Done choosin", true],
+  ]);
+});
+
+test("A with box rule: a partial answer stays open, the named box answers it", () => {
+  const c = parseChoice(tickList("x---"))!;
+  expect(status(c, [], [], new Set()).met).toBe(false);
+  const done = status(parseChoice(tickList("x--x"))!, [], [], new Set());
+  expect(done.met).toBe(true);
+  expect(done.total).toBe(3);
+});
+
+test("A with all: every box needed; with count: N boxes", () => {
+  const all = (t: string) => tickList(t).body.replace('rule="box:Done choosing"', "rule=all");
+  expect(status(parseChoice(post(1, all("xxx-")))!, [], [], new Set()).met).toBe(false);
+  expect(status(parseChoice(post(1, all("xxxx")))!, [], [], new Set()).met).toBe(true);
+  const two = tickList("x-x-").body.replace('rule="box:Done choosing"', "rule=count:2");
+  expect(status(parseChoice(post(1, two))!, [], [], new Set()).met).toBe(true);
+});
+
+test("B counts the job seeker's reactions on the choice's own option comments", () => {
+  const c = parseChoice(post(1, "<!-- choice id=route way=B rule=any -->\nPick one route:"))!;
+  const opts = [
+    post(2, "<!-- choice-option of=route -->\n**Route 1**: keep", undefined, undefined, ["someone-else"]),
+    post(3, "<!-- choice-option of=route -->\n**Route 2**: move", undefined, undefined, ["codeapplied"]),
+    post(4, "<!-- choice-option of=other -->\nRoute 9", undefined, undefined, ["codeapplied"]),
+  ];
+  const s = status(c, [c.post, ...opts], [], new Set());
+  expect([s.met, s.total, s.given]).toEqual([true, 2, ["Route 2: move"]]);
+});
+
+test("C counts only the job seeker's comments after the choice", () => {
+  const c = parseChoice(post(1, "<!-- choice id=why way=C rule=reply -->\nWhy?", undefined, "2026-10-15T05:00:00Z"))!;
+  const before = post(2, "earlier note", "codeapplied", "2026-10-15T04:00:00Z");
+  const bot = post(3, "a bot comment", "codeapplied-navigator[bot]", "2026-10-15T06:00:00Z");
+  expect(status(c, [before, bot], [], new Set()).met).toBe(false);
+  const reply = post(4, "Because the board is mine", "codeapplied", "2026-10-15T07:00:00Z");
+  expect(status(c, [before, bot, reply], [], new Set()).given).toEqual(["Because the board is mine"]);
+});
+
+test("D: the form's hidden choice field ties the new issue to its choice", () => {
+  const body = "### Choice\n\n256/round2\n\n### Where should it live?\n\nGlobal";
+  expect(formTarget(body)).toEqual({ issue: 256, id: "round2" });
+  const c = parseChoice(post(1, "<!-- choice id=round2 way=D rule=any -->"))!;
+  expect(status(c, [], [{ number: 300, title: "Answers", body }], new Set()).met).toBe(true);
+  expect(status(c, [], [{ number: 301, title: "x", body: "### Choice\n\n256/other" }], new Set()).met).toBe(false);
+});
+
+test("E is never met until the board is read, and says why", () => {
+  const s = status(parseChoice(post(1, "<!-- choice id=b way=E rule=any -->"))!, [], [], new Set());
+  expect(s.met).toBe(false);
+  expect(s.why).toContain("board");
+});
+
+test("the answered note marks the choice answered for the next check", () => {
+  const s = status(parseChoice(tickList("x--x"))!, [], [], new Set());
+  expect([...answeredIds([post(9, answeredNote(s))])]).toEqual(["area1"]);
+});

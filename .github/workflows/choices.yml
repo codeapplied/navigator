@@ -1,0 +1,42 @@
+# Choices on an issue (#256): on each answer, check every choice's own rule
+# (scripts/choices.ts); once all are met, the issue moves from you-next to
+# claude-next and the job seeker's assignment comes off here, since a label set
+# by this run starts no other workflow. A tick (A) and a reply (C) arrive as
+# comment events; a D form's answer arrives as a new issue.
+#
+# The job runs only on a you-next issue or a new form answer, so other
+# comments cost no run time.
+name: Choices
+on:
+  issue_comment:
+    types: [created, edited]
+  issues:
+    types: [opened, edited]
+permissions:
+  issues: write
+  contents: read
+concurrency:
+  group: choices-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  check:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'you-next') ||
+      (github.event_name == 'issues' && github.event.action == 'opened' && contains(github.event.issue.body, '### Choice'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          FORM_ANSWER: ${{ github.event_name == 'issues' && github.event.action == 'opened' && contains(github.event.issue.body, '### Choice') }}
+        run: |
+          if [ "$FORM_ANSWER" = true ]; then
+            bun scripts/choices.ts answer "$NUMBER" --apply
+          else
+            bun scripts/choices.ts check "$NUMBER" --apply
+          fi

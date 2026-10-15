@@ -1,0 +1,33 @@
+# Reactions (way B) send GitHub no event (community discussion #7168), so their
+# answers are read hourly, and only while a B choice is open (#256): a chat
+# posting one switches this on (`gh workflow enable choices-timer.yml`), and a
+# run that finds none open switches it off, so waiting is the only cost.
+name: Choices timer
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  issues: write
+  actions: write
+  contents: read
+concurrency:
+  group: choices-timer
+  cancel-in-progress: false
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out=$(bun scripts/choices.ts sweep --apply)
+          echo "$out"
+          if [ "$(echo "$out" | tail -n 1)" = "open=0" ]; then
+            gh workflow disable choices-timer.yml --repo "$GITHUB_REPOSITORY"
+          fi
