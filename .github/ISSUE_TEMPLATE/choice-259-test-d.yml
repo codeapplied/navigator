@@ -1,0 +1,26 @@
+# Way D test for #256 on #259. Remove once answered (docs/agents/issue-tracker.md, Asking the job seeker to choose).
+name: "Choice: #259 test-d"
+description: Test of way D, the issue form (#256)
+title: "Answer: #259 test-d"
+labels: []
+body:
+  - type: input
+    id: choice
+    attributes:
+      label: Choice
+      description: Filled in by the link; leave as it is.
+    validations:
+      required: true
+  - type: dropdown
+    id: pick
+    attributes:
+      label: Which do you pick?
+      options:
+        - Option 1, keep
+        - Option 2, drop
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why (optional)
