@@ -12,7 +12,7 @@
 │   │   └── current/     the Base Resume to send, one PDF and its Selection JSON per market (gtm-engineering-india.pdf); earlier versions live in git history
 │   └── documents/       other Documents kept as files: Cover letter PDFs, markdown
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
-├── scripts/             Portfolio, Document log, freelance and fit-playbook code; vm/ holds gh-app, gh-project and tmux.conf; laptop/ the browser bridge
+├── scripts/             Portfolio, Document log, job-needs tally, freelance and fit-playbook code; vm/ holds gh-app, gh-project and tmux.conf; laptop/ the browser bridge
 ├── tools/parse-check/   Python readers (pdfplumber, docling) behind verify's parse check; .venv git-ignored
 ├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from; .parked lists what is on hold until an issue closes
 ├── references/          one folder per Reference (video, article, book): text.md, briefing.md, decisions.md
@@ -69,7 +69,8 @@ The user learns as they decide and may not know the concepts, methods, terms or 
 
 Exploration phase: apply to a few jobs one at a time, learn the process, find patterns. Navigator features come after.
 
-- **Bare URL message**: a Job posting. Open it in the Playwright browser and wait for the user.
+- **Bare URL message**: a Job posting. Open it in the Playwright browser, save it as a Share (`docs/agents/job-needs.md`), and wait for the user.
+- **`post` message**: a Share for the job-needs tally: `post` with a URL, a screenshot or a one-line mention of a posting. Save it by `docs/agents/job-needs.md`; it is no Application unless the user asks to apply.
 - **Gig message**: an `upwork.com/jobs/...` URL, or `gig <url>` for a direct request, is a Gig (see `CONTEXT.md`), never a Job. Run `yaarjoy-navi-gig`.
 - **`ref <url>` message**: a Reference (see `CONTEXT.md`), never a Job. An optional last word says how well the user knows it: `gist` (the default), `know`, or `me` ("that's so me"). Follow `docs/agents/references.md`.
 - **Browser**: the laptop's Chrome, reached through a tunnel. One Claude session drives it at a time, and Submit and Send wait for the user's go-ahead in chat. Before a session's first browser action, and after any that fails, load the `yaarjoy-navi-browser` skill: the browser doctor check, filling and uploads, and site gotchas (#293).

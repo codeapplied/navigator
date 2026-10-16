@@ -80,3 +80,33 @@ export const SENT_DOCUMENT_SQL = [
   `CREATE TRIGGER sent_document_kept BEFORE DELETE ON sent_document
   BEGIN SELECT RAISE(ABORT, 'a logged Document is never removed'); END`,
 ];
+
+// The job-needs tally (#234): every posting the job seeker shares, by the
+// `post` chat word or a bare Job URL, with each need it states in its own
+// words. The Base Resume's Requirement list is computed from these rows
+// (scripts/job-needs/job-needs.ts), never from the job seeker's history.
+// A share is a URL, a screenshot (its text read out into posting_text) or a
+// mention with no posting behind it; a mention still counts, marked. A share
+// may have no Application: a mention often names no company.
+export const JOB_NEEDS_SQL = [
+  `CREATE TABLE posting_share (
+  id             INTEGER PRIMARY KEY,
+  application_id INTEGER REFERENCES applications(id),
+  kind           TEXT NOT NULL CHECK (kind IN ('url','screenshot','mention')),
+  source         TEXT NOT NULL,   -- the URL; for a screenshot, what it showed and where; for a mention, the job seeker's words
+  company        TEXT,
+  job_title      TEXT,
+  posting_text   TEXT,            -- the posting as read (a screenshot's text); NULL for a mention
+  shared_at      TEXT NOT NULL,   -- UTC ISO, read from the clock at write time
+  CHECK (kind <> 'url' OR source LIKE 'http%')
+)`,
+  `CREATE TABLE posting_need (
+  id       INTEGER PRIMARY KEY,
+  share_id INTEGER NOT NULL REFERENCES posting_share(id),
+  wording  TEXT NOT NULL,         -- the need as the posting (or mention) states it, verbatim
+  need     TEXT NOT NULL,         -- the group Claude files it under; the job seeker checks the grouping at review
+  UNIQUE (share_id, wording)
+)`,
+  `CREATE TRIGGER posting_need_wording_kept BEFORE UPDATE OF share_id, wording ON posting_need
+  BEGIN SELECT RAISE(ABORT, 'a saved wording is never edited: only its need group changes'); END`,
+];

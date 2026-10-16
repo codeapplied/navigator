@@ -1,0 +1,88 @@
+// Tests for scripts/job-needs/job-needs.ts: the job-needs tally from shared postings (#234).
+import { test, expect } from "bun:test";
+import { Database } from "bun:sqlite";
+import { APPLICATIONS_SQL, JOB_NEEDS_SQL } from "../documents/schema";
+import { addShare, cutoff, formatTally, moveWording, regroup, tally, type ShareInput } from "./job-needs";
+
+const NOW = "2026-10-16T10:00:00Z";
+
+function freshDb(): Database {
+  const db = new Database(":memory:");
+  db.exec("PRAGMA foreign_keys = ON");
+  db.exec(APPLICATIONS_SQL);
+  for (const sql of JOB_NEEDS_SQL) db.exec(sql);
+  return db;
+}
+
+function url(company: string, ...needs: string[]): ShareInput {
+  return { kind: "url", source: `https://jobs.example/${company}`, company, needs: needs.map((n) => ({ wording: `${n} (as ${company} says it)`, need: n })) };
+}
+
+test("cutoff is 20% of shares, never under 2", () => {
+  expect(cutoff(0)).toBe(2);
+  expect(cutoff(5)).toBe(2);
+  expect(cutoff(10)).toBe(2);
+  expect(cutoff(11)).toBe(3);
+  expect(cutoff(20)).toBe(4);
+});
+
+test("a need on 2 of 10 shares is on the list, a need on 1 is rare", () => {
+  const db = freshDb();
+  addShare(db, url("A", "Salesforce", "SQL"), NOW);
+  addShare(db, url("B", "Salesforce"), NOW);
+  for (const c of ["C", "D", "E", "F", "G", "H", "I", "J"]) addShare(db, url(c, "Clay"), NOW);
+  const t = tally(db);
+  expect(t.shares).toBe(10);
+  expect(t.ready).toBe(true);
+  expect(t.onList.map((c) => [c.need, c.count])).toEqual([["Clay", 8], ["Salesforce", 2]]);
+  expect(t.rare.map((c) => c.need)).toEqual(["SQL"]);
+});
+
+test("a mention counts and is marked", () => {
+  const db = freshDb();
+  addShare(db, url("A", "SQL"), NOW);
+  addShare(db, { kind: "mention", source: "saw a RevOps role asking for SQL", needs: [{ wording: "SQL", need: "SQL" }] }, NOW);
+  const [sql] = tally(db).onList;
+  expect(sql).toMatchObject({ need: "SQL", count: 2, mentions: 1 });
+  expect(formatTally(tally(db))).toContain("2 of 2, 1 by mention");
+});
+
+test("two wordings of one need on the same share count once", () => {
+  const db = freshDb();
+  addShare(db, { ...url("A"), needs: [{ wording: "Salesforce admin", need: "Salesforce" }, { wording: "SFDC reports", need: "Salesforce" }] }, NOW);
+  const [sf] = tally(db).rare;
+  expect(sf.count).toBe(1);
+  expect(sf.wordings).toEqual(["Salesforce admin", "SFDC reports"]);
+});
+
+test("regroup moves wordings to another need, and the saved wording can't be edited", () => {
+  const db = freshDb();
+  addShare(db, { ...url("A"), needs: [{ wording: "HubSpot workflows", need: "HubSpot" }] }, NOW);
+  addShare(db, url("B", "CRM"), NOW);
+  expect(regroup(db, "HubSpot", "CRM")).toBe(1);
+  expect(tally(db).onList.map((c) => [c.need, c.count])).toEqual([["CRM", 2]]);
+  expect(() => db.exec("UPDATE posting_need SET wording = 'x'")).toThrow("never edited");
+});
+
+test("a share is refused with no needs, or as a url without a link", () => {
+  const db = freshDb();
+  expect(() => addShare(db, { kind: "screenshot", source: "LinkedIn post", needs: [] }, NOW)).toThrow("at least one need");
+  expect(() => addShare(db, { kind: "url", source: "Razorpay page", needs: [{ wording: "SQL", need: "SQL" }] }, NOW)).toThrow("needs a link");
+  expect(tally(db).shares).toBe(0);
+});
+
+test("the table links url shares and names the others by kind", () => {
+  const db = freshDb();
+  addShare(db, url("Acme", "Clay"), NOW);
+  addShare(db, { kind: "screenshot", source: "LinkedIn post by a founder", company: "Beta", needs: [{ wording: "Clay tables", need: "Clay" }] }, NOW);
+  const out = formatTally(tally(db));
+  expect(out).toContain("[Acme](https://jobs.example/Acme), Beta (screenshot)");
+  expect(out).toContain("Shown for review at 10.");
+});
+
+test("move splits one wording out of a group", () => {
+  const db = freshDb();
+  addShare(db, { ...url("A"), needs: [{ wording: "SQL", need: "Data" }, { wording: "Looker dashboards", need: "Data" }] }, NOW);
+  expect(moveWording(db, "Looker dashboards", "Dashboards")).toBe(1);
+  expect(tally(db).rare.map((c) => c.need).sort()).toEqual(["Dashboards", "Data"]);
+});

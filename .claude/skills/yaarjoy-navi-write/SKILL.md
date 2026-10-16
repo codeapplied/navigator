@@ -79,13 +79,10 @@ outbound sales role") can't be mapped against Facts.
 Done when you can say in your own words what this hiring pipeline is likely
 optimizing for, and every requirement line of the posting is its own item.
 A Base Resume or LinkedIn copy has no posting. Its Requirement list is the
-current Base Resume's `requirement_map` in `sent_document`, shown to the job
-seeker to confirm or edit. When rebuilding, add the needs that recur
-across the Fit checks logged since (`requirement_map` on rows `sendBase()`
-wrote), whatever the Job's title: GTM engineering, sales, marketing. With
-no base yet, build the list once from the postings of tracked Applications
-(where still reachable), plus this step's research on what those postings
-ask for, and have the job seeker confirm it. A Proposal letter or Platform
+job-needs tally's "On the list" section (`bun scripts/job-needs/job-needs.ts
+list`), built only from Shares (`docs/agents/job-needs.md`, #234), shown to
+the job seeker to confirm or edit. Under 10 Shares there is no list yet:
+the current base stays. A Proposal letter or Platform
 profile follows [freelance.md](freelance.md) instead.
 
 ## 3. Read what's been learned

@@ -199,9 +199,9 @@ it hides something they need, propose the change and make it in
 
 ### Cold review
 
-Off until #234 rebuilds the Requirement list from real postings: the old
-list holds needs cut to the job seeker's own history, which biased the
-reviewer (#230, R5). Once #234 closes it is optional: the job seeker asks
+Off until the job-needs tally reaches 10 Shares and the job seeker confirms
+its list (SKILL.md step 2, #234): the old list holds needs cut to the job
+seeker's own history, which biased the reviewer (#230, R5). After that it is optional: the job seeker asks
 for it. Then dispatch the `yaarjoy-navi-resume-review` agent with the PDF path, the
 target (the base's Requirement list and market) and the Quality bar path. Pass nothing from the Portfolio: its read is cold
 on purpose. Then, for each item in its report:
