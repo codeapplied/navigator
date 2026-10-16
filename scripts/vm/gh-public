@@ -126,16 +126,20 @@ if [ "$cmd" = push ]; then
   for r in "${refspecs[@]}"; do src=${r#+}; src=${src%%:*}; fetchspecs+=("+refs/heads/$src:refs/heads/$src"); done
   # The clone is read only through a copy in the private work folder: git run as navi-keys follows
   # links, and prints the first line of a file a planted link names (a packed-refs link to a key
-  # printed it, checked 2026-10-16). The copy keeps links as links and is refused if it has one,
-  # borrows objects or points to another git folder; its config is the helper's own, and the pins
+  # printed it, checked 2026-10-16). The copy keeps links as links and is refused if it has one or
+  # borrows objects from another folder; its config is the helper's own, and the pins
   # reach every git it starts through a config file, since git drops -c and GIT_CONFIG_* for
   # upload-pack. Same as gh-app's snapshot().
   src="$FORKS/$clone"
   [ ! -L "$src" ] && [ -d "$src/.git" ] && [ ! -L "$src/.git" ] || refuse "$src is not a clone with its own .git folder"
-  cp -R --no-dereference "$src/.git" "$work/src.git" 2>/dev/null || refuse "couldn't copy $src/.git"
+  # Only what git reads for the branches is copied, so files other programs leave in .git don't matter.
+  mkdir "$work/src.git"
+  for f in HEAD packed-refs refs objects; do
+    [ -e "$src/.git/$f" ] || [ -L "$src/.git/$f" ] || continue
+    cp -R --no-dereference "$src/.git/$f" "$work/src.git/$f" 2>/dev/null || refuse "couldn't copy $src/.git/$f"
+  done
   [ -z "$(find "$work/src.git" -type l -print -quit)" ] || refuse "$src/.git holds a link; push refuses it"
-  [ ! -e "$work/src.git/objects/info/alternates" ] && [ ! -e "$work/src.git/commondir" ] ||
-    refuse "$src/.git borrows from another folder (alternates or commondir); push refuses it"
+  [ ! -e "$work/src.git/objects/info/alternates" ] || refuse "$src/.git borrows objects from another folder (alternates); push refuses it"
   printf '[core]\n\trepositoryformatversion = 0\n\tbare = true\n' >"$work/src.git/config"
   for p in "${pins[@]}"; do git config --file "$work/gitconfig" "${p%%=*}" "${p#*=}"; done
   GIT_CONFIG_GLOBAL="$work/gitconfig" git -c protocol.file.allow=always \

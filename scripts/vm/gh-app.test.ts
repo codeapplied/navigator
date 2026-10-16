@@ -311,9 +311,6 @@ test("git push sends branches from a private copy, only to the job seeker's own 
   expect(l.code).toBe(2);
   expect(l.err).toContain("holds a link");
   expect(l.err + l.out).not.toContain("FAKE_SECRET_LINE");
-  makeClone();
-  writeFileSync(join(home, "forks/w/.git/commondir"), "/elsewhere\n");
-  expect(run(["git", "push", "w", "origin", "master"])).toMatchObject({ code: 2 });
 });
 
 test("'navigator' pushes from the project checkout, not from ~/forks", () => {

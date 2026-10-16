@@ -201,16 +201,20 @@ git_with_key() { # <key> <git args>
 # A clone of Claude's account is read only through a copy in the private work folder: git run as
 # navi-keys follows links, and prints the first line of a file a planted link names (a packed-refs
 # link to a key printed it, checked 2026-10-16). The copy keeps links as links and is refused if it
-# has one, borrows objects or points to another git folder; its config is the helper's own, and the
+# has one or borrows objects from another folder; its config is the helper's own, and the
 # pins reach every git it starts through a config file, since git drops -c and GIT_CONFIG_* for
 # upload-pack.
+# Only what git reads for the branches is copied, so files other programs leave in .git don't matter.
 snapshot() { # <clone folder> -> $work/src.git
-  local p
+  local p f
   [ ! -L "$1" ] && [ -d "$1/.git" ] && [ ! -L "$1/.git" ] || refuse "$1 is not a clone with its own .git folder"
-  cp -R --no-dereference "$1/.git" "$work/src.git" 2>/dev/null || refuse "couldn't copy $1/.git"
+  mkdir "$work/src.git"
+  for f in HEAD packed-refs refs objects; do
+    [ -e "$1/.git/$f" ] || [ -L "$1/.git/$f" ] || continue
+    cp -R --no-dereference "$1/.git/$f" "$work/src.git/$f" 2>/dev/null || refuse "couldn't copy $1/.git/$f"
+  done
   [ -z "$(find "$work/src.git" -type l -print -quit)" ] || refuse "$1/.git holds a link; push refuses it"
-  [ ! -e "$work/src.git/objects/info/alternates" ] && [ ! -e "$work/src.git/commondir" ] ||
-    refuse "$1/.git borrows from another folder (alternates or commondir); push refuses it"
+  [ ! -e "$work/src.git/objects/info/alternates" ] || refuse "$1/.git borrows objects from another folder (alternates); push refuses it"
   printf '[core]\n\trepositoryformatversion = 0\n\tbare = true\n' >"$work/src.git/config"
   for p in "${pins[@]}"; do git config --file "$work/gitconfig" "${p%%=*}" "${p#*=}"; done
 }
