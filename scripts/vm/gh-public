@@ -125,9 +125,13 @@ if [ "$cmd" = push ]; then
   fetchspecs=()
   for r in "${refspecs[@]}"; do src=${r#+}; src=${src%%:*}; fetchspecs+=("+refs/heads/$src:refs/heads/$src"); done
   # The clone belongs to Claude's account, so git reads it only when told it's safe. git drops -c
-  # settings when it starts the helper that reads the clone, so the mark goes in a config file of
-  # the helper's own (checked 2026-10-16).
-  printf '[safe]\n\tdirectory = %s\n\tdirectory = %s\n' "$FORKS/$clone" "$FORKS/$clone/.git" >"$work/gitconfig"
+  # and GIT_CONFIG_* settings when it starts upload-pack in the clone (checked 2026-10-16), so the
+  # mark and the pins go in a config file of the helper's own. A clone borrowing objects from
+  # another folder is refused: upload-pack would read that folder as navi-keys.
+  [ ! -e "$FORKS/$clone/.git/objects/info/alternates" ] || refuse "$clone borrows objects from another folder (objects/info/alternates); push refuses it"
+  git config --file "$work/gitconfig" --add safe.directory "$FORKS/$clone"
+  git config --file "$work/gitconfig" --add safe.directory "$FORKS/$clone/.git"
+  for p in "${pins[@]}"; do git config --file "$work/gitconfig" "${p%%=*}" "${p#*=}"; done
   GIT_CONFIG_GLOBAL="$work/gitconfig" git -c protocol.file.allow=always \
     --git-dir="$work/repo" fetch -q --no-tags "$FORKS/$clone" "${fetchspecs[@]}" ||
     refuse "couldn't read the branches from $clone"

@@ -297,6 +297,10 @@ test("git push sends branches from a private copy, only to the job seeker's own 
   }
   makeClone('[remote "origin"]\n\tpushurl = https://evil.example/a/b\n');
   expect(run(["git", "push", "w", "origin", "master"])).toMatchObject({ code: 2 });
+  // navigator #337: upload-pack runs as navi-keys in the clone and would read a borrowed folder.
+  makeClone();
+  writeFileSync(join(home, "forks/w/.git/objects/info/alternates"), "/elsewhere/objects\n");
+  expect(run(["git", "push", "w", "origin", "master"])).toMatchObject({ code: 2 });
 });
 
 test("'navigator' pushes from the project checkout, not from ~/forks", () => {

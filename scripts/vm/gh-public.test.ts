@@ -182,6 +182,13 @@ test("push goes only to the job seeker's own fork on github.com", () => {
   const r = run(["push", "b", "origin", "fix"]);
   expect(r).toMatchObject({ code: 2 });
   expect(r.err).toContain("not a fork");
+  // navigator #337: upload-pack runs as navi-keys in the clone and would read a borrowed folder.
+  writeFileSync(join(dir, "fork-answer"), "true\n");
+  const clone = makeClone();
+  writeFileSync(join(clone, ".git/objects/info/alternates"), "/elsewhere/objects\n");
+  const a = run(["push", "b", "origin", "fix"]);
+  expect(a).toMatchObject({ code: 2 });
+  expect(a.err).toContain("alternates");
 });
 
 test("push ignores the clone's own settings: it pushes from a private copy with the helper's config", () => {

@@ -198,6 +198,13 @@ git_with_key() { # <key> <git args>
     "$@"
 }
 
+# A config file for reading a clone of Claude's account: marks it safe and carries the pins.
+safe_config() { # <clone folder>
+  local p
+  git config --file "$work/gitconfig" --add safe.directory "$1"
+  git config --file "$work/gitconfig" --add safe.directory "$1/.git"
+  for p in "${pins[@]}"; do git config --file "$work/gitconfig" "${p%%=*}" "${p#*=}"; done
+}
 # Fetches every branch into the mirror <name>.git in place: nothing but navi-keys writes under $MIRRORS.
 mirror_fetch() { # <key> <name> <url>
   mkdir -p -m 755 "$MIRRORS"
@@ -285,9 +292,11 @@ case "$cmd" in
         fetchspecs=()
         for r in "${refspecs[@]}"; do src=${r#+}; src=${src%%:*}; fetchspecs+=("+refs/heads/$src:refs/heads/$src"); done
         # The clone belongs to Claude's account, so git reads it only when told it's safe. git drops -c
-        # settings when it starts the helper that reads the clone, so the mark goes in a config file
-        # of the helper's own (checked 2026-10-16).
-        printf '[safe]\n\tdirectory = %s\n\tdirectory = %s\n' "$src_dir" "$src_dir/.git" >"$work/gitconfig"
+        # and GIT_CONFIG_* settings when it starts upload-pack in the clone (checked 2026-10-16), so
+        # the mark and the pins go in a config file of the helper's own. A clone borrowing objects
+        # from another folder is refused: upload-pack would read that folder as navi-keys.
+        [ ! -e "$src_dir/.git/objects/info/alternates" ] || refuse "$clone borrows objects from another folder (objects/info/alternates); push refuses it"
+        safe_config "$src_dir"
         GIT_CONFIG_GLOBAL="$work/gitconfig" git -c protocol.file.allow=always \
           --git-dir="$work/repo" fetch -q --no-tags "$src_dir" "${fetchspecs[@]}" ||
           refuse "couldn't read the branches from $clone"
