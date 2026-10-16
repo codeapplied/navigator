@@ -10,7 +10,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const home = join(dir, "home");
 const bin = join(dir, "bin");
 const log = join(dir, "calls.log");
-const state = join(home, ".config/gh-project");
+const state = join(home, "gh-project");
 const keyFile = join(state, "token");
 
 // Board 6's Status options as GitHub's template made them (ids read 2026-10-13), and field-list's JSON.

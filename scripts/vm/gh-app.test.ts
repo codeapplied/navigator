@@ -9,7 +9,8 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const home = join(dir, "home");
 const bin = join(dir, "bin");
 const log = join(dir, "calls.log");
-const state = join(home, ".config/gh-app");
+// The test home stands in for both navi-keys' home (the keys, the mirrors) and the job seeker's.
+const state = join(home, "gh-app");
 const keyFile = join(state, "app.pem");
 const userFile = join(state, "user.json");
 const pubKey = join(dir, "app.pub");
@@ -22,8 +23,9 @@ Bun.spawnSync(["openssl", "rsa", "-in", testKey, "-pubout", "-out", pubKey]);
 const SCRIPT = join(dir, "gh-app");
 const source = readFileSync(join(import.meta.dir, "gh-app"), "utf8");
 const pinned = '\nPATH=/usr/bin:/bin\nHOME=$(getent passwd "$(id -u)" | cut -d: -f6)\n';
-if (!source.includes(pinned)) throw new Error("gh-app's PATH/HOME lines changed");
-writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=${home}\n`));
+const joy = "\nJOY=/home/joy\n";
+if (!source.includes(pinned) || !source.includes(joy)) throw new Error("gh-app's PATH/HOME/JOY lines changed");
+writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=${home}\n`).replace(joy, `\nJOY=${home}\n`));
 chmodSync(SCRIPT, 0o755);
 
 // Fake curl: logs its arguments and stdin, answers by URL. The device-flow poll says "pending" once.
@@ -240,22 +242,26 @@ test("login shows the code, waits for approval and saves the user key privately"
   expect((Bun.spawnSync(["stat", "-c", "%a", userFile]).stdout.toString().trim())).toBe("600");
 });
 
-test("git clone goes through a private folder into ~/forks, never through a planted link", () => {
+// navigator #337: navi-keys only fetches; Claude's account makes the clone from the mirror, so it
+// stays theirs to edit.
+test("git clone fetches into a mirror and prints the clone lines, writing nothing in ~/forks", () => {
   const r = run(["git", "clone", "codeapplied/navigator.wiki"]);
   expect(r.code).toBe(0);
-  expect(existsSync(join(home, "forks/navigator.wiki/.git"))).toBe(true);
-  expect(r.log).toContain(`clone -q https://github.com/codeapplied/navigator.wiki.git ${join(state, "work.")}`);
+  const mirror = join(home, "mirrors/navigator.wiki.git");
+  expect(existsSync(join(mirror, "HEAD"))).toBe(true);
+  expect(existsSync(join(home, "forks/navigator.wiki"))).toBe(false);
+  expect(r.log).toContain("fetch -q --prune --no-tags https://github.com/codeapplied/navigator.wiki.git +refs/heads/*:refs/heads/*");
+  expect(r.out).toContain(`git -c safe.directory=${mirror} clone -q ${mirror} ${join(home, "forks/navigator.wiki")}`);
+  expect(r.out).toContain(`git -C ${join(home, "forks/navigator.wiki")} remote set-url origin https://github.com/codeapplied/navigator.wiki.git`);
   expect(readdirSync(state).filter((f) => f.startsWith("work."))).toEqual([]);
   expect(readFileSync(join(dir, "token-args"), "utf8")).toContain("/app/installations/170077555/access_tokens");
   for (const args of [["git", "clone", "a/b", "/tmp/x"], ["git", "clone", "../x"], ["git", "clone", "a/.."]]) {
     expect(run(args)).toMatchObject({ code: 2 });
   }
+  mkdirSync(join(home, "forks/navigator.wiki"), { recursive: true });
   expect(run(["git", "clone", "codeapplied/navigator.wiki"]).code).toBe(2); // already there
-  const target = join(dir, "elsewhere");
-  mkdirSync(target, { recursive: true });
-  symlinkSync(target, join(home, "forks/c"));
-  expect(run(["git", "clone", "a/c"]).code).toBe(2);
-  expect(readdirSync(target)).toEqual([]);
+  symlinkSync(join(dir, "elsewhere"), join(home, "forks/c"));
+  expect(run(["git", "clone", "a/c"]).code).toBe(2); // a link, even a broken one
 });
 
 // A clone as git makes it, with one commit on branch master, plus whatever extra config a test adds.
@@ -310,12 +316,12 @@ test("git fetch fills a mirror only the helper writes, and runs no git in the cl
   }
   const r = run(["git", "fetch", "navigator", "origin"]);
   expect(r.code).toBe(0);
-  const mirror = join(home, ".local/share/gh-app/navigator.git");
+  const mirror = join(home, "mirrors/navigator.git");
   expect(existsSync(join(mirror, "HEAD"))).toBe(true);
   expect(r.log).toContain("fetch -q --prune --no-tags https://github.com/codeapplied/navigator.git +refs/heads/*:refs/heads/*");
   const args = readFileSync(`${log}.args`, "utf8").split("\0").filter(Boolean);
   expect(args).toContain(`--git-dir=${mirror}`);
-  expect(r.out).toContain(`git fetch ${mirror} '+refs/heads/*:refs/remotes/origin/*'`);
+  expect(r.out).toContain(`git -c safe.directory=${mirror} fetch ${mirror} '+refs/heads/*:refs/remotes/origin/*'`);
   expect(existsSync(marker)).toBe(false);
   makeClone("", "https://github.com/codeapplied-hq/navigator.git", join(home, "navigator"));
   expect(run(["git", "fetch", "navigator", "origin"])).toMatchObject({ code: 2 });

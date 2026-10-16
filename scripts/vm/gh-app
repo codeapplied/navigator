@@ -4,13 +4,15 @@
 #   gh-app gh [--only <perm>=<level>,...] <gh args>    gh with a 1-hour app key, optionally narrowed
 #   gh-app me gh <gh args>                             gh as the job seeker: the 8-hour user key, for
 #                                                      account work (new repos, gists, SSH/GPG keys)
-#   gh-app git clone <owner>/<repo>[.wiki]             clone into ~/forks/<repo>[.wiki] with an app key
+#   gh-app git clone <owner>/<repo>[.wiki]             fetch its branches into the mirror
+#                                                      /var/lib/navi-keys/mirrors/<repo>[.wiki].git; then
+#                                                      clone that into ~/forks with the git lines it prints
 #   gh-app git push <clone> <remote> [+]<branch>[:<branch>]... [--dry-run]
 #                                                      push a clone in ~/forks, or 'navigator' for the
 #                                                      project checkout ~/navigator, with an app key
 #   gh-app git fetch <clone> <remote>                  fetch that remote's branches into the mirror
-#                                                      ~/.local/share/gh-app/<clone>.git; then, in the clone,
-#                                                      git fetch <mirror> '+refs/heads/*:refs/remotes/<remote>/*'
+#                                                      /var/lib/navi-keys/mirrors/<clone>.git; then, in the
+#                                                      clone, the git fetch line it prints
 #   gh-app login                                       one-time device sign-in for 'me'; the user key
 #                                                      renews itself until 6 months go unused
 #
@@ -19,15 +21,21 @@
 # own config and an empty working folder, and git never runs with a key inside a folder the sandbox can
 # write. It refuses anything that could print a key, read a local file into GitHub, or start another program.
 #
-# The copy that runs is ~/.local/bin/gh-app, installed from this file with
-# 'install -m 755 scripts/vm/gh-app ~/.local/bin/gh-app'; the sandbox can write the repo,
-# so a link here would let a sandboxed command change what runs unsandboxed.
+# It runs as navi-keys, the only account that can read the keys (#337): ~/.local/bin/gh-app is
+# scripts/vm/navi-keys-forward, which runs the copy in /usr/local/lib/navi-keys through its own sudo
+# rule. That copy is installed from this file with
+# 'sudo install -o root -g root -m 755 scripts/vm/gh-app /usr/local/lib/navi-keys/gh-app' (docs/vm-setup.md,
+# The keys account); Claude's account can write the repo and ~/.local/bin, so neither holds the copy that runs.
 set -euo pipefail
 
-# The test copy swaps these two lines for a fake PATH and a test home.
+# The test copy swaps these two lines for a fake PATH and a test home, and JOY below for it too.
 PATH=/usr/bin:/bin
 HOME=$(getent passwd "$(id -u)" | cut -d: -f6)
 export PATH HOME
+# The job seeker's home, where the clones and the project checkout stay theirs to edit. The keys and
+# the mirrors live in navi-keys' own home, which only it can change: a folder in a home Claude's
+# account writes can be moved aside and faked (#337).
+JOY=/home/joy
 API=https://api.github.com
 WEB=https://github.com
 
@@ -37,14 +45,14 @@ CLIENT_ID=Iv23liiOMZCKr6l2IXPe
 # the Projects board (GitHub keeps personal-account boards out of an app's reach); gh-project does.
 OWNER=codeapplied
 OWNER_INSTALLATION=170077555
-STATE="$HOME/.config/gh-app"
+STATE="$HOME/gh-app"
 KEY_FILE="$STATE/app.pem"
 USER_FILE="$STATE/user.json"
-FORKS="$HOME/forks"
-# 'navigator' as a clone name means the project checkout. Fetches land in a mirror only this helper
-# writes; the sandbox can read it, so git in the checkout fetches from there without a key.
-PROJECT="$HOME/navigator"
-MIRRORS="$HOME/.local/share/gh-app"
+FORKS="$JOY/forks"
+# 'navigator' as a clone name means the project checkout. Fetches land in a mirror only navi-keys
+# writes; Claude's account can read it, so git in the checkout fetches from there without a key.
+PROJECT="$JOY/navigator"
+MIRRORS="$HOME/mirrors"
 
 refuse() { echo "gh-app: $*" >&2; exit 2; }
 private() { [ -s "$1" ] || refuse "no $1 ($2)"; [ "$(stat -c %a "$1")" = 600 ] || refuse "$1 must be mode 600: chmod 600 $1"; }
@@ -125,7 +133,7 @@ api_post() { # <url> <json body>; the Authorization line comes on fd 3
     --data-binary "$2" <&3
 }
 app_token() {
-  private "$KEY_FILE" "the app's private key, docs/vm-setup.md"
+  private "$KEY_FILE" "the app's private key, docs/vm-setup.md; if Claude ran this, run it as /home/joy/.local/bin/gh-app, which runs it as navi-keys: the full path, no pipe between commands, no backtick (docs/agents/issue-tracker.md)"
   local body='{}' r
   if [ -n "$only" ]; then
     body=$(jq -cn --arg s "$only" '{permissions: ($s | split(",") | map(split("=") | {(.[0]): .[1]}) | add)}')
@@ -190,6 +198,13 @@ git_with_key() { # <key> <git args>
     "$@"
 }
 
+# Fetches every branch into the mirror <name>.git in place: nothing but navi-keys writes under $MIRRORS.
+mirror_fetch() { # <key> <name> <url>
+  mkdir -p -m 755 "$MIRRORS"
+  [ -d "$MIRRORS/$2.git" ] || git init -q --bare "$MIRRORS/$2.git"
+  git_with_key "$1" --git-dir="$MIRRORS/$2.git" fetch -q --prune --no-tags "$3" "+refs/heads/*:refs/heads/*"
+}
+
 name_re='^[A-Za-z0-9_][A-Za-z0-9_.-]*$'
 branch_re='^[A-Za-z0-9_][A-Za-z0-9._/-]*$'
 case "$cmd" in
@@ -210,16 +225,16 @@ case "$cmd" in
         [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/([A-Za-z0-9_][A-Za-z0-9_.-]*)$ ]] || refuse "'$2' is not <owner>/<repo>"
         name=${BASH_REMATCH[1]}
         [[ "$name" != *..* ]] || refuse "'$2' is not <owner>/<repo>"
+        [ ! -e "$FORKS/$name" ] && [ ! -L "$FORKS/$name" ] || refuse "$FORKS/$name is already there"
         key=$(app_token)
         start
         private_work
-        # Cloned in the private work folder, then moved into ~/forks in one rename: a link planted at
-        # the destination makes the rename fail instead of sending files through it.
-        git_with_key "$key" clone -q "https://github.com/$2.git" "$work/$name"
-        rm -f "$work/key"
-        mkdir -p "$FORKS"
-        mv -T "$work/$name" "$FORKS/$name" || refuse "couldn't move the clone to $FORKS/$name (something is already there)"
-        echo "cloned into $FORKS/$name" ;;
+        # Claude's account makes the clone itself, from the mirror, so it stays theirs to edit;
+        # navi-keys only fetches. navi-keys owns the mirror, so git reads it only when told it's safe.
+        mirror_fetch "$key" "$name" "https://github.com/$2.git"
+        echo "fetched into $MIRRORS/$name.git; now make the clone:"
+        echo "git -c safe.directory=$MIRRORS/$name.git clone -q $MIRRORS/$name.git $FORKS/$name"
+        echo "git -C $FORKS/$name remote set-url origin https://github.com/$2.git" ;;
       push|fetch)
         shift
         clone=${1:-}
@@ -242,12 +257,9 @@ case "$cmd" in
           key=$(app_token)
           start
           private_work
-          # The mirror is fetched into in place: nothing but this helper writes under $MIRRORS.
-          mkdir -p -m 755 "$MIRRORS"
+          mirror_fetch "$key" "$clone" "https://github.com/$OWNER/$repo.git"
           mirror="$MIRRORS/$clone.git"
-          [ -d "$mirror" ] || git init -q --bare "$mirror"
-          git_with_key "$key" --git-dir="$mirror" fetch -q --prune --no-tags "https://github.com/$OWNER/$repo.git" "+refs/heads/*:refs/heads/*"
-          echo "fetched into $mirror; now, in $src_dir: git fetch $mirror '+refs/heads/*:refs/remotes/$remote/*'"
+          echo "fetched into $mirror; now, in $src_dir: git -c safe.directory=$mirror fetch $mirror '+refs/heads/*:refs/remotes/$remote/*'"
           exit
         fi
         dry=()
@@ -271,7 +283,10 @@ case "$cmd" in
         git init -q --bare "$work/repo"
         fetchspecs=()
         for r in "${refspecs[@]}"; do src=${r#+}; src=${src%%:*}; fetchspecs+=("+refs/heads/$src:refs/heads/$src"); done
-        git -c protocol.file.allow=always --git-dir="$work/repo" fetch -q --no-tags "$src_dir" "${fetchspecs[@]}" ||
+        # The clone belongs to Claude's account, so git reads it only when told it's safe; the pins
+        # above still keep its config from running anything.
+        git -c protocol.file.allow=always -c safe.directory="$src_dir" -c safe.directory="$src_dir/.git" \
+          --git-dir="$work/repo" fetch -q --no-tags "$src_dir" "${fetchspecs[@]}" ||
           refuse "couldn't read the branches from $clone"
         git_with_key "$key" --git-dir="$work/repo" push "${dry[@]}" "https://github.com/$OWNER/$repo.git" "${refspecs[@]}" ;;
       *) refuse "git allows only 'clone', 'push' and 'fetch'" ;;

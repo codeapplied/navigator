@@ -9,26 +9,33 @@
 # with an empty environment, gh gets its own config and an empty working folder, and git never runs
 # inside ~/forks with the key (a sandboxed command can change files there at any moment).
 # Allowed: repo fork|view|clone, issue, pr, search, and 'push <clone> <remote> [+]<branch>[:<branch>]...'
-# (plus --dry-run) to the job seeker's own fork. Clones land in ~/forks/<repo>.
+# (plus --dry-run) to the job seeker's own fork. 'repo clone' fetches into the mirror
+# /var/lib/navi-keys/mirrors/<repo>.git and prints the git lines that make ~/forks/<repo> from it.
 #
-# The copy that runs is ~/.local/bin/gh-public, installed from this file with
-# 'install -m 755 scripts/vm/gh-public ~/.local/bin/gh-public'; the sandbox can write the repo,
-# so a link here would let a sandboxed command change what runs unsandboxed.
+# It runs as navi-keys, the only account that can read the keys (#337): ~/.local/bin/gh-public is
+# scripts/vm/navi-keys-forward, which runs the copy in /usr/local/lib/navi-keys through its own sudo
+# rule. That copy is installed from this file with
+# 'sudo install -o root -g root -m 755 scripts/vm/gh-public /usr/local/lib/navi-keys/gh-public' (docs/vm-setup.md,
+# The keys account); Claude's account can write the repo and ~/.local/bin, so neither holds the copy that runs.
 set -euo pipefail
 
-# The test copy swaps these two lines for a fake PATH and a test home.
+# The test copy swaps these two lines for a fake PATH and a test home, and JOY below for it too.
 PATH=/usr/bin:/bin
 HOME=$(getent passwd "$(id -u)" | cut -d: -f6)
 export PATH HOME
+# The job seeker's home, where the clones stay theirs to edit. The key and the mirrors live in
+# navi-keys' own home, which only it can change (#337).
+JOY=/home/joy
 
 OWNER=codeapplied
-STATE="$HOME/.config/gh-public"
+STATE="$HOME/gh-public"
 KEY_FILE="$STATE/token"
-FORKS="$HOME/forks"
+FORKS="$JOY/forks"
+MIRRORS="$HOME/mirrors"
 
 refuse() { echo "gh-public: $*" >&2; exit 2; }
 
-[ -s "$KEY_FILE" ] || refuse "no key at $KEY_FILE (docs/vm-setup.md step 5)"
+[ -s "$KEY_FILE" ] || refuse "no key at $KEY_FILE (docs/vm-setup.md step 5); if Claude ran this, run it as /home/joy/.local/bin/gh-public, which runs it as navi-keys: the full path, no pipe between commands, no backtick"
 [ "$(stat -c %a "$KEY_FILE")" = 600 ] || refuse "$KEY_FILE must be mode 600: chmod 600 $KEY_FILE"
 
 cmd=${1:-}
@@ -117,12 +124,15 @@ if [ "$cmd" = push ]; then
   git init -q --bare "$work/repo"
   fetchspecs=()
   for r in "${refspecs[@]}"; do src=${r#+}; src=${src%%:*}; fetchspecs+=("+refs/heads/$src:refs/heads/$src"); done
-  git -c protocol.file.allow=always --git-dir="$work/repo" fetch -q --no-tags "$FORKS/$clone" "${fetchspecs[@]}" ||
+  # The clone belongs to Claude's account, so git reads it only when told it's safe; the pins
+  # above still keep its config from running anything.
+  git -c protocol.file.allow=always -c safe.directory="$FORKS/$clone" -c safe.directory="$FORKS/$clone/.git" \
+    --git-dir="$work/repo" fetch -q --no-tags "$FORKS/$clone" "${fetchspecs[@]}" ||
     refuse "couldn't read the branches from $clone"
   # Empty credential.helper resets every earlier helper. This one answers only for github.com over
   # HTTPS and reads the key file itself, so the key is in no environment.
   git --git-dir="$work/repo" -c http.sslVerify=true -c credential.helper= \
-    -c 'credential.helper=!f() { test "$1" = get || exit 0; p=; h=; while IFS== read -r k v && [ -n "$k" ]; do case "$k" in protocol) p=$v;; host) h=$v;; esac; done; [ "$p" = https ] && [ "$h" = github.com ] || exit 0; printf "username=x-access-token\npassword=%s\n" "$(cat "$HOME/.config/gh-public/token")"; }; f' \
+    -c 'credential.helper=!f() { test "$1" = get || exit 0; p=; h=; while IFS== read -r k v && [ -n "$k" ]; do case "$k" in protocol) p=$v;; host) h=$v;; esac; done; [ "$p" = https ] && [ "$h" = github.com ] || exit 0; printf "username=x-access-token\npassword=%s\n" "$(cat "$HOME/gh-public/token")"; }; f' \
     push "${dry[@]}" "https://github.com/$OWNER/$repo.git" "${refspecs[@]}"
   exit
 fi
@@ -130,16 +140,23 @@ fi
 GH_TOKEN=$(<"$KEY_FILE")
 export GH_TOKEN
 if [ "$cmd" = repo ] && [ "$sub" = clone ]; then
-  # Cloned in the private work folder, then moved into ~/forks in one rename: a link planted at
-  # the destination makes the rename fail instead of sending files through it.
-  [ $# -eq 3 ] || refuse "'repo clone' takes only <owner>/<repo>; it clones into $FORKS"
+  # Claude's account makes the clone itself, from the mirror, so it stays theirs to edit; navi-keys
+  # only fetches, with no key: the repo is public. A fork gets its parent as 'upstream', as gh would.
+  [ $# -eq 3 ] || refuse "'repo clone' takes only <owner>/<repo>; it fetches into $MIRRORS"
   [[ "$3" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/([A-Za-z0-9_][A-Za-z0-9_.-]*)$ ]] || refuse "'$3' is not <owner>/<repo>"
   name=${BASH_REMATCH[1]}
-  private_work
-  gh repo clone "$3" "$work/$name"
-  mkdir -p "$FORKS"
-  mv -T "$work/$name" "$FORKS/$name" || refuse "couldn't move the clone to $FORKS/$name (something is already there)"
-  echo "cloned into $FORKS/$name"
+  [[ "$name" != *..* ]] || refuse "'$3' is not <owner>/<repo>"
+  [ ! -e "$FORKS/$name" ] && [ ! -L "$FORKS/$name" ] || refuse "$FORKS/$name is already there"
+  parent=$(gh repo view "$3" --json parent --jq '.parent // empty | "\(.owner.login)/\(.name)"')
+  [ -z "$parent" ] || [[ "$parent" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || refuse "GitHub gave an odd parent: '$parent'"
+  mkdir -p -m 755 "$MIRRORS"
+  mirror="$MIRRORS/$name.git"
+  [ -d "$mirror" ] || git init -q --bare "$mirror"
+  git --git-dir="$mirror" -c http.sslVerify=true fetch -q --prune --no-tags "https://github.com/$3.git" "+refs/heads/*:refs/heads/*"
+  echo "fetched into $mirror; now make the clone:"
+  echo "git -c safe.directory=$mirror clone -q $mirror $FORKS/$name"
+  echo "git -C $FORKS/$name remote set-url origin https://github.com/$3.git"
+  [ -z "$parent" ] || echo "git -C $FORKS/$name remote add upstream https://github.com/$parent.git"
   exit
 fi
 exec gh "$@"
