@@ -301,6 +301,19 @@ test("git push sends branches from a private copy, only to the job seeker's own 
   makeClone();
   writeFileSync(join(home, "forks/w/.git/objects/info/alternates"), "/elsewhere/objects\n");
   expect(run(["git", "push", "w", "origin", "master"])).toMatchObject({ code: 2 });
+  // A link in the clone's git folder made git print the first line of the file it names.
+  const secret = join(dir, "secret");
+  writeFileSync(secret, "FAKE_SECRET_LINE\n");
+  makeClone();
+  rmSync(join(home, "forks/w/.git/packed-refs"), { force: true });
+  symlinkSync(secret, join(home, "forks/w/.git/packed-refs"));
+  const l = run(["git", "push", "w", "origin", "master"]);
+  expect(l.code).toBe(2);
+  expect(l.err).toContain("holds a link");
+  expect(l.err + l.out).not.toContain("FAKE_SECRET_LINE");
+  makeClone();
+  writeFileSync(join(home, "forks/w/.git/commondir"), "/elsewhere\n");
+  expect(run(["git", "push", "w", "origin", "master"])).toMatchObject({ code: 2 });
 });
 
 test("'navigator' pushes from the project checkout, not from ~/forks", () => {

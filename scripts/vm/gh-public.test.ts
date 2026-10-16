@@ -189,6 +189,16 @@ test("push goes only to the job seeker's own fork on github.com", () => {
   const a = run(["push", "b", "origin", "fix"]);
   expect(a).toMatchObject({ code: 2 });
   expect(a.err).toContain("alternates");
+  // A link in the clone's git folder made git print the first line of the file it names.
+  const secret = join(dir, "secret");
+  writeFileSync(secret, "FAKE_SECRET_LINE\n");
+  const linked = makeClone();
+  rmSync(join(linked, ".git/packed-refs"), { force: true });
+  symlinkSync(secret, join(linked, ".git/packed-refs"));
+  const l = run(["push", "b", "origin", "fix"]);
+  expect(l.code).toBe(2);
+  expect(l.err).toContain("holds a link");
+  expect(l.err + l.out + l.stdout).not.toContain("FAKE_SECRET_LINE");
 });
 
 test("push ignores the clone's own settings: it pushes from a private copy with the helper's config", () => {

@@ -124,16 +124,22 @@ if [ "$cmd" = push ]; then
   git init -q --bare "$work/repo"
   fetchspecs=()
   for r in "${refspecs[@]}"; do src=${r#+}; src=${src%%:*}; fetchspecs+=("+refs/heads/$src:refs/heads/$src"); done
-  # The clone belongs to Claude's account, so git reads it only when told it's safe. git drops -c
-  # and GIT_CONFIG_* settings when it starts upload-pack in the clone (checked 2026-10-16), so the
-  # mark and the pins go in a config file of the helper's own. A clone borrowing objects from
-  # another folder is refused: upload-pack would read that folder as navi-keys.
-  [ ! -e "$FORKS/$clone/.git/objects/info/alternates" ] || refuse "$clone borrows objects from another folder (objects/info/alternates); push refuses it"
-  git config --file "$work/gitconfig" --add safe.directory "$FORKS/$clone"
-  git config --file "$work/gitconfig" --add safe.directory "$FORKS/$clone/.git"
+  # The clone is read only through a copy in the private work folder: git run as navi-keys follows
+  # links, and prints the first line of a file a planted link names (a packed-refs link to a key
+  # printed it, checked 2026-10-16). The copy keeps links as links and is refused if it has one,
+  # borrows objects or points to another git folder; its config is the helper's own, and the pins
+  # reach every git it starts through a config file, since git drops -c and GIT_CONFIG_* for
+  # upload-pack. Same as gh-app's snapshot().
+  src="$FORKS/$clone"
+  [ ! -L "$src" ] && [ -d "$src/.git" ] && [ ! -L "$src/.git" ] || refuse "$src is not a clone with its own .git folder"
+  cp -R --no-dereference "$src/.git" "$work/src.git" 2>/dev/null || refuse "couldn't copy $src/.git"
+  [ -z "$(find "$work/src.git" -type l -print -quit)" ] || refuse "$src/.git holds a link; push refuses it"
+  [ ! -e "$work/src.git/objects/info/alternates" ] && [ ! -e "$work/src.git/commondir" ] ||
+    refuse "$src/.git borrows from another folder (alternates or commondir); push refuses it"
+  printf '[core]\n\trepositoryformatversion = 0\n\tbare = true\n' >"$work/src.git/config"
   for p in "${pins[@]}"; do git config --file "$work/gitconfig" "${p%%=*}" "${p#*=}"; done
   GIT_CONFIG_GLOBAL="$work/gitconfig" git -c protocol.file.allow=always \
-    --git-dir="$work/repo" fetch -q --no-tags "$FORKS/$clone" "${fetchspecs[@]}" ||
+    --git-dir="$work/repo" fetch -q --no-tags "$work/src.git" "${fetchspecs[@]}" ||
     refuse "couldn't read the branches from $clone"
   # Empty credential.helper resets every earlier helper. This one answers only for github.com over
   # HTTPS and reads the key file itself, so the key is in no environment.
