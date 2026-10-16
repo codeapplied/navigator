@@ -10,7 +10,8 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const home = join(dir, "home");
 const bin = join(dir, "bin");
 const log = join(dir, "calls.log");
-const state = join(home, ".config/gh-public");
+// The test home stands in for both navi-keys' home (the key, the mirrors) and the job seeker's.
+const state = join(home, "gh-public");
 const keyFile = join(state, "token");
 
 // The helper starts with an empty environment and sets PATH and HOME itself; the test copy swaps
@@ -18,19 +19,21 @@ const keyFile = join(state, "token");
 const SCRIPT = join(dir, "gh-public");
 const source = readFileSync(join(import.meta.dir, "gh-public"), "utf8");
 const pinned = '\nPATH=/usr/bin:/bin\nHOME=$(getent passwd "$(id -u)" | cut -d: -f6)\n';
-if (!source.includes(pinned)) throw new Error("gh-public's PATH/HOME lines changed");
-writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=${home}\n`));
+const joy = "\nJOY=/home/joy\n";
+if (!source.includes(pinned) || !source.includes(joy)) throw new Error("gh-public's PATH/HOME/JOY lines changed");
+writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=${home}\n`).replace(joy, `\nJOY=${home}\n`));
 chmodSync(SCRIPT, 0o755);
 
 // Fake gh and git record their arguments, working directory and the variables the helper sets.
-// The fake gh makes the clone folder and answers isFork from $FAKE_FORK; the fake git hands
-// everything but push to the real git, so config reads and fetches are real.
+// The fake gh answers isFork and parent from files; the fake git hands everything but push and
+// fetches from github.com to the real git, so config reads and local fetches are real.
 const fake = (name: string) => {
   const p = join(bin, name);
   writeFileSync(p, `#!/bin/bash
-${name === "git" ? '[[ " $* " == *" push "* ]] || exec /usr/bin/git "$@"' : ""}
+${name === "git" ? `[[ " $* " == *" ls-remote "* ]] && { printf 'ref: refs/heads/main\\tHEAD\\n'; exit 0; }
+[[ " $* " == *" push "* || " $* " == *" fetch "*" https://"* ]] || exec /usr/bin/git "$@"` : ""}
 ${name === "gh" ? `if [ "$1 $2" = "repo view" ] && [[ " $* " == *" isFork "* ]]; then cat "${dir}/fork-answer"; exit; fi
-if [ "$1 $2" = "repo clone" ]; then mkdir -p "$4/.git"; fi` : ""}
+if [ "$1 $2" = "repo view" ] && [[ " $* " == *" parent "* ]]; then cat "${dir}/parent-answer"; exit; fi` : ""}
 { echo "${name} $*"; echo "cwd=$PWD"; echo "GH_TOKEN=\${GH_TOKEN:-}"
   echo "GH_BROWSER=\${GH_BROWSER:-}"; echo "GH_CONFIG_DIR=\${GH_CONFIG_DIR:-}"; echo "GH_HOST=\${GH_HOST:-}"
   echo "HTTPS_PROXY=\${HTTPS_PROXY:-}"; env | grep '^GIT_CONFIG_' | sort; } > "${log}"
@@ -48,6 +51,7 @@ beforeEach(() => {
   fake("gh");
   fake("git");
   writeFileSync(join(dir, "fork-answer"), "true\n");
+  writeFileSync(join(dir, "parent-answer"), "up/b\n");
   rmSync(log, { force: true });
 });
 
@@ -71,7 +75,7 @@ const run = (args: string[]) => {
     env: { HOME: "/nonexistent", PATH: "/usr/bin:/bin", GH_HOST: "evil.example", HTTPS_PROXY: "http://evil.example",
       GIT_CONFIG_PARAMETERS: "'core.hooksPath'='/x'", BASH_ENV: join(dir, "bash-env"), GH_PUBLIC_CLEAN: "1" },
   });
-  return { code: r.exitCode, err: r.stderr.toString(), out: existsSync(log) ? readFileSync(log, "utf8") : "" };
+  return { code: r.exitCode, err: r.stderr.toString(), stdout: r.stdout.toString(), out: existsSync(log) ? readFileSync(log, "utf8") : "" };
 };
 
 test("refuses without a key file, or with one others can read", () => {
@@ -117,22 +121,32 @@ test("runs gh with the public key in its own empty folder, config and a clean en
   expect(readdirSync(state).filter((f) => f.startsWith("work."))).toEqual([]);
 });
 
-test("clones go through a private folder into ~/forks/<repo>, never through a planted link", () => {
+// navigator #337: navi-keys only fetches; Claude's account makes the clone from the mirror, so it
+// stays theirs to edit.
+test("repo clone fetches into a mirror and prints the clone lines, writing nothing in ~/forks", () => {
   const r = run(["repo", "clone", "a/b"]);
   expect(r.code).toBe(0);
-  expect(existsSync(join(home, "forks/b/.git"))).toBe(true);
-  expect(r.out).toContain(`gh repo clone a/b ${join(state, "work.")}`);
+  const mirror = join(home, "mirrors/b.git");
+  expect(readFileSync(join(mirror, "HEAD"), "utf8")).toBe("ref: refs/heads/main\n"); // GitHub's default branch
+  expect(existsSync(join(home, "forks/b"))).toBe(false);
+  expect(r.out).toContain(`git --git-dir=${mirror} -c http.sslVerify=true fetch -q --prune --no-tags https://github.com/a/b.git +refs/heads/*:refs/heads/*`);
+  expect(r.out).toContain("GIT_CONFIG_KEY_0=core.hooksPath");
+  expect(r.stdout).toContain(`git config --global --add safe.directory ${mirror}\ngit clone -q ${mirror} ${join(home, "forks/b")}`);
+  expect(r.stdout).toContain(`git -C ${join(home, "forks/b")} remote set-url origin https://github.com/a/b.git`);
+  expect(r.stdout).toContain(`git -C ${join(home, "forks/b")} remote add upstream https://github.com/up/b.git`);
+  writeFileSync(join(dir, "parent-answer"), "");
+  expect(run(["repo", "clone", "a/b"]).stdout).not.toContain("upstream");
+  writeFileSync(join(dir, "parent-answer"), "x/y; rm -rf ~\n");
+  expect(run(["repo", "clone", "a/b"]).code).toBe(2);
   expect(run(["repo", "fork", "a/b"]).out).toContain(`cwd=${join(state, "cwd")}`);
   rmSync(log, { force: true });
   for (const args of [["repo", "clone", "a/b", "/home/x/.claude/skills/evil"], ["repo", "clone", "../x"], ["repo", "clone", "a/.."]]) {
     expect(run(args)).toMatchObject({ code: 2, out: "" });
   }
+  mkdirSync(join(home, "forks/b"), { recursive: true });
   expect(run(["repo", "clone", "a/b"]).code).toBe(2); // already there
-  const target = join(dir, "elsewhere");
-  mkdirSync(target, { recursive: true });
-  symlinkSync(target, join(home, "forks/c"));
-  expect(run(["repo", "clone", "a/c"]).code).toBe(2);
-  expect(readdirSync(target)).toEqual([]);
+  symlinkSync(join(dir, "elsewhere"), join(home, "forks/c"));
+  expect(run(["repo", "clone", "a/c"]).code).toBe(2); // a link, even a broken one
   expect(readdirSync(state).filter((f) => f.startsWith("work."))).toEqual([]);
   mkdirSync(join(state, "cwd/.git"), { recursive: true });
   expect(run(["issue", "list", "--repo", "a/b"]).code).toBe(2);
@@ -169,6 +183,23 @@ test("push goes only to the job seeker's own fork on github.com", () => {
   const r = run(["push", "b", "origin", "fix"]);
   expect(r).toMatchObject({ code: 2 });
   expect(r.err).toContain("not a fork");
+  // navigator #337: upload-pack runs as navi-keys in the clone and would read a borrowed folder.
+  writeFileSync(join(dir, "fork-answer"), "true\n");
+  const clone = makeClone();
+  writeFileSync(join(clone, ".git/objects/info/alternates"), "/elsewhere/objects\n");
+  const a = run(["push", "b", "origin", "fix"]);
+  expect(a).toMatchObject({ code: 2 });
+  expect(a.err).toContain("alternates");
+  // A link in the clone's git folder made git print the first line of the file it names.
+  const secret = join(dir, "secret");
+  writeFileSync(secret, "FAKE_SECRET_LINE\n");
+  const linked = makeClone();
+  rmSync(join(linked, ".git/packed-refs"), { force: true });
+  symlinkSync(secret, join(linked, ".git/packed-refs"));
+  const l = run(["push", "b", "origin", "fix"]);
+  expect(l.code).toBe(2);
+  expect(l.err).toContain("holds a link");
+  expect(l.err + l.out + l.stdout).not.toContain("FAKE_SECRET_LINE");
 });
 
 test("push ignores the clone's own settings: it pushes from a private copy with the helper's config", () => {

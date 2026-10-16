@@ -24,9 +24,12 @@
 #                                                            any other Status stays
 #   delete <number>                                          delete another board of the account; never 6
 #
-# The copy that runs is ~/.local/bin/gh-project, installed from this file with
-# 'install -m 755 scripts/vm/gh-project ~/.local/bin/gh-project'; the sandbox can write the repo,
-# so a link here would let a sandboxed command change what runs unsandboxed.
+# It runs as navi-keys, the only account that can read the keys (#337): ~/.local/bin/gh-project is
+# scripts/vm/navi-keys-forward, which runs the copy in /usr/local/lib/navi-keys through its own sudo
+# rule. That copy is installed from this file with
+# 'sudo install -o root -g root -m 755 scripts/vm/gh-project /usr/local/lib/navi-keys/gh-project' (docs/vm-setup.md,
+# The keys account); Claude's account can write the repo and ~/.local/bin, so neither holds the copy that runs.
+# The key lives in navi-keys' own home, which only it can change (#337).
 set -euo pipefail
 # A failed board read inside $(...) stops the script, rather than reading as "not on the board".
 shopt -s inherit_errexit
@@ -46,12 +49,12 @@ TRACKS=("Job hunt" "Elocity evidence" "VM & tools" "Repo upkeep")
 # (#168). The board's built-in rules set new issues to Open (the template's 'To triage') and closed
 # ones to Done. name:color:description
 STATUSES=("Open:GRAY:Not being worked on" "In progress:YELLOW:A Claude chat is on it" "Done:PURPLE:Closed")
-STATE="$HOME/.config/gh-project"
+STATE="$HOME/gh-project"
 KEY_FILE="$STATE/token"
 
 refuse() { echo "gh-project: $*" >&2; exit 2; }
 
-[ -s "$KEY_FILE" ] || refuse "no key at $KEY_FILE (docs/vm-setup.md, board key)"
+[ -s "$KEY_FILE" ] || refuse "no key at $KEY_FILE (docs/vm-setup.md, board key; if Claude ran this, run it as /home/joy/.local/bin/gh-project, which runs it as navi-keys: the full path, no pipe between commands, no backtick)"
 [ "$(stat -c %a "$KEY_FILE")" = 600 ] || refuse "$KEY_FILE must be mode 600: chmod 600 $KEY_FILE"
 
 cmd=${1:-}
