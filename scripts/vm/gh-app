@@ -233,7 +233,8 @@ case "$cmd" in
         # navi-keys only fetches. navi-keys owns the mirror, so git reads it only when told it's safe.
         mirror_fetch "$key" "$name" "https://github.com/$2.git"
         echo "fetched into $MIRRORS/$name.git; now make the clone:"
-        echo "git -c safe.directory=$MIRRORS/$name.git clone -q $MIRRORS/$name.git $FORKS/$name"
+        echo "git config --global --add safe.directory $MIRRORS/$name.git"
+        echo "git clone -q $MIRRORS/$name.git $FORKS/$name"
         echo "git -C $FORKS/$name remote set-url origin https://github.com/$2.git" ;;
       push|fetch)
         shift
@@ -259,7 +260,7 @@ case "$cmd" in
           private_work
           mirror_fetch "$key" "$clone" "https://github.com/$OWNER/$repo.git"
           mirror="$MIRRORS/$clone.git"
-          echo "fetched into $mirror; now, in $src_dir: git -c safe.directory=$mirror fetch $mirror '+refs/heads/*:refs/remotes/$remote/*'"
+          echo "fetched into $mirror; now, in $src_dir: git fetch $mirror '+refs/heads/*:refs/remotes/$remote/*'"
           exit
         fi
         dry=()
@@ -283,9 +284,11 @@ case "$cmd" in
         git init -q --bare "$work/repo"
         fetchspecs=()
         for r in "${refspecs[@]}"; do src=${r#+}; src=${src%%:*}; fetchspecs+=("+refs/heads/$src:refs/heads/$src"); done
-        # The clone belongs to Claude's account, so git reads it only when told it's safe; the pins
-        # above still keep its config from running anything.
-        git -c protocol.file.allow=always -c safe.directory="$src_dir" -c safe.directory="$src_dir/.git" \
+        # The clone belongs to Claude's account, so git reads it only when told it's safe. git drops -c
+        # settings when it starts the helper that reads the clone, so the mark goes in a config file
+        # of the helper's own (checked 2026-10-16).
+        printf '[safe]\n\tdirectory = %s\n\tdirectory = %s\n' "$src_dir" "$src_dir/.git" >"$work/gitconfig"
+        GIT_CONFIG_GLOBAL="$work/gitconfig" git -c protocol.file.allow=always \
           --git-dir="$work/repo" fetch -q --no-tags "$src_dir" "${fetchspecs[@]}" ||
           refuse "couldn't read the branches from $clone"
         git_with_key "$key" --git-dir="$work/repo" push "${dry[@]}" "https://github.com/$OWNER/$repo.git" "${refspecs[@]}" ;;

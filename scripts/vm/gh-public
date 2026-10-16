@@ -124,9 +124,11 @@ if [ "$cmd" = push ]; then
   git init -q --bare "$work/repo"
   fetchspecs=()
   for r in "${refspecs[@]}"; do src=${r#+}; src=${src%%:*}; fetchspecs+=("+refs/heads/$src:refs/heads/$src"); done
-  # The clone belongs to Claude's account, so git reads it only when told it's safe; the pins
-  # above still keep its config from running anything.
-  git -c protocol.file.allow=always -c safe.directory="$FORKS/$clone" -c safe.directory="$FORKS/$clone/.git" \
+  # The clone belongs to Claude's account, so git reads it only when told it's safe. git drops -c
+  # settings when it starts the helper that reads the clone, so the mark goes in a config file of
+  # the helper's own (checked 2026-10-16).
+  printf '[safe]\n\tdirectory = %s\n\tdirectory = %s\n' "$FORKS/$clone" "$FORKS/$clone/.git" >"$work/gitconfig"
+  GIT_CONFIG_GLOBAL="$work/gitconfig" git -c protocol.file.allow=always \
     --git-dir="$work/repo" fetch -q --no-tags "$FORKS/$clone" "${fetchspecs[@]}" ||
     refuse "couldn't read the branches from $clone"
   # Empty credential.helper resets every earlier helper. This one answers only for github.com over
@@ -154,7 +156,8 @@ if [ "$cmd" = repo ] && [ "$sub" = clone ]; then
   [ -d "$mirror" ] || git init -q --bare "$mirror"
   git --git-dir="$mirror" -c http.sslVerify=true fetch -q --prune --no-tags "https://github.com/$3.git" "+refs/heads/*:refs/heads/*"
   echo "fetched into $mirror; now make the clone:"
-  echo "git -c safe.directory=$mirror clone -q $mirror $FORKS/$name"
+  echo "git config --global --add safe.directory $mirror"
+  echo "git clone -q $mirror $FORKS/$name"
   echo "git -C $FORKS/$name remote set-url origin https://github.com/$3.git"
   [ -z "$parent" ] || echo "git -C $FORKS/$name remote add upstream https://github.com/$parent.git"
   exit

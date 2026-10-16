@@ -130,7 +130,7 @@ test("repo clone fetches into a mirror and prints the clone lines, writing nothi
   expect(existsSync(join(home, "forks/b"))).toBe(false);
   expect(r.out).toContain(`git --git-dir=${mirror} -c http.sslVerify=true fetch -q --prune --no-tags https://github.com/a/b.git +refs/heads/*:refs/heads/*`);
   expect(r.out).toContain("GIT_CONFIG_KEY_0=core.hooksPath");
-  expect(r.stdout).toContain(`git -c safe.directory=${mirror} clone -q ${mirror} ${join(home, "forks/b")}`);
+  expect(r.stdout).toContain(`git config --global --add safe.directory ${mirror}\ngit clone -q ${mirror} ${join(home, "forks/b")}`);
   expect(r.stdout).toContain(`git -C ${join(home, "forks/b")} remote set-url origin https://github.com/a/b.git`);
   expect(r.stdout).toContain(`git -C ${join(home, "forks/b")} remote add upstream https://github.com/up/b.git`);
   writeFileSync(join(dir, "parent-answer"), "");

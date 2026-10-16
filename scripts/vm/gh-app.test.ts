@@ -251,7 +251,7 @@ test("git clone fetches into a mirror and prints the clone lines, writing nothin
   expect(existsSync(join(mirror, "HEAD"))).toBe(true);
   expect(existsSync(join(home, "forks/navigator.wiki"))).toBe(false);
   expect(r.log).toContain("fetch -q --prune --no-tags https://github.com/codeapplied/navigator.wiki.git +refs/heads/*:refs/heads/*");
-  expect(r.out).toContain(`git -c safe.directory=${mirror} clone -q ${mirror} ${join(home, "forks/navigator.wiki")}`);
+  expect(r.out).toContain(`git config --global --add safe.directory ${mirror}\ngit clone -q ${mirror} ${join(home, "forks/navigator.wiki")}`);
   expect(r.out).toContain(`git -C ${join(home, "forks/navigator.wiki")} remote set-url origin https://github.com/codeapplied/navigator.wiki.git`);
   expect(readdirSync(state).filter((f) => f.startsWith("work."))).toEqual([]);
   expect(readFileSync(join(dir, "token-args"), "utf8")).toContain("/app/installations/170077555/access_tokens");
@@ -321,7 +321,7 @@ test("git fetch fills a mirror only the helper writes, and runs no git in the cl
   expect(r.log).toContain("fetch -q --prune --no-tags https://github.com/codeapplied/navigator.git +refs/heads/*:refs/heads/*");
   const args = readFileSync(`${log}.args`, "utf8").split("\0").filter(Boolean);
   expect(args).toContain(`--git-dir=${mirror}`);
-  expect(r.out).toContain(`git -c safe.directory=${mirror} fetch ${mirror} '+refs/heads/*:refs/remotes/origin/*'`);
+  expect(r.out).toContain(`git fetch ${mirror} '+refs/heads/*:refs/remotes/origin/*'`);
   expect(existsSync(marker)).toBe(false);
   makeClone("", "https://github.com/codeapplied-hq/navigator.git", join(home, "navigator"));
   expect(run(["git", "fetch", "navigator", "origin"])).toMatchObject({ code: 2 });
