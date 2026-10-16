@@ -6,7 +6,7 @@ import { Database } from "bun:sqlite";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { restore, snapshot } from "./data-snapshot";
+import { type Pusher, restore, snapshot } from "./data-snapshot";
 
 const base = mkdtempSync(join(tmpdir(), "navigator-snapshot-test-"));
 const dir = join(base, "data");
@@ -15,6 +15,13 @@ const git = (cwd: string, ...args: string[]) => {
   const r = Bun.spawnSync(["git", ...args], { cwd });
   if (r.exitCode !== 0) throw new Error(r.stderr.toString());
   return r.stdout.toString().trim();
+};
+// Stands in for gh-app: pushes to origin's URL, so like the app it leaves
+// origin/<branch> alone.
+const pushes: string[] = [];
+const push: Pusher = (cwd, branch) => {
+  pushes.push(branch);
+  git(cwd, "push", "-q", git(cwd, "remote", "get-url", "origin"), `${branch}:${branch}`);
 };
 
 beforeAll(() => {
@@ -34,9 +41,12 @@ beforeAll(() => {
 afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 test("a change becomes one commit on the remote, with a readable text copy", () => {
-  const r = snapshot(dir, new Date("2026-10-12T03:00:00Z"));
+  const r = snapshot(dir, new Date("2026-10-12T03:00:00Z"), push);
   expect(r.changed).toEqual(["history/navigator.sql"]);
   expect(r.pushed).toBe(true);
+  const branch = git(dir, "symbolic-ref", "--short", "HEAD");
+  expect(pushes).toEqual([branch]);
+  expect(git(dir, "rev-parse", `refs/remotes/origin/${branch}`)).toBe(git(dir, "rev-parse", "HEAD"));
   expect(git(remote, "log", "-1", "--format=%s")).toBe("Snapshot 2026-10-12 08:30 IST: navigator.sql");
   expect(git(remote, "show", "HEAD:history/navigator.sql")).toContain("INSERT INTO applications VALUES(2,'Globex');");
   expect(git(dir, "ls-files")).not.toContain("navigator.db");
@@ -44,8 +54,13 @@ test("a change becomes one commit on the remote, with a readable text copy", () 
 
 test("no change makes no commit", () => {
   const head = git(dir, "rev-parse", "HEAD");
-  expect(snapshot(dir).commit).toBe(null);
+  pushes.length = 0;
+  const r = snapshot(dir, new Date(), push);
+  expect(r.commit).toBe(null);
   expect(git(dir, "rev-parse", "HEAD")).toBe(head);
+  // origin/<branch> was moved after the last push, so nothing counts as unpushed.
+  expect(r.pushed).toBe(false);
+  expect(pushes).toEqual([]);
 });
 
 test("a commit whose push failed is pushed on the next snapshot", () => {
@@ -53,9 +68,13 @@ test("a commit whose push failed is pushed on the next snapshot", () => {
   db.exec("INSERT INTO applications (company) VALUES ('Initech')");
   db.close();
   git(dir, "remote", "set-url", "origin", join(base, "missing.git"));
-  expect(() => snapshot(dir)).toThrow(/push/);
+  const tracking = `refs/remotes/origin/${git(dir, "symbolic-ref", "--short", "HEAD")}`;
+  const before = git(dir, "rev-parse", tracking);
+  expect(() => snapshot(dir, new Date(), push)).toThrow(/missing\.git/);
+  // A failed push leaves origin/<branch> behind, so the next snapshot retries.
+  expect(git(dir, "rev-parse", tracking)).toBe(before);
   git(dir, "remote", "set-url", "origin", remote);
-  const r = snapshot(dir);
+  const r = snapshot(dir, new Date(), push);
   expect(r.commit).toBe(null);
   expect(r.pushed).toBe(true);
   expect(git(remote, "show", "HEAD:history/navigator.sql")).toContain("'Initech'");

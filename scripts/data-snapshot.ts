@@ -23,8 +23,17 @@ function run(cmd: string[], cwd: string, stdin?: string): string {
 
 export type SnapshotResult = { changed: string[]; commit: string | null; pushed: boolean };
 
+/** Pushes `branch` of the data folder to origin. */
+export type Pusher = (dir: string, branch: string) => void;
+
+// The GitHub app pushes, so the VM holds no key to the history (#353).
+const GH_APP = "/home/joy/.local/bin/gh-app";
+export const pushWithApp: Pusher = (dir, branch) => {
+  run([GH_APP, "git", "push", "navigator-data", "origin", branch], dir);
+};
+
 /** Dumps each database, commits history/ if it changed, and pushes when a remote exists. */
-export function snapshot(dir = DATA_DIR, now = new Date()): SnapshotResult {
+export function snapshot(dir = DATA_DIR, now = new Date(), push: Pusher = pushWithApp): SnapshotResult {
   if (!existsSync(join(dir, ".git"))) throw new Error(`${dir} is not a git repo: the history has nowhere to go`);
   mkdirSync(join(dir, "history"), { recursive: true });
   for (const name of NAMES) {
@@ -44,7 +53,14 @@ export function snapshot(dir = DATA_DIR, now = new Date()): SnapshotResult {
   // earlier push failed on.
   const hasRemote = run(["git", "remote"], dir).trim().length > 0;
   const unpushed = hasRemote && Number(run(["git", "rev-list", "--count", "HEAD", "--not", "--remotes"], dir).trim()) > 0;
-  if (unpushed) run(["git", "push", "-q", "origin", "HEAD"], dir);
+  if (unpushed) {
+    // The app's push leaves origin/<branch> where it was, so it is moved to
+    // the commit pushed here; otherwise every turn would count as unpushed.
+    const branch = run(["git", "symbolic-ref", "--short", "HEAD"], dir).trim();
+    const head = run(["git", "rev-parse", "HEAD"], dir).trim();
+    push(dir, branch);
+    run(["git", "update-ref", `refs/remotes/origin/${branch}`, head], dir);
+  }
   return { changed, commit, pushed: unpushed };
 }
 
