@@ -322,6 +322,19 @@ test("'navigator' pushes from the project checkout, not from ~/forks", () => {
   expect(r.log).toContain("push https://github.com/codeapplied/navigator.git master");
 });
 
+// navigator #353: the history backup pushes the data folder through the app, not a key of its own.
+test("'navigator-data' pushes and fetches the data folder, not from ~/forks", () => {
+  makeClone("", "https://github.com/codeapplied/navigator-data.git", join(home, "navigator-data"));
+  makeClone("", "https://github.com/codeapplied/other.git", join(home, "forks/navigator-data"));
+  const r = run(["git", "push", "navigator-data", "origin", "master"]);
+  expect(r.code).toBe(0);
+  expect(r.log).toContain("push https://github.com/codeapplied/navigator-data.git master");
+  const f = run(["git", "fetch", "navigator-data", "origin"]);
+  expect(f.code).toBe(0);
+  expect(f.log).toContain("fetch -q --prune --no-tags https://github.com/codeapplied/navigator-data.git +refs/heads/*:refs/heads/*");
+  expect(f.out).toContain(`now, in ${join(home, "navigator-data")}: git fetch ${join(home, "mirrors/navigator-data.git")}`);
+});
+
 test("git fetch fills a mirror only the helper writes, and runs no git in the clone", () => {
   const marker = join(dir, "clone-config-ran");
   makeClone(`[core]\n\tfsmonitor = touch ${marker}\n`, "https://github.com/codeapplied/navigator.git", join(home, "navigator"));
