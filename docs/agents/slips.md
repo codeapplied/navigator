@@ -21,11 +21,12 @@ Due when what's-waiting shows `Slips review: weekly report due`, or when the job
    - **Costly calls**: for each line, a cheaper form or "fine as is": a Read of the needed part (`offset`, `limit`), a narrower WebFetch, a command that prints less.
    - **Slow finds**: in each most-searched chat, read the searches and what followed. Each file or fact Claude hunted for gets a **navigation pointer**: one line, in the doc Claude was reading at the time, naming where it lives.
    - **No-ops**: read `~/.claude/CLAUDE.md`, `~/.claude/rules/*.md`, navigator `CLAUDE.md` and `AGENTS.md` sentence by sentence. A no-op is a sentence that changes nothing versus Claude's default, repeats another line, or names something that no longer exists; propose deleting the whole sentence.
-8. **Write the report** to `docs/slips/<YYYY-MM-DD>.md` (IST date), in the shape below. Quote error text, never a token, key or password.
-9. **Propose the fixes and removals** to the job seeker in plain words. Each yes becomes its own issue with a Track (`AGENTS.md`, Filing an issue).
-10. **Close the insights window** (Claude's own) and commit the report.
+8. **Boxes** (#321): `bun ~/.claude/hooks/box-log.ts report` lists each kind of Yes/No box with its Yes and No counts, the kinds answered Yes 10+ times and never No, and what the job seeker said in chat ("box: ...", "too many boxes"). Search the week's saved chats for the notes they typed in a box (Tab), which no hook sees. Each listed kind and each note gets a proposed rule change, or "keep the box" with the reason; a rule gets looser only on the job seeker's yes.
+9. **Write the report** to `docs/slips/<YYYY-MM-DD>.md` (IST date), in the shape below. Quote error text, never a token, key or password.
+10. **Propose the fixes, removals and box changes** to the job seeker in plain words. Each yes becomes its own issue with a Track (`AGENTS.md`, Filing an issue).
+11. **Close the insights window** (Claude's own) and commit the report.
 
-Done when the report is committed, every repeated kind and every `/insights` finding sits in it as a slip or a tool problem, every costly call and most-searched chat has a verdict, every always-loaded file was read for no-ops, and each proposal has the job seeker's yes or no.
+Done when the report is committed, every repeated kind and every `/insights` finding sits in it as a slip or a tool problem, every costly call and most-searched chat has a verdict, every always-loaded file was read for no-ops, every box kind listed and every box note has a verdict, and each proposal has the job seeker's yes or no.
 
 ## Report shape
 
@@ -56,6 +57,11 @@ Chats read: <n> (slips.ts, last 7 days) · /insights: <date range>
 ## No-ops
 | File | Sentence | Why it changes nothing | Issue |
 |---|---|---|---|
+
+## Boxes
+| Kind | Yes / No | Note or chat feedback | Proposed |
+|---|---|---|---|
+| gh-project set | 12 / 0 | | no box (ask rule removed) |
 
 Prune step cost: <5h usage before → after>
 
