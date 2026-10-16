@@ -22,7 +22,9 @@ flowchart TD
   end
 
   subgraph TGT["2 · What the Resume aims at"]
-    RQ["Requirement list<br>(job needs: the last base's<br>requirement_map)"]
+    SH["Shares: postings you pass on<br>(post message, bare Job URL)"]
+    RQ["Requirement list<br>(job-needs tally: needs in<br>20% of Shares, min 2)"]
+    SH --> RQ
     FP[/"docs/fit-playbook.md<br>Learned entries from outcomes"/]
   end
 
@@ -78,20 +80,19 @@ flowchart TD
   CR --> SHOW
   APP --> FIN
   CUR --> FIT
-  LOG --> RQ
   LOG --> FIT
 
   classDef you fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
   classDef warn fill:#fef3c7,stroke:#d97706,color:#78350f
   class CH,RC,RB,SHOW,APP,SEND you
-  class RQ,CR warn
+  class CR warn
 ```
 
 ## Where the job seeker comes in
 
 1. **Capture**: files dropped in `inbox/`, stories told in chat, answers to recall questions.
 2. **Read-back**: they confirm or fix each drafted Fact, as one list in chat. Only confirmed Facts can reach a Resume. #236 moves this to a page.
-3. **Job needs**: they confirm or edit the Requirement list when the base is rebuilt.
+3. **Job needs**: they share postings as they come across them (`docs/agents/job-needs.md`), and confirm or edit the Requirement list at 10 Shares and at each rebuild.
 4. **Review**: on the Resume review page in Lavish, the page as printed sits beside every Workstream, In or Out, with the reason and who decided; they act on any item there.
 5. **Approve**: their approval words are saved with every write.
 6. **Per Job**: they see the Fit check, then decide Apply or Skip. #237 moves this to a page.
@@ -100,8 +101,8 @@ flowchart TD
 
 Each links to its issue; a closed issue means the problem is fixed.
 
-- **The job-needs list is biased** (#234): it includes needs taken from the job seeker's own history ("Supplier sourcing", "Earned media and list placement (PR)"), and it feeds itself: each new base starts from the last base's list (the arrow from `sent_document` back to the Requirement list).
-- **The cold reviewer judges against that same list** (#230, #234): it stays off until #234 lands.
+- **The job-needs list was biased** (#234): it held needs taken from the job seeker's own history ("Supplier sourcing", "Earned media and list placement (PR)") and fed itself from the last base. It now comes from Shares only; until 10 are in, the current base (built on the old list) stays.
+- **The cold reviewer judged against that list** (#230, #234): it stays off until the Shares' list is confirmed.
 - **Left-out Facts had no recorded reason before v6**: v5 and earlier noted only whole entries left out. From the next approval, each Out Workstream's reason is logged as a Review choice.
 
 ## Every file and table
@@ -124,3 +125,4 @@ Each links to its issue; a closed issue means the problem is fixed.
 | Current Resume | `data/resumes/current/` | The two PDFs to send, with their Selection JSON |
 | Logging | `scripts/documents/log.ts` | `logDocument`, `currentBase`, `sendBase`, the Fit check |
 | Outcomes | `docs/fit-playbook.md` | Patterns learned from real outcomes |
+| Shares | `navigator.db` `posting_share`, `posting_need`; `scripts/job-needs/job-needs.ts` | Each shared posting's needs in its own words; the tally that makes the Requirement list |

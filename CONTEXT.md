@@ -115,8 +115,12 @@ A rule about how a Resume is built that binds every Resume, such as one page. A 
 _Avoid_: Fit rule (its older name), guardrail, check
 
 **Requirement**:
-One stated need or responsibility on a Job's posting, or on the Base Resume's own list, which is drawn from the needs that recur across tracked postings. A Job's Requirements are judged in its Fit check; the base's are judged against the whole Portfolio when building its Selection.
+One stated need or responsibility on a Job's posting, or on the Base Resume's own list, which holds the needs that recur across Shares. A Job's Requirements are judged in its Fit check; the base's are judged against the whole Portfolio when building its Selection.
 _Avoid_: Qualification, must-have, ask
+
+**Share**:
+A posting the job seeker passes on for the job-needs tally, as a link, a screenshot or a mention with no posting behind it, whether or not they apply. Each Share's needs are kept in its own words. A need stated by at least 20% of Shares, and never fewer than 2, is on the Base Resume's Requirement list; the job seeker's own history adds nothing to it.
+_Avoid_: Sample, lead
 
 **Fit check**:
 Judging each of a Job's Requirements against the Base Resume, before deciding to apply or skip. Each comes out on the base, in the Portfolio but left off the base, or a Gap. It is kept with the Base Resume as sent to that Job. A Requirement found left off the base in three Fit checks is a reason to rebuild the base.
