@@ -30,7 +30,7 @@ After the rewrite comment, the build moves to a chat started inside the issue's 
 
 ## Building
 
-The chat in the issue's window reads the rewrite comment as the issue's meaning, then builds by `yaarjoy-git`: commit, push, PR, merge from inside the worktree. When the job seeker ends the chat, the window removes the worktree if nothing is left unsaved and closes; otherwise it keeps both and lists what is unsaved. The work guard sets the issue back to Open on the board (`gh-project release <n>`) when this chat ends, reading `<n>` from the worktree's name.
+The chat in the issue's window reads the rewrite comment as the issue's meaning, then builds by `yaarjoy-git`: commit, push, PR, merge from inside the worktree. Its last reply ends with the one action left in this window, a code box holding `/exit`: a reply meant for another chat would be typed here. When the job seeker ends the chat, the window removes the worktree if nothing is left unsaved and closes; otherwise it keeps both and lists what is unsaved. The work guard sets the issue back to Open on the board (`gh-project release <n>`) when this chat ends, reading `<n>` from the worktree's name.
 
 ## Its milestone
 
