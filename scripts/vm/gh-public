@@ -169,6 +169,9 @@ if [ "$cmd" = repo ] && [ "$sub" = clone ]; then
   mirror="$MIRRORS/$name.git"
   [ -d "$mirror" ] || git init -q --bare "$mirror"
   git --git-dir="$mirror" -c http.sslVerify=true fetch -q --prune --no-tags "https://github.com/$3.git" "+refs/heads/*:refs/heads/*"
+  # The mirror's HEAD follows GitHub's default branch, so a clone of it checks that branch out.
+  head=$(git -c http.sslVerify=true ls-remote --symref "https://github.com/$3.git" HEAD | sed -n 's/^ref: \(refs\/heads\/[A-Za-z0-9._/-]*\)\tHEAD$/\1/p')
+  [ -z "$head" ] || git --git-dir="$mirror" symbolic-ref HEAD "$head"
   echo "fetched into $mirror; now make the clone:"
   echo "git config --global --add safe.directory $mirror"
   echo "git clone -q $mirror $FORKS/$name"

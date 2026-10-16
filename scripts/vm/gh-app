@@ -223,6 +223,10 @@ mirror_fetch() { # <key> <name> <url>
   mkdir -p -m 755 "$MIRRORS"
   [ -d "$MIRRORS/$2.git" ] || git init -q --bare "$MIRRORS/$2.git"
   git_with_key "$1" --git-dir="$MIRRORS/$2.git" fetch -q --prune --no-tags "$3" "+refs/heads/*:refs/heads/*"
+  # The mirror's HEAD follows GitHub's default branch, so a clone of it checks that branch out.
+  local head
+  head=$(git_with_key "$1" ls-remote --symref "$3" HEAD | sed -n 's/^ref: \(refs\/heads\/[A-Za-z0-9._/-]*\)\tHEAD$/\1/p')
+  [ -z "$head" ] || git --git-dir="$MIRRORS/$2.git" symbolic-ref HEAD "$head"
 }
 
 name_re='^[A-Za-z0-9_][A-Za-z0-9_.-]*$'

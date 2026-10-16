@@ -30,7 +30,8 @@ chmodSync(SCRIPT, 0o755);
 const fake = (name: string) => {
   const p = join(bin, name);
   writeFileSync(p, `#!/bin/bash
-${name === "git" ? '[[ " $* " == *" push "* || " $* " == *" fetch "*" https://"* ]] || exec /usr/bin/git "$@"' : ""}
+${name === "git" ? `[[ " $* " == *" ls-remote "* ]] && { printf 'ref: refs/heads/main\\tHEAD\\n'; exit 0; }
+[[ " $* " == *" push "* || " $* " == *" fetch "*" https://"* ]] || exec /usr/bin/git "$@"` : ""}
 ${name === "gh" ? `if [ "$1 $2" = "repo view" ] && [[ " $* " == *" isFork "* ]]; then cat "${dir}/fork-answer"; exit; fi
 if [ "$1 $2" = "repo view" ] && [[ " $* " == *" parent "* ]]; then cat "${dir}/parent-answer"; exit; fi` : ""}
 { echo "${name} $*"; echo "cwd=$PWD"; echo "GH_TOKEN=\${GH_TOKEN:-}"
@@ -126,7 +127,7 @@ test("repo clone fetches into a mirror and prints the clone lines, writing nothi
   const r = run(["repo", "clone", "a/b"]);
   expect(r.code).toBe(0);
   const mirror = join(home, "mirrors/b.git");
-  expect(existsSync(join(mirror, "HEAD"))).toBe(true);
+  expect(readFileSync(join(mirror, "HEAD"), "utf8")).toBe("ref: refs/heads/main\n"); // GitHub's default branch
   expect(existsSync(join(home, "forks/b"))).toBe(false);
   expect(r.out).toContain(`git --git-dir=${mirror} -c http.sslVerify=true fetch -q --prune --no-tags https://github.com/a/b.git +refs/heads/*:refs/heads/*`);
   expect(r.out).toContain("GIT_CONFIG_KEY_0=core.hooksPath");

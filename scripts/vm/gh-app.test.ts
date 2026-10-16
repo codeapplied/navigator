@@ -54,6 +54,7 @@ esac
 `,
   git: `#!/bin/bash
 net=; https=; for a in "$@"; do case "$a" in clone|push|fetch) net=$a;; https://*) https=1;; esac; done
+for a in "$@"; do [ "$a" = ls-remote ] && { printf 'ref: refs/heads/main\\tHEAD\\n'; exit 0; }; done
 [ "$net" = fetch ] && [ -z "$https" ] && net=
 [ -z "$net" ] && exec /usr/bin/git "$@"
 { echo "git $*"; echo "cwd=$PWD"; env | grep '^GIT_CONFIG_' | sort; } >> "${log}"
@@ -248,7 +249,7 @@ test("git clone fetches into a mirror and prints the clone lines, writing nothin
   const r = run(["git", "clone", "codeapplied/navigator.wiki"]);
   expect(r.code).toBe(0);
   const mirror = join(home, "mirrors/navigator.wiki.git");
-  expect(existsSync(join(mirror, "HEAD"))).toBe(true);
+  expect(readFileSync(join(mirror, "HEAD"), "utf8")).toBe("ref: refs/heads/main\n"); // GitHub's default branch
   expect(existsSync(join(home, "forks/navigator.wiki"))).toBe(false);
   expect(r.log).toContain("fetch -q --prune --no-tags https://github.com/codeapplied/navigator.wiki.git +refs/heads/*:refs/heads/*");
   expect(r.out).toContain(`git config --global --add safe.directory ${mirror}\ngit clone -q ${mirror} ${join(home, "forks/navigator.wiki")}`);
