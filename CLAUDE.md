@@ -12,7 +12,7 @@
 │   │   └── current/     the Base Resume to send, one PDF and its Selection JSON per market (gtm-engineering-india.pdf); earlier versions live in git history
 │   └── documents/       other Documents kept as files: Cover letter PDFs, markdown
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
-├── scripts/             Portfolio, Document log, job-needs tally, freelance and fit-playbook code; vm/ holds gh-app, gh-project and tmux.conf; laptop/ the browser bridge
+├── scripts/             Portfolio, Document log, job-needs tally, freelance and fit-playbook code; vm/ holds gh-app, gh-project, tmux.conf and issue-window.sh (an issue's own window); laptop/ the browser bridge
 ├── tools/parse-check/   Python readers (pdfplumber, docling) behind verify's parse check; .venv git-ignored
 ├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from; .parked lists what is on hold until an issue closes
 ├── references/          one folder per Reference (video, article, book): text.md, briefing.md, decisions.md
