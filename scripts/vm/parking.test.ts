@@ -1,187 +1,174 @@
 import { test, expect, beforeAll, afterAll } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildRows, render, runningFrom, ist, cut, keys, type State, type Issue } from "./parking.ts";
+import { build, render, readEvents, isDone, calm, shouldShow, cut, type Event } from "./parking.ts";
 
-// The drawing on its own, then the box pane opened, sized, hidden and closed by real tmux on a
-// private server, never the job seeker's, with GitHub replaced by a script printing a fixed answer (#397).
-const now = new Date("2026-10-17T09:00:00Z"); // 14:30 IST
-const I = (number: number, title: string, createdAt: string, closedAt: string | null = null, subs: Issue[] = []): Issue => ({
-  number, title, state: closedAt ? "CLOSED" : "OPEN", createdAt, closedAt, subs,
-});
+// The trail from 📍 lines and its drawing on their own, then the box pane opened, updated, hidden
+// and closed by real tmux on a private server, never the job seeker's, from a made-up record (#397).
 const plain = (l: string) => l.replace(/\x1b\]8;;[^\x1b]*\x1b\\/g, "").replace(/\x1b\[[0-9;]*m/g, "");
-const gh = {
-  389: I(389, "Pane location strip: every tmux pane shows main folder or worktree", "2026-10-17T07:34:00Z", "2026-10-17T08:10:00Z"),
-  394: I(394, "Side topics go to a parking lot", "2026-10-17T08:02:00Z", null, [I(397, "Parking box", "2026-10-17T08:09:00Z")]),
-  397: I(397, "Parking box", "2026-10-17T08:09:00Z"),
-  395: I(395, "Older one", "2026-10-15T08:02:00Z"),
-};
-const items = (...ns: number[]) => ns.map((n) => ({ n, where: "board" as const, added: "" }));
+const ev = (...lines: string[]): Event[] => lines.map((line, i) => ({ line, at: 1000 + i }));
+const STORY = [
+  "📍 A: #397 Parking box: build",
+  "📍 detour 🔧 #398 Ctrl+b j jumps to the wrong pane · from A · paused at: choosing where ◀ sits",
+  "📍 done #398",
+  "📍 detour ↗ #402 Usage strip colours",
+  "📍 detour 🐛 #401 Links don't open",
+  "📍 detour ❓ Terminal must reconnect for links · from #401 · paused at: testing Ctrl+click",
+];
 
-test("IST times: today as HH:MM, another day as its date", () => {
-  expect(ist("2026-10-17T07:34:00Z", now)).toBe("13:04");
-  expect(ist("2026-10-15T08:02:00Z", now)).toBe("15 Oct");
-  expect(ist("2026-10-16T19:00:00Z", now)).toBe("00:30"); // already the 17th in IST
+test("the record: only 📍 lines at a line start in Claude's text, a half-written last line waits", () => {
+  const root = mkdtempSync(join(tmpdir(), "t397r-"));
+  const f = join(root, "chat.jsonl");
+  const msg = (type: string, text: string, kind = "text") =>
+    JSON.stringify({ type, timestamp: "2026-10-17T11:00:00Z", message: { content: [{ type: kind, [kind === "text" ? "text" : "input"]: text }] } }) + "\n";
+  writeFileSync(f, msg("user", "📍 detour 🔧 from the job seeker") + msg("assistant", "Sure.\n📍 detour 🐛 #5 Real one\nsee `📍 not a line start`") + msg("assistant", "📍 in a tool call", "tool_use"));
+  const half = msg("assistant", "📍 done #5");
+  appendFileSync(f, half.slice(0, 20));
+  const a = readEvents(f);
+  expect(a.events.map((e) => e.line)).toEqual(["📍 detour 🐛 #5 Real one"]);
+  appendFileSync(f, half.slice(20));
+  const b = readEvents(f, a.next);
+  expect(b.events.map((e) => e.line)).toEqual(["📍 done #5"]);
+  expect(readEvents(join(root, "missing.jsonl")).events).toEqual([]);
+  rmSync(root, { recursive: true });
 });
 
-test("every line is the pane's width, emoji and arrows counted by display width", () => {
-  const s: State = { session: "x", items: [...items(389, 394, 395), { note: "look at copy mode", where: "chat", added: "2026-10-17T08:30:00Z" }] };
-  for (const cols of [40, 70, 120]) for (const l of render(buildRows(s, gh, new Set(), now), cols)) expect(Bun.stringWidth(plain(l))).toBe(cols);
+test("the trail: detours nest under where they came from; done steps back; ↗ is done once handed off", () => {
+  const t = build(ev(...STORY));
+  expect(t.root!.name).toBe("Parking box: build");
+  expect(t.root!.kids.map((k) => k.num)).toEqual([398, 402, 401]);
+  expect(t.current!.name).toBe("Terminal must reconnect for links");
+  expect(t.root!.paused).toBe("choosing where ◀ sits");
+  expect(isDone(t.root!.kids[1])).toBe(true); // ↗
+  const t2 = build(ev(...STORY, "📍 done Terminal must", "📍 done #401"));
+  expect(t2.current).toBe(t2.root);
 });
 
-test("heading, rows oldest first, filed→closed, where, the add row last", () => {
-  const s: State = { session: "x", items: [{ n: 389, where: "pane", added: "" }, { n: 394, where: "chat", added: "" }] };
-  const lines = render(buildRows(s, gh, new Set([397]), now), 80).map(plain);
-  expect(lines[0]).toStartWith("╭─ 📋 Parking lot · 3 parked · 1 done · 1 running ─");
-  expect(lines[0]).toEndWith("╮");
-  expect(lines[1]).toMatch(/^│ #389 Pane location strip.*pane\s+13:04→13:40 │$/);
-  expect(lines[2]).toMatch(/^│ #394 Side topics go to a parking lot\s+this chat\s+13:32→\s+│$/);
-  expect(lines[3]).toMatch(/^│ └ #397 Parking box\s+pane\s+13:39→/); // a sub-issue from GitHub, running in a pane
-  expect(lines[4]).toMatch(/^│ ＋ add a note\s+│$/);
-  expect(lines[5]).toMatch(/^╰─+╯$/);
+test("a parent stays open until all its children are done", () => {
+  const t = build(ev("📍 A: Resume layout", "📍 detour 🐛 #8 B", "📍 detour 🔧 B1 thing", "📍 back to #8", "📍 done #8"));
+  const b = t.root!.kids[0];
+  expect(b.marked).toBe(true);
+  expect(isDone(b)).toBe(false);
+  expect(isDone(build(ev("📍 A: x", "📍 detour 🐛 #8 B", "📍 detour 🔧 B1 thing", "📍 done B1", "📍 done #8")).root!.kids[0])).toBe(true);
 });
 
-test("done rows crossed out and faded, the running row bold green, waiting plain, #n a link", () => {
-  const s: State = { session: "x", items: items(389, 394, 395) };
-  const lines = render(buildRows(s, gh, new Set([394]), now), 80);
-  expect(lines[1]).toContain("\x1b[9;2m");
-  expect(lines[2]).toContain("\x1b[1;32m");
-  expect(lines[4]).not.toContain("\x1b[");
-  expect(lines[1]).toContain("\x1b]8;;https://github.com/codeapplied/navigator/issues/389\x1b\\#389\x1b]8;;\x1b\\");
+test("no A line: the first detour's 'from' names A, else A is just 'A'", () => {
+  expect(build(ev("📍 detour 🐛 #9 X · from #397 Parking box")).root!.num).toBe(397);
+  expect(build(ev("📍 detour 🐛 #9 X")).root!.name).toBe("A");
 });
 
-test("a child parked with --parent sits under its parent; the star shows on the next one", () => {
-  const s: State = { session: "x", items: [{ n: 394, where: "chat", added: "" }, { n: 389, where: "board", added: "" }, { n: 395, parent: 394, where: "board", star: true, added: "" }] };
-  const lines = render(buildRows(s, gh, new Set(), now), 80).map(plain);
-  expect(lines[1]).toContain("#394");
-  expect(lines[2]).toContain("└ ★ #395");
-  expect(lines[3]).toContain("└ #397");
-  expect(lines[4]).toContain("#389");
+test("drawn: ◀ on the current line's right border, paused at under lines left, the way back on the bottom edge", () => {
+  const lines = render(build(ev(...STORY)), 90);
+  const p = lines.map(plain);
+  for (const l of p) expect(Bun.stringWidth(l)).toBe(90);
+  expect(p[0]).toStartWith("╭─ 📋 Parking lot · 4 detours · 2 done ─");
+  expect(p[1]).toMatch(/^│ A  #397 Parking box: build\s+│$/);
+  expect(p[2]).toMatch(/^│    ⏸ paused at: choosing where ◀ sits\s+│$/);
+  expect(p[3]).toMatch(/^│ └ 🔧 #398 Ctrl\+b j jumps/);
+  expect(p[5]).toMatch(/^│ └ 🐛 #401 Links don't open\s+│$/);
+  expect(p[6]).toMatch(/⏸ paused at: testing Ctrl\+click/);
+  expect(p[7]).toMatch(/^│   └ ❓ Terminal must reconnect for links\s+◀$/);
+  expect(p[8]).toStartWith("╰─ ↩ when done: #401 → A #397 ─");
+  expect(lines[3]).toContain("\x1b[9;2m"); // done: crossed out and faded
+  expect(lines[5]).not.toContain("\x1b[9;2m");
+  expect(lines[5]).toContain("\x1b]8;;https://github.com/codeapplied/navigator/issues/401\x1b\\#401\x1b]8;;\x1b\\");
+});
+
+test("every detour done and back on A: one calm line, hidden after 10 minutes", () => {
+  const t = build(ev("📍 A: #397 Parking box", "📍 detour 🔧 Fix X", "📍 done Fix X"));
+  expect(calm(t)).toBe(true);
+  const p = render(t, 70).map(plain);
+  expect(p).toHaveLength(3);
+  expect(p[0]).toContain("✓ 1 detour done, back on A");
+  expect(p[1]).toMatch(/A  #397 Parking box\s+◀$/);
+  expect(shouldShow(t, t.last + 60_000)).toBe(true);
+  expect(shouldShow(t, t.last + 11 * 60_000)).toBe(false);
+  expect(shouldShow(build(ev("📍 A: only the purpose")))).toBe(false); // no detour: no box
 });
 
 test("past 10 rows, finished groups fold into one line", () => {
-  const many: Record<string, Issue> = {};
-  for (let n = 1; n <= 12; n++) many[n] = I(n, `Item ${n}`, "2026-10-17T07:00:00Z", n <= 4 ? "2026-10-17T08:00:00Z" : null);
-  const lines = render(buildRows({ session: "x", items: items(...Array.from({ length: 12 }, (_, i) => i + 1)) }, many, new Set(), now), 80).map(plain);
-  expect(lines[0]).toContain("12 parked · 4 done");
-  expect(lines[1]).toMatch(/^│ ✓ 4 done: #1 #2 #3 #4\s+│$/);
-  expect(lines[2]).toContain("#5 Item 5");
-  expect(lines).toHaveLength(1 + 1 + 8 + 1 + 1);
-});
-
-test("the note prompt replaces the add row while typing; a selected row is reversed", () => {
-  const s: State = { session: "x", items: items(395) };
-  const rows = buildRows(s, gh, new Set(), now);
-  expect(plain(render(rows, 60, { prompt: "call bank" })[2])).toMatch(/^│ ✎ call bank▏\s+│$/);
-  expect(render(rows, 60, { selected: 0 })[1]).toContain("\x1b[7m");
-});
-
-test("running items come from panes whose folder is an issue worktree", () => {
-  const r = runningFrom(["%1 /home/joy/navigator", "%2 /home/joy/navigator/.claude/worktrees/issue-397-parking-box/scripts", "%3 /x/worktrees/issue-12-a"]);
-  expect([...r]).toEqual([[397, "%2"], [12, "%3"]]);
+  const lines = ["📍 A: Big chat"];
+  for (let i = 1; i <= 11; i++) lines.push(`📍 detour 🔧 #${i} Fix ${i}`, ...(i <= 6 ? [`📍 done #${i}`] : []));
+  const p = render(build(ev(...lines)), 80).map(plain);
+  expect(p[2]).toMatch(/^│ └ ✓ 6 done: #1 #2 #3 #4 #5 #6\s+│$/);
+  expect(p[3]).toContain("#7 Fix 7");
   expect(cut("abcdef", 4)).toBe("abc…");
-});
-
-test("input splits into keys and left clicks; a cut-off sequence waits for the rest", () => {
-  expect(keys("n\x1b[<0;5;3M*\x1b[B")).toEqual([{ key: "n" }, { click: 3 }, { key: "*" }, { key: "\x1b[B" }]);
-  expect(keys("\x1b[<0;5;3m\x1b[<64;5;3M")).toEqual([]); // a release and the wheel do nothing
-  expect(keys("ab\x1b[<0;5")).toEqual([{ key: "a" }, { key: "b" }]);
-  expect(keys.rest).toBe("\x1b[<0;5");
-  expect(keys("\x1b", true)).toEqual([{ key: "\x1b" }]); // a lone Esc, once the wait is over
-  expect(keys("✎é")).toEqual([{ key: "✎" }, { key: "é" }]);
 });
 
 // ---- the pane, by real tmux
 
 const root = mkdtempSync(join(tmpdir(), "t397-"));
 const sock = join(root, "sock");
-const dir = join(root, "parking");
-const fakeGh = join(root, "gh");
+const record = join(root, "chat.jsonl");
 const SCRIPT = join(import.meta.dir, "parking.ts");
-const T = (...a: string[]) => {
-  const p = Bun.spawnSync(["tmux", "-S", sock, "-f", "/dev/null", ...a], { stdout: "pipe", stderr: "pipe" });
-  return p.stdout.toString().trim();
-};
+const T = (...a: string[]) => Bun.spawnSync(["tmux", "-S", sock, "-f", "/dev/null", ...a], { stdout: "pipe", stderr: "pipe" }).stdout.toString().trim();
+const say = (...lines: string[]) =>
+  appendFileSync(record, JSON.stringify({ type: "assistant", timestamp: new Date().toISOString(), message: { content: [{ type: "text", text: "Done.\n" + lines.join("\n") }] } }) + "\n");
 let chat = "";
-let chatPid = 0;
-const park = (session: string, pid: number, ...args: string[]) => {
-  const env: Record<string, string | undefined> = { ...process.env, PARKING_DIR: dir, PARKING_GH: fakeGh, CLAUDE_CODE_SESSION_ID: session, TMUX_PANE: chat, CLAUDE_PID: String(pid), TMUX: `${sock},0,0` };
-  const p = Bun.spawnSync(["bun", SCRIPT, ...args], { env, stdout: "pipe", stderr: "pipe" });
-  return { code: p.exitCode, out: p.stdout.toString() + p.stderr.toString() };
-};
+const run = (pid: number, cmd: string, ...args: string[]) =>
+  Bun.spawnSync(["bun", SCRIPT, cmd, ...args], {
+    env: { ...process.env, TMUX_PANE: chat, CLAUDE_PID: String(pid), TMUX: `${sock},0,0` },
+    stdin: Buffer.from(JSON.stringify({ session_id: "s1", transcript_path: record })),
+  }).exitCode;
 const until = async (ok: () => boolean, ms = 6000) => {
   for (const end = Date.now() + ms; Date.now() < end; await Bun.sleep(100)) if (ok()) return true;
   return ok();
 };
-const panes = () => T("list-panes", "-F", "#{pane_id} #{pane_top} #{pane_height} #{@parking}").split("\n").filter(Boolean);
+const panes = () => T("list-panes", "-F", "#{pane_id} #{pane_top} #{pane_height} #{@parking-chat}").split("\n").filter(Boolean);
+const boxPane = () => panes().find((p) => p.endsWith(` ${chat}`))?.split(" ")[0];
+const screen = () => T("capture-pane", "-p", "-t", boxPane() ?? "none");
+let fake: ReturnType<typeof Bun.spawn>;
 
 beforeAll(() => {
-  writeFileSync(fakeGh, `#!/bin/sh\necho '${JSON.stringify({ data: { repository: { i394: { ...gh[394], subIssues: { nodes: gh[394].subs } } } } })}'\n`, { mode: 0o755 });
   T("new-session", "-d", "-x", "100", "-y", "40", "sleep 600");
-  [chat, chatPid] = (([a, b]) => [a, Number(b)])(T("display", "-p", "#{pane_id} #{pane_pid}").split(" "));
-}, 20_000);
+  chat = T("display", "-p", "#{pane_id}");
+  fake = Bun.spawn(["sleep", "600"]); // stands in for the chat's Claude process
+  writeFileSync(record, "");
+});
 afterAll(() => {
+  fake.kill();
   T("kill-server");
   rmSync(root, { recursive: true, force: true });
-}, 20_000);
+});
 
-test("add opens the box above the chat, sized to its content, with titles from GitHub", async () => {
-  expect(panes()).toHaveLength(1); // nothing parked: no box
-  const r = park("s1", chatPid, "add", "394", "--where", "chat");
-  expect(r.code).toBe(0);
-  const box = () => panes().find((p) => p.endsWith(" s1"));
-  expect(await until(() => !!box())).toBe(true);
-  expect(await until(() => T("capture-pane", "-p", "-t", box()!.split(" ")[0]).includes("Side topics go to a parking lot"))).toBe(true);
-  const [, top, height] = box()!.split(" ");
-  expect(Number(top)).toBe(0);
-  expect(await until(() => Number(panes().find((p) => p.endsWith(" s1"))!.split(" ")[2]) === 5)).toBe(true); // top, #394, └ #397, ＋, bottom
-  expect(T("show", "-p", "-t", box()!.split(" ")[0], "-v", "pane-border-format")).toContain("usage-strip.sh");
-  expect(height).toBeDefined();
-}, 20_000);
-
-test("Ctrl+b P hides the box and shows it again; hidden survives a new add", async () => {
-  park("s1", chatPid, "toggle", chat);
-  expect(await until(() => panes().length === 1)).toBe(true);
-  expect(JSON.parse(readFileSync(join(dir, "s1.json"), "utf8")).hidden).toBe(true);
-  park("s1", chatPid, "add", "395");
+test("no detour: no box; the first detour opens it above the chat, sized to its content", async () => {
+  say("📍 A: #397 Parking box: build");
+  expect(run(fake.pid, "check")).toBe(0);
   await Bun.sleep(300);
   expect(panes()).toHaveLength(1);
-  park("s1", chatPid, "toggle", chat);
-  expect(await until(() => panes().length === 2)).toBe(true);
-}, 20_000);
+  say("📍 detour 🐛 #401 Links don't open · paused at: testing Ctrl+click");
+  run(fake.pid, "check");
+  expect(await until(() => screen().includes("#401 Links don't open"))).toBe(true);
+  const [, top, height] = panes().find((p) => p.endsWith(` ${chat}`))!.split(" ");
+  expect(Number(top)).toBe(0);
+  expect(await until(() => Number(panes().find((p) => p.endsWith(` ${chat}`))!.split(" ")[2]) === 5)).toBe(true); // top, A, paused, #401, bottom
+  expect(height).toBeDefined();
+  expect(T("show", "-p", "-t", boxPane()!, "-v", "pane-border-format")).toContain("usage-strip.sh");
+  run(fake.pid, "check"); // a second check while open: still one box
+  expect(panes()).toHaveLength(2);
+});
 
-test("a click on ＋ opens the note prompt; * on a selected row stars it as next", async () => {
-  const box = panes().find((p) => p.endsWith(" s1"))!.split(" ")[0];
-  const state = () => JSON.parse(readFileSync(join(dir, "s1.json"), "utf8")) as State;
-  const rows = () => T("capture-pane", "-p", "-t", box).split("\n");
-  await until(() => rows().some((l) => l.includes("＋ add a note")));
-  const addY = rows().findIndex((l) => l.includes("＋ add a note")) + 1;
-  T("send-keys", "-t", box, "-l", `\x1b[<0;5;${addY}M`); // what a mouse click sends to the pane
-  T("send-keys", "-t", box, "-l", "call the bank");
-  T("send-keys", "-t", box, "Enter");
-  expect(await until(() => state().items.some((i) => i.note === "call the bank"))).toBe(true);
-  T("send-keys", "-t", box, "Down");
-  T("send-keys", "-t", box, "-l", "*");
-  expect(await until(() => state().items.find((i) => i.n === 394)?.star === true)).toBe(true);
-  expect(await until(() => rows().some((l) => l.includes("★ #394")))).toBe(true);
-}, 20_000);
+test("new 📍 lines show up by themselves", async () => {
+  say("📍 done #401");
+  expect(await until(() => screen().includes("✓ 1 detour done, back on A"))).toBe(true);
+});
 
-test("the box closes with its chat, and `claude --resume` brings it back", async () => {
-  const p = Bun.spawn(["sleep", "600"]);
-  park("s2", p.pid, "note", "a thought");
-  const box = () => panes().find((x) => x.endsWith(" s2"));
-  expect(await until(() => !!box())).toBe(true);
-  p.kill();
-  expect(await until(() => !box())).toBe(true);
-  expect(existsSync(join(dir, "s2.json"))).toBe(true); // the list is kept for a resume
-  const again = Bun.spawn(["sleep", "600"]);
-  const env = { ...process.env, PARKING_DIR: dir, PARKING_GH: fakeGh, TMUX_PANE: chat, CLAUDE_PID: String(again.pid), TMUX: `${sock},0,0` };
-  const r = Bun.spawnSync(["bun", SCRIPT, "resume"], { env, stdin: Buffer.from(JSON.stringify({ session_id: "s2", source: "resume" })) });
-  expect(r.exitCode).toBe(0);
-  expect(await until(() => !!box())).toBe(true);
-  again.kill();
-}, 20_000);
+test("Ctrl+b P hides the box and shows it again", async () => {
+  run(fake.pid, "toggle", chat);
+  expect(await until(() => panes().length === 1)).toBe(true);
+  say("📍 detour 🔧 Another fix");
+  run(fake.pid, "check");
+  await Bun.sleep(300);
+  expect(panes()).toHaveLength(1); // hidden stays hidden
+  run(fake.pid, "toggle", chat);
+  expect(await until(() => screen().includes("Another fix"))).toBe(true);
+});
+
+test("the box closes with its chat", async () => {
+  fake.kill();
+  expect(await until(() => panes().length === 1)).toBe(true);
+});
 
 test("the box strip: 5h and 7d as 5 blocks and a percent, VM ✓/✗ from the bridge port", async () => {
   const usage = join(root, "usage");

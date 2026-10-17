@@ -1,129 +1,139 @@
 #!/usr/bin/env bun
-// Parking box (#397): a pane above each Claude chat that has parked something (#394), listing the
-// parked items oldest first, crossed out when their issue closes. One file per chat holds the list
-// (~/.claude/state/parking/<session id>.json); GitHub holds titles, times and closed state.
+// Parking box (#397): a pane above a Claude chat showing that chat's trail: A, the chat's purpose, on
+// top, each detour under the line it came from, ◀ on the line the chat is on now. Built only from the
+// chat's own conversation record (the 📍 lines in Claude's replies): no file of its own, nothing from
+// GitHub or other chats. Its pane state (box pane, hidden) lives in tmux pane options on the chat pane.
 // Installed as ~/.config/tmux/parking.ts (docs/vm-setup.md).
 //
-// Claude, inside its chat (session from CLAUDE_CODE_SESSION_ID, pane from TMUX_PANE):
-//   parking.ts add <n> [--parent <m>] [--where chat|pane|board]   park an issue; opens the box
-//   parking.ts note <text>                                        a note with no issue yet ("park: …")
-//   parking.ts next <n>                                           star it as next ("next: #n")
-//   parking.ts where <n> chat|pane|board                          where it is being dealt with
-//   parking.ts drop <n> | drop note <k>                           take a row off (k counts from 1)
-// tmux and hooks:
-//   parking.ts box <session>     the loop running inside the box pane
-//   parking.ts toggle <pane>     Ctrl+b P: hide or show the box of the chat holding <pane>
-//   parking.ts jump <pane>       Ctrl+b j: go to the pane running that chat's parked item
-//   parking.ts resume            SessionStart hook: `claude --resume` brings the box back
-//   parking.ts render <session> <width>   print the box once (tests)
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+// 📍 lines, each at the start of a line in a reply, only in a reply where the trail changes:
+//   📍 A: <name>                                            the chat's purpose
+//   📍 detour <kind> <name> · from <ref> · paused at: <text>  a detour starts; "from" and "paused at" optional
+//   📍 done <ref>                                           its task is done; the chat steps back to its parent
+//   📍 back to <ref>                                        the chat goes back or switches to <ref>
+// <kind>: 🐛 filed as an issue · 🔧 quick fix here · ❓ a question · ↗ handed to its own pane (done here once handed off)
+// <name> may start with #<n>, shown as a link; <ref> is A, #<n> or the name.
+//
+//   parking.ts check     Stop and SessionStart hooks (JSON on stdin): open the box once the chat has a detour
+//   parking.ts box <transcript> <chat pane> <chat pid>   the loop inside the box pane
+//   parking.ts toggle <pane>    Ctrl+b P: hide or show the box of the chat holding <pane>
+//   parking.ts render <transcript> <width>                  print the box once (tests)
+import { closeSync, openSync, readSync, fstatSync, readFileSync } from "node:fs";
 
-const DIR = process.env.PARKING_DIR ?? join(homedir(), ".claude/state/parking");
-const GH_APP = process.env.PARKING_GH ?? join(homedir(), ".local/bin/gh-app");
-const BUN = process.execPath;
-const SELF = import.meta.path;
-const REPO = ["codeapplied", "navigator"];
-const GH_EVERY_MS = 60_000;
-const TICK_MS = 2_000;
+const REPO = "codeapplied/navigator";
+const TICK_MS = 1_000;
+const CALM_HIDE_MS = 10 * 60_000;
 const FOLD_PAST = 10;
+const KINDS = ["🐛", "🔧", "❓", "↗"];
 
-export type Where = "chat" | "pane" | "board";
-export type Item = { n?: number; note?: string; parent?: number; where: Where; star?: boolean; added: string };
-export type State = { session: string; chatPane?: string; chatPid?: number; boxPane?: string; hidden?: boolean; items: Item[] };
-export type Issue = { number: number; title: string; state: string; createdAt: string; closedAt: string | null; subs?: Issue[] };
-export type GhCache = { at: number; issues: Record<string, Issue> };
+// ---- the chat's record
 
-// ---- the per-chat file
+export type Event = { line: string; at: number };
 
-const file = (session: string) => join(DIR, `${session}.json`);
-const ghFile = (session: string) => join(DIR, `${session}.gh.json`);
-
-const writeJson = (path: string, data: unknown) => {
-  mkdirSync(DIR, { recursive: true });
-  const tmp = `${path}.${process.pid}.tmp`;
-  writeFileSync(tmp, JSON.stringify(data, null, 1));
-  renameSync(tmp, path); // whole file or nothing, so the box never reads half a list
-};
-const readJson = <T>(path: string): T | null => {
+// Reads the 📍 lines Claude wrote, from byte `from` on; returns them and where the next read starts
+// (a half-written last line waits for the next read).
+export const readEvents = (path: string, from = 0): { events: Event[]; next: number } => {
+  let fd: number;
   try {
-    return JSON.parse(readFileSync(path, "utf8"));
+    fd = openSync(path, "r");
   } catch {
-    return null;
+    return { events: [], next: from };
+  }
+  try {
+    const size = fstatSync(fd).size;
+    if (size <= from) return { events: [], next: size < from ? 0 : from };
+    const buf = Buffer.alloc(size - from);
+    readSync(fd, buf, 0, buf.length, from);
+    const text = buf.toString("utf8");
+    const end = text.lastIndexOf("\n") + 1;
+    const events: Event[] = [];
+    for (const raw of text.slice(0, end).split("\n")) {
+      if (!raw.includes("📍")) continue;
+      let j: any;
+      try {
+        j = JSON.parse(raw);
+      } catch {
+        continue;
+      }
+      if (j.type !== "assistant") continue;
+      const at = Date.parse(j.timestamp) || 0;
+      for (const part of j.message?.content ?? []) {
+        if (part.type !== "text") continue;
+        for (const line of String(part.text).split("\n")) if (line.trimStart().startsWith("📍 ")) events.push({ line: line.trim(), at });
+      }
+    }
+    return { events, next: from + Buffer.byteLength(text.slice(0, end)) };
+  } finally {
+    closeSync(fd);
   }
 };
-export const load = (session: string): State => readJson<State>(file(session)) ?? { session, items: [] };
-export const save = (s: State) => writeJson(file(s.session), s);
-const loadGh = (session: string): GhCache => readJson<GhCache>(ghFile(session)) ?? { at: 0, issues: {} };
 
-// ---- rows
+// ---- the trail
 
-export type Row = {
-  kind: "issue" | "note" | "fold" | "add";
-  depth: number;
-  n?: number;
-  text: string;
-  where?: string;
-  times?: string;
-  status: "done" | "running" | "waiting";
-  star?: boolean;
-  note?: number; // index among notes, for drop
-  parent?: number;
+export type Node = { name: string; num?: number; kind?: string; parent?: Node; kids: Node[]; marked: boolean; paused?: string };
+export type Trail = { root?: Node; nodes: Node[]; current?: Node; last: number };
+
+const node = (name: string, kind?: string, parent?: Node): Node => {
+  const m = name.match(/^#(\d+)\b\s*/);
+  const n: Node = { name: m ? name.slice(m[0].length) : name, num: m ? Number(m[1]) : undefined, kind, parent, kids: [], marked: false };
+  parent?.kids.push(n);
+  return n;
 };
 
-const IST_MS = 5.5 * 3600 * 1000;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export const ist = (iso: string, now: Date) => {
-  const d = new Date(new Date(iso).getTime() + IST_MS);
-  const today = new Date(now.getTime() + IST_MS);
-  if (d.toISOString().slice(0, 10) === today.toISOString().slice(0, 10)) return d.toISOString().slice(11, 16);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-};
-
-export const buildRows = (s: State, gh: Record<string, Issue>, running: Set<number>, now: Date): Row[] => {
-  const issueRow = (n: number, depth: number, where: Where, star?: boolean, parent?: number): Row => {
-    const g = gh[n];
-    const done = g?.state === "CLOSED";
-    const run = !done && running.has(n);
-    return {
-      kind: "issue",
-      depth,
-      n,
-      text: g?.title ?? "…",
-      where: run ? "pane" : where === "chat" ? "this chat" : where,
-      times: g ? `${ist(g.createdAt, now)}→${g.closedAt ? ist(g.closedAt, now) : ""}` : "",
-      status: done ? "done" : run ? "running" : "waiting",
-      star,
-      parent,
-    };
+export const build = (events: Event[]): Trail => {
+  const t: Trail = { nodes: [], last: 0 };
+  const find = (ref?: string) => {
+    if (!ref) return undefined;
+    ref = ref.trim();
+    if (ref === "A") return t.root;
+    const num = ref.match(/^#(\d+)/)?.[1];
+    if (num) return t.nodes.find((n) => n.num === Number(num));
+    const low = ref.toLowerCase();
+    return t.nodes.find((n) => n.name.toLowerCase() === low) ?? t.nodes.find((n) => n.name.toLowerCase().startsWith(low));
   };
-  const parked = new Set(s.items.filter((i) => i.n).map((i) => i.n!));
-  const groups: Row[][] = [];
-  let noteK = 0;
-  for (const it of s.items) {
-    if (it.note !== undefined) {
-      noteK++;
-      groups.push([{ kind: "note", depth: 0, text: `✎ ${it.note}`, times: ist(it.added, now), status: "waiting", star: it.star, note: noteK }]);
-      continue;
-    }
-    if (it.parent && parked.has(it.parent)) continue; // shown under its parent
-    const group = [issueRow(it.n!, 0, it.where, it.star)];
-    const kids = new Set<number>();
-    for (const c of s.items) if (c.n && c.parent === it.n) kids.add(c.n), group.push(issueRow(c.n, 1, c.where, c.star, it.n));
-    for (const sub of gh[it.n!]?.subs ?? []) if (!kids.has(sub.number) && !parked.has(sub.number)) group.push(issueRow(sub.number, 1, "board", false, it.n));
-    groups.push(group);
+  const rootOf = (name: string) => {
+    t.root = node(name);
+    t.nodes.unshift(t.root);
+    t.current ??= t.root;
+    return t.root;
+  };
+  for (const { line, at } of events) {
+    const body = line.replace(/^📍\s*/, "").replace(/`/g, "");
+    let m: RegExpMatchArray | null;
+    if ((m = body.match(/^A:\s*(.+)$/))) {
+      if (t.root) Object.assign(t.root, node(m[1].trim()), { kids: t.root.kids });
+      else rootOf(m[1].trim());
+    } else if ((m = body.match(/^detour\s+(\S+)\s+(.+)$/))) {
+      const kind = KINDS.includes(m[1]) ? m[1] : "🔧";
+      const rest = KINDS.includes(m[1]) ? m[2] : `${m[1]} ${m[2]}`;
+      const [name, ...opts] = rest.split(/\s+·\s+/);
+      const from = opts.find((o) => o.startsWith("from "))?.slice(5);
+      const paused = opts.find((o) => o.startsWith("paused at:"))?.slice(10).trim();
+      const parent = find(from) ?? (from && !t.root ? rootOf(from) : t.current) ?? rootOf("A");
+      if (paused) parent.paused = paused;
+      const n = node(name.trim(), kind, parent);
+      t.nodes.push(n);
+      if (kind === "↗") n.marked = true;
+      else t.current = n;
+    } else if ((m = body.match(/^done\s+(.+)$/))) {
+      const n = find(m[1]);
+      if (n && n !== t.root) {
+        n.marked = true;
+        for (let c = t.current; c; c = c.parent) if (c === n) t.current = n.parent;
+      }
+    } else if ((m = body.match(/^back to\s+(.+)$/))) {
+      const n = find(m[1]);
+      if (n) t.current = n;
+    } else continue;
+    t.last = at;
   }
-  let rows = groups.flat();
-  if (rows.length > FOLD_PAST) {
-    const done = groups.filter((g) => g.every((r) => r.status === "done"));
-    if (done.length) {
-      const fold: Row = { kind: "fold", depth: 0, text: `✓ ${done.length} done: ${done.map((g) => `#${g[0].n}`).join(" ")}`, status: "done" };
-      rows = [fold, ...groups.filter((g) => !done.includes(g)).flat()];
-    }
-  }
-  return [...rows, { kind: "add", depth: 0, text: "＋ add a note", status: "waiting" }];
+  return t;
 };
+
+// Done: its task is done in this chat and so is every child's (#397: a parent waits for its children).
+export const isDone = (n: Node): boolean => n.marked && n.kids.every(isDone);
+const detours = (t: Trail) => t.nodes.filter((n) => n !== t.root);
+export const calm = (t: Trail) => !!t.root && t.current === t.root && detours(t).length > 0 && detours(t).every(isDone);
+export const shouldShow = (t: Trail, now = Date.now()) => detours(t).length > 0 && !(calm(t) && now - t.last > CALM_HIDE_MS);
 
 // ---- drawing
 
@@ -138,47 +148,93 @@ export const cut = (s: string, w: number) => {
   }
   return out + "…";
 };
-const pad = (s: string, w: number) => s + " ".repeat(Math.max(0, w - width(s)));
-const link = (n: number) => `\x1b]8;;https://github.com/${REPO.join("/")}/issues/${n}\x1b\\#${n}\x1b]8;;\x1b\\`;
-const STYLE = { done: "\x1b[9;2m", running: "\x1b[1;32m", waiting: "" };
-const RESET = "\x1b[0m";
+const R = "\x1b[0m";
+const DONE = "\x1b[9;2m";
+const DIM = "\x1b[2m";
+const AMBER = "\x1b[38;2;230;200;60m";
+const GREEN = "\x1b[38;2;80;200;120m";
+const link = (n: number) => `\x1b]8;;https://github.com/${REPO}/issues/${n}\x1b\\#${n}\x1b]8;;\x1b\\`;
+const ref = (n: Node) => (n.num ? `#${n.num}` : cut(n.name, 24));
 
-export type View = { selected?: number; prompt?: string };
+type Line = { plain: string; body: string; style?: string; here?: boolean };
 
-// The box as lines, no final newline (a pane sized to its content would scroll its top line away).
-export const render = (rows: Row[], cols: number, view: View = {}): string[] => {
+const rowOf = (n: Node, depth: number, t: Trail): Line => {
+  const lead = depth === 0 ? "A  " : "  ".repeat(depth - 1) + "└ " + (n.kind ? n.kind + " " : "");
+  const num = n.num ? `#${n.num} ` : "";
+  return {
+    plain: lead + num + n.name,
+    body: lead + (n.num ? link(n.num) + " " : "") + n.name,
+    style: depth > 0 && isDone(n) ? DONE : undefined,
+    here: n === t.current,
+  };
+};
+
+// The box as lines, the last one without a newline (a pane sized to its content would scroll its top away).
+export const render = (t: Trail, cols: number): string[] => {
   const inner = Math.max(10, cols - 4);
-  const issues = rows.filter((r) => r.kind === "issue" || r.kind === "note");
-  const count = (st: string) => rows.filter((r) => r.kind === "issue" && r.status === st).length;
-  const foldN = rows.find((r) => r.kind === "fold")?.text.match(/✓ (\d+)/)?.[1];
-  const done = count("done") + (foldN ? Number(foldN) : 0);
-  const head = `─ 📋 Parking lot · ${issues.length + (foldN ? Number(foldN) : 0)} parked · ${done} done · ${count("running")} running `;
-  const top = "╭" + cut(head, cols - 2) + "─".repeat(Math.max(0, cols - 2 - width(cut(head, cols - 2)))) + "╮";
-  const whereW = Math.max(0, ...rows.map((r) => width(r.where ?? "")));
-  const timesW = Math.max(0, ...rows.map((r) => width(r.times ?? "")));
-  const rightW = (whereW ? whereW + 2 : 0) + timesW;
-  const lines = [top];
-  rows.forEach((r, i) => {
-    const lead = (r.depth ? "└ " : "") + (r.star ? "★ " : "");
-    let left: string;
-    let body: string;
-    if (r.kind === "add" && view.prompt !== undefined) {
-      left = body = cut(`✎ ${view.prompt}▏`, inner);
-    } else if (r.kind === "issue") {
-      const num = `#${r.n}`;
-      const title = cut(r.text, Math.max(1, inner - rightW - 2 - width(lead + num) - 1));
-      left = `${lead}${num} ${title}`;
-      body = `${lead}${link(r.n!)} ${title}`;
-    } else {
-      left = body = lead + cut(r.text, Math.max(1, inner - (r.kind === "note" ? rightW + 2 : 0) - width(lead)));
+  const all = detours(t);
+  const done = all.filter(isDone).length;
+  const lines: Line[] = [];
+  let head: string;
+  if (calm(t)) {
+    head = `─ 📋 Parking lot · ${GREEN}✓ ${all.length} detour${all.length === 1 ? "" : "s"} done, back on A${R} `;
+    lines.push({ ...rowOf(t.root!, 0, t), style: DIM });
+  } else {
+    head = `─ 📋 Parking lot · ${all.length} detour${all.length === 1 ? "" : "s"} · ${done} done `;
+    const walk = (n: Node, depth: number) => {
+      lines.push(rowOf(n, depth, t));
+      if (n.paused && n !== t.current && !isDone(n)) {
+        const pad = depth === 0 ? "   " : "  ".repeat(depth) + "  ";
+        const p = `${pad}⏸ paused at: ${n.paused}`;
+        lines.push({ plain: p, body: p, style: DIM });
+      }
+      for (const k of n.kids) walk(k, depth + 1);
+    };
+    if (t.root) walk(t.root, 0);
+    if (lines.length > FOLD_PAST + 1) {
+      const holdsCurrent = (n: Node): boolean => n === t.current || n.kids.some(holdsCurrent);
+      const groups = t.root!.kids.filter((k) => isDone(k) && !holdsCurrent(k));
+      if (groups.length) {
+        const keep: Line[] = [];
+        const folded = new Set<Node>();
+        const mark = (n: Node) => (folded.add(n), n.kids.forEach(mark));
+        groups.forEach(mark);
+        lines.length = 0;
+        lines.push(rowOf(t.root!, 0, t));
+        const f = `└ ✓ ${groups.length} done: ${groups.map(ref).join(" ")}`;
+        lines.push({ plain: f, body: f, style: DONE });
+        const walk2 = (n: Node, depth: number) => {
+          for (const k of n.kids) {
+            if (folded.has(k)) continue;
+            keep.push(rowOf(k, depth + 1, t));
+            if (k.paused && k !== t.current && !isDone(k)) {
+              const p = `${"  ".repeat(depth + 1)}  ⏸ paused at: ${k.paused}`;
+              keep.push({ plain: p, body: p, style: DIM });
+            }
+            walk2(k, depth + 1);
+          }
+        };
+        walk2(t.root!, 0);
+        lines.push(...keep);
+      }
     }
-    const right = r.kind === "issue" || r.kind === "note" ? (whereW ? pad(r.where ?? "", whereW) + "  " : "") + pad(r.times ?? "", timesW) : "";
-    const gap = " ".repeat(Math.max(1, inner - width(left) - width(right)));
-    const style = (view.selected === i ? "\x1b[7m" : "") + STYLE[r.status];
-    lines.push(`│ ${style}${body}${gap}${right}${style ? RESET : ""} │`);
-  });
-  lines.push("╰" + "─".repeat(cols - 2) + "╯");
-  return lines;
+  }
+  const headPlain = head.replace(/\x1b\[[0-9;]*m/g, "");
+  if (width(headPlain) > cols - 2) head = cut(headPlain, cols - 2); // too narrow: no colour
+  const out = ["╭" + head + "─".repeat(Math.max(0, cols - 2 - width(head.replace(/\x1b\[[0-9;]*m/g, "")))) + "╮"];
+  for (const l of lines) {
+    let plain = l.plain;
+    let body = l.body;
+    if (width(plain) > inner) body = plain = cut(plain, inner); // a cut row loses its link
+    const gap = " ".repeat(inner - width(plain));
+    const right = l.here ? `${AMBER}◀${R}` : "│";
+    out.push(`│ ${l.style ?? ""}${body}${gap}${l.style ? R : ""} ${right}`);
+  }
+  const back: string[] = [];
+  if (!calm(t)) for (let c = t.current?.parent; c; c = c.parent) back.push(c === t.root ? `A ${ref(c)}` : ref(c));
+  const foot = back.length ? cut(`─ ↩ when done: ${back.join(" → ")} `, cols - 2) : "";
+  out.push("╰" + (foot ? GREEN + foot + R : "") + "─".repeat(Math.max(0, cols - 2 - width(foot))) + "╯");
+  return out;
 };
 
 // ---- tmux
@@ -187,8 +243,8 @@ const tmux = (...args: string[]) => {
   const p = Bun.spawnSync(["tmux", ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe" }); // the box pane's keys stay with the box
   return p.exitCode === 0 ? p.stdout.toString().trim() : null;
 };
-const alive = (pid?: number) => {
-  if (!pid) return false;
+const opt = (pane: string, name: string) => tmux("display", "-p", "-t", pane, `#{${name}}`) ?? "";
+const alive = (pid: number) => {
   try {
     process.kill(pid, 0);
     return true;
@@ -196,201 +252,47 @@ const alive = (pid?: number) => {
     return e.code === "EPERM";
   }
 };
-const boxAlive = (s: State) => !!s.boxPane && tmux("display", "-p", "-t", s.boxPane, "#{@parking}") === s.session;
-
-// Issue numbers whose worktree (issue-<n>-*) is some pane's folder: that item is running.
-export const runningFrom = (paths: string[]) => {
-  const out = new Map<number, string>();
-  for (const line of paths) {
-    const [pane, path] = [line.slice(0, line.indexOf(" ")), line.slice(line.indexOf(" ") + 1)];
-    const m = path.match(/\/worktrees\/issue-(\d+)-[^/]*(\/|$)/);
-    if (m && !out.has(+m[1])) out.set(+m[1], pane);
-  }
-  return out;
-};
-const runningPanes = () => runningFrom((tmux("list-panes", "-a", "-F", "#{pane_id} #{pane_current_path}") ?? "").split("\n").filter(Boolean));
-
-const openBox = (s: State) => {
-  if (s.hidden || !s.chatPane || !s.items.length || boxAlive(s)) return;
-  const pane = tmux("split-window", "-v", "-b", "-d", "-l", "3", "-t", s.chatPane, "-P", "-F", "#{pane_id}",
-    "env", "CLAUDE_PANE=1", `PARKING_DIR=${DIR}`, `PARKING_GH=${GH_APP}`, BUN, SELF, "box", s.session);
-  if (!pane) return;
-  tmux("set", "-p", "-t", pane, "@parking", s.session);
-  tmux("set", "-p", "-t", pane, "pane-border-format", "#(~/.config/tmux/usage-strip.sh)");
-  s.boxPane = pane;
-  save(s);
+const boxOf = (chat: string) => {
+  const box = opt(chat, "@parking-box");
+  return box && opt(box, "@parking-chat") === chat ? box : null;
 };
 
-// ---- GitHub
-
-export const ghQuery = (ns: number[]) =>
-  `{repository(owner:"${REPO[0]}",name:"${REPO[1]}"){${ns
-    .map((n) => `i${n}:issue(number:${n}){number title state createdAt closedAt subIssues(first:20){nodes{number title state createdAt closedAt}}}`)
-    .join(" ")}}}`;
-
-const fetchGh = async (s: State) => {
-  const ns = [...new Set(s.items.filter((i) => i.n).map((i) => i.n!))];
-  if (!ns.length) return;
-  const p = Bun.spawn([GH_APP, "gh", "api", "graphql", "-f", `query=${ghQuery(ns)}`], { stdout: "pipe", stderr: "ignore" });
-  const out = await new Response(p.stdout).text();
-  if ((await p.exited) !== 0) return;
-  const repo = JSON.parse(out)?.data?.repository ?? {};
-  const issues: Record<string, Issue> = {};
-  for (const v of Object.values<any>(repo)) {
-    if (!v) continue;
-    issues[v.number] = { ...v, subs: v.subIssues?.nodes ?? [] };
-    for (const sub of v.subIssues?.nodes ?? []) issues[sub.number] ??= sub;
-  }
-  writeJson(ghFile(s.session), { at: Date.now(), issues });
+const openBox = (chat: string, transcript: string, pid: number) => {
+  if (opt(chat, "@parking-hidden") === "1" || boxOf(chat)) return;
+  const box = tmux("split-window", "-v", "-b", "-d", "-l", "3", "-t", chat, "-P", "-F", "#{pane_id}",
+    "env", "CLAUDE_PANE=1", process.execPath, import.meta.path, "box", transcript, chat, String(pid));
+  if (!box) return;
+  tmux("set", "-p", "-t", box, "@parking-chat", chat);
+  tmux("set", "-p", "-t", box, "pane-border-format", "#(~/.config/tmux/usage-strip.sh)");
+  tmux("set", "-p", "-t", chat, "@parking-box", box);
 };
 
 // ---- the box loop
 
-// Splits what the terminal sent into keys and left clicks; a sequence cut off at the end waits in
-// keys.rest for the next chunk, unless flush says it was a lone Esc.
-export const keys = Object.assign(
-  (s: string, flush = false) => {
-    const out: { key?: string; click?: number }[] = [];
-    let i = 0;
-    while (i < s.length) {
-      if (s[i] !== "\x1b") {
-        const ch = String.fromCodePoint(s.codePointAt(i)!);
-        out.push({ key: ch });
-        i += ch.length;
-        continue;
-      }
-      const m = s.slice(i).match(/^\x1b\[<(\d+);(\d+);(\d+)([Mm])|^\x1b\[[0-9;]*[A-Za-z~]|^\x1bO[A-Za-z]/);
-      if (m) {
-        if (m[1] !== undefined) {
-          if (m[4] === "M" && m[1] === "0") out.push({ click: Number(m[3]) });
-        } else out.push({ key: m[0] });
-        i += m[0].length;
-      } else if (!flush && /^\x1b(\[[0-9;<]*|O)?$/.test(s.slice(i))) break;
-      else (out.push({ key: "\x1b" }), i++);
-    }
-    keys.rest = s.slice(i);
-    return out;
-  },
-  { rest: "" },
-);
-
-const boxLoop = (session: string) => {
+const boxLoop = (transcript: string, chat: string, pid: number) => {
   const me = process.env.TMUX_PANE;
   const out = process.stdout;
-  const view: View = {};
-  let rows: Row[] = [];
-  let tried = 0; // last GitHub attempt, failed or not: a failure waits its turn too
-  out.write("\x1b[?25l\x1b[?1000h\x1b[?1006h"); // cursor off, mouse clicks on (SGR form)
-  const quit = () => (out.write("\x1b[?1000l\x1b[?1006l\x1b[?25h"), process.exit(0));
-  const toChat = () => {
-    const s = load(session);
-    if (s.chatPane) tmux("select-pane", "-t", s.chatPane);
-  };
+  let events: Event[] = [];
+  let next = 0;
+  out.write("\x1b[?25l");
+  const quit = () => (out.write("\x1b[?25h"), process.exit(0));
   const draw = () => {
-    const s = load(session);
-    if (!alive(s.chatPid) || s.hidden || !s.items.length) quit();
-    const gh = loadGh(session);
-    if (Date.now() - Math.max(gh.at, tried) > GH_EVERY_MS) {
-      tried = Date.now();
-      fetchGh(s).then(draw, () => {});
-    }
-    rows = buildRows(s, gh.issues, new Set(runningPanes().keys()), new Date());
+    if (!alive(pid) || opt(chat, "@parking-hidden") === "1") quit();
+    const r = readEvents(transcript, next);
+    if (r.next < next) events = []; // the record was rewritten: read it again
+    events.push(...r.events);
+    next = r.next;
+    const t = build(events);
+    if (!shouldShow(t)) quit(); // calm for 10 minutes: the next detour opens it again
     const [w, h] = (me && tmux("display", "-p", "-t", me, "#{pane_width} #{pane_height}")?.split(" ").map(Number)) || [out.columns || 80, 0];
-    const lines = render(rows, w, view);
+    const lines = render(t, w);
     if (me && h !== lines.length) tmux("resize-pane", "-t", me, "-y", String(lines.length));
     out.write("\x1b[H\x1b[2J" + lines.join("\r\n"));
   };
-  const edit = (fn: (s: State) => void) => {
-    const s = load(session);
-    fn(s);
-    save(s);
-    draw();
-  };
-  const star = (r?: Row) => {
-    if (!r || (r.kind !== "issue" && r.kind !== "note")) return;
-    edit((s) => {
-      const target = r.kind === "issue" ? s.items.find((i) => i.n === r.n) : s.items.filter((i) => i.note !== undefined)[r.note! - 1];
-      const on = !target?.star;
-      for (const i of s.items) delete i.star;
-      if (target && on) target.star = true;
-      else if (!target && r.kind === "issue" && on) s.items.push({ n: r.n, parent: r.parent, where: "board", star: true, added: new Date().toISOString() }); // a sub-issue from GitHub
-    });
-  };
-  const onKey = (k: string) => {
-    if (view.prompt !== undefined) {
-      if (k === "\r") {
-        const note = view.prompt.trim();
-        delete view.prompt, delete view.selected;
-        if (note) edit((s) => s.items.push({ note, where: "chat", added: new Date().toISOString() }));
-        toChat();
-      } else if (k === "\x1b") (delete view.prompt, delete view.selected, toChat());
-      else if (k === "\x7f") view.prompt = view.prompt.slice(0, -1);
-      else if (k >= " ") view.prompt += k;
-      return draw();
-    }
-    if (k === "*") star(rows[view.selected ?? -1]);
-    else if (k === "\x1b[A") view.selected = Math.max(0, (view.selected ?? rows.length) - 1);
-    else if (k === "\x1b[B") view.selected = Math.min(rows.length - 1, (view.selected ?? -1) + 1);
-    else if (k === "n") view.prompt = "";
-    else if (k === "j") jump(load(session), rows[view.selected ?? -1]?.n);
-    else if (k === "h") edit((s) => (s.hidden = true));
-    else if (k === "x" && rows[view.selected ?? -1]?.kind === "note") {
-      const k = rows[view.selected!].note!;
-      delete view.selected;
-      edit((s) => {
-        const gone = s.items.filter((i) => i.note !== undefined)[k - 1];
-        s.items = s.items.filter((i) => i !== gone);
-      });
-    } else if (k === "\x1b") (delete view.selected, toChat());
-    draw();
-  };
-  const onClick = (y: number) => {
-    const r = rows[y - 2]; // line 1 is the top edge
-    if (!r) return;
-    view.selected = y - 2;
-    if (r.kind === "add") view.prompt = "";
-    draw();
-  };
-  if (process.stdin.isTTY) process.stdin.setRawMode(true);
-  let pending = "";
-  let escTimer: Timer | undefined;
-  const feed = (flush = false) => {
-    clearTimeout(escTimer);
-    for (const t of keys(pending, flush)) {
-      if (t.click) onClick(t.click);
-      else if (t.key === "\x03") quit();
-      else if (t.key) onKey(t.key === "\n" ? "\r" : t.key);
-    }
-    pending = keys.rest;
-    if (pending) escTimer = setTimeout(() => feed(true), 50); // a lone Esc
-  };
-  process.stdin.on("data", (buf: Buffer) => ((pending += buf.toString()), feed()));
-  process.stdin.resume();
   process.on("SIGWINCH", draw);
   process.on("SIGTERM", quit);
   draw();
   setInterval(draw, TICK_MS);
-};
-
-const jump = (s: State, n?: number) => {
-  const run = runningPanes();
-  const order = [n, s.items.find((i) => i.star)?.n, ...s.items.map((i) => i.n)];
-  const pick = order.find((x) => x && run.has(x));
-  if (!pick) return tmux("display-message", "Parking lot: nothing parked is running in a pane");
-  const pane = run.get(pick)!;
-  tmux("select-window", "-t", pane);
-  tmux("select-pane", "-t", pane);
-};
-
-// The chat whose pane (or box pane) is <pane>.
-const stateFor = (pane: string) => {
-  if (!existsSync(DIR)) return null;
-  for (const f of readdirSync(DIR)) {
-    if (!f.endsWith(".json") || f.endsWith(".gh.json")) continue;
-    const s = readJson<State>(join(DIR, f));
-    if (s && (s.chatPane === pane || s.boxPane === pane) && alive(s.chatPid)) return s;
-  }
-  return null;
 };
 
 // The Claude process above this hook: its pid tells the box when the chat has ended.
@@ -400,7 +302,7 @@ const claudePid = () => {
   for (let i = 0; i < 6 && pid > 1; i++) {
     try {
       const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-      if (stat.includes("(claude)")) return pid;
+      if (/\((claude|\d+\.\d+\.\d+)\)/.test(stat)) return pid; // Claude names its process by its version (2.1.292)
       pid = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
     } catch {
       break;
@@ -409,111 +311,62 @@ const claudePid = () => {
   return undefined;
 };
 
-// ---- commands
+// The chat's pane: TMUX_PANE when the hook has it, else the pane whose own process is an ancestor of
+// the Claude process (Claude can run on an inner terminal of its own, a few processes below the pane).
+const parentOf = (pid: number) => {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    return Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
+  } catch {
+    return 0;
+  }
+};
+const chatPane = (pid: number) => {
+  if (process.env.TMUX_PANE) return process.env.TMUX_PANE;
+  const panes = new Map<number, string>();
+  for (const line of (tmux("list-panes", "-a", "-F", "#{pane_pid} #{pane_id}") ?? "").split("\n")) {
+    const [p, id] = line.split(" ");
+    if (id) panes.set(Number(p), id);
+  }
+  for (let p = pid, i = 0; p > 1 && i < 12; p = parentOf(p), i++) if (panes.has(p)) return panes.get(p);
+  return undefined;
+};
 
-const WHERES = ["chat", "pane", "board"];
-const chat = () => {
-  const session = process.env.CLAUDE_CODE_SESSION_ID;
-  if (!session) throw new Error("no CLAUDE_CODE_SESSION_ID: run this from a Claude chat");
-  const s = load(session);
-  if (process.env.TMUX_PANE) s.chatPane = process.env.TMUX_PANE;
-  s.chatPid = claudePid() ?? s.chatPid;
-  return s;
-};
-const num = (v?: string) => {
-  const n = Number(String(v ?? "").replace(/^#/, ""));
-  if (!Number.isInteger(n) || n < 1) throw new Error(`not an issue number: ${v}`);
-  return n;
-};
-const flag = (args: string[], name: string) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? args[i + 1] : undefined;
-};
+// ---- commands
 
 const main = async (argv: string[]) => {
   const [cmd, ...args] = argv;
-  if (cmd === "add") {
-    const s = chat();
-    const n = num(args[0]);
-    const where = (flag(args, "--where") ?? "board") as Where;
-    if (!WHERES.includes(where)) throw new Error(`--where is chat, pane or board`);
-    const parent = flag(args, "--parent") ? num(flag(args, "--parent")) : undefined;
-    const old = s.items.find((i) => i.n === n);
-    if (old) Object.assign(old, { where, ...(parent ? { parent } : {}) });
-    else s.items.push({ n, ...(parent ? { parent } : {}), where, added: new Date().toISOString() });
-    save(s);
-    openBox(s);
-    console.log(`parked #${n} (${s.items.length} in this chat's lot)`);
-  } else if (cmd === "note") {
-    const note = args.join(" ").trim();
-    if (!note) throw new Error("usage: note <text>");
-    const s = chat();
-    s.items.push({ note, where: "chat", added: new Date().toISOString() });
-    save(s);
-    openBox(s);
-    console.log(`noted: ${note}`);
-  } else if (cmd === "next") {
-    const s = chat();
-    const n = num(args[0]);
-    for (const i of s.items) delete i.star;
-    const it = s.items.find((i) => i.n === n);
-    if (it) it.star = true;
-    else s.items.push({ n, where: "board", star: true, added: new Date().toISOString() });
-    save(s);
-    openBox(s);
-    console.log(`#${n} is next`);
-  } else if (cmd === "where") {
-    const s = chat();
-    const n = num(args[0]);
-    if (!WHERES.includes(args[1])) throw new Error("usage: where <n> chat|pane|board");
-    const it = s.items.find((i) => i.n === n);
-    if (!it) throw new Error(`#${n} is not parked in this chat`);
-    it.where = args[1] as Where;
-    save(s);
-  } else if (cmd === "drop") {
-    const s = chat();
-    if (args[0] === "note") {
-      const k = num(args[1]);
-      const notes = s.items.filter((i) => i.note !== undefined);
-      if (!notes[k - 1]) throw new Error(`no note ${k}`);
-      s.items = s.items.filter((i) => i !== notes[k - 1]);
-    } else {
-      const n = num(args[0]);
-      s.items = s.items.filter((i) => i.n !== n);
-    }
-    save(s);
+  if (cmd === "check" || cmd === "resume") {
+    let input: any = {};
+    try {
+      input = JSON.parse(await Bun.stdin.text());
+    } catch {}
+    const pid = claudePid();
+    const chat = pid && chatPane(pid);
+    if (!chat || !pid || !input.transcript_path) return;
+    tmux("set", "-p", "-t", chat, "@parking-transcript", input.transcript_path);
+    tmux("set", "-p", "-t", chat, "@parking-pid", String(pid));
+    if (shouldShow(build(readEvents(input.transcript_path).events))) openBox(chat, input.transcript_path, pid);
   } else if (cmd === "box") {
-    boxLoop(args[0]);
+    boxLoop(args[0], args[1], Number(args[2]));
   } else if (cmd === "toggle") {
-    const s = stateFor(args[0]);
-    if (!s) return void tmux("display-message", "Parking lot: nothing parked in this chat");
-    if (boxAlive(s)) {
-      s.hidden = true;
-      save(s);
-      tmux("kill-pane", "-t", s.boxPane!);
-    } else {
-      s.hidden = false;
-      save(s);
-      openBox(s);
+    const chat = opt(args[0], "@parking-chat") || args[0];
+    const box = boxOf(chat);
+    if (box) {
+      tmux("set", "-p", "-t", chat, "@parking-hidden", "1");
+      tmux("kill-pane", "-t", box);
+      return;
     }
-  } else if (cmd === "jump") {
-    const s = stateFor(args[0]);
-    if (!s) return void tmux("display-message", "Parking lot: nothing parked in this chat");
-    jump(s);
-  } else if (cmd === "resume") {
-    const input = readJson<any>("/dev/stdin") ?? {};
-    if (!input.session_id || !existsSync(file(input.session_id))) return;
-    const s = load(input.session_id);
-    if (process.env.TMUX_PANE) s.chatPane = process.env.TMUX_PANE;
-    s.chatPid = claudePid() ?? s.chatPid;
-    delete s.boxPane;
-    save(s);
-    openBox(s);
+    tmux("set", "-p", "-u", "-t", chat, "@parking-hidden");
+    const transcript = opt(chat, "@parking-transcript");
+    const pid = Number(opt(chat, "@parking-pid"));
+    if (!transcript || !pid || !alive(pid) || !shouldShow(build(readEvents(transcript).events)))
+      return void tmux("display-message", "Parking lot: no detour in this chat yet");
+    openBox(chat, transcript, pid);
   } else if (cmd === "render") {
-    const s = load(args[0]);
-    console.log(render(buildRows(s, loadGh(args[0]).issues, new Set(runningPanes().keys()), new Date()), Number(args[1] ?? 80)).join("\n"));
+    console.log(render(build(readEvents(args[0]).events), Number(args[1] ?? 80)).join("\n"));
   } else {
-    console.error("usage: parking.ts add|note|next|where|drop|box|toggle|jump|resume|render (see the head of this file)");
+    console.error("usage: parking.ts check|box|toggle|render (see the head of this file)");
     process.exit(2);
   }
 };
