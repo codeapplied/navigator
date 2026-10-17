@@ -1,7 +1,7 @@
 // Parking box trail (navigator #397, #401): builds one chat's trail from the 📍 lines in Claude's replies.
 //
 // 📍 lines, each at the start of a line in a reply, only in a reply where the trail changes:
-//   📍 A: <name>                                              the chat's purpose
+//   📍 A: <name>                                              the chat's purpose, in its first reply (#410)
 //   📍 detour <kind> <name> · from <ref> · paused at: <text>  a detour starts; "from" and "paused at" optional
 //   📍 done <ref>                                             its task is done; the chat steps back to its parent
 //   📍 back to <ref>                                          the chat goes back or switches to <ref>
@@ -125,6 +125,14 @@ export const wayBack = (t: Trail) => {
   for (let c = t.current?.parent; c; c = c.parent) out.push(c === t.root ? `A ${ref(c)}` : ref(c));
   return out;
 };
+
+// The box's heading after "📋 Parking lot · ": shown from the chat's start, detours or not (#410).
+export const heading = (t: Trail) => {
+  const all = detours(t)
+  if (!all.length) return 'no detours'
+  const s = all.length === 1 ? '' : 's'
+  return calm(t) ? `✓ ${all.length} detour${s} done, back on A` : `${all.length} detour${s} · ${all.filter(isDone).length} done`
+}
 
 // ---- trust (#403): what may feed the trail, and what is handed back to Claude
 
