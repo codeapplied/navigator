@@ -8,8 +8,9 @@
 #                                                      /var/lib/navi-keys/mirrors/<repo>[.wiki].git; then
 #                                                      clone that into ~/forks with the git lines it prints
 #   gh-app git push <clone> <remote> [+]<branch>[:<branch>]... [--dry-run]
-#                                                      push a clone in ~/forks, or 'navigator' for the
-#                                                      project checkout ~/navigator, with an app key
+#                                                      push a clone in ~/forks, 'navigator' for the
+#                                                      project checkout ~/navigator, or 'navigator-data'
+#                                                      for the data folder ~/navigator-data, with an app key
 #   gh-app git fetch <clone> <remote>                  fetch that remote's branches into the mirror
 #                                                      /var/lib/navi-keys/mirrors/<clone>.git; then, in the
 #                                                      clone, the git fetch line it prints
@@ -49,9 +50,11 @@ STATE="$HOME/gh-app"
 KEY_FILE="$STATE/app.pem"
 USER_FILE="$STATE/user.json"
 FORKS="$JOY/forks"
-# 'navigator' as a clone name means the project checkout. Fetches land in a mirror only navi-keys
-# writes; Claude's account can read it, so git in the checkout fetches from there without a key.
+# 'navigator' as a clone name means the project checkout, 'navigator-data' the data folder, whose
+# history backup pushes here instead of with a key of its own (#353). Fetches land in a mirror only
+# navi-keys writes; Claude's account can read it, so git in the checkout fetches from there without a key.
 PROJECT="$JOY/navigator"
+DATA="$JOY/navigator-data"
 MIRRORS="$HOME/mirrors"
 
 refuse() { echo "gh-app: $*" >&2; exit 2; }
@@ -263,11 +266,15 @@ case "$cmd" in
       push|fetch)
         shift
         clone=${1:-}
-        [[ "$clone" =~ $name_re ]] || refuse "$sub needs a clone name in $FORKS or 'navigator', e.g. 'gh-app git $sub navigator origin'"
+        [[ "$clone" =~ $name_re ]] || refuse "$sub needs a clone name in $FORKS, 'navigator' or 'navigator-data', e.g. 'gh-app git $sub navigator origin'"
         remote=${2:-}
         [[ "$remote" =~ ^[A-Za-z0-9_-]+$ ]] || refuse "$sub's second argument must be a remote name, not '$remote'"
         shift 2
-        if [ "$clone" = navigator ]; then src_dir=$PROJECT; else src_dir="$FORKS/$clone"; fi
+        case "$clone" in
+          navigator) src_dir=$PROJECT ;;
+          navigator-data) src_dir=$DATA ;;
+          *) src_dir="$FORKS/$clone" ;;
+        esac
         # The destination is read from the clone's config as plain data and must be one of the job
         # seeker's own repos on github.com, where the app is installed.
         conf="$src_dir/.git/config"
