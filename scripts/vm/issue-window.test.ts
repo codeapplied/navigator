@@ -12,14 +12,16 @@ const bin = join(dir, "bin");
 const log = join(dir, "calls.log");
 const wt = join(root, ".claude/worktrees/issue-7-demo");
 
-// Fake tmux logs each call; list-clients answers from $dir/clients, list-windows from $dir/windows.
+// Fake tmux logs each call; list-clients answers from $dir/clients, list-panes from $dir/panes,
+// split-window prints the new pane %9. claude-pane-place.sh has its own tests on real tmux.
 // Fake claude logs its folder and prompt, and writes $dir/claude-writes into the worktree if present.
 const fake = (body: string) => `#!/bin/bash\n${body}\n`;
 mkdirSync(bin, { recursive: true });
 writeFileSync(join(bin, "tmux"), fake(`echo "tmux $*" >> "${log}"
 case "$1" in
   list-clients) cat "${dir}/clients" ;;
-  list-windows) cat "${dir}/windows" ;;
+  list-panes) cat "${dir}/panes" ;;
+  split-window) echo %9 ;;
 esac`));
 writeFileSync(join(bin, "claude"), fake(`echo "claude cwd=$PWD prompt=$*" >> "${log}"
 [ -e "${dir}/claude-writes" ] && cp "${dir}/claude-writes" "$PWD/unsaved.txt"
@@ -47,30 +49,32 @@ beforeEach(() => {
   mkdirSync(root, { recursive: true });
   for (const a of [["init", "-q", "-b", "main"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "start"],
     ["update-ref", "refs/remotes/origin/main", "HEAD"]]) git(...a);
-  writeFileSync(join(dir, "clients"), "100 old\n200 41\n");
-  writeFileSync(join(dir, "windows"), "claude\n");
+  writeFileSync(join(dir, "clients"), "100 %1\n200 %4\n");
+  writeFileSync(join(dir, "panes"), "%4 \n");
 });
 
-test("open makes the worktree from origin/main with no upstream, opens the window in the user's session, brings it on screen", () => {
+test("open makes the worktree from origin/main with no upstream, splits the job seeker's pane without moving their cursor", () => {
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
   expect(existsSync(wt)).toBe(true);
   expect(git("-C", wt, "rev-parse", "--abbrev-ref", "HEAD").stdout.toString().trim()).toBe("issue-7-demo");
   expect(git("rev-parse", "--abbrev-ref", "issue-7-demo@{upstream}").exitCode).not.toBe(0);
   const c = calls();
-  expect(c).toContain(`tmux new-window -d -t 41: -n issue-7 -c ${wt} CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo'`);
-  expect(c).toContain("tmux select-window -t 41:issue-7");
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t %4 -c ${wt} CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo'`);
+  expect(c).not.toContain("new-window");
+  expect(c).not.toContain("select-");
+  expect(r.out).toContain("issue-7 opened in pane %9, beside pane %4");
 });
 
-test("open again reuses the worktree and an open window, still bringing it on screen", () => {
+test("open again reuses the worktree and an open pane, leaving the screen as it is", () => {
   run("open", "7", "demo");
-  writeFileSync(join(dir, "windows"), "claude\nissue-7\n");
+  writeFileSync(join(dir, "panes"), `%4 \n%9 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo'\n`);
   rmSync(log);
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
   expect(r.out).toContain("reusing it");
-  expect(calls()).not.toContain("new-window");
-  expect(calls()).toContain("tmux select-window -t 41:issue-7");
+  expect(r.out).toContain("already open in pane %9");
+  expect(calls()).not.toContain("split-window");
 });
 
 test("open refuses a bad number or slug, and no attached client", () => {

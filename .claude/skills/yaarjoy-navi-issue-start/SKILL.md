@@ -9,7 +9,7 @@ The rule lives in `AGENTS.md`, Issue order: every issue started gets a start che
 
 ## Claim it
 
-Already inside a worktree named `issue-<n>-*` (the issue's own window, below): skip to **Building**.
+Already inside a worktree named `issue-<n>-*` (the issue's own pane, below): skip to **Building**.
 
 Read its blockers (`gh issue view <n> --json blockedBy`). An open blocker: name it and stop. Read its choices too, and work from their answers (`docs/agents/issue-tracker.md`, Asking the job seeker to choose). Otherwise mark it **In progress** on the board first (`gh-project start <n>`), so other sessions skip it. Assignees are not a session's to set: `codeapplied` assigned means the job seeker's turn (`triage-labels.md`, Assignee).
 
@@ -21,16 +21,16 @@ Every issue started (`issue <n>`, any label, `claude-next` included) gets one be
 
 - **Work in progress** (2026-10-13): when the start check gets in the way or misses something, tell the job seeker, propose the change, and update this skill on their ok.
 
-## The issue's own window
+## The issue's own pane
 
 After the rewrite comment, the build moves to a chat started inside the issue's worktree: Claude Code's worktree refusals hit only chats that moved in with EnterWorktree (#334, #340).
 
-1. Refresh `origin/main` (`yaarjoy-git`, Repo access), then run `/home/joy/navigator/scripts/vm/issue-window.sh open <n> <slug>` from the main folder. It makes `.claude/worktrees/issue-<n>-<slug>` with plain git, opens window `issue-<n>` with Claude inside it, told `issue <n>`, and brings it on screen.
-2. Tell the job seeker the window is open and the build carries on there. This chat writes nothing into that worktree: the chat started inside it holds it (work guard).
+1. Refresh `origin/main` (`yaarjoy-git`, Repo access), then run `/home/joy/navigator/scripts/vm/issue-window.sh open <n> <slug>` from the main folder. It makes `.claude/worktrees/issue-<n>-<slug>` with plain git, and opens Claude inside it, told `issue <n>`, in a split pane beside the pane the job seeker is looking at; their cursor stays put and the bar names `issue-<n>` for 4 s (#335).
+2. Tell the job seeker the pane is open and the build carries on there. This chat writes nothing into that worktree: the chat started inside it holds it (work guard).
 
 ## Building
 
-The chat in the issue's window reads the rewrite comment as the issue's meaning, then builds by `yaarjoy-git`: commit, push, PR, merge from inside the worktree. Its last reply ends with the one action left in this window, a code box holding `/exit`: a reply meant for another chat would be typed here. When the job seeker ends the chat, the window removes the worktree if nothing is left unsaved and closes; otherwise it keeps both and lists what is unsaved. The work guard sets the issue back to Open on the board (`gh-project release <n>`) when this chat ends, reading `<n>` from the worktree's name.
+The chat in the issue's pane reads the rewrite comment as the issue's meaning, then builds by `yaarjoy-git`: commit, push, PR, merge from inside the worktree. Its last reply ends with the one action left in this pane, a code box holding `/exit`: a reply meant for another chat would be typed here. When the job seeker ends the chat, the pane removes the worktree if nothing is left unsaved and closes; otherwise it keeps both and lists what is unsaved. The work guard sets the issue back to Open on the board (`gh-project release <n>`) when this chat ends, reading `<n>` from the worktree's name.
 
 ## Its milestone
 
