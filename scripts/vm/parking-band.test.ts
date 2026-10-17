@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test'
 
 // The parking band's trail logic (#397, #401), run by plain bun so the repo's own test run covers it.
 
-import { KEPT, build, calm, edges, heading, isDone, pinLines, returnNote, rows, trailTexts, wayBack } from '../../plugins/parking-band/hooks/trail'
+import { KEPT, build, calm, edges, heading, isDone, pinLines, returnNote, rows, trailTexts, unpinnedFilings, wayBack } from '../../plugins/parking-band/hooks/trail'
 import { AMBER, GREEN, RED, level, percent, timeLeft } from '../../plugins/parking-band/hooks/usage'
 
 const STORY = pinLines([
@@ -86,4 +86,25 @@ test('the usage line gives the time left until each limit resets (#406)', () => 
   expect(percent(65.6)).toBe('66%')
   expect(percent(undefined)).toBe('–')
   expect([level(49.9), level(50), level(79.9), level(80)]).toEqual([GREEN, AMBER, AMBER, RED])
+})
+
+test('an issue filed in a reply with no 📍 line is flagged until a 📍 line names it (#407)', () => {
+  const file = (n: number, cmd = 'gh-app gh issue create --title x') => ({
+    role: 'assistant', text: '',
+    toolUses: [{ tool: 'Bash', input: { command: cmd }, text: `https://github.com/codeapplied/navigator/issues/${n}` }],
+  })
+  const prompt = (text: string) => ({ role: 'user', text })
+  const result = { role: 'user', text: '', toolResults: [{}] }
+  // Filed, and the reply ends with no 📍 line: flagged.
+  const bare = [prompt('file it'), file(415), result, { role: 'assistant', text: 'Filed.', toolUses: [] }]
+  expect(unpinnedFilings(bare)).toEqual([415])
+  // The same reply with a 📍 line: not flagged.
+  expect(unpinnedFilings([prompt('file it'), file(415), result, { role: 'assistant', text: 'Filed.\n📍 detour 🐛 #415 x', toolUses: [] }])).toEqual([])
+  // A later reply that names it clears the flag.
+  expect(unpinnedFilings([...bare, prompt('ok'), { role: 'assistant', text: '📍 done #415', toolUses: [] }])).toEqual([])
+  // A 📍 line in a later reply about something else leaves it flagged.
+  expect(unpinnedFilings([...bare, prompt('ok'), { role: 'assistant', text: '📍 A: #407 x', toolUses: [] }])).toEqual([415])
+  // Viewing or commenting is not filing; a failed create has no URL.
+  expect(unpinnedFilings([prompt('look'), file(9, 'gh-app gh issue view 9')])).toEqual([])
+  expect(unpinnedFilings([prompt('x'), { role: 'assistant', text: '', toolUses: [{ tool: 'Bash', input: { command: 'gh issue create' }, text: 'error' }] }])).toEqual([])
 })

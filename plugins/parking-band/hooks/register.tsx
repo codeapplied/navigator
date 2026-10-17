@@ -2,28 +2,23 @@
 // Claude's own screen, so tmux zoom, splits and windows never hide it. Built only from the 📍 lines in
 // this chat's replies ($.session.messages): no file, nothing from GitHub or other chats. The full box shows
 // from the chat's start, `no detours` until the first (#410); all done and back on A, one calm line.
-// It also (1) tells Claude the 📍 line forms in every chat, (2) hands Claude the paused-at point when a
-// detour is done, (3) lets a click on a row fill "back to <row>" into the prompt, and (4) keeps the
-// trail across a compaction. Its top line shows Claude's 5h and 7d usage with the time left until each
+// The 📍 line forms reach Claude from ~/.claude/rules/parking-band.md, not from a prompt.compose hook:
+// Claude Code's built-in security plugin bypasses that hook (#407). An issue filed in a reply with no
+// 📍 line shows an amber row until a 📍 line names it (#407).
+// It also (2) hands Claude the paused-at point when a detour is done, (3) lets a click on a row fill
+// "back to <row>" into the prompt, and (4) keeps the trail across a compaction. Its top line shows Claude's 5h and 7d usage with the time left until each
 // resets (#406), and the browser bridge (VM ✓/✗).
 // After a change here merges, run scripts/vm/band-update.sh (#411): Claude Code loads the band from the
 // main folder, which nothing else brings up to date.
 import type { Register } from 'claude-code'
 
-import { KEPT, build, calm, edges, heading, pinLines, ref, returnNote, rows, trailTexts, wayBack, type Node, type Trail } from './trail'
+import { KEPT, build, calm, edges, heading, pinLines, ref, returnNote, rows, trailTexts, unpinnedFilings, wayBack, type Node, type Trail } from './trail'
 import { AMBER, GREEN, RED, level, percent, timeLeft, type Limit } from './usage'
 
 const REPO = 'https://github.com/codeapplied/navigator/issues/'
 
-const RULE = `# Parking box
-A band above the prompt shows this chat's trail of detours, built only from 📍 lines in your replies. When the trail changes, end that reply's final message with one 📍 line per change, each at the start of a line:
-- \`📍 A: <purpose>\`: once, in the chat's first reply (the chat's issue, else its first ask)
-- \`📍 detour <kind> <name> · from <ref> · paused at: <where you stopped>\`: the chat turns aside. Kind: 🐛 filed as an issue, 🔧 quick fix here, ❓ a question, ↗ handed to its own pane (done here once handed off)
-- \`📍 done <ref>\`: a detour's task is done (filing counts); the chat steps back to where it came from
-- \`📍 back to <ref>\`: the chat goes back or switches
-<name> may start with #<n>; <ref> is A, #<n> or the name. A detour is anything that pulls the chat off what it was doing. A reply where the trail did not change has no 📍 line.`
-
 let lines: string[] = []
+let filed: number[] = [] // issues filed in a reply with no 📍 line (#407)
 let returned: { to: string; paused: string } | null = null // set when a detour was just done
 let handedOff = false
 let usage: { five?: Limit; seven?: Limit; vm?: boolean } = {}
@@ -48,6 +43,11 @@ const chain = (n?: Node) => {
 // Re-reads this chat's replies (and a trail kept across compaction); redraws when the 📍 lines changed.
 async function refresh($: any) {
   const msgs = await $.session.messages()
+  const unpinned = unpinnedFilings(msgs)
+  if (unpinned.join() !== filed.join()) {
+    filed = unpinned
+    $.ui.invalidate('ui.render')
+  }
   const fresh = pinLines(trailTexts(msgs))
   if (fresh.join('\n') === lines.join('\n')) return
   const before: Trail = build(lines)
@@ -84,12 +84,6 @@ export const register: Register = on => {
       $.ui.invalidate('ui.render')
     }
     return r
-  })
-
-  // (1) The line forms, in Claude's instructions in every chat.
-  on('prompt.compose', async ($, e, next) => {
-    const r = await next(e)
-    return { sections: [...r.sections, { id: 'parking-band:rule', text: RULE, scope: 'session' as const }] }
   })
 
   // (2) Back from a detour: Claude is told where the chat paused, with the next prompt.
@@ -204,6 +198,15 @@ export const register: Register = on => {
             </Box>
           )
         })}
+        {filed.map(n => (
+          <Box key={`w${n}`} flexDirection="row">
+            <Text>│ </Text>
+            <Box flexGrow={1}>
+              <Text color={AMBER} wrap="truncate">{`⚠ filed #${n}, no 📍 line`}</Text>
+            </Box>
+            <Text> │</Text>
+          </Box>
+        ))}
         {returned ? (
           <Box flexDirection="row">
             <Text>│ </Text>
