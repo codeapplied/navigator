@@ -121,32 +121,32 @@ Scheduled jobs: none. No crontab and no user timers (checked 2026-10-17). The we
 
 ## Findings
 
-Found 2026-10-17. Tick one to have it filed as its own issue; fixing it is not part of #366.
+Found 2026-10-17. Each filed as its own issue on 2026-10-17; fixing it is not part of #366.
 
-- [ ] **Merged `~/.claude` worktrees left behind**: `~/claude-wt/issue-320-fewer-boxes`, `issue-321-box-log`, `issue-339-sandbox-off`, branches merged into `claude-config` main. Nothing cleans `~/claude-wt` after a merge.
-- [ ] **`binance-agentic-wallet` kept switched off**, not removed (`installs.md` 2026-10-15). Install hygiene says remove what isn't used.
-- [ ] **`~/.claude/settings.json.bak`** from 2026-10-11 still in `~/.claude`.
-- [ ] **`~/.claude/box-log.jsonl`** (12 KB) left after the box log was retired (#362).
-- [ ] **`workaround-check.ts` still names "the sandbox"** in its header and checks, though the sandbox is off since #339.
-- [ ] **Saved chats before 2026-10-09 are gone**: Claude Code's default cleanup; `cleanupPeriodDays` is unset. The slips review and this map can only see 9 days back.
-- [ ] **`/grill-with-docs` typed 7 times** in 2 days; no skill has that name now (`grilling` and `domain-modeling` replace it).
-- [ ] **tmux typed in 60-70 chats, `yaarjoy-claude-pane` loaded in 21**: chats run pane commands without the skill that holds the rules.
-- [ ] **`yaarjoy-git`'s file read with `sed` in about 25 chats** instead of loading the skill.
-- [ ] **`yaarjoy-navi-apply-jobs` has no "Use when" in its description**, unlike every other skill, so Claude may not know when to load it.
-- [ ] **`docs/azure-vm-guide.html` missing from CLAUDE.md's folder structure.**
-- [ ] **Three skills nothing else names**: `yaarjoy-axi`, `yaarjoy-oracle-cloud`, `yaarjoy-navi-apply-jobs` ("Used by: nothing found" below). Each loads only when its own description matches; no rule or doc sends Claude to it.
+- [x] **Merged `~/.claude` worktrees left behind**: `~/claude-wt/issue-320-fewer-boxes`, `issue-321-box-log`, `issue-339-sandbox-off`, branches merged into `claude-config` main. Nothing cleans `~/claude-wt` after a merge. Filed: #369
+- [x] **`binance-agentic-wallet` kept switched off**, not removed (`installs.md` 2026-10-15). Install hygiene says remove what isn't used. Filed: #370
+- [x] **`~/.claude/settings.json.bak`** from 2026-10-11 still in `~/.claude`. Filed: #371
+- [x] **`~/.claude/box-log.jsonl`** (12 KB) left after the box log was retired (#362). Filed: #372
+- [x] **`workaround-check.ts` still names "the sandbox"** in its header and checks, though the sandbox is off since #339. Filed: #373
+- [x] **Saved chats before 2026-10-09 are gone**: Claude Code's default cleanup; `cleanupPeriodDays` is unset. The slips review and this map can only see 9 days back. Filed: #374
+- [x] **`/grill-with-docs` typed 7 times** in 2 days; no skill has that name now (`grilling` and `domain-modeling` replace it). Filed: #375
+- [x] **tmux typed in 60-70 chats, `yaarjoy-claude-pane` loaded in 21**: chats run pane commands without the skill that holds the rules. Filed: #376
+- [x] **`yaarjoy-git`'s file read with `sed` in about 25 chats** instead of loading the skill. Filed: #377
+- [x] **`yaarjoy-navi-apply-jobs` has no "Use when" in its description**, unlike every other skill, so Claude may not know when to load it. Filed: #378
+- [x] **`docs/azure-vm-guide.html` missing from CLAUDE.md's folder structure.** Filed: #379
+- [x] **Three skills nothing else names**: `yaarjoy-axi`, `yaarjoy-oracle-cloud`, `yaarjoy-navi-apply-jobs` ("Used by: nothing found" below). Each loads only when its own description matches; no rule or doc sends Claude to it. Filed: #380
 
 ## Repeated work
 
-From all saved chats, 2026-10-09 to 2026-10-17 (1581 typed prompts, 512 chat files; a chat file may be a subagent's run). Tick one to have it filed.
+From all saved chats, 2026-10-09 to 2026-10-17 (1581 typed prompts, 512 chat files; a chat file may be a subagent's run). Each filed as its own issue on 2026-10-17.
 
-- [ ] **Pane routine** (60-70 chats): find or open Claude's pane, type, poll for a marker, read the tail; hand-written `for … sleep` loops in 27 chats → script `scripts/vm/pane-run` does all four.
-- [ ] **Ship** (60-72 chats): push, `pr create`, wait for checks, `pr merge`, `merge --ff-only`, remove worktree, delete branch, wait for `config.lock` → script `scripts/vm/ship <n>`.
-- [ ] **Read an issue** (~128 chats): `gh issue view` in many spellings (with and without `gh-app`, `--json`) → script `scripts/vm/issue-brief <n>`: body, rewrite comment, blockers, board status.
-- [ ] **IST stamp** (38 chats): `TZ=Asia/Kolkata date` for issue comments → a one-line helper, or the comment step prints it.
-- [ ] **Issue links** (22 chats): `blocked-by` and sub-issue links through `gh api` → script `scripts/vm/issue-link <a> blocks <b>`.
-- [ ] **`~/.claude` commits by hand** (54 chats), though `claude-autocommit.sh` exists → check which files the hook skips, then widen it or add a commit helper.
-- [ ] **Worktree toggling** (65 chats): `EnterWorktree` / `ExitWorktree` to dodge refusals → make `issue-window.sh` the only way into issue work (#340 started this).
+- [x] **Pane routine** (60-70 chats): find or open Claude's pane, type, poll for a marker, read the tail; hand-written `for … sleep` loops in 27 chats → script `scripts/vm/pane-run` does all four. Filed: #381
+- [x] **Ship** (60-72 chats): push, `pr create`, wait for checks, `pr merge`, `merge --ff-only`, remove worktree, delete branch, wait for `config.lock` → script `scripts/vm/ship <n>`. Filed: #382
+- [x] **Read an issue** (~128 chats): `gh issue view` in many spellings (with and without `gh-app`, `--json`) → script `scripts/vm/issue-brief <n>`: body, rewrite comment, blockers, board status. Filed: #383
+- [x] **IST stamp** (38 chats): `TZ=Asia/Kolkata date` for issue comments → a one-line helper, or the comment step prints it. Filed: #384
+- [x] **Issue links** (22 chats): `blocked-by` and sub-issue links through `gh api` → script `scripts/vm/issue-link <a> blocks <b>`. Filed: #385
+- [x] **`~/.claude` commits by hand** (54 chats), though `claude-autocommit.sh` exists → check which files the hook skips, then widen it or add a commit helper. Filed: #386
+- [x] **Worktree toggling** (65 chats): `EnterWorktree` / `ExitWorktree` to dodge refusals → make `issue-window.sh` the only way into issue work (#340 started this). Filed: #387
 
 Leave as is, already a skill, script or agent and used: the start check (`grilling`, `domain-modeling`, 74-77 chats), `gh-project`, `bun test`, `browser-doctor.ts`, `trace.ts`, `whats-waiting`, `lavish-axi`, `sqlite3 -readonly`.
 
