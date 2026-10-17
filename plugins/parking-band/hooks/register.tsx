@@ -5,6 +5,8 @@
 // It also (1) tells Claude the 📍 line forms in every chat, (2) hands Claude the paused-at point when a
 // detour is done, (3) lets a click on a row fill "back to <row>" into the prompt, and (4) keeps the
 // trail across a compaction. Its top line shows Claude's 5h and 7d usage and the browser bridge (VM ✓/✗).
+// After a change here merges, run scripts/vm/band-update.sh (#411): Claude Code loads the band from the
+// main folder, which nothing else brings up to date.
 import type { Register } from 'claude-code'
 
 import { KEPT, build, calm, detours, edges, isDone, pinLines, ref, returnNote, rows, trailTexts, wayBack, type Node, type Trail } from './trail'
