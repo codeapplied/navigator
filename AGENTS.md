@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on navigator-vm. See `docs/agents/issue-tracker.md`. Every issue body and comment is laid out by its Formatting code; the gh guard hook refuses a post without the code's key line (#300).
+Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on navigator-vm. See `docs/agents/issue-tracker.md`. Every issue body and comment is laid out by its Formatting code, its key line last (#300).
 
 ### Issue order
 
@@ -19,7 +19,7 @@ Every open issue sits on the `Navigator` board in a Track, a line of work that m
 - **A security review finding** (the security-guidance commit review, or any review that names a hole): filed in the same turn by `yaarjoy-navi-issue-file`, as a sub-issue of the open issue when the hole is in that issue's work (`gh api` on the sub-issues endpoint), else as its own issue. Several findings on one piece of work share one issue, a row each. The fix goes inside the open issue when that issue's change isn't safe without it, and the sub-issue closes naming the fix; otherwise it waits its turn on the board. The job seeker asked for every finding on record (2026-10-16, #338).
 - **Shipping**: several issues may ship in one PR, which closes each of them.
 - **Finding an order**: when one issue must come before another, add the link (`gh issue edit <n> --add-blocked-by <m>`) and comment the one-line reason on the blocked issue.
-- **Ticking**: tick each box Claude wrote (body, rewrite comment, any list) the moment its step finishes; a step not done is struck through with its reason, box left empty: `- [ ] ~~step~~ dropped: why`. The gh guard refuses a close while one is left, and a PR merge that would close such an issue, so tick before merging (#313, #316).
+- **Ticking**: tick each box Claude wrote (body, rewrite comment, any list) the moment its step finishes; a step not done is struck through with its reason, box left empty: `- [ ] ~~step~~ dropped: why`. Every box is ticked or struck through before a close, and before merging a PR that closes the issue (#313, #316).
 - **Closing an issue**: name in chat what it unblocked, and check its milestone (`docs/agents/issue-tracker.md`, Milestones, Watching).
 - **Choosing what's next**: among open, unblocked `claude-next` issues not In progress, the one that unblocks the most others.
 - Every change to Tracks or links is listed in chat, one line each.
