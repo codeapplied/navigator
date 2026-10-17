@@ -1,5 +1,5 @@
 import { test, expect, beforeAll, afterAll } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -11,6 +11,7 @@ const root = realpathSync(mkdtempSync(join(tmpdir(), "t389-")));
 const repo = join(root, "repo");
 const wt = join(root, "wt-one");
 const plain = join(root, "plain#dir");
+const evil = join(root, "x $(touch PWNED) ;touch PWNED2");
 const tag = `t389-${process.pid}`;
 const env: Record<string, string | undefined> = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" };
 delete env.TMUX;
@@ -27,7 +28,7 @@ const T = (...a: string[]) => tmux(`${tag}-user`, ...a);
 const O = (...a: string[]) => tmux(`${tag}-outer`, ...a);
 
 beforeAll(() => {
-  run(["mkdir", "-p", repo, plain]);
+  run(["mkdir", "-p", repo, plain, evil]);
   git(repo, "init", "-q", "-b", "main");
   git(repo, "commit", "-q", "--allow-empty", "-m", "start");
   git(repo, "worktree", "add", "-q", "-b", "issue-1-thing", wt);
@@ -71,18 +72,38 @@ test("outside git: the folder only, a # kept literal for tmux", () => {
   expect(s).toBe(`📁 ${plain.replace("#", "##")}`);
 });
 
+test("a repo's own fsmonitor command never runs", () => {
+  git(repo, "config", "core.fsmonitor", `touch ${join(root, "FSMON")}`);
+  writeFileSync(join(repo, "new.txt"), "x");
+  expect(where(repo)).toContain("✱ unsaved");
+  expect(existsSync(join(root, "FSMON"))).toBe(false);
+  git(repo, "config", "--unset", "core.fsmonitor");
+  rmSync(join(repo, "new.txt"));
+});
+
+test("a # in a repo's folder name stays literal", () => {
+  const odd = join(root, "re#po");
+  run(["mkdir", "-p", odd]);
+  git(odd, "init", "-q", "-b", "main");
+  expect(where(odd)).toContain("MAIN FOLDER re##po ·");
+});
+
 test("tmux draws the strip on top of each pane and refreshes it", () => {
   T("new-session", "-d", "-s", "u", "-x", "160", "-y", "30", "-c", repo, "bash --norc");
   T("split-window", "-h", "-c", wt, "bash --norc");
+  T("split-window", "-v", "-c", evil, "bash --norc");
   T("set-option", "-g", "status-interval", "1");
   T("set-option", "-g", "pane-border-status", "top");
-  T("set-option", "-g", "pane-border-format", `#(bash ${WHERE} "#{pane_current_path}")`);
+  T("set-option", "-g", "pane-border-format", `#(bash ${WHERE} #{q:pane_current_path})`);
   O("new-session", "-d", "-x", "160", "-y", "30", `env -u TMUX tmux -L ${tag}-user attach -t u`);
   Bun.sleepSync(2500);
   let top = O("capture-pane", "-p").split("\n")[0];
   expect(top).toContain("🏠 MAIN FOLDER repo · branch main");
   expect(top).toContain("🌿 WORKTREE wt-one · branch issue-1-thing");
   expect(top).not.toContain("#[");
+  expect(O("capture-pane", "-p")).toContain(`📁 ${evil} ─`);
+  expect(existsSync(join(root, "PWNED")) || existsSync(join(root, "PWNED2"))).toBe(false);
+  expect(existsSync(join(evil, "PWNED2"))).toBe(false);
 
   writeFileSync(join(wt, "new.txt"), "x");
   Bun.sleepSync(3500);

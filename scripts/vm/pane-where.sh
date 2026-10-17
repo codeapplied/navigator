@@ -7,16 +7,19 @@
 dir="${1:-$PWD}"
 short="${dir/#$HOME/\~}"
 short="${short//#/##}" # a # would start a tmux format
-top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || { printf ' 📁 %s ' "$short"; exit 0; }
-gitdir=$(git -C "$dir" rev-parse --absolute-git-dir)
+g() { git --no-optional-locks -c core.fsmonitor=false -C "$dir" "$@"; } # no index.lock, no repo-set command run
+top=$(g rev-parse --show-toplevel 2>/dev/null) || { printf ' 📁 %s ' "$short"; exit 0; }
+gitdir=$(g rev-parse --absolute-git-dir)
 common=$(cd "$dir" && cd "$(git rev-parse --git-common-dir)" && pwd -P)
-branch=$(git -C "$dir" branch --show-current)
-[ -n "$branch" ] || branch="detached at $(git -C "$dir" rev-parse --short HEAD 2>/dev/null)"
-branch="${branch//#/##}"
+branch=$(g branch --show-current)
+[ -n "$branch" ] || branch="detached at $(g rev-parse --short HEAD 2>/dev/null)"
+branch="${branch//#/##}" # a # would start a tmux format
+name=$(basename "$top")
+name="${name//#/##}"
 unsaved=""
-[ -n "$(git -C "$dir" status --porcelain 2>/dev/null | head -1)" ] && unsaved=" · ✱ unsaved"
+[ -n "$(g status --porcelain 2>/dev/null | head -1)" ] && unsaved=" · ✱ unsaved"
 if [ "$(cd "$gitdir" && pwd -P)" = "$common" ]; then
-  printf '#[fg=colour231,bg=colour25,bold] 🏠 MAIN FOLDER %s · branch %s%s #[default]' "$(basename "$top")" "$branch" "$unsaved"
+  printf '#[fg=colour231,bg=colour25,bold] 🏠 MAIN FOLDER %s · branch %s%s #[default]' "$name" "$branch" "$unsaved"
 else
-  printf '#[fg=colour16,bg=colour214,bold] 🌿 WORKTREE %s · branch %s%s #[default]' "$(basename "$top")" "$branch" "$unsaved"
+  printf '#[fg=colour16,bg=colour214,bold] 🌿 WORKTREE %s · branch %s%s #[default]' "$name" "$branch" "$unsaved"
 fi
