@@ -67,6 +67,8 @@ Most general first; a later layer adds to the earlier ones.
 
 What fires, in order, in a navigator chat. Hooks on the same event run side by side (Claude Code runs an event's hooks in parallel, per its hooks docs; not re-checked for #366).
 
+The same story as a moving figure: `docs/figures/life-of-a-chat/life-of-a-chat.html` (light: `life-of-a-chat-light.html`), a disc music box whose disc turns once per chat, one comb tooth per hook. Open it in a browser; rebuild with `node docs/figures/life-of-a-chat/build.mjs [--light]`, which needs the anatomy skill in `~/.claude/skills/anatomy`. When a hook is added or moved, update `HOOKS` and `EVENTS` in its `build.mjs` too.
+
 ```mermaid
 sequenceDiagram
   autonumber
