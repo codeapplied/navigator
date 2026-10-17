@@ -1,15 +1,16 @@
 #!/bin/bash
-# An issue's own chat: its worktree made with plain git, and Claude started inside it in a window of
-# its own, on screen (#340). A chat started inside a worktree gets none of Claude Code's worktree
-# refusals; one moved in with EnterWorktree does (#334, #330).
+# An issue's own chat: its worktree made with plain git, and Claude started inside it in a split pane
+# beside the pane the job seeker is looking at (#340, #335). A chat started inside a worktree gets
+# none of Claude Code's worktree refusals; one moved in with EnterWorktree does (#334, #330).
 #
 #   issue-window.sh open <n> <slug>   make .claude/worktrees/issue-<n>-<slug> on branch issue-<n>-<slug>
 #                                     from origin/main (refresh origin first: yaarjoy-git, Repo access),
-#                                     or reuse it; open tmux window issue-<n> running 'run' and bring
-#                                     it on screen
-#   issue-window.sh run <n> <slug>    the window's command: Claude in the worktree, told "issue <n>";
+#                                     or reuse it; split the job seeker's pane and run 'run' in the new
+#                                     pane, their cursor staying put (claude-pane-place.sh names it in
+#                                     the bar and spreads 3+ Claude panes evenly)
+#   issue-window.sh run <n> <slug>    the pane's command: Claude in the worktree, told "issue <n>";
 #                                     when it ends, remove the worktree if nothing is left unsaved
-#                                     (the branch stays in git) and close the window, else keep both
+#                                     (the branch stays in git) and close the pane, else keep both
 #                                     and say why
 #
 # Tests: bun test scripts/vm/issue-window.test.ts
@@ -17,6 +18,7 @@ set -euo pipefail
 
 ROOT=${ISSUE_WINDOW_ROOT:-/home/joy/navigator}
 SELF=$(readlink -f "$0")
+PLACE=$(dirname "$SELF")/claude-pane-place.sh
 
 refuse() { echo "issue-window: $*" >&2; exit 2; }
 
@@ -28,9 +30,9 @@ n=$2 slug=$3
 name="issue-$n-$slug"
 wt="$ROOT/.claude/worktrees/$name"
 
-# The user's attached session: the client with the latest activity (yaarjoy-claude-pane).
-session_of_user() {
-  tmux list-clients -F '#{client_activity} #{session_name}' | sort -rn | head -1 | cut -d' ' -f2-
+# The pane the job seeker is looking at: the client with the latest activity (yaarjoy-claude-pane).
+pane_of_user() {
+  tmux list-clients -F '#{client_activity} #{pane_id}' | sort -rn | head -1 | cut -d' ' -f2-
 }
 
 case "$cmd" in
@@ -42,15 +44,16 @@ case "$cmd" in
       git -C "$ROOT" worktree add --quiet --no-track -b "$name" "$wt" origin/main
       echo "worktree $name made from origin/main"
     fi
-    s=$(session_of_user)
-    [ -n "$s" ] || refuse "no tmux client attached: nowhere to show the window"
-    if tmux list-windows -t "$s:" -F '#{window_name}' | grep -qx "issue-$n"; then
-      echo "window issue-$n is already open in session $s"
+    up=$(pane_of_user)
+    [ -n "$up" ] || refuse "no tmux client attached: nowhere to show the pane"
+    open=$(tmux list-panes -a -F '#{pane_id} #{pane_start_command}' | grep -F "$SELF run $n $slug" | cut -d' ' -f1 | head -1 || true)
+    if [ -n "$open" ]; then
+      echo "issue-$n is already open in pane $open"
     else
-      tmux new-window -d -t "$s:" -n "issue-$n" -c "$wt" "CLAUDE_PANE=1 bash -lc '$SELF run $n $slug'"
-      echo "window issue-$n opened in session $s"
+      p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$up" -c "$wt" "CLAUDE_PANE=1 bash -lc '$SELF run $n $slug'")
+      bash "$PLACE" "$p" "issue-$n"
+      echo "issue-$n opened in pane $p, beside pane $up"
     fi
-    tmux select-window -t "$s:issue-$n"
     ;;
   run)
     [ -d "$wt" ] || refuse "no worktree $wt: run 'open' first"
