@@ -7,7 +7,7 @@
 // trail across a compaction. Its top line shows Claude's 5h and 7d usage and the browser bridge (VM ✓/✗).
 import type { Register } from 'claude-code'
 
-import { KEPT, build, calm, detours, isDone, pinLines, ref, returnNote, rows, trailTexts, wayBack, type Node, type Trail } from './trail'
+import { KEPT, build, calm, detours, edges, isDone, pinLines, ref, returnNote, rows, trailTexts, wayBack, type Node, type Trail } from './trail'
 
 const AMBER = '#e6c83c'
 const GREEN = '#50c878'
@@ -182,9 +182,10 @@ export const register: Register = on => {
           const lead = r.depth === 0 ? 'A  ' : '  '.repeat(r.depth - 1) + '└ ' + (n.kind ? `${n.kind} ` : '')
           const style = { strikethrough: r.done, dimColor: r.done || (quiet && r.depth === 0) }
           const canSwitch = !r.here && !r.done && !quiet
+          const edge = edges(r.here)
           return (
             <Box key={`n${i}`} flexDirection="row">
-              <Text>│ </Text>
+              <Text color={r.here ? AMBER : undefined}>{edge.left}</Text>
               <Box flexGrow={1} flexDirection="row">
                 <Text {...style}>{lead}</Text>
                 {n.num ? (
@@ -199,7 +200,7 @@ export const register: Register = on => {
                   <Text {...style} wrap="truncate">{n.name}</Text>
                 )}
               </Box>
-              {r.here ? <Text color={AMBER}> ◀</Text> : <Text> │</Text>}
+              <Text>{edge.right}</Text>
             </Box>
           )
         })}
