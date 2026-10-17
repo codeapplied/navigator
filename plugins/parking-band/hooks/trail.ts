@@ -1,0 +1,124 @@
+// Parking box trail (navigator #397, #401): builds one chat's trail from the 📍 lines in Claude's replies.
+//
+// 📍 lines, each at the start of a line in a reply, only in a reply where the trail changes:
+//   📍 A: <name>                                              the chat's purpose
+//   📍 detour <kind> <name> · from <ref> · paused at: <text>  a detour starts; "from" and "paused at" optional
+//   📍 done <ref>                                             its task is done; the chat steps back to its parent
+//   📍 back to <ref>                                          the chat goes back or switches to <ref>
+// <kind>: 🐛 filed as an issue · 🔧 quick fix here · ❓ a question · ↗ handed to its own pane (done here once handed off)
+// <name> may start with #<n>, shown as a link; <ref> is A, #<n> or the name.
+
+export const KINDS = ["🐛", "🔧", "❓", "↗"];
+
+export type Node = { name: string; num?: number; kind?: string; parent?: Node; kids: Node[]; marked: boolean; paused?: string };
+export type Trail = { root?: Node; nodes: Node[]; current?: Node };
+
+// The 📍 lines of the replies, in order.
+export const pinLines = (texts: string[]) =>
+  texts.flatMap((t) => t.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("📍 ")));
+
+const node = (name: string, kind?: string, parent?: Node): Node => {
+  const m = name.match(/^#(\d+)\b\s*/);
+  const n: Node = { name: m ? name.slice(m[0].length) : name, num: m ? Number(m[1]) : undefined, kind, parent, kids: [], marked: false };
+  parent?.kids.push(n);
+  return n;
+};
+
+export const build = (lines: string[]): Trail => {
+  const t: Trail = { nodes: [] };
+  const find = (ref?: string) => {
+    if (!ref) return undefined;
+    ref = ref.trim();
+    if (ref === "A") return t.root;
+    const num = ref.match(/^#(\d+)/)?.[1];
+    if (num) return t.nodes.find((n) => n.num === Number(num));
+    const low = ref.toLowerCase();
+    return t.nodes.find((n) => n.name.toLowerCase() === low) ?? t.nodes.find((n) => n.name.toLowerCase().startsWith(low));
+  };
+  const rootOf = (name: string) => {
+    t.root = node(name);
+    t.nodes.unshift(t.root);
+    t.current ??= t.root;
+    return t.root;
+  };
+  for (const line of lines) {
+    const body = line.replace(/^📍\s*/, "").replace(/`/g, "");
+    let m: RegExpMatchArray | null;
+    if ((m = body.match(/^A:\s*(.+)$/))) {
+      if (t.root) {
+        const fresh = node(m[1].trim());
+        t.root.name = fresh.name;
+        t.root.num = fresh.num;
+      } else rootOf(m[1].trim());
+    } else if ((m = body.match(/^detour\s+(\S+)\s+(.+)$/))) {
+      const kind = KINDS.includes(m[1]) ? m[1] : "🔧";
+      const rest = KINDS.includes(m[1]) ? m[2] : `${m[1]} ${m[2]}`;
+      const [name, ...opts] = rest.split(/\s+·\s+/);
+      const from = opts.find((o) => o.startsWith("from "))?.slice(5);
+      const paused = opts.find((o) => o.startsWith("paused at:"))?.slice(10).trim();
+      const parent = find(from) ?? (from && !t.root ? rootOf(from) : t.current) ?? rootOf("A");
+      if (paused) parent.paused = paused;
+      const existing = find(name.trim());
+      if (existing && existing !== t.root) {
+        t.current = existing; // the same detour again: back on it
+        continue;
+      }
+      const n = node(name.trim(), kind, parent);
+      t.nodes.push(n);
+      if (kind === "↗") n.marked = true;
+      else t.current = n;
+    } else if ((m = body.match(/^done\s+(.+)$/))) {
+      const n = find(m[1]);
+      if (n && n !== t.root) {
+        n.marked = true;
+        for (let c = t.current; c; c = c.parent) if (c === n) t.current = n.parent;
+      }
+    } else if ((m = body.match(/^back to\s+(.+)$/))) {
+      const n = find(m[1]);
+      if (n) t.current = n;
+    }
+  }
+  return t;
+};
+
+// Done: its task is done in this chat and so is every child's (a parent waits for its children).
+export const isDone = (n: Node): boolean => n.marked && n.kids.every(isDone);
+export const detours = (t: Trail) => t.nodes.filter((n) => n !== t.root);
+export const calm = (t: Trail) => !!t.root && t.current === t.root && detours(t).length > 0 && detours(t).every(isDone);
+
+// The rows to draw, top to bottom; past 10 rows, finished groups fold into one row.
+export type Row =
+  | { kind: "node"; node: Node; depth: number; done: boolean; here: boolean }
+  | { kind: "paused"; text: string; depth: number }
+  | { kind: "fold"; text: string };
+
+export const rows = (t: Trail): Row[] => {
+  if (!t.root) return [];
+  if (calm(t)) return [{ kind: "node", node: t.root, depth: 0, done: false, here: true }];
+  const holdsCurrent = (n: Node): boolean => n === t.current || n.kids.some(holdsCurrent);
+  const walk = (n: Node, depth: number, skip: Set<Node>, out: Row[]) => {
+    if (skip.has(n)) return;
+    out.push({ kind: "node", node: n, depth, done: depth > 0 && isDone(n), here: n === t.current });
+    if (n.paused && n !== t.current && !isDone(n)) out.push({ kind: "paused", text: n.paused, depth });
+    for (const k of n.kids) walk(k, depth + 1, skip, out);
+  };
+  const all: Row[] = [];
+  walk(t.root, 0, new Set(), all);
+  if (all.length <= 10) return all;
+  const folded = t.root.kids.filter((k) => isDone(k) && !holdsCurrent(k));
+  if (!folded.length) return all;
+  const out: Row[] = [];
+  walk(t.root, 0, new Set(folded), out);
+  out.splice(1 + (out[1]?.kind === "paused" ? 1 : 0), 0, { kind: "fold", text: `✓ ${folded.length} done: ${folded.map(ref).join(" ")}` });
+  return out;
+};
+
+export const ref = (n: Node) => (n.num ? `#${n.num}` : n.name.length > 24 ? n.name.slice(0, 23) + "…" : n.name);
+
+// Where the chat goes when the current detour is done, then after that.
+export const wayBack = (t: Trail) => {
+  if (calm(t)) return [];
+  const out: string[] = [];
+  for (let c = t.current?.parent; c; c = c.parent) out.push(c === t.root ? `A ${ref(c)}` : ref(c));
+  return out;
+};
