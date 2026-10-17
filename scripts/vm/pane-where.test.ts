@@ -1,0 +1,91 @@
+import { test, expect, beforeAll, afterAll } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+// The helper on its own against a throwaway repo and worktree, then the strip drawn by real tmux on
+// two private servers, never the job seeker's: "user" holds the panes, "outer" holds the client
+// attached to it, so the drawn borders can be read back (#389).
+const WHERE = join(import.meta.dir, "pane-where.sh");
+const root = realpathSync(mkdtempSync(join(tmpdir(), "t389-")));
+const repo = join(root, "repo");
+const wt = join(root, "wt-one");
+const plain = join(root, "plain#dir");
+const tag = `t389-${process.pid}`;
+const env: Record<string, string | undefined> = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" };
+delete env.TMUX;
+delete env.TMUX_PANE;
+
+const run = (cmd: string[], cwd = root) => {
+  const p = Bun.spawnSync(cmd, { cwd, env, stdout: "pipe", stderr: "pipe" });
+  return p.stdout.toString().trim();
+};
+const git = (cwd: string, ...a: string[]) => run(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...a], cwd);
+const where = (dir: string) => run(["bash", WHERE, dir]);
+const tmux = (sock: string, ...a: string[]) => run(["tmux", "-L", sock, "-f", "/dev/null", ...a]);
+const T = (...a: string[]) => tmux(`${tag}-user`, ...a);
+const O = (...a: string[]) => tmux(`${tag}-outer`, ...a);
+
+beforeAll(() => {
+  run(["mkdir", "-p", repo, plain]);
+  git(repo, "init", "-q", "-b", "main");
+  git(repo, "commit", "-q", "--allow-empty", "-m", "start");
+  git(repo, "worktree", "add", "-q", "-b", "issue-1-thing", wt);
+});
+afterAll(() => {
+  const sockets = [T("display", "-p", "#{socket_path}"), O("display", "-p", "#{socket_path}")];
+  T("kill-server");
+  O("kill-server");
+  for (const s of sockets) if (s) rmSync(s, { force: true });
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("main folder: blue strip, its name and branch", () => {
+  const s = where(repo);
+  expect(s).toContain("bg=colour25");
+  expect(s).toContain("🏠 MAIN FOLDER repo · branch main");
+  expect(s).not.toContain("unsaved");
+});
+
+test("a subfolder of a worktree: amber strip, the worktree's name and branch", () => {
+  run(["mkdir", "-p", join(wt, "sub")]);
+  const s = where(join(wt, "sub"));
+  expect(s).toContain("bg=colour214");
+  expect(s).toContain("🌿 WORKTREE wt-one · branch issue-1-thing");
+});
+
+test("uncommitted changes add ✱ unsaved", () => {
+  writeFileSync(join(repo, "new.txt"), "x");
+  expect(where(repo)).toContain("· ✱ unsaved");
+  rmSync(join(repo, "new.txt"));
+});
+
+test("a detached checkout names its commit", () => {
+  git(wt, "checkout", "-q", "--detach");
+  expect(where(wt)).toMatch(/branch detached at [0-9a-f]{7}/);
+  git(wt, "checkout", "-q", "issue-1-thing");
+});
+
+test("outside git: the folder only, a # kept literal for tmux", () => {
+  const s = where(plain);
+  expect(s).toBe(`📁 ${plain.replace("#", "##")}`);
+});
+
+test("tmux draws the strip on top of each pane and refreshes it", () => {
+  T("new-session", "-d", "-s", "u", "-x", "160", "-y", "30", "-c", repo, "bash --norc");
+  T("split-window", "-h", "-c", wt, "bash --norc");
+  T("set-option", "-g", "status-interval", "1");
+  T("set-option", "-g", "pane-border-status", "top");
+  T("set-option", "-g", "pane-border-format", `#(bash ${WHERE} "#{pane_current_path}")`);
+  O("new-session", "-d", "-x", "160", "-y", "30", `env -u TMUX tmux -L ${tag}-user attach -t u`);
+  Bun.sleepSync(2500);
+  let top = O("capture-pane", "-p").split("\n")[0];
+  expect(top).toContain("🏠 MAIN FOLDER repo · branch main");
+  expect(top).toContain("🌿 WORKTREE wt-one · branch issue-1-thing");
+  expect(top).not.toContain("#[");
+
+  writeFileSync(join(wt, "new.txt"), "x");
+  Bun.sleepSync(3500);
+  top = O("capture-pane", "-p").split("\n")[0];
+  expect(top).toContain("issue-1-thing · ✱ unsaved");
+}, 15000);
