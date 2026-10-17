@@ -12,7 +12,6 @@
 #                                     (the branch stays in git) and close the window, else keep both
 #                                     and say why
 #
-# Claude runs 'open' with the sandbox off: the sandbox masks .git/worktrees and blocks tmux.
 # Tests: bun test scripts/vm/issue-window.test.ts
 set -euo pipefail
 

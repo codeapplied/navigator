@@ -25,7 +25,7 @@ Every issue started (`issue <n>`, any label, `claude-next` included) gets one be
 
 After the rewrite comment, the build moves to a chat started inside the issue's worktree: Claude Code's worktree refusals hit only chats that moved in with EnterWorktree (#334, #340).
 
-1. Refresh `origin/main` (`yaarjoy-git`, Repo access), then run `/home/joy/navigator/scripts/vm/issue-window.sh open <n> <slug>` from the main folder with the sandbox off (it masks `.git/worktrees` and blocks tmux: one Yes/No box until #339). It makes `.claude/worktrees/issue-<n>-<slug>` with plain git, opens window `issue-<n>` with Claude inside it, told `issue <n>`, and brings it on screen.
+1. Refresh `origin/main` (`yaarjoy-git`, Repo access), then run `/home/joy/navigator/scripts/vm/issue-window.sh open <n> <slug>` from the main folder. It makes `.claude/worktrees/issue-<n>-<slug>` with plain git, opens window `issue-<n>` with Claude inside it, told `issue <n>`, and brings it on screen.
 2. Tell the job seeker the window is open and the build carries on there. This chat writes nothing into that worktree: the chat started inside it holds it (work guard).
 
 ## Building

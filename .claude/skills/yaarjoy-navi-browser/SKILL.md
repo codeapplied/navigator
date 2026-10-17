@@ -9,7 +9,7 @@ The rule lives in `CLAUDE.md`, Job application workflow: one Claude session driv
 
 ## Before the first action, and after any failure
 
-The browser is the laptop's Chrome, reached through a tunnel. Before a session's first browser action, and after any browser action that fails, run `bun scripts/browser-doctor.ts` outside the sandbox (inside it, VM port 9222 is hidden and the tunnel reads as down), then retry the action. The doctor reopens a Chrome closed while the launcher runs, and Playwright MCP reconnects to it in the same session (checked 2026-10-13, #141). On `FAIL`, give the user its `fix:` lines and wait for "done".
+The browser is the laptop's Chrome, reached through a tunnel. Before a session's first browser action, and after any browser action that fails, run `bun scripts/browser-doctor.ts`, then retry the action. The doctor reopens a Chrome closed while the launcher runs, and Playwright MCP reconnects to it in the same session (checked 2026-10-13, #141). On `FAIL`, give the user its `fix:` lines and wait for "done".
 
 ## Filling a page
 

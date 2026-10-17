@@ -4,12 +4,11 @@ Issues and specs for this repo live as GitHub issues in `codeapplied/navigator`.
 
 ## Running gh on navigator-vm
 
-Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the full path, which runs outside the sandbox and hands the command to the real tool, run as `navi-keys`, the only account that can read the GitHub App's key (`docs/vm-setup.md`, "The keys account" and "GitHub App and `gh-app`", #337). Plain `gh` fails here: the sandbox can't read its key, and that key doesn't reach `navigator` anyway. The gh guard hook denies plain `gh` with the `gh-app` command meant (#221).
+Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the full path, which hands the command to the real tool, run as `navi-keys`, the only account that can read the GitHub App's key (`docs/vm-setup.md`, "The keys account" and "GitHub App and `gh-app`", #337). Plain `gh` fails here: its key doesn't reach `navigator`. The gh guard hook denies plain `gh` with the `gh-app` command meant (#221).
 
 - `gh-app` sets the repo to `codeapplied/navigator`; for another of the job seeker's repos, add `-R codeapplied/<repo>` after the subcommand.
 - The board (GitHub Projects) is out of the app's reach: read and place issues on it with `/home/joy/.local/bin/gh-project` (`docs/vm-setup.md`, "Board key and `gh-project`").
 - Pass a body as one quoted `--body "..."`, line breaks included; `--body-file` and other file-reading flags are refused.
-- Three shapes keep the command inside the sandbox, where sudo can't run ("no new privileges"), so it fails (#310, checked 2026-10-16; before #337 the failure read "no key"): the short name `gh-app` or `gh-project` (only the full path is exempt); a pipe between commands (use `--jq` or `--limit` instead); a backtick anywhere in the command, even inside quotes. A body with backticks runs with the sandbox off (`dangerouslyDisableSandbox`), or is written without them. Line breaks and a `|` or `>` inside quotes are fine.
 - Write `gh api` endpoints without a leading `/` (`repos/...`).
 - A number or true/false goes with `-F key=value`; `-f` sends it as text, which some endpoints refuse ("is not of type integer").
 - A list of objects that each hold their own settings (a ruleset's `rules`) can't be built from fields: `gh` starts a new list item at each `rules[][parameters][...]`. Send it through `gh api graphql -f query='mutation { ... }'` with every value written in the query; the `main` ruleset was made with `createRepositoryRuleset` this way (#170).
