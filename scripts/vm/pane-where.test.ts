@@ -43,27 +43,34 @@ afterAll(() => {
 
 test("main folder: blue strip, its name and branch", () => {
   const s = where(repo);
-  expect(s).toContain("bg=colour25");
-  expect(s).toContain("🏠 MAIN FOLDER repo · branch main");
+  expect(s).toContain("fg=#6cb6ff");
+  expect(s).not.toContain("bg=");
+  expect(s).toContain("🏠 main folder · repo · main");
   expect(s).not.toContain("unsaved");
 });
 
 test("a subfolder of a worktree: amber strip, the worktree's name and branch", () => {
   run(["mkdir", "-p", join(wt, "sub")]);
   const s = where(join(wt, "sub"));
-  expect(s).toContain("bg=colour214");
-  expect(s).toContain("🌿 WORKTREE wt-one · branch issue-1-thing");
+  expect(s).toContain("fg=#a08850");
+  expect(s).toContain("🌿 worktree · wt-one · issue-1-thing");
+});
+
+test("a worktree whose branch has its own name shows the name once", () => {
+  git(repo, "worktree", "add", "-q", "-b", "wt-two", join(root, "wt-two"));
+  const s = where(join(root, "wt-two"));
+  expect(s).toContain("🌿 worktree · wt-two#[default]");
 });
 
 test("uncommitted changes add ✱ unsaved", () => {
   writeFileSync(join(repo, "new.txt"), "x");
-  expect(where(repo)).toContain("· ✱ unsaved");
+  expect(where(repo)).toContain("· ● unsaved");
   rmSync(join(repo, "new.txt"));
 });
 
 test("a detached checkout names its commit", () => {
   git(wt, "checkout", "-q", "--detach");
-  expect(where(wt)).toMatch(/branch detached at [0-9a-f]{7}/);
+  expect(where(wt)).toMatch(/wt-one · detached at [0-9a-f]{7}/);
   git(wt, "checkout", "-q", "issue-1-thing");
 });
 
@@ -75,7 +82,7 @@ test("outside git: the folder only, a # kept literal for tmux", () => {
 test("a repo's own fsmonitor command never runs", () => {
   git(repo, "config", "core.fsmonitor", `touch ${join(root, "FSMON")}`);
   writeFileSync(join(repo, "new.txt"), "x");
-  expect(where(repo)).toContain("✱ unsaved");
+  expect(where(repo)).toContain("● unsaved");
   expect(existsSync(join(root, "FSMON"))).toBe(false);
   git(repo, "config", "--unset", "core.fsmonitor");
   rmSync(join(repo, "new.txt"));
@@ -85,7 +92,7 @@ test("a # in a repo's folder name stays literal", () => {
   const odd = join(root, "re#po");
   run(["mkdir", "-p", odd]);
   git(odd, "init", "-q", "-b", "main");
-  expect(where(odd)).toContain("MAIN FOLDER re##po ·");
+  expect(where(odd)).toContain("main folder · re##po ·");
 });
 
 test("tmux draws the strip on top of each pane and refreshes it", () => {
@@ -98,8 +105,8 @@ test("tmux draws the strip on top of each pane and refreshes it", () => {
   O("new-session", "-d", "-x", "160", "-y", "30", `env -u TMUX tmux -L ${tag}-user attach -t u`);
   Bun.sleepSync(2500);
   let top = O("capture-pane", "-p").split("\n")[0];
-  expect(top).toContain("🏠 MAIN FOLDER repo · branch main");
-  expect(top).toContain("🌿 WORKTREE wt-one · branch issue-1-thing");
+  expect(top).toContain("🏠 main folder · repo · main");
+  expect(top).toContain("🌿 worktree · wt-one · issue-1-thing");
   expect(top).not.toContain("#[");
   expect(O("capture-pane", "-p")).toContain(`📁 ${evil} ─`);
   expect(existsSync(join(root, "PWNED")) || existsSync(join(root, "PWNED2"))).toBe(false);
@@ -108,5 +115,5 @@ test("tmux draws the strip on top of each pane and refreshes it", () => {
   writeFileSync(join(wt, "new.txt"), "x");
   Bun.sleepSync(3500);
   top = O("capture-pane", "-p").split("\n")[0];
-  expect(top).toContain("issue-1-thing · ✱ unsaved");
+  expect(top).toContain("issue-1-thing · ● unsaved");
 }, 15000);

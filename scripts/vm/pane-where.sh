@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Pane location strip (#389): the title line on top of every tmux pane, saying which folder kind and
 # branch the pane is in. tmux's pane-border-format runs it with the pane's folder, every 5 s.
-# Main folder: blue strip. Worktree: amber strip. Outside git: the folder only. "✱ unsaved" when
-# the folder has uncommitted changes.
+# Coloured words, no fill (#396): main folder blue, worktree amber (its branch only when it differs
+# from the worktree's name), "● unsaved" muted red when the folder has uncommitted changes. Outside
+# git: the folder only.
 # Usage: pane-where.sh <folder>
 dir="${1:-$PWD}"
 short="${dir/#$HOME/\~}"
@@ -17,9 +18,10 @@ branch="${branch//#/##}" # a # would start a tmux format
 name=$(basename "$top")
 name="${name//#/##}"
 unsaved=""
-[ -n "$(g status --porcelain 2>/dev/null | head -1)" ] && unsaved=" · ✱ unsaved"
+[ -n "$(g status --porcelain 2>/dev/null | head -1)" ] && unsaved="#[fg=#a06a5a] · ● unsaved"
 if [ "$(cd "$gitdir" && pwd -P)" = "$common" ]; then
-  printf '#[fg=colour231,bg=colour25,bold] 🏠 MAIN FOLDER %s · branch %s%s #[default]' "$name" "$branch" "$unsaved"
+  printf ' #[fg=#6cb6ff]🏠 main folder · %s · %s%s#[default] ' "$name" "$branch" "$unsaved"
 else
-  printf '#[fg=colour16,bg=colour214,bold] 🌿 WORKTREE %s · branch %s%s #[default]' "$name" "$branch" "$unsaved"
+  [ "$branch" = "$name" ] && branch="" || branch=" · $branch"
+  printf ' #[fg=#a08850]🌿 worktree · %s%s%s#[default] ' "$name" "$branch" "$unsaved"
 fi
