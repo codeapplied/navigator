@@ -7,13 +7,12 @@
 // trail across a compaction. Its top line shows Claude's 5h and 7d usage and the browser bridge (VM ✓/✗).
 import type { Register } from 'claude-code'
 
-import { build, calm, detours, isDone, pinLines, ref, rows, wayBack, type Node, type Trail } from './trail'
+import { KEPT, build, calm, detours, isDone, pinLines, ref, returnNote, rows, trailTexts, wayBack, type Node, type Trail } from './trail'
 
 const AMBER = '#e6c83c'
 const GREEN = '#50c878'
 const REPO = 'https://github.com/codeapplied/navigator/issues/'
 const CALM_HIDE_MS = 10 * 60_000
-const KEPT = '[parking box: the trail so far, kept across compaction]'
 
 const RULE = `# Parking box
 A band above the prompt shows this chat's trail of detours, built only from 📍 lines in your replies. When the trail changes, end that reply's final message with one 📍 line per change, each at the start of a line:
@@ -52,10 +51,7 @@ const chain = (n?: Node) => {
 // Re-reads this chat's replies (and a trail kept across compaction); redraws when the 📍 lines changed.
 async function refresh($: any) {
   const msgs = await $.session.messages()
-  const texts = msgs
-    .filter((m: any) => m.role === 'assistant' || (m.role === 'user' && String(m.text ?? '').startsWith(KEPT)))
-    .map((m: any) => m.text ?? '')
-  const fresh = pinLines(texts)
+  const fresh = pinLines(trailTexts(msgs))
   if (fresh.join('\n') === lines.join('\n')) return
   const before: Trail = build(lines)
   const after: Trail = build(fresh)
@@ -104,7 +100,7 @@ export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     if (!returned || handedOff) return next(e)
     handedOff = true
-    const note = `Parking box: the last detour is done and the chat is back on ${returned.to}. It paused at: ${returned.paused}. Pick up there unless this prompt says otherwise.`
+    const note = returnNote(returned.to, returned.paused)
     return next({ ...e, context: [...(e.context ?? []), note] })
   })
 
