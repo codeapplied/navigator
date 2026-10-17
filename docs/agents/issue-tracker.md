@@ -4,7 +4,7 @@ Issues and specs for this repo live as GitHub issues in `codeapplied/navigator`.
 
 ## Running gh on navigator-vm
 
-Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the full path, which hands the command to the real tool, run as `navi-keys`, the only account that can read the GitHub App's key (`docs/vm-setup.md`, "The keys account" and "GitHub App and `gh-app`", #337). Plain `gh` fails here: its key doesn't reach `navigator`. The gh guard hook denies plain `gh` with the `gh-app` command meant (#221).
+Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the full path, which hands the command to the real tool, run as `navi-keys`, the only account that can read the GitHub App's key (`docs/vm-setup.md`, "The keys account" and "GitHub App and `gh-app`", #337). Plain `gh` fails here: its key doesn't reach `navigator`, and elsewhere it acts as the job seeker instead of the bot (#162).
 
 - `gh-app` sets the repo to `codeapplied/navigator`; for another of the job seeker's repos, add `-R codeapplied/<repo>` after the subcommand.
 - The board (GitHub Projects) is out of the app's reach: read and place issues on it with `/home/joy/.local/bin/gh-project` (`docs/vm-setup.md`, "Board key and `gh-project`").
@@ -55,7 +55,7 @@ A plain markdown table holds anything that needs links (issues, files, sources).
 - A fold (`<details><summary>…</summary>`) for logs and commands: hidden while the job seeker skims, read in full by Claude.
 - A Mermaid diagram (` ```mermaid `) only when order or flow matters; a screenshot only for something on screen.
 - `#n` and commit ids for links to other work.
-- Last line of every post, until the job seeker says they know the code: `<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>`. `~/.claude/hooks/gh-guard.ts` refuses a navigator issue post without it and shows this code (#300); change its `KEY_LINE` and check in the same step as this line.
+- Last line of every post, until the job seeker says they know the code: `<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>`. Every navigator issue post ends with it (#300).
 
 Slash commands and saved replies only type markdown in GitHub's web editor (GitHub docs, 2026-10-14), so write the markdown directly. GitHub strips table borders and inline styles (markdown API, checked 2026-10-14): the boxes and line-drawn tables are the only ways to vary a table's look.
 
