@@ -29,6 +29,7 @@
 │   ├── fit-playbook.md  what Outcomes taught about fit; fed by /yaarjoy-navi-log-outcome
 │   ├── resume-pipeline.md  map of how a Resume gets built, file to file; updated with any change to a stage
 │   ├── vm-setup.md      how navigator-vm is built, step by step, to rebuild or change it
+│   ├── vm-anatomy.md    map of every part on and around the VM; its lists rebuilt by scripts/vm-anatomy.ts
 │   └── pet-projects.md  things the user builds themselves; structure not yet designed
 ├── scratch/             one-off code that needs several runs, emptied at the end of each task (git-ignored)
 ├── .lavish/             Lavish pages and the files they show (git-ignored)
