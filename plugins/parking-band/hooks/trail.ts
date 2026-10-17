@@ -126,12 +126,15 @@ export const wayBack = (t: Trail) => {
   return out;
 };
 
-// The box's heading after "📋 Parking lot · ": shown from the chat's start, detours or not (#410).
-export const heading = (t: Trail) => {
+// The box's heading after "📋 ": shown from the chat's start, detours or not (#410); always this short
+// form, never "Parking lot", and shorter still on a narrow band (#414).
+export const heading = (t: Trail, narrow = false) => {
   const all = detours(t)
   if (!all.length) return 'no detours'
   const s = all.length === 1 ? '' : 's'
-  return calm(t) ? `✓ ${all.length} detour${s} done, back on A` : `${all.length} detour${s} · ${all.filter(isDone).length} done`
+  const done = all.filter(isDone).length
+  if (calm(t)) return narrow ? '✓ back on A' : `✓ ${all.length} detour${s} done, back on A`
+  return narrow ? `${all.length} · ${done} ✓` : `${all.length} detour${s} · ${done} done`
 }
 
 // ---- trust (#403): what may feed the trail, and what is handed back to Claude
