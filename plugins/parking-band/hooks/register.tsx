@@ -1,48 +1,43 @@
 // Parking box band (navigator #397, #401): the chat's trail of detours, drawn above the prompt inside
 // Claude's own screen, so tmux zoom, splits and windows never hide it. Built only from the 📍 lines in
-// this chat's replies ($.session.messages): no file, nothing from GitHub or other chats. Shows from the
-// chat's first detour; all done and back on A, one calm line that hides after 10 minutes.
+// this chat's replies ($.session.messages): no file, nothing from GitHub or other chats. The full box shows
+// from the chat's start, `no detours` until the first (#410); all done and back on A, one calm line.
 // It also (1) tells Claude the 📍 line forms in every chat, (2) hands Claude the paused-at point when a
 // detour is done, (3) lets a click on a row fill "back to <row>" into the prompt, and (4) keeps the
-// trail across a compaction. Its top line shows Claude's 5h and 7d usage and the browser bridge (VM ✓/✗).
+// trail across a compaction. Its top line shows Claude's 5h and 7d usage with the time left until each
+// resets (#406), and the browser bridge (VM ✓/✗).
 // After a change here merges, run scripts/vm/band-update.sh (#411): Claude Code loads the band from the
 // main folder, which nothing else brings up to date.
 import type { Register } from 'claude-code'
 
-import { KEPT, build, calm, detours, edges, isDone, pinLines, ref, returnNote, rows, trailTexts, wayBack, type Node, type Trail } from './trail'
+import { KEPT, build, calm, edges, heading, pinLines, ref, returnNote, rows, trailTexts, wayBack, type Node, type Trail } from './trail'
+import { AMBER, GREEN, RED, level, percent, timeLeft, type Limit } from './usage'
 
-const AMBER = '#e6c83c'
-const GREEN = '#50c878'
 const REPO = 'https://github.com/codeapplied/navigator/issues/'
-const CALM_HIDE_MS = 10 * 60_000
 
 const RULE = `# Parking box
 A band above the prompt shows this chat's trail of detours, built only from 📍 lines in your replies. When the trail changes, end that reply's final message with one 📍 line per change, each at the start of a line:
-- \`📍 A: <purpose>\`: once, when the first detour starts (the chat's issue, else its first ask)
+- \`📍 A: <purpose>\`: once, in the chat's first reply (the chat's issue, else its first ask)
 - \`📍 detour <kind> <name> · from <ref> · paused at: <where you stopped>\`: the chat turns aside. Kind: 🐛 filed as an issue, 🔧 quick fix here, ❓ a question, ↗ handed to its own pane (done here once handed off)
 - \`📍 done <ref>\`: a detour's task is done (filing counts); the chat steps back to where it came from
 - \`📍 back to <ref>\`: the chat goes back or switches
 <name> may start with #<n>; <ref> is A, #<n> or the name. A detour is anything that pulls the chat off what it was doing. A reply where the trail did not change has no 📍 line.`
 
 let lines: string[] = []
-let changedAt = 0
 let returned: { to: string; paused: string } | null = null // set when a detour was just done
 let handedOff = false
-let usage: { five?: number; seven?: number; vm?: boolean } = {}
+let usage: { five?: Limit; seven?: Limit; vm?: boolean } = {}
 
 // The 5h and 7d usage from Claude, and whether the browser bridge (port 9222) answers: the band's top line.
 async function refreshUsage($: any) {
   const u = await $.session.usage()
-  const pct = (kind: string) => u.rateLimits.find((r: any) => r.kind === kind)?.percentUsed
+  const of = (kind: string): Limit | undefined => u.rateLimits.find((r: any) => r.kind === kind)
   let vm = false
   try {
     vm = (await $.http.fetch("http://127.0.0.1:9222/json/version")).ok
   } catch {}
-  usage = { five: pct("five_hour"), seven: pct("seven_day"), vm }
+  usage = { five: of("five_hour"), seven: of("seven_day"), vm }
 }
-
-const blocks = (p?: number) => (p === undefined ? "–" : "▰".repeat(Math.round(p / 20)) + "▱".repeat(5 - Math.round(p / 20)) + " " + Math.round(p) + "%")
-const level = (p?: number) => (p === undefined ? undefined : p >= 80 ? "#dc4646" : p >= 50 ? AMBER : GREEN)
 
 const chain = (n?: Node) => {
   const out: Node[] = []
@@ -65,7 +60,6 @@ async function refresh($: any) {
     handedOff = false
   }
   lines = fresh
-  changedAt = await $.clock.now()
   $.ui.invalidate('ui.render')
 }
 
@@ -119,18 +113,22 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
     const t = build(lines)
-    if (!detours(t).length) return next(e)
     const quiet = calm(t)
-    if (quiet && !returned && (await $.clock.now()) - changedAt > CALM_HIDE_MS) return next(e)
+    const now = await $.clock.now()
 
     const { Box, Text, Link, Button } = $.ui.resolve(e)
     const W = e.props.bodyColumns
-    const all = detours(t)
-    const done = all.filter(isDone).length
     const fill = '─'.repeat(W)
-    const head = quiet
-      ? `✓ ${all.length} detour${all.length === 1 ? '' : 's'} done, back on A`
-      : `${all.length} detour${all.length === 1 ? '' : 's'} · ${done} done`
+    const head = heading(t)
+    // One limit: `5h 66% · 2h 10m left`, the time left only when Claude gives a reset time.
+    const limit = (label: string, l?: Limit) => {
+      const left = timeLeft(l?.resetsAt, now)
+      return [
+        <Text key={`${label}l`} dimColor>{`${label} `}</Text>,
+        <Text key={`${label}p`} color={level(l?.percentUsed)}>{percent(l?.percentUsed)}</Text>,
+        left ? <Text key={`${label}t`} dimColor>{` · ${left}`}</Text> : null,
+      ]
+    }
     const back = wayBack(t)
     // (3) A click on an open row that isn't the current one fills "back to <row>" into the prompt.
     const switchTo = (n: Node) => () => {
@@ -140,16 +138,16 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" width={W}>
         <Box flexDirection="row">
-          <Text dimColor>{"  5h "}</Text>
-          <Text color={level(usage.five)}>{blocks(usage.five)}</Text>
-          <Text dimColor>{" · 7d "}</Text>
-          <Text color={level(usage.seven)}>{blocks(usage.seven)}</Text>
+          <Text>{"  "}</Text>
+          {limit("5h", usage.five)}
           <Text dimColor>{" │ "}</Text>
-          <Text color={usage.vm ? GREEN : "#dc4646"}>{usage.vm ? "VM ✓" : "VM ✗"}</Text>
+          {limit("7d", usage.seven)}
+          <Text dimColor>{" │ "}</Text>
+          <Text color={usage.vm ? GREEN : RED}>{usage.vm ? "VM ✓" : "VM ✗"}</Text>
         </Box>
         <Box flexDirection="row">
           <Text>╭─ 📋 Parking lot · </Text>
-          <Text color={quiet ? GREEN : undefined}>{head}</Text>
+          <Text color={quiet ? GREEN : undefined} dimColor={head === 'no detours'}>{head}</Text>
           <Text> </Text>
           <Box flexGrow={1}>
             <Text wrap="truncate">{fill}</Text>
