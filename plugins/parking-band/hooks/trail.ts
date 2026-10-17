@@ -113,6 +113,9 @@ export const rows = (t: Trail): Row[] => {
   return out;
 };
 
+// A row's borders: the current row's left │ becomes ▶ (#405), same width, so rows stay aligned.
+export const edges = (here: boolean) => ({ left: here ? "▶ " : "│ ", right: " │" });
+
 export const ref = (n: Node) => (n.num ? `#${n.num}` : n.name.length > 24 ? n.name.slice(0, 23) + "…" : n.name);
 
 // Where the chat goes when the current detour is done, then after that.

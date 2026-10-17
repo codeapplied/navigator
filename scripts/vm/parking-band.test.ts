@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test'
 
 // The parking band's trail logic (#397, #401), run by plain bun so the repo's own test run covers it.
 
-import { KEPT, build, calm, isDone, pinLines, returnNote, rows, trailTexts, wayBack } from '../../plugins/parking-band/hooks/trail'
+import { KEPT, build, calm, edges, isDone, pinLines, returnNote, rows, trailTexts, wayBack } from '../../plugins/parking-band/hooks/trail'
 
 const STORY = pinLines([
   'Sure.\n📍 A: #397 Parking box: build\n📍 detour 🔧 #398 Ctrl+b j jumps to the wrong pane · from A · paused at: choosing where ◀ sits',
@@ -24,6 +24,20 @@ test('the trail nests, marks done, and knows the way back', () => {
   expect(wayBack(t)).toEqual(['#401', 'A #397'])
   const r = rows(t)
   expect(r.map(x => x.kind)).toEqual(['node', 'paused', 'node', 'node', 'node', 'paused', 'node'])
+})
+
+test('the current row marks its left border with ▶; right borders stay plain and rows stay aligned (#405)', () => {
+  const marks = (t: ReturnType<typeof build>) =>
+    rows(t).flatMap(r => (r.kind === 'node' ? [edges(r.here)] : []))
+  const before = marks(build(STORY))
+  expect(before.filter(e => e.left === '▶ ')).toHaveLength(1)
+  expect(before.at(-1)!.left).toBe('▶ ')
+  expect(new Set(before.map(e => e.right))).toEqual(new Set([' │']))
+  expect(new Set(before.map(e => e.left.length + e.right.length)).size).toBe(1)
+  // Going back moves the marker to that row.
+  const after = marks(build([...STORY, '📍 back to A']))
+  expect(after[0].left).toBe('▶ ')
+  expect(after.filter(e => e.left === '▶ ')).toHaveLength(1)
 })
 
 test('a parent waits for its children; all done and back on A is calm', () => {
