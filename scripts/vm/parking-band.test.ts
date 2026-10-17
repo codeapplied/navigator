@@ -108,3 +108,67 @@ test('an issue filed in a reply with no 📍 line is flagged until a 📍 line n
   expect(unpinnedFilings([prompt('look'), file(9, 'gh-app gh issue view 9')])).toEqual([])
   expect(unpinnedFilings([prompt('x'), { role: 'assistant', text: '', toolUses: [{ tool: 'Bash', input: { command: 'gh issue create' }, text: 'error' }] }])).toEqual([])
 })
+
+// ---- the frame (#414): every line exactly the band's width
+
+import { box, fit, width } from '../../plugins/parking-band/hooks/frame'
+
+test('widths count as Claude Code does: emoji 2, ⏸ ⚠ ▶ ✓ 1', () => {
+  for (const s of ['📋', '📍', '🐛', '🔧', '❓', '↗', '⏸', '⚠', '▶', '✓', '↩', '─', '│', '╭', '╯', 'é', '漢', 'á', 'x'])
+    expect(`${s} ${width(s)}`).toBe(`${s} ${Bun.stringWidth(s)}`)
+  expect(width('📋 1 detour · 0 done')).toBe(20)
+})
+
+test('fit cuts with … inside the room and leaves short text alone', () => {
+  expect(fit([{ text: 'short' }], 10)).toEqual([{ text: 'short' }])
+  const cut = fit([{ text: 'A  ' }, { text: '#414', href: 'x' }, { text: ' ' }, { text: 'a very long name here' }], 12)
+  expect(cut.map(s => s.text).join('')).toBe('A  #414 a v…')
+  expect(width(cut.map(s => s.text).join(''))).toBeLessThanOrEqual(12)
+})
+
+test('the heading is the short form, never "Parking lot", shorter under 30 columns (#414)', () => {
+  const one = build(pinLines(['📍 A: x\n📍 detour 🔧 Fix']))
+  expect(heading(one)).toBe('1 detour · 0 done')
+  expect(heading(one, true)).toBe('1 · 0 ✓')
+  expect(heading(build([]), true)).toBe('no detours')
+  expect(heading(build(pinLines(['📍 A: x\n📍 detour 🔧 Fix\n📍 done Fix'])), true)).toBe('✓ back on A')
+  const text = (W: number) => box(one, W)[0].map(s => s.text).join('')
+  expect(text(80)).toStartWith('╭─ 📋 1 detour · 0 done ─')
+  expect(text(24)).toStartWith('╭─ 📋 1 · 0 ✓ ─')
+  for (const W of [24, 80]) expect(text(W)).not.toContain('Parking lot')
+})
+
+test('every line of the box is exactly the band wide, at 24, 34, 60, 80 and 200 columns (#414)', () => {
+  const long = 'a detour whose name runs on far past what any narrow band could ever hold in one line'
+  const trails = {
+    story: build(STORY),
+    none: build([]),
+    start: build(pinLines(['📍 A: #414 Parking band: frame'])),
+    calm: build(pinLines(['📍 A: x\n📍 detour 🔧 Fix\n📍 done Fix'])),
+    long: build(pinLines([`📍 A: #414 ${long}\n📍 detour 🐛 #9999 ${long} · paused at: ${long}\n📍 detour ❓ ${long} 2\n📍 detour ↗ 漢字の名前 ${long}\n📍 back to #9999`])),
+    deep: build(pinLines(['📍 A: x\n📍 detour 🔧 one\n📍 detour 🔧 two\n📍 detour 🔧 three\n📍 detour 🔧 four\n📍 detour 🔧 five'])),
+  }
+  for (const W of [24, 34, 60, 80, 200]) {
+    for (const [name, t] of Object.entries(trails)) {
+      const lines = box(t, W, { filed: [415], returned: { to: 'A #414', paused: long } }).map(l => l.map(s => s.text).join(''))
+      for (const l of lines) expect(`${name} @${W}: ${Bun.stringWidth(l)} ${l}`).toBe(`${name} @${W}: ${W} ${l}`)
+      const [top, ...rest] = lines
+      const bottom = rest.pop()!
+      // The frame itself never ends in …: a corner always closes the line, after at least one ─.
+      expect(top).toEndWith('─╮')
+      expect(top).toStartWith('╭─ 📋')
+      expect(bottom).toStartWith('╰')
+      expect(bottom).toEndWith('─╯')
+      for (const l of rest) expect(l).toEndWith(' │')
+      if (W >= 34) expect(top).not.toContain('…')
+    }
+  }
+  // The current row keeps its ▶ and long names end in … inside the box.
+  const rows60 = box(trails.long, 60).map(l => l.map(s => s.text).join(''))
+  expect(rows60.filter(l => l.startsWith('▶ '))).toHaveLength(1)
+  expect(rows60.some(l => l.includes('…') && l.endsWith(' │'))).toBe(true)
+  // A clickable row's Button carries the cut name.
+  const press = box(trails.long, 40).flat().filter(s => s.press)
+  expect(press.length).toBeGreaterThan(0)
+  for (const s of press) expect(width(s.text)).toBeLessThan(40)
+})

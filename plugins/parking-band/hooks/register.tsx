@@ -7,15 +7,15 @@
 // 📍 line shows an amber row until a 📍 line names it (#407).
 // It also (2) hands Claude the paused-at point when a detour is done, (3) lets a click on a row fill
 // "back to <row>" into the prompt, and (4) keeps the trail across a compaction. Its top line shows Claude's 5h and 7d usage with the time left until each
-// resets (#406), and the browser bridge (VM ✓/✗).
+// resets (#406), and the browser bridge (VM ✓/✗). The box's lines are laid out in frame.ts, each to the
+// band's exact width (#414).
 // After a change here merges, run scripts/vm/band-update.sh (#411): Claude Code loads the band from the
 // main folder, which nothing else brings up to date.
 import type { Register } from 'claude-code'
 
-import { KEPT, build, calm, edges, heading, pinLines, ref, returnNote, rows, trailTexts, unpinnedFilings, wayBack, type Node, type Trail } from './trail'
-import { AMBER, GREEN, RED, level, percent, timeLeft, type Limit } from './usage'
-
-const REPO = 'https://github.com/codeapplied/navigator/issues/'
+import { box, type Seg } from './frame'
+import { KEPT, build, pinLines, ref, returnNote, trailTexts, unpinnedFilings, type Node, type Trail } from './trail'
+import { GREEN, RED, level, percent, timeLeft, type Limit } from './usage'
 
 let lines: string[] = []
 let filed: number[] = [] // issues filed in a reply with no 📍 line (#407)
@@ -107,13 +107,10 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
     const t = build(lines)
-    const quiet = calm(t)
     const now = await $.clock.now()
 
     const { Box, Text, Link, Button } = $.ui.resolve(e)
     const W = e.props.bodyColumns
-    const fill = '─'.repeat(W)
-    const head = heading(t)
     // One limit: `5h 66% · 2h 10m left`, the time left only when Claude gives a reset time.
     const limit = (label: string, l?: Limit) => {
       const left = timeLeft(l?.resetsAt, now)
@@ -123,10 +120,15 @@ export const register: Register = on => {
         left ? <Text key={`${label}t`} dimColor>{` · ${left}`}</Text> : null,
       ]
     }
-    const back = wayBack(t)
     // (3) A click on an open row that isn't the current one fills "back to <row>" into the prompt.
     const switchTo = (n: Node) => () => {
       void $.prompt.fill({ text: `back to ${n === t.root ? 'A' : ref(n)}` })
+    }
+    // Each box line comes built to exactly W cells (frame.ts, #414): painted as is, nothing cut here.
+    const paint = (s: Seg, k: string) => {
+      if (s.press) return <Button key={k} plain label={s.text} onPress={switchTo(s.press)} />
+      const text = <Text key={k} color={s.color} dimColor={s.dim} strikethrough={s.strike}>{s.text}</Text>
+      return s.href ? <Link key={k} href={s.href}>{text}</Link> : text
     }
 
     return (
@@ -139,91 +141,11 @@ export const register: Register = on => {
           <Text dimColor>{" │ "}</Text>
           <Text color={usage.vm ? GREEN : RED}>{usage.vm ? "VM ✓" : "VM ✗"}</Text>
         </Box>
-        <Box flexDirection="row">
-          <Text>╭─ 📋 Parking lot · </Text>
-          <Text color={quiet ? GREEN : undefined} dimColor={head === 'no detours'}>{head}</Text>
-          <Text> </Text>
-          <Box flexGrow={1}>
-            <Text wrap="truncate">{fill}</Text>
-          </Box>
-          <Text>╮</Text>
-        </Box>
-        {rows(t).map((r, i) => {
-          if (r.kind === 'paused') {
-            const pad = r.depth === 0 ? '   ' : '  '.repeat(r.depth) + '  '
-            return (
-              <Box key={`p${i}`} flexDirection="row">
-                <Text>│ </Text>
-                <Box flexGrow={1}>
-                  <Text dimColor wrap="truncate">{`${pad}⏸ paused at: ${r.text}`}</Text>
-                </Box>
-                <Text> │</Text>
-              </Box>
-            )
-          }
-          if (r.kind === 'fold') {
-            return (
-              <Box key={`f${i}`} flexDirection="row">
-                <Text>│ </Text>
-                <Box flexGrow={1}>
-                  <Text dimColor strikethrough wrap="truncate">{`└ ${r.text}`}</Text>
-                </Box>
-                <Text> │</Text>
-              </Box>
-            )
-          }
-          const n = r.node
-          const lead = r.depth === 0 ? 'A  ' : '  '.repeat(r.depth - 1) + '└ ' + (n.kind ? `${n.kind} ` : '')
-          const style = { strikethrough: r.done, dimColor: r.done || (quiet && r.depth === 0) }
-          const canSwitch = !r.here && !r.done && !quiet
-          const edge = edges(r.here)
-          return (
-            <Box key={`n${i}`} flexDirection="row">
-              <Text color={r.here ? AMBER : undefined}>{edge.left}</Text>
-              <Box flexGrow={1} flexDirection="row">
-                <Text {...style}>{lead}</Text>
-                {n.num ? (
-                  <Link href={`${REPO}${n.num}`}>
-                    <Text {...style}>{`#${n.num}`}</Text>
-                  </Link>
-                ) : null}
-                {n.num ? <Text> </Text> : null}
-                {canSwitch ? (
-                  <Button key={`go${i}`} plain label={n.name} onPress={switchTo(n)} />
-                ) : (
-                  <Text {...style} wrap="truncate">{n.name}</Text>
-                )}
-              </Box>
-              <Text>{edge.right}</Text>
-            </Box>
-          )
-        })}
-        {filed.map(n => (
-          <Box key={`w${n}`} flexDirection="row">
-            <Text>│ </Text>
-            <Box flexGrow={1}>
-              <Text color={AMBER} wrap="truncate">{`⚠ filed #${n}, no 📍 line`}</Text>
-            </Box>
-            <Text> │</Text>
+        {box(t, W, { filed, returned }).map((segs, i) => (
+          <Box key={`b${i}`} flexDirection="row">
+            {segs.map((s, j) => paint(s, `${i}.${j}`))}
           </Box>
         ))}
-        {returned ? (
-          <Box flexDirection="row">
-            <Text>│ </Text>
-            <Box flexGrow={1}>
-              <Text color={GREEN} wrap="truncate">{`↩ back on ${returned.to}: ${returned.paused}`}</Text>
-            </Box>
-            <Text> │</Text>
-          </Box>
-        ) : null}
-        <Box flexDirection="row">
-          <Text>╰</Text>
-          {back.length ? <Text color={GREEN}>{`─ ↩ when done: ${back.join(' → ')} `}</Text> : null}
-          <Box flexGrow={1}>
-            <Text wrap="truncate">{fill}</Text>
-          </Box>
-          <Text>╯</Text>
-        </Box>
       </Box>
     )
   })
