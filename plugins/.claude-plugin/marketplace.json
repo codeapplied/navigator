@@ -1,5 +1,8 @@
 {
   "name": "navigator-plugins",
   "owner": { "name": "codeapplied" },
-  "plugins": [{ "name": "parking-band", "source": "./parking-band" }]
+  "plugins": [
+    { "name": "parking-band", "source": "./parking-band" },
+    { "name": "catch-tray", "source": "./catch-tray" }
+  ]
 }

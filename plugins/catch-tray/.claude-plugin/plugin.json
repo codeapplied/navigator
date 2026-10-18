@@ -1,0 +1,7 @@
+{
+  "name": "catch-tray",
+  "version": "0.1.0",
+  "description": "Catch tray (navigator #413): possible issues Claude catches mid-task, in a side pane where the job seeker files, drops or watches each",
+  "author": { "name": "codeapplied" },
+  "types": "./types/index.d.ts"
+}

@@ -174,7 +174,10 @@ export const unpinnedFilings = (msgs: readonly Msg[]) => {
     if (prompt || !replies.length) replies.push([])
     if (m.role === 'assistant') replies.at(-1)!.push(m)
   }
-  const named = new Set(pinLines(trailTexts(msgs)).flatMap(l => [...l.matchAll(/#(\d+)/g)].map(x => Number(x[1]))))
+  // A filing the catch tray asked for (#413) ends its reply with `🪤 filed: <name> · #n`: named too.
+  const trayLines = msgs.filter(m => m.role === 'assistant').flatMap(m => String(m.text ?? '').split('\n').map(l => l.trim()))
+    .filter(l => /^🪤\s*(filed|security):/.test(l))
+  const named = new Set([...pinLines(trailTexts(msgs)), ...trayLines].flatMap(l => [...l.matchAll(/#(\d+)/g)].map(x => Number(x[1]))))
   const out: number[] = []
   for (const r of replies) {
     if (pinLines(r.map(m => m.text ?? '')).length) continue
