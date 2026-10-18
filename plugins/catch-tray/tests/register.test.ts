@@ -37,7 +37,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     engine(on)
     await append(reply(`Working.\n${CATCH}`), $)
     await append(reply(`The reply again, as a Stop hook makes it.\n${CATCH}`), $)
-    await $.prompt.submit({ text: 'go on' })
+    await $.prompt.submit({ text: 'go on' } as any)
     await append(reply(CATCH), $)
     await append(reply('🪤 catch: from a subagent', 'agent-1'), $)
     const ui = await $.ui.mount({ plugin: 'catch-tray', surface, component: 'Pane', requestId: 'catch-tray', props: { title: 'Catch tray', bodyColumns: 60 } as any })
@@ -78,5 +78,14 @@ for (const surface of ['terminal', 'desktop'] as const) {
     const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
     expect(texts).toContain('gh-app needs the gh word ×1 · 1 chat')
     expect(texts).toContain('seen in this chat')
+  })
+
+  test(`a note typed before Watch goes along to Across chats (${surface})`, async ($, on) => {
+    engine(on)
+    await append(reply(CATCH), $)
+    const ui = await $.ui.mount({ plugin: 'catch-tray', surface, component: 'Pane', requestId: 'catch-tray', props: { title: 'Catch tray', bodyColumns: 60 } as any })
+    await ui.input({ key: 'n:here:gh-app needs the gh word', text: 'keep an eye on this', kind: 'change' } as any)
+    await ui.press({ key: 'watch:here:gh-app needs the gh word' })
+    expect((await ui.find({ key: 'n:across:gh-app needs the gh word' }) as any)?.props?.value).toBe('keep an eye on this')
   })
 }
