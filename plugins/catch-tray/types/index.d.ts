@@ -18,6 +18,8 @@ declare module 'claude-code' {
       told: boolean
       // /catches printed the phone list: the next `file 2` / `drop 1` / `watch 3` acts on it.
       armed: boolean
+      // The catch names counted since the last prompt: a reply repeated whole counts each once.
+      counted: string[]
     }
   }
 }

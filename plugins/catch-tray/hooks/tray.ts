@@ -76,7 +76,19 @@ export const apply = (t: Tray, l: Line, chat: string): Tray => {
   return t
 }
 
-export const applyText = (t: Tray, text: string, chat: string) => trapLines(text).reduce((acc, l) => apply(acc, l, chat), t)
+// A reply's 🪤 lines applied, each catch name counted once per prompt: a reply repeated whole (a Stop
+// hook continuing the turn) bumps nothing. `counted` holds the names counted since the last prompt.
+export const applyText = (t: Tray, text: string, chat: string, counted: string[] = []) => {
+  const seen = new Set(counted.map(key))
+  const out = trapLines(text).reduce((acc, l) => {
+    if (l.kind === 'catch') {
+      if (seen.has(key(l.name))) return acc
+      seen.add(key(l.name))
+    }
+    return apply(acc, l, chat)
+  }, t)
+  return { tray: out, counted: [...seen] }
+}
 
 // ---- the three buttons
 

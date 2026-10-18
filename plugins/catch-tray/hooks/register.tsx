@@ -31,6 +31,7 @@ const DRAFTS = { plugin: 'catch-tray', key: 'drafts' } as const
 const SHARED = { plugin: 'catch-tray', key: 'shared' } as const
 const TOLD = { plugin: 'catch-tray', key: 'told' } as const
 const ARMED = { plugin: 'catch-tray', key: 'armed' } as const
+const COUNTED = { plugin: 'catch-tray', key: 'counted' } as const
 
 const draftKey = (where: Where, name: string) => `${where}:${key(name)}`
 
@@ -94,7 +95,9 @@ export const register: Register = on => {
     const text = e.message.content.flatMap((b: any) => (b.type === 'text' ? [b.text] : [])).join('\n')
     if (text.includes('🪤')) {
       const { t, notes } = await load($)
-      await save($, applyText(t, text, await $.session.id()), notes)
+      const done = applyText(t, text, await $.session.id(), (await $.state.get(COUNTED)).value ?? [])
+      await $.state.set(COUNTED, done.counted)
+      await save($, done.tray, notes)
     }
     return next(e)
   })
@@ -110,6 +113,7 @@ export const register: Register = on => {
   })
 
   on('prompt.submit', async ($, e, next) => {
+    await $.state.set(COUNTED, [])
     // The phone's answer to /catches: `file 2`, `drop 1 <note>`, `watch 3`.
     if ((await $.state.get(ARMED)).value) {
       const cmd = phoneCommand(e.text)

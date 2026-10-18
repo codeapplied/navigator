@@ -4,10 +4,13 @@ import { test, expect } from 'bun:test'
 // and drawing run in Claude Code's test kit: plugins/catch-tray/tests (claude plugin test).
 
 import {
-  EMPTY, addNote, applyText, contextNote, drop, filePrompt, markFiling, nudged, numbered, phoneCommand, phoneList,
+  EMPTY, addNote, applyText as applyAll, contextNote, drop, filePrompt, markFiling, nudged, numbered, phoneCommand, phoneList,
   trapLines, waiting, watch, type Tray,
 } from '../../plugins/catch-tray/hooks/tray'
 import { unpinnedFilings } from '../../plugins/parking-band/hooks/trail'
+
+// One reply, as if a prompt came before it.
+const applyText = (t: Tray, text: string, chat: string) => applyAll(t, text, chat).tray
 
 const CATCH = '🪤 catch: gh-app needs the gh word · from A · 💡 make gh-app say the right form'
 
@@ -27,6 +30,14 @@ test('the same name caught again bumps its row, case and backticks aside', () =>
   expect(t.here).toHaveLength(1)
   expect(t.here[0]).toMatchObject({ count: 2, from: '#397', tip: 'make gh-app say the right form', status: 'open' })
   expect(waiting(t)).toBe(1)
+})
+
+test('a reply repeated whole in one turn (a Stop hook continuing it) counts each catch once', () => {
+  const first = applyAll(EMPTY, CATCH, 'c1')
+  const again = applyAll(first.tray, `Repeating the reply.\n${CATCH}`, 'c1', first.counted)
+  expect(again.tray.here[0]!.count).toBe(1)
+  // After the next prompt (counted reset), the same name counts again.
+  expect(applyAll(again.tray, CATCH, 'c1', []).tray.here[0]!.count).toBe(2)
 })
 
 test('File marks the row filing, and its 🪤 filed line marks it filed', () => {
@@ -61,7 +72,7 @@ test('Drop in This chat removes that catch only; its note is kept for Claude', (
 })
 
 test('Watch moves a catch to Across chats; a later chat bumps it there, highlighted, not in This chat', () => {
-  let t = applyText(EMPTY, `${CATCH}\n${CATCH}`, 'c1')
+  let t = applyText(applyText(EMPTY, CATCH, 'c1'), CATCH, 'c1')
   t = watch(t, 'gh-app needs the gh word', 'c1')
   expect(t.here).toEqual([])
   expect(t.watched[0]).toMatchObject({ count: 2, chats: ['c1'] })
