@@ -20,9 +20,9 @@ declare module 'claude-code' {
       armed: boolean
       // The catch names counted since the last prompt: a reply repeated whole counts each once.
       counted: string[]
-      // The card whose note box is open (`<where>:<name key>`), and whether the Muted list is unfolded.
+      // The row whose note box is open (`<where>:<name key>`), and the tab shown.
       editing: string | null
-      mutedOpen: boolean
+      tab: 'new' | 'watching' | 'filed' | 'muted'
       // The turn running is one File started: if it ends with no 🪤 filed line, its row reopens.
       fileTurn: boolean
     }
