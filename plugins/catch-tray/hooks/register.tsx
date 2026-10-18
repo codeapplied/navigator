@@ -24,6 +24,9 @@ const TITLE = 'Catch tray'
 const REPO = 'https://github.com/codeapplied/navigator/issues/'
 const AMBER = '#e6c83c'
 const GREEN = '#50c878'
+// The buttons are icons, named once in the legend under the pane's first heading.
+const ICON = { file: '📝', watch: '👀', drop: '✕' } as const
+const LEGEND = '📝 file as an issue · 👀 watch across chats · ✕ drop'
 
 const HERE = { plugin: 'catch-tray', key: 'here' } as const
 const SEEN = { plugin: 'catch-tray', key: 'seen' } as const
@@ -70,7 +73,14 @@ async function takeDraft($: any, where: Where, name: string) {
 async function act($: any, what: 'file' | 'drop' | 'watch', where: Where, name: string, typed?: string) {
   const { t, notes } = await load($)
   const note = typed ?? (await takeDraft($, where, name))
-  if (what === 'watch') return save($, watch(t, name, await $.session.id()), notes)
+  if (what === 'watch') {
+    // The note goes along to the row's new place in Across chats.
+    if (note) {
+      const drafts = (await $.state.get(DRAFTS)).value ?? {}
+      await $.state.set(DRAFTS, { ...drafts, [draftKey('across', name)]: note })
+    }
+    return save($, watch(t, name, await $.session.id()), notes)
+  }
   if (what === 'drop') return save($, drop(t, where, name), addNote(notes, name, note))
   const row = (where === 'here' ? t.here : t.watched).find(x => key(x.name) === key(name) && x.status === 'open')
   if (!row) return
@@ -194,13 +204,22 @@ export const register: Register = on => {
         <Text color={GREEN}>{`✓ filed #${n}${security ? ' · security' : ''}`}</Text>
       </Link>
     )
+    // The buttons on a line of their own, the note under them: a long note wraps there and never pushes
+    // a button out of the pane.
     const actions = (where: Where, name: string, k: string, buttons: ('file' | 'drop' | 'watch')[]) => (
-      <Box flexDirection="row">
-        <Text>{'  '}</Text>
-        {Input ? <Input key={`n:${k}`} placeholder="note…" value={drafts[k] ?? ''} submitLabel="keep" onInput={setDraft(k)} onSubmit={setDraft(k)} /> : null}
-        {buttons.map(b => (
-          <Button key={`${b}:${k}`} label={b.charAt(0).toUpperCase() + b.slice(1)} variant={b === 'file' ? 'primary' : undefined} onPress={press(b, where, name)} />
-        ))}
+      <Box flexDirection="column">
+        <Box flexDirection="row">
+          <Text>{'  '}</Text>
+          {buttons.map(b => (
+            <Button key={`${b}:${k}`} label={ICON[b]} variant={b === 'file' ? 'primary' : undefined} onPress={press(b, where, name)} />
+          ))}
+        </Box>
+        {Input ? (
+          <Box flexDirection="row">
+            <Text>{'  '}</Text>
+            <Input key={`n:${k}`} placeholder="note…" value={drafts[k] ?? ''} submitLabel="keep" onInput={setDraft(k)} onSubmit={setDraft(k)} />
+          </Box>
+        ) : null}
       </Box>
     )
     const hereRow = (c: Catch) => {
@@ -235,6 +254,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" width={W}>
         <Text bold>{'This chat'}</Text>
+        <Text dimColor wrap="truncate">{LEGEND}</Text>
         {here.length ? here.map(hereRow) : <Text color={GREEN}>{'no catches waiting'}</Text>}
         <Text>{' '}</Text>
         <Text bold>{'Across chats'}</Text>
