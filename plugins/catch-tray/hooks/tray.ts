@@ -100,6 +100,13 @@ export const markFiling = (t: Tray, where: Where, name: string): Tray =>
     ? { ...t, here: t.here.map(x => (same(x.name, name) && x.status === 'open' ? { ...x, status: 'filing' as Status } : x)) }
     : { ...t, watched: t.watched.map(x => (same(x.name, name) && x.status === 'open' ? { ...x, status: 'filing' as Status } : x)) }
 
+// A File turn ended with no 🪤 filed line: its rows are undecided again.
+export const reopen = (t: Tray): Tray => ({
+  ...t,
+  here: t.here.map(x => (x.status === 'filing' ? { ...x, status: 'open' as Status } : x)),
+  watched: t.watched.map(x => (x.status === 'filing' ? { ...x, status: 'open' as Status } : x)),
+})
+
 // Drop in This chat removes the catch only; Drop in Across chats is for good: the name stays quiet.
 export const drop = (t: Tray, where: Where, name: string): Tray =>
   where === 'here'
@@ -111,7 +118,7 @@ export const watch = (t: Tray, name: string, chat: string): Tray => {
   const c = t.here.find(x => same(x.name, name) && x.status === 'open')
   if (!c) return t
   const w: Watched = { name: c.name, from: c.from, tip: c.tip, count: c.count, chats: [chat], status: 'open' }
-  return { ...t, here: t.here.filter(x => x !== c), watched: [...t.watched, w], seen: [...t.seen, c.name] }
+  return { ...t, here: t.here.filter(x => x !== c), watched: [...t.watched, w] }
 }
 
 // A Drop note is kept only when it says something; one per name, the newest wins.
@@ -121,6 +128,9 @@ export const addNote = (notes: DropNote[], name: string, note: string) => {
 }
 
 // ---- what the tray shows
+
+// Where a catch came from, in words: `A` is the chat's main task (the Parking box's word, #397).
+export const fromText = (from?: string) => (!from ? '' : from.trim() === 'A' ? 'from the main task' : `from ${from}`)
 
 export const NUDGE = 3
 export const nudged = (w: Watched) => w.status === 'open' && w.count >= NUDGE
@@ -141,17 +151,18 @@ export const phoneList = (t: Tray, notes: DropNote[]) => {
   const out: string[] = []
   const here = rows.filter(r => r.where === 'here')
   const across = rows.filter(r => r.where === 'across')
-  out.push(`🪤 This chat: ${here.length ? '' : 'no catches waiting'}`)
+  if (!rows.length && !t.here.length) return '🪤 Nothing caught.'
+  if (here.length) out.push('🪤 To decide · this chat')
   rows.forEach((r, i) => {
-    if (r.where === 'across' && r === across[0]) out.push('🪤 Across chats:')
+    if (r.where === 'across' && r === across[0]) out.push('🪤 Watching · all chats')
     const w = r.where === 'across' ? (r.row as Watched) : undefined
     const count = w ? ` ×${w.count} · ${chatsText(w.chats.length)}${nudged(w) ? ' · seen 3 times, file it?' : ''}` : times(r.row.count)
     out.push(`${i + 1}. ${r.name}${count}${r.row.from ? ` · from ${r.row.from}` : ''}`)
     if (r.row.tip) out.push(`   💡 ${r.row.tip}`)
   })
   for (const x of t.here.filter(x => x.status !== 'open'))
-    out.push(`✓ ${x.name} · ${x.status === 'filing' ? 'filing…' : `filed #${x.issue}${x.security ? ' · security' : ''}`}`)
-  if (notes.length) out.push(`Kept drop notes: ${notes.map(n => `${n.name}: ${n.note}`).join(' · ')}`)
+    out.push(x.status === 'filing' ? `⏳ ${x.name} · filing…` : `${x.security ? '🔒' : '✓'} #${x.issue} ${x.name}`)
+  if (notes.length) out.push(`🔇 Claude skips these: ${notes.map(n => `${n.name}: ${n.note}`).join(' · ')}`)
   if (rows.length) out.push('Reply `file 2`, `drop 1 <note>`, `watch 3` (file and drop take a note).')
   return out.join('\n')
 }

@@ -5,7 +5,7 @@ import { test, expect } from 'bun:test'
 
 import {
   EMPTY, addNote, applyText as applyAll, contextNote, drop, filePrompt, markFiling, nudged, numbered, phoneCommand, phoneList,
-  trapLines, waiting, watch, type Tray,
+  fromText, reopen, trapLines, waiting, watch, type Tray,
 } from '../../plugins/catch-tray/hooks/tray'
 import { unpinnedFilings } from '../../plugins/parking-band/hooks/trail'
 
@@ -108,7 +108,7 @@ test('a security finding shows filed, with no buttons to press', () => {
   const t = applyText(EMPTY, '🪤 security: token printed in log · #450', 'c1')
   expect(t.here[0]).toMatchObject({ status: 'filed', issue: 450, security: true })
   expect(numbered(t)).toEqual([])
-  expect(phoneList(t, [])).toContain('✓ token printed in log · filed #450 · security')
+  expect(phoneList(t, [])).toContain('🔒 #450 token printed in log')
 })
 
 test('the phone list numbers This chat, then Across chats, and reads the typed answers', () => {
@@ -119,14 +119,15 @@ test('the phone list numbers This chat, then Across chats, and reads the typed a
   const list = phoneList(t, [{ name: 'old', note: 'not a bug' }])
   expect(list).toContain('1. gh-app needs the gh word · from A')
   expect(list).toContain('2. second')
-  expect(list).toContain('🪤 Across chats:\n3. w ×3 · 2 chats · seen 3 times, file it?')
-  expect(list).toContain('Kept drop notes: old: not a bug')
+  expect(list).toContain('🪤 To decide · this chat\n1. ')
+  expect(list).toContain('🪤 Watching · all chats\n3. w ×3 · 2 chats · seen 3 times, file it?')
+  expect(list).toContain('🔇 Claude skips these: old: not a bug')
   expect(numbered(t).map(r => r.where)).toEqual(['here', 'here', 'across'])
   expect(phoneCommand('file 2')).toEqual({ act: 'file', n: 2, note: '' })
   expect(phoneCommand('Drop 1 not worth it')).toEqual({ act: 'drop', n: 1, note: 'not worth it' })
   expect(phoneCommand('watch 3')).toEqual({ act: 'watch', n: 3, note: '' })
   expect(phoneCommand('file the report')).toBeUndefined()
-  expect(phoneList(EMPTY, [])).toBe('🪤 This chat: no catches waiting')
+  expect(phoneList(EMPTY, [])).toBe('🪤 Nothing caught.')
 })
 
 test('each prompt carries the tray names as data; the chat start adds the Drop notes and quiet names', () => {
@@ -151,4 +152,18 @@ test("a filing the tray asked for raises no ⚠ row on the Parking band (#407)",
   ]
   expect(unpinnedFilings(filing('Filed #460.'))).toEqual([460])
   expect(unpinnedFilings(filing('Filed.\n🪤 filed: x · #460'))).toEqual([])
+})
+
+test('a File turn that filed nothing reopens its rows; a filed row stays filed', () => {
+  let t = applyText(EMPTY, `${CATCH}\n🪤 catch: other`, 'c1')
+  t = markFiling(markFiling(t, 'here', 'gh-app needs the gh word'), 'here', 'other')
+  t = applyText(t, '🪤 filed: other · #470', 'c1')
+  expect(reopen(t).here.map(x => x.status)).toEqual(['open', 'filed'])
+})
+
+test('from A reads as the main task; Watch alone marks nothing as caught again', () => {
+  expect(fromText('A')).toBe('from the main task')
+  expect(fromText('#397')).toBe('from #397')
+  expect(fromText()).toBe('')
+  expect(watch(applyText(EMPTY, CATCH, 'c1'), 'gh-app needs the gh word', 'c1').seen).toEqual([])
 })
