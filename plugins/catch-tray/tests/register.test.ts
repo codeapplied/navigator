@@ -33,9 +33,11 @@ const engine = (on: any, band: any = { type: 'engine', ref: 0 }) => {
 const CATCH = '🪤 catch: gh-app needs the gh word · from A · 💡 make gh-app say the right form'
 
 for (const surface of ['terminal', 'desktop'] as const) {
-  test(`a reply's 🪤 lines fill the pane; a repeat bumps the row; a subagent's are left out (${surface})`, async ($, on) => {
+  test(`a reply's 🪤 lines fill the pane; a repeat after the next prompt bumps the row, one in the same turn doesn't; a subagent's are left out (${surface})`, async ($, on) => {
     engine(on)
     await append(reply(`Working.\n${CATCH}`), $)
+    await append(reply(`The reply again, as a Stop hook makes it.\n${CATCH}`), $)
+    await $.prompt.submit({ text: 'go on' })
     await append(reply(CATCH), $)
     await append(reply('🪤 catch: from a subagent', 'agent-1'), $)
     const ui = await $.ui.mount({ plugin: 'catch-tray', surface, component: 'Pane', requestId: 'catch-tray', props: { title: 'Catch tray', bodyColumns: 60 } as any })
@@ -70,7 +72,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
   test(`/catches watch 1 moves the catch to Across chats, kept in the store (${surface})`, async ($, on) => {
     const { store } = engine(on)
     await append(reply(CATCH), $)
-    await $.command.run({ command: 'catches', args: 'watch 1' })
+    await $.command.run({ command: 'catches', args: 'watch 1' } as any)
     expect(store.get('watched')).toEqual([expect.objectContaining({ name: 'gh-app needs the gh word', count: 1, chats: ['chat-1'] })])
     const ui = await $.ui.mount({ plugin: 'catch-tray', surface, component: 'Pane', requestId: 'catch-tray', props: { title: 'Catch tray', bodyColumns: 60 } as any })
     const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')

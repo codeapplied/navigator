@@ -8,3 +8,6 @@ data/backups/
 .env
 inbox/elocity/workFiles/
 node_modules/
+
+# Laid by Claude Code when it loads a mod from its folder (claude --plugin-dir), for the editor (#413)
+plugins/*/tsconfig.json
