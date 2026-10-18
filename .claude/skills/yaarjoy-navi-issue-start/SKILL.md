@@ -28,6 +28,8 @@ After the rewrite comment, the build moves to a chat started inside the issue's 
 1. Refresh `origin/main` (`yaarjoy-git`, Repo access), then run `/home/joy/navigator/scripts/vm/issue-window.sh open <n> <slug>` from the main folder. It makes `.claude/worktrees/issue-<n>-<slug>` with plain git, and opens Claude inside it, told `issue <n>`, in a split pane beside the pane the job seeker is looking at; their cursor stays put and the bar names `issue-<n>` for 4 s (#335).
 2. Tell the job seeker the pane is open and the build carries on there. This chat writes nothing into that worktree: the chat started inside it holds it (work guard).
 
+**A sub-issue or follow-up filed in the chat that built its parent**, while that chat is open: build it right there, no new pane. That chat already holds the rules, the issue and the code; a new pane would read them all again (#429). In its worktree, `git switch -c issue-<n>-<slug> origin/main`; the start check and the rewrite comment stay. When the chat ends, the work guard releases the parent's number (the folder's name), so release the sub-issue yourself: `gh-project release <n>` once it merges or pauses.
+
 ## Building
 
 The chat in the issue's pane reads the rewrite comment as the issue's meaning, then builds by `yaarjoy-git`: commit, push, PR, merge from inside the worktree. Its last reply ends with the one action left in this pane, a code box holding `/exit`: a reply meant for another chat would be typed here. When the job seeker ends the chat, the pane removes the worktree if nothing is left unsaved and closes; otherwise it keeps both and lists what is unsaved. The work guard sets the issue back to Open on the board (`gh-project release <n>`) when this chat ends, reading `<n>` from the worktree's name.
