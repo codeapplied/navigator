@@ -16,7 +16,7 @@ import type { Register } from 'claude-code'
 
 import {
   EMPTY, addNote, applyText, chatsText, contextNote, drop, filePrompt, key, markFiling, nudged, numbered,
-  phoneCommand, phoneList, times, waiting, watch, type Catch, type DropNote, type Tray, type Watched, type Where,
+  phoneCommand, phoneList, reopen, times, waiting, watch, type Catch, type DropNote, type Tray, type Watched, type Where,
 } from './tray'
 
 const PANE = 'catch-tray'
@@ -24,9 +24,9 @@ const TITLE = 'Catch tray'
 const REPO = 'https://github.com/codeapplied/navigator/issues/'
 const AMBER = '#e6c83c'
 const GREEN = '#50c878'
-// The buttons are icons, named once in the legend under the pane's first heading.
+const BLUE = '#5fa8e6'
+// The buttons are icons, named once in the key on the pane's header.
 const ICON = { file: '📝', watch: '👀', drop: '✕' } as const
-const LEGEND = '📝 file as an issue · 👀 watch across chats · ✕ drop'
 
 const HERE = { plugin: 'catch-tray', key: 'here' } as const
 const SEEN = { plugin: 'catch-tray', key: 'seen' } as const
@@ -35,6 +35,10 @@ const SHARED = { plugin: 'catch-tray', key: 'shared' } as const
 const TOLD = { plugin: 'catch-tray', key: 'told' } as const
 const ARMED = { plugin: 'catch-tray', key: 'armed' } as const
 const COUNTED = { plugin: 'catch-tray', key: 'counted' } as const
+const EDITING = { plugin: 'catch-tray', key: 'editing' } as const
+const MUTED_OPEN = { plugin: 'catch-tray', key: 'mutedOpen' } as const
+const FILE_TURN = { plugin: 'catch-tray', key: 'fileTurn' } as const
+const FILE_HEAD = 'Catch tray: the job seeker pressed File'
 
 const draftKey = (where: Where, name: string) => `${where}:${key(name)}`
 
@@ -112,12 +116,23 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // The turn a File press started (its prompt runs once the session is idle) is marked, for turn.complete.
+  on('turn.start', async ($, e, next) => {
+    if (e.text.includes(FILE_HEAD)) await $.state.set(FILE_TURN, true)
+    return next(e)
+  })
+
   // Another chat may have watched or dropped something: the pane redraws from the store after each turn.
+  // A File turn that ended with no 🪤 filed line (Claude asked first, or the filing failed) puts its
+  // row back to undecided, so no card waits on ⏳ for good.
   on('turn.complete', async ($, e, next) => {
     const r = await next(e)
     if (e.agentId === undefined) {
       const { t, notes } = await load($)
-      await $.state.set(SHARED, { watched: t.watched, quiet: t.quiet, notes })
+      if ((await $.state.get(FILE_TURN)).value) {
+        await $.state.set(FILE_TURN, false)
+        await save($, reopen(t), notes)
+      } else await $.state.set(SHARED, { watched: t.watched, quiet: t.quiet, notes })
     }
     return r
   })
@@ -187,88 +202,136 @@ export const register: Register = on => {
     )
   })
 
+  // The pane (#413, redrawn after the job seeker's test run): a header with the icon key, then cards
+  // grouped by what they need, each group only when it holds something: To decide (this chat, amber),
+  // Watching (all chats, blue; amber once seen 3 times), Filed (one line each), and Muted folded at the
+  // foot. A card's note box opens only on ✎.
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Text, Button, Link } = $.ui.resolve(e)
-    const Input = e.surface === 'mobile' ? undefined : ($.ui.resolve(e) as any).Input
+    const els = $.ui.resolve(e) as any
+    const { Box, Text, Button, Link } = els
+    const Input = e.surface === 'mobile' ? undefined : els.Input
     const here: Catch[] = (await $.state.get(HERE)).value ?? []
     const seen: string[] = (await $.state.get(SEEN)).value ?? []
     const drafts: Record<string, string> = (await $.state.get(DRAFTS)).value ?? {}
+    const editing: string | null = (await $.state.get(EDITING)).value ?? null
+    const mutedOpen: boolean = (await $.state.get(MUTED_OPEN)).value ?? false
     const shared = (await $.state.get(SHARED)).value ?? { watched: [], quiet: [], notes: [] }
     const W = e.props.bodyColumns
+    const card = W - 2 // inside the card's border
 
     const setDraft = (k: string) => (value: string) =>
       void $.state.get(DRAFTS).then((d: any) => $.state.set(DRAFTS, { ...(d.value ?? {}), [k]: value }))
-    const press = (what: 'file' | 'drop' | 'watch', where: Where, name: string) => () => void act($, what, where, name)
-    const filed = (n?: number, security?: boolean) => (
-      <Link href={`${REPO}${n}`}>
-        <Text color={GREEN}>{`✓ filed #${n}${security ? ' · security' : ''}`}</Text>
-      </Link>
-    )
-    // The buttons on a line of their own, the note under them: a long note wraps there and never pushes
-    // a button out of the pane.
-    const actions = (where: Where, name: string, k: string, buttons: ('file' | 'drop' | 'watch')[]) => (
-      <Box flexDirection="column">
-        <Box flexDirection="row">
-          <Text>{'  '}</Text>
-          {buttons.map(b => (
-            <Button key={`${b}:${k}`} label={ICON[b]} variant={b === 'file' ? 'primary' : undefined} onPress={press(b, where, name)} />
-          ))}
-        </Box>
-        {Input ? (
-          <Box flexDirection="row">
-            <Text>{'  '}</Text>
-            <Input key={`n:${k}`} placeholder="note…" value={drafts[k] ?? ''} submitLabel="keep" onInput={setDraft(k)} onSubmit={setDraft(k)} />
-          </Box>
-        ) : null}
+    const closeEditor = () => void $.state.set(EDITING, null)
+    const press = (what: 'file' | 'drop' | 'watch', where: Where, name: string) => () =>
+      void $.state.set(EDITING, null).then(() => act($, what, where, name))
+    const toggleEditor = (k: string) => () => void $.state.set(EDITING, editing === k ? null : k)
+
+    const open = here.filter(c => c.status !== 'filed')
+    const filed = here.filter(c => c.status === 'filed')
+    const watched: Watched[] = shared.watched
+    const muted = [
+      ...shared.notes.map((n: DropNote) => ({ name: n.name, note: n.note })),
+      ...shared.quiet.filter((q: string) => !shared.notes.some((n: DropNote) => key(n.name) === key(q))).map((q: string) => ({ name: q, note: '' })),
+    ]
+
+    const heading = (label: string, scope: string, n: number, color?: string) => (
+      <Box flexDirection="row" marginTop={1}>
+        <Text bold color={color}>{label}</Text>
+        <Text dimColor>{` · ${scope} (${n})`}</Text>
       </Box>
     )
-    const hereRow = (c: Catch) => {
-      const k = draftKey('here', c.name)
+    // The card's foot: the buttons, ✎ for the note, and the note itself (or its box while ✎ is open).
+    const foot = (where: Where, name: string, buttons: ('file' | 'watch' | 'drop')[]) => {
+      const k = draftKey(where, name)
+      const note = drafts[k] ?? ''
       return (
-        <Box key={`h:${k}`} flexDirection="column" width={W}>
-          <Box flexDirection="row">
-            <Text bold={c.status === 'open'} dimColor={c.status !== 'open'} wrap="truncate">{`${c.name}${times(c.count)}${c.from ? ` · from ${c.from}` : ''} `}</Text>
-            {c.status === 'filed' ? filed(c.issue, c.security) : c.status === 'filing' ? <Text dimColor>{'filing…'}</Text> : null}
+        <Box flexDirection="column">
+          <Box flexDirection="row" gap={1}>
+            {buttons.map(b => (
+              <Button key={`${b}:${k}`} label={ICON[b]} variant={b === 'file' ? 'primary' : undefined} onPress={press(b, where, name)} />
+            ))}
+            {Input ? <Button key={`edit:${k}`} label={editing === k ? '✎ done' : note ? '✎ edit note' : '✎ note'} onPress={toggleEditor(k)} /> : null}
           </Box>
-          {c.tip && c.status === 'open' ? <Text dimColor wrap="wrap">{`  💡 ${c.tip}`}</Text> : null}
-          {c.status === 'open' ? actions('here', c.name, k, ['file', 'drop', 'watch']) : null}
+          {Input && editing === k ? (
+            <Input key={`n:${k}`} placeholder="a note for the issue, or why to drop it" value={note} submitLabel="keep" onInput={setDraft(k)} onSubmit={closeEditor} />
+          ) : note ? (
+            <Text italic dimColor wrap="wrap">{`✎ ${note}`}</Text>
+          ) : null}
         </Box>
       )
     }
-    const acrossRow = (w: Watched) => {
-      const k = draftKey('across', w.name)
-      const here = seen.some(s => key(s) === key(w.name))
+    const top = (name: string, badge: string, badgeColor?: string) => (
+      <Box flexDirection="row" justifyContent="space-between" width={card - 2}>
+        <Box flexShrink={1}><Text bold wrap="wrap">{name}</Text></Box>
+        {badge ? <Text color={badgeColor} dimColor={!badgeColor}>{` ${badge}`}</Text> : null}
+      </Box>
+    )
+    const decideCard = (c: Catch) => (
+      <Box key={`h:${key(c.name)}`} flexDirection="column" borderStyle="round" borderColor={AMBER} paddingX={1} width={W}>
+        {top(c.name, times(c.count).trim())}
+        {c.tip ? <Text wrap="wrap">{`💡 ${c.tip}`}</Text> : null}
+        {c.from ? <Text dimColor wrap="truncate">{`from ${c.from}`}</Text> : null}
+        {c.status === 'filing' ? <Text color={BLUE}>{'⏳ filing as an issue…'}</Text> : foot('here', c.name, ['file', 'watch', 'drop'])}
+      </Box>
+    )
+    const watchCard = (w: Watched) => {
+      const hot = nudged(w)
+      const again = seen.some(s => key(s) === key(w.name))
       return (
-        <Box key={`a:${k}`} flexDirection="column" width={W}>
-          <Text color={nudged(w) ? AMBER : undefined} bold wrap="truncate">{`${w.name} ×${w.count} · ${chatsText(w.chats.length)}`}</Text>
-          {nudged(w) ? <Text color={AMBER}>{'  seen 3 times, file it?'}</Text> : null}
-          {here ? <Text inverse>{' seen in this chat '}</Text> : null}
-          {w.tip ? <Text dimColor wrap="wrap">{`  💡 ${w.tip}`}</Text> : null}
-          {w.status === 'filing' ? <Text dimColor>{'  filing…'}</Text> : actions('across', w.name, k, ['file', 'drop'])}
+        <Box key={`a:${key(w.name)}`} flexDirection="column" borderStyle="round" borderColor={hot ? AMBER : BLUE} paddingX={1} width={W}>
+          {top(w.name, `×${w.count} · ${chatsText(w.chats.length)}`, hot ? AMBER : undefined)}
+          {hot ? <Text color={AMBER}>{`⚠ seen ${w.count} times: file it?`}</Text> : null}
+          {again ? <Text color={BLUE}>{'↺ caught again in this chat'}</Text> : null}
+          {w.tip ? <Text wrap="wrap">{`💡 ${w.tip}`}</Text> : null}
+          {w.status === 'filing' ? <Text color={BLUE}>{'⏳ filing as an issue…'}</Text> : foot('across', w.name, ['file', 'drop'])}
         </Box>
       )
     }
-    const removeNote = (n: DropNote) => () =>
-      void load($).then(({ t, notes }) => save($, t, notes.filter(x => key(x.name) !== key(n.name))))
+    const filedLine = (c: Catch) => (
+      <Box key={`f:${key(c.name)}`} flexDirection="row">
+        <Link href={`${REPO}${c.issue}`}>
+          <Text color={GREEN}>{`${c.security ? '🔒' : '✓'} #${c.issue} `}</Text>
+        </Link>
+        <Text dimColor wrap="truncate">{c.name}</Text>
+      </Box>
+    )
+    const unmute = (name: string) => () =>
+      void load($).then(({ t, notes }) =>
+        save($, { ...t, quiet: t.quiet.filter(q => key(q) !== key(name)) }, notes.filter(x => key(x.name) !== key(name))),
+      )
 
+    const empty = !open.length && !watched.length && !filed.length
     return (
       <Box flexDirection="column" width={W}>
-        <Text bold>{'This chat'}</Text>
-        <Text dimColor wrap="truncate">{LEGEND}</Text>
-        {here.length ? here.map(hereRow) : <Text color={GREEN}>{'no catches waiting'}</Text>}
-        <Text>{' '}</Text>
-        <Text bold>{'Across chats'}</Text>
-        {shared.watched.length ? shared.watched.map(acrossRow) : <Text dimColor>{'nothing watched'}</Text>}
-        {shared.notes.length ? (
-          <Box flexDirection="column">
-            <Text>{' '}</Text>
-            <Text bold>{'Drop notes Claude is told'}</Text>
-            {shared.notes.map((n: DropNote) => (
-              <Box key={`d:${key(n.name)}`} flexDirection="row">
-                <Text dimColor wrap="truncate">{`${n.name}: ${n.note} `}</Text>
-                <Button key={`rm:${key(n.name)}`} plain label="remove" onPress={removeNote(n)} />
-              </Box>
-            ))}
+        <Box flexDirection="row" justifyContent="space-between" flexWrap="wrap" width={W}>
+          <Text bold>{'🪤 Catches'}</Text>
+          <Text dimColor>{'📝 file · 👀 watch · ✕ drop'}</Text>
+        </Box>
+        {empty ? (
+          <Box flexDirection="column" marginTop={1}>
+            <Text color={GREEN}>{'Nothing caught.'}</Text>
+            <Text dimColor wrap="wrap">{'When Claude spots something that may deserve an issue, it lands here for you to file, watch or drop, whenever suits you.'}</Text>
+          </Box>
+        ) : null}
+        {open.length ? heading('To decide', 'this chat', open.length, AMBER) : null}
+        {open.map(decideCard)}
+        {watched.length ? heading('Watching', 'all chats', watched.length, BLUE) : null}
+        {watched.map(watchCard)}
+        {filed.length ? heading('Filed', 'this chat', filed.length, GREEN) : null}
+        {filed.map(filedLine)}
+        {muted.length ? (
+          <Box flexDirection="column" marginTop={1}>
+            <Button key="muted" plain label={`${mutedOpen ? '▾' : '▸'} 🔇 Claude skips these (${muted.length})`} onPress={() => void $.state.set(MUTED_OPEN, !mutedOpen)} />
+            {mutedOpen
+              ? muted.map(m => (
+                  <Box key={`m:${key(m.name)}`} flexDirection="row" gap={1}>
+                    <Button key={`rm:${key(m.name)}`} plain label="✕" onPress={unmute(m.name)} />
+                    <Box flexShrink={1}>
+                      <Text dimColor wrap="wrap">{m.note ? `${m.name}: ${m.note}` : m.name}</Text>
+                    </Box>
+                  </Box>
+                ))
+              : null}
           </Box>
         ) : null}
       </Box>
