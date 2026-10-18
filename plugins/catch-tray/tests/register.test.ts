@@ -15,16 +15,14 @@ const reply = (text: string, agentId?: string) => ({
 // read it; the tray reads a row before passing it on.
 const append = (r: ReturnType<typeof reply>, $: any) => $.session.append(r).catch(() => undefined)
 
-// What the engine would answer beneath the tray: a store kept in memory, this chat's id, no pane shown,
-// and an empty band. `submitted` collects the prompts the tray starts.
+// What the engine would answer beneath the tray: a store kept in memory, this chat's id, and an empty
+// band (or another mod's). `submitted` collects the prompts the tray starts.
 const engine = (on: any, band: any = { type: 'engine', ref: 0 }) => {
   const store = new Map<string, unknown>()
   const submitted: string[] = []
   on('store.get', (_$: any, e: any) => ({ value: store.get(e.key) }))
   on('store.set', (_$: any, e: any) => (store.set(e.key, e.value), { value: undefined }))
   on('session.id', () => ({ value: 'chat-1' }))
-  on('ui.panes', () => ({ value: [] }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
   on('prompt.submit', (_$: any, e: any) => (submitted.push(e.text), { text: e.text }))
   on('ui.render', { component: 'AbovePrompt' }, () => band)
   return { store, submitted }
@@ -35,7 +33,7 @@ const CATCH = '🪤 catch: gh-app needs the gh word · from A · 💡 make gh-ap
 const key = (name: string) => name.replace(/`/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 const NAME = 'gh-app needs the gh word'
 const pane = ($: any, surface: any) =>
-  $.ui.mount({ plugin: 'catch-tray', surface, component: 'Pane', requestId: 'catch-tray', props: { title: 'Catch tray', bodyColumns: 60 } as any })
+  $.ui.mount({ plugin: 'catch-tray', surface, component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 60 } as any })
 const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: any) => t.text).join('\n')
 const labels = async (ui: any) => (await ui.findAll({ type: 'Button' })).map((b: any) => b.props?.label ?? b.text)
 
@@ -70,13 +68,40 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(all).not.toContain('second one')
   })
 
-  test(`the band row counts what waits, beneath another mod's band (${surface})`, async ($, on) => {
+  test(`the tray draws above another mod's band (${surface})`, async ($, on) => {
     engine(on, { type: 'Text', props: {}, children: ['📋 no detours'] })
     await append(reply(CATCH), $)
-    const ui = await $.ui.mount({ plugin: 'catch-tray', surface, component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 60 } as any })
-    const all = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
-    expect(all[0]).toBe('📋 no detours')
-    expect(all.join('\n')).toContain('🪤 1 catch waiting')
+    const all = (await (await pane($, surface)).findAll({ type: 'Text' })).map((t: any) => t.text)
+    expect(all.indexOf(NAME)).toBeGreaterThan(-1)
+    expect(all.at(-1)).toBe('📋 no detours')
+  })
+
+  test(`with nothing caught the tray still shows its tabs and "Nothing new caught." (${surface})`, async ($, on) => {
+    engine(on)
+    const ui = await pane($, surface)
+    expect(await labels(ui)).toContain('New 0')
+    expect(await texts(ui)).toContain('Nothing new caught.')
+  })
+
+  test(`at most 3 catches show, then +n more, which shows the rest (${surface})`, async ($, on) => {
+    engine(on)
+    await append(reply(['one', 'two', 'three', 'four', 'five'].map(n => `🪤 catch: catch ${n}`).join('\n')), $)
+    const ui = await pane($, surface)
+    expect(await texts(ui)).toContain('catch three')
+    expect(await texts(ui)).not.toContain('catch four')
+    expect(await labels(ui)).toContain('+2 more')
+    await ui.press({ key: 'more' })
+    expect(await texts(ui)).toContain('catch five')
+    expect(await labels(ui)).not.toContain('+2 more')
+  })
+
+  test(`/catches lists the catches as text, and a typed \`drop 1\` answers it (${surface})`, async ($, on) => {
+    engine(on)
+    await append(reply(CATCH), $)
+    const listed: any = await $.command.run({ command: 'catches', args: '' } as any)
+    expect(listed.text).toContain(`1. ${NAME}`)
+    const answered: any = await $.prompt.submit({ text: 'drop 1 not now' } as any)
+    expect(answered.drop).toContain('drop 1')
   })
 
   test(`/catches watch 1 moves the catch to the Watching tab, kept in the store (${surface})`, async ($, on) => {
