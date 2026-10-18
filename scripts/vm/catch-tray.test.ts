@@ -5,7 +5,7 @@ import { test, expect } from 'bun:test'
 
 import {
   EMPTY, addNote, applyText as applyAll, contextNote, drop, filePrompt, markFiling, nudged, numbered, phoneCommand, phoneList,
-  reopen, trapLines, waiting, watch, type Tray,
+  fromText, reopen, trapLines, waiting, watch, type Tray,
 } from '../../plugins/catch-tray/hooks/tray'
 import { unpinnedFilings } from '../../plugins/parking-band/hooks/trail'
 
@@ -159,4 +159,11 @@ test('a File turn that filed nothing reopens its rows; a filed row stays filed',
   t = markFiling(markFiling(t, 'here', 'gh-app needs the gh word'), 'here', 'other')
   t = applyText(t, '🪤 filed: other · #470', 'c1')
   expect(reopen(t).here.map(x => x.status)).toEqual(['open', 'filed'])
+})
+
+test('from A reads as the main task; Watch alone marks nothing as caught again', () => {
+  expect(fromText('A')).toBe('from the main task')
+  expect(fromText('#397')).toBe('from #397')
+  expect(fromText()).toBe('')
+  expect(watch(applyText(EMPTY, CATCH, 'c1'), 'gh-app needs the gh word', 'c1').seen).toEqual([])
 })

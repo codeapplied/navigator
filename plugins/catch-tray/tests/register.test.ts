@@ -45,7 +45,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(texts).toContain('To decide')
     expect(texts).toContain('gh-app needs the gh word')
     expect(texts).toContain('×2')
-    expect(texts).toContain('from A')
+    expect(texts).toContain('from the main task')
     expect(texts).toContain('💡 make gh-app say the right form')
     expect(texts).not.toContain('from a subagent')
   })
@@ -81,7 +81,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
     expect(texts).toContain('Watching')
     expect(texts).toContain('×1 · 1 chat')
-    expect(texts).toContain('↺ caught again in this chat')
+    expect(texts).not.toContain('↺ caught again in this chat')
     expect(texts).not.toContain('To decide')
   })
 

@@ -118,7 +118,7 @@ export const watch = (t: Tray, name: string, chat: string): Tray => {
   const c = t.here.find(x => same(x.name, name) && x.status === 'open')
   if (!c) return t
   const w: Watched = { name: c.name, from: c.from, tip: c.tip, count: c.count, chats: [chat], status: 'open' }
-  return { ...t, here: t.here.filter(x => x !== c), watched: [...t.watched, w], seen: [...t.seen, c.name] }
+  return { ...t, here: t.here.filter(x => x !== c), watched: [...t.watched, w] }
 }
 
 // A Drop note is kept only when it says something; one per name, the newest wins.
@@ -128,6 +128,9 @@ export const addNote = (notes: DropNote[], name: string, note: string) => {
 }
 
 // ---- what the tray shows
+
+// Where a catch came from, in words: `A` is the chat's main task (the Parking box's word, #397).
+export const fromText = (from?: string) => (!from ? '' : from.trim() === 'A' ? 'from the main task' : `from ${from}`)
 
 export const NUDGE = 3
 export const nudged = (w: Watched) => w.status === 'open' && w.count >= NUDGE

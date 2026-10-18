@@ -16,7 +16,7 @@ import type { Register } from 'claude-code'
 
 import {
   EMPTY, addNote, applyText, chatsText, contextNote, drop, filePrompt, key, markFiling, nudged, numbered,
-  phoneCommand, phoneList, reopen, times, waiting, watch, type Catch, type DropNote, type Tray, type Watched, type Where,
+  fromText, phoneCommand, phoneList, reopen, times, waiting, watch, type Catch, type DropNote, type Tray, type Watched, type Where,
 } from './tray'
 
 const PANE = 'catch-tray'
@@ -96,8 +96,9 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const r = await next(e)
     await $.command.register({ name: 'catches', description: 'Open the catch tray (on the phone: list the catches to file, drop or watch)', argumentHint: '[file|drop|watch <n> [note]]' })
+    // A File turn ends with its chat: a watched card left on ⏳ by an earlier chat is undecided again.
     const { t, notes } = await load($)
-    await $.state.set(SHARED, { watched: t.watched, quiet: t.quiet, notes })
+    await save($, reopen(t), notes)
     void $.ui.open({ id: PANE, title: TITLE })
     return r
   })
@@ -270,7 +271,7 @@ export const register: Register = on => {
       <Box key={`h:${key(c.name)}`} flexDirection="column" borderStyle="round" borderColor={AMBER} paddingX={1} width={W}>
         {top(c.name, times(c.count).trim())}
         {c.tip ? <Text wrap="wrap">{`💡 ${c.tip}`}</Text> : null}
-        {c.from ? <Text dimColor wrap="truncate">{`from ${c.from}`}</Text> : null}
+        {c.from ? <Text dimColor wrap="truncate">{fromText(c.from)}</Text> : null}
         {c.status === 'filing' ? <Text color={BLUE}>{'⏳ filing as an issue…'}</Text> : foot('here', c.name, ['file', 'watch', 'drop'])}
       </Box>
     )
