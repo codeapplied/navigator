@@ -104,8 +104,11 @@ export const register: Register = on => {
     return r
   })
 
+  // Another mod's band row (the catch tray, #413) is drawn beneath the box, whichever runs first.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey) return next(e)
+    const drawn = await next(e)
+    if (e.props.hasSurvey) return drawn
+    const below = drawn && (drawn as any).type !== 'engine' ? drawn : null
     const t = build(lines)
     const now = await $.clock.now()
 
@@ -146,6 +149,7 @@ export const register: Register = on => {
             {segs.map((s, j) => paint(s, `${i}.${j}`))}
           </Box>
         ))}
+        {below}
       </Box>
     )
   })

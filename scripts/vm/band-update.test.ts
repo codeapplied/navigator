@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// band-update.sh (#411): a merged band change reaches the main folder Claude Code loads it from.
+// band-update.sh (#411, #413): a merged band or catch tray change reaches the main folder Claude Code loads it from.
 
 const SCRIPT = join(import.meta.dir, "band-update.sh");
 const dir = mkdtempSync(join(tmpdir(), "navigator-band-update-test-"));
@@ -15,7 +15,8 @@ const root = join(dir, "navigator"); // the main folder
 const bin = join(dir, "bin");
 const log = join(dir, "calls.log");
 
-// Fake gh-app logs its call. Fake claude prints a plugin list whose "Read from" is $dir/readfrom.
+// Fake gh-app logs its call. Fake claude prints a plugin list whose "Read from" lines are $dir/readfrom
+// (the band) and $dir/readfrom-tray (the catch tray).
 const fake = (body: string) => `#!/bin/bash\n${body}\n`;
 mkdirSync(bin, { recursive: true });
 writeFileSync(join(bin, "gh-app"), fake(`echo "gh-app $*" >> "${log}"`));
@@ -25,6 +26,12 @@ Installed plugins:
   ❯ parking-band@navigator-plugins
     Version: 0.1.0
     Read from: $(cat "${dir}/readfrom")
+    Scope: user
+    Status: ✔ enabled
+
+  ❯ catch-tray@navigator-plugins
+    Version: 0.1.0
+    Read from: $(cat "${dir}/readfrom-tray")
     Scope: user
     Status: ✔ enabled
 
@@ -58,6 +65,7 @@ const band = () => readFileSync(join(root, "plugins/parking-band/register.tsx"),
 beforeEach(() => {
   for (const p of [mirror, work, root, log]) rmSync(p, { recursive: true, force: true });
   writeFileSync(join(dir, "readfrom"), join(root, "plugins/parking-band"));
+  writeFileSync(join(dir, "readfrom-tray"), join(root, "plugins/catch-tray"));
   git(dir, "init", "-q", "--bare", "-b", "main", mirror);
   git(dir, "clone", "-q", mirror, work);
   mkdirSync(join(work, "plugins/parking-band"), { recursive: true });
@@ -118,4 +126,11 @@ test("Claude Code reading the band from somewhere else fails the check", () => {
   expect(r.code).toBe(2);
   expect(r.err).toContain("reads parking-band from '/home/joy/.claude/plugins/cache");
   expect(existsSync(join(root, "plugins"))).toBe(true);
+});
+
+test("the catch tray read from somewhere else fails the check too (#413)", () => {
+  writeFileSync(join(dir, "readfrom-tray"), "");
+  const r = run();
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("reads catch-tray from 'nowhere', not " + join(root, "plugins/catch-tray"));
 });

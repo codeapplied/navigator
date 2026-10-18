@@ -1,0 +1,80 @@
+import { expect, test } from 'claude-code/testing'
+
+// The catch tray's hooks in Claude Code's test kit (#413): `claude plugin test plugins/catch-tray`.
+// The logic itself is tested by plain bun: scripts/vm/catch-tray.test.ts.
+
+const reply = (text: string, agentId?: string) => ({
+  message: { type: 'assistant' as const, role: 'assistant' as const, content: [{ type: 'text' as const, text }] },
+  door: 'response' as const,
+  origin: { kind: 'model' as const, model: 'test' },
+  uuid: crypto.randomUUID(),
+  ...(agentId ? { agentId } : {}),
+})
+
+// The kit has nothing beneath session.append to store the row, so the call rejects once the tray has
+// read it; the tray reads a row before passing it on.
+const append = (r: ReturnType<typeof reply>, $: any) => $.session.append(r).catch(() => undefined)
+
+// What the engine would answer beneath the tray: a store kept in memory, this chat's id, no pane shown,
+// and an empty band. `submitted` collects the prompts the tray starts.
+const engine = (on: any, band: any = { type: 'engine', ref: 0 }) => {
+  const store = new Map<string, unknown>()
+  const submitted: string[] = []
+  on('store.get', (_$: any, e: any) => ({ value: store.get(e.key) }))
+  on('store.set', (_$: any, e: any) => (store.set(e.key, e.value), { value: undefined }))
+  on('session.id', () => ({ value: 'chat-1' }))
+  on('ui.panes', () => ({ value: [] }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('prompt.submit', (_$: any, e: any) => (submitted.push(e.text), { text: e.text }))
+  on('ui.render', { component: 'AbovePrompt' }, () => band)
+  return { store, submitted }
+}
+
+const CATCH = '🪤 catch: gh-app needs the gh word · from A · 💡 make gh-app say the right form'
+
+for (const surface of ['terminal', 'desktop'] as const) {
+  test(`a reply's 🪤 lines fill the pane; a repeat bumps the row; a subagent's are left out (${surface})`, async ($, on) => {
+    engine(on)
+    await append(reply(`Working.\n${CATCH}`), $)
+    await append(reply(CATCH), $)
+    await append(reply('🪤 catch: from a subagent', 'agent-1'), $)
+    const ui = await $.ui.mount({ plugin: 'catch-tray', surface, component: 'Pane', requestId: 'catch-tray', props: { title: 'Catch tray', bodyColumns: 60 } as any })
+    const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
+    expect(texts).toContain('gh-app needs the gh word ×2 · from A')
+    expect(texts).toContain('💡 make gh-app say the right form')
+    expect(texts).not.toContain('from a subagent')
+  })
+
+  test(`File starts its own turn with the catch as data; Drop removes the row (${surface})`, async ($, on) => {
+    const { submitted } = engine(on)
+    await append(reply(`${CATCH}\n🪤 catch: second one`), $)
+    const ui = await $.ui.mount({ plugin: 'catch-tray', surface, component: 'Pane', requestId: 'catch-tray', props: { title: 'Catch tray', bodyColumns: 60 } as any })
+    await ui.press({ key: 'file:here:gh-app needs the gh word' })
+    expect(submitted.at(-1)).toContain('pressed File on a catch')
+    expect(submitted.at(-1)).toContain('🪤 filed: gh-app needs the gh word · #<number>')
+    await ui.press({ key: 'drop:here:second one' })
+    const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
+    expect(texts).toContain('filing…')
+    expect(texts).not.toContain('second one')
+  })
+
+  test(`the band row counts what waits, beneath another mod's band (${surface})`, async ($, on) => {
+    engine(on, { type: 'Text', props: {}, children: ['📋 no detours'] })
+    await append(reply(CATCH), $)
+    const ui = await $.ui.mount({ plugin: 'catch-tray', surface, component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 60 } as any })
+    const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text)
+    expect(texts[0]).toBe('📋 no detours')
+    expect(texts.join('\n')).toContain('🪤 1 catch waiting')
+  })
+
+  test(`/catches watch 1 moves the catch to Across chats, kept in the store (${surface})`, async ($, on) => {
+    const { store } = engine(on)
+    await append(reply(CATCH), $)
+    await $.command.run({ command: 'catches', args: 'watch 1' })
+    expect(store.get('watched')).toEqual([expect.objectContaining({ name: 'gh-app needs the gh word', count: 1, chats: ['chat-1'] })])
+    const ui = await $.ui.mount({ plugin: 'catch-tray', surface, component: 'Pane', requestId: 'catch-tray', props: { title: 'Catch tray', bodyColumns: 60 } as any })
+    const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
+    expect(texts).toContain('gh-app needs the gh word ×1 · 1 chat')
+    expect(texts).toContain('seen in this chat')
+  })
+}
