@@ -25,7 +25,7 @@ const REPO = 'https://github.com/codeapplied/navigator/issues/'
 const AMBER = '#e6c83c'
 const GREEN = '#50c878'
 const BLUE = '#5fa8e6'
-// The buttons are icons, named once in the key on the pane's header.
+// The buttons are icons: 📝 file as an issue, 👀 watch across chats, ✕ drop (the job seeker knows them).
 const ICON = { file: '📝', watch: '👀', drop: '✕' } as const
 
 const HERE = { plugin: 'catch-tray', key: 'here' } as const
@@ -36,7 +36,8 @@ const TOLD = { plugin: 'catch-tray', key: 'told' } as const
 const ARMED = { plugin: 'catch-tray', key: 'armed' } as const
 const COUNTED = { plugin: 'catch-tray', key: 'counted' } as const
 const EDITING = { plugin: 'catch-tray', key: 'editing' } as const
-const MUTED_OPEN = { plugin: 'catch-tray', key: 'mutedOpen' } as const
+const TAB = { plugin: 'catch-tray', key: 'tab' } as const
+type Tab = 'new' | 'watching' | 'filed' | 'muted'
 const FILE_TURN = { plugin: 'catch-tray', key: 'fileTurn' } as const
 const FILE_HEAD = 'Catch tray: the job seeker pressed File'
 
@@ -203,10 +204,10 @@ export const register: Register = on => {
     )
   })
 
-  // The pane (#413, redrawn after the job seeker's test run): a header with the icon key, then cards
-  // grouped by what they need, each group only when it holds something: To decide (this chat, amber),
-  // Watching (all chats, blue; amber once seen 3 times), Filed (one line each), and Muted folded at the
-  // foot. A card's note box opens only on ✎.
+  // The pane (#413, the job seeker's pick from six layouts, 2026-10-19): Inbox rows under Tabs. The top
+  // line is the tabs (New · Watching · Filed · 🔇 Muted, the last two only when they hold something); under
+  // it one catch per line (a coloured dot, the name, its count, then 📝 👀 ✕ ✎), its 💡 tip dim beneath.
+  // The note box opens under its row on ✎; a kept note shows in italics there.
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const els = $.ui.resolve(e) as any
     const { Box, Text, Button, Link } = els
@@ -215,17 +216,8 @@ export const register: Register = on => {
     const seen: string[] = (await $.state.get(SEEN)).value ?? []
     const drafts: Record<string, string> = (await $.state.get(DRAFTS)).value ?? {}
     const editing: string | null = (await $.state.get(EDITING)).value ?? null
-    const mutedOpen: boolean = (await $.state.get(MUTED_OPEN)).value ?? false
     const shared = (await $.state.get(SHARED)).value ?? { watched: [], quiet: [], notes: [] }
     const W = e.props.bodyColumns
-    const card = W - 2 // inside the card's border
-
-    const setDraft = (k: string) => (value: string) =>
-      void $.state.get(DRAFTS).then((d: any) => $.state.set(DRAFTS, { ...(d.value ?? {}), [k]: value }))
-    const closeEditor = () => void $.state.set(EDITING, null)
-    const press = (what: 'file' | 'drop' | 'watch', where: Where, name: string) => () =>
-      void $.state.set(EDITING, null).then(() => act($, what, where, name))
-    const toggleEditor = (k: string) => () => void $.state.set(EDITING, editing === k ? null : k)
 
     const open = here.filter(c => c.status !== 'filed')
     const filed = here.filter(c => c.status === 'filed')
@@ -234,107 +226,108 @@ export const register: Register = on => {
       ...shared.notes.map((n: DropNote) => ({ name: n.name, note: n.note })),
       ...shared.quiet.filter((q: string) => !shared.notes.some((n: DropNote) => key(n.name) === key(q))).map((q: string) => ({ name: q, note: '' })),
     ]
+    const tabs: { id: Tab; label: string; n: number; color?: string }[] = [
+      { id: 'new', label: 'New', n: open.length, color: AMBER },
+      { id: 'watching', label: 'Watching', n: watched.length, color: watched.some(nudged) ? AMBER : BLUE },
+      ...(filed.length ? [{ id: 'filed' as Tab, label: 'Filed', n: filed.length, color: GREEN }] : []),
+      ...(muted.length ? [{ id: 'muted' as Tab, label: '🔇', n: muted.length }] : []),
+    ]
+    const picked: Tab = (await $.state.get(TAB)).value ?? 'new'
+    const tab = tabs.some(t => t.id === picked) ? picked : 'new'
 
-    const heading = (label: string, scope: string, n: number, color?: string) => (
-      <Box flexDirection="row" marginTop={1}>
-        <Text bold color={color}>{label}</Text>
-        <Text dimColor>{` · ${scope} (${n})`}</Text>
-      </Box>
-    )
-    // The card's foot: the buttons, ✎ for the note, and the note itself (or its box while ✎ is open).
-    const foot = (where: Where, name: string, buttons: ('file' | 'watch' | 'drop')[]) => {
-      const k = draftKey(where, name)
-      const note = drafts[k] ?? ''
-      return (
-        <Box flexDirection="column">
-          <Box flexDirection="row" gap={1}>
-            {buttons.map(b => (
-              <Button key={`${b}:${k}`} label={ICON[b]} variant={b === 'file' ? 'primary' : undefined} onPress={press(b, where, name)} />
-            ))}
-            {Input ? <Button key={`edit:${k}`} label={editing === k ? '✎ done' : note ? '✎ edit note' : '✎ note'} onPress={toggleEditor(k)} /> : null}
-          </Box>
-          {Input && editing === k ? (
-            <Input key={`n:${k}`} placeholder="a note for the issue, or why to drop it" value={note} submitLabel="keep" onInput={setDraft(k)} onSubmit={closeEditor} />
-          ) : note ? (
-            <Text italic dimColor wrap="wrap">{`✎ ${note}`}</Text>
-          ) : null}
-        </Box>
-      )
-    }
-    const top = (name: string, badge: string, badgeColor?: string) => (
-      <Box flexDirection="row" justifyContent="space-between" width={card - 2}>
-        <Box flexShrink={1}><Text bold wrap="wrap">{name}</Text></Box>
-        {badge ? <Text color={badgeColor} dimColor={!badgeColor}>{` ${badge}`}</Text> : null}
-      </Box>
-    )
-    const decideCard = (c: Catch) => (
-      <Box key={`h:${key(c.name)}`} flexDirection="column" borderStyle="round" borderColor={AMBER} paddingX={1} width={W}>
-        {top(c.name, times(c.count).trim())}
-        {c.tip ? <Text wrap="wrap">{`💡 ${c.tip}`}</Text> : null}
-        {c.from ? <Text dimColor wrap="truncate">{fromText(c.from)}</Text> : null}
-        {c.status === 'filing' ? <Text color={BLUE}>{'⏳ filing as an issue…'}</Text> : foot('here', c.name, ['file', 'watch', 'drop'])}
-      </Box>
-    )
-    const watchCard = (w: Watched) => {
-      const hot = nudged(w)
-      const again = seen.some(s => key(s) === key(w.name))
-      return (
-        <Box key={`a:${key(w.name)}`} flexDirection="column" borderStyle="round" borderColor={hot ? AMBER : BLUE} paddingX={1} width={W}>
-          {top(w.name, `×${w.count} · ${chatsText(w.chats.length)}`, hot ? AMBER : undefined)}
-          {hot ? <Text color={AMBER}>{`⚠ seen ${w.count} times: file it?`}</Text> : null}
-          {again ? <Text color={BLUE}>{'↺ caught again in this chat'}</Text> : null}
-          {w.tip ? <Text wrap="wrap">{`💡 ${w.tip}`}</Text> : null}
-          {w.status === 'filing' ? <Text color={BLUE}>{'⏳ filing as an issue…'}</Text> : foot('across', w.name, ['file', 'drop'])}
-        </Box>
-      )
-    }
-    const filedLine = (c: Catch) => (
-      <Box key={`f:${key(c.name)}`} flexDirection="row">
-        <Link href={`${REPO}${c.issue}`}>
-          <Text color={GREEN}>{`${c.security ? '🔒' : '✓'} #${c.issue} `}</Text>
-        </Link>
-        <Text dimColor wrap="truncate">{c.name}</Text>
-      </Box>
-    )
+    const setDraft = (k: string) => (value: string) =>
+      void $.state.get(DRAFTS).then((d: any) => $.state.set(DRAFTS, { ...(d.value ?? {}), [k]: value }))
+    const press = (what: 'file' | 'drop' | 'watch', where: Where, name: string) => () =>
+      void $.state.set(EDITING, null).then(() => act($, what, where, name))
     const unmute = (name: string) => () =>
       void load($).then(({ t, notes }) =>
         save($, { ...t, quiet: t.quiet.filter(q => key(q) !== key(name)) }, notes.filter(x => key(x.name) !== key(name))),
       )
 
-    const empty = !open.length && !watched.length && !filed.length
+    // One catch: the line with its dot, name, count and icons; the tip (and where from) dim under it.
+    const row = (where: Where, c: { name: string; from?: string; tip?: string; status: string }, dot: string, badge: string, buttons: ('file' | 'watch' | 'drop')[], badgeColor?: string) => {
+      const k = draftKey(where, c.name)
+      const note = drafts[k] ?? ''
+      const filing = c.status === 'filing'
+      const tip = [c.tip ? `💡 ${c.tip}` : '', c.from && c.from.trim() !== 'A' ? `from ${c.from}` : ''].filter(Boolean).join(' · ')
+      return (
+        <Box key={`${where}:${key(c.name)}`} flexDirection="column" width={W}>
+          <Box flexDirection="row" justifyContent="space-between" width={W}>
+            <Box flexDirection="row" flexShrink={1}>
+              <Text color={dot}>{'● '}</Text>
+              <Text bold wrap="truncate">{c.name}</Text>
+              {badge ? <Text color={badgeColor} dimColor={!badgeColor}>{` ${badge}`}</Text> : null}
+            </Box>
+            {filing ? (
+              <Text color={BLUE}>{' ⏳ filing'}</Text>
+            ) : (
+              <Box flexDirection="row" flexShrink={0} gap={1} marginLeft={1}>
+                {buttons.map(b => <Button key={`${b}:${k}`} plain label={ICON[b]} onPress={press(b, where, c.name)} />)}
+                {Input ? <Button key={`edit:${k}`} plain label="✎" onPress={() => void $.state.set(EDITING, editing === k ? null : k)} /> : null}
+              </Box>
+            )}
+          </Box>
+          {tip ? <Text dimColor wrap="wrap">{`  ${tip}`}</Text> : null}
+          {Input && editing === k ? (
+            <Box flexDirection="row">
+              <Text>{'  '}</Text>
+              <Input key={`n:${k}`} placeholder="note: for the issue, or why to drop it" value={note} submitLabel="keep" onInput={setDraft(k)} onSubmit={() => void $.state.set(EDITING, null)} />
+            </Box>
+          ) : note ? (
+            <Text italic dimColor wrap="wrap">{`  ✎ ${note}`}</Text>
+          ) : null}
+        </Box>
+      )
+    }
+
+    const body = () => {
+      if (tab === 'watching')
+        return watched.length
+          ? watched.map(w => {
+              const again = seen.some(s => key(s) === key(w.name))
+              const badge = `×${w.count} · ${chatsText(w.chats.length)}${nudged(w) ? ' ⚠ file it?' : ''}${again ? ' ↺' : ''}`
+              return row('across', w, nudged(w) ? AMBER : BLUE, badge, ['file', 'drop'], nudged(w) ? AMBER : undefined)
+            })
+          : [<Text key="none" dimColor>{'Nothing watched. 👀 on a new catch keeps it across chats.'}</Text>]
+      if (tab === 'filed')
+        return filed.map(c => (
+          <Box key={`f:${key(c.name)}`} flexDirection="row">
+            <Link href={`${REPO}${c.issue}`}>
+              <Text color={GREEN}>{`${c.security ? '🔒' : '✓'} #${c.issue} `}</Text>
+            </Link>
+            <Text dimColor wrap="truncate">{c.name}</Text>
+          </Box>
+        ))
+      if (tab === 'muted')
+        return [
+          <Text key="why" dimColor>{'Claude skips these. ✕ lets one be caught again.'}</Text>,
+          ...muted.map(m => (
+            <Box key={`m:${key(m.name)}`} flexDirection="row" gap={1}>
+              <Button key={`rm:${key(m.name)}`} plain label="✕" onPress={unmute(m.name)} />
+              <Box flexShrink={1}>
+                <Text dimColor wrap="wrap">{m.note ? `${m.name}: ${m.note}` : m.name}</Text>
+              </Box>
+            </Box>
+          )),
+        ]
+      return open.length
+        ? open.map(c => row('here', c, AMBER, times(c.count).trim(), ['file', 'watch', 'drop']))
+        : [<Text key="none" color={GREEN}>{'Nothing new caught.'}</Text>]
+    }
+
     return (
       <Box flexDirection="column" width={W}>
-        <Box flexDirection="row" justifyContent="space-between" flexWrap="wrap" width={W}>
-          <Text bold>{'🪤 Catches'}</Text>
-          <Text dimColor>{'📝 file · 👀 watch · ✕ drop'}</Text>
+        <Box flexDirection="row" flexWrap="wrap">
+          {tabs.map((t, i) => (
+            <Box key={`tb:${t.id}`} flexDirection="row">
+              {i ? <Text dimColor>{' │ '}</Text> : null}
+              {t.id === tab ? <Text color={t.color}>{'● '}</Text> : null}
+              <Button key={`tab:${t.id}`} plain dimColor={t.id !== tab} label={`${t.label} ${t.n}`} onPress={() => void $.state.set(TAB, t.id)} />
+            </Box>
+          ))}
         </Box>
-        {empty ? (
-          <Box flexDirection="column" marginTop={1}>
-            <Text color={GREEN}>{'Nothing caught.'}</Text>
-            <Text dimColor wrap="wrap">{'When Claude spots something that may deserve an issue, it lands here for you to file, watch or drop, whenever suits you.'}</Text>
-          </Box>
-        ) : null}
-        {open.length ? heading('To decide', 'this chat', open.length, AMBER) : null}
-        {open.map(decideCard)}
-        {watched.length ? heading('Watching', 'all chats', watched.length, BLUE) : null}
-        {watched.map(watchCard)}
-        {filed.length ? heading('Filed', 'this chat', filed.length, GREEN) : null}
-        {filed.map(filedLine)}
-        {muted.length ? (
-          <Box flexDirection="column" marginTop={1}>
-            <Button key="muted" plain label={`${mutedOpen ? '▾' : '▸'} 🔇 Claude skips these (${muted.length})`} onPress={() => void $.state.set(MUTED_OPEN, !mutedOpen)} />
-            {mutedOpen
-              ? muted.map(m => (
-                  <Box key={`m:${key(m.name)}`} flexDirection="row" gap={1}>
-                    <Button key={`rm:${key(m.name)}`} plain label="✕" onPress={unmute(m.name)} />
-                    <Box flexShrink={1}>
-                      <Text dimColor wrap="wrap">{m.note ? `${m.name}: ${m.note}` : m.name}</Text>
-                    </Box>
-                  </Box>
-                ))
-              : null}
-          </Box>
-        ) : null}
+        <Text dimColor wrap="truncate">{'─'.repeat(Math.max(0, W))}</Text>
+        {body()}
       </Box>
     )
   })
