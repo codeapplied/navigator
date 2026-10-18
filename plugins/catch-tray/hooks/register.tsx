@@ -1,5 +1,5 @@
 // Catch tray (navigator #413): what Claude catches mid-task (a step that fails with no issue yet, a wrong
-// instruction, a later problem, an idea) lands in a side pane instead of a question, and the job seeker
+// instruction, a later problem, an idea) lands in the band above the prompt instead of a question, and the job seeker
 // decides there: File · Drop · Watch. Built from the 🪤 lines in the main chat's replies (tray.ts), read
 // once each as Claude Code stores them (session.append), so a compaction or a reload counts nothing twice.
 // The 🪤 forms reach Claude from ~/.claude/rules/catch-tray.md (as the band's, #407).
@@ -8,19 +8,19 @@
 // - Across chats: $.store, the same in every chat, reached only by Watch; Drop there is for good.
 // - File starts a short turn of its own once the current reply ends ($.prompt.submit).
 // - Each prompt carries the names already in the tray, and the chat's first the Drop notes, as data.
-// - The pane opens docked at every chat start; a band row stays as the fallback while it is closed.
-// - /catches opens the pane; from the phone (Remote Control) it prints a plain list, answered by typing
-//   `file 2`, `drop 1 <note>`, `watch 3`.
+// - The tray draws in the band, above the Parking band, at every width (#429): a side pane moved as the
+//   window was resized, since Claude Code places panes. Never folded by the mod; the band's own [-] is
+//   the job seeker's.
+// - /catches prints a plain list (terminal and phone), answered by typing `file 2`, `drop 1 <note>`,
+//   `watch 3`.
 // After a change here merges, run scripts/vm/band-update.sh (#411).
 import type { Register } from 'claude-code'
 
 import {
   EMPTY, addNote, applyText, chatsText, contextNote, drop, filePrompt, key, markFiling, nudged, numbered,
-  fromText, phoneCommand, phoneList, reopen, times, waiting, watch, type Catch, type DropNote, type Tray, type Watched, type Where,
+  phoneCommand, phoneList, reopen, times, watch, type Catch, type DropNote, type Tray, type Watched, type Where,
 } from './tray'
 
-const PANE = 'catch-tray'
-const TITLE = 'Catch tray'
 const REPO = 'https://github.com/codeapplied/navigator/issues/'
 const AMBER = '#e6c83c'
 const GREEN = '#50c878'
@@ -38,6 +38,9 @@ const COUNTED = { plugin: 'catch-tray', key: 'counted' } as const
 const EDITING = { plugin: 'catch-tray', key: 'editing' } as const
 const TAB = { plugin: 'catch-tray', key: 'tab' } as const
 type Tab = 'new' | 'watching' | 'filed' | 'muted'
+const MORE = { plugin: 'catch-tray', key: 'more' } as const
+// Catches shown before `+n more` (#429): the band shares the screen with the transcript.
+const SHOWN = 3
 const FILE_TURN = { plugin: 'catch-tray', key: 'fileTurn' } as const
 const FILE_HEAD = 'Catch tray: the job seeker pressed File'
 
@@ -74,7 +77,7 @@ async function takeDraft($: any, where: Where, name: string) {
   return note
 }
 
-// The three buttons, shared by the pane and the phone's typed answers.
+// The three buttons, shared by the band and the phone's typed answers.
 async function act($: any, what: 'file' | 'drop' | 'watch', where: Where, name: string, typed?: string) {
   const { t, notes } = await load($)
   const note = typed ?? (await takeDraft($, where, name))
@@ -96,11 +99,10 @@ async function act($: any, what: 'file' | 'drop' | 'watch', where: Where, name: 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const r = await next(e)
-    await $.command.register({ name: 'catches', description: 'Open the catch tray (on the phone: list the catches to file, drop or watch)', argumentHint: '[file|drop|watch <n> [note]]' })
+    await $.command.register({ name: 'catches', description: 'List the catches to file, drop or watch', argumentHint: '[file|drop|watch <n> [note]]' })
     // A File turn ends with its chat: a watched card left on ⏳ by an earlier chat is undecided again.
     const { t, notes } = await load($)
     await save($, reopen(t), notes)
-    void $.ui.open({ id: PANE, title: TITLE })
     return r
   })
 
@@ -124,7 +126,7 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Another chat may have watched or dropped something: the pane redraws from the store after each turn.
+  // Another chat may have watched or dropped something: the band redraws from the store after each turn.
   // A File turn that ended with no 🪤 filed line (Claude asked first, or the filing failed) puts its
   // row back to undecided, so no card waits on ⏳ for good.
   on('turn.complete', async ($, e, next) => {
@@ -170,48 +172,22 @@ export const register: Register = on => {
       await act($, cmd.act, row.where, row.name, cmd.note)
     }
     const { t, notes } = await load($)
-    if (e.origin?.kind === 'bridge') {
-      await $.state.set(ARMED, true)
-      return { text: phoneList(t, notes) }
-    }
-    await $.ui.open({ id: PANE, title: TITLE })
-    return { text: cmd ? `Catch tray: ${cmd.act} ${cmd.n} done.` : 'Catch tray opened.' }
+    await $.state.set(ARMED, true)
+    return { text: `${cmd ? `Catch tray: ${cmd.act} ${cmd.n} done.\n` : ''}${phoneList(t, notes)}` }
   })
 
-  // Fallback while the pane is closed or waits undrawn: one row under whatever else draws in the band.
+  // The tray (#413, the job seeker's pick from six layouts, 2026-10-19), in the band (#429): Inbox rows
+  // under Tabs, drawn above whatever another mod draws beneath (the Parking band), whichever runs first. The top
+  // line is the tabs (New · Watching · Filed · 🔇 Muted, the last two only when they hold something); under
+  // it one catch per line (a coloured dot, the name, its count, then 📝 👀 ✕ ✎), its 💡 tip dim beneath.
+  // The note box opens under its row on ✎; a kept note shows in italics there. At most SHOWN catches,
+  // then `+n more`, which shows the rest until the tab changes.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const drawn = await next(e)
     if (e.props.hasSurvey) return drawn
     // The engine's own band is empty without a survey: only another mod's tree is kept.
     const below = drawn && (drawn as any).type !== 'engine' ? drawn : null
-    const pane = (await $.ui.panes()).find((p: any) => p.id === PANE)
-    if (pane?.isPlaced && pane.isShown) return below ?? drawn
-    const here = (await $.state.get(HERE)).value ?? []
-    const n = waiting({ ...EMPTY, here })
-    const { Box, Text, Button } = $.ui.resolve(e)
-    const row = (
-      <Box key="catch-tray" flexDirection="row">
-        <Text>{'  '}</Text>
-        {n ? <Text color={AMBER}>{`🪤 ${n} catch${n === 1 ? '' : 'es'} waiting `}</Text> : <Text color={GREEN}>{'🪤 no catches waiting '}</Text>}
-        <Button key="open" plain label="open" onPress={() => void $.ui.open({ id: PANE, title: TITLE })} />
-      </Box>
-    )
-    return (
-      <Box flexDirection="column" width={e.props.bodyColumns}>
-        {below}
-        {row}
-      </Box>
-    )
-  })
-
-  // The pane (#413, the job seeker's pick from six layouts, 2026-10-19): Inbox rows under Tabs. The top
-  // line is the tabs (New · Watching · Filed · 🔇 Muted, the last two only when they hold something); under
-  // it one catch per line (a coloured dot, the name, its count, then 📝 👀 ✕ ✎), its 💡 tip dim beneath.
-  // The note box opens under its row on ✎; a kept note shows in italics there.
-  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const els = $.ui.resolve(e) as any
-    const { Box, Text, Button, Link } = els
-    const Input = e.surface === 'mobile' ? undefined : els.Input
+    const { Box, Text, Button, Link, Input } = $.ui.resolve(e) as any
     const here: Catch[] = (await $.state.get(HERE)).value ?? []
     const seen: string[] = (await $.state.get(SEEN)).value ?? []
     const drafts: Record<string, string> = (await $.state.get(DRAFTS)).value ?? {}
@@ -234,6 +210,15 @@ export const register: Register = on => {
     ]
     const picked: Tab = (await $.state.get(TAB)).value ?? 'new'
     const tab = tabs.some(t => t.id === picked) ? picked : 'new'
+    const more: boolean = (await $.state.get(MORE)).value ?? false
+    const cap = <T,>(rows: T[], draw: (x: T) => any) => {
+      const shown = more ? rows : rows.slice(0, SHOWN)
+      const rest = rows.length - shown.length
+      return [
+        ...shown.map(draw),
+        ...(rest ? [<Button key="more" plain dimColor label={`+${rest} more`} onPress={() => void $.state.set(MORE, true)} />] : []),
+      ]
+    }
 
     const setDraft = (k: string) => (value: string) =>
       void $.state.get(DRAFTS).then((d: any) => $.state.set(DRAFTS, { ...(d.value ?? {}), [k]: value }))
@@ -283,14 +268,14 @@ export const register: Register = on => {
     const body = () => {
       if (tab === 'watching')
         return watched.length
-          ? watched.map(w => {
+          ? cap(watched, w => {
               const again = seen.some(s => key(s) === key(w.name))
               const badge = `×${w.count} · ${chatsText(w.chats.length)}${nudged(w) ? ' ⚠ file it?' : ''}${again ? ' ↺' : ''}`
               return row('across', w, nudged(w) ? AMBER : BLUE, badge, ['file', 'drop'], nudged(w) ? AMBER : undefined)
             })
           : [<Text key="none" dimColor>{'Nothing watched. 👀 on a new catch keeps it across chats.'}</Text>]
       if (tab === 'filed')
-        return filed.map(c => (
+        return cap(filed, c => (
           <Box key={`f:${key(c.name)}`} flexDirection="row">
             <Link href={`${REPO}${c.issue}`}>
               <Text color={GREEN}>{`${c.security ? '🔒' : '✓'} #${c.issue} `}</Text>
@@ -301,7 +286,7 @@ export const register: Register = on => {
       if (tab === 'muted')
         return [
           <Text key="why" dimColor>{'Claude skips these. ✕ lets one be caught again.'}</Text>,
-          ...muted.map(m => (
+          ...cap(muted, m => (
             <Box key={`m:${key(m.name)}`} flexDirection="row" gap={1}>
               <Button key={`rm:${key(m.name)}`} plain label="✕" onPress={unmute(m.name)} />
               <Box flexShrink={1}>
@@ -311,7 +296,7 @@ export const register: Register = on => {
           )),
         ]
       return open.length
-        ? open.map(c => row('here', c, AMBER, times(c.count).trim(), ['file', 'watch', 'drop']))
+        ? cap(open, c => row('here', c, AMBER, times(c.count).trim(), ['file', 'watch', 'drop']))
         : [<Text key="none" color={GREEN}>{'Nothing new caught.'}</Text>]
     }
 
@@ -322,12 +307,13 @@ export const register: Register = on => {
             <Box key={`tb:${t.id}`} flexDirection="row">
               {i ? <Text dimColor>{' │ '}</Text> : null}
               {t.id === tab ? <Text color={t.color}>{'● '}</Text> : null}
-              <Button key={`tab:${t.id}`} plain dimColor={t.id !== tab} label={`${t.label} ${t.n}`} onPress={() => void $.state.set(TAB, t.id)} />
+              <Button key={`tab:${t.id}`} plain dimColor={t.id !== tab} label={`${t.label} ${t.n}`} onPress={() => void $.state.set(TAB, t.id).then(() => $.state.set(MORE, false))} />
             </Box>
           ))}
         </Box>
         <Text dimColor wrap="truncate">{'─'.repeat(Math.max(0, W))}</Text>
         {body()}
+        {below}
       </Box>
     )
   })

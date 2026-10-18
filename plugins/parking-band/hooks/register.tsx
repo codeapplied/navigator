@@ -104,7 +104,8 @@ export const register: Register = on => {
     return r
   })
 
-  // Another mod's band row (the catch tray, #413) is drawn beneath the box, whichever runs first.
+  // Another mod's band (the catch tray, #413) is drawn above the usage line and the box, whichever runs
+  // first (#429).
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const drawn = await next(e)
     if (e.props.hasSurvey) return drawn
@@ -136,6 +137,7 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column" width={W}>
+        {below}
         <Box flexDirection="row">
           <Text>{"  "}</Text>
           {limit("5h", usage.five)}
@@ -149,7 +151,6 @@ export const register: Register = on => {
             {segs.map((s, j) => paint(s, `${i}.${j}`))}
           </Box>
         ))}
-        {below}
       </Box>
     )
   })

@@ -23,6 +23,8 @@ declare module 'claude-code' {
       // The row whose note box is open (`<where>:<name key>`), and the tab shown.
       editing: string | null
       tab: 'new' | 'watching' | 'filed' | 'muted'
+      // `+n more` was pressed: the tab shows every catch until the tab changes (#429).
+      more: boolean
       // The turn running is one File started: if it ends with no 🪤 filed line, its row reopens.
       fileTurn: boolean
     }
