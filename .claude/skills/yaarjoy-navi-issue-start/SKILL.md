@@ -1,6 +1,6 @@
 ---
 name: yaarjoy-navi-issue-start
-description: Steps for starting work on a navigator GitHub issue - read its blockers and choices, claim it on the Navigator board, open its issue-<n> worktree, run the start check (grilling and domain-modeling with the job seeker before the first change), post the rewrite comment, and check its milestone. Use when the job seeker writes "issue <n>", asks to work on, pick up or continue an issue, or Claude picks the next claude-next issue.
+description: Steps for starting work on a navigator GitHub issue - read its blockers and choices, claim it on the Navigator board, open its issue-<n> worktree, run the start check (grilling and domain-modeling with the job seeker before the first change), post the rewrite comment, check its milestone, and post its change map at close. Use when the job seeker writes "issue <n>", asks to work on, pick up or continue an issue, Claude picks the next claude-next issue, or an issue is closing.
 ---
 
 # Starting an issue
@@ -33,6 +33,15 @@ After the rewrite comment, the build moves to a chat started inside the issue's 
 ## Building
 
 The chat in the issue's pane reads the rewrite comment as the issue's meaning, then builds by `yaarjoy-git`: commit, push, PR, merge from inside the worktree. Its last reply ends with the one action left in this pane, a code box holding `/exit`: a reply meant for another chat would be typed here. When the job seeker ends the chat, the pane removes the worktree if nothing is left unsaved and closes; otherwise it keeps both and lists what is unsaved. The work guard sets the issue back to Open on the board (`gh-project release <n>`) when this chat ends, reading `<n>` from the worktree's name. A `/clear` is no end: the claim and the tray's catches stay, and the cleared chat is told its issue (#435).
+
+## Closing it: the change map
+
+The last step before the chat's final reply, once the PR that closes the issue has merged: a change map comment on the issue, so the job seeker and a later chat can see what the work changed, and undo any part (#446).
+
+1. `bun scripts/change-map.ts <n>` prints the facts: the PRs, the `~/.claude` commits (by `navigator #n` in their message, and by commit id in the issue's comments), every changed file sorted by kind with its record and undo, the sub-issues, the issues opened after it that name it, and the layout.
+2. Read the PRs it lists as only mentioning the issue; add the files of any that were part of the work. Drop the opened-after issues this work didn't file.
+3. Word it: one plain line per change, files merged into rows by purpose (a test goes with what it tests). **Small** layout: the table only. **Big**: the #413 sample (`issuecomment-6259856124`): Mermaid diagram by kind, the table, What changed from the plan, Filed along the way.
+4. Post it with `gh issue comment <n>` under `## Change map (<date IST>)`, laid out by the Formatting code. Done when the comment is on the issue and every file the script listed sits in a row.
 
 ## Its milestone
 

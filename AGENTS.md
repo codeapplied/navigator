@@ -20,7 +20,7 @@ Every open issue sits on the `Navigator` board in a Track, a line of work that m
 - **Shipping**: several issues may ship in one PR, which closes each of them.
 - **Finding an order**: when one issue must come before another, add the link (`gh issue edit <n> --add-blocked-by <m>`) and comment the one-line reason on the blocked issue.
 - **Ticking**: tick each box Claude wrote (body, rewrite comment, any list) the moment its step finishes; a step not done is struck through with its reason, box left empty: `- [ ] ~~step~~ dropped: why`. Every box is ticked or struck through before a close, and before merging a PR that closes the issue (#313, #316).
-- **Closing an issue**: name in chat what it unblocked, and check its milestone (`docs/agents/issue-tracker.md`, Milestones, Watching).
+- **Closing an issue**: name in chat what it unblocked, check its milestone (`docs/agents/issue-tracker.md`, Milestones, Watching), and post its change map as the last step (`yaarjoy-navi-issue-start`, Closing it, #446).
 - **Choosing what's next**: among open, unblocked `claude-next` issues not In progress, the one that unblocks the most others.
 - Every change to Tracks or links is listed in chat, one line each.
 
