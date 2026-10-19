@@ -160,7 +160,7 @@ export function render(g: Gathered): string {
   for (const s of g.subIssues) out.push(`  #${s.number} ${state(s.state)} ${s.title}`);
   out.push(`Issues that name #${g.n}, opened after it (${g.filed.length}; keep the ones filed from this work):`);
   for (const r of g.filed) out.push(`  #${r.number} ${state(r.state)} ${r.title}`);
-  out.push("", "Claude adds: one plain line per change, merged into rows by purpose; the decisions that changed the plan (the rewrite comment's Decisions and later ones).");
+  out.push("", "Claude adds: one plain line per change, merged into rows by purpose; the decisions that changed the plan (the body's Decisions, or an older issue's rewrite comment, and later ones).");
   return out.join("\n");
 }
 

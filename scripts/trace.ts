@@ -96,7 +96,7 @@ export function trace(fileArg: string, range: string | undefined, projectsDir: s
   }
   if (commits.length > MAX) lines.push(`  ... ${commits.length - MAX} older commit(s) not shown`);
   lines.push("", "Read before changing:");
-  if (allIssues.size) lines.push(`  issues: ${[...allIssues].sort((a, b) => a - b).map((n) => `#${n}`).join(" ")} (gh-app gh issue view <n> --comments; the Decisions in a "Rewrite of the issue above" comment, else the body and comments)`);
+  if (allIssues.size) lines.push(`  issues: ${[...allIssues].sort((a, b) => a - b).map((n) => `#${n}`).join(" ")} (gh-app gh issue view <n> --comments; the Decisions in its body; on an older issue, in a "Rewrite of the issue above" comment)`);
   if (allRecords.size) lines.push(`  records: ${[...allRecords].join(", ")} (docs/adr, docs/specs)`);
   if (unnamed.length) lines.push(`  commits: git show ${unnamed.join(" ")}`);
   return lines.join("\n");
