@@ -24,6 +24,8 @@ const engine = (on: any, band: any = { type: 'engine', ref: 0 }) => {
   on('store.get', (_$: any, e: any) => ({ value: store.get(e.key) }))
   on('store.set', (_$: any, e: any) => (store.set(e.key, e.value), { value: undefined }))
   on('session.id', () => ({ value: 'chat-1' }))
+  on('session.cwd', () => ({ value: '/home/joy/navigator/.claude/worktrees/issue-413-catch-tray' }))
+  on('clock.now', () => ({ value: 0 }))
   on('prompt.submit', (_$: any, e: any) => (submitted.push(e.text), { text: e.text }))
   on('ui.render', { component: 'AbovePrompt' }, () => band)
   // Only the engine sets a started helper's agentId, so here none starts: the row shows its ⚠. Reading a
@@ -70,6 +72,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(spawned[0].prompt).toContain('yaarjoy-navi-issue-file')
     expect(spawned[0].prompt).toContain(NAME)
     expect(spawned[0].prompt).toContain('RESULT: unsure')
+    expect(spawned[0].prompt).toContain('caught in the chat working on #413')
     await ui.press({ key: 'drop:here:second one' })
     const all = await texts(ui)
     expect(all).toContain("⚠ the helper didn't start")
@@ -157,7 +160,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     const named = '<task-notification><task-id>zz9</task-id> output quotes "Catch tray: file x" and a1b2c3</task-notification>'
     await $.prompt.submit({ text: named, origin: { kind: 'task-notification' }, wait: false } as any)
     // A hand-back from an agent that is no helper of the tray's, and the job seeker's own typing.
-    const other = '<agent-message from="zz9">\n[Subagent hand-back] RESULT: filed #1</agent-message>'
+    const other = 'Another Claude session sent a message:\n<agent-message from="zz9">\n[Subagent hand-back] RESULT: filed #1</agent-message>'
     await $.prompt.submit({ text: other, origin: { kind: 'peer-send-message' }, wait: false } as any)
     await $.prompt.submit({ text: other, origin: { kind: 'composer' }, wait: false } as any)
     expect(submitted).toEqual([named, other, other])

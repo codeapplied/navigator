@@ -4,7 +4,7 @@ import { test, expect } from 'bun:test'
 // and drawing run in Claude Code's test kit: plugins/catch-tray/tests (claude plugin test).
 
 import {
-  EMPTY, addNote, applyText as applyAll, contextNote, drop, helperPrompt, helperResult, markFiling, settle, nudged, numbered, phoneCommand, phoneList,
+  EMPTY, addNote, applyText as applyAll, contextNote, drop, chatOf, checks, helperPrompt, helperResult, markFiling, proofCommand, settle, nudged, numbered, phoneCommand, phoneList,
   fromText, reopen, trapLines, waiting, watch, type Tray,
 } from '../../plugins/catch-tray/hooks/tray'
 import { unpinnedFilings } from '../../plugins/parking-band/hooks/trail'
@@ -63,14 +63,36 @@ test("the helper's task quotes the catch and the note as data, allows this one f
   expect(p.split('\n').at(-1)).toBe('RESULT: failed <a few words on what failed>')
 })
 
-test("the helper's last RESULT line is read: filed and commented give ✓ #n, unsure and failed a ⚠ (#438)", () => {
-  expect(helperResult('Searched.\nRESULT: filed #77')).toEqual({ kind: 'filed', issue: 77 })
-  expect(helperResult('RESULT: commented #12 (same thing)')).toEqual({ kind: 'filed', issue: 12 })
+test("the helper's last RESULT line is read: filed and commented carry GitHub's link, unsure and failed a ⚠ (#438)", () => {
+  const I = 'https://github.com/codeapplied/navigator/issues/'
+  expect(helperResult(`Searched.\nRESULT: filed ${I}77`)).toEqual({ kind: 'filed', issue: 77 })
+  expect(helperResult(`RESULT: commented ${I}12#issuecomment-345`)).toEqual({ kind: 'filed', issue: 12, comment: 345 })
+  expect(helperResult('RESULT: filed #77')).toEqual({ kind: 'warn', reason: 'the helper gave no link to what it posted' })
+  expect(helperResult(`RESULT: commented ${I}12`)).toEqual({ kind: 'warn', reason: 'the helper gave no link to its comment' })
+  expect(helperResult('RESULT: filed https://github.com/someone/else/issues/1')).toEqual({ kind: 'warn', reason: 'the helper gave no link to what it posted' })
   expect(helperResult('RESULT: unsure looks like #401')).toEqual({ kind: 'warn', reason: 'looks like #401' })
   expect(helperResult('RESULT: failed gh-app said 403\n')).toEqual({ kind: 'warn', reason: 'gh-app said 403' })
-  expect(helperResult('RESULT: filed')).toEqual({ kind: 'warn', reason: 'the helper named no issue' })
   expect(helperResult('I filed it.')).toEqual({ kind: 'warn', reason: 'the helper gave no result' })
   expect(helperResult(undefined)).toEqual({ kind: 'warn', reason: 'the helper gave no result' })
+})
+
+test('GitHub bears a result out only as a new issue made after the press, or a comment on the issue named (#438)', () => {
+  const pressed = Date.parse('2026-10-19T05:00:00Z')
+  expect(proofCommand({ issue: 77 })).toEqual(['gh', 'api', 'repos/codeapplied/navigator/issues/77', '--jq', '.created_at'])
+  expect(checks({ issue: 77 }, '2026-10-19T05:02:10Z\n', pressed)).toBe(true)
+  expect(checks({ issue: 77 }, '2026-10-18T09:00:00Z', pressed)).toBe(false)
+  expect(checks({ issue: 77 }, 'null', pressed)).toBe(false)
+  expect(proofCommand({ issue: 12, comment: 345 })).toEqual(['gh', 'api', 'repos/codeapplied/navigator/issues/comments/345', '--jq', '.issue_url'])
+  expect(checks({ issue: 12, comment: 345 }, 'https://api.github.com/repos/codeapplied/navigator/issues/12\n', pressed)).toBe(true)
+  expect(checks({ issue: 433, comment: 345 }, 'https://api.github.com/repos/codeapplied/navigator/issues/12', pressed)).toBe(false)
+})
+
+test('the helper is told which chat caught it, from that chat\'s folder, and that "from" is not the chat (#438)', () => {
+  expect(chatOf('/home/joy/navigator/.claude/worktrees/issue-413-catch-tray')).toBe('the chat working on #413')
+  expect(chatOf('/home/joy/navigator')).toBe('the main chat')
+  const p = helperPrompt({ name: 'x', from: '#429' }, '', chatOf('/w/issue-413-catch-tray'))
+  expect(p).toContain('It was caught in the chat working on #413. "from" names the issue or step the catch concerns, not the chat')
+  expect(p).toContain('no tests, probes or placeholder values')
 })
 
 test("the helper's result settles its row: filed, or undecided again with the ⚠, which the next File clears (#438)", () => {
