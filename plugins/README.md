@@ -7,7 +7,7 @@ The mods that draw in the band above Claude's prompt, each a Claude Code plugin 
 
 Other mods here:
 
-- `account-switch/`: `/account` swaps the saved Claude login, even after the usage limit; the status line names the account (#478). The swap is `scripts/vm/claude-account`, copied to `~/.local/bin`
+- `account-switch/`: `/account` opens a pane with each saved Claude account's usage side by side and a Switch button (#486); `/account <name>` swaps by typing, even after the usage limit; the status line names the account (#478). The swap is `scripts/vm/claude-account`, copied to `~/.local/bin`
 
 ## The band rule (#438)
 
