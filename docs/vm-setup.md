@@ -215,13 +215,15 @@ The VM rotates two claude.ai Pro accounts, A and B, switching when one's usage l
 | Instruction files: `~/.claude/CLAUDE.md`, `~/.claude/rules/*.md`, `navigator/CLAUDE.md`, `AGENTS.md` (imported by CLAUDE.md's `@AGENTS.md` since #190; before that it never loaded) | `~/.claude`, the repo | VM | their text is in a new session's context |
 | Settings, permission rules (allow, ask, deny), sandbox | `~/.claude/settings.json` | VM | a denied read is refused |
 | Hooks | `~/.claude/hooks` | VM | SessionStart messages; the `*.test.sh` and `bun test` suites (141 pass, 2026-10-13) |
-| Personal and project skills, agents, local plugins, MCP servers on the VM (playwright, parallel-search) | `~/.claude`, `navigator/.claude` | VM | the session's skill and tool lists |
+| Personal and project skills, agents, local plugins (document-skills and skill-creator stand in for the account's copies, #473), MCP servers on the VM (playwright, parallel-search) | `~/.claude`, `navigator/.claude` | VM | the session's skill and tool lists |
 | Chat history, `/resume` | `~/.claude/projects` | VM | |
-| Synced skills (`anthropic-skills:*`) and synced plugins (`<name>@synced`; a same-named local plugin wins, so the two in use were moved local) | claude.ai, cached in `~/.claude/{skills,plugins}/synced/<org>_<account>` | account | the session's skill list |
-| Connectors: Claude Docs on A and B; Gmail on A only (unused by Claude Code, left so on the job seeker's call) | claude.ai | account | the session's tool list |
+| Synced skills (`anthropic-skills:*`) and synced plugins (`<name>@synced`): **off on the VM** since #473 (`syncClaudeAiSkills`, `syncClaudeAiPlugins` false in `~/.claude/settings.json`; the cached copies went to `~/.claude/{skills,plugins}/.trash`) | claude.ai | account, not loaded | none load in a new chat |
+| Connectors (Claude Docs, Gmail, Drive, Calendar, Composio, …): **off on the VM** since #473 (`disableClaudeAiConnectors` true; `/mcp` lists them as blocked by policy). They stay set up in claude.ai | claude.ai | account, not loaded | no `claude_ai_*` tool in a new chat |
 | Claude Docs, cloud routines, claude.ai chats | claude.ai | account | none existed under A |
 | GitHub link for cloud sessions | claude.ai | account | `githubWebConnectionStatusCache` in `~/.claude.json` |
 | Usage limits, Remote Control (open the signed-in account in the phone app), privacy choice | claude.ai | account | statusline bars; phone app; claude.ai, Settings, Privacy |
+
+**New skills and connections go on the VM** (#473): a skill as a plugin or in `~/.claude/skills`, a service as an MCP server added with `claude mcp add`, never in claude.ai, so every account sees the same lists. Whether a VM MCP server's login survives a `/login` is unverified: Claude Code's MCP docs (read 2026-10-19) say its secret sits in "a credentials file" and don't say; test it with the first one.
 
 **A new account, before first use**: a Pro plan on it (Claude Code takes no free plan; App Store INR 1,999/mo, Sep 2026); its privacy (model-training) choice set in claude.ai; then the switch above, and check plugins (`claude plugin list`), MCP servers (`claude mcp list`) and the reminder in a new session.
 
