@@ -3,6 +3,7 @@
 #
 #   claude-account list          saved accounts, the signed-in one marked *
 #   claude-account current       the signed-in account's name
+#   claude-account info          each saved account's details as JSON (no login data)
 #   claude-account save          keep the signed-in account's login (after a /login)
 #   claude-account use <name>    swap <name>'s login in; new requests in every chat use it
 #
@@ -62,6 +63,27 @@ list() {
   done
 }
 
+# Each saved account's details as one JSON array, for the account pane (#486): from account.json
+# alone, never login.json, so no token can reach the output.
+info() {
+  local now d n
+  now=$(current)
+  printf '['
+  local first=1
+  if [ -d "$store" ]; then
+    for d in "$store"/*/; do
+      [ -f "$d/login.json" ] && [ -f "$d/account.json" ] || continue
+      n=$(basename "$d")
+      [ $first = 1 ] || printf ','
+      first=0
+      jq -c --arg n "$n" --argjson cur "$([ "$n" = "$now" ] && echo true || echo false)" \
+        '{name: $n, current: $cur, email: (.emailAddress // ""), plan: (.organizationType // ""), billing: (.billingType // ""), since: ((.subscriptionCreatedAt // "")[:10]), extra: (.hasExtraUsageEnabled == true)}' \
+        "$d/account.json"
+    done
+  fi
+  printf ']\n'
+}
+
 use() {
   local name=${1:-} now
   [ -n "$name" ] || die "which account? claude-account use <name>"
@@ -89,8 +111,9 @@ use() {
 case ${1:-list} in
   list) list ;;
   current) current ;;
+  info) info ;;
   save) save ;;
   use) shift; use "${1:-}" ;;
-  -h|--help|help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h|--help|help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "unknown command: $1 (list, current, save, use <name>)" 2 ;;
 esac

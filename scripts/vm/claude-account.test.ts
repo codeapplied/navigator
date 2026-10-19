@@ -127,6 +127,22 @@ test("no token ever reaches the output", () => {
   expect(all).not.toMatch(/tok-|r-tok/);
 });
 
+test("info gives each saved account's details as JSON, the signed-in one marked, never the login", () => {
+  writeFileSync(cfg, JSON.stringify({ oauthAccount: { emailAddress: "alpha@x.in", organizationType: "claude_pro", billingType: "apple_subscription", subscriptionCreatedAt: "2026-05-15T10:00:00Z", hasExtraUsageEnabled: false } }));
+  run("save");
+  signIn("beta", "tok-b");
+  run("save");
+  const r = run("info");
+  expect(r.code).toBe(0);
+  expect(JSON.parse(r.out)).toEqual([
+    { name: "alpha", current: false, email: "alpha@x.in", plan: "claude_pro", billing: "apple_subscription", since: "2026-05-15", extra: false },
+    { name: "beta", current: true, email: "beta@x.in", plan: "", billing: "", since: "", extra: false },
+  ]);
+  expect(r.out).not.toMatch(/tok-|r-tok/);
+  rmSync(store, { recursive: true, force: true });
+  expect(run("info").out).toBe("[]");
+});
+
 test("save with no one signed in fails plainly", () => {
   writeFileSync(cfg, "{}");
   const r = run("save");
