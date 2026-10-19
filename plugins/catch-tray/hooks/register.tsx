@@ -193,7 +193,10 @@ export const register: Register = on => {
     const drafts: Record<string, string> = (await $.state.get(DRAFTS)).value ?? {}
     const editing: string | null = (await $.state.get(EDITING)).value ?? null
     const shared = (await $.state.get(SHARED)).value ?? { watched: [], quiet: [], notes: [] }
+    // The tray is framed like the Parking box (round, dim), so it reads apart from the chat above it
+    // and the band below it; W is the band's width, IW the room inside the frame.
     const W = e.props.bodyColumns
+    const IW = Math.max(10, W - 4)
 
     const open = here.filter(c => c.status !== 'filed')
     const filed = here.filter(c => c.status === 'filed')
@@ -236,8 +239,8 @@ export const register: Register = on => {
       const filing = c.status === 'filing'
       const tip = [c.tip ? `💡 ${c.tip}` : '', c.from && c.from.trim() !== 'A' ? `from ${c.from}` : ''].filter(Boolean).join(' · ')
       return (
-        <Box key={`${where}:${key(c.name)}`} flexDirection="column" width={W}>
-          <Box flexDirection="row" justifyContent="space-between" width={W}>
+        <Box key={`${where}:${key(c.name)}`} flexDirection="column" width={IW}>
+          <Box flexDirection="row" justifyContent="space-between" width={IW}>
             <Box flexDirection="row" flexShrink={1}>
               <Text color={dot}>{'● '}</Text>
               <Text bold wrap="truncate">{c.name}</Text>
@@ -302,17 +305,20 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column" width={W}>
-        <Box flexDirection="row" flexWrap="wrap">
-          {tabs.map((t, i) => (
-            <Box key={`tb:${t.id}`} flexDirection="row">
-              {i ? <Text dimColor>{' │ '}</Text> : null}
-              {t.id === tab ? <Text color={t.color}>{'● '}</Text> : null}
-              <Button key={`tab:${t.id}`} plain dimColor={t.id !== tab} label={`${t.label} ${t.n}`} onPress={() => void $.state.set(TAB, t.id).then(() => $.state.set(MORE, false))} />
-            </Box>
-          ))}
+        <Box flexDirection="column" width={W} borderStyle="round" borderDimColor paddingX={1}>
+          <Box flexDirection="row" flexWrap="wrap">
+            <Text>{'🪤 '}</Text>
+            {tabs.map((t, i) => (
+              <Box key={`tb:${t.id}`} flexDirection="row">
+                {i ? <Text dimColor>{' │ '}</Text> : null}
+                {t.id === tab ? <Text color={t.color}>{'● '}</Text> : null}
+                <Button key={`tab:${t.id}`} plain dimColor={t.id !== tab} label={`${t.label} ${t.n}`} onPress={() => void $.state.set(TAB, t.id).then(() => $.state.set(MORE, false))} />
+              </Box>
+            ))}
+          </Box>
+          <Text dimColor wrap="truncate">{'─'.repeat(IW)}</Text>
+          {body()}
         </Box>
-        <Text dimColor wrap="truncate">{'─'.repeat(Math.max(0, W))}</Text>
-        {body()}
         {below}
       </Box>
     )
