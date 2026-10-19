@@ -201,7 +201,11 @@ The VM rotates two claude.ai Pro accounts, A and B, switching when one's usage l
 3. `claude auth status --text` shows the new email and `Claude Pro account`.
 4. The next new session's start shows `account switch: ... now signed in as <new>` (`~/.claude/hooks/account-switch-check.sh`, state in `~/.claude/state/last-account`, tests in `account-switch-check.test.sh`). Its first run only records the account, silently: the A to B switch of 2026-10-13 went unannounced that way.
 
-Never `/logout`: it resets first-run setup. A sign-in over a sign-in kept it (checked).
+**Inside a running chat**: `/login` (described as "Switch Anthropic accounts" when signed in) switches without ending the chat; not yet tried live (#453).
+
+`/logout` is turned off for the whole VM (`DISABLE_LOGOUT_COMMAND` in `~/.claude/settings.json` `env`, #453): it resets first-run setup and quits Claude, which closed an issue's pane. A sign-in over a sign-in kept the setup (checked).
+
+**An issue's pane** (`scripts/vm/issue-window.sh`, #453) closes only when Claude exits with code 0: `/exit`, or a double Ctrl+C (checked 2026-10-19, it leaves 0 too). Any other end (a crash, a kill: 143) keeps the pane and worktree and offers `r`, which resumes the newest chat in that folder (`claude -c`), or starts it again if none was saved.
 
 **What follows the VM, what follows the account** (audited after the switch to B, 2026-10-13). A broken VM row is fixed on the VM; a broken account row in claude.ai (Settings, Connectors or Privacy), signed in as that account.
 

@@ -9,9 +9,9 @@
 #                                     pane, their cursor staying put (claude-pane-place.sh names it in
 #                                     the bar and spreads 3+ Claude panes evenly)
 #   issue-window.sh run <n> <slug>    the pane's command: Claude in the worktree, told "issue <n>";
-#                                     when it ends, remove the worktree if nothing is left unsaved
-#                                     (the branch stays in git) and close the pane, else keep both
-#                                     and say why
+#                                     when it ends with /exit, remove the worktree if nothing is left
+#                                     unsaved (the branch stays in git) and close the pane, else keep
+#                                     both and say why; any other end keeps both, r resumes (#453)
 #
 # Tests: bun test scripts/vm/issue-window.test.ts
 set -euo pipefail
@@ -58,7 +58,26 @@ case "$cmd" in
   run)
     [ -d "$wt" ] || refuse "no worktree $wt: run 'open' first"
     cd "$wt"
-    claude "issue $n" || true
+    # Only /exit (code 0) goes on to close the pane; any other end keeps it, and r resumes
+    # the newest chat in this folder, the one after a /clear included (#453).
+    # A chat killed before its first message saves nothing to resume, so r starts it again.
+    chats="$HOME/.claude/projects/$(printf %s "$wt" | sed 's/[^A-Za-z0-9]/-/g')"
+    code=0
+    claude "issue $n" || code=$?
+    while [ "$code" -ne 0 ]; do
+      echo
+      echo "issue-window: Claude ended unexpectedly (exit code $code); the pane and worktree stay."
+      echo "Press r to resume this chat, any other key for a shell here."
+      key=
+      read -rsn1 key || true
+      [ "$key" = r ] || exec bash -l
+      code=0
+      if compgen -G "$chats/*.jsonl" >/dev/null; then
+        claude -c || code=$?
+      else
+        claude "issue $n" || code=$?
+      fi
+    done
     cd "$ROOT"
     left=$(git -C "$wt" status --porcelain)
     if [ -z "$left" ]; then
