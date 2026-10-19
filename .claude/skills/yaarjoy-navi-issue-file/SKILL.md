@@ -7,7 +7,7 @@ description: Steps for filing a new navigator GitHub issue - split the request i
 
 The rule lives in `AGENTS.md`, Issue order: work that won't be finished in this chat becomes an issue, and setup work that changes the VM or `~/.claude` gets one when it starts. These are the steps.
 
-One change per issue. First list the changes the request holds. The test: if the other parts were dropped, would the job seeker still want this one? Yes: it is its own change, with its own issue. No: it serves another change and goes in that change's issue. When the test is unclear, ask the job seeker one question with your recommendation before filing. Write each body by the Formatting code (`docs/agents/issue-tracker.md`). Then place each issue in a Track (`gh-project set <n> <track>`) and add the links it needs (`AGENTS.md`, Finding an order).
+One change per issue. First list the changes the request holds. The test: if the other parts were dropped, would the job seeker still want this one? Yes: it is its own change, with its own issue. No: it serves another change and goes in that change's issue. When the test is unclear, ask the job seeker one question with your recommendation before filing. Write each title to the 60-character limit and each body by the Formatting code (`docs/agents/issue-tracker.md`, Title, #455). Then place each issue in a Track (`gh-project set <n> <track>`) and add the links it needs (`AGENTS.md`, Finding an order).
 
 - **Search first** (#251): before each filing, search all issues by its key words (`gh issue list --state all --search "<words>"`) and read the hits. Name a find in chat; with none, say nothing.
   - The same change, open: comment the new ask there instead of filing.
