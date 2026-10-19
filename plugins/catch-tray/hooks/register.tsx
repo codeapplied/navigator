@@ -164,9 +164,12 @@ export const register: Register = on => {
 
   on('prompt.submit', async ($, e, next) => {
     // A helper's finished notice would start a turn in the chat: it is kept out (the band shows the result).
+    // Only a notice whose own task id is exactly one of this mod's helpers; any other passes, so no other
+    // task's notice is ever hidden from Claude (security review, #438).
     if (e.origin?.kind === 'task-notification') {
       const ids: string[] = [...Object.keys((await $.state.get(HELPERS)).value ?? {}), ...((await $.state.get(FINISHED)).value ?? [])]
-      if (e.text.includes(HELPER) || ids.some(id => e.text.includes(id))) return { drop: 'Catch tray: the filing helper finished; the band shows the result.' }
+      const task = e.text.match(/<task-id>([^<]+)<\/task-id>/)?.[1]?.trim()
+      if (task && ids.includes(task)) return { drop: 'Catch tray: the filing helper finished; the band shows the result.' }
       return next(e)
     }
     await $.state.set(COUNTED, [])

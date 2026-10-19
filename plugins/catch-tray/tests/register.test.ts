@@ -151,12 +151,12 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await labels(ui)).not.toContain('🔇 1')
   })
 
-  test(`a filing helper's finished notice is kept out of the chat; other notices pass (${surface})`, async ($, on) => {
+  test(`a task notice that only names the helper, with no helper's id, reaches the chat (${surface}, security review #438)`, async ($, on) => {
     const { submitted } = engine(on)
-    const notice: any = await $.prompt.submit({ text: '<task-notification>Agent "Catch tray: file gh-app needs the gh word" completed</task-notification>', origin: { kind: 'task-notification' }, wait: false } as any)
-    expect(notice.drop).toContain('filing helper finished')
-    await $.prompt.submit({ text: '<task-notification>Monitor ended</task-notification>', origin: { kind: 'task-notification' }, wait: false } as any)
-    expect(submitted).toEqual(['<task-notification>Monitor ended</task-notification>'])
+    // Dropping by a helper's own id needs an id only the engine sets: checked live.
+    const named = '<task-notification><task-id>zz9</task-id> output quotes "Catch tray: file x" and a1b2c3</task-notification>'
+    await $.prompt.submit({ text: named, origin: { kind: 'task-notification' }, wait: false } as any)
+    expect(submitted).toEqual([named])
   })
 
   test(`a typed \`file 1\` after /catches also goes to the helper (${surface})`, async ($, on) => {
