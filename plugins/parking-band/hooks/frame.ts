@@ -8,7 +8,7 @@ import { AMBER, GREEN } from './usage'
 
 const REPO = 'https://github.com/codeapplied/navigator/issues/'
 
-// One painted piece of a line; `press` makes it a Button that fills "back to <row>" (#401).
+// One painted piece of a line; `press` makes it a Button that marks the row to switch to (#438).
 export type Seg = { text: string; color?: string; dim?: boolean; strike?: boolean; href?: string; press?: Node }
 
 // Cells a terminal gives each character, as Claude Code counts them: emoji and East Asian wide ones 2,
@@ -64,7 +64,7 @@ const inside = (middle: Seg[], W: number) => line([{ text: '│ ' }], middle, ' 
 export const box = (
   t: Trail,
   W: number,
-  extra: { filed?: number[]; returned?: { to: string; paused: string } | null } = {},
+  extra: { filed?: number[]; returned?: { to: string; paused: string } | null; picked?: string | null } = {},
 ): Seg[][] => {
   const quiet = calm(t)
   const narrow = width(`╭─ 📋 ${heading(t)} ─╮`) > W
@@ -86,11 +86,14 @@ export const box = (
     const lead = r.depth === 0 ? 'A  ' : '  '.repeat(r.depth - 1) + '└ ' + (n.kind ? `${n.kind} ` : '')
     const style = { strike: r.done, dim: r.done || (quiet && r.depth === 0) }
     const canSwitch = !r.here && !r.done && !quiet
-    const edge = edges(r.here)
+    // The clicked row (#438): ▷ in amber and "switching" until Claude's 📍 line lands there.
+    const pick = canSwitch && extra.picked === n.name
+    const edge = pick ? { left: '▷ ', right: ' │' } : edges(r.here)
     const middle: Seg[] = [{ text: lead, ...style }]
     if (n.num) middle.push({ text: `#${n.num}`, href: `${REPO}${n.num}`, ...style }, { text: ' ' })
     middle.push(canSwitch ? { text: n.name, press: n } : { text: n.name, ...style })
-    out.push(line([{ text: edge.left, color: r.here ? AMBER : undefined }], middle, ' ', [{ text: edge.right }], W))
+    if (pick) middle.push({ text: ' · switching', color: AMBER })
+    out.push(line([{ text: edge.left, color: r.here || pick ? AMBER : undefined }], middle, ' ', [{ text: edge.right }], W))
   }
   for (const n of extra.filed ?? []) out.push(inside([{ text: `⚠ filed #${n}, no 📍 line`, color: AMBER }], W))
   if (extra.returned) out.push(inside([{ text: `↩ back on ${extra.returned.to}: ${extra.returned.paused}`, color: GREEN }], W))

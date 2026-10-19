@@ -16,16 +16,20 @@ const reply = (text: string, agentId?: string) => ({
 const append = (r: ReturnType<typeof reply>, $: any) => $.session.append(r).catch(() => undefined)
 
 // What the engine would answer beneath the tray: a store kept in memory, this chat's id, and an empty
-// band (or another mod's). `submitted` collects the prompts the tray starts.
+// band (or another mod's). `submitted` collects prompts that reach the chat; `spawned` the helpers started.
 const engine = (on: any, band: any = { type: 'engine', ref: 0 }) => {
   const store = new Map<string, unknown>()
   const submitted: string[] = []
+  const spawned: any[] = []
   on('store.get', (_$: any, e: any) => ({ value: store.get(e.key) }))
   on('store.set', (_$: any, e: any) => (store.set(e.key, e.value), { value: undefined }))
   on('session.id', () => ({ value: 'chat-1' }))
   on('prompt.submit', (_$: any, e: any) => (submitted.push(e.text), { text: e.text }))
   on('ui.render', { component: 'AbovePrompt' }, () => band)
-  return { store, submitted }
+  // Only the engine sets a started helper's agentId, so here none starts: the row shows its ⚠. Reading a
+  // helper's answer is tested in scripts/vm/catch-tray.test.ts; matching it by agentId, live (#438).
+  on('agent.spawn', (_$: any, e: any) => (spawned.push(e), { model: e.model ?? 'sonnet' }))
+  return { store, submitted, spawned }
 }
 
 const CATCH = '🪤 catch: gh-app needs the gh word · from A · 💡 make gh-app say the right form'
@@ -55,16 +59,20 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(all).not.toContain('from a subagent')
   })
 
-  test(`📝 starts its own turn with the catch as data; ✕ removes the row (${surface})`, async ($, on) => {
-    const { submitted } = engine(on)
+  test(`📝 hands the catch to a Sonnet helper, no turn in the chat; ✕ removes the row (${surface})`, async ($, on) => {
+    const { submitted, spawned } = engine(on)
     await append(reply(`${CATCH}\n🪤 catch: second one`), $)
     const ui = await pane($, surface)
     await ui.press({ key: `file:here:${NAME}` })
-    expect(submitted.at(-1)).toContain('pressed File on a catch')
-    expect(submitted.at(-1)).toContain(`🪤 filed: ${NAME} · #<number>`)
+    expect(submitted).toEqual([])
+    expect(spawned).toHaveLength(1)
+    expect(spawned[0].model).toBe('sonnet')
+    expect(spawned[0].prompt).toContain('yaarjoy-navi-issue-file')
+    expect(spawned[0].prompt).toContain(NAME)
+    expect(spawned[0].prompt).toContain('RESULT: unsure')
     await ui.press({ key: 'drop:here:second one' })
     const all = await texts(ui)
-    expect(all).toContain('⏳ filing')
+    expect(all).toContain("⚠ the helper didn't start")
     expect(all).not.toContain('second one')
   })
 
@@ -143,17 +151,20 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await labels(ui)).not.toContain('🔇 1')
   })
 
-  test(`a File turn that ends with nothing filed puts the row back (${surface})`, async ($, on) => {
+  test(`a task notice that only names the helper, with no helper's id, reaches the chat (${surface}, security review #438)`, async ($, on) => {
     const { submitted } = engine(on)
-    on('turn.complete', () => ({ text: '' }))
-    on('turn.start', (_$: any, e: any) => ({ turnId: e.turnId }))
+    // Dropping by a helper's own id needs an id only the engine sets: checked live.
+    const named = '<task-notification><task-id>zz9</task-id> output quotes "Catch tray: file x" and a1b2c3</task-notification>'
+    await $.prompt.submit({ text: named, origin: { kind: 'task-notification' }, wait: false } as any)
+    expect(submitted).toEqual([named])
+  })
+
+  test(`a typed \`file 1\` after /catches also goes to the helper (${surface})`, async ($, on) => {
+    const { spawned } = engine(on)
     await append(reply(CATCH), $)
-    const ui = await pane($, surface)
-    await ui.press({ key: `file:here:${NAME}` })
-    expect(await texts(ui)).toContain('⏳ filing')
-    await $.turn.start({ text: submitted.at(-1) ?? '', turnId: 't1' } as any)
-    await $.turn.complete({ reason: 'answer', answer: 'Not filed: asked first.', durationMs: 1, isAborted: false, turnId: 't1' } as any)
-    expect(await texts(ui)).not.toContain('⏳ filing')
-    expect(await ui.find({ key: `file:here:${NAME}` })).toBeDefined()
+    await $.command.run({ command: 'catches', args: '' } as any)
+    const answered: any = await $.prompt.submit({ text: 'file 1', origin: { kind: 'bridge' }, wait: false } as any)
+    expect(answered.drop).toContain('filing in the background')
+    expect(spawned).toHaveLength(1)
   })
 }

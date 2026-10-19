@@ -1,3 +1,7 @@
+// Band rule (#438, plugins/README.md): a band button never starts a turn in the chat and never touches
+// the prompt box; it changes the band itself, or hands the work to a background helper and shows the
+// result in the band.
+//
 // Parking box band (navigator #397, #401): the chat's trail of detours, drawn above the prompt inside
 // Claude's own screen, so tmux zoom, splits and windows never hide it. Built only from the 📍 lines in
 // this chat's replies ($.session.messages): no file, nothing from GitHub or other chats. The full box shows
@@ -5,8 +9,8 @@
 // The 📍 line forms reach Claude from ~/.claude/rules/parking-band.md, not from a prompt.compose hook:
 // Claude Code's built-in security plugin bypasses that hook (#407). An issue filed in a reply with no
 // 📍 line shows an amber row until a 📍 line names it (#407).
-// It also (2) hands Claude the paused-at point when a detour is done, (3) lets a click on a row fill
-// "back to <row>" into the prompt, and (4) keeps the trail across a compaction. Its top line shows Claude's 5h and 7d usage with the time left until each
+// It also (2) hands Claude the paused-at point when a detour is done, (3) lets a click on a row switch to it in
+// the band, Claude told with the next prompt (#438; it filled "back to <row>" into the prompt before), and (4) keeps the trail across a compaction. Its top line shows Claude's 5h and 7d usage with the time left until each
 // resets (#406), and the browser bridge (VM ✓/✗). The box's lines are laid out in frame.ts, each to the
 // band's exact width (#414).
 // After a change here merges, run scripts/vm/band-update.sh (#411): Claude Code loads the band from the
@@ -14,13 +18,15 @@
 import type { Register } from 'claude-code'
 
 import { box, type Seg } from './frame'
-import { KEPT, build, pinLines, ref, returnNote, trailTexts, unpinnedFilings, type Node, type Trail } from './trail'
+import { KEPT, build, pinLines, ref, returnNote, switchNote, trailTexts, unpinnedFilings, type Node, type Trail } from './trail'
 import { GREEN, RED, level, percent, timeLeft, type Limit } from './usage'
 
 let lines: string[] = []
 let filed: number[] = [] // issues filed in a reply with no 📍 line (#407)
 let returned: { to: string; paused: string } | null = null // set when a detour was just done
 let handedOff = false
+let picked: string | null = null // the row the job seeker clicked, until Claude's 📍 line lands there (#438)
+let pickTold = false
 let usage: { five?: Limit; seven?: Limit; vm?: boolean } = {}
 
 // The 5h and 7d usage from Claude, and whether the browser bridge (port 9222) answers: the band's top line.
@@ -55,7 +61,13 @@ async function refresh($: any) {
   // Stepped back to a line it had left: Claude gets that line's paused-at with the next prompt.
   const was = before.current ? chain(before.current).map(n => n.name) : []
   const now = after.current
-  if (now && was.length > 1 && was.slice(1).includes(now.name) && now.paused) {
+  // Landed on the clicked row: the click's note already carried its paused-at.
+  const landed = !!picked && now?.name === picked
+  if (landed) {
+    picked = null
+    pickTold = false
+  }
+  if (now && !landed && was.length > 1 && was.slice(1).includes(now.name) && now.paused) {
     returned = { to: now === after.root ? `A ${ref(now)}` : ref(now), paused: now.paused }
     handedOff = false
   }
@@ -81,13 +93,29 @@ export const register: Register = on => {
       }
       await refreshUsage($)
       await refresh($)
+      // Told of a click, Claude wrote no 📍 line landing there: the band goes back to the trail.
+      if (pickTold) {
+        picked = null
+        pickTold = false
+      }
       $.ui.invalidate('ui.render')
     }
     return r
   })
 
+  // (3) A clicked row: Claude is told with the job seeker's next prompt, its paused-at alongside.
   // (2) Back from a detour: Claude is told where the chat paused, with the next prompt.
   on('prompt.submit', async ($, e, next) => {
+    const own = e.origin?.kind === 'composer' || e.origin?.kind === 'bridge'
+    if (picked && !pickTold && own) {
+      const t = build(lines)
+      const n = t.nodes.find(x => x.name === picked)
+      if (n) {
+        pickTold = true
+        return next({ ...e, context: [...(e.context ?? []), switchNote(n === t.root ? 'A' : ref(n), n.paused)] })
+      }
+      picked = null
+    }
     if (!returned || handedOff) return next(e)
     handedOff = true
     const note = returnNote(returned.to, returned.paused)
@@ -124,9 +152,12 @@ export const register: Register = on => {
         left ? <Text key={`${label}t`} dimColor>{` · ${left}`}</Text> : null,
       ]
     }
-    // (3) A click on an open row that isn't the current one fills "back to <row>" into the prompt.
+    // (3) A click on an open row that isn't the current one marks it in the band; nothing is typed. A
+    // second click on it takes the mark back.
     const switchTo = (n: Node) => () => {
-      void $.prompt.fill({ text: `back to ${n === t.root ? 'A' : ref(n)}` })
+      picked = picked === n.name ? null : n.name
+      pickTold = false
+      $.ui.invalidate('ui.render')
     }
     // Each box line comes built to exactly W cells (frame.ts, #414): painted as is, nothing cut here.
     const paint = (s: Seg, k: string) => {
@@ -146,7 +177,7 @@ export const register: Register = on => {
           <Text dimColor>{" │ "}</Text>
           <Text color={usage.vm ? GREEN : RED}>{usage.vm ? "VM ✓" : "VM ✗"}</Text>
         </Box>
-        {box(t, W, { filed, returned }).map((segs, i) => (
+        {box(t, W, { filed, returned, picked }).map((segs, i) => (
           <Box key={`b${i}`} flexDirection="row">
             {segs.map((s, j) => paint(s, `${i}.${j}`))}
           </Box>
