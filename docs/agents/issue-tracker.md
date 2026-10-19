@@ -18,6 +18,7 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 
 - **Layout of a body or comment**: every body and comment follows the Formatting code below.
 - **Title**: at most 60 characters, a part name like `Parking band:` included: the task or the problem only, so a list or the board reads at a glance; the detail goes in the body (#455). Titles written before 2026-10-19 stay as they are.
+- **Sub-issue**: an issue too big for one PR, or with more than about 6 Done-when boxes (Size XL), is a parent with one sub-issue per piece (#460). Link each child: `gh api --method POST repos/codeapplied/navigator/issues/<parent>/sub_issues -F sub_issue_id=<child id>`, the id from `gh api repos/codeapplied/navigator/issues/<child> --jq .id` (not the `#number`). The parent shows their progress.
 - **Create an issue**: one per change (`AGENTS.md`, Filing an issue). `gh issue create --title "..." --body "..." --label "<move>,<area>"`, labels chosen by `triage-labels.md`.
 - **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
