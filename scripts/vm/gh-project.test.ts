@@ -264,3 +264,41 @@ test("other gh errors pass through as they are", () => {
   expect(r.err).toBe("GraphQL: Could not resolve to a ProjectV2.\n");
   expect(r.calls.map(kind)).toEqual(["items"]);
 });
+
+test("size and priority check every pair before they change anything", () => {
+  for (const args of [["size"], ["size", "97"], ["size", "97", "XXL"], ["size", "x", "S"], ["priority", "97", "P3"],
+    ["priority", "97", "p1"], ["priority", "97", "P1", "85"], ["size", "97", "S", "85", "Huge"]]) {
+    expect(run(args)).toMatchObject({ code: 2, calls: [] });
+  }
+});
+
+test("size and priority add each issue to the board, then set or clear the field (#459)", () => {
+  const u = (n: number) => `--url|https://github.com/codeapplied/navigator/issues/${n}|`;
+  let r = run(["size", "97", "M", "85", "-"]);
+  expect(r.code).toBe(0);
+  expect(r.calls).toEqual([
+    `project|item-add|6|--owner|codeapplied|${u(97)}`,
+    `project|item-edit|6|--owner|codeapplied|${u(97)}--field|Size|--value|M|`,
+    `project|item-add|6|--owner|codeapplied|${u(85)}`,
+    `project|item-edit|6|--owner|codeapplied|${u(85)}--field|Size|--clear|`,
+  ]);
+  expect(r.out).toBe("#97: Size M\n#85: Size cleared\n");
+  rmSync(log);
+  r = run(["priority", "97", "P0"]);
+  expect(r.calls[1]).toBe(`project|item-edit|6|--owner|codeapplied|${u(97)}--field|Priority|--value|P0|`);
+  expect(r.out).toBe("#97: Priority P0\n");
+});
+
+test("views makes only the missing views, each with its filter (#459)", () => {
+  writeFileSync(join(dir, "title"), "PVT_6\n");
+  writeFileSync(join(dir, "items"), "My turn\n");
+  const r = run(["views"]);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("view My turn: already there");
+  expect(r.out).toContain("view Next up: made, filter is:open label:claude-next");
+  const graphql = r.calls.filter((c) => c.startsWith("api|graphql|"));
+  expect(graphql.filter((c) => c.includes("createProjectV2View")).length).toBe(1);
+  expect(graphql.some((c) => c.includes('name: \\"Next up\\"') || c.includes('name: "Next up"'))).toBe(true);
+  expect(graphql.some((c) => c.includes("updateProjectV2View") && c.includes("is:open label:claude-next"))).toBe(true);
+  expect(run(["views", "extra"])).toMatchObject({ code: 2 });
+});
