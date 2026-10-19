@@ -26,8 +26,8 @@ declare module 'claude-code' {
       tab: 'new' | 'watching' | 'filed' | 'muted'
       // `+n more` was pressed: the tab shows every catch until the tab changes (#429).
       more: boolean
-      // The background helpers filing now (#438), by agent id: which row each one files.
-      helpers: Record<string, { where: 'here' | 'across'; name: string }>
+      // The background helpers filing now (#438), by agent id: which row each one files, and when File was pressed.
+      helpers: Record<string, { where: 'here' | 'across'; name: string; at?: number }>
       // Helpers that finished, newest last: their notice is kept out of the chat when it arrives.
       finished: string[]
     }

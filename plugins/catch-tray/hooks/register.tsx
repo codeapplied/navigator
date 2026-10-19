@@ -22,7 +22,7 @@
 import type { Register } from 'claude-code'
 
 import {
-  EMPTY, HELPER, addNote, applyText, chatsText, contextNote, drop, helperPrompt, helperResult, key, markFiling, nudged, numbered,
+  EMPTY, HELPER, addNote, applyText, chatsText, contextNote, drop, chatOf, checks, helperPrompt, helperResult, key, proofCommand, markFiling, nudged, numbered,
   phoneCommand, phoneList, reopen, settle, times, watch, type Catch, type DropNote, type Tray, type Watched, type Where,
 } from './tray'
 
@@ -99,7 +99,7 @@ async function act($: any, what: 'file' | 'drop' | 'watch', where: Where, name: 
   if (!row) return
   await save($, markFiling(t, where, name), notes)
   const spawned = await $.agent.spawn({
-    prompt: helperPrompt(row, note),
+    prompt: helperPrompt(row, note, chatOf(await $.session.cwd())),
     description: `${HELPER} ${row.name}`.slice(0, 60),
     subagentType: 'general-purpose',
     model: 'sonnet',
@@ -109,7 +109,7 @@ async function act($: any, what: 'file' | 'drop' | 'watch', where: Where, name: 
     return save($, settle(after.t, where, name, { kind: 'warn', reason: spawned.deny ? `helper refused: ${spawned.deny}`.slice(0, 120) : "the helper didn't start" }), after.notes)
   }
   const helpers = (await $.state.get(HELPERS)).value ?? {}
-  await $.state.set(HELPERS, { ...helpers, [spawned.agentId]: { where, name } })
+  await $.state.set(HELPERS, { ...helpers, [spawned.agentId]: { where, name, at: await $.clock.now() } })
 }
 
 // The rows a live helper is filing, as `<where>:<name key>`.
@@ -151,26 +151,33 @@ export const register: Register = on => {
       await $.state.set(SHARED, { watched: t.watched, quiet: t.quiet, notes })
       return r
     }
-    const helpers: Record<string, { where: Where; name: string }> = (await $.state.get(HELPERS)).value ?? {}
+    const helpers: Record<string, { where: Where; name: string; at?: number }> = (await $.state.get(HELPERS)).value ?? {}
     const h = helpers[e.agentId]
     if (!h) return r
+    // The RESULT line alone can be wrong (seen live, #438): ✓ only once GitHub bears it out.
+    let result = helperResult((e as any).answer)
+    if (result.kind === 'filed') {
+      const proof = await $.process.run(['/home/joy/.local/bin/gh-app', ...proofCommand(result)]).catch(() => undefined)
+      if (!proof || proof.exitCode !== 0 || !checks(result, proof.stdout, h.at ?? 0))
+        result = { kind: 'warn', reason: `the helper said #${result.issue}, but GitHub doesn't bear it out` }
+    }
     const { [e.agentId]: _, ...rest } = helpers
     await $.state.set(HELPERS, rest)
     await $.state.set(FINISHED, [...((await $.state.get(FINISHED)).value ?? []), e.agentId].slice(-20))
     const { t, notes } = await load($)
-    await save($, settle(t, h.where, h.name, helperResult((e as any).answer)), notes)
+    await save($, settle(t, h.where, h.name, result), notes)
     return r
   })
 
   on('prompt.submit', async ($, e, next) => {
     // A helper's finished notice would start a turn in the chat: it is kept out (the band shows the result).
-    // It comes as a task notice (`<task-id>`) or a subagent hand-back that opens `<agent-message from="<id>">`
-    // (seen live, #438). Only one whose own id is exactly one of this mod's helpers; any other passes, so
+    // It comes as a task notice (`<task-id>`) or a subagent hand-back that opens with "Another Claude session
+    // sent a message:" and `<agent-message from="<id>">` (seen live twice, #438). Only one whose own id is exactly one of this mod's helpers; any other passes, so
     // no other task's notice is ever hidden from Claude (security review, #444). Never the job seeker's own.
     const typed = e.origin?.kind === 'composer' || e.origin?.kind === 'bridge'
     if (!typed) {
       const sender =
-        e.text.match(/^<agent-message from="([^"]+)">/)?.[1] ??
+        e.text.match(/^(?:Another Claude session sent a message:\s*)?<agent-message from="([^"]+)">/)?.[1] ??
         (e.origin?.kind === 'task-notification' ? e.text.match(/<task-id>([^<]+)<\/task-id>/)?.[1]?.trim() : undefined)
       if (sender) {
         const ids: string[] = [...Object.keys((await $.state.get(HELPERS)).value ?? {}), ...((await $.state.get(FINISHED)).value ?? [])]
