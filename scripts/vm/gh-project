@@ -18,6 +18,12 @@
 #                                                            trim Status to Open / In progress / Done
 #   set <issue> <track|-> [<issue> <track|->]...             put issues on the board, in a Track
 #                                                            ('-' clears it: the issue shows under No Track)
+#   size <issue> <XS|S|M|L|XL|-> [...]                     set or clear Size (#459): XS a line, S a small PR,
+#                                                            M a PR with a decision, L several PRs, XL split it
+#   priority <issue> <P0|P1|P2|-> [...]                      set or clear Priority (#459): P0 blocks the hunt or
+#                                                            broken, this week; P1 next up; P2 some day
+#   views                                                    make the views My turn and Next up if missing,
+#                                                            with their filters (the sort is set in the browser)
 #   start <issue>                                            Status In progress: a Claude chat is on it;
 #                                                            refuses one already In progress
 #   release <issue>                                          In progress back to Open when that chat ends;
@@ -45,6 +51,10 @@ TITLE=Navigator
 # The job seeker's own board, made from a GitHub template (its auto-add rule catches new issues).
 NUM=6
 TRACKS=("Job hunt" "Elocity evidence" "VM & tools" "Repo upkeep")
+SIZES=(XS S M L XL)
+PRIORITIES=(P0 P1 P2)
+# name|filter, for views
+VIEWS=("My turn|is:open label:you-next" "Next up|is:open label:claude-next")
 # Status says only whether a Claude chat is on an issue; whose turn it is lives in the move labels
 # (#168). The board's built-in rules set new issues to Open (the template's 'To triage') and closed
 # ones to Done. name:color:description
@@ -67,7 +77,7 @@ case "$cmd" in
         -w|--web|--web=*) refuse "'$a': open the board in your own browser instead" ;;
       esac
     done ;;
-  init|items|rate) [ $# -eq 0 ] || refuse "$cmd takes no arguments" ;;
+  init|items|rate|views) [ $# -eq 0 ] || refuse "$cmd takes no arguments" ;;
   set)
     # Every pair is checked before anything changes, so a typo can't leave the board half set.
     [ $# -gt 0 ] && [ $(($# % 2)) -eq 0 ] || refuse "set takes <issue> <track|-> pairs"
@@ -78,12 +88,22 @@ case "$cmd" in
       for t in - "${TRACKS[@]}"; do [ "${args[i + 1]}" = "$t" ] && ok=1; done
       [ -n "$ok" ] || refuse "'${args[i + 1]}' is not '-' or one of: $(IFS=,; echo "${TRACKS[*]}" | sed 's/,/, /g')"
     done ;;
+  size|priority)
+    [ $# -gt 0 ] && [ $(($# % 2)) -eq 0 ] || refuse "$cmd takes <issue> <value|-> pairs"
+    if [ "$cmd" = size ]; then allowed=("${SIZES[@]}"); else allowed=("${PRIORITIES[@]}"); fi
+    args=("$@")
+    for ((i = 0; i < $#; i += 2)); do
+      [[ "${args[i]}" =~ ^[1-9][0-9]*$ ]] || refuse "'${args[i]}' is not an issue number"
+      ok=
+      for v in - "${allowed[@]}"; do [ "${args[i + 1]}" = "$v" ] && ok=1; done
+      [ -n "$ok" ] || refuse "'${args[i + 1]}' is not '-' or one of: $(IFS=,; echo "${allowed[*]}" | sed 's/,/, /g')"
+    done ;;
   start|release)
     [ $# -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || refuse "$cmd takes one issue number" ;;
   delete)
     [ $# -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || refuse "delete takes one board number"
     [ "$1" != "$NUM" ] || refuse "board $NUM is the Navigator board; delete refuses it" ;;
-  *) refuse "allowed: list, view, field-list, item-list, items, rate, init, set, start, release, delete" ;;
+  *) refuse "allowed: list, view, field-list, item-list, items, rate, init, set, size, priority, views, start, release, delete" ;;
 esac
 
 # Nothing gh might launch (browser, pager, editor, prompts) comes from config Claude could edit.
@@ -198,6 +218,37 @@ if [ "$cmd" = init ]; then
     echo "trimmed Status to Open, In progress, Done"
   fi
   echo "board ready: https://github.com/users/$OWNER/projects/$num"
+  exit
+fi
+
+if [ "$cmd" = views ]; then
+  pid=$(gh project view "$num" --owner "$OWNER" --format json --jq .id)
+  have=$(gh api graphql -f query="query { node(id: \"$pid\") { ... on ProjectV2 { views(first: 50) { nodes { name } } } } }" \
+    --jq '.data.node.views.nodes[].name')
+  for v in "${VIEWS[@]}"; do
+    name=${v%%|*} filter=${v#*|}
+    if grep -qxF "$name" <<<"$have"; then echo "view $name: already there"; continue; fi
+    vid=$(gh api graphql -f query="mutation { createProjectV2View(input: {projectId: \"$pid\", name: \"$name\", layout: TABLE_LAYOUT}) { projectV2View { id } } }" \
+      --jq .data.createProjectV2View.projectV2View.id)
+    gh api graphql -f query="mutation { updateProjectV2View(input: {viewId: \"$vid\", filter: \"$filter\"}) { clientMutationId } }" >/dev/null
+    echo "view $name: made, filter $filter"
+  done
+  exit
+fi
+
+if [ "$cmd" = size ] || [ "$cmd" = priority ]; then
+  field=Size; [ "$cmd" = priority ] && field=Priority
+  for ((i = 0; i < ${#args[@]}; i += 2)); do
+    n=${args[i]} v=${args[i + 1]}
+    url="https://github.com/$OWNER/$REPO/issues/$n"
+    gh project item-add "$num" --owner "$OWNER" --url "$url" >/dev/null
+    if [ "$v" = - ]; then
+      gh project item-edit "$num" --owner "$OWNER" --url "$url" --field "$field" --clear >/dev/null
+    else
+      gh project item-edit "$num" --owner "$OWNER" --url "$url" --field "$field" --value "$v" >/dev/null
+    fi
+    echo "#$n: $field ${v/#-/cleared}"
+  done
   exit
 fi
 
