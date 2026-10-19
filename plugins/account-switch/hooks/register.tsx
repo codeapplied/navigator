@@ -69,7 +69,7 @@ export const register: Register = (on) => {
     if (e.args.trim() === '') {
       await $.state.set(NOTE, null)
       await rebuild($)
-      await $.ui.open({ id: PANE, title: 'Accounts', columns: 58, closeOnEscape: true })
+      await $.ui.open({ id: PANE, title: 'Accounts', columns: 68, closeOnEscape: true })
       return { text: 'Accounts pane opened (Esc closes it).' }
     }
     const ask = parse(e.args)
@@ -108,7 +108,7 @@ export const register: Register = (on) => {
       <Box flexDirection="column">
         <Box flexDirection="row" gap={1}>
           {list.map((c) => (
-            <Box key={c.name} flexDirection="column" width={28} borderStyle="single" paddingX={1}>
+            <Box key={c.name} flexDirection="column" width={32} borderStyle="single" paddingX={1}>
               <Box flexDirection="row" justifyContent="space-between">
                 <Text bold={c.active}>{`${c.active ? '●' : '○'} ${c.name}`}</Text>
                 {c.active ? (
