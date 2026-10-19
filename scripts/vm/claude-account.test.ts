@@ -1,0 +1,136 @@
+import { test, expect, beforeEach, afterAll } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, statSync, existsSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+// claude-account against fake login files in a throwaway folder, never the real ones (#478).
+const TOOL = join(import.meta.dir, "claude-account");
+const root = mkdtempSync(join(tmpdir(), "t478-"));
+const store = join(root, "accounts");
+const cred = join(root, "credentials.json");
+const cfg = join(root, "claude.json");
+const env = { ...process.env, CLAUDE_ACCOUNTS_DIR: store, CLAUDE_CREDENTIALS: cred, CLAUDE_GLOBAL_CONFIG: cfg };
+
+const run = (...a: string[]) => {
+  const p = Bun.spawnSync(["bash", TOOL, ...a], { env, stdout: "pipe", stderr: "pipe" });
+  return { code: p.exitCode, out: p.stdout.toString().trim(), err: p.stderr.toString().trim() };
+};
+const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+const signIn = (name: string, token: string) => {
+  writeFileSync(cred, JSON.stringify({ claudeAiOauth: { accessToken: token, refreshToken: `r-${token}` }, mcpOAuth: { srv: { t: "mcp-1" } } }), { mode: 0o600 });
+  writeFileSync(cfg, JSON.stringify({ oauthAccount: { emailAddress: `${name}@x.in`, organizationUuid: `org-${name}` }, theme: "light" }), { mode: 0o644 });
+};
+
+beforeEach(() => {
+  rmSync(store, { recursive: true, force: true });
+  signIn("alpha", "tok-a");
+});
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+test("save keeps only the account part, in folders only the owner opens", () => {
+  expect(run("save").out).toBe("saved alpha");
+  expect(read(join(store, "alpha", "login.json"))).toEqual({ claudeAiOauth: { accessToken: "tok-a", refreshToken: "r-tok-a" } });
+  expect(read(join(store, "alpha", "account.json")).emailAddress).toBe("alpha@x.in");
+  expect(statSync(store).mode & 0o777).toBe(0o700);
+  expect(statSync(join(store, "alpha")).mode & 0o777).toBe(0o700);
+  expect(statSync(join(store, "alpha", "login.json")).mode & 0o777).toBe(0o600);
+});
+
+test("use swaps the account part only; MCP logins and other settings stay", () => {
+  run("save");
+  signIn("beta", "tok-b");
+  run("save");
+  const r = run("use", "alpha");
+  expect(r).toMatchObject({ code: 0, out: "now alpha (was beta)" });
+  const c = read(cred);
+  expect(c.claudeAiOauth.accessToken).toBe("tok-a");
+  expect(c.mcpOAuth).toEqual({ srv: { t: "mcp-1" } });
+  const g = read(cfg);
+  expect(g.oauthAccount.emailAddress).toBe("alpha@x.in");
+  expect(g.theme).toBe("light");
+  expect(run("current").out).toBe("alpha");
+});
+
+test("use keeps file modes: login 600, config as it was", () => {
+  run("save");
+  signIn("beta", "tok-b");
+  run("use", "alpha");
+  expect(statSync(cred).mode & 0o777).toBe(0o600);
+  expect(statSync(cfg).mode & 0o777).toBe(0o644);
+});
+
+test("use saves the signed-in account's renewed login before swapping it out", () => {
+  run("save");
+  signIn("beta", "tok-b");
+  run("save");
+  run("use", "alpha");
+  // alpha's login renews while signed in
+  const c = read(cred);
+  c.claudeAiOauth.accessToken = "tok-a2";
+  writeFileSync(cred, JSON.stringify(c));
+  run("use", "beta");
+  expect(read(join(store, "alpha", "login.json")).claudeAiOauth.accessToken).toBe("tok-a2");
+  expect(read(cred).claudeAiOauth.accessToken).toBe("tok-b");
+});
+
+test("list marks the signed-in account", () => {
+  run("save");
+  signIn("beta", "tok-b");
+  run("save");
+  expect(run("list").out.split("\n")).toEqual(["alpha", "* beta"]); // run() trims the leading spaces
+});
+
+test("use of an unknown or unsafe name changes nothing", () => {
+  run("save");
+  const before = readFileSync(cred, "utf8");
+  for (const n of ["gamma", "../alpha", "a b", ""]) {
+    const r = run("use", n);
+    expect(r.code).not.toBe(0);
+  }
+  expect(readFileSync(cred, "utf8")).toBe(before);
+});
+
+test("use of the signed-in account says so and writes nothing", () => {
+  run("save");
+  const t = statSync(cred).mtimeMs;
+  expect(run("use", "alpha").out).toBe("already alpha");
+  expect(statSync(cred).mtimeMs).toBe(t);
+});
+
+test("a saved record naming another account is refused", () => {
+  run("save");
+  writeFileSync(join(store, "alpha", "account.json"), JSON.stringify({ emailAddress: "beta@x.in" }));
+  signIn("beta", "tok-b");
+  const r = run("use", "alpha");
+  expect(r.code).not.toBe(0);
+  expect(read(cred).claudeAiOauth.accessToken).toBe("tok-b");
+});
+
+test("an unreadable login file is never overwritten with nothing", () => {
+  run("save");
+  signIn("beta", "tok-b");
+  run("save");
+  writeFileSync(cred, "not json");
+  const r = run("use", "alpha");
+  expect(r.code).not.toBe(0);
+  expect(readFileSync(cred, "utf8")).toBe("not json");
+  expect(readdirSync(root).filter((f) => f.startsWith("credentials.json."))).toEqual([]);
+});
+
+test("no token ever reaches the output", () => {
+  run("save");
+  signIn("beta", "tok-b");
+  run("save");
+  const all = [run("list"), run("use", "alpha"), run("use", "beta"), run("current"), run("use", "nope")]
+    .map((r) => r.out + r.err)
+    .join("\n");
+  expect(all).not.toMatch(/tok-|r-tok/);
+});
+
+test("save with no one signed in fails plainly", () => {
+  writeFileSync(cfg, "{}");
+  const r = run("save");
+  expect(r.code).not.toBe(0);
+  expect(r.err).toContain("no account signed in");
+  expect(existsSync(store)).toBe(false);
+});

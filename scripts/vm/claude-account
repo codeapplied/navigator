@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# claude-account: keep one saved login per Claude account and swap between them (#478).
+#
+#   claude-account list          saved accounts, the signed-in one marked *
+#   claude-account current       the signed-in account's name
+#   claude-account save          keep the signed-in account's login (after a /login)
+#   claude-account use <name>    swap <name>'s login in; new requests in every chat use it
+#
+# An account's name is its email before the @. Only the account part of the login file
+# (claudeAiOauth) and of ~/.claude.json (oauthAccount) is swapped: MCP server logins
+# (mcpOAuth) and everything else stay. A running chat reloads the login file when its
+# last-changed time moves, so the swap reaches open chats too (Claude Code 2.1.292).
+# Before a swap the signed-in account is saved again, so its renewed login is kept.
+# Never prints a token.
+set -euo pipefail
+umask 077
+
+store=${CLAUDE_ACCOUNTS_DIR:-$HOME/.local/state/claude-accounts}
+cred=${CLAUDE_CREDENTIALS:-$HOME/.claude/.credentials.json}
+cfg=${CLAUDE_GLOBAL_CONFIG:-$HOME/.claude.json}
+
+die() { printf 'claude-account: %s\n' "$1" >&2; exit "${2:-1}"; }
+
+current() { jq -r '.oauthAccount.emailAddress // empty' "$cfg" 2>/dev/null | sed 's/@.*//'; }
+
+valid_name() { [[ $1 =~ ^[A-Za-z0-9._+-]+$ && $1 != . && $1 != .. ]]; }
+
+# Writes $2 to $1 through a temp file in the same folder, keeping $1's mode. Callers
+# build $2 first, so a failed jq never reaches the file.
+replace() {
+  local dest=$1 text=$2 tmp
+  [ -n "$text" ] || die "nothing to write to $dest"
+  tmp=$(mktemp "$dest.XXXXXX")
+  printf '%s\n' "$text" > "$tmp"
+  if [ -e "$dest" ]; then chmod --reference="$dest" "$tmp"; else chmod 600 "$tmp"; fi
+  mv -f "$tmp" "$dest"
+}
+
+save() {
+  local name
+  name=$(current)
+  [ -n "$name" ] || die "no account signed in (no oauthAccount in $cfg)"
+  jq -e '.claudeAiOauth | type == "object"' "$cred" >/dev/null 2>&1 || die "no Claude login in $cred"
+  mkdir -p -m 700 "$store"
+  mkdir -p -m 700 "$store/$name"
+  local login account
+  login=$(jq '{claudeAiOauth}' "$cred") || die "could not read $cred"
+  account=$(jq '.oauthAccount' "$cfg") || die "could not read $cfg"
+  replace "$store/$name/login.json" "$login"
+  replace "$store/$name/account.json" "$account"
+  printf 'saved %s\n' "$name"
+}
+
+list() {
+  local now d n
+  now=$(current)
+  [ -d "$store" ] || { printf 'no saved accounts; sign in with /login, then: claude-account save\n'; return; }
+  for d in "$store"/*/; do
+    [ -f "$d/login.json" ] || continue
+    n=$(basename "$d")
+    if [ "$n" = "$now" ]; then printf '* %s\n' "$n"; else printf '  %s\n' "$n"; fi
+  done
+}
+
+use() {
+  local name=${1:-} now
+  [ -n "$name" ] || die "which account? claude-account use <name>"
+  valid_name "$name" || die "not an account name: $name"
+  [ -f "$store/$name/login.json" ] && [ -f "$store/$name/account.json" ] \
+    || die "no saved login for $name; sign in with /login, then: claude-account save"
+  jq -e '.claudeAiOauth | type == "object"' "$store/$name/login.json" >/dev/null 2>&1 \
+    || die "saved login for $name is unreadable"
+  [ "$(jq -r '.emailAddress // empty' "$store/$name/account.json" | sed 's/@.*//')" = "$name" ] \
+    || die "saved account record for $name names another account"
+  now=$(current)
+  if [ "$now" = "$name" ]; then printf 'already %s\n' "$name"; return; fi
+  # keep the signed-in account's renewed login before it is swapped out
+  if [ -n "$now" ] && [ -d "$store/$now" ]; then save >/dev/null; fi
+  local newcred newcfg
+  newcred=$(jq --slurpfile s "$store/$name/login.json" '.claudeAiOauth = $s[0].claudeAiOauth' "$cred") \
+    || die "could not read $cred"
+  newcfg=$(jq --slurpfile a "$store/$name/account.json" '.oauthAccount = $a[0]' "$cfg") \
+    || die "could not read $cfg"
+  replace "$cred" "$newcred"
+  replace "$cfg" "$newcfg"
+  printf 'now %s (was %s)\n' "$name" "${now:-none}"
+}
+
+case ${1:-list} in
+  list) list ;;
+  current) current ;;
+  save) save ;;
+  use) shift; use "${1:-}" ;;
+  -h|--help|help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) die "unknown command: $1 (list, current, save, use <name>)" 2 ;;
+esac
