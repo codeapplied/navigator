@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test'
 // The account switch's logic (#478), run by plain bun so the repo's own test run covers it. The mod's
 // hooks run in Claude Code's test kit: plugins/account-switch/tests (claude plugin test).
 
-import { accounts, argv, atLabel, bar, cards, detailLine, infos, limitToast, parse, planLabel, reply, resetLabel, sinceLabel, statusText, NEAR, type Info } from '../../plugins/account-switch/hooks/account'
+import { accounts, argv, atLabel, barText, cards, cells, datesLine, detailLine, infos, level, limitToast, logLines, logSwitch, moreRoom, nextReset, parse, phoneNote, planLabel, reminderText, renewsLabel, reply, resetLabel, sinceLabel, statusText, usedNow, weekLine, NEAR, type Info } from '../../plugins/account-switch/hooks/account'
 
 const five = (percentUsed: number, resetsAt = '2026-10-19T15:00:00Z') => [{ kind: 'five_hour', percentUsed, resetsAt }, { kind: 'seven_day', percentUsed: 12 }]
 
@@ -68,20 +68,25 @@ test('the reply is claude-account\'s words; a failure shows its error', () => {
 const NOW = Date.parse('2026-10-19T12:40:00Z') // 18:10 IST
 const info = (name: string, current: boolean, since = '2026-05-15'): Info => ({ name, current, email: `${name}@x.in`, plan: 'claude_pro', billing: 'apple_subscription', since, extra: false })
 
-test('bars fill by tenths, clamped', () => {
-  expect(bar(80)).toBe('▓▓▓▓▓▓▓▓░░')
-  expect(bar(0)).toBe('░░░░░░░░░░')
-  expect(bar(140)).toBe('▓▓▓▓▓▓▓▓▓▓')
-  expect(bar(-5)).toBe('░░░░░░░░░░')
+test('the C1 bar: cells by tenths, clamped; colour level by use', () => {
+  expect(cells(80)).toBe(8)
+  expect(cells(140)).toBe(10)
+  expect(cells(-5)).toBe(0)
+  expect(barText({ label: '5h', fill: 8, level: 'warn', pct: '80%', when: '' })).toBe('━━━━━━━━──')
+  expect([level(69), level(70), level(89), level(90)]).toEqual(['ok', 'warn', 'warn', 'high'])
 })
 
-test('labels: plan and billing, subscription month, extra usage', () => {
+test('labels: plan and billing, subscription month, renewal day, extra usage', () => {
   expect(planLabel(info('a', true))).toBe('Pro · App Store')
   expect(planLabel({ ...info('a', true), plan: 'claude_max', billing: '' })).toBe('Max')
   expect(sinceLabel('2026-10-13')).toBe('since Oct 2026')
   expect(sinceLabel('')).toBe('')
-  expect(detailLine(info('a', true))).toBe('since May 2026 · extra off')
-  expect(detailLine({ ...info('a', true), since: '', extra: true })).toBe('extra on')
+  expect([renewsLabel('2026-05-01'), renewsLabel('2026-05-02'), renewsLabel('2026-05-03'), renewsLabel('2026-05-11'), renewsLabel('2026-05-22'), renewsLabel('2026-05-15')]).toEqual([
+    'renews ~1st', 'renews ~2nd', 'renews ~3rd', 'renews ~11th', 'renews ~22nd', 'renews ~15th',
+  ])
+  expect(datesLine(info('a', true))).toBe('since May 2026 · renews ~15th')
+  expect(datesLine({ ...info('a', true), since: '' })).toBe('')
+  expect(detailLine({ ...info('a', true), extra: true })).toBe('extra usage on')
 })
 
 test('times are IST: a reset within a day as HH:MM, a later one as its weekday; a reading by its time', () => {
@@ -92,25 +97,74 @@ test('times are IST: a reset within a day as HH:MM, a later one as its weekday; 
   expect(atLabel(Date.parse('2026-10-17T12:22:00Z'), NOW)).toBe('@Sat 17:52')
 })
 
-test('cards: the active account from the live reading with resets; the other from its last, with its time', () => {
-  const live = [
-    { kind: 'five_hour', percentUsed: 80, resetsAt: '2026-10-19T14:00:00Z' },
-    { kind: 'seven_day', percentUsed: 34, resetsAt: '2026-10-23T03:00:00Z' },
-  ]
-  const readings = { 'online.nav': { limits: [{ kind: 'five_hour', percentUsed: 10 }, { kind: 'seven_day', percentUsed: 22 }], at: Date.parse('2026-10-19T12:22:00Z') } }
-  const [a, b] = cards([info('code.studio', true), info('online.nav', false, '2026-10-13')], readings, live, NOW)
-  expect(a).toEqual({
-    name: 'code.studio', active: true, plan: 'Pro · App Store', detail: 'since May 2026 · extra off',
-    rows: [{ label: '5h', bar: '▓▓▓▓▓▓▓▓░░', pct: '80%', when: '↻19:30' }, { label: '7d', bar: '▓▓▓░░░░░░░', pct: '34%', when: '↻Fri' }],
-  })
-  expect(b.active).toBe(false)
-  expect(b.rows).toEqual([{ label: '5h', bar: '▓░░░░░░░░░', pct: '10%', when: '@17:52' }, { label: '7d', bar: '▓▓░░░░░░░░', pct: '22%', when: '' }])
-  expect(b.detail).toBe('since Oct 2026 · extra off')
+const live = [
+  { kind: 'five_hour', percentUsed: 80, resetsAt: '2026-10-19T14:00:00Z' },
+  { kind: 'seven_day', percentUsed: 34, resetsAt: '2026-10-23T03:00:00Z' },
+]
+const nav = { limits: [{ kind: 'five_hour', percentUsed: 10, resetsAt: '2026-10-19T16:00:00Z' }, { kind: 'seven_day', percentUsed: 22 }], at: Date.parse('2026-10-19T12:22:00Z') }
+
+test('cards: the active account live with resets and context; the other from its last reading, with its time', () => {
+  const [a, b] = cards([info('code.studio', true), info('online.nav', false, '2026-10-13')], { 'online.nav': nav }, live, NOW, 41.6)
+  expect(a.rows).toEqual([
+    { label: '5h', fill: 8, level: 'warn', pct: '80%', when: '↻19:30' },
+    { label: '7d', fill: 3, level: 'ok', pct: '34%', when: '↻Fri' },
+  ])
+  expect(a).toMatchObject({ active: true, context: 'context 42%', renews: 'since May 2026 · renews ~15th', detail: 'extra usage off', room: false })
+  expect(b.rows).toEqual([
+    { label: '5h', fill: 1, level: 'ok', pct: '10%', when: '@17:52' },
+    { label: '7d', fill: 2, level: 'ok', pct: '22%', when: '' },
+  ])
+  expect(b.room).toBe(true)
+  expect(b.context).toBeUndefined()
 })
 
-test('an account never read yet shows empty bars and a dash', () => {
+test('a window past its reset reads 0% reset ✓ (1)', () => {
+  const left = { limits: [{ kind: 'five_hour', percentUsed: 98, resetsAt: '2026-10-19T12:30:00Z' }, { kind: 'seven_day', percentUsed: 34, resetsAt: '2026-10-23T03:00:00Z' }], at: NOW - 3600000 }
+  const [c] = cards([info('code.studio', false)], { 'code.studio': left }, [], NOW)
+  expect(c.rows[0]).toEqual({ label: '5h', fill: 0, level: 'ok', pct: '0%', when: 'reset ✓' })
+  expect(c.rows[1].pct).toBe('34%')
+  expect(usedNow(undefined, NOW)).toBeUndefined()
+})
+
+test('more room: the lower 5-hour use, then the earlier reset; none for a full tie or a single reading (2)', () => {
+  const two = [info('a', true), info('b', false)]
+  const r = (p: number, at: string) => ({ limits: [{ kind: 'five_hour', percentUsed: p, resetsAt: at }], at: NOW })
+  expect(moreRoom(two, { a: r(50, '2026-10-19T14:00:00Z'), b: r(20, '2026-10-19T15:00:00Z') }, [], NOW)).toBe('b')
+  expect(moreRoom(two, { a: r(20, '2026-10-19T14:00:00Z'), b: r(20, '2026-10-19T15:00:00Z') }, [], NOW)).toBe('a')
+  expect(moreRoom(two, { a: r(20, '2026-10-19T14:00:00Z'), b: r(20, '2026-10-19T14:00:00Z') }, [], NOW)).toBeUndefined()
+  expect(moreRoom(two, { a: r(20, '2026-10-19T14:00:00Z') }, [], NOW)).toBeUndefined()
+  // a window past its reset counts as 0%
+  expect(moreRoom(two, { a: r(98, '2026-10-19T12:00:00Z'), b: r(20, '2026-10-19T15:00:00Z') }, [], NOW)).toBe('a')
+})
+
+test('the week line lists each account with a 7-day reading (14)', () => {
+  const cs = cards([info('code.studio', true), info('online.nav', false), info('new', false)], { 'online.nav': nav }, live, NOW)
+  expect(weekLine(cs)).toBe('this week (7d): code.studio 34% · online.nav 22%')
+  expect(weekLine(cards([info('new', false)], {}, [], NOW))).toBe('')
+})
+
+test('after a switch: the phone note, and a log of the last 3 in IST (5, 13)', () => {
+  expect(phoneNote('online.nav')).toBe('open online.nav in the phone app for Remote Control')
+  let log = logSwitch([], { at: NOW, from: 'code.studio', to: 'online.nav' })
+  for (const to of ['a', 'b', 'c']) log = logSwitch(log, { at: NOW + 60000, from: 'x', to })
+  expect(log.map((s) => s.to)).toEqual(['c', 'b', 'a'])
+  expect(logLines([{ at: NOW, from: 'code.studio', to: 'online.nav' }])).toEqual(['18:10 code.studio → online.nav'])
+})
+
+test('the reminder targets the earliest future reset of an account not signed in, with use to reset (10)', () => {
+  const r = (p: number, at: string) => ({ limits: [{ kind: 'five_hour', percentUsed: p, resetsAt: at }], at: NOW })
+  const list = [info('a', true), info('b', false), info('c', false), info('d', false)]
+  expect(nextReset(list, { a: r(50, '2026-10-19T13:00:00Z'), b: r(90, '2026-10-19T15:00:00Z'), c: r(40, '2026-10-19T14:00:00Z'), d: r(0, '2026-10-19T13:30:00Z') }, NOW)).toEqual({
+    name: 'c',
+    at: Date.parse('2026-10-19T14:00:00Z'),
+  })
+  expect(nextReset(list, { b: r(90, '2026-10-19T12:00:00Z') }, NOW)).toBeUndefined()
+  expect(reminderText('code.studio')).toBe('code.studio reset · Switch back: /account code.studio')
+})
+
+test('an account never read yet shows an empty line and a dash', () => {
   const [c] = cards([info('new', false)], {}, [], NOW)
-  expect(c.rows[0]).toEqual({ label: '5h', bar: '░░░░░░░░░░', pct: '–', when: '' })
+  expect(c.rows[0]).toEqual({ label: '5h', fill: 0, level: 'none', pct: '–', when: '' })
 })
 
 test('the active account before its first reading falls back to its kept one', () => {

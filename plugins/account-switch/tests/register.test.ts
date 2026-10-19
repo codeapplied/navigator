@@ -29,15 +29,21 @@ const engine = (on: any, signedIn = 'code.studio') => {
   on('ui.status', (_$: any, e: any) => (status.push(e.text), { value: undefined }))
   on('ui.toast', (_$: any, e: any) => (toasts.push(e.text), { value: undefined }))
   on('command.register', (_$: any, e: any) => ({ value: { command: e.name } }))
-  const store = new Map<string, unknown>([['reading:online.nav', { limits: [{ kind: 'five_hour', percentUsed: 10 }, { kind: 'seven_day', percentUsed: 22 }], at: Date.parse('2026-10-19T12:22:00Z') }]])
+  const store = new Map<string, unknown>([
+    ['reading:online.nav', { limits: [{ kind: 'five_hour', percentUsed: 10, resetsAt: '2026-10-19T16:00:00Z' }, { kind: 'seven_day', percentUsed: 22 }], at: Date.parse('2026-10-19T12:22:00Z') }],
+    ['reading:code.studio', { limits: [{ kind: 'five_hour', percentUsed: 98, resetsAt: '2026-10-19T13:50:00Z' }, { kind: 'seven_day', percentUsed: 34 }], at: Date.parse('2026-10-19T12:39:00Z') }],
+  ])
   on('store.get', (_$: any, e: any) => ({ value: store.get(e.key) }))
   on('store.set', (_$: any, e: any) => (store.set(e.key, e.value), { value: undefined }))
   on('clock.now', () => ({ value: Date.parse('2026-10-19T12:40:00Z') }))
+  const timers: { ms: number }[] = []
+  on('clock.after', (_$: any, e: any) => (timers.push({ ms: e.ms }), { value: undefined }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 200000, percent: 42 }, rateLimits: [] } }))
   const opened: any[] = []
   on('ui.open', (_$: any, e: any) => (opened.push(e), { value: { isDrawn: true } }))
   // What the engine draws beneath the mod's pane: nothing of its own.
   on('ui.render', { component: 'Pane' }, () => ({ type: 'engine', ref: 0 }))
-  return { ran, status, toasts, opened, store }
+  return { ran, status, toasts, opened, store, timers }
 }
 
 test('/account list lists the saved accounts, the signed-in one marked', async ($, on) => {
@@ -80,10 +86,16 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(all).toContain('ACTIVE')
     expect(all).toContain('○ online.nav')
     expect(all).toContain('Pro · App Store')
-    expect(all).toContain('since May 2026 · extra off')
-    expect(all).toContain('since Oct 2026 · extra off')
-    expect(all).toMatch(/5h ▓░{9}\s+10% @17:52/)
-    expect(all).toMatch(/7d ▓▓░{8}\s+22%/)
+    expect(all).toContain('since Oct 2026 · renews ~13th')
+    expect(all).toContain('since May 2026 · renews ~15th')
+    expect(all).toContain('extra usage off')
+    expect(all).toContain('context 42%')
+    expect(all).toContain('this week (7d): code.studio 34% · online.nav 22%')
+    // online.nav's last reading: 10% used, one cell of the line, taken at 17:52 IST
+    expect(all).toContain('━\n─────────\n  10%\n @17:52')
+    expect(all).toContain('★ more room')
+    // the reminder for online.nav's reset at 16:00 UTC (21:30 IST), 3 h 20 min from now
+    expect(eng.timers.at(-1)).toEqual({ ms: 200 * 60 * 1000 })
   })
 
   test(`Switch on the other card swaps to it and redraws with it active (${surface})`, async ($, on) => {
@@ -96,6 +108,8 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(all).toContain('● online.nav')
     expect(all).toContain('○ code.studio')
     expect(all).toContain("now online.nav (was code.studio)")
+    expect(all).toContain('open online.nav in the phone app for Remote Control')
+    expect(all).toContain('18:10 code.studio → online.nav')
     expect(eng.status.at(-1)).toBe('👤 online.nav')
   })
 }

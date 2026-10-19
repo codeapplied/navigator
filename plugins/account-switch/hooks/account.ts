@@ -65,8 +65,11 @@ export type Info = { name: string; current: boolean; email: string; plan: string
 // An account's usage as last read: the windows and when (ms since 1970).
 export type Reading = { limits: Limit[]; at: number }
 
-export type Row = { label: string; bar: string; pct: string; when: string }
-export type Card = { name: string; active: boolean; plan: string; rows: Row[]; detail: string }
+// Level colours of the C1 bar (#491): green below 70%, yellow 70-90%, red from 90%; `none` before any reading.
+export type Level = 'ok' | 'warn' | 'high' | 'none'
+export type Row = { label: string; fill: number; level: Level; pct: string; when: string }
+export type Card = { name: string; active: boolean; plan: string; rows: Row[]; room: boolean; context?: string; renews: string; detail: string }
+export type Switch = { at: number; from: string; to: string }
 
 export const infos = (json: string): Info[] => {
   try {
@@ -89,16 +92,26 @@ export const sinceLabel = (since: string) => {
   return m ? `since ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : ''
 }
 
-export const detailLine = (i: Info) => [sinceLabel(i.since), `extra ${i.extra ? 'on' : 'off'}`].filter(Boolean).join(' · ')
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 
-export const bar = (pct: number, width = 10) => {
-  const full = Math.max(0, Math.min(width, Math.round((pct / 100) * width)))
-  return '▓'.repeat(full) + '░'.repeat(width - full)
+// The renewal day guessed from the subscription date: `~` because monthly billing on that day is unverified (#491).
+export const renewsLabel = (since: string) => {
+  const m = since.match(/^\d{4}-\d{2}-(\d{2})/)
+  return m ? `renews ~${ordinal(Number(m[1]))}` : ''
 }
+
+export const datesLine = (i: Info) => [sinceLabel(i.since), renewsLabel(i.since)].filter(Boolean).join(' · ')
+export const detailLine = (i: Info) => `extra usage ${i.extra ? 'on' : 'off'}`
+
+export const level = (pct: number): Level => (pct >= 90 ? 'high' : pct >= 70 ? 'warn' : 'ok')
+export const cells = (pct: number, width = 10) => Math.max(0, Math.min(width, Math.round((pct / 100) * width)))
+
+// The C1 bar as plain text, for places with no colour (tests, a text fallback).
+export const barText = (r: Row, width = 10) => '━'.repeat(r.fill) + '─'.repeat(width - r.fill)
 
 // Times in IST, the job seeker's clock: HH:MM today or within a day, else the weekday.
 const IST = 330 * 60 * 1000
-const hhmm = (ms: number) => {
+export const hhmm = (ms: number) => {
   const d = new Date(ms + IST)
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
 }
@@ -115,17 +128,86 @@ const WINDOWS: [string, string][] = [
   ['seven_day', '7d'],
 ]
 
-// The cards: the active account from the live reading, the others from their last one, with its time.
-export const cards = (list: readonly Info[], readings: Record<string, Reading | undefined>, live: readonly Limit[], now: number): Card[] =>
-  list.map((i) => {
-    const r = i.current && live.length ? { limits: [...live], at: now } : readings[i.name]
-    const rows = WINDOWS.map(([kind, label]) => {
+const passed = (w: Limit, now: number) => !!w.resetsAt && Date.parse(w.resetsAt) <= now
+
+// A window's use as it stands now: a window whose reset time has passed is back at 0 (#491, 1).
+export const usedNow = (w: Limit | undefined, now: number) => (w ? (passed(w, now) ? 0 : w.percentUsed) : undefined)
+
+const readingOf = (i: Info, readings: Record<string, Reading | undefined>, live: readonly Limit[], now: number) =>
+  i.current && live.length ? { limits: [...live], at: now } : readings[i.name]
+
+// The cards: the active account from the live reading, the others from their last one, with its time;
+// a window past its reset shows `0% reset ✓`; `★ more room` on the account with the lower 5-hour use,
+// the earlier reset breaking a tie.
+export const cards = (
+  list: readonly Info[],
+  readings: Record<string, Reading | undefined>,
+  live: readonly Limit[],
+  now: number,
+  context?: number,
+): Card[] => {
+  const room = moreRoom(list, readings, live, now)
+  return list.map((i) => {
+    const r = readingOf(i, readings, live, now)
+    const rows = WINDOWS.map(([kind, label]): Row => {
       const w = r?.limits.find((l) => l.kind === kind)
-      if (!w) return { label, bar: bar(0).replace(/▓/g, '░'), pct: '–', when: '' }
-      return { label, bar: bar(w.percentUsed), pct: `${Math.round(w.percentUsed)}%`, when: i.current ? resetLabel(w.resetsAt, now) : kind === 'five_hour' && r ? atLabel(r.at, now) : '' }
+      const used = usedNow(w, now)
+      if (w === undefined || used === undefined) return { label, fill: 0, level: 'none', pct: '–', when: '' }
+      const when = passed(w, now) ? 'reset ✓' : i.current ? resetLabel(w.resetsAt, now) : kind === 'five_hour' && r ? atLabel(r.at, now) : ''
+      return { label, fill: cells(used), level: level(used), pct: `${Math.round(used)}%`, when }
     })
-    return { name: i.name, active: i.current, plan: planLabel(i), rows, detail: detailLine(i) }
+    return {
+      name: i.name,
+      active: i.current,
+      plan: planLabel(i),
+      rows,
+      room: room === i.name,
+      ...(i.current && context !== undefined ? { context: `context ${Math.round(context)}%` } : {}),
+      renews: datesLine(i),
+      detail: detailLine(i),
+    }
   })
+}
+
+// The account with more room: the lowest 5-hour use now, then the earliest reset; none with fewer than two read.
+export const moreRoom = (list: readonly Info[], readings: Record<string, Reading | undefined>, live: readonly Limit[], now: number) => {
+  const known = list
+    .map((i) => {
+      const w = readingOf(i, readings, live, now)?.limits.find((l) => l.kind === 'five_hour')
+      const used = usedNow(w, now)
+      const reset = w?.resetsAt && !passed(w, now) ? Date.parse(w.resetsAt) : now
+      return used === undefined ? undefined : { name: i.name, used: Math.round(used), reset }
+    })
+    .filter((k): k is { name: string; used: number; reset: number } => k !== undefined)
+  if (known.length < 2) return undefined
+  known.sort((a, b) => a.used - b.used || a.reset - b.reset)
+  const [best, next] = known
+  return best.used === next.used && best.reset === next.reset ? undefined : best.name
+}
+
+// One line with each account's 7-day use (#491, 14).
+export const weekLine = (cs: readonly Card[]) => {
+  const parts = cs.map((c) => ({ c, r: c.rows.find((r) => r.label === '7d') })).filter((x) => x.r && x.r.pct !== '–')
+  return parts.length ? `this week (7d): ${parts.map((x) => `${x.c.name} ${x.r!.pct}`).join(' · ')}` : ''
+}
+
+// After a switch: where Remote Control is now (#491, 5), and the last switches (13).
+export const phoneNote = (to: string) => `open ${to} in the phone app for Remote Control`
+export const logSwitch = (log: readonly Switch[], s: Switch, keep = 3) => [s, ...log].slice(0, keep)
+export const logLines = (log: readonly Switch[]) => log.map((s) => `${hhmm(s.at)} ${s.from || '?'} → ${s.to}`)
+
+// The reset reminder (#491, 10): the earliest future 5-hour reset among the accounts not signed in.
+export const nextReset = (list: readonly Info[], readings: Record<string, Reading | undefined>, now: number) => {
+  let best: { name: string; at: number } | undefined
+  for (const i of list) {
+    if (i.current) continue
+    const w = readings[i.name]?.limits.find((l) => l.kind === 'five_hour')
+    const at = w?.resetsAt ? Date.parse(w.resetsAt) : NaN
+    if (!Number.isNaN(at) && at > now && (w?.percentUsed ?? 0) > 0 && (!best || at < best.at)) best = { name: i.name, at }
+  }
+  return best
+}
+export const reminderText = (name: string) => `${name} reset · Switch back: /account ${name}`
 
 // What the command shows: claude-account's own words, or how it failed.
 export const reply = (ask: Ask, r: { exitCode: number; stdout: string; stderr: string }) => {
