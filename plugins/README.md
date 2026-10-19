@@ -5,6 +5,10 @@ The mods that draw in the band above Claude's prompt, each a Claude Code plugin 
 - `parking-band/`: the Parking box, the chat's trail of detours (#397)
 - `catch-tray/`: the catch tray, what Claude catches mid-task (#413)
 
+Other mods here:
+
+- `account-switch/`: `/account` swaps the saved Claude login, even after the usage limit; the status line names the account (#478). The swap is `scripts/vm/claude-account`, copied to `~/.local/bin`
+
 ## The band rule (#438)
 
 A band button never starts a turn in the chat and never touches the prompt box. It changes the band itself, or hands the work to a background helper (a subagent) and shows the result in the band. Claude hears of a band change with the job seeker's next prompt, as context beside it.

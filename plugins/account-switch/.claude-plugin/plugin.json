@@ -1,0 +1,6 @@
+{
+  "name": "account-switch",
+  "version": "0.1.0",
+  "description": "Account switch (navigator #478): /account lists the saved Claude logins and swaps one in, even after the usage limit; the status line names the account and its 5-hour use",
+  "author": { "name": "codeapplied" }
+}

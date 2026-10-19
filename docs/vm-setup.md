@@ -194,14 +194,14 @@ Since #360 no root-owned hook runs before a command, so a broken one blocks noth
 
 The VM rotates two claude.ai Pro accounts, A and B, switching when one's usage limit runs out (#182, 2026-10-13; the job seeker accepted that Anthropic's terms are silent on one person rotating two accounts). Both use the one config folder `~/.claude`, so settings, hooks, rules, skills, local plugins, user MCP servers and chat history stay the same. The sign-in is one file for the whole VM: switching moves every running session.
 
-**Switch** when the statusline's `5h` or `7d` bar nears full:
+**Switch** by `/account <name>` in any chat (#478): the `account-switch` mod (navigator `plugins/account-switch`) runs `claude-account use <name>` with no model turn, so it works after the usage limit has stopped the chat. The status line names the account and its 5-hour use (`👤 code.studio · 5h 42%`), and a toast at 90% and at 100% names the accounts to switch to. `/account` lists the saved accounts, the signed-in one marked `*`.
 
-1. In Claude's pane: `claude auth login --claudeai`. It prints a link.
-2. The job seeker opens the link in the laptop browser, signed in as the other account, and pastes the whole code (with the part after any `#`) into the pane. A partial code gives `Invalid code` and leaves the old account signed in.
-3. `claude auth status --text` shows the new email and `Claude Pro account`.
-4. The next new session's start shows `account switch: ... now signed in as <new>` (`~/.claude/hooks/account-switch-check.sh`, state in `~/.claude/state/last-account`, tests in `account-switch-check.test.sh`). Its first run only records the account, silently: the A to B switch of 2026-10-13 went unannounced that way.
+- **How the swap works**: `claude-account` (source `scripts/vm/claude-account`, tests beside it, copied to `~/.local/bin`) keeps each account's login in `~/.local/state/claude-accounts/<name>/` (mode 700): `login.json`, the account part (`claudeAiOauth`) of `~/.claude/.credentials.json`, and `account.json`, the `oauthAccount` record of `~/.claude.json`. A swap writes only those two parts back; MCP server logins (`mcpOAuth`) and everything else stay. Before a swap it saves the signed-in account again, so its renewed login is kept. It never prints a token.
+- **Open chats follow**: a running chat checks the login file's last-changed time before its requests and reloads it when it moved (Claude Code 2.1.292), so every chat's next request uses the new account. The 10-minute check of 2026-10-19 saw no open chat write the old account back.
+- **Adding an account** (once each): `/login` in a chat and sign in to it, then `/account save`. The link `/login` prints breaks on a narrow pane: `c` copies it, or Claude joins it into one line in chat; the browser then shows a code to paste back into the pane.
+- The next new session's start shows `account switch: ... now signed in as <new>` (`~/.claude/hooks/account-switch-check.sh`, state in `~/.claude/state/last-account`, tests in `account-switch-check.test.sh`). Its first run only records the account, silently: the A to B switch of 2026-10-13 went unannounced that way.
 
-**Inside a running chat**: `/login` (described as "Switch Anthropic accounts" when signed in) switches without ending the chat; not yet tried live (#453).
+Tried and dropped (#478): one config folder per account (`CLAUDE_CONFIG_DIR`, links back to `~/.claude`). Both accounts signed in at once and saw the same skills and tools, but 7 hooks name `~/.claude`, the switch hook named the wrong account, and the first start rewrote the shared `settings.json`.
 
 `/logout` is turned off for the whole VM (`DISABLE_LOGOUT_COMMAND` in `~/.claude/settings.json` `env`, #453): it resets first-run setup and quits Claude, which closed an issue's pane. A sign-in over a sign-in kept the setup (checked).
 
