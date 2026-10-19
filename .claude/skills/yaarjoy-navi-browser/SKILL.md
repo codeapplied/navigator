@@ -24,4 +24,5 @@ The browser is the laptop's Chrome, reached through a tunnel. Before a session's
 - **Click blocked by an overlay** (Breezy chat widget): navigate to the link's `href` instead.
 - **Resume upload** on Breezy auto-fills the form with mis-parsed values: re-read every field and overwrite before the user reviews.
 - **Empty snapshot file**: take a fresh `browser_snapshot`.
+- **White screenshot**: the site is zoomed in the laptop's Chrome (GitHub sits at 80%, the job seeker's choice), and Playwright aims a viewport screenshot as if at 100%. Take it with `fullPage: true`, which captures the page at any zoom (#465).
 - **Several "[File chooser]" modal states**: the user clicked "Choose file" in Chrome while Playwright held the picker, which queues pickers and can swallow an upload silently. Clear each with `browser_file_upload` and no paths, then click the input and upload again.
