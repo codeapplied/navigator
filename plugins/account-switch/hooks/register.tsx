@@ -1,23 +1,33 @@
 import type { Register } from 'claude-code'
 
-import { accounts, argv, cards, infos, limitToast, parse, reply, statusText, type Limit, type Reading } from './account'
+import {
+  accounts, argv, cards, infos, limitToast, logLines, logSwitch, nextReset, parse, phoneNote, reminderText, reply, statusText, weekLine,
+  type Level, type Limit, type Reading, type Switch,
+} from './account'
 
-// The account switch (#478, #486). `/account` opens a pane with each saved Claude account side by side
-// (layout C2): the active one live, the others from their last reading, a Switch button on each other.
+// The account switch (#478, #486, #491). `/account` opens a pane with each saved Claude account side by
+// side (layout C2): the active one live, the others from their last reading (`0% reset ✓` once their
+// reset has passed), a Switch button on each other, `★ more room` on the one to pick, bars coloured by
+// level (C1), this chat's context fill, the renewal day, the week's use and the last switches.
 // `/account <name>` swaps by typing. Both run with no model turn, so they work after the usage limit
 // has stopped the chat. The status line names the account and its 5-hour use; a toast near the limit
-// names the accounts to switch to. The swap is claude-account's (scripts/vm/claude-account): only the
-// account part of the login, never a token on screen.
+// names the accounts to switch to, and one when the account you left resets. The swap is
+// claude-account's (scripts/vm/claude-account): only the account part of the login, never a token on screen.
 
 const PANE = 'accounts'
 const CARDS = { plugin: 'account-switch', key: 'cards' } as const
 const BUSY = { plugin: 'account-switch', key: 'busy' } as const
 const NOTE = { plugin: 'account-switch', key: 'note' } as const
+const LOG = { plugin: 'account-switch', key: 'log' } as const
 
-// This chat's view: the signed-in account, its last usage reading, the windows already warned about.
+const COLOUR: Record<Level, string | undefined> = { ok: 'green', warn: 'yellow', high: 'red', none: undefined }
+
+// This chat's view: the signed-in account, its last usage reading, the windows already warned about,
+// and the reset reminder armed for the account left behind.
 let name = ''
 let limits: readonly Limit[] = []
 const warned = new Set<string>()
+let reminder: { name: string; at: number; cancel: () => void } | undefined
 
 async function runAccount($: any, args: string[]) {
   try {
@@ -38,30 +48,60 @@ async function others($: any) {
   return accounts(r.stdout).filter((a) => !a.current).map((a) => a.name)
 }
 
+// The toast when the account you left resets (#491, 10): one timer, moved when a nearer reset appears.
+async function arm($: any, target: { name: string; at: number } | undefined, now: number) {
+  if (reminder && target && reminder.name === target.name && reminder.at === target.at) return
+  reminder?.cancel()
+  reminder = undefined
+  if (!target) return
+  const timer = $.clock.after(target.at - now, () => {
+    if (name !== target.name) $.ui.toast(reminderText(target.name), { timeoutMs: 20000 })
+    reminder = undefined
+  })
+  reminder = { ...target, cancel: () => timer.cancel() }
+}
+
 // Rebuilds the cards from claude-account's details and the readings kept across chats.
 async function rebuild($: any) {
   const list = infos((await runAccount($, ['claude-account', 'info'])).stdout)
   const readings: Record<string, Reading | undefined> = {}
   for (const i of list) readings[i.name] = (await $.store.get(`reading:${i.name}`)) as Reading | undefined
-  await $.state.set(CARDS, cards(list, readings, limits, await $.clock.now()))
+  const now = await $.clock.now()
+  let context: number | undefined
+  try {
+    context = (await $.session.usage()).context?.percent
+  } catch {
+    context = undefined
+  }
+  await $.state.set(CARDS, cards(list, readings, limits, now, context))
+  await $.state.set(LOG, ((await $.store.get('switches')) as Switch[] | undefined) ?? [])
+  await arm($, nextReset(list, readings, now), now)
 }
 
 async function switchTo($: any, to: string) {
   await $.state.set(BUSY, to)
+  if (!name) await refresh($)
+  const from = name
   const ask = { kind: 'use' as const, name: to }
   const r = await runAccount($, argv(ask))
-  limits = [] // the last reading was the other account's
+  const said = reply(ask, r)
+  if (r.exitCode === 0 && r.stdout.trim().startsWith('now ')) {
+    const log = logSwitch(((await $.store.get('switches')) as Switch[] | undefined) ?? [], { at: await $.clock.now(), from, to })
+    await $.store.set('switches', log)
+    limits = [] // the last reading was the other account's
+  }
   await refresh($)
   await rebuild($)
-  await $.state.set(NOTE, reply(ask, r))
+  await $.state.set(NOTE, r.exitCode === 0 && r.stdout.trim().startsWith('now ') ? `${said}\n${phoneNote(to)}` : said)
   await $.state.set(BUSY, null)
-  return reply(ask, r)
+  return said
 }
 
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'account', description: 'Claude accounts: open the accounts pane, switch (/account <name>), list, or save the signed-in one (/account save)' })
     await refresh($)
+    await rebuild($)
     return next(e)
   })
 
@@ -69,7 +109,7 @@ export const register: Register = (on) => {
     if (e.args.trim() === '') {
       await $.state.set(NOTE, null)
       await rebuild($)
-      await $.ui.open({ id: PANE, title: 'Accounts', columns: 68, closeOnEscape: true })
+      await $.ui.open({ id: PANE, title: 'Accounts', columns: 72, closeOnEscape: true })
       return { text: 'Accounts pane opened (Esc closes it).' }
     }
     const ask = parse(e.args)
@@ -103,12 +143,15 @@ export const register: Register = (on) => {
     const list = (await $.state.get(CARDS)).value ?? []
     const busy = (await $.state.get(BUSY)).value ?? null
     const note = (await $.state.get(NOTE)).value ?? null
+    const log = (await $.state.get(LOG)).value ?? []
     if (list.length === 0) return <Text dimColor>No saved accounts: /login, then /account save.</Text>
+    const week = weekLine(list)
     return (
       <Box flexDirection="column">
+        {week ? <Text dimColor>{week}</Text> : null}
         <Box flexDirection="row" gap={1}>
           {list.map((c) => (
-            <Box key={c.name} flexDirection="column" width={32} borderStyle="single" paddingX={1}>
+            <Box key={c.name} flexDirection="column" width={34} borderStyle="single" paddingX={1}>
               <Box flexDirection="row" justifyContent="space-between">
                 <Text bold={c.active}>{`${c.active ? '●' : '○'} ${c.name}`}</Text>
                 {c.active ? (
@@ -121,13 +164,25 @@ export const register: Register = (on) => {
               </Box>
               <Text>{c.plan}</Text>
               {c.rows.map((r) => (
-                <Text key={`${c.name}:${r.label}`} dimColor={!c.active}>{`${r.label} ${r.bar} ${r.pct.padStart(4)} ${r.when}`}</Text>
+                <Box key={`${c.name}:${r.label}`} flexDirection="row">
+                  <Text dimColor={!c.active}>{`${r.label} `}</Text>
+                  <Text color={COLOUR[r.level]}>{'━'.repeat(r.fill)}</Text>
+                  <Text dimColor>{'─'.repeat(10 - r.fill)}</Text>
+                  <Text color={COLOUR[r.level]}>{` ${r.pct.padStart(4)}`}</Text>
+                  <Text dimColor>{r.when ? ` ${r.when}` : ''}</Text>
+                </Box>
               ))}
+              {c.room ? <Text color="green">★ more room</Text> : null}
+              {c.context ? <Text dimColor>{c.context}</Text> : null}
+              {c.renews ? <Text dimColor>{c.renews}</Text> : null}
               <Text dimColor>{c.detail}</Text>
             </Box>
           ))}
         </Box>
         {note ? <Text dimColor>{note}</Text> : null}
+        {logLines(log).map((l, k) => (
+          <Text key={`log:${k}`} dimColor>{l}</Text>
+        ))}
       </Box>
     )
   })

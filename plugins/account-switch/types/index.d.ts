@@ -1,6 +1,8 @@
-// Account switch (navigator #478, #486): the values the account pane draws from. account.ts holds what each means.
-export type Row = { label: string; bar: string; pct: string; when: string }
-export type Card = { name: string; active: boolean; plan: string; rows: Row[]; detail: string }
+// Account switch (navigator #478, #486, #491): the values the account pane draws from. account.ts holds what each means.
+export type Level = 'ok' | 'warn' | 'high' | 'none'
+export type Row = { label: string; fill: number; level: Level; pct: string; when: string }
+export type Card = { name: string; active: boolean; plan: string; rows: Row[]; room: boolean; context?: string; renews: string; detail: string }
+export type Switch = { at: number; from: string; to: string }
 
 declare module 'claude-code' {
   interface PluginState {
@@ -11,6 +13,8 @@ declare module 'claude-code' {
       busy: string | null
       // The last switch's answer or error, shown under the cards.
       note: string | null
+      // The last switches, newest first, as last read from $.store (kept across chats).
+      log: Switch[]
     }
   }
 }
