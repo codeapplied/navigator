@@ -8,7 +8,9 @@
 // once each as Claude Code stores them (session.append), so a compaction or a reload counts nothing twice.
 // The 🪤 forms reach Claude from ~/.claude/rules/catch-tray.md (as the band's, #407).
 //
-// - This chat: the chat's own $.state; undecided catches die with the chat, nothing passed on.
+// - This chat: the chat's own $.state; undecided catches die with the chat, nothing passed on. A /clear
+//   is no end (#435): its undecided catches go by $.store, under the folder, to the cleared chat's first
+//   prompt, which hands Claude the Drop notes again.
 // - Across chats: $.store, the same in every chat, reached only by Watch; Drop there is for good.
 // - File hands the catch to a background helper (a Sonnet subagent, #438): the row shows ⏳, then ✓ #n,
 //   or ⚠ with the reason; the helper's finished notice is kept out of the chat.
@@ -22,7 +24,7 @@
 import type { Register } from 'claude-code'
 
 import {
-  EMPTY, HELPER, addNote, applyText, chatsText, contextNote, drop, chatOf, checks, helperPrompt, helperResult, key, proofCommand, markFiling, nudged, numbered,
+  EMPTY, HELPER, addNote, carried, leftOnClear, type Cleared, applyText, chatsText, contextNote, drop, chatOf, checks, helperPrompt, helperResult, key, proofCommand, markFiling, nudged, numbered,
   phoneCommand, phoneList, reopen, settle, times, watch, type Catch, type DropNote, type Tray, type Watched, type Where,
 } from './tray'
 
@@ -169,6 +171,18 @@ export const register: Register = on => {
     return r
   })
 
+  // /clear ends the chat and goes on in the same pane with no session.start (#435): leave the undecided
+  // catches in $.store for the cleared chat, and let its first prompt hand over the Drop notes again.
+  on('session.end', async ($, e, next) => {
+    if (e.reason === 'clear') {
+      const here: Catch[] = (await $.state.get(HERE)).value ?? []
+      const left = leftOnClear(here, (await $.state.get(SEEN)).value ?? [], await $.clock.now())
+      if (left.here.length) await $.store.set(`cleared:${await $.session.cwd()}`, left)
+      await $.state.set(TOLD, false)
+    }
+    return next(e)
+  })
+
   on('prompt.submit', async ($, e, next) => {
     // A helper's finished notice would start a turn in the chat: it is kept out (the band shows the result).
     // It comes as a task notice (`<task-id>`) or a subagent hand-back that opens with "Another Claude session
@@ -199,9 +213,19 @@ export const register: Register = on => {
         return { drop: `Catch tray: ${cmd.act} ${cmd.n} (${row.name}) ${cmd.act === 'file' ? 'filing in the background' : 'done'}.\n${phoneList(after.t, after.notes)}` }
       }
     }
-    const { t, notes } = await load($)
     const start = !(await $.state.get(TOLD)).value
-    if (start) await $.state.set(TOLD, true)
+    if (start) {
+      await $.state.set(TOLD, true)
+      const left = `cleared:${await $.session.cwd()}`
+      const c = (await $.store.get(left)) as Cleared | undefined
+      if (c) {
+        const back = carried((await $.state.get(HERE)).value ?? [], (await $.state.get(SEEN)).value ?? [], c, await $.clock.now())
+        await $.state.set(HERE, back.here)
+        await $.state.set(SEEN, back.seen)
+        await $.store.delete(left)
+      }
+    }
+    const { t, notes } = await load($)
     const note = contextNote(t, notes, start)
     return note ? next({ ...e, context: [...(e.context ?? []), note] }) : next(e)
   })
