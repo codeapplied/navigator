@@ -1,3 +1,7 @@
+// Band rule (#438, plugins/README.md): a band button never starts a turn in the chat and never touches
+// the prompt box; it changes the band itself, or hands the work to a background helper and shows the
+// result in the band.
+//
 // Catch tray (navigator #413): what Claude catches mid-task (a step that fails with no issue yet, a wrong
 // instruction, a later problem, an idea) lands in the band above the prompt instead of a question, and the job seeker
 // decides there: File · Drop · Watch. Built from the 🪤 lines in the main chat's replies (tray.ts), read
@@ -6,7 +10,8 @@
 //
 // - This chat: the chat's own $.state; undecided catches die with the chat, nothing passed on.
 // - Across chats: $.store, the same in every chat, reached only by Watch; Drop there is for good.
-// - File starts a short turn of its own once the current reply ends ($.prompt.submit).
+// - File hands the catch to a background helper (a Sonnet subagent, #438): the row shows ⏳, then ✓ #n,
+//   or ⚠ with the reason; the helper's finished notice is kept out of the chat.
 // - Each prompt carries the names already in the tray, and the chat's first the Drop notes, as data.
 // - The tray draws in the band, above the Parking band, at every width (#429): a side pane moved as the
 //   window was resized, since Claude Code places panes. Never folded by the mod; the band's own [-] is
@@ -17,8 +22,8 @@
 import type { Register } from 'claude-code'
 
 import {
-  EMPTY, addNote, applyText, chatsText, contextNote, drop, filePrompt, key, markFiling, nudged, numbered,
-  phoneCommand, phoneList, reopen, times, watch, type Catch, type DropNote, type Tray, type Watched, type Where,
+  EMPTY, HELPER, addNote, applyText, chatsText, contextNote, drop, helperPrompt, helperResult, key, markFiling, nudged, numbered,
+  phoneCommand, phoneList, reopen, settle, times, watch, type Catch, type DropNote, type Tray, type Watched, type Where,
 } from './tray'
 
 const REPO = 'https://github.com/codeapplied/navigator/issues/'
@@ -41,8 +46,8 @@ type Tab = 'new' | 'watching' | 'filed' | 'muted'
 const MORE = { plugin: 'catch-tray', key: 'more' } as const
 // Catches shown before `+n more` (#429): the band shares the screen with the transcript.
 const SHOWN = 3
-const FILE_TURN = { plugin: 'catch-tray', key: 'fileTurn' } as const
-const FILE_HEAD = 'Catch tray: the job seeker pressed File'
+const HELPERS = { plugin: 'catch-tray', key: 'helpers' } as const
+const FINISHED = { plugin: 'catch-tray', key: 'finished' } as const
 
 const draftKey = (where: Where, name: string) => `${where}:${key(name)}`
 
@@ -93,16 +98,33 @@ async function act($: any, what: 'file' | 'drop' | 'watch', where: Where, name: 
   const row = (where === 'here' ? t.here : t.watched).find(x => key(x.name) === key(name) && x.status === 'open')
   if (!row) return
   await save($, markFiling(t, where, name), notes)
-  await $.prompt.submit({ text: filePrompt(row, note) })
+  const spawned = await $.agent.spawn({
+    prompt: helperPrompt(row, note),
+    description: `${HELPER} ${row.name}`.slice(0, 60),
+    subagentType: 'general-purpose',
+    model: 'sonnet',
+  })
+  if (spawned.deny || !spawned.agentId) {
+    const after = await load($)
+    return save($, settle(after.t, where, name, { kind: 'warn', reason: spawned.deny ? `helper refused: ${spawned.deny}`.slice(0, 120) : "the helper didn't start" }), after.notes)
+  }
+  const helpers = (await $.state.get(HELPERS)).value ?? {}
+  await $.state.set(HELPERS, { ...helpers, [spawned.agentId]: { where, name } })
+}
+
+// The rows a live helper is filing, as `<where>:<name key>`.
+async function busy($: any) {
+  const helpers: Record<string, { where: Where; name: string }> = (await $.state.get(HELPERS)).value ?? {}
+  return Object.values(helpers).map(h => draftKey(h.where, h.name))
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const r = await next(e)
     await $.command.register({ name: 'catches', description: 'List the catches to file, drop or watch', argumentHint: '[file|drop|watch <n> [note]]' })
-    // A File turn ends with its chat: a watched card left on ⏳ by an earlier chat is undecided again.
+    // A card left on ⏳ with no live helper (an earlier chat's, or a lost one) is undecided again.
     const { t, notes } = await load($)
-    await save($, reopen(t), notes)
+    await save($, reopen(t, await busy($)), notes)
     return r
   })
 
@@ -120,28 +142,33 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // The turn a File press started (its prompt runs once the session is idle) is marked, for turn.complete.
-  on('turn.start', async ($, e, next) => {
-    if (e.text.includes(FILE_HEAD)) await $.state.set(FILE_TURN, true)
-    return next(e)
-  })
-
-  // Another chat may have watched or dropped something: the band redraws from the store after each turn.
-  // A File turn that ended with no 🪤 filed line (Claude asked first, or the filing failed) puts its
-  // row back to undecided, so no card waits on ⏳ for good.
+  // A helper's answer (its turn.complete) settles its row: ✓ #n, or undecided again with the ⚠. Another
+  // chat may have watched or dropped something: the band redraws from the store after each main turn.
   on('turn.complete', async ($, e, next) => {
     const r = await next(e)
     if (e.agentId === undefined) {
       const { t, notes } = await load($)
-      if ((await $.state.get(FILE_TURN)).value) {
-        await $.state.set(FILE_TURN, false)
-        await save($, reopen(t), notes)
-      } else await $.state.set(SHARED, { watched: t.watched, quiet: t.quiet, notes })
+      await $.state.set(SHARED, { watched: t.watched, quiet: t.quiet, notes })
+      return r
     }
+    const helpers: Record<string, { where: Where; name: string }> = (await $.state.get(HELPERS)).value ?? {}
+    const h = helpers[e.agentId]
+    if (!h) return r
+    const { [e.agentId]: _, ...rest } = helpers
+    await $.state.set(HELPERS, rest)
+    await $.state.set(FINISHED, [...((await $.state.get(FINISHED)).value ?? []), e.agentId].slice(-20))
+    const { t, notes } = await load($)
+    await save($, settle(t, h.where, h.name, helperResult((e as any).answer)), notes)
     return r
   })
 
   on('prompt.submit', async ($, e, next) => {
+    // A helper's finished notice would start a turn in the chat: it is kept out (the band shows the result).
+    if (e.origin?.kind === 'task-notification') {
+      const ids: string[] = [...Object.keys((await $.state.get(HELPERS)).value ?? {}), ...((await $.state.get(FINISHED)).value ?? [])]
+      if (e.text.includes(HELPER) || ids.some(id => e.text.includes(id))) return { drop: 'Catch tray: the filing helper finished; the band shows the result.' }
+      return next(e)
+    }
     await $.state.set(COUNTED, [])
     // The phone's answer to /catches: `file 2`, `drop 1 <note>`, `watch 3`.
     if ((await $.state.get(ARMED)).value) {
@@ -153,7 +180,7 @@ export const register: Register = on => {
         if (!row) return { drop: `Catch tray: no catch numbered ${cmd.n}. /catches lists them.` }
         await act($, cmd.act, row.where, row.name, cmd.note)
         const after = await load($)
-        return { drop: `Catch tray: ${cmd.act} ${cmd.n} (${row.name}) done.\n${phoneList(after.t, after.notes)}` }
+        return { drop: `Catch tray: ${cmd.act} ${cmd.n} (${row.name}) ${cmd.act === 'file' ? 'filing in the background' : 'done'}.\n${phoneList(after.t, after.notes)}` }
       }
     }
     const { t, notes } = await load($)
@@ -173,7 +200,7 @@ export const register: Register = on => {
     }
     const { t, notes } = await load($)
     await $.state.set(ARMED, true)
-    return { text: `${cmd ? `Catch tray: ${cmd.act} ${cmd.n} done.\n` : ''}${phoneList(t, notes)}` }
+    return { text: `${cmd ? `Catch tray: ${cmd.act} ${cmd.n} ${cmd.act === 'file' ? 'filing in the background' : 'done'}.\n` : ''}${phoneList(t, notes)}` }
   })
 
   // The tray (#413, the job seeker's pick from six layouts, 2026-10-19), in the band (#429): Inbox rows
@@ -233,7 +260,7 @@ export const register: Register = on => {
       )
 
     // One catch: the line with its dot, name, count and icons; the tip (and where from) dim under it.
-    const row = (where: Where, c: { name: string; from?: string; tip?: string; status: string }, dot: string, badge: string, buttons: ('file' | 'watch' | 'drop')[], badgeColor?: string) => {
+    const row = (where: Where, c: { name: string; from?: string; tip?: string; status: string; warn?: string }, dot: string, badge: string, buttons: ('file' | 'watch' | 'drop')[], badgeColor?: string) => {
       const k = draftKey(where, c.name)
       const note = drafts[k] ?? ''
       const filing = c.status === 'filing'
@@ -256,6 +283,7 @@ export const register: Register = on => {
             )}
           </Box>
           {tip ? <Text dimColor wrap="wrap">{`  ${tip}`}</Text> : null}
+          {c.warn ? <Text color={AMBER} wrap="wrap">{`  ⚠ ${c.warn}`}</Text> : null}
           {Input && editing === k ? (
             <Box flexDirection="row">
               <Text>{'  '}</Text>

@@ -1,7 +1,8 @@
 // Catch tray (navigator #413): the values the tray keeps. tray.ts holds what each one means.
 export type Status = 'open' | 'filing' | 'filed'
-export type Catch = { name: string; from?: string; tip?: string; count: number; status: Status; issue?: number; security?: boolean }
-export type Watched = { name: string; from?: string; tip?: string; count: number; chats: string[]; status: Status }
+// `warn`: why the last File didn't file (an unsure match, a failure), shown under the row until the next try.
+export type Catch = { name: string; from?: string; tip?: string; count: number; status: Status; issue?: number; security?: boolean; warn?: string }
+export type Watched = { name: string; from?: string; tip?: string; count: number; chats: string[]; status: Status; warn?: string }
 export type DropNote = { name: string; note: string }
 
 declare module 'claude-code' {
@@ -25,8 +26,10 @@ declare module 'claude-code' {
       tab: 'new' | 'watching' | 'filed' | 'muted'
       // `+n more` was pressed: the tab shows every catch until the tab changes (#429).
       more: boolean
-      // The turn running is one File started: if it ends with no 🪤 filed line, its row reopens.
-      fileTurn: boolean
+      // The background helpers filing now (#438), by agent id: which row each one files.
+      helpers: Record<string, { where: 'here' | 'across'; name: string }>
+      // Helpers that finished, newest last: their notice is kept out of the chat when it arrives.
+      finished: string[]
     }
   }
 }
