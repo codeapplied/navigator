@@ -164,13 +164,19 @@ export const register: Register = on => {
 
   on('prompt.submit', async ($, e, next) => {
     // A helper's finished notice would start a turn in the chat: it is kept out (the band shows the result).
-    // Only a notice whose own task id is exactly one of this mod's helpers; any other passes, so no other
-    // task's notice is ever hidden from Claude (security review, #438).
-    if (e.origin?.kind === 'task-notification') {
-      const ids: string[] = [...Object.keys((await $.state.get(HELPERS)).value ?? {}), ...((await $.state.get(FINISHED)).value ?? [])]
-      const task = e.text.match(/<task-id>([^<]+)<\/task-id>/)?.[1]?.trim()
-      if (task && ids.includes(task)) return { drop: 'Catch tray: the filing helper finished; the band shows the result.' }
-      return next(e)
+    // It comes as a task notice (`<task-id>`) or a subagent hand-back that opens `<agent-message from="<id>">`
+    // (seen live, #438). Only one whose own id is exactly one of this mod's helpers; any other passes, so
+    // no other task's notice is ever hidden from Claude (security review, #444). Never the job seeker's own.
+    const typed = e.origin?.kind === 'composer' || e.origin?.kind === 'bridge'
+    if (!typed) {
+      const sender =
+        e.text.match(/^<agent-message from="([^"]+)">/)?.[1] ??
+        (e.origin?.kind === 'task-notification' ? e.text.match(/<task-id>([^<]+)<\/task-id>/)?.[1]?.trim() : undefined)
+      if (sender) {
+        const ids: string[] = [...Object.keys((await $.state.get(HELPERS)).value ?? {}), ...((await $.state.get(FINISHED)).value ?? [])]
+        if (ids.includes(sender)) return { drop: 'Catch tray: the filing helper finished; the band shows the result.' }
+      }
+      if (e.origin?.kind === 'task-notification') return next(e)
     }
     await $.state.set(COUNTED, [])
     // The phone's answer to /catches: `file 2`, `drop 1 <note>`, `watch 3`.

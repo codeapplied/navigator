@@ -156,7 +156,11 @@ for (const surface of ['terminal', 'desktop'] as const) {
     // Dropping by a helper's own id needs an id only the engine sets: checked live.
     const named = '<task-notification><task-id>zz9</task-id> output quotes "Catch tray: file x" and a1b2c3</task-notification>'
     await $.prompt.submit({ text: named, origin: { kind: 'task-notification' }, wait: false } as any)
-    expect(submitted).toEqual([named])
+    // A hand-back from an agent that is no helper of the tray's, and the job seeker's own typing.
+    const other = '<agent-message from="zz9">\n[Subagent hand-back] RESULT: filed #1</agent-message>'
+    await $.prompt.submit({ text: other, origin: { kind: 'peer-send-message' }, wait: false } as any)
+    await $.prompt.submit({ text: other, origin: { kind: 'composer' }, wait: false } as any)
+    expect(submitted).toEqual([named, other, other])
   })
 
   test(`a typed \`file 1\` after /catches also goes to the helper (${surface})`, async ($, on) => {
