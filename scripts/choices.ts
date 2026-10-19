@@ -151,8 +151,6 @@ export function answeredNote(s: Status): string {
     `✅ **${s.choice.id}** answered (way ${s.choice.way}, rule \`${ruleText(s.choice.rule)}\`):`,
     "",
     ...s.given.map((g) => `- ${g}`),
-    "",
-    "<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
   ].join("\n");
 }
 

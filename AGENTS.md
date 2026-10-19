@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on navigator-vm. See `docs/agents/issue-tracker.md`. Every issue body and comment is laid out by its Formatting code, its key line last (#300).
+Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on navigator-vm. See `docs/agents/issue-tracker.md`. Every issue body and comment is laid out by its Formatting code; its key is the pinned issue #469 (#300, #458).
 
 ### Issue order
 
