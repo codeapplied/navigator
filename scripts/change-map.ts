@@ -133,7 +133,7 @@ export function render(g: Gathered): string {
   out.push(g.layout === "small"
     ? "Layout: SMALL (one PR, up to 3 changes): a table only (Kind · What it does, in plain words · Where · Record · Undo)."
     : "Layout: BIG: the #413 sample (issuecomment-6259856124): a Mermaid diagram by kind, the table (Kind · What it does, in plain words · Where · Record · Undo), What changed from the plan (═ box), Filed along the way (table).");
-  out.push("Heading: ## Change map (<date IST>). End with the Formatting code's Key line.", "");
+  out.push("Heading: ## Change map (<date IST>).", "");
 
   out.push(`PRs (${g.prs.length}):`);
   for (const p of g.prs) out.push(`  #${p.number} ${p.state.toLowerCase()} ${p.title}`);
