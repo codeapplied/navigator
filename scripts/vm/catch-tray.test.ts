@@ -5,7 +5,7 @@ import { test, expect } from 'bun:test'
 
 import {
   EMPTY, addNote, applyText as applyAll, contextNote, drop, chatOf, checks, helperPrompt, helperResult, markFiling, proofCommand, settle, nudged, numbered, phoneCommand, phoneList,
-  fromText, reopen, trapLines, waiting, watch, type Tray,
+  fromText, reopen, trapLines, waiting, watch, type Tray, CARRY_MS, carried, leftOnClear,
 } from '../../plugins/catch-tray/hooks/tray'
 import { unpinnedFilings } from '../../plugins/parking-band/hooks/trail'
 
@@ -214,4 +214,20 @@ test('from A reads as the main task; Watch alone marks nothing as caught again',
   expect(fromText('#397')).toBe('from #397')
   expect(fromText()).toBe('')
   expect(watch(applyText(EMPTY, CATCH, 'c1'), 'gh-app needs the gh word', 'c1').seen).toEqual([])
+})
+
+test('/clear leaves the undecided catches, a filing one open again, never a filed one (#435)', () => {
+  const left = leftOnClear(
+    [{ name: 'a', count: 1, status: 'open' }, { name: 'b', count: 2, status: 'filing' }, { name: 'c', count: 1, status: 'filed', issue: 9 }],
+    ['w'], 5,
+  )
+  expect(left).toEqual({ here: [{ name: 'a', count: 1, status: 'open' }, { name: 'b', count: 2, status: 'open' }], seen: ['w'], at: 5 })
+})
+
+test('the cleared chat takes them back once, merged by name; an old hand-over is an earlier chat\'s (#435)', () => {
+  const c = { here: [{ name: 'A', count: 1, status: 'open' as const }, { name: 'b', count: 1, status: 'open' as const }], seen: ['w'], at: 0 }
+  const kept = [{ name: 'a', count: 3, status: 'open' as const }]
+  expect(carried(kept, ['W'], c, 1000)).toEqual({ here: [...kept, c.here[1]!], seen: ['W'] })
+  expect(carried([], [], c, CARRY_MS + 1)).toEqual({ here: [], seen: [] })
+  expect(carried([], [], undefined, 0)).toEqual({ here: [], seen: [] })
 })

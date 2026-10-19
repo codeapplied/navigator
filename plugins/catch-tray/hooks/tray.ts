@@ -109,6 +109,20 @@ export const reopen = (t: Tray, busy: string[] = []): Tray => {
   return { ...t, here: t.here.map(back('here')), watched: t.watched.map(back('across')) }
 }
 
+// After /clear (#435): the undecided catches the cleared chat left in $.store, merged into this chat's
+// (the same rows again when $.state lived on through the clear). Older than CARRY_MS: an earlier chat's.
+export type Cleared = { here: Catch[]; seen: string[]; at: number }
+export const CARRY_MS = 10 * 60 * 1000
+export const leftOnClear = (here: Catch[], seen: string[], at: number): Cleared =>
+  ({ here: here.filter(x => x.status !== 'filed').map(x => (x.status === 'filing' ? { ...x, status: 'open' as Status } : x)), seen, at })
+export const carried = (here: Catch[], seen: string[], c: Cleared | undefined, now: number) => {
+  if (!c || now - c.at > CARRY_MS) return { here, seen }
+  return {
+    here: [...here, ...c.here.filter(x => !here.some(y => same(y.name, x.name)))],
+    seen: [...seen, ...c.seen.filter(x => !seen.some(y => same(y, x)))],
+  }
+}
+
 // What the helper's last line says: the issue it filed or the comment it posted, as the link GitHub gave
 // (checked on GitHub before the row shows ✓, since the line alone can be wrong, #438), or a ⚠ with its
 // reason.

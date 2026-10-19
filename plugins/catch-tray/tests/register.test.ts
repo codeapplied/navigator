@@ -21,17 +21,20 @@ const engine = (on: any, band: any = { type: 'engine', ref: 0 }) => {
   const store = new Map<string, unknown>()
   const submitted: string[] = []
   const spawned: any[] = []
+  const contexts: string[][] = []
   on('store.get', (_$: any, e: any) => ({ value: store.get(e.key) }))
   on('store.set', (_$: any, e: any) => (store.set(e.key, e.value), { value: undefined }))
   on('session.id', () => ({ value: 'chat-1' }))
   on('session.cwd', () => ({ value: '/home/joy/navigator/.claude/worktrees/issue-413-catch-tray' }))
   on('clock.now', () => ({ value: 0 }))
-  on('prompt.submit', (_$: any, e: any) => (submitted.push(e.text), { text: e.text }))
+  on('store.delete', (_$: any, e: any) => (store.delete(e.key), { value: undefined }))
+  on('prompt.submit', (_$: any, e: any) => (submitted.push(e.text), contexts.push(e.context ?? []), { text: e.text }))
+  on('session.end', (_$: any, e: any) => ({ sessionId: e.sessionId }))
   on('ui.render', { component: 'AbovePrompt' }, () => band)
   // Only the engine sets a started helper's agentId, so here none starts: the row shows its ⚠. Reading a
   // helper's answer is tested in scripts/vm/catch-tray.test.ts; matching it by agentId, live (#438).
   on('agent.spawn', (_$: any, e: any) => (spawned.push(e), { model: e.model ?? 'sonnet' }))
-  return { store, submitted, spawned }
+  return { store, submitted, spawned, contexts }
 }
 
 const CATCH = '🪤 catch: gh-app needs the gh word · from A · 💡 make gh-app say the right form'
@@ -175,3 +178,34 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(spawned).toHaveLength(1)
   })
 }
+
+// /clear (#435): the chat ends with reason clear and goes on in the same pane under a new id, with no
+// session.start. Whether $.state lives on is the engine's: the catches go by $.store either way.
+const CWD = '/home/joy/navigator/.claude/worktrees/issue-413-catch-tray'
+const clear = ($: any) => $.session.end({ reason: 'clear', sessionId: 'chat-1', resume: { id: 'chat-1' } } as any)
+
+test('a /clear keeps the undecided catches and hands the Drop notes over again with the next prompt', async ($, on) => {
+  const { store, contexts } = engine(on)
+  store.set('notes', [{ name: 'flaky wifi', note: 'not ours' }])
+  await append(reply(`${CATCH}\n🪤 filed: filed one · #12`), $)
+  await $.prompt.submit({ text: 'first' } as any)
+  await $.prompt.submit({ text: 'second' } as any)
+  expect(contexts[0]!.join('\n')).toContain('flaky wifi')
+  expect(contexts[1]!.join('\n')).not.toContain('flaky wifi')
+  await clear($)
+  expect((store.get(`cleared:${CWD}`) as any).here.map((c: any) => c.name)).toEqual([NAME])
+  await $.prompt.submit({ text: 'after clear' } as any)
+  const told = contexts[2]!.join('\n')
+  expect(told).toContain('flaky wifi')
+  expect(told).toContain(NAME)
+  expect(store.has(`cleared:${CWD}`)).toBe(false)
+  const ui = await pane($, 'terminal')
+  expect(await texts(ui)).toContain(NAME)
+})
+
+test('any other end leaves nothing to carry over', async ($, on) => {
+  const { store } = engine(on)
+  await append(reply(CATCH), $)
+  await $.session.end({ reason: 'prompt_input_exit', sessionId: 'chat-1', resume: { id: 'chat-1' } } as any)
+  expect(store.has(`cleared:${CWD}`)).toBe(false)
+})
