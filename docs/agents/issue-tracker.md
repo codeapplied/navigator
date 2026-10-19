@@ -51,7 +51,7 @@ A plain markdown table holds anything that needs links (issues, files, sources).
 
 **The rest:**
 
-- `##` headings, in this order where they apply: What you asked · Problem · Done when · Not included · Decisions · Result.
+- A body is three parts, each a bold label at the start of its line, not a `##` heading: **Why** (the job seeker's ask quoted, then one line of the problem) · **Done when** (task list) · **Links** (parent, related issues, sources). Three more only when they carry something: **Not included** when a close-by issue exists, **Decisions** after a start check, **Result** when closing (#456, reverses #241's six fixed headings).
 - Task lists (`- [ ]`) for steps and done-when.
 - A fold (`<details><summary>…</summary>`) for logs and commands: hidden while the job seeker skims, read in full by Claude.
 - A Mermaid diagram (` ```mermaid `) only when order or flow matters; a screenshot only for something on screen.
