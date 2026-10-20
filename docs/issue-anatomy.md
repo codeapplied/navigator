@@ -54,16 +54,16 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | Part | What it does | Made by |
 |---|---|---|
 | **Rules** | | |
-| `AGENTS.md`, Issue order | the rules: starting, filing, failures, security, shipping, ticking, closing, next up | setup, then #251, #293, #338, #340 |
-| `docs/agents/issue-tracker.md` | `gh-app` use, title and body conventions, the Formatting code, choices, milestones | setup, #241, #256, #455, #456 |
+| `AGENTS.md`, Issue order | the rules: starting, filing, failures, security, shipping, ticking, closing; pointers to the how-to | setup, then #251, #293, #338, #340, #507 |
+| `docs/agents/issue-tracker.md` | `gh-app` use, title and body conventions, the failure comment, the Formatting code, choices, milestones | setup, #241, #256, #455, #456, #507 |
 | `docs/agents/triage-labels.md` | move and area labels, the assignee rule | setup, #168 |
 | Pinned issue #469 | the key to the colored boxes and line tables | #458 |
 | `~/.claude/rules/look-back.md` | trace before changing, stop on a reversal | #248 |
 | `~/.claude/rules/catch-tray.md` | when and how to write a 🪤 line | #413 |
 | `~/.claude/rules/parking-band.md` | when and how to write a 📍 line | #397, #407 |
 | **Skills** | | |
-| `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, Track, Size, Priority, links | #293, #251 |
-| `.claude/skills/yaarjoy-navi-issue-start` | claim, start check, body rewrite, own pane, building, change map | #293, #340, #446 |
+| `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, Track, Size, Priority, links; filing a catch; a security finding's sub-issue | #293, #251, #507 |
+| `.claude/skills/yaarjoy-navi-issue-start` | claim, start check, body rewrite, own pane, worktree refusals, building, change map, next up | #293, #340, #446, #507 |
 | `~/.claude/skills/yaarjoy-git` | branch, commit, push, PR, auto-merge, clean up | setup (2026-10-11) |
 | `grilling`, `domain-modeling` (mattpocock-skills) | the start check's questioning and domain terms | plugin |
 | **Scripts** | | |
