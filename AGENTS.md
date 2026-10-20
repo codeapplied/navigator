@@ -23,6 +23,7 @@ Every open issue sits on the `Navigator` board in a Track, a line of work that m
 - **Closing an issue**: name in chat what it unblocked, check its milestone (`docs/agents/issue-tracker.md`, Milestones, Watching), and post its change map as the last step (`yaarjoy-navi-issue-start`, Closing it, #446).
 - **Choosing what's next**: among open, unblocked `claude-next` issues not In progress, the highest Priority (P0, then P1, then P2), then the one that unblocks the most others (the board view Next up, #459).
 - Every change to Tracks or links is listed in chat, one line each.
+- **The issue map**: a PR that changes any part of the issue system (a rule, skill, script, hook, workflow or board field `docs/issue-anatomy.md` lists) updates that map too (#497).
 
 ### Milestones
 
