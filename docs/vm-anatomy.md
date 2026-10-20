@@ -204,7 +204,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `~/.claude/rules/look-back.md` | Chesterton's fence: before changing what earlier work built, find out why it is there. | #248 |
 | `~/.claude/rules/parking-band.md` | A band above the prompt shows this chat's trail of detours, built only from 📍 lines in your replies. | #397 #401 #407 |
 | `~/.claude/rules/plain-language.md` | Treat me as new to anything technical (servers, code, git, security, cloud) unless the list says I know it. | — |
-| `~/.claude/rules/safe-execution.md` | This gates changes, not thinking. | #214 #222 #293 #362 |
+| `~/.claude/rules/safe-execution.md` | This gates changes, not thinking. | #214 #222 #293 #510 |
 | `.claude/rules/file-hashes.md` | Recording a file hash that line endings can't change. | — |
 | `.claude/rules/live-databases.md` | Opening a live database, changing its schema, undoing a bad write (ADR 0009). | — |
 | `.claude/rules/resume-build.md` | Resume build gotchas | — |
@@ -239,7 +239,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `account-switch-check.sh` | SessionStart hook: notices when Claude is signed in to a different claude.ai account than at the last session start (by the account email in ~/.claud… | — | 2: ~/.claude/settings.json, docs/vm-setup.md |
 | `branch-report.sh` | SessionStart hook: lists the local branches with work not on origin/main (as of the last fetch), so a session sees stranded work (yaarjoy-git). | #118 | 2: ~/.claude/settings.json, docs/issue-anatomy.md |
 | `claude-autocommit.sh` | Hook on Edit\|Write\|NotebookEdit for files in ~/.claude, so edits from parallel sessions never pile up uncommitted and mix (CLAUDE.md, "Unclear stat… | #146 #289 | 5: ~/.claude/settings.json, ~/.claude/hooks/settings-history.sh |
-| `claude-waiting.sh` | Waiting alert (#253): marks a Claude chat as waiting on the user, so the bottom bar of every tmux client lists it until the chat is answered. | #253 | 3: ~/.claude/settings.json, docs/vm-setup.md |
+| `claude-waiting.sh` | Waiting alert (#253): marks a Claude chat as waiting on the user, so the bottom bar of every tmux client lists it until the chat is answered. | #253 | 5: ~/.claude/settings.json, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
 | `data-snapshot.sh` | Stop hook: records the history of navigator's live databases (navigator ADR 0009). | — | 3: ~/.claude/settings.json, docs/vm-setup.md |
 | `navigator-refresh.sh` | SessionStart hook: refreshes navigator's origin/* from GitHub, so a new worktree (settings worktree.baseRef "fresh") starts from GitHub's latest main… | — | 2: ~/.claude/settings.json, docs/issue-anatomy.md |
 | `settings-history.sh` | Stop hook: keeps the history of navigator's project settings files (.claude/settings.local.json, and settings.json if Claude Code ever writes one), w… | #91 #249 #311 | 2: ~/.claude/settings.json, docs/vm-setup.md |
@@ -290,10 +290,10 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/claude-account` | claude-account: keep one saved login per Claude account and swap between them (#478). | #478 | 2: docs/vm-setup.md, scripts/vm-anatomy.ts |
 | `scripts/vm/claude-pane-place.sh` | Puts a new Claude pane on screen (#335): a pane started with CLAUDE_PANE=1 in a window of its own moves in as a split beside the pane the job seeker … | #335 | 5: CLAUDE.md, docs/issue-anatomy.md |
 | `scripts/vm/close-claude-panes.sh` | Close Claude's helper panes (started as "CLAUDE_PANE=1 bash -l") in one tmux window. | — | 2: docs/vm-setup.md, scripts/vm/tmux.conf |
-| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on all repositories of the personal account codeapp… | #337 | 24: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
+| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on all repositories of the personal account codeapp… | #337 | 25: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
 | `scripts/vm/gh-project` | gh with the board key: a classic GitHub token (every scope, the job seeker's choice), for the Navigator board (GitHub Projects) that shows which line… | #481 #459 #337 | 13: ~/.claude/settings.json, CLAUDE.md |
 | `scripts/vm/gh-public` | gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91). | #91 #337 | 8: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-upstream-contrib/SKILL.md |
-| `scripts/vm/issue-window.sh` | An issue's own chat: its worktree made with plain git, and Claude started inside it in a split pane beside the pane the job seeker is looking at (#34… | #340 #335 #334 #330 | 7: CLAUDE.md, ~/.claude/skills/yaarjoy-claude-pane/SKILL.md |
+| `scripts/vm/issue-window.sh` | An issue's own chat: its worktree made with plain git, and Claude started inside it in a split pane beside the pane the job seeker is looking at (#34… | #340 #335 #334 #330 | 8: CLAUDE.md, ~/.claude/rules/safe-execution.md |
 | `scripts/vm/navi-keys-forward` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | #337 | 4: docs/vm-setup.md, scripts/vm/gh-app |
 | `scripts/vm/pane-where.sh` | Pane location strip (#389): the title line on top of every tmux pane, saying which folder kind and branch the pane is in. | #389 #396 | 4: CLAUDE.md, docs/issue-anatomy.md |
 | `scripts/vm-anatomy.ts` | The VM's anatomy lists (#366): every skill, agent, rule, hook, script, helper, plugin, MCP server and repo found on disk, each with what it does (its… | #366 | 5: CLAUDE.md, AGENTS.md |
@@ -322,13 +322,16 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `typescript-language-server` | link to ../lib/node_modules/typescript-language-server/lib/cli.mjs | — |
 | `uv` | program | — |
 | `uvx` | program | — |
+| `workmux` | program | — |
 <!-- /vm-anatomy:helpers -->
 
 ### Plugins
 <!-- vm-anatomy:plugins -->
 | Name | What | Why |
 |---|---|---|
+| `commit-commands@claude-plugins-official` | **off.** Streamline your git workflow with simple commands for committing, pushing, and creating pull requests | — |
 | `security-guidance@claude-plugins-official` | Security review for Claude-generated code. | — |
+| `claude-md-management@claude-plugins-official` | **off.** Tools to maintain and improve CLAUDE.md files - audit quality, capture session learnings, and keep project memory current. | — |
 | `typescript-lsp@claude-plugins-official` | — | — |
 | `mattpocock-skills@mattpocock` | Matt Pocock's agent skills for real engineering: grilling, spec/ticket flows, TDD, code review, domain modelling and more. | — |
 | `parallel@parallel-agent-skills` | Web search and page fetching through Parallel's hosted MCP server — free, no account or API key needed — plus CLI-backed deep research, data enrichme… | — |
@@ -337,6 +340,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `document-skills@anthropic-agent-skills` | — | — |
 | `skill-creator@claude-plugins-official` | Create new skills, improve existing skills, and measure skill performance. | — |
 | `account-switch@navigator-plugins` | Account switch (navigator #478): /account lists the saved Claude logins and swaps one in, even after the usage limit; the status line names the accou… | — |
+| `workmux-status@workmux` | Display Claude agent status in tmux window names via workmux | — |
 <!-- /vm-anatomy:plugins -->
 
 ### MCP servers

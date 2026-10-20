@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  codeHeader, driftLine, firstSentence, hookCommands, issueRefs, mdDescription, mentionPattern,
+  codeHeader, driftLine, firstSentence, hookCommands, issueRefs, KINDS, mdDescription, mentionPattern,
   namesInSection, renderTable, replaceSection, scan, unwiredHookFiles, type Item,
 } from "./vm-anatomy";
 
@@ -88,6 +88,19 @@ test("scan finds skills, rules, wired and unwired hooks, scripts, helpers and re
   expect(by("scripts")).toEqual(["scripts/trace.ts", "scripts/vm/claude-account"]);
   expect(by("helpers")).toEqual(["gh-app"]);
   expect(items.filter((i) => i.kind === "repos").map((i) => `${i.name} ${i.what}`)).toEqual(["~/navigator codeapplied/navigator.git"]);
+});
+
+test("a plugin set to false in settings is listed, marked off, not dropped", () => {
+  const home = mkdtempSync(join(tmpdir(), "anatomy-"));
+  const w = (p: string, s: string) => { mkdirSync(join(p, ".."), { recursive: true }); writeFileSync(p, s); };
+  const at = (n: string) => join(home, ".claude/plugins/cache", n);
+  w(join(home, ".claude/settings.json"), JSON.stringify({ enabledPlugins: { "on@m": true, "off@m": false } }));
+  w(join(home, ".claude/plugins/installed_plugins.json"), JSON.stringify({ plugins: { "on@m": [{ installPath: at("on") }], "off@m": [{ installPath: at("off") }] } }));
+  w(join(at("on"), ".claude-plugin/plugin.json"), JSON.stringify({ description: "Does on things." }));
+  w(join(at("off"), ".claude-plugin/plugin.json"), JSON.stringify({ description: "Does off things." }));
+  const plugins = scan({ home, repo: join(home, "navigator"), managed: join(home, "none.json") }).filter((i) => i.kind === "plugins");
+  expect(plugins.map((i) => `${i.name}: ${i.what}`)).toEqual(["on@m: Does on things.", "off@m: **off.** Does off things."]);
+  expect(KINDS.plugins).not.toContain("switched on");
 });
 
 test("a mention is the whole name: axi isn't inside lavish-axi; a script counts imported without .ts", () => {
