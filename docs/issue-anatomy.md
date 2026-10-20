@@ -68,7 +68,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `grilling`, `domain-modeling` (mattpocock-skills) | the start check's questioning and domain terms | plugin |
 | **Scripts** | | |
 | `scripts/vm/gh-app` | runs `gh` and `git` with the GitHub App key, as `navi-keys` | #104, #337 |
-| `scripts/vm/gh-project` | the board: `start`, `release`, `set` Track, `size`, `priority`, `items`, `views` | #104, #459 |
+| `scripts/vm/gh-project` | the board: `start`, `release`, `set` Track, `size`, `priority`, `items`, `fields` (one issue's Track, Size, Priority, read by the catch tray), `views` | #104, #459, #481 |
 | `scripts/vm/issue-window.sh` | `open`: worktree + split pane; `run`: Claude in it, removes the worktree on `/exit` | #340, #453 |
 | `scripts/vm/claude-pane-place.sh` | places the new pane, names it in the bar | #335 |
 | `scripts/vm/pane-where.sh` | the strip on each pane: folder, branch, unsaved | #389, #390 |
@@ -83,7 +83,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `~/.claude/hooks/branch-report.sh` | SessionStart: branches with work not on `origin/main` | #118 |
 | `~/.claude/hooks/stop-check.sh` | Stop: uncommitted or unpushed work sends Claude back; the VM map behind shows a notice once per chat | setup (2026-10-12), #181, #501 |
 | `~/.claude/hooks/workaround-check.ts` | Stop: names blocks Claude went around | #252 |
-| `plugins/catch-tray` | the tray in the band: File (a helper files it), Drop, Watch | #413, #438 |
+| `plugins/catch-tray` | the tray in the band: File (a helper files it; ✓ #n once GitHub shows it, ⚠ beside it for any Track, Size, Priority or labels missing), Drop, Watch | #413, #438, #481 |
 | `plugins/parking-band` | the 📍 trail in the band | #397, #401 |
 | **GitHub** | | |
 | `.github/workflows/test.yml` | the `test` check every PR to `main` must pass | #169, #170 |

@@ -4,7 +4,7 @@ import { test, expect } from 'bun:test'
 // and drawing run in Claude Code's test kit: plugins/catch-tray/tests (claude plugin test).
 
 import {
-  EMPTY, addNote, applyText as applyAll, contextNote, drop, chatOf, checks, helperPrompt, helperResult, markFiling, proofCommand, settle, nudged, numbered, phoneCommand, phoneList,
+  EMPTY, addNote, applyText as applyAll, contextNote, drop, chatOf, checks, helperPrompt, helperResult, markFiling, proofCommand, settle, helperSteps, labelsOf, boardCommand, boardOf, stepsWarning, nudged, numbered, phoneCommand, phoneList,
   fromText, reopen, trapLines, waiting, watch, type Tray, CARRY_MS, carried, leftOnClear,
 } from '../../plugins/catch-tray/hooks/tray'
 import { unpinnedFilings } from '../../plugins/parking-band/hooks/trail'
@@ -78,8 +78,9 @@ test("the helper's last RESULT line is read: filed and commented carry GitHub's 
 
 test('GitHub bears a result out only as a new issue made after the press, or a comment on the issue named (#438)', () => {
   const pressed = Date.parse('2026-10-19T05:00:00Z')
-  expect(proofCommand({ issue: 77 })).toEqual(['gh', 'api', 'repos/codeapplied/navigator/issues/77', '--jq', '.created_at'])
-  expect(checks({ issue: 77 }, '2026-10-19T05:02:10Z\n', pressed)).toBe(true)
+  expect(proofCommand({ issue: 77 })).toEqual(['gh', 'api', 'repos/codeapplied/navigator/issues/77', '--jq', '"\\(.created_at)\\t\\([.labels[].name] | join(","))"'])
+  expect(checks({ issue: 77 }, '2026-10-19T05:02:10Z\tsetup,claude-next\n', pressed)).toBe(true)
+  expect(checks({ issue: 77 }, '2026-10-19T05:02:10Z\t\n', pressed)).toBe(true)
   expect(checks({ issue: 77 }, '2026-10-18T09:00:00Z', pressed)).toBe(false)
   expect(checks({ issue: 77 }, 'null', pressed)).toBe(false)
   expect(proofCommand({ issue: 12, comment: 345 })).toEqual(['gh', 'api', 'repos/codeapplied/navigator/issues/comments/345', '--jq', '.issue_url'])
@@ -230,4 +231,55 @@ test('the cleared chat takes them back once, merged by name; an old hand-over is
   expect(carried(kept, ['W'], c, 1000)).toEqual({ here: [...kept, c.here[1]!], seen: ['W'] })
   expect(carried([], [], c, CARRY_MS + 1)).toEqual({ here: [], seen: [] })
   expect(carried([], [], undefined, 0)).toEqual({ here: [], seen: [] })
+})
+
+test("the helper is asked for Track, Size, Priority and labels, and a STEPS line before its RESULT (#481)", () => {
+  const p = helperPrompt({ name: 'x' }, '')
+  expect(p).toContain('Track, Size, Priority, labels and links')
+  expect(p).toContain('/home/joy/.local/bin/gh-project')
+  expect(p).toContain('STEPS: track done · size done · priority failed <reason> · labels done')
+  expect(p).toContain('After a comment, no STEPS line')
+})
+
+test("the STEPS line is read step by step, done or failed with its reason; none is undefined (#481)", () => {
+  const a = 'Filed.\nSTEPS: track done · size done · priority failed unknown owner type · labels failed: label "x" not found\nRESULT: filed https://github.com/codeapplied/navigator/issues/77'
+  expect(helperSteps(a)).toEqual({
+    track: { done: true, reason: '' }, size: { done: true, reason: '' },
+    priority: { done: false, reason: 'unknown owner type' }, labels: { done: false, reason: 'label x not found' },
+  })
+  expect(helperSteps('STEPS: Track done; Size failed limit')).toMatchObject({ track: { done: true }, size: { done: false, reason: 'limit' } })
+  expect(helperSteps('RESULT: filed x')).toBeUndefined()
+  expect(labelsOf('2026-10-19T05:02:10Z\tsetup,claude-next\n')).toEqual(['setup', 'claude-next'])
+  expect(labelsOf('2026-10-19T05:02:10Z\t\n')).toEqual([])
+})
+
+test("gh-project fields is read as the board; exit 3 is the spent budget, anything else unread (#481)", () => {
+  expect(boardCommand(77)).toEqual(['/home/joy/.local/bin/gh-project', 'fields', '77'])
+  expect(boardOf({ exitCode: 0, stdout: '#77\tVM & tools\tS\tP2\n' })).toEqual({ track: 'VM & tools', size: 'S', priority: 'P2' })
+  expect(boardOf({ exitCode: 0, stdout: '#77\t\t\t\n' })).toEqual({ track: '', size: '', priority: '' })
+  expect(boardOf({ exitCode: 3, stdout: '' })).toBe('spent')
+  expect(boardOf({ exitCode: 1, stdout: '' })).toBe('unread')
+  expect(boardOf(undefined)).toBe('unread')
+})
+
+test("GitHub decides what is missing; the STEPS line only gives the reason (#481)", () => {
+  const all = { track: 'VM & tools', size: 'S', priority: 'P2' }
+  const said = helperSteps('STEPS: track done · size done · priority failed unknown owner type · labels done')
+  expect(stepsWarning(said, ['setup'], all)).toBeUndefined()
+  // A failed step GitHub shows done anyway: no ⚠.
+  expect(stepsWarning(helperSteps('STEPS: track failed x · size failed x · priority failed x · labels failed x'), ['setup'], all)).toBeUndefined()
+  expect(stepsWarning(said, ['setup'], { ...all, priority: '' })).toBe('Priority not set: unknown owner type')
+  expect(stepsWarning(said, [], { ...all, track: '' })).toBe('Track not set (the helper said done) · labels not set (the helper said done)')
+  expect(stepsWarning(undefined, ['setup'], all)).toBe('steps not reported')
+  expect(stepsWarning(undefined, [], { track: '', size: '', priority: '' })).toBe('steps not reported · Track not set · Size not set · Priority not set · labels not set')
+  expect(stepsWarning(said, ['setup'], 'spent')).toBe("board not checked: GitHub's hourly limit is used up")
+  expect(stepsWarning(said, ['setup'], 'unread')).toBe('board not checked')
+})
+
+test("a filed row keeps the steps ⚠ beside ✓ #n, on the phone list too (#481)", () => {
+  const t = markFiling(applyText(EMPTY, CATCH, 'c1'), 'here', 'gh-app needs the gh word')
+  const done = settle(t, 'here', 'gh-app needs the gh word', { kind: 'filed', issue: 77, warn: 'Priority not set: unknown owner type' })
+  expect(done.here[0]).toMatchObject({ status: 'filed', issue: 77, warn: 'Priority not set: unknown owner type' })
+  expect(phoneList(done, [])).toContain('✓ #77 gh-app needs the gh word ⚠ Priority not set: unknown owner type')
+  expect(settle(t, 'here', 'gh-app needs the gh word', { kind: 'filed', issue: 77 }).here[0]!.warn).toBeUndefined()
 })

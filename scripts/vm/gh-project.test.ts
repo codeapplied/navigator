@@ -302,3 +302,20 @@ test("views makes only the missing views, each with its filter (#459)", () => {
   expect(graphql.some((c) => c.includes("updateProjectV2View") && c.includes("is:open label:claude-next"))).toBe(true);
   expect(run(["views", "extra"])).toMatchObject({ code: 2 });
 });
+
+test("fields reads one issue's Track, Size and Priority on board 6, empty when off the board (#481)", () => {
+  writeFileSync(join(dir, "items"), "VM & tools\\tM\\tP1\\n");
+  let r = run(["fields", "481"]);
+  expect(r).toMatchObject({ code: 0, out: "#481\tVM & tools\tM\tP1\n" });
+  expect(r.calls).toHaveLength(1);
+  expect(r.calls[0]).toStartWith("api|graphql|-F|n=481|");
+  expect(r.calls[0]).toContain("select(.project.number == 6)");
+  expect(r.calls[0]).toContain('fieldValueByName(name: "Priority")');
+  writeFileSync(join(dir, "items"), "");
+  r = run(["fields", "481"]);
+  expect(r).toMatchObject({ code: 0, out: "#481\t\t\t\n" });
+  rmSync(log);
+  for (const args of [["fields"], ["fields", "x"], ["fields", "0"], ["fields", "1", "2"]]) expect(run(args)).toMatchObject({ code: 2, calls: [] });
+  writeFileSync(join(dir, "fail"), "GraphQL: API rate limit exceeded for user ID 108729460.\n");
+  expect(run(["fields", "481"]).code).toBe(3);
+});

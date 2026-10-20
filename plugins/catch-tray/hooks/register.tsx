@@ -13,7 +13,8 @@
 //   prompt, which hands Claude the Drop notes again.
 // - Across chats: $.store, the same in every chat, reached only by Watch; Drop there is for good.
 // - File hands the catch to a background helper (a Sonnet subagent, #438): the row shows ⏳, then ✓ #n,
-//   or ⚠ with the reason; the helper's finished notice is kept out of the chat.
+//   or ⚠ with the reason; the helper's finished notice is kept out of the chat. A filed row whose Track,
+//   Size, Priority or labels GitHub doesn't show keeps a ⚠ naming them (#481).
 // - Each prompt carries the names already in the tray, and the chat's first the Drop notes, as data.
 // - The tray draws in the band, above the Parking band, at every width (#429): a side pane moved as the
 //   window was resized, since Claude Code places panes. Never folded by the mod; the band's own [-] is
@@ -24,7 +25,7 @@
 import type { Register } from 'claude-code'
 
 import {
-  EMPTY, HELPER, addNote, carried, leftOnClear, type Cleared, applyText, chatsText, contextNote, drop, chatOf, checks, helperPrompt, helperResult, key, proofCommand, markFiling, nudged, numbered,
+  EMPTY, HELPER, addNote, boardCommand, boardOf, carried, helperSteps, labelsOf, stepsWarning, leftOnClear, type Cleared, applyText, chatsText, contextNote, drop, chatOf, checks, helperPrompt, helperResult, key, proofCommand, markFiling, nudged, numbered,
   phoneCommand, phoneList, reopen, settle, times, watch, type Catch, type DropNote, type Tray, type Watched, type Where,
 } from './tray'
 
@@ -162,6 +163,12 @@ export const register: Register = on => {
       const proof = await $.process.run(['/home/joy/.local/bin/gh-app', ...proofCommand(result)]).catch(() => undefined)
       if (!proof || proof.exitCode !== 0 || !checks(result, proof.stdout, h.at ?? 0))
         result = { kind: 'warn', reason: `the helper said #${result.issue}, but GitHub doesn't bear it out` }
+      // A new issue's Track, Size, Priority and labels, checked on GitHub too (#481): what's missing shows
+      // as ⚠ beside ✓ #n, with the helper's reason. A comment has no steps.
+      else if (!result.comment) {
+        const board = await $.process.run(boardCommand(result.issue)).catch(() => undefined)
+        result = { ...result, warn: stepsWarning(helperSteps((e as any).answer), labelsOf(proof.stdout), boardOf(board)) }
+      }
     }
     const { [e.agentId]: _, ...rest } = helpers
     await $.state.set(HELPERS, rest)
@@ -347,11 +354,14 @@ export const register: Register = on => {
           : [<Text key="none" dimColor>{'Nothing watched. 👀 on a new catch keeps it across chats.'}</Text>]
       if (tab === 'filed')
         return cap(filed, c => (
-          <Box key={`f:${key(c.name)}`} flexDirection="row">
-            <Link href={`${REPO}${c.issue}`}>
-              <Text color={GREEN}>{`${c.security ? '🔒' : '✓'} #${c.issue} `}</Text>
-            </Link>
-            <Text dimColor wrap="truncate">{c.name}</Text>
+          <Box key={`f:${key(c.name)}`} flexDirection="column" width={IW}>
+            <Box flexDirection="row">
+              <Link href={`${REPO}${c.issue}`}>
+                <Text color={GREEN}>{`${c.security ? '🔒' : '✓'} #${c.issue} `}</Text>
+              </Link>
+              <Text dimColor wrap="truncate">{c.name}</Text>
+            </Box>
+            {c.warn ? <Text color={AMBER} wrap="wrap">{`  ⚠ ${c.warn}`}</Text> : null}
           </Box>
         ))
       if (tab === 'muted')
