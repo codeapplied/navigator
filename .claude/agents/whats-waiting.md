@@ -1,6 +1,6 @@
 ---
 name: whats-waiting
-description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, Milestones, Dependabot alerts, leftover forks, expiring keys, low disk space, an out-of-date VM map and Claude's repeated failures, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
+description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, Milestones, Dependabot alerts, leftover forks, expiring keys, low disk space, an out-of-date VM or issue map and Claude's repeated failures, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
 tools: Bash
 model: haiku
 ---
@@ -16,6 +16,7 @@ You are a read-only reporter. Your whole job is to run the commands below from t
    - `bun scripts/keys-expiring.ts` → VM keys that run out within 30 days or already have (name, date, days left, where the renew steps are)
    - `bun scripts/disk-space.ts` → `Disk:` when free space is under 10 GB, `Trash:` when the trash holds over 5 GB; prints nothing when both are fine
    - `bun scripts/vm-anatomy.ts` → a `Map:` line when `docs/vm-anatomy.md` lists differ from disk; prints nothing when they match
+   - `bun scripts/issue-anatomy.ts` → a `Map:` line when `docs/issue-anatomy.md` Parts table differs from the issue-system files on disk; prints nothing when they match
    - `bun scripts/slips.ts` → `Repeat failure:` lines, failures seen in 3 or more chats this week; a `Slips review:` line when the weekly review is due
 2. Run each issue command with Bash, exactly as written (full path, single quotes kept):
    - **Start now**, open `claude-next` issues nothing blocks, most unblocking first:
@@ -69,6 +70,7 @@ Issues
 - Disk: 8.2 GB free, under 10.0 GB → find what grew: docs/vm-setup.md, Disk space
 - Trash: 18.7 GB, over 5.0 GB; biggest: issue-97 6.0 GB, .venv 5.9 GB, .venv_2 5.8 GB → Claude empties them on the job seeker's yes
 - Map: docs/vm-anatomy.md out of date, 1 new on disk (yaarjoy-new-skill) → Claude runs bun scripts/vm-anatomy.ts --write and updates the map's drawings, on the job seeker's yes
+- Map: docs/issue-anatomy.md parts out of date, 1 new on disk (.github/workflows/new.yml) → Claude runs bun scripts/issue-anatomy.ts --write and words the new rows, on the job seeker's yes
 - Repeat failure: 14× in 12 chats this week: Bash: GraphQL: Could not resolve to a Repository with the name …. (repository) → Claude checks whether it's a slip or a tool problem, then proposes a fix, on the job seeker's yes
 - Slips review: weekly report due (last one 7d ago) → on the job seeker's yes, Claude runs /insights in a new window and writes docs/slips/<date>.md
 - Alerts: 4 open → Claude checks each, then updates the library or dismisses it with a reason, on the job seeker's yes
@@ -89,7 +91,7 @@ Disk and trash go under Issues: each line of `disk-space.ts` output, as printed.
 
 Repeat failures and the slips review go under Issues: each line of `slips.ts` output, as printed.
 
-The VM map goes under Issues: the `Map:` line of `vm-anatomy.ts`, as printed.
+The VM map and the issue map go under Issues: the `Map:` line of `vm-anatomy.ts` and of `issue-anatomy.ts`, as printed.
 
 Forks go under Issues: each `Fork:` line as printed whose next step isn't `nothing yet` (deleting a fork is the job seeker's click, Danger Zone at the bottom of its Settings page: no VM key can delete repos), then one `Clone:` line per leftover clone.
 
