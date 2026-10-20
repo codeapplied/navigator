@@ -2,7 +2,7 @@
 
 One map of how an issue works in navigator (#421, #497): every step from a thought to a closed issue, who acts at each, the files and tools taking part, how issues are written, the board, and the worktrees and branches the work runs in. Written by hand from the files as they stood on 2026-10-20 (after #454's changes). The rules themselves live where the **Parts** table points; this map only shows how they fit.
 
-**Keep it current**: a change to any part listed here updates this map in the same PR (`AGENTS.md`, Issue order). The machine around it (hooks firing, tmux, keys): `docs/vm-anatomy.md`, "Life of one chat".
+**Keep it current**: a change to any part listed here updates this map in the same PR (`AGENTS.md`, Issue order). `scripts/issue-anatomy.ts` checks the Parts table against disk, and whats-waiting prints its `Map:` line when they differ (#498). The machine around it (hooks firing, tmux, keys): `docs/vm-anatomy.md`, "Life of one chat".
 
 ## Lifecycle
 
@@ -75,6 +75,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/trace.ts` | commits and issues behind a file's lines | #248 |
 | `scripts/choices.ts` | reads choices, notes answers, flips the label | #256 |
 | `scripts/change-map.ts` | the facts for the closing change map | #446 |
+| `scripts/issue-anatomy.ts` | checks this Parts table against the files on disk; `--write` adds and drops rows | #498 |
 | `scripts/slips.ts`, `docs/agents/slips.md` | Claude's own slips, from saved chats | #220 |
 | **Hooks and mods** | | |
 | `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start, lists others', releases the board claim at chat end | setup (2026-10-12), #142, #168, #340, #360, #435 |
@@ -90,7 +91,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `.github/workflows/choices.yml`, `choices-timer.yml` | run `choices.ts` on edits and comments, or hourly for reactions | #256 |
 | `.github/ISSUE_TEMPLATE/*.yml` | forms: Job lead, navigator problems | #173 |
 | Navigator board (project 6) | Status, Track, Size, Priority; views My turn and Next up | #104, #459 |
-| `.claude/agents/whats-waiting.md` | daily check: Start now, In progress, Not placed, Unblocked, Milestones | setup, #168 |
+| `.claude/agents/whats-waiting.md` | daily check: Start now, In progress, Not placed, Unblocked, Milestones, this map's `Map:` line | setup, #168, #498 |
 <!-- parts:end -->
 
 ## Writing style
@@ -127,6 +128,7 @@ The **Navigator** board (GitHub Projects, board 6 on `codeapplied`), reached onl
 | Blocked by | `gh issue edit <n> --add-blocked-by <m>`, one-line reason on the blocked issue | the start's blockers check, Next up, whats-waiting |
 | Milestone | one per issue; a finish line with a due day (IST time in its title) | start and close checks, whats-waiting |
 | Views | My turn (`label:you-next`), Next up (`label:claude-next`) | the job seeker in the browser |
+| Numbers | Insights charts: [Burn up](https://github.com/users/codeapplied/projects/6/insights) (open, completed, not planned over time) and [Issues by label](https://github.com/users/codeapplied/projects/6/insights/2) (each label, split by Status); live, nothing to rebuild (#498) | the job seeker in the browser |
 
 ## Worktrees and branches
 
