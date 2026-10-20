@@ -25,6 +25,7 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
+- **Failure comment** (`AGENTS.md`, A step fails): once per chat on the matching issue: date and time IST, the issue the chat was on, what failed, what it blocked, the workaround. A repeat in that chat updates that comment.
 
 ## Formatting code
 

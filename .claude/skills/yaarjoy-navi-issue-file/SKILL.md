@@ -1,6 +1,6 @@
 ---
 name: yaarjoy-navi-issue-file
-description: Steps for filing a new navigator GitHub issue - split the request into one change per issue, search all issues first and link close-by ones, then place each in a Track with its blocked-by links. Use before any gh issue create in navigator, when work won't be finished in this chat, or when setup work on the VM or ~/.claude starts.
+description: Steps for filing a new navigator GitHub issue - split the request into one change per issue, search all issues first and link close-by ones, then place each in a Track with its blocked-by links. Use before any gh issue create in navigator, when work won't be finished in this chat, when setup work on the VM or ~/.claude starts, or when the job seeker asks to file a catch.
 ---
 
 # Filing an issue
@@ -15,3 +15,11 @@ One change per issue, small enough for one PR: a change with more than about 6 D
   - The same change, closed as completed: file it; it says `Related: #n` and how this one differs.
   - Close-by, touching the same file, tool or feature: the new issue says `Related: #n` and how they connect. A shared word alone is no link; when unsure, leave it out.
   - **Work in progress** (2026-10-15): when a link proves wrong or a missed one turns up, tell the job seeker, propose a new bar, and update this skill on their ok.
+
+## Filing a catch
+
+When the job seeker asks in the chat to file a catch from the tray: file it by the steps above and add their note to the issue. The reply's closing 🪤 line: `~/.claude/rules/catch-tray.md`, Filing from the tray.
+
+## A security review finding
+
+The rule lives in `AGENTS.md`, A security review finding (#338). A sub-issue of the open issue links by `gh api` on the sub-issues endpoint (`docs/agents/issue-tracker.md`, Sub-issue). Several findings on one piece of work share one issue, a row each.

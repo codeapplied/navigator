@@ -11,6 +11,12 @@ The live `portfolio.db` sits in `/home/joy/navigator-data/`, shared by every
 session (ADR 0009); `dbPath()` in `scripts/portfolio/write.ts` names it. Raw
 material lives in `inbox/`; scripts and fixtures live in `scripts/portfolio/`.
 
+`sent_document` in `navigator.db` (and the frozen `build_log` before it) is a
+narrower, settled exception to "career context lives only here": it snapshots
+each cited Fact's statement and numbers as they were when the Document was
+approved, as that Document's own audit record, not a second home for career
+context.
+
 ## The confirm rule
 
 Nothing is a Fact, a piece of context, a Claim limit, a Self-assessment item,

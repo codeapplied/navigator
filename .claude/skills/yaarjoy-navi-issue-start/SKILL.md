@@ -30,6 +30,10 @@ After the body is rewritten, the build moves to a chat started inside the issue'
 
 **A sub-issue or follow-up filed in the chat that built its parent**, while that chat is open: build it right there, no new pane. That chat already holds the rules, the issue and the code; a new pane would read them all again (#429). In its worktree, `git switch -c issue-<n>-<slug> origin/main`; the start check and the body rewrite stay. When the chat ends, the work guard releases the parent's number (the folder's name), so release the sub-issue yourself: `gh-project release <n>` once it merges or pauses.
 
+### Worktree refusals
+
+A chat that moved into a worktree with EnterWorktree gets Claude Code's refusals for any Bash command whose text it can't show runs no git (#159): typing into Claude's pane, a `$TMUX_PANE` lookup, a multi-line `gh-app` body, a bare `pwsh`. A chat started inside the worktree gets none (#334), so issue work runs in the issue's pane. In an EnterWorktree chat, for each such step: ExitWorktree (keep), do it from the main folder, then EnterWorktree with the worktree's path. The Pester tests need none of this: `bun test` runs them.
+
 ## Building
 
 The chat in the issue's pane reads the body as the issue's meaning (on an older issue, its rewrite comment), then builds by `yaarjoy-git`: commit, push, PR, merge from inside the worktree. Its last reply ends with the one action left in this pane, a code box holding `/exit`: a reply meant for another chat would be typed here. When the job seeker ends the chat, the pane removes the worktree if nothing is left unsaved and closes; otherwise it keeps both and lists what is unsaved. The work guard sets the issue back to Open on the board (`gh-project release <n>`) when this chat ends, reading `<n>` from the worktree's name. A `/clear` is no end: the claim and the tray's catches stay, and the cleared chat is told its issue (#435).
@@ -42,6 +46,10 @@ The last step before the chat's final reply, once the PR that closes the issue h
 2. Read the PRs it lists as only mentioning the issue; add the files of any that were part of the work. Drop the opened-after issues this work didn't file.
 3. Word it: one plain line per change, files merged into rows by purpose (a test goes with what it tests). **Small** layout: the table only. **Big**: the #413 sample (`issuecomment-6259856124`): Mermaid diagram by kind, the table, What changed from the plan, Filed along the way.
 4. Post it with `gh issue comment <n>` under `## Change map (<date IST>)`, laid out by the Formatting code. Done when the comment is on the issue and every file the script listed sits in a row.
+
+## Choosing what's next
+
+Among open, unblocked `claude-next` issues not In progress, the highest Priority (P0, then P1, then P2), then the one that unblocks the most others (the board view Next up, #459).
 
 ## Its milestone
 
