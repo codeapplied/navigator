@@ -81,7 +81,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start, lists others', releases the board claim at chat end | setup (2026-10-12), #142, #168, #340, #360, #435 |
 | `~/.claude/hooks/navigator-refresh.sh` | SessionStart: refreshes `origin/main` | setup (2026-10-12) |
 | `~/.claude/hooks/branch-report.sh` | SessionStart: branches with work not on `origin/main` | #118 |
-| `~/.claude/hooks/stop-check.sh` | Stop: uncommitted or unpushed work sends Claude back | setup (2026-10-12), #181 |
+| `~/.claude/hooks/stop-check.sh` | Stop: uncommitted or unpushed work sends Claude back; the VM map behind shows a notice once per chat | setup (2026-10-12), #181, #501 |
 | `~/.claude/hooks/workaround-check.ts` | Stop: names blocks Claude went around | #252 |
 | `plugins/catch-tray` | the tray in the band: File (a helper files it), Drop, Watch | #413, #438 |
 | `plugins/parking-band` | the 📍 trail in the band | #397, #401 |

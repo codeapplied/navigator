@@ -24,6 +24,7 @@ Every open issue sits on the `Navigator` board in a Track, a line of work that m
 - **Choosing what's next**: among open, unblocked `claude-next` issues not In progress, the highest Priority (P0, then P1, then P2), then the one that unblocks the most others (the board view Next up, #459).
 - Every change to Tracks or links is listed in chat, one line each.
 - **The issue map**: a PR that changes any part of the issue system (a rule, skill, script, hook, workflow or board field `docs/issue-anatomy.md` lists) updates that map too (#497).
+- **The VM map**: a change that adds, removes or renames a VM part (a skill, agent, rule, hook, script, helper, plugin, MCP server or repo `docs/vm-anatomy.md` lists) runs `bun scripts/vm-anatomy.ts --write` and updates the map's drawings in the same PR; a `~/.claude` change, in a navigator PR the same day. `stop-check.sh` shows a notice once per chat while the map is behind (#501).
 
 ### Milestones
 
