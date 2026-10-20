@@ -1,4 +1,4 @@
-import { test, expect, afterAll, beforeEach } from "bun:test";
+import { test, expect, afterAll, beforeEach, describe } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,8 +29,17 @@ writeFileSync(join(bin, "claude"), fake(`echo "claude cwd=$PWD prompt=$*" >> "${
 c=0
 if [ -s "${dir}/claude-codes" ]; then c=$(head -1 "${dir}/claude-codes"); sed -i 1d "${dir}/claude-codes"; fi
 exit "$c"`));
+// Fake gh-app answers the PR lookup with the first line of $dir/pr (each call takes one line, the
+// last one stays), or fails when there is none.
+writeFileSync(join(bin, "gh-app"), fake(`echo "gh-app $*" >> "${log}"
+[ -s "${dir}/pr" ] || exit 1
+head -1 "${dir}/pr"
+[ "$(wc -l < "${dir}/pr")" -gt 1 ] && sed -i 1d "${dir}/pr"
+exit 0`));
 chmodSync(join(bin, "tmux"), 0o755);
 chmodSync(join(bin, "claude"), 0o755);
+chmodSync(join(bin, "gh-app"), 0o755);
+const waitingDir = join(dir, "waiting");
 
 const git = (...a: string[]) => Bun.spawnSync(["git", "-C", root, ...a], { stderr: "pipe" });
 
@@ -39,6 +48,7 @@ function run(...args: string[]) { return runWith(undefined, ...args); }
 function runWith(keys: string | undefined, ...args: string[]) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], {
     env: { PATH: `${bin}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
+      ISSUE_WATCH_EVERY: "0", CLAUDE_WAITING_DIR: waitingDir,
       GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
       GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
     stdin: keys === undefined ? "ignore" : Buffer.from(keys), stdout: "pipe", stderr: "pipe",
@@ -55,6 +65,8 @@ beforeEach(() => {
   rmSync(join(dir, "claude-writes"), { force: true });
   rmSync(join(dir, "claude-codes"), { force: true });
   rmSync(join(dir, ".claude"), { recursive: true, force: true });
+  rmSync(join(dir, "pr"), { force: true });
+  rmSync(waitingDir, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
   for (const a of [["init", "-q", "-b", "main"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "start"],
     ["update-ref", "refs/remotes/origin/main", "HEAD"]]) git(...a);
@@ -151,4 +163,54 @@ test("r starts the chat again when none was saved to resume", () => {
   expect(calls().match(/prompt=issue 7/g)?.length).toBe(2);
   expect(calls()).not.toContain("prompt=-c");
   expect(existsSync(wt)).toBe(false);
+});
+
+describe("watch", () => {
+  const buildPane = () => writeFileSync(join(dir, "panes"), `%4 \n%9 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo'\n`);
+
+  test("prints working while the build pane is open with no PR, looking the PR up by the issue's branch", () => {
+    buildPane();
+    const r = run("watch", "7", "demo");
+    expect(r.code).toBe(0);
+    expect(r.out).toBe("working\n");
+    expect(calls()).toContain("gh-app gh pr list --repo codeapplied/navigator --head issue-7-demo --state all");
+  });
+
+  test("prints waiting on you when the build pane has the claude-waiting marker", () => {
+    buildPane();
+    mkdirSync(waitingDir, { recursive: true });
+    writeFileSync(join(waitingDir, "9"), "1760000000\n");
+    expect(run("watch", "7", "demo", "working").out).toBe("waiting on you\n");
+  });
+
+  test("prints check red on the PR, ahead of waiting", () => {
+    buildPane();
+    mkdirSync(waitingDir, { recursive: true });
+    writeFileSync(join(waitingDir, "9"), "1760000000\n");
+    writeFileSync(join(dir, "pr"), "OPEN 12 red\n");
+    expect(run("watch", "7", "demo").out).toBe("check red on #12\n");
+  });
+
+  test("keeps watching while the state matches the last one, and prints the next change", () => {
+    buildPane();
+    writeFileSync(join(dir, "pr"), "OPEN 12 ok\nOPEN 12 ok\nOPEN 12 red\n");
+    const r = run("watch", "7", "demo", "working");
+    expect(r.out).toBe("check red on #12\n");
+    expect(calls().match(/gh-app/g)?.length).toBe(3);
+  });
+
+  test("merged ends the watch, even with the pane already closed", () => {
+    writeFileSync(join(dir, "pr"), "MERGED 12 ok\n");
+    expect(run("watch", "7", "demo", "merged #12").out).toBe("merged #12\n");
+  });
+
+  test("a closed pane with no merge ends the watch", () => {
+    writeFileSync(join(dir, "pr"), "OPEN 12 ok\n");
+    expect(run("watch", "7", "demo", "working").out).toBe("pane closed, no merge\n");
+  });
+
+  test("refuses a fifth argument, and a last state on open or run", () => {
+    expect(run("watch", "7", "demo", "a", "b").code).toBe(2);
+    expect(run("open", "7", "demo", "working").code).toBe(2);
+  });
 });
