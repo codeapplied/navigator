@@ -33,7 +33,7 @@ export const KINDS: Record<string, string> = {
   "hook-files": "Hook files (`~/.claude/hooks`)",
   scripts: "Navigator scripts (`scripts/`)",
   helpers: "Helper commands (`~/.local/bin`)",
-  plugins: "Plugins switched on",
+  plugins: "Plugins, on and off (`~/.claude/settings.json`)",
   mcp: "MCP servers set up on this machine",
   repos: "Git repos in the home folder",
 };
@@ -183,10 +183,10 @@ export function scan(r: Roots): Item[] {
 
   const installed = json(join(claude, "plugins", "installed_plugins.json")).plugins ?? {};
   for (const [name, on] of Object.entries(user.enabledPlugins ?? {})) {
-    if (!on) continue;
     const at = installed[name]?.[0]?.installPath ?? "";
     const meta = json(join(at, ".claude-plugin", "plugin.json"));
-    items.push({ kind: "plugins", name, what: firstSentence(meta.description ?? ""), why: [], path: at });
+    const what = firstSentence(meta.description ?? "");
+    items.push({ kind: "plugins", name, what: on ? what : `**off.** ${what}`, why: [], path: at });
   }
 
   const cj = json(join(r.home, ".claude.json"));
