@@ -29,6 +29,7 @@
 │   ├── fit-playbook.md  what Outcomes taught about fit; fed by /yaarjoy-navi-log-outcome
 │   ├── resume-pipeline.md  map of how a Resume gets built, file to file; updated with any change to a stage
 │   ├── vm-setup.md      how navigator-vm is built, step by step, to rebuild or change it
+│   ├── azure-vm-guide.html  Azure terms and account facts behind navigator-vm, the master reference vm-setup.md points to
 │   ├── vm-anatomy.md    map of every part on and around the VM; its lists rebuilt by scripts/vm-anatomy.ts
 │   ├── issue-anatomy.md map of how an issue works: lifecycle, parts, writing style, board, worktrees
 │   └── pet-projects.md  things the user builds themselves; structure not yet designed
