@@ -13,6 +13,9 @@
 #                                                            item-list costs about 100 points per 100 items
 #   items                                                    every issue on board 6, one line each:
 #                                                            #<number> TAB <Status> TAB <Track>; 1 point per 100
+#   fields <issue>                                           one issue's board fields, one line:
+#                                                            #<number> TAB <Track> TAB <Size> TAB <Priority>,
+#                                                            empty when unset or off the board; 1 point (#481)
 #   rate                                                     the key's hourly GraphQL budget; free
 #   init                                                     name board 6 Navigator, add its Track field and
 #                                                            trim Status to Open / In progress / Done
@@ -98,12 +101,12 @@ case "$cmd" in
       for v in - "${allowed[@]}"; do [ "${args[i + 1]}" = "$v" ] && ok=1; done
       [ -n "$ok" ] || refuse "'${args[i + 1]}' is not '-' or one of: $(IFS=,; echo "${allowed[*]}" | sed 's/,/, /g')"
     done ;;
-  start|release)
+  start|release|fields)
     [ $# -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || refuse "$cmd takes one issue number" ;;
   delete)
     [ $# -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || refuse "delete takes one board number"
     [ "$1" != "$NUM" ] || refuse "board $NUM is the Navigator board; delete refuses it" ;;
-  *) refuse "allowed: list, view, field-list, item-list, items, rate, init, set, size, priority, views, start, release, delete" ;;
+  *) refuse "allowed: list, view, field-list, item-list, items, fields, rate, init, set, size, priority, views, start, release, delete" ;;
 esac
 
 # Nothing gh might launch (browser, pager, editor, prompts) comes from config Claude could edit.
@@ -150,9 +153,25 @@ items() {
     | select(.content.__typename == "Issue") | "#\(.content.number)\t\(.status.name // "")\t\(.track.name // "")"'
 }
 
+# One issue's Track, Size and Priority on board 6, read from the issue's side: the catch tray checks a
+# filing helper's board steps on GitHub, not its word (#481).
+FIELDS_QUERY='query($n: Int!) { repository(owner: "'$OWNER'", name: "'$REPO'") { issue(number: $n) {
+  projectItems(first: 20) { nodes { project { number }
+    track: fieldValueByName(name: "Track") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+    size: fieldValueByName(name: "Size") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+    priority: fieldValueByName(name: "Priority") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } } } }'
+fields() {
+  local row
+  row=$(gh api graphql -F n="$1" -f query="$FIELDS_QUERY" --jq '.data.repository.issue.projectItems.nodes[]
+    | select(.project.number == '$NUM') | "\(.track.name // "")\t\(.size.name // "")\t\(.priority.name // "")"')
+  [ -n "$row" ] || row=$'\t\t'
+  printf '#%s\t%s\n' "$1" "$row"
+}
+
 case "$cmd" in
   list|view|field-list|item-list) gh project "$cmd" "$@"; exit ;;
   items) items; exit ;;
+  fields) fields "$1"; exit ;;
   rate) rate_line; exit ;;
   delete) gh project delete "$1" --owner "$OWNER" >/dev/null; echo "deleted board $1"; exit ;;
 esac
