@@ -75,6 +75,8 @@ test("scan finds skills, rules, wired and unwired hooks, scripts, helpers and re
   w(join(repo, ".git/config"), '[remote "origin"]\n\turl = https://github.com/codeapplied/navigator.git\n');
   w(join(repo, "scripts/trace.ts"), "// Lists commits (#248).\n");
   w(join(repo, "scripts/trace.test.ts"), "// test\n");
+  w(join(repo, "scripts/vm/claude-account"), "#!/bin/sh\n# Swaps Claude logins (#478).\n");
+  w(join(repo, "scripts/vm/tmux.conf"), "# tmux settings\n");
   w(join(home, ".local/bin/gh-app"), "#!/bin/sh\n# GitHub through the App.\n");
   const items = scan({ home, repo, managed: join(home, "none.json") });
   const by = (k: string) => items.filter((i) => i.kind === k).map((i) => i.name);
@@ -83,7 +85,7 @@ test("scan finds skills, rules, wired and unwired hooks, scripts, helpers and re
   expect(by("hooks")).toEqual(["Stop: stop-check.sh"]);
   expect(items.find((i) => i.name === "old.ts")!.what).toStartWith("**not run by any settings file.**");
   expect(items.find((i) => i.name === "stop-check.sh")!.why).toEqual(["#181"]);
-  expect(by("scripts")).toEqual(["scripts/trace.ts"]);
+  expect(by("scripts")).toEqual(["scripts/trace.ts", "scripts/vm/claude-account"]);
   expect(by("helpers")).toEqual(["gh-app"]);
   expect(items.filter((i) => i.kind === "repos").map((i) => `${i.name} ${i.what}`)).toEqual(["~/navigator codeapplied/navigator.git"]);
 });

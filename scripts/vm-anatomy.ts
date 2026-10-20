@@ -165,7 +165,8 @@ export function scan(r: Roots): Item[] {
     items.push(it);
   }
 
-  for (const p of walk(join(r.repo, "scripts"), (p) => !isTest(p) && /\.(ts|sh|ps1)$|\/vm\/(gh-|navi-)[\w-]+$/.test(p)))
+  // Code files, and every extensionless file in scripts/vm (gh-app, claude-account …, #504).
+  for (const p of walk(join(r.repo, "scripts"), (p) => !isTest(p) && /\.(ts|sh|ps1)$|\/vm\/[\w-]+$/.test(p)))
     items.push(codeItem("scripts", p, relative(r.repo, p)));
 
   const bin = join(r.home, ".local", "bin");
