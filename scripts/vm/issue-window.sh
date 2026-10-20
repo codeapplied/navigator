@@ -12,6 +12,12 @@
 #                                     when it ends with /exit, remove the worktree if nothing is left
 #                                     unsaved (the branch stays in git) and close the pane, else keep
 #                                     both and say why; any other end keeps both, r resumes (#453)
+#   issue-window.sh watch <n> <slug> [<last>]
+#                                     the launching chat's follow-through (#510), run as a background
+#                                     job: every 2 min reads the build's state and prints it and exits
+#                                     once it differs from <last>: "working", "waiting on you" (the
+#                                     claude-waiting.sh marker, #253), "check red on #<pr>", or the
+#                                     ends "merged #<pr>" and "pane closed, no merge". Reads only.
 #
 # Tests: bun test scripts/vm/issue-window.test.ts
 set -euo pipefail
@@ -23,7 +29,7 @@ PLACE=$(dirname "$SELF")/claude-pane-place.sh
 refuse() { echo "issue-window: $*" >&2; exit 2; }
 
 cmd=${1:-}
-[ $# -eq 3 ] || refuse "usage: issue-window.sh open|run <issue number> <slug>"
+[ $# -eq 3 ] || { [ "$cmd" = watch ] && [ $# -eq 4 ]; } || refuse "usage: issue-window.sh open|run|watch <issue number> <slug>"
 n=$2 slug=$3
 [[ "$n" =~ ^[1-9][0-9]*$ ]] || refuse "'$n' is not an issue number"
 [[ "$slug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || refuse "'$slug': slug is lowercase words joined by '-'"
@@ -89,6 +95,24 @@ case "$cmd" in
     echo "$left"
     echo "Ask Claude in any chat to finish it, or reopen: $SELF open $n $slug"
     exec bash -l
+    ;;
+  watch)
+    last=${4:-}
+    # Any check that failed or never finished counts as red; no PR yet, or gh failing, is "working".
+    jq='.[0] | if . == null then "none" else "\(.state) \(.number) \([.statusCheckRollup[]? | (.conclusion // .state // "") | select(test("FAILURE|ERROR|TIMED_OUT|CANCELLED|ACTION_REQUIRED"))] | if length > 0 then "red" else "ok" end)" end'
+    while :; do
+      read -r pr_state pr pr_checks < <(gh-app gh pr list --repo codeapplied/navigator --head "$name" --state all \
+        --json number,state,statusCheckRollup --jq "$jq" 2>/dev/null || echo none) || true
+      pane=$(tmux list-panes -a -F '#{pane_id} #{pane_start_command}' 2>/dev/null | grep -F "/issue-window.sh run $n $slug'" | cut -d' ' -f1 | head -1 || true)
+      if [ "$pr_state" = MERGED ]; then echo "merged #$pr"; exit 0
+      elif [ -z "$pane" ]; then echo "pane closed, no merge"; exit 0
+      elif [ "${pr_checks:-}" = red ]; then now="check red on #$pr"
+      elif [ -s "${CLAUDE_WAITING_DIR:-$HOME/.cache/claude-waiting}/${pane#%}" ]; then now="waiting on you"
+      else now=working
+      fi
+      [ "$now" = "$last" ] || { echo "$now"; exit 0; }
+      sleep "${ISSUE_WATCH_EVERY:-120}"
+    done
     ;;
   *) refuse "usage: issue-window.sh open|run <issue number> <slug>" ;;
 esac

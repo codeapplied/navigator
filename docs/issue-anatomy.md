@@ -25,6 +25,7 @@ flowchart TD
   Choice --> Grill
   Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when · Decisions · Not included · Links),<br/>comments 'body updated'"]
   Body --> Pane["🤖 issue-window.sh open:<br/>worktree issue-n-slug from origin/main,<br/>new chat in a split pane, told 'issue n'"]
+  Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports waiting, check red, merged, pane closed"]
   Pane --> Build["🤖 builds in the pane: commit per step,<br/>ticks each box as it finishes"]
   Build --> PR["🤖 push, PR 'Closes #n', auto-merge<br/>🐙 test check must pass"]
   PR --> Merge["🐙 merges, deletes the branch,<br/>closes the issue → board Done"]
@@ -69,7 +70,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | **Scripts** | | |
 | `scripts/vm/gh-app` | runs `gh` and `git` with the GitHub App key, as `navi-keys` | #104, #337 |
 | `scripts/vm/gh-project` | the board: `start`, `release`, `set` Track, `size`, `priority`, `items`, `fields` (one issue's Track, Size, Priority, read by the catch tray), `views` | #104, #459, #481 |
-| `scripts/vm/issue-window.sh` | `open`: worktree + split pane; `run`: Claude in it, removes the worktree on `/exit` | #340, #453 |
+| `scripts/vm/issue-window.sh` | `open`: worktree + split pane; `run`: Claude in it, removes the worktree on `/exit`; `watch`: the launching chat's background job, printing each change of the build (waiting, check red, merged, pane closed) | #340, #453, #510 |
 | `scripts/vm/claude-pane-place.sh` | places the new pane, names it in the bar | #335 |
 | `scripts/vm/pane-where.sh` | the strip on each pane: folder, branch, unsaved | #389, #390 |
 | `scripts/trace.ts` | commits and issues behind a file's lines | #248 |
