@@ -34,3 +34,4 @@ The first sample used 🟥 for "needs your decision" and new labels; the Formatt
 | Date | Review | Needs me? (right/wrong) | What's the problem? (right/wrong) | Change made |
 |---|---|---|---|---|
 | 2026-10-21 | PR #536, first layout: banner, diagram, table, 2 bug findings with fix/keep boxes | wrong: "didnt understand anything" | wrong | bugs go to Claude; one line or an everyday question; code details folded for Claude |
+| 2026-10-21 | PR #534, new layout: one ✅ line "found 1 mistake; Claude is fixing it", details folded | right: understood | right | none: layout kept |
