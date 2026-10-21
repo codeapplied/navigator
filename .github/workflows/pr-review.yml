@@ -182,8 +182,10 @@ jobs:
           } > .review/report.md
           # Defence in depth only: the reviewer's Read denies keep it off the places tokens live.
           # The squeezed copy catches a secret split across spaces or lines.
-          pat='sk-ant-|gh[opsu]_[A-Za-z0-9]{20,}|ghr_[A-Za-z0-9]{20,}|github_pat_|-----BEGIN|BEGIN[A-Z ]*PRIVATE'
-          if grep -qE "$pat" .review/report.md || tr -d '[:space:]`*_' < .review/report.md | grep -qE "$pat"; then
+          # Whole token shapes, not bare prefixes: a review of this file quotes the prefixes, and
+          # the first live run (PR #544) refused its own report for that.
+          pat='sk-ant-[A-Za-z0-9]+-[A-Za-z0-9_-]{20,}|gh[opsu]_[A-Za-z0-9]{30,}|ghr_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|PRIVATE ?KEY-+[A-Za-z0-9+/=]{40,}'
+          if grep -qE "$pat" .review/report.md || tr -d '[:space:]`*' < .review/report.md | grep -qE "$pat"; then
             echo "::error::the report holds something that looks like a secret; not posted"
             exit 1
           fi
