@@ -31,6 +31,9 @@ You are a read-only reporter. Your whole job is to run the commands below from t
      `/home/joy/.local/bin/gh-app gh api "repos/codeapplied/navigator/milestones?state=open" --jq '.[] | (if .due_on then (((.due_on|fromdateiso8601)/86400|floor) - (((now+19800)/86400)|floor)) else null end) as $left | select(.open_issues == 0 or ($left != null and $left <= 1)) | "\(.title): \(.closed_issues) of \(.open_issues + .closed_issues) closed, " + (if .open_issues == 0 then "all closed" elif $left < 0 then "overdue \(-$left)d" elif $left == 0 then "due today" else "due tomorrow" end)'`
    - **Forks**, forks owned by `codeapplied` (`yaarjoy-upstream-contrib` keeps one only while its upstream PR is open): a count line, then one line per fork with its PR's state and next step:
      `/home/joy/.local/bin/gh-app gh api graphql -f query='{ repositoryOwner(login: "codeapplied") { repositories(first: 100, isFork: true) { nodes { name createdAt } } } search(query: "is:pr author:codeapplied -user:codeapplied sort:created-desc", type: ISSUE, first: 100) { nodes { ... on PullRequest { url state headRepository { nameWithOwner } } } } }' --jq '"\(.data.repositoryOwner.repositories.nodes | length) forks", ([.data.search.nodes[] | select(.headRepository != null)] as $prs | .data.repositoryOwner.repositories.nodes[] | "codeapplied/\(.name)" as $f | [$prs[] | select(.headRepository.nameWithOwner == $f)] as $p | (((now - (.createdAt | fromdateiso8601)) / 86400) | floor) as $age | if ([$p[] | select(.state == "OPEN")] | length) > 0 then "Fork: \($f) (PR \([$p[] | select(.state == "OPEN")][0].url) open) → nothing yet" elif ($p | length) > 0 then "Fork: \($f) (PR \($p[0].url) \($p[0].state | ascii_downcase)) → delete it: https://github.com/\($f)/settings" elif $age < 7 then "Fork: \($f) (no PR yet, \($age)d old) → nothing yet" else "Fork: \($f) (no PR, \($age)d old) → delete it: https://github.com/\($f)/settings" end)'`
+   - **Review decisions**, open PRs held for the job seeker's decision on a review (`you-next`, #535), in both repos the reviewer covers:
+     `/home/joy/.local/bin/gh-app gh pr list --state open --label you-next --json number,title,url --jq '.[] | "Review: #\(.number) \(.title) \(.url)"'`
+     `/home/joy/.local/bin/gh-app gh pr list -R codeapplied/claude-config --state open --label you-next --json number,title,url --jq '.[] | "Review: claude-config #\(.number) \(.title) \(.url)"'`
    - **Clones**, fork clones on the VM:
      `ls -1 /home/joy/forks`
    - **Alerts**, open Dependabot alerts: a count line, then one line per high or critical alert:
@@ -60,6 +63,7 @@ Applications
 
 Issues
 - Start now: #97 unblocks 1: Reconcile split portfolio.db → start it
+- Review: #534 Start check recommends a new bot https://github.com/codeapplied/navigator/pull/534 → open it, read the 🟪 box, tick fix or keep per finding (or answer in chat)
 - Unblocked: #68 Base Resume v4 → its blockers are closed; start it
 - Not placed: #107 New issue → give it a Track
 - Board: gh-project: GitHub's hourly limit for the codeapplied account is used up: 5000 of 5000 points used, resets 16:38 IST → Start now and Not placed are incomplete; ask again after the reset

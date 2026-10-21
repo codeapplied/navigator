@@ -14,6 +14,8 @@ on:
     types: [opened, edited]
 permissions:
   issues: write
+  # A PR review is a choice too (#535): its comments and labels go through the same endpoints.
+  pull-requests: write
   contents: read
 concurrency:
   group: choices-${{ github.event.issue.number }}

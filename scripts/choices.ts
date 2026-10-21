@@ -5,7 +5,9 @@
 //   <!-- choice id=<slug> way=<A-E> rule=<rule> -->
 //
 // way:  A tick list · B reactions, one comment per option · C reply · D issue form · E board field
-// rule: all · any · reply · count:N · "box:<label>"
+// rule: all · any · reply · count:N · each:N · "box:<label>"
+//       each:N: N questions, boxes labelled "<question number> · <option>"; answered when every
+//       question has exactly one box ticked (a PR review, #535)
 //
 // A choice is answered when its rule is met; the check then posts a note holding
 // <!-- choice-answered of=<slug> --> with the answers, and once every choice on
@@ -21,7 +23,7 @@ const WAYS = ["A", "B", "C", "D", "E"] as const;
 export type Way = (typeof WAYS)[number];
 export type Rule =
   | { kind: "all" } | { kind: "any" } | { kind: "reply" }
-  | { kind: "count"; n: number } | { kind: "box"; label: string };
+  | { kind: "count"; n: number } | { kind: "each"; n: number } | { kind: "box"; label: string };
 
 export interface Post { id: number; body: string; author: string; createdAt: string; reactors?: string[] }
 export interface Choice { id: string; way: Way; rule: Rule; post: Post }
@@ -44,6 +46,8 @@ export function parseRule(s: string | undefined): Rule | null {
   if (s === "all" || s === "any" || s === "reply") return { kind: s };
   const count = s?.match(/^count:(\d+)$/);
   if (count) return { kind: "count", n: Number(count[1]) };
+  const each = s?.match(/^each:(\d+)$/);
+  if (each) return { kind: "each", n: Number(each[1]) };
   const box = s?.match(/^box:(.+)$/);
   if (box) return { kind: "box", label: box[1].trim() };
   return null;
@@ -66,8 +70,13 @@ const plain = (s: string) => s.replace(/\*\*|`/g, "").trim();
 const firstLine = (body: string) =>
   plain(body.split("\n").find((l) => l.trim() && !l.includes("<!--") && !l.startsWith(">")) ?? "");
 
+// A box-shaped line inside a fenced code block (a review's before → after diff) is text, not a box
+// GitHub lets anyone tick, so it never counts as an answer (#535 security review).
 export function boxes(body: string): { label: string; ticked: boolean }[] {
+  let fenced = false;
   return body.split("\n").flatMap((l) => {
+    if (/^[\s>]*```/.test(l)) fenced = !fenced;
+    if (fenced) return [];
     const m = l.match(BOX);
     return m ? [{ label: plain(m[2]), ticked: m[1] !== " " }] : [];
   });
@@ -84,6 +93,14 @@ export function ruleMet(rule: Rule, given: string[], total: number): boolean {
     case "all": return total > 0 && given.length >= total;
     case "any": case "reply": return given.length >= 1;
     case "count": return given.length >= rule.n;
+    case "each": {
+      const per = new Map<number, number>();
+      for (const g of given) {
+        const q = Number(g.match(/^(\d+) ·/)?.[1]);
+        if (q) per.set(q, (per.get(q) ?? 0) + 1);
+      }
+      return Array.from({ length: rule.n }, (_, i) => per.get(i + 1) ?? 0).every((c) => c === 1);
+    }
     case "box": return given.some((g) => isBox(g, rule.label));
   }
 }
@@ -142,7 +159,7 @@ export function unmarkedChoices(posts: Post[]): Post[] {
 }
 
 export function ruleText(r: Rule): string {
-  return r.kind === "count" ? `count:${r.n}` : r.kind === "box" ? `box:${r.label}` : r.kind;
+  return r.kind === "count" ? `count:${r.n}` : r.kind === "each" ? `each:${r.n}` : r.kind === "box" ? `box:${r.label}` : r.kind;
 }
 
 export function answeredNote(s: Status): string {
@@ -215,13 +232,16 @@ export function check(n: number, apply: boolean, extra: number[] = []): Status[]
   const all = choices.map((c) => status(c, posts, answers, answered));
   if (apply) {
     for (const s of all.filter((s) => s.met && !s.answered)) {
-      // --body, not --body-file: gh-app refuses file input.
-      gh(["issue", "comment", String(n), "--repo", REPO, "--body", answeredNote(s)]);
+      // The REST issues endpoints take a PR's number too, where 'gh issue' refuses one: a PR review
+      // is a choice (#535). -f, not a file: gh-app refuses file input.
+      gh(["api", "-X", "POST", `repos/${REPO}/issues/${n}/comments`, "-f", `body=${answeredNote(s)}`]);
       s.answered = true;
     }
     const labels: string[] = api(`repos/${REPO}/issues/${n}`).labels.map((l: { name: string }) => l.name);
     if (all.every((s) => s.answered) && labels.includes("you-next")) {
-      gh(["issue", "edit", String(n), "--repo", REPO, "--remove-label", "you-next", "--add-label", "claude-next", "--remove-assignee", JOB_SEEKER]);
+      gh(["api", "-X", "DELETE", `repos/${REPO}/issues/${n}/labels/you-next`]);
+      gh(["api", "-X", "POST", `repos/${REPO}/issues/${n}/labels`, "-f", "labels[]=claude-next"]);
+      gh(["api", "-X", "DELETE", `repos/${REPO}/issues/${n}/assignees`, "-f", `assignees[]=${JOB_SEEKER}`]);
     }
   }
   return all;
