@@ -52,9 +52,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # Claude runs in the workspace root and loads its .claude/, .mcp.json and CLAUDE.md, so the
+      # root holds main as it was when the PR opened (trusted), and the PR goes in pr/ (#543).
+      - name: Check out main (trusted)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
       - name: Check out the PR
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          path: pr
           fetch-depth: 0
           persist-credentials: false
 
@@ -107,9 +116,9 @@ jobs:
       - name: Write the PR's diff, files and log
         run: |
           mkdir -p .review/pr
-          git diff --name-only origin/main...HEAD > .review/pr/files.txt
-          git diff origin/main...HEAD > .review/pr/diff.patch
-          git log --format='%h %an: %s%n%b' origin/main..HEAD > .review/pr/log.txt
+          git -C pr diff --name-only origin/main...HEAD > .review/pr/files.txt
+          git -C pr diff origin/main...HEAD > .review/pr/diff.patch
+          git -C pr log --format='%h %an: %s%n%b' origin/main..HEAD > .review/pr/log.txt
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -118,7 +127,7 @@ jobs:
       - name: Pick the model
         id: model
         run: |
-          pick=$(bun .review/navigator/scripts/review-model.ts)
+          pick=$(cd pr && bun ../.review/navigator/scripts/review-model.ts)
           echo "$pick"
           case "$pick" in
             opus:*) echo "model=claude-opus-5-5" >> "$GITHUB_OUTPUT" ;;
@@ -133,13 +142,16 @@ jobs:
         uses: anthropics/claude-code-action@a5a423f75c251dcbff8a74e99f83b2cb03c72bfa # v1.0.256
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ steps.read.outputs.token }}
+          # The action writes the token it gets into .git/config, so the review run gets the job's
+          # own token (read this repo, revoked when the job ends), never the reviewer token (#543).
+          github_token: ${{ github.token }}
           allowed_bots: codeapplied-navigator[bot]
           prompt: |
             You are the PR reviewer, running on a GitHub runner instead of navigator-vm.
             Follow .review/navigator/.claude/agents/yaarjoy-navi-pr-review.md exactly, with
             these inputs and substitutions. You have no shell: everything is already in files.
-            - worktree path: ${{ github.workspace }} (the PR's files, as merged into main)
+            - worktree path: pr/ (the PR's files, as merged into main); the folder you start in
+              is main before the PR, not the PR
             - issue numbers: ${{ env.ISSUES }}
             - `gh-app gh issue view <n>`: read .review/issues/issue-<n>.md
             - `git diff --name-only`: read .review/pr/files.txt; the whole diff: .review/pr/diff.patch;
@@ -153,7 +165,7 @@ jobs:
           claude_args: |
             --model ${{ steps.model.outputs.model }}
             --allowedTools "Read,Glob,Grep,LS"
-            --disallowedTools "Bash,Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch,Read(//proc/**),Read(//etc/**),Read(//tmp/**),Read(//home/runner/work/_temp/**),Read(~/.claude/**)"
+            --disallowedTools "Bash,Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch,Read(//proc/**),Read(//etc/**),Read(//tmp/**),Read(//home/runner/work/_temp/**),Read(~/.claude/**),Read(~/.config/**),Read(.git/**),Read(**/.git/**),Read(//home/runner/work/*/*/.git/**),Read(//home/runner/work/*/*/**/.git/**)"
             --json-schema '{"type":"object","properties":{"report":{"type":"string"}},"required":["report"]}'
 
       # Nothing that looks like a secret leaves the runner.
@@ -168,7 +180,10 @@ jobs:
             printf 'Model: %s\n\n' "$WHY"
             printf '%s' "$OUT" | jq -r '.report'
           } > .review/report.md
-          if grep -qE 'sk-ant-|gh[opsu]_[A-Za-z0-9]{20,}|ghr_[A-Za-z0-9]{20,}|github_pat_|-----BEGIN' .review/report.md; then
+          # Defence in depth only: the reviewer's Read denies keep it off the places tokens live.
+          # The squeezed copy catches a secret split across spaces or lines.
+          pat='sk-ant-|gh[opsu]_[A-Za-z0-9]{20,}|ghr_[A-Za-z0-9]{20,}|github_pat_|-----BEGIN|BEGIN[A-Z ]*PRIVATE'
+          if grep -qE "$pat" .review/report.md || tr -d '[:space:]`*_' < .review/report.md | grep -qE "$pat"; then
             echo "::error::the report holds something that looks like a secret; not posted"
             exit 1
           fi
