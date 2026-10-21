@@ -377,3 +377,45 @@ test("git's credential helper replaces every other and answers only github.com o
   }
   rmSync(join(keyPath, ".."), { recursive: true });
 });
+
+// navigator #531: a PR review posts as its own bot, codeapplied-reviewer, through a key that can only
+// read PRs and comment on them, in navigator and claude-config.
+const reviewerKey = join(state, "reviewer.pem");
+const reviewerId = source.match(/^REVIEWER_APP_ID=(.+)$/m)![1];
+const reviewerInstall = source.match(/^REVIEWER_INSTALLATION=(.+)$/m)![1];
+const withReviewerKey = () => { writeFileSync(reviewerKey, readFileSync(testKey)); chmodSync(reviewerKey, 0o600); };
+
+test("review gh posts a PR comment with the reviewer app's key, narrowed to PRs in its two repos", () => {
+  withReviewerKey();
+  const r = run(["review", "gh", "pr", "comment", "530", "--body", "1. a finding about github.com/x and /etc"]);
+  expect(r.code).toBe(0);
+  expect(r.log).toContain("gh pr comment 530 --body 1. a finding about github.com/x and /etc\n");
+  expect(readFileSync(join(dir, "token-args"), "utf8")).toContain(`/app/installations/${reviewerInstall}/access_tokens`);
+  expect(readFileSync(join(dir, "token-args"), "utf8")).toContain('{"repositories":["navigator","claude-config"],"permissions":{"pull_requests":"write"}}');
+  const jwt = readFileSync(join(dir, "jwt-config"), "utf8").match(/Bearer ([^"]+)"/)![1];
+  expect(JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString()).iss).toBe(reviewerId);
+  for (const args of [["pr", "comment", "5", "-R", "codeapplied/claude-config", "-b", "x"], ["pr", "comment", "5", "--repo=codeapplied/navigator", "--body=y"],
+    ["pr", "view", "5", "--json", "title,body"], ["pr", "diff", "5", "-Rcodeapplied/claude-config"], ["pr", "checks", "5"], ["pr", "list", "--state", "open"]]) {
+    expect(run(["review", "gh", ...args]).code).toBe(0);
+  }
+});
+
+test("review gh refuses everything but reading PRs and commenting on one, and runs nothing", () => {
+  withReviewerKey();
+  for (const args of [[], ["gh"], ["pr", "list"], ["gh", "issue", "list"], ["gh", "api", "repos/codeapplied/navigator/pulls"],
+    ["gh", "pr", "merge", "5"], ["gh", "pr", "close", "5"], ["gh", "pr", "edit", "5", "--title", "x"], ["gh", "pr", "review", "5", "--approve"],
+    ["gh", "pr", "create"], ["gh", "pr", "comment", "5", "--edit-last", "--body", "x"], ["gh", "pr", "comment", "5", "--delete-last"],
+    ["gh", "pr", "comment", "5", "-F", "/x"], ["gh", "pr", "comment", "5", "--web"], ["gh", "pr", "comment", "--body", "x"],
+    ["gh", "pr", "comment", "5", "6", "--body", "x"], ["gh", "pr", "comment", "https://github.com/codeapplied/other/pull/1", "--body", "x"],
+    ["gh", "pr", "view", "https://github.com/someone/repo/pull/1"], ["gh", "pr", "view", "5", "-R", "codeapplied/other"],
+    ["gh", "pr", "view", "5", "--repo=someone/navigator"], ["gh", "pr", "diff", "5", "-Rcodeapplied/navigator-data"], ["gh", "pr", "view", "5", "-R"],
+    ["gh", "--only", "contents=write", "pr", "view", "5"], ["gh", "pr", "view", "5", "--web"]]) {
+    expect(run(["review", ...args])).toMatchObject({ code: 2, log: "" });
+  }
+});
+
+test("review gh needs its own private key, not the builder's", () => {
+  const r = run(["review", "gh", "pr", "view", "5"]);
+  expect(r).toMatchObject({ code: 2, log: "" });
+  expect(r.err).toContain("reviewer.pem");
+});

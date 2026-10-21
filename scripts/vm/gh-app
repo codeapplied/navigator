@@ -16,6 +16,10 @@
 #                                                      clone, the git fetch line it prints
 #   gh-app login                                       one-time device sign-in for 'me'; the user key
 #                                                      renews itself until 6 months go unused
+#   gh-app review gh pr view|diff|checks|list|comment <args>
+#                                                      gh as the second app, codeapplied-reviewer, so a PR
+#                                                      review shows as its own bot (#531): only reads a PR
+#                                                      and posts a comment on it, in navigator or claude-config
 #
 # Claude runs this outside its sandbox (sandbox.excludedCommands), so like gh-public it trusts nothing a
 # sandboxed command can write: the shebang's 'env -i' starts bash with an empty environment, gh gets its
@@ -48,6 +52,13 @@ OWNER=codeapplied
 OWNER_INSTALLATION=170077555
 STATE="$HOME/gh-app"
 KEY_FILE="$STATE/app.pem"
+# The reviewer app (#531): Pull requests read and write only, installed on these two repos. Its keys are
+# asked for those repos and that permission alone, so a key can't reach more even if the app is given more.
+REVIEWER_APP_ID=__REVIEWER_APP_ID__
+REVIEWER_INSTALLATION=__REVIEWER_INSTALLATION__
+REVIEWER_KEY_FILE="$STATE/reviewer.pem"
+REVIEWER_REPOS=(navigator claude-config)
+repos=
 USER_FILE="$STATE/user.json"
 FORKS="$JOY/forks"
 # 'navigator' as a clone name means the project checkout, 'navigator-data' the data folder, whose
@@ -77,6 +88,13 @@ if [ "$cmd" = me ]; then
   [ "${1:-}" = gh ] || refuse "'me' runs only gh: gh-app me gh <args>"
   mode=user cmd=gh
   shift
+fi
+if [ "$cmd" = review ]; then
+  [ "${1:-}" = gh ] || refuse "'review' runs only gh: gh-app review gh pr <view|diff|checks|list|comment> <args>"
+  mode=review cmd=gh
+  shift
+  APP_ID=$REVIEWER_APP_ID KEY_FILE=$REVIEWER_KEY_FILE installation=$REVIEWER_INSTALLATION
+  only=pull_requests=write repos=$(IFS=,; echo "${REVIEWER_REPOS[*]}")
 fi
 
 # Checks on gh's arguments: commands that could print a key, read a local file into GitHub, run another
@@ -121,6 +139,43 @@ check_gh() {
   done
 }
 
+# The reviewer reads PRs and posts a comment on one, nothing else: no edits, closes, reviews, merges,
+# or deleting and editing its own comments. -R must name one of its two repos.
+check_review() {
+  [ "${1:-}" = pr ] || refuse "review runs only 'gh pr view|diff|checks|list|comment'"
+  local sub=${2:-} a next= number=
+  case "$sub" in view|diff|checks|list|comment) ;; *) refuse "review allows only pr view, diff, checks, list and comment; not 'pr $sub'" ;; esac
+  shift 2
+  for a in "$@"; do
+    if [ -n "$next" ]; then
+      [ "$next" = repo ] && check_review_repo "$a"
+      next=; continue
+    fi
+    case "$sub $a" in
+      "comment -b"|"comment --body") next=body; continue ;;
+      "comment --body="*|"comment -b"?*) continue ;;
+    esac
+    case "$a" in
+      -R|--repo) next=repo; continue ;;
+      --repo=*) check_review_repo "${a#*=}"; continue ;;
+      -R?*) check_review_repo "${a#-R}"; continue ;;
+      *://*|*github.com*) refuse "'$a': name the PR by number, and its repo with -R" ;;
+    esac
+    [ "$sub" = comment ] || continue
+    case "$a" in
+      -*) refuse "pr comment takes only <number>, --body and -R; not '$a'" ;;
+      *) [[ "$a" =~ ^[0-9]+$ && -z "$number" ]] || refuse "pr comment takes one PR number, not '$a'"; number=$a ;;
+    esac
+  done
+  [ -z "$next" ] || refuse "'$a' needs a value"
+  [ "$sub" != comment ] || [ -n "$number" ] || refuse "pr comment needs the PR's number"
+}
+check_review_repo() {
+  local r
+  for r in "${REVIEWER_REPOS[@]}"; do [ "$1" = "$OWNER/$r" ] && return; done
+  refuse "the reviewer works only in $OWNER/${REVIEWER_REPOS[0]} and $OWNER/${REVIEWER_REPOS[1]}, not '$1'"
+}
+
 b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 # A 9-minute app JWT signed with the private key; GitHub allows at most 10.
 jwt() {
@@ -140,6 +195,9 @@ app_token() {
   local body='{}' r
   if [ -n "$only" ]; then
     body=$(jq -cn --arg s "$only" '{permissions: ($s | split(",") | map(split("=") | {(.[0]): .[1]}) | add)}')
+  fi
+  if [ -n "$repos" ]; then
+    body=$(jq -c --arg r "$repos" '{repositories: ($r | split(","))} + .' <<<"$body")
   fi
   r=$(api_post "$API/app/installations/$installation/access_tokens" "$body" 3< <(printf 'header = "Authorization: Bearer %s"\n' "$(jwt)"))
   jq -er '.token // empty' <<<"$r" || refuse "GitHub gave no app key: $(jq -r '.message // "no answer"' <<<"$r" 2>/dev/null || echo "unreadable answer")"
@@ -236,6 +294,7 @@ name_re='^[A-Za-z0-9_][A-Za-z0-9_.-]*$'
 branch_re='^[A-Za-z0-9_][A-Za-z0-9._/-]*$'
 case "$cmd" in
   gh)
+    [ "$mode" != review ] || check_review "$@"
     check_gh "$@"
     if [ "$mode" = user ]; then key=$(user_token); else key=$(app_token); fi
     start
@@ -349,5 +408,5 @@ case "$cmd" in
   # A gh subcommand with the 'gh' left out: name the command that was meant (#221).
   issue|pr|api|repo|label|release|run|workflow|search|project|status|browse|cache|ruleset|variable|secret|gist)
     refuse "did you mean: /home/joy/.local/bin/gh-app gh $cmd $*" ;;
-  *) refuse "allowed: gh, me gh, git clone, git push, git fetch, login" ;;
+  *) refuse "allowed: gh, me gh, review gh, git clone, git push, git fetch, login" ;;
 esac
