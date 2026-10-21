@@ -215,13 +215,16 @@ export function check(n: number, apply: boolean, extra: number[] = []): Status[]
   const all = choices.map((c) => status(c, posts, answers, answered));
   if (apply) {
     for (const s of all.filter((s) => s.met && !s.answered)) {
-      // --body, not --body-file: gh-app refuses file input.
-      gh(["issue", "comment", String(n), "--repo", REPO, "--body", answeredNote(s)]);
+      // The REST issues endpoints take a PR's number too, where 'gh issue' refuses one: a PR review
+      // is a choice (#535). -f, not a file: gh-app refuses file input.
+      gh(["api", "-X", "POST", `repos/${REPO}/issues/${n}/comments`, "-f", `body=${answeredNote(s)}`]);
       s.answered = true;
     }
     const labels: string[] = api(`repos/${REPO}/issues/${n}`).labels.map((l: { name: string }) => l.name);
     if (all.every((s) => s.answered) && labels.includes("you-next")) {
-      gh(["issue", "edit", String(n), "--repo", REPO, "--remove-label", "you-next", "--add-label", "claude-next", "--remove-assignee", JOB_SEEKER]);
+      gh(["api", "-X", "DELETE", `repos/${REPO}/issues/${n}/labels/you-next`]);
+      gh(["api", "-X", "POST", `repos/${REPO}/issues/${n}/labels`, "-f", "labels[]=claude-next"]);
+      gh(["api", "-X", "DELETE", `repos/${REPO}/issues/${n}/assignees`, "-f", `assignees[]=${JOB_SEEKER}`]);
     }
   }
   return all;

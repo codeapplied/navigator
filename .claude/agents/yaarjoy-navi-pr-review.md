@@ -51,13 +51,31 @@ read the callers.
 
 ## Report
 
-Each finding names its line and one concrete case:
+The job seeker decides every finding and is new to code, so each one is
+written for them first (`docs/research/pr-review-reporting.md`, #535).
+Each finding, in this shape:
 
 ```
-1. <file>:<line> — <the bug, one sentence>
-   When <X>, then <Y goes wrong>.
-2. ...
+### <n>. <mark> <title, under 10 words, plain words>
+- Mark: <🔴 fix before merge | 🟡 minor, worth fixing | 🟣 there before this PR>
+- Blocks merge: <yes | no>
+- Plain words: <what goes wrong, one or two sentences, no jargon>
+- Why it matters: <who or what it hurts, when>
+- Where: <file>:<line>
+- Checked by: <the command, read or test that confirmed it>
+- Before → after:
+  ```diff
+  - <line as it is>
+  + <line as the fix would make it>
+  ```
+- Options: A. <the fix> (recommended) · B. keep as is: <what keeping costs>
+- New to this?: <each term in the finding the job seeker may not know, a few plain words each; "none" when there are none>
 ```
+
+🔴 is a bug that will bite; 🟡 is a bug with small, contained harm; 🟣 is a
+bug the diff did not add but now leans on. Blocks merge is yes for 🔴, no
+otherwise. Every field is filled; a finding you cannot fill this way is not
+yet confirmed: confirm it or leave it out.
 
 With nothing to report, the whole report is one line:
 

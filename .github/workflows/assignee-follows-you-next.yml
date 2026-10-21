@@ -1,14 +1,18 @@
 # Assigned to codeapplied means "the job seeker's turn": it follows the you-next label (#168).
 # Runs on every label change, the job seeker's own edits included, and reads the issue's labels live,
-# so a label swap (two events at once) ends in the right state.
+# so a label swap (two events at once) ends in the right state. A PR held for a review decision is
+# you-next too (#535); the REST issues endpoints take its number, where gh issue refuses one.
 name: Assignee follows you-next
 on:
   issues:
     types: [opened, labeled, unlabeled, reopened]
+  pull_request:
+    types: [labeled, unlabeled, reopened, closed]
 permissions:
   issues: write
+  pull-requests: write
 concurrency:
-  group: assignee-${{ github.event.issue.number }}
+  group: assignee-${{ github.event.issue.number || github.event.pull_request.number }}
   cancel-in-progress: false
 jobs:
   sync:
@@ -17,11 +21,11 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.issue.number }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
         run: |
-          yours=$(gh issue view "$NUMBER" --json state,labels --jq '.state == "OPEN" and any(.labels[]; .name == "you-next")')
+          yours=$(gh api "repos/$GH_REPO/issues/$NUMBER" --jq '.state == "open" and any(.labels[]; .name == "you-next")')
           if [ "$yours" = true ]; then
-            gh issue edit "$NUMBER" --add-assignee codeapplied
+            gh api -X POST "repos/$GH_REPO/issues/$NUMBER/assignees" -f "assignees[]=codeapplied" >/dev/null
           else
-            gh issue edit "$NUMBER" --remove-assignee codeapplied
+            gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/assignees" -f "assignees[]=codeapplied" >/dev/null
           fi
