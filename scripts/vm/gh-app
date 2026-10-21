@@ -55,7 +55,7 @@ KEY_FILE="$STATE/app.pem"
 # The reviewer app (#531): Pull requests read and write only, installed on these two repos. Its keys are
 # asked for those repos and that permission alone, so a key can't reach more even if the app is given more.
 REVIEWER_APP_ID=5406503
-REVIEWER_INSTALLATION=__REVIEWER_INSTALLATION__
+REVIEWER_INSTALLATION=173638213
 REVIEWER_KEY_FILE="$STATE/reviewer.pem"
 REVIEWER_REPOS=(navigator claude-config)
 repos=
