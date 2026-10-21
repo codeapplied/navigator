@@ -27,7 +27,10 @@ flowchart TD
   Body --> Pane["🤖 issue-window.sh open:<br/>worktree issue-n-slug from origin/main,<br/>new chat in a split pane, told 'issue n'"]
   Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports waiting, check red, merged, pane closed"]
   Pane --> Build["🤖 builds in the pane: commit per step,<br/>ticks each box as it finishes"]
-  Build --> PR["🤖 push, PR 'Closes #n', auto-merge<br/>🐙 test check must pass"]
+  Build --> Review["🤖 bun test, then review-model.ts picks<br/>skip · Sonnet · Opus; yaarjoy-navi-pr-review reads the diff"]
+  Review -- "findings" --> Findings["🤖 PR comment + chat list, no auto-merge<br/>🧑 fix … / keep … because …"]
+  Findings --> PR
+  Review -- "no findings or skip" --> PR["🤖 push, PR 'Closes #n', auto-merge<br/>🐙 test check must pass"]
   PR --> Merge["🐙 merges, deletes the branch,<br/>closes the issue → board Done"]
   Merge --> Map["🤖 change map comment (change-map.ts),<br/>milestone check, names what it unblocked"]
   Map --> Exit["🧑 /exit → 🪝 pane removes the worktree<br/>🪝 work guard drops the claim"]
@@ -65,7 +68,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | **Skills** | | |
 | `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, Track, Size, Priority, links; filing a catch; a security finding's sub-issue | #293, #251, #507 |
 | `.claude/skills/yaarjoy-navi-issue-start` | claim, start check, body rewrite, own pane, worktree refusals, building, change map, next up | #293, #340, #446, #507 |
-| `~/.claude/skills/yaarjoy-git` | branch, commit, push, PR, auto-merge, clean up | setup (2026-10-11) |
+| `~/.claude/skills/yaarjoy-git` | branch, commit, push, review, PR, auto-merge, clean up | setup (2026-10-11), #528 |
 | `grilling`, `domain-modeling` (mattpocock-skills) | the start check's questioning and domain terms | plugin |
 | **Scripts** | | |
 | `scripts/vm/gh-app` | runs `gh` and `git` with the GitHub App key, as `navi-keys` | #104, #337 |
@@ -76,6 +79,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/trace.ts` | commits and issues behind a file's lines | #248 |
 | `scripts/choices.ts` | reads choices, notes answers, flips the label | #256 |
 | `scripts/change-map.ts` | the facts for the closing change map | #446 |
+| `scripts/review-model.ts` | picks the PR review's model: Opus for a protected place, Sonnet otherwise, skip for notes only | #528 |
 | `scripts/issue-anatomy.ts` | checks this Parts table against the files on disk; `--write` adds and drops rows | #498 |
 | `scripts/slips.ts`, `docs/agents/slips.md` | Claude's own slips, from saved chats | #220 |
 | **Hooks and mods** | | |
@@ -92,6 +96,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `.github/workflows/choices.yml`, `choices-timer.yml` | run `choices.ts` on edits and comments, or hourly for reactions | #256 |
 | `.github/ISSUE_TEMPLATE/*.yml` | forms: Job lead, navigator problems | #173 |
 | Navigator board (project 6) | Status, Track, Size, Priority; views My turn and Next up | #104, #459 |
+| `.claude/agents/yaarjoy-navi-pr-review.md` | fresh-eyes PR review before merge: bugs and unmet Done-when boxes only | #528 |
 | `.claude/agents/whats-waiting.md` | daily check: Start now, In progress, Not placed, Unblocked, Milestones, this map's `Map:` line | setup, #168, #498 |
 <!-- parts:end -->
 
