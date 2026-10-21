@@ -191,9 +191,14 @@ jobs:
           # squeezed copy keeps token characters only, so no invisible, combining or markup
           # character can split a token; a squeeze that fails counts as a hit.
           pat='sk-ant-[A-Za-z0-9_-]{20,}|gh[opsur]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|-----BEGIN[A-Z ]*PRIVATE ?KEY-----|BEGIN[A-Z]*PRIVATEKEY|PRIVATE ?KEY-----[A-Za-z0-9+/=]{16,}'
-          html='<!--|&#?[A-Za-z0-9]+;|</?[A-Za-z][A-Za-z0-9-]*([[:space:]][^<>]*)?/?>'
-          squeezed=$(perl -CSD -0777 -pe 's/[^A-Za-z0-9_+\/=-]//g' .review/report.md) || squeezed='sk-ant-squeeze-failed-xxxxxxxxxxxxxxxx'
-          if grep -qE "$pat|$html" .review/report.md || printf '%s' "$squeezed" | grep -qE "$pat"; then
+          # HTML is looked for across the whole file (a tag can span lines): any `<` before a letter,
+          # `/` or `!`, and any entity. Two squeezes: token characters, and letters, digits, `_`
+          # and `-` only, so a hidden `/`, `+` or `=` can't break a token either.
+          failed='sk-ant-squeeze-failed-xxxxxxxxxxxxxxxx'
+          has_html=no; perl -0777 -ne 'exit 1 if /<[A-Za-z\/!]|&#?\w+;/' .review/report.md || has_html=yes
+          sq1=$(perl -CSD -0777 -pe 's/[^A-Za-z0-9_+\/=-]//g' .review/report.md) || sq1=$failed
+          sq2=$(perl -CSD -0777 -pe 's/[^A-Za-z0-9_-]//g' .review/report.md) || sq2=$failed
+          if [ "$has_html" = yes ] || grep -qE "$pat" .review/report.md || printf '%s\n%s' "$sq1" "$sq2" | grep -qE "$pat"; then
             echo "::warning::the report holds something that looks like a secret; posting a notice instead"
             printf '🧪 **Trial review (GitHub, %s)**: the report was held back by the secret check; see the run: %s\n' \
               "$POSTER" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > .review/report.md
