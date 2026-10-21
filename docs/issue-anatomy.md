@@ -98,6 +98,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `.github/workflows/test.yml` | the `test` check every PR to `main` must pass | #169, #170 |
 | `.github/workflows/assignee-follows-you-next.yml` | `codeapplied` assigned exactly when `you-next` | #168 |
 | `.github/workflows/choices.yml`, `choices-timer.yml` | run `choices.ts` on edits and comments, or hourly for reactions | #256 |
+| `.github/workflows/pr-review.yml` | trial: Claude reviews each opened PR on GitHub with the in-chat reviewer's instructions and posts a comment that holds nothing; as `claude[bot]` here, as `codeapplied-reviewer[bot]` from claude-config's caller | #540, #541 |
 | `.github/ISSUE_TEMPLATE/*.yml` | forms: Job lead, navigator problems | #173 |
 | Navigator board (project 6) | Status, Track, Size, Priority; views My turn and Next up | #104, #459 |
 | `.claude/agents/yaarjoy-navi-pr-review.md` | fresh-eyes PR review before merge: bugs and unmet Done-when boxes only | #528 |
