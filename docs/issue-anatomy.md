@@ -28,7 +28,7 @@ flowchart TD
   Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports waiting, check red, merged, pane closed"]
   Pane --> Build["🤖 builds in the pane: commit per step,<br/>ticks each box as it finishes"]
   Build --> Review["🤖 bun test, then review-model.ts picks<br/>skip · Sonnet · Opus; yaarjoy-navi-pr-review reads the diff"]
-  Review -- "findings" --> Findings["🤖 PR comment + chat list, no auto-merge<br/>🧑 fix … / keep … because …"]
+  Review -- "findings" --> Findings["🤖 PR comment as codeapplied-reviewer[bot]<br/>+ chat list, no auto-merge<br/>🧑 fix … / keep … because …"]
   Findings --> PR
   Review -- "no findings or skip" --> PR["🤖 push, PR 'Closes #n', auto-merge<br/>🐙 test check must pass"]
   PR --> Merge["🐙 merges, deletes the branch,<br/>closes the issue → board Done"]
@@ -80,6 +80,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/choices.ts` | reads choices, notes answers, flips the label | #256 |
 | `scripts/change-map.ts` | the facts for the closing change map | #446 |
 | `scripts/review-model.ts` | picks the PR review's model: Opus for a protected place, Sonnet otherwise, skip for notes only | #528 |
+| `scripts/vm/gh-app` review mode | posts the PR review comment as `codeapplied-reviewer[bot]`, a second GitHub App that can only read PRs and comment on them | #531 |
 | `scripts/issue-anatomy.ts` | checks this Parts table against the files on disk; `--write` adds and drops rows | #498 |
 | `scripts/slips.ts`, `docs/agents/slips.md` | Claude's own slips, from saved chats | #220 |
 | **Hooks and mods** | | |
