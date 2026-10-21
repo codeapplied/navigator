@@ -1,0 +1,156 @@
+# Trial review on GitHub (#540, #541): Claude reviews a PR on a GitHub runner with the same
+# instructions as the in-chat reviewer (.claude/agents/yaarjoy-navi-pr-review.md) and posts the
+# report itself, so the chat that wrote the PR never handles it. During the trial the in-chat
+# review still decides the merge; this comment holds nothing (#540 Decisions).
+#
+# Two ways run side by side for the job seeker to compare (#541):
+# - navigator PRs: this file, posted as claude[bot] (the Claude GitHub App, through the action's
+#   own token, which only works for a workflow on this repo's main).
+# - claude-config PRs: its 7-line caller uses this file (workflow_call), posted as
+#   codeapplied-reviewer[bot] (a custom token skips the action's own-repo check, issue #443).
+#
+# Fences (#540): runs on PR open only, no @claude; Claude gets read tools, read-only git and one
+# posting command, never edits; the other repo is fetched before Claude starts, with a
+# read-only codeapplied-reviewer token Claude never holds; 15-minute stop.
+name: pr-review
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  workflow_call:
+    inputs:
+      poster:
+        description: "claude (claude[bot]) or reviewer (codeapplied-reviewer[bot])"
+        type: string
+        default: reviewer
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: true
+      REVIEWER_APP_KEY:
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  id-token: write
+
+concurrency:
+  group: pr-review-${{ github.repository }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # codeapplied-reviewer's public Client ID (docs/vm-setup.md, the reviewer app).
+  REVIEWER_CLIENT_ID: Iv23lioCIbXkndQ70Q1c
+  POSTER: ${{ inputs.poster || 'claude' }}
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Read-only, both repos: house rules, the reviewer's instructions, the issues.
+      - name: Reviewer token (read)
+        id: read
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ env.REVIEWER_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEWER_APP_KEY }}
+          owner: codeapplied
+          repositories: navigator,claude-config
+          permission-contents: read
+          permission-issues: read
+
+      - name: Fetch navigator (the reviewer's instructions)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: codeapplied/navigator
+          ref: main
+          path: .review/navigator
+          token: ${{ steps.read.outputs.token }}
+          persist-credentials: false
+
+      - name: Fetch claude-config (the house rules)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: codeapplied/claude-config
+          ref: main
+          path: .review/house-rules
+          token: ${{ steps.read.outputs.token }}
+          persist-credentials: false
+
+      - name: Fetch the issues the PR names
+        env:
+          GH_TOKEN: ${{ steps.read.outputs.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          mkdir -p .review/issues
+          nums=$(printf '%s' "$PR_BODY" | grep -oiE '(closes|part of|fixes) #[0-9]+' | grep -oE '[0-9]+' | sort -un | tr '\n' ' ')
+          echo "ISSUES=$nums" >> "$GITHUB_ENV"
+          for n in $nums; do
+            gh issue view "$n" -R codeapplied/navigator --comments > ".review/issues/issue-$n.md"
+          done
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+
+      - name: Pick the model
+        id: model
+        run: |
+          pick=$(bun .review/navigator/scripts/review-model.ts)
+          echo "$pick"
+          case "$pick" in
+            opus:*) echo "model=claude-opus-5-5" >> "$GITHUB_OUTPUT" ;;
+            sonnet:*) echo "model=claude-sonnet-5-5" >> "$GITHUB_OUTPUT" ;;
+            *) echo "model=skip" >> "$GITHUB_OUTPUT" ;;
+          esac
+          echo "why=$pick" >> "$GITHUB_OUTPUT"
+
+      # The posting token for the reviewer way; the claude way uses the action's own token.
+      - name: Reviewer token (post)
+        id: post
+        if: env.POSTER == 'reviewer'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ env.REVIEWER_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEWER_APP_KEY }}
+          owner: codeapplied
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: read
+          permission-pull-requests: write
+
+      - name: Review
+        if: steps.model.outputs.model != 'skip'
+        uses: anthropics/claude-code-action@a5a423f75c251dcbff8a74e99f83b2cb03c72bfa # v1.0.256
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.post.outputs.token }}
+          allowed_bots: codeapplied-navigator[bot]
+          prompt: |
+            You are the PR reviewer, running on a GitHub runner instead of navigator-vm.
+            Follow .review/navigator/.claude/agents/yaarjoy-navi-pr-review.md exactly, with
+            these inputs and substitutions:
+            - worktree path: ${{ github.workspace }} (the PR, checked out with full history)
+            - issue numbers: ${{ env.ISSUES }}
+            - `gh-app gh issue view <n>`: read .review/issues/issue-<n>.md instead
+            - `~/.claude/` (rules, CLAUDE.md, skills): read .review/house-rules/ instead
+            - navigator's CLAUDE.md, AGENTS.md and docs: read .review/navigator/ instead
+            - `bun test`: not available here; read the PR's checks in its description instead
+            - ignore the .review folder when you list the PR's changes
+
+            When the report is done, post it once, as a PR comment, with
+            gh pr comment ${{ github.event.pull_request.number }} --body "<text>"
+            where the text starts with these two lines, then the report exactly as written:
+            🧪 **Trial review (GitHub, ${{ env.POSTER }})**: holds nothing; the in-chat review decides the merge (#540).
+            Model: ${{ steps.model.outputs.why }}
+          claude_args: |
+            --model ${{ steps.model.outputs.model }}
+            --allowedTools "Read,Glob,Grep,LS,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr comment ${{ github.event.pull_request.number }}:*)"
+            --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch"
