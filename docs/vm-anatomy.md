@@ -193,7 +193,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | Name | What | Why | Used by |
 |---|---|---|---|
 | `whats-waiting` | Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, Milestones, Dependabot alerts, leftover forks, expiring… | #88 | 4: docs/agents/issue-tracker.md, docs/issue-anatomy.md |
-| `yaarjoy-navi-pr-review` | Reviews a navigator PR with fresh eyes for bugs and unmet Done-when boxes, before it merges. | — | 2: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/issue-anatomy.md |
+| `yaarjoy-navi-pr-review` | Reviews a navigator or claude-config PR with fresh eyes for bugs and unmet Done-when boxes, before it merges. | — | 2: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/issue-anatomy.md |
 | `yaarjoy-navi-resume-review` | Reviews a Resume PDF cold, as a recruiter would, against the Quality bar. | — | 3: .claude/skills/yaarjoy-navi-write/quality-bar.md, .claude/skills/yaarjoy-navi-write/resume.md |
 <!-- /vm-anatomy:agents -->
 

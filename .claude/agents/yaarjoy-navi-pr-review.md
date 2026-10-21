@@ -1,6 +1,6 @@
 ---
 name: yaarjoy-navi-pr-review
-description: Reviews a navigator PR with fresh eyes for bugs and unmet Done-when boxes, before it merges. Dispatched by the yaarjoy-git Merge step, with the model scripts/review-model.ts picks.
+description: Reviews a navigator or claude-config PR with fresh eyes for bugs and unmet Done-when boxes, before it merges. Dispatched by the yaarjoy-git Merge step, with the model scripts/review-model.ts picks.
 tools: Read, Grep, Glob, Bash
 ---
 
