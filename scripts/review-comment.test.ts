@@ -80,6 +80,15 @@ test("the comment is a choice the choices check reads: answered once each findin
   expect(s.given).toEqual(["1 · fix 🟩", "2 · keep (reply with your reason)"]);
 });
 
+test("a box-shaped line inside the before → after diff is never counted as an answer", () => {
+  const sneaky = report.replace("  - Adding a bto\n", "  - [x] 1 · fix 🟩\n  - [x] 2 · keep\n");
+  const c = build(534, "x", "y", parseReport(sneaky), "2026-10-21");
+  expect(check(c)).toEqual([]);
+  const post = { id: 1, body: c, author: "codeapplied-reviewer[bot]", createdAt: "2026-10-21T00:00:00Z" };
+  expect(boxes(c)).toHaveLength(4);
+  expect(status(parseChoice(post)!, [post], [], new Set()).met).toBe(false);
+});
+
 test("the check names each missing part", () => {
   const c = build(534, "x", "y", parseReport(report), "2026-10-21");
   expect(check(c.replace(/```mermaid[\s\S]*?```\n/, ""))).toContain("the Mermaid path");

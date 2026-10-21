@@ -66,8 +66,13 @@ const plain = (s: string) => s.replace(/\*\*|`/g, "").trim();
 const firstLine = (body: string) =>
   plain(body.split("\n").find((l) => l.trim() && !l.includes("<!--") && !l.startsWith(">")) ?? "");
 
+// A box-shaped line inside a fenced code block (a review's before → after diff) is text, not a box
+// GitHub lets anyone tick, so it never counts as an answer (#535 security review).
 export function boxes(body: string): { label: string; ticked: boolean }[] {
+  let fenced = false;
   return body.split("\n").flatMap((l) => {
+    if (/^[\s>]*```/.test(l)) fenced = !fenced;
+    if (fenced) return [];
     const m = l.match(BOX);
     return m ? [{ label: plain(m[2]), ticked: m[1] !== " " }] : [];
   });
