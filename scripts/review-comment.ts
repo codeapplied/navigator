@@ -1,18 +1,20 @@
 // The PR review comment (#535): built from the yaarjoy-navi-pr-review report, checked before posting,
-// and the decision stamp once the job seeker has answered. Layout by the Formatting code
-// (docs/agents/issue-tracker.md); each review with findings is a choice (way A, one fix/keep pair of
-// boxes per finding), so a tick on GitHub answers it like any other choice. Why each part is there:
-// docs/research/pr-review-reporting.md.
+// and the decision stamp once settled. The job seeker reads one line or one question; code details sit
+// in a fold for Claude. A bug is Claude's to fix; only a choice (what the job seeker gets, pays or
+// risks) asks them, as a choice (way A, rule each:N, one box per answer). The first layout, with a
+// diagram, a table and fix/keep boxes for every bug, failed the job seeker's 5-second test ("i opened
+// and i didnt understand anything", 2026-10-21): docs/research/pr-review-reporting.md.
 //
-// Run: bun scripts/review-comment.ts build <pr> --what "<what the PR does>" --checked "<what was checked>" < report.md
+// Run: bun scripts/review-comment.ts build <pr> --what "<what the PR does>" < report.md
 //      bun scripts/review-comment.ts check < comment.md            (exit 1 and the missing parts)
-//      bun scripts/review-comment.ts stamp <pr> "<n> fix <commit>" "<n> keep <reason>" ...
+//      bun scripts/review-comment.ts stamp <pr> "<n> fixed <commit>" "<n> kept <reason>" "<n> chose <option>" ...
 // Post with: /home/joy/.local/bin/gh-app review gh pr comment <pr> --body "$(bun scripts/review-comment.ts build ...)"
 
 export interface Finding {
   n: number;
   mark: "🔴" | "🟡" | "🟣";
   title: string;
+  kind: "bug" | "choice";
   blocks: boolean;
   plain: string;
   why: string;
@@ -20,11 +22,12 @@ export interface Finding {
   checkedBy: string;
   diff: string;
   options: string;
+  question?: string;
   newTo: string;
 }
 
 const MARKS = { "🔴": "fix before merge", "🟡": "minor, worth fixing", "🟣": "there before this PR" } as const;
-const FIELDS = ["Mark", "Blocks merge", "Plain words", "Why it matters", "Where", "Checked by", "Options", "New to this?"];
+const FIELDS = ["Mark", "Kind", "Blocks merge", "Plain words", "Why it matters", "Where", "Checked by", "Options", "New to this?"];
 
 // Reads the reviewer's report: "### <n>. <mark> <title>" then "- <Field>: <value>" lines and a diff block.
 export function parseReport(report: string): Finding[] {
@@ -33,18 +36,22 @@ export function parseReport(report: string): Finding[] {
   return parts.map((part) => {
     const head = part.split("\n")[0].match(/^(\d+)\.\s*(🔴|🟡|🟣)\s*(.+)$/u);
     if (!head) throw new Error(`a finding's heading must read '### <n>. <🔴|🟡|🟣> <title>': ${part.split("\n")[0]}`);
-    const field = (name: string) => {
+    const field = (name: string, needed = true) => {
       const m = part.match(new RegExp(`^- ${name.replace(/[?]/g, "\\?")}:[ \\t]*(.*)$`, "m"));
-      if (!m || !m[1].trim() && name !== "Before → after") throw new Error(`finding ${head[1]} has no '${name}'`);
-      return m[1].trim();
+      if (needed && (!m || !m[1].trim())) throw new Error(`finding ${head[1]} has no '${name}'`);
+      return m?.[1].trim() ?? "";
     };
     for (const f of FIELDS) field(f);
+    const kind = field("Kind").toLowerCase();
+    if (kind !== "bug" && kind !== "choice") throw new Error(`finding ${head[1]}'s Kind is 'bug' or 'choice', not '${kind}'`);
+    const question = field("Question", kind === "choice");
     const diff = part.match(/```diff\n([\s\S]*?)\n\s*```/);
     if (!diff) throw new Error(`finding ${head[1]} has no before → after diff block`);
     return {
       n: Number(head[1]),
       mark: head[2] as Finding["mark"],
       title: head[3].trim(),
+      kind,
       blocks: /^yes/i.test(field("Blocks merge")),
       plain: field("Plain words"),
       why: field("Why it matters"),
@@ -52,69 +59,44 @@ export function parseReport(report: string): Finding[] {
       checkedBy: field("Checked by"),
       diff: diff[1].split("\n").map((l) => l.replace(/^\s{2}/, "")).join("\n"),
       options: field("Options"),
+      question: question || undefined,
       newTo: field("New to this?"),
     };
   });
 }
 
-// A solid line-drawn box (results), at most 40 characters wide so a phone shows it unwrapped.
-export function box(lines: string[], kind: "solid" | "double"): string {
-  const w = Math.min(36, Math.max(...lines.map((l) => l.length)));
-  const [tl, tr, bl, br, h, v] = kind === "solid" ? ["┌", "┐", "└", "┘", "─", "│"] : ["╔", "╗", "╚", "╝", "═", "║"];
-  const fit = (l: string) => (l.length > w ? l.slice(0, w - 1) + "…" : l.padEnd(w));
-  return ["```", tl + h.repeat(w + 2) + tr, ...lines.map((l) => `${v} ${fit(l)} ${v}`), bl + h.repeat(w + 2) + br, "```"].join("\n");
+// A choice's options: "A. <text> (recommended) · B. <text>" → [{ text, pick }].
+export function optionsOf(f: Finding): { text: string; pick: boolean }[] {
+  const opts = f.options.split(/\s+·\s+(?=[A-Z]\.\s)/).map((o) => o.replace(/^[A-Z]\.\s*/, "").trim());
+  return opts.map((o) => ({ text: o.replace(/\s*\(recommended\)/i, "").trim(), pick: /\(recommended\)/i.test(o) }));
 }
 
-const count = (fs: Finding[], m: Finding["mark"]) => fs.filter((f) => f.mark === m).length;
+// A line-drawn box at most 40 characters wide, so a phone shows it unwrapped; long lines wrap.
+export function box(lines: string[], kind: "solid" | "double"): string {
+  const W = 36;
+  const wrapped = lines.flatMap((l) => {
+    const out: string[] = [];
+    let rest = l;
+    while (rest.length > W) {
+      const cut = rest.lastIndexOf(" ", W) > 0 ? rest.lastIndexOf(" ", W) : W;
+      out.push(rest.slice(0, cut));
+      rest = "  " + rest.slice(cut).trimStart();
+    }
+    return [...out, rest];
+  });
+  const w = Math.max(...wrapped.map((l) => l.length));
+  const [tl, tr, bl, br, h, v] = kind === "solid" ? ["┌", "┐", "└", "┘", "─", "│"] : ["╔", "╗", "╚", "╝", "═", "║"];
+  return ["```", tl + h.repeat(w + 2) + tr, ...wrapped.map((l) => `${v} ${l.padEnd(w)} ${v}`), bl + h.repeat(w + 2) + br, "```"].join("\n");
+}
 
-export function build(pr: number, what: string, checked: string, findings: Finding[], date: string): string {
-  const head = `**Review of PR #${pr}** by codeapplied-reviewer · ${date} IST\n**What this PR does:** ${what}\n**Checked:** ${checked}`;
-  if (!findings.length) {
-    return [
-      "> [!NOTE]",
-      "> 🟦 **review: no findings**: nothing to decide; it merges once the tests pass.",
-      "",
-      head,
-      "",
-      box([`PR #${pr} review`, "Findings: 0", "Needs you: no"], "solid"),
-    ].join("\n");
-  }
-  const blocking = findings.filter((f) => f.blocks).length;
-  const out = [
-    `<!-- choice id=review-${pr} way=A rule=count:${findings.length} -->`,
-    `## 🟪 Your decision needed: ${findings.length} finding${findings.length > 1 ? "s" : ""}`,
-    "",
-    head,
-    "",
-    box([
-      `PR #${pr} review`,
-      `Findings: ${findings.length}`,
-      `  fix before merge: ${count(findings, "🔴")}`,
-      `  minor: ${count(findings, "🟡")}`,
-      `  there before: ${count(findings, "🟣")}`,
-      `Blocks merge: ${blocking ? "yes" : "no"}`,
-    ], "solid"),
-    "",
-    "```mermaid",
-    "flowchart LR",
-    `  A["📝 PR #${pr}"] --> B["🔍 Reviewed"] --> C["⚠️ ${findings.length} finding${findings.length > 1 ? "s" : ""}"] --> D["🧑 Your decision"] --> E["🔧 Fix or keep"] --> F["✅ Merge"]`,
-    "  classDef done fill:#d1fae5,stroke:#059669,color:#064e3b",
-    "  classDef now fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:3px",
-    "  classDef later fill:#f3f4f6,stroke:#9ca3af,color:#6b7280",
-    "  class A,B,C done",
-    "  class D now",
-    "  class E,F later",
-    "```",
-    "",
-    "| # | | Problem in plain words | Blocks merge? | Needs you? |",
-    "|---|---|---|---|---|",
-    ...findings.map((f) => `| ${f.n} | ${f.mark} | ${f.title} | ${f.blocks ? "**Yes**" : "No"} | **Yes** |`),
-    "",
-  ];
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function details(what: string, findings: Finding[]): string {
+  const out = ["<details><summary>Details (for Claude)</summary>", "", `**What this PR does:** ${what}`, ""];
   for (const f of findings) {
     out.push(
       `### ${f.n}. ${f.mark} ${f.title}`,
-      `${f.mark} ${MARKS[f.mark]} · ${f.blocks ? "blocks the merge" : "does not block the merge"}`,
+      `${f.mark} ${MARKS[f.mark]} · ${f.kind} · ${f.blocks ? "blocks the merge" : "does not block the merge"}`,
       "",
       `**Plain words:** ${f.plain}`,
       "",
@@ -122,62 +104,84 @@ export function build(pr: number, what: string, checked: string, findings: Findi
       "",
       `**Where:** \`${f.where}\` · **Checked by:** ${f.checkedBy}`,
       "",
-      "**The fix would change:**",
       "```diff",
       f.diff,
       "```",
       "",
       `**Options:** ${f.options}`,
       "",
-      `<details><summary>New to this?</summary>\n\n${f.newTo}\n</details>`,
+      `**New to this?** ${f.newTo}`,
       "",
     );
   }
-  out.push(
+  out.push("</details>");
+  return out.join("\n");
+}
+
+export function build(pr: number, what: string, findings: Finding[], date: string): string {
+  const sub = `<sub>PR #${pr} · checked by codeapplied-reviewer · ${date} IST</sub>`;
+  const bugs = findings.filter((f) => f.kind === "bug");
+  const choices = findings.filter((f) => f.kind === "choice");
+  const fixing = bugs.length ? `found ${plural(bugs.length, "mistake", "mistakes")} in the code; Claude is fixing ${bugs.length === 1 ? "it" : "them"}.` : "";
+  if (!findings.length) return [`✅ **Review: all clear.** Nothing for you to decide.`, "", sub].join("\n");
+  if (!choices.length) {
+    return [`✅ **Review: ${fixing}** Nothing for you to decide.`, "", sub, "", details(what, findings)].join("\n");
+  }
+  const out = [
+    `<!-- choice id=review-${pr} way=A rule=each:${choices.length} -->`,
     "> [!IMPORTANT]",
-    "> @codeapplied tick one box per finding here, or answer in chat: `fix 1` · `keep 1 because …`. A keep needs your reason in a reply.",
-    ">",
-    ...findings.flatMap((f) => [`> - [ ] ${f.n} · fix 🟩`, `> - [ ] ${f.n} · keep (reply with your reason)`]),
-  );
+    `> @codeapplied **${plural(choices.length, "question", "questions")} for you** about PR #${pr}. Tick one box per question, or answer in chat.`,
+  ];
+  choices.forEach((f, i) => {
+    out.push(">", `> **${i + 1}. ${f.question}**`);
+    for (const o of optionsOf(f)) out.push(`> - [ ] ${i + 1} · ${o.text}${o.pick ? " 🟩" : ""}`);
+  });
+  if (bugs.length) out.push("", `Also: ${fixing}`);
+  out.push("", sub, "", details(what, findings));
   return out.join("\n");
 }
 
 // The parts every review comment must hold; returns what is missing.
 export function check(comment: string): string[] {
   const missing: string[] = [];
-  if (!comment.includes("**Review of PR #")) missing.push("the 'Review of PR #<n>' line");
-  if (!comment.includes("**What this PR does:**")) missing.push("'What this PR does'");
-  if (!comment.includes("**Checked:**")) missing.push("'Checked'");
-  if (!/```\n┌/.test(comment)) missing.push("the solid results box");
-  if (comment.includes("review: no findings")) {
-    if (/- \[[ xX]\]/.test(comment)) missing.push("no tick boxes on a review with no findings");
+  if (!/<sub>PR #\d+ · checked by codeapplied-reviewer · .+ IST<\/sub>/.test(comment)) missing.push("the 'PR #<n> · checked by' line");
+  const marker = comment.match(/<!-- choice id=review-\d+ way=A rule=each:(\d+) -->/);
+  const ticks = comment.split("\n").filter((l) => /^> - \[ \] \d+ · /.test(l));
+  const findings = [...comment.matchAll(/^### (\d+)\. (🔴|🟡|🟣) /gmu)].length;
+  if (/^✅ \*\*Review: all clear\.\*\*/.test(comment)) {
+    if (marker || ticks.length || findings) missing.push("nothing but the all-clear line on a review with no findings");
     return missing;
   }
-  const marker = comment.match(/<!-- choice id=review-\d+ way=A rule=count:(\d+) -->/);
-  if (!marker) missing.push("the choice marker on the first line");
-  const findings = [...comment.matchAll(/^### (\d+)\. (🔴|🟡|🟣) /gmu)].length;
   if (!findings) missing.push("at least one '### <n>. <mark>' finding");
-  if (marker && Number(marker[1]) !== findings) missing.push(`the marker's count:${marker[1]} to match ${findings} findings`);
-  if (!/^## 🟪 Your decision needed/m.test(comment)) missing.push("the 🟪 'Your decision needed' banner");
-  if (!comment.includes("```mermaid")) missing.push("the Mermaid path");
-  const rows = comment.split("\n").filter((l) => /^\| \d+ \| (🔴|🟡|🟣) \|/u.test(l)).length;
-  if (rows !== findings) missing.push(`a table row per finding (${rows} rows, ${findings} findings)`);
-  for (const part of ["**Plain words:**", "**Why it matters:**", "**Where:**", "```diff", "<summary>New to this?</summary>"]) {
+  if (!comment.includes("<details><summary>Details (for Claude)</summary>")) missing.push("the 'Details (for Claude)' fold");
+  for (const part of ["**Plain words:**", "**Where:**", "```diff", "**New to this?**"]) {
     const n = comment.split(part).length - 1;
     if (n !== findings) missing.push(`'${part}' once per finding (${n} of ${findings})`);
   }
-  if (!/> \[!IMPORTANT\]\n> @codeapplied/.test(comment)) missing.push("the 🟪 IMPORTANT box tagging @codeapplied");
-  const ticks = comment.split("\n").filter((l) => /^> - \[ \] \d+ · (fix|keep)/.test(l)).length;
-  if (ticks !== findings * 2) missing.push(`a fix and a keep box per finding (${ticks} boxes, ${findings} findings)`);
+  if (!marker) {
+    if (!/^✅ \*\*Review: found \d+ mistakes? in the code; Claude is fixing (it|them)\.\*\* Nothing for you to decide\./.test(comment))
+      missing.push("the '✅ Review: found <n> mistakes … Nothing for you to decide' line");
+    if (ticks.length) missing.push("no tick boxes without a choice marker");
+    return missing;
+  }
+  if (comment.split("\n")[0] !== marker[0]) missing.push("the choice marker on the first line");
+  if (!/> \[!IMPORTANT\]\n> @codeapplied \*\*\d+ questions? for you\*\*/.test(comment)) missing.push("the 🟪 IMPORTANT box tagging @codeapplied");
+  const n = Number(marker[1]);
+  for (let q = 1; q <= n; q++) {
+    const mine = ticks.filter((l) => l.startsWith(`> - [ ] ${q} · `));
+    if (mine.length < 2) missing.push(`at least 2 options for question ${q}`);
+    if (mine.filter((l) => l.endsWith(" 🟩")).length !== 1) missing.push(`one 🟩 pick for question ${q}`);
+  }
+  if (ticks.some((l) => Number(l.match(/^> - \[ \] (\d+)/)![1]) > n)) missing.push(`no boxes beyond question ${n}`);
   return missing;
 }
 
-// The decision stamp: a double box (settled decisions) with each finding's answer.
+// The decision stamp: a double box (settled decisions), one line per finding, long reasons wrapped.
 export function stamp(pr: number, decisions: string[], date: string): string {
   const lines = decisions.map((d) => {
-    const m = d.match(/^(\d+) (fix|keep) (.+)$/);
-    if (!m) throw new Error(`a decision reads '<n> fix <commit>' or '<n> keep <reason>': ${d}`);
-    return m[2] === "fix" ? `${m[1]} fixed in ${m[3]}` : `${m[1]} kept: ${m[3]}`;
+    const m = d.match(/^(\d+) (fixed|kept|chose) (.+)$/);
+    if (!m) throw new Error(`a decision reads '<n> fixed <commit>', '<n> kept <reason>' or '<n> chose <option>': ${d}`);
+    return m[2] === "fixed" ? `${m[1]} fixed in ${m[3]}` : m[2] === "kept" ? `${m[1]} kept: ${m[3]}` : `${m[1]} chose: ${m[3]}`;
   });
   return [`**Decision on PR #${pr}** · ${date} IST`, "", box([`PR #${pr} decided`, ...lines], "double")].join("\n");
 }
@@ -194,9 +198,8 @@ if (import.meta.main) {
     if (cmd === "build") {
       const pr = Number(args[0]);
       const what = opt(args, "--what");
-      const checked = opt(args, "--checked");
-      if (!pr || !what || !checked) throw new Error("build <pr> --what \"...\" --checked \"...\" < report.md");
-      const comment = build(pr, what, checked, parseReport(await Bun.stdin.text()), istDate());
+      if (!pr || !what) throw new Error("build <pr> --what \"...\" < report.md");
+      const comment = build(pr, what, parseReport(await Bun.stdin.text()), istDate());
       const missing = check(comment);
       if (missing.length) throw new Error(`the built comment misses: ${missing.join("; ")}`);
       console.log(comment);

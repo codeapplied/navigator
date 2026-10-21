@@ -5,7 +5,9 @@
 //   <!-- choice id=<slug> way=<A-E> rule=<rule> -->
 //
 // way:  A tick list · B reactions, one comment per option · C reply · D issue form · E board field
-// rule: all · any · reply · count:N · "box:<label>"
+// rule: all · any · reply · count:N · each:N · "box:<label>"
+//       each:N: N questions, boxes labelled "<question number> · <option>"; answered when every
+//       question has exactly one box ticked (a PR review, #535)
 //
 // A choice is answered when its rule is met; the check then posts a note holding
 // <!-- choice-answered of=<slug> --> with the answers, and once every choice on
@@ -21,7 +23,7 @@ const WAYS = ["A", "B", "C", "D", "E"] as const;
 export type Way = (typeof WAYS)[number];
 export type Rule =
   | { kind: "all" } | { kind: "any" } | { kind: "reply" }
-  | { kind: "count"; n: number } | { kind: "box"; label: string };
+  | { kind: "count"; n: number } | { kind: "each"; n: number } | { kind: "box"; label: string };
 
 export interface Post { id: number; body: string; author: string; createdAt: string; reactors?: string[] }
 export interface Choice { id: string; way: Way; rule: Rule; post: Post }
@@ -44,6 +46,8 @@ export function parseRule(s: string | undefined): Rule | null {
   if (s === "all" || s === "any" || s === "reply") return { kind: s };
   const count = s?.match(/^count:(\d+)$/);
   if (count) return { kind: "count", n: Number(count[1]) };
+  const each = s?.match(/^each:(\d+)$/);
+  if (each) return { kind: "each", n: Number(each[1]) };
   const box = s?.match(/^box:(.+)$/);
   if (box) return { kind: "box", label: box[1].trim() };
   return null;
@@ -89,6 +93,14 @@ export function ruleMet(rule: Rule, given: string[], total: number): boolean {
     case "all": return total > 0 && given.length >= total;
     case "any": case "reply": return given.length >= 1;
     case "count": return given.length >= rule.n;
+    case "each": {
+      const per = new Map<number, number>();
+      for (const g of given) {
+        const q = Number(g.match(/^(\d+) ·/)?.[1]);
+        if (q) per.set(q, (per.get(q) ?? 0) + 1);
+      }
+      return Array.from({ length: rule.n }, (_, i) => per.get(i + 1) ?? 0).every((c) => c === 1);
+    }
     case "box": return given.some((g) => isBox(g, rule.label));
   }
 }
@@ -147,7 +159,7 @@ export function unmarkedChoices(posts: Post[]): Post[] {
 }
 
 export function ruleText(r: Rule): string {
-  return r.kind === "count" ? `count:${r.n}` : r.kind === "box" ? `box:${r.label}` : r.kind;
+  return r.kind === "count" ? `count:${r.n}` : r.kind === "each" ? `each:${r.n}` : r.kind === "box" ? `box:${r.label}` : r.kind;
 }
 
 export function answeredNote(s: Status): string {

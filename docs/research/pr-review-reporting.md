@@ -18,12 +18,14 @@ Confidence tags, as in `docs/research/resume-institution-rankings.md`: **Verifie
 
 | Source point | Here |
 |---|---|
-| Severity marks (1) | 🔴 🟡 🟣 per finding, in the table row and the finding's heading |
+| Severity marks (1) | 🔴 🟡 🟣 per finding, in the folded details Claude reads |
 | Reasoning per finding (1), easy to understand (6) | plain words first, then why it matters, where, and a before → after `diff` box; a "New to this?" fold glosses terms the job seeker hasn't used |
-| One summary comment (2) | one comment per review: a solid line-drawn box of results, a Mermaid path with the current step marked, a row per finding |
-| Merging stays human (3) | each finding's decision is a **choice** (`docs/agents/issue-tracker.md`, Asking the job seeker to choose): 🟪 box, `@codeapplied`, tick list, `you-next` on the PR. Answered by a tick on GitHub or in chat |
+| One summary comment (2) | one comment per review: one line when nothing needs the job seeker (✅ all clear, or ✅ found N mistakes, Claude is fixing them), else a 🟪 box with everyday questions; code details in a fold, Details (for Claude) |
+| Merging stays human (3) | the job seeker decides only what changes what they get, pay or risk (their rule, `~/.claude/rules/plain-language.md`): a **choice** (`docs/agents/issue-tracker.md`, Asking the job seeker to choose), 🟪 box, `@codeapplied`, one tick per question (rule `each:N`), `you-next` on the PR. A plain bug is Claude's to fix, then stamped on the PR |
 | A record months later (the ask) | once answered, a double line-drawn box stamps each decision with date and commit; the PR body's `## Review` keeps each keep's reason |
-| Visuals that work (the ask) | a shape check script refuses a comment missing a part; Claude screenshots the posted comment to see the diagram drew; the job seeker's 5-second test (does it need me? what's the problem?) on the first 3 reviews and each layout change, logged below |
+| Visuals that work (the ask) | a shape check script refuses a comment missing a part; Claude screenshots the posted comment to confirm it shows as built; the job seeker's 5-second test (does it need me? what's the problem?) on the first 3 reviews and each layout change, logged below. Passing means the job seeker gets both answers right |
+
+**The 5-second test changed the design.** The first real review (PR #536, 2026-10-21) put a banner, a diagram, a table, two code fixes and four fix/keep boxes in front of the job seeker. Their answer: "i opened and i didnt understand anything". The findings were plain bugs, with nothing for them to weigh, so asking was the fault, not only the layout. Bugs now go to Claude; the diagram and table are gone.
 
 The first sample used 🟥 for "needs your decision" and new labels; the Formatting code (#469) already gives 🟥 to "can't be undone" and 🟪 to "your turn", and `you-next` already puts a PR on the job seeker's to-do list. The layout reuses them.
 
@@ -31,3 +33,4 @@ The first sample used 🟥 for "needs your decision" and new labels; the Formatt
 
 | Date | Review | Needs me? (right/wrong) | What's the problem? (right/wrong) | Change made |
 |---|---|---|---|---|
+| 2026-10-21 | PR #536, first layout: banner, diagram, table, 2 bug findings with fix/keep boxes | wrong: "didnt understand anything" | wrong | bugs go to Claude; one line or an everyday question; code details folded for Claude |
