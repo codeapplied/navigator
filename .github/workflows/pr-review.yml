@@ -186,16 +186,14 @@ jobs:
           # a review of this file quotes the bare prefixes (PR #544's run refused its own report).
           # A PEM private-key header is always refused. On a hit the report is replaced by a
           # notice, so the PR still shows the review ran and why it holds nothing.
-          # The squeezed copy keeps token characters only, after number entities are decoded and
-          # named ones dropped, so no invisible, combining or markup character can split a token.
-          # It is made twice: HTML comments and tags dropped (as GitHub shows it), and only their
-          # markers dropped (as the source holds it). HTML comments never reach the posted report.
+          # A report is plain markdown, so one holding HTML (a comment, an entity, a tag) is held
+          # back outright: what is scanned is then what GitHub shows (#543 rows 7 to 10). The
+          # squeezed copy keeps token characters only, so no invisible, combining or markup
+          # character can split a token; a squeeze that fails counts as a hit.
           pat='sk-ant-[A-Za-z0-9_-]{20,}|gh[opsur]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|-----BEGIN[A-Z ]*PRIVATE ?KEY-----|BEGIN[A-Z]*PRIVATEKEY|PRIVATE ?KEY-----[A-Za-z0-9+/=]{16,}'
-          # An entity past the last Unicode code point decodes to nothing instead of stopping perl,
-          # and a squeeze that fails anyway counts as a hit (claude[bot]'s review of PR #545).
-          squeeze() { perl -CSD -0777 -pe "$1"'s/&#(\d{1,8});/$1 <= 0x10FFFF ? chr($1) : ""/ge; s/&#x([0-9a-f]{1,8});/hex($1) <= 0x10FFFF ? chr(hex($1)) : ""/gie; s/&#x?[0-9a-f]+;//gi; s/&[a-z]+;//gi; s/[^A-Za-z0-9_+\/=-]//g' .review/report.md; }
-          scan() { local out; out=$(squeeze "$1") || return 0; printf '%s' "$out" | grep -qE "$pat"; }
-          if grep -qE "$pat" .review/report.md || scan 's/<!--.*?-->//gs; s/<[^>]*>//g;' || scan 's/<!--|-->//g;'; then
+          html='<!--|&#?[A-Za-z0-9]+;|</?[A-Za-z][A-Za-z0-9-]*([[:space:]][^<>]*)?/?>'
+          squeezed=$(perl -CSD -0777 -pe 's/[^A-Za-z0-9_+\/=-]//g' .review/report.md) || squeezed='sk-ant-squeeze-failed-xxxxxxxxxxxxxxxx'
+          if grep -qE "$pat|$html" .review/report.md || printf '%s' "$squeezed" | grep -qE "$pat"; then
             echo "::warning::the report holds something that looks like a secret; posting a notice instead"
             printf '🧪 **Trial review (GitHub, %s)**: the report was held back by the secret check; see the run: %s\n' \
               "$POSTER" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > .review/report.md
