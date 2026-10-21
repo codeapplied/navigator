@@ -181,13 +181,16 @@ jobs:
             printf '%s' "$OUT" | jq -r '.report'
           } > .review/report.md
           # Defence in depth only: the reviewer's Read denies keep it off the places tokens live.
-          # The squeezed copy catches a secret split across spaces or lines.
-          # Whole token shapes, not bare prefixes: a review of this file quotes the prefixes, and
-          # the first live run (PR #544) refused its own report for that.
-          pat='sk-ant-[A-Za-z0-9]+-[A-Za-z0-9_-]{20,}|gh[opsu]_[A-Za-z0-9]{30,}|ghr_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|PRIVATE ?KEY-+[A-Za-z0-9+/=]{40,}'
-          if grep -qE "$pat" .review/report.md || tr -d '[:space:]`*' < .review/report.md | grep -qE "$pat"; then
-            echo "::error::the report holds something that looks like a secret; not posted"
-            exit 1
+          # The squeezed copy (hidden comments, invisible characters, spaces and markdown marks
+          # removed) catches a token split or disguised. A prefix needs a token-length tail, since
+          # a review of this file quotes the bare prefixes (PR #544's run refused its own report).
+          # A PEM private-key header is always refused. On a hit the report is replaced by a
+          # notice, so the PR still shows the review ran and why it holds nothing.
+          pat='sk-ant-[A-Za-z0-9_-]{20,}|gh[opsur]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|-----BEGIN[A-Z ]*PRIVATE ?KEY-----|PRIVATE ?KEY-----[A-Za-z0-9+/=]{16,}'
+          if grep -qE "$pat" .review/report.md || perl -CSD -0777 -pe 's/<!--.*?-->//gs; s/[\p{Cf}\s`*~>]//g' .review/report.md | grep -qE "$pat"; then
+            echo "::warning::the report holds something that looks like a secret; posting a notice instead"
+            printf '🧪 **Trial review (GitHub, %s)**: the report was held back by the secret check; see the run: %s\n' \
+              "$POSTER" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > .review/report.md
           fi
 
       - name: Reviewer token (post)
