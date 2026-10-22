@@ -190,3 +190,11 @@ test("after a refresh: removable, unsaved, dead claim, live claim, no pane, issu
   expect(line("claude-wt/feature")).not.toContain("🧹");
   expect(wt("bar")).toMatch(/^🧹 removable: (issue-1|claude-wt\/scratchpad) \(\d+ MB\), (issue-1|claude-wt\/scratchpad) \(\d+ MB\)$/);
 }, 15000);
+
+test("the bar drops 🧹 at once when a chat starts in the worktree, before the next refresh (#521)", () => {
+  writeFileSync(join(sessions, "3.json"), JSON.stringify({ pid: process.pid, sessionId: "new", cwd: join(cwt, "scratchpad") }));
+  expect(wt("bar")).toMatch(/^🧹 removable: issue-1 \(\d+ MB\)$/);
+  const disk = Bun.spawnSync(["bun", "-e", `import { savedRows } from "${SCRIPT}"; console.log(savedRows().filter((r) => r.removable).map((r) => r.name).join(","))`], { env }).stdout.toString().trim();
+  expect(disk).toBe("issue-1"); // what disk-space.ts lists
+  rmSync(join(sessions, "3.json"));
+});

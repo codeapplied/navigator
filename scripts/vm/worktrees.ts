@@ -333,7 +333,19 @@ export async function refresh() {
 }
 
 // The rows saved by the last refresh, for the bar and disk-space.ts; [] before the first one.
-export const savedRows = (): Row[] => readJson<{ rows?: Row[] }>(join(CACHE, "rows.json"), {}).rows ?? [];
+// Up to a minute old, so 🧹 is checked again against the chats and claims live now (#521).
+export function savedRows(): Row[] {
+  const saved = readJson<{ rows?: Row[] }>(join(CACHE, "rows.json"), {}).rows ?? [];
+  const chats = sessions();
+  const claims = readJson<Record<string, { session: string }>>(CLAIMS, {});
+  const live = new Set(chats.map((c) => c.id));
+  return saved.map((r) => {
+    const chat = r.chat || chats.some((c) => inside(c.cwd, r.path));
+    const claim = dirname(r.path).endsWith("/.claude/worktrees") ? claimOf(basename(r.path), claims, live) : null;
+    const now = { ...r, chat, claim };
+    return { ...now, removable: r.removable && isRemovable(now) };
+  });
+}
 
 // Starts a refresh in the background when a cache is due; flock keeps it to one at a time, since
 // every client draws the bar every 5 s.
