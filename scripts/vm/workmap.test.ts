@@ -93,6 +93,9 @@ beforeAll(() => {
   mkdirSync(waiting);
   writeFileSync(join(waiting, panes.b.slice(1)), "1792600000");
   run(["bun", WT, "refresh"]);
+  // a client, as a VS Code tab, shows tab u; v runs hidden
+  O("new-session", "-d", "-x", "200", "-y", "50", `env -u TMUX tmux -L ${tag}-user attach -t u`);
+  Bun.sleepSync(800);
 }, 20000);
 
 afterAll(() => {
@@ -121,7 +124,7 @@ test("by worktree: two chats in one, a background chat, a plain shell, main fold
   expect(lineOf(m, "🌿 issue-12 ")).toContain("no chat");
   expect(ls[at("🌿 issue-12 ") + 1]).toMatch(/└ tab u › win 2 "sh" › pane u:2\.0 +shell$/);
   expect(lineOf(m, "🏠 navigator")).toContain("main");
-  expect(ls[at("🏠 navigator") + 1]).toMatch(/✳ Main chat +✏️ working$/);
+  expect(ls[at("🏠 navigator") + 1]).toMatch(/└ 🙈 session v › win 0 "bash" › pane v:0\.0 +✳ Main chat +✏️ working$/);
   expect(lineOf(m, "🏠 dotclaude")).toContain("no chat");
   expect(ls[at("📁 other folders") + 1]).toContain(`pane u:0.0`);
 });
@@ -137,9 +140,13 @@ test("🧹: a worktree with a live chat never, in the map, the list and the bar;
   expect(run(["bun", WT, "bar"])).toContain("claude-wt/old");
 });
 
-test("by tab: tab › window › pane with its worktree; worktrees with no chat and ☁ chats listed too", () => {
+test("by tab: tab › window › pane with its worktree; hidden sessions apart; worktrees with no chat and ☁ chats too", () => {
   const m = map("tab");
-  expect(m.split("\n")[0]).toBe("▣ tab u");
+  const ls = m.split("\n");
+  expect(ls[0]).toBe("▣ tab u · on screen");
+  const h = ls.indexOf("🙈 hidden: no tab shows these; Enter shows one in this tab");
+  expect(h).toBeGreaterThan(0);
+  expect(ls[h + 1]).toMatch(/^ ▣ session v · since \w{3} \d{1,2} \w{3}$/);
   expect(lineOf(m, "pane u:1.1")).toMatch(/win 1 "two" › pane u:1\.1 +🌿 issue-10 +✳ Chat B +⏳ you$/);
   expect(lineOf(m, "pane v:0.0")).toContain("🏠 navigator");
   expect(lineOf(m, "pane u:0.0")).toContain("📁 other folder");
@@ -148,8 +155,6 @@ test("by tab: tab › window › pane with its worktree; worktrees with no chat 
 });
 
 test("Ctrl+b W: the pop-up draws in under half a second; ↓ Tab Enter jump to the pane; Esc closes", () => {
-  O("new-session", "-d", "-x", "200", "-y", "50", `env -u TMUX tmux -L ${tag}-user attach -t u`);
-  Bun.sleepSync(800);
   const client = T("list-clients", "-F", "#{client_name}");
   expect(T("display", "-p", "-t", "u", "#{window_index}")).toBe("0");
   const screen = () => O("capture-pane", "-p");

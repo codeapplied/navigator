@@ -9,7 +9,7 @@
 // Built on worktrees.ts (decision 1): the same rows the bar reads, plus the panes and the chats.
 // A chat is a live ~/.claude/sessions file; its "tmux" field names its pane. ⏳ is the waiting
 // marker claude-waiting.sh keeps (#253), only read here, never cleared. A tab is a tmux session
-// (decision 5), named as tmux names it.
+// a client shows (decision 5, as changed 2026-10-22); a session no client shows is listed as hidden.
 
 import { readdirSync } from "node:fs";
 import { spawn } from "node:child_process";
@@ -47,7 +47,14 @@ export function buildMap(m: Machine, waiting: Set<string>): Map {
   return { panes, noPane, rows: m.rows };
 }
 
-const loc = (p: Pane) => `tab ${p.session} › win ${p.window} "${p.windowName}" › pane ${p.where}`;
+// A tab is a tmux session a client shows (a VS Code tab); a session no client shows runs hidden, its
+// chats still going (closing a VS Code tab only hides its session).
+const tabName = (p: Pane) => (p.shown ? `tab ${p.session}` : `🙈 session ${p.session}`);
+const loc = (p: Pane) => `${tabName(p)} › win ${p.window} "${p.windowName}" › pane ${p.where}`;
+const since = (secs: number) => {
+  const d = new Date(secs * 1000);
+  return `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "short" })}`;
+};
 const who = (i: PaneInfo) => (i.chat ? `✳ ${chatTitle(i.pane, i.chat)}` : "");
 
 function header(r: Row, chats: number): string {
@@ -94,9 +101,13 @@ export function lines(map: Map, view: View): Line[] {
     }
   } else {
     const tabs = [...new Set(map.panes.map((p) => p.pane.session))];
-    for (const t of tabs) {
+    const shown = tabs.filter((t) => map.panes.some((p) => p.pane.session === t && p.pane.shown));
+    const hidden = tabs.filter((t) => !shown.includes(t));
+    for (const t of [...shown, ...hidden]) {
       const ps = map.panes.filter((p) => p.pane.session === t);
-      out.push({ text: `▣ tab ${t}`, target: ps[0].pane.id, key: `tab:${t}` });
+      if (t === hidden[0]) out.push({ text: "🙈 hidden: no tab shows these; Enter shows one in this tab", target: null, key: "hidden" });
+      const head = shown.includes(t) ? `▣ tab ${t} · on screen` : ` ▣ session ${t} · since ${since(ps[0].pane.created)}`;
+      out.push({ text: head, target: ps[0].pane.id, key: `tab:${t}` });
       ps.forEach((p, i) => {
         const branch = i === ps.length - 1 ? "   └ " : "   ├ ";
         const wt = p.row ? `${p.row.main ? "🏠" : "🌿"} ${p.row.name}` : "📁 other folder";

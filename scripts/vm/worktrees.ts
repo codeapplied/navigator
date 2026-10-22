@@ -206,13 +206,14 @@ export function sessions(): Session[] {
   return live;
 }
 
-export interface Pane { id: string; where: string; session: string; window: string; windowName: string; dir: string; title: string }
+// shown: a tmux client (a VS Code tab) shows its session; created: the session's start, Unix seconds
+export interface Pane { id: string; where: string; session: string; shown: boolean; created: number; window: string; windowName: string; dir: string; title: string }
 export async function tmuxPanes(): Promise<Pane[]> {
-  const f = ["#{pane_id}", "#{session_name}:#{window_index}.#{pane_index}", "#{session_name}", "#{window_index}", "#{window_name}", "#{pane_current_path}", "#{pane_title}"];
+  const f = ["#{pane_id}", "#{session_name}:#{window_index}.#{pane_index}", "#{session_name}", "#{session_attached}", "#{session_created}", "#{window_index}", "#{window_name}", "#{pane_current_path}", "#{pane_title}"];
   const r = await out([...TMUX, "list-panes", "-a", "-F", f.join("\t")]);
   return r.text.split("\n").filter(Boolean).map((l) => {
-    const [id, where, session, window, windowName, dir, title] = l.split("\t");
-    return { id, where, session, window, windowName, dir: real(dir), title: title ?? "" };
+    const [id, where, session, attached, created, window, windowName, dir, ...title] = l.split("\t");
+    return { id, where, session, shown: Number(attached) > 0, created: Number(created), window, windowName, dir: real(dir), title: title.join("\t") };
   });
 }
 
