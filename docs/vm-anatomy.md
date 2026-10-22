@@ -15,7 +15,7 @@ flowchart LR
     Phone["Phone: Claude app<br/>(Remote Control)"]
   end
   subgraph VM["navigator-vm (Azure, Ubuntu)"]
-    Tmux["tmux: job seeker's panes,<br/>Claude chats, Claude's panes"]
+    Tmux["tmux: job seeker's panes,<br/>Claude chats, Claude's panes,<br/>Ctrl+b W worktree menu (#547)"]
     CC["Claude Code<br/>(~/.local/bin/claude;<br/>claude-account swaps logins)"]
     Home["~/.claude<br/>rules, skills, hooks, settings,<br/>plugins: parking band, catch tray,<br/>account switch"]
     Root["Root-owned<br/>/etc/claude-code, /usr/local/lib/navi-claude"]
@@ -36,6 +36,7 @@ flowchart LR
   end
   VSC -- SSH --> Tmux
   Tmux --> CC
+  Tmux -. worktrees.ts: issue, pane, claim, size .-> Nav
   CC --> Home
   Root -- managed settings, work guard --> CC
   CC --> Nav
@@ -183,7 +184,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `yaarjoy-navi-gig` | Records a freelance Gig, drafts its Proposal letter and tracks the Proposal to its outcome. | — | 4: CLAUDE.md, .claude/skills/yaarjoy-navi-write/SKILL.md |
 | `yaarjoy-navi-ingest` | Turns new career material into Portfolio drafts and confirms them in one batch Read-back. | — | 8: ~/.claude/settings.json, .claude/agents/whats-waiting.md |
 | `yaarjoy-navi-issue-file` | Steps for filing a new navigator GitHub issue - split the request into one change per issue, search all issues first and link close-by ones, then pla… | #460 #455 #456 #459 | 3: AGENTS.md, ~/.claude/rules/catch-tray.md |
-| `yaarjoy-navi-issue-start` | Steps for starting work on a navigator GitHub issue - read its blockers and choices, claim it on the Navigator board, open its issue-<n> worktree, ru… | #213 #460 #267 #455 | 5: AGENTS.md, ~/.claude/skills/yaarjoy-claude-pane/SKILL.md |
+| `yaarjoy-navi-issue-start` | Steps for starting work on a navigator GitHub issue - read its blockers and choices, claim it on the Navigator board, open its issue-<n> worktree, ru… | #213 #531 #460 #267 | 6: AGENTS.md, ~/.claude/skills/yaarjoy-claude-pane/SKILL.md |
 | `yaarjoy-navi-log-outcome` | Records an Application's outcome and feeds it into the fit playbook. | — | 6: CLAUDE.md, .claude/agents/whats-waiting.md |
 | `yaarjoy-navi-write` | Writes any Document from the Portfolio (Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter, Platform pro… | — | 28: ~/.claude/settings.json, CLAUDE.md |
 <!-- /vm-anatomy:skills-project -->
@@ -256,10 +257,10 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/backups.ts` | Backs a database up to <data folder>/backups/ before a write or migration, as <prefix>-<UTC ISO, ":" and "." as "-">.db, and keeps only the newest MA… | — | 7: ~/.claude/skills/yaarjoy-oracle-cloud/references/storage.md, docs/resume-pipeline.md |
 | `scripts/browser-doctor.ts` | Checks the browser bridge hop by hop (#98): Playwright MCP on the VM drives the laptop's Chrome through an SSH reverse tunnel. | #98 #141 | 3: .claude/skills/yaarjoy-navi-browser/SKILL.md, docs/vm-setup.md |
 | `scripts/change-map.ts` | Gathers what a piece of work changed, for the change map Claude posts when an issue closes (#446): the PRs that finish it or are part of it, their fi… | #446 #413 | 2: .claude/skills/yaarjoy-navi-issue-start/SKILL.md, docs/issue-anatomy.md |
-| `scripts/choices.ts` | Choices on an issue: a question to the job seeker that outlives the chat that asked it (#256, guide in docs/agents/issue-tracker.md, Asking the job s… | #256 #535 | 2: docs/agents/issue-tracker.md, docs/issue-anatomy.md |
+| `scripts/choices.ts` | Choices on an issue: a question to the job seeker that outlives the chat that asked it (#256, guide in docs/agents/issue-tracker.md, Asking the job s… | #256 #535 | 3: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/agents/issue-tracker.md |
 | `scripts/data-dir.ts` | Where the live databases sit (ADR 0009): one shared folder outside the repo, so every session and worktree reads and writes the same copy, and git ne… | — | 16: CLAUDE.md, .claude/rules/live-databases.md |
 | `scripts/data-snapshot.ts` | The live databases' history (ADR 0009). | — | 5: ~/.claude/settings.json, ~/.claude/hooks/data-snapshot.sh |
-| `scripts/disk-space.ts` | Warns before the VM's disk fills (#214): free space under 10 GB, or the trash over 5 GB, with the biggest trash items. | #214 #195 | 3: ~/.claude/settings.json, .claude/agents/whats-waiting.md |
+| `scripts/disk-space.ts` | Warns before the VM's disk fills (#214): free space under 10 GB, or the trash over 5 GB, with the biggest trash items. | #214 #195 #547 | 4: ~/.claude/settings.json, .claude/agents/whats-waiting.md |
 | `scripts/documents/applications-waiting.ts` | Applications waiting on the job seeker's next move: a prospect left 3+ days (apply or skip), and an applied one silent 7+ days (follow up) or 28+ day… | — | 1: .claude/agents/whats-waiting.md |
 | `scripts/documents/log.ts` | The Sent-Document log (spec decision 3): one sent_document row per Sent Document the job seeker approved, tied to its Application, recording what it … | — | 11: ~/.claude/hooks/work-guard.ts, .claude/skills/yaarjoy-navi-ingest/SKILL.md |
 | `scripts/documents/migrate.ts` | Brings the live navigator.db (scripts/data-dir.ts) up to scripts/documents/schema.ts: rebuilds applications with the 'prospect' status and the job_ur… | #230 #234 | 4: scripts/documents/schema.ts, scripts/portfolio/history.ts |
@@ -285,7 +286,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/portfolio/undo.ts` | Reverses one recorded change (a row_history insert/update/delete entry). | — | 2: docs/research/latex-engine-ats.md, scripts/portfolio/history.ts |
 | `scripts/portfolio/verify-provenance.ts` | Re-hashes every PDF and its .txt extraction under inbox/ against its <name>.pdf.provenance.json sidecar, and flags any mismatch. | #18 | 1: .claude/skills/yaarjoy-navi-ingest/pdf-sources.md |
 | `scripts/portfolio/write.ts` | A write session on the live portfolio.db (ADR 0009): back up, open, and record the job seeker's words in write_context so every change the history tr… | — | 12: ~/.claude/skills/.trash/1792405237936-3281638-WujMeO/google-workspace/references/slides.md, ~/.claude/skills/.trash/1792405238482-3281638-Uc5rPc/google-workspace/references/slides.md |
-| `scripts/review-comment.ts` | The PR review comment (#535): built from the yaarjoy-navi-pr-review report, checked before posting, and the decision stamp once settled. | #535 | nothing found |
+| `scripts/review-comment.ts` | The PR review comment (#535): built from the yaarjoy-navi-pr-review report, checked before posting, and the decision stamp once settled. | #535 | 2: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/issue-anatomy.md |
 | `scripts/review-model.ts` | Picks the model for a PR's fresh-eyes review (#528): Opus when the PR touches a protected place, where a missed bug is costly; Sonnet otherwise; no r… | #528 | 3: ~/.claude/skills/yaarjoy-git/SKILL.md, .claude/agents/yaarjoy-navi-pr-review.md |
 | `scripts/slips.ts` | Counts Claude's failed tool calls in the saved chats, by error text, so slips are found from the record instead of Claude's own reports (#220). | #220 | 3: .claude/agents/whats-waiting.md, docs/agents/slips.md |
 | `scripts/trace.ts` | Lists the commits behind a file, or some of its lines, and the issues, chats and decision records each one names, so a change can be checked against … | #248 | 2: ~/.claude/rules/look-back.md, docs/issue-anatomy.md |
@@ -293,12 +294,13 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/claude-account` | claude-account: keep one saved login per Claude account and swap between them (#478). | #478 | 3: docs/vm-setup.md, scripts/review-model.ts |
 | `scripts/vm/claude-pane-place.sh` | Puts a new Claude pane on screen (#335): a pane started with CLAUDE_PANE=1 in a window of its own moves in as a split beside the pane the job seeker … | #335 | 5: CLAUDE.md, docs/issue-anatomy.md |
 | `scripts/vm/close-claude-panes.sh` | Close Claude's helper panes (started as "CLAUDE_PANE=1 bash -l") in one tmux window. | — | 2: docs/vm-setup.md, scripts/vm/tmux.conf |
-| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on all repositories of the personal account codeapp… | #531 #337 | 28: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
+| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on all repositories of the personal account codeapp… | #531 #337 | 29: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
 | `scripts/vm/gh-project` | gh with the board key: a classic GitHub token (every scope, the job seeker's choice), for the Navigator board (GitHub Projects) that shows which line… | #481 #459 #337 | 15: ~/.claude/settings.json, CLAUDE.md |
 | `scripts/vm/gh-public` | gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91). | #91 #337 | 9: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-upstream-contrib/SKILL.md |
 | `scripts/vm/issue-window.sh` | An issue's own chat: its worktree made with plain git, and Claude started inside it in a split pane beside the pane the job seeker is looking at (#34… | #340 #335 #334 #330 | 8: CLAUDE.md, ~/.claude/rules/safe-execution.md |
 | `scripts/vm/navi-keys-forward` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | #337 | 5: docs/vm-setup.md, scripts/review-model.ts |
 | `scripts/vm/pane-where.sh` | Pane location strip (#389): the title line on top of every tmux pane, saying which folder kind and branch the pane is in. | #389 #396 | 4: CLAUDE.md, docs/issue-anatomy.md |
+| `scripts/vm/worktrees.ts` | Worktree state (#547): one row per git worktree of navigator and ~/.claude (~/claude-wt), saying its issue open or closed (or, with no issue in its n… | #547 #521 | 3: docs/vm-setup.md, scripts/disk-space.ts |
 | `scripts/vm-anatomy.ts` | The VM's anatomy lists (#366): every skill, agent, rule, hook, script, helper, plugin, MCP server and repo found on disk, each with what it does (its… | #366 | 5: CLAUDE.md, AGENTS.md |
 <!-- /vm-anatomy:scripts -->
 
@@ -311,7 +313,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `az.completion.sh` | link to ~/.local/share/uv/tools/azure-cli/bin/az.completion.sh | — |
 | `azps.ps1` | link to ~/.local/share/uv/tools/azure-cli/bin/azps.ps1 | — |
 | `bun` | link to ~/.bun/bin/bun | — |
-| `claude` | link to ~/.local/share/claude/versions/2.1.304 | — |
+| `claude` | link to ~/.local/share/claude/versions/2.1.308 | — |
 | `claude-account` | claude-account: keep one saved login per Claude account and swap between them (#478). | — |
 | `gh-app` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | — |
 | `gh-project` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | — |

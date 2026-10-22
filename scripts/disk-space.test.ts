@@ -47,3 +47,11 @@ test("a missing or empty trash reads as no items", () => {
   expect(trashItems(join(tmpdir(), "no-such-trash-214"))).toEqual([]);
   expect(trashItems(mkdtempSync(join(tmpdir(), "trash-")))).toEqual([]);
 });
+
+test("low disk lists the 🧹 removable worktrees, biggest first; plenty of space or none saved lists nothing", () => {
+  const wts = [{ name: "claude-wt/issue-320", bytes: 1024 ** 2 }, { name: "issue-429", bytes: 242 * 1024 ** 2 }];
+  const lines = diskWarnings(1 * GB, [], wts);
+  expect(lines[1]).toStartWith("Worktrees 🧹 removable, biggest first: issue-429 242 MB, claude-wt/issue-320 1 MB →");
+  expect(diskWarnings(42 * GB, [], wts)).toEqual([]);
+  expect(diskWarnings(1 * GB, [])).toHaveLength(1);
+});

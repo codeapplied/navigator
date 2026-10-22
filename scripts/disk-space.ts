@@ -5,11 +5,16 @@
 // Inside the sandbox a tool can't hard-link from its cache, so it copies: uv
 // copied 6 GB per worktree until #195, and the copies filled the disk.
 //
+// When free space is low it also lists the 🧹 removable worktrees, read from the worktree menu's
+// saved rows (scripts/vm/worktrees.ts, #547); none saved yet, none listed.
+//
 // Run: bun scripts/disk-space.ts
 
 import { readdirSync, statfsSync } from "node:fs";
+import { savedRows, size } from "./vm/worktrees";
 
 export interface TrashItem { name: string; bytes: number }
+export interface Removable { name: string; bytes: number | null }
 
 const GB = 1024 ** 3;
 export const MIN_FREE = 10 * GB;
@@ -19,9 +24,14 @@ export const TRASH = "/home/joy/.local/share/Trash/files";
 
 const gb = (b: number) => `${(b / GB).toFixed(1)} GB`;
 
-export function diskWarnings(freeBytes: number, trash: TrashItem[]): string[] {
+// removable: the 🧹 worktrees of the last worktree refresh (#547), listed when the disk is low.
+export function diskWarnings(freeBytes: number, trash: TrashItem[], removable: Removable[] = []): string[] {
   const out: string[] = [];
-  if (freeBytes < MIN_FREE) out.push(`Disk: ${gb(freeBytes)} free, under ${gb(MIN_FREE)} → find what grew: docs/vm-setup.md, Disk space`);
+  if (freeBytes < MIN_FREE) {
+    out.push(`Disk: ${gb(freeBytes)} free, under ${gb(MIN_FREE)} → find what grew: docs/vm-setup.md, Disk space`);
+    const wts = [...removable].sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0));
+    if (wts.length) out.push(`Worktrees 🧹 removable, biggest first: ${wts.map((w) => `${w.name} ${size(w.bytes)}`).join(", ")} → Claude removes them on the job seeker's yes`);
+  }
   const total = trash.reduce((s, t) => s + t.bytes, 0);
   if (total > MAX_TRASH) {
     const top = [...trash].sort((a, b) => b.bytes - a.bytes).slice(0, SHOW_ITEMS);
@@ -44,5 +54,5 @@ export function trashItems(dir: string): TrashItem[] {
 
 if (import.meta.main) {
   const fs = statfsSync("/");
-  for (const line of diskWarnings(fs.bavail * fs.bsize, trashItems(TRASH))) console.log(line);
+  for (const line of diskWarnings(fs.bavail * fs.bsize, trashItems(TRASH), savedRows().filter((r) => r.removable))) console.log(line);
 }
