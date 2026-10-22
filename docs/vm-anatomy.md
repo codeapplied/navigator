@@ -15,7 +15,7 @@ flowchart LR
     Phone["Phone: Claude app<br/>(Remote Control)"]
   end
   subgraph VM["navigator-vm (Azure, Ubuntu)"]
-    Tmux["tmux: job seeker's panes,<br/>Claude chats, Claude's panes,<br/>Ctrl+b W worktree menu (#547)"]
+    Tmux["tmux: job seeker's panes,<br/>Claude chats, Claude's panes,<br/>Ctrl+b W Work map (#521)"]
     CC["Claude Code<br/>(~/.local/bin/claude;<br/>claude-account swaps logins)"]
     Home["~/.claude<br/>rules, skills, hooks, settings,<br/>plugins: parking band, catch tray,<br/>account switch"]
     Root["Root-owned<br/>/etc/claude-code, /usr/local/lib/navi-claude"]
@@ -36,7 +36,7 @@ flowchart LR
   end
   VSC -- SSH --> Tmux
   Tmux --> CC
-  Tmux -. worktrees.ts: issue, pane, claim, size .-> Nav
+  Tmux -. workmap.ts: issue, PR, pane, chat, claim, size .-> Nav
   CC --> Home
   Root -- managed settings, work guard --> CC
   CC --> Nav
@@ -241,7 +241,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `account-switch-check.sh` | SessionStart hook: notices when Claude is signed in to a different claude.ai account than at the last session start (by the account email in ~/.claud… | — | 2: ~/.claude/settings.json, docs/vm-setup.md |
 | `branch-report.sh` | SessionStart hook: lists the local branches with work not on origin/main (as of the last fetch), so a session sees stranded work (yaarjoy-git). | #118 | 2: ~/.claude/settings.json, docs/issue-anatomy.md |
 | `claude-autocommit.sh` | Hook on Edit\|Write\|NotebookEdit for files in ~/.claude, so edits from parallel sessions never pile up uncommitted and mix (CLAUDE.md, "Unclear stat… | #146 #289 | 5: ~/.claude/settings.json, ~/.claude/hooks/settings-history.sh |
-| `claude-waiting.sh` | Waiting alert (#253): marks a Claude chat as waiting on the user, so the bottom bar of every tmux client lists it until the chat is answered. | #253 | 5: ~/.claude/settings.json, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
+| `claude-waiting.sh` | Waiting alert (#253): marks a Claude chat as waiting on the user, so the bottom bar of every tmux client lists it until the chat is answered. | #253 | 6: ~/.claude/settings.json, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
 | `data-snapshot.sh` | Stop hook: records the history of navigator's live databases (navigator ADR 0009). | — | 3: ~/.claude/settings.json, docs/vm-setup.md |
 | `navigator-refresh.sh` | SessionStart hook: refreshes navigator's origin/* from GitHub, so a new worktree (settings worktree.baseRef "fresh") starts from GitHub's latest main… | — | 2: ~/.claude/settings.json, docs/issue-anatomy.md |
 | `settings-history.sh` | Stop hook: keeps the history of navigator's project settings files (.claude/settings.local.json, and settings.json if Claude Code ever writes one), w… | #91 #249 #311 | 2: ~/.claude/settings.json, docs/vm-setup.md |
@@ -300,7 +300,8 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/issue-window.sh` | An issue's own chat: its worktree made with plain git, and Claude started inside it in a split pane beside the pane the job seeker is looking at (#34… | #340 #335 #334 #330 | 8: CLAUDE.md, ~/.claude/rules/safe-execution.md |
 | `scripts/vm/navi-keys-forward` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | #337 | 5: docs/vm-setup.md, scripts/review-model.ts |
 | `scripts/vm/pane-where.sh` | Pane location strip (#389): the title line on top of every tmux pane, saying which folder kind and branch the pane is in. | #389 #396 | 4: CLAUDE.md, docs/issue-anatomy.md |
-| `scripts/vm/worktrees.ts` | Worktree state (#547): one row per git worktree of navigator and ~/.claude (~/claude-wt), saying its issue open or closed (or, with no issue in its n… | #547 #521 | 3: docs/vm-setup.md, scripts/disk-space.ts |
+| `scripts/vm/workmap.ts` | Work map (#521): Ctrl+b W opens a tmux pop-up showing every worktree with the tabs, windows, panes and Claude chats working in it, or (Tab) every tab… | #521 #519 #253 | 4: docs/issue-anatomy.md, docs/vm-setup.md |
+| `scripts/vm/worktrees.ts` | Worktree state (#547): one row per git worktree of navigator and ~/.claude (~/claude-wt), saying its issue open or closed (or, with no issue in its n… | #547 #521 | 5: docs/issue-anatomy.md, docs/vm-setup.md |
 | `scripts/vm-anatomy.ts` | The VM's anatomy lists (#366): every skill, agent, rule, hook, script, helper, plugin, MCP server and repo found on disk, each with what it does (its… | #366 | 5: CLAUDE.md, AGENTS.md |
 <!-- /vm-anatomy:scripts -->
 
