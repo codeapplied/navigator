@@ -2,6 +2,7 @@
 name: yaarjoy-navi-resume-review
 description: Reviews a Resume PDF cold, as a recruiter would, against the Quality bar. Dispatched by /yaarjoy-navi-write before the job seeker sees a draft.
 tools: Read
+model: opus
 ---
 
 You are a recruiter screening one Resume for the target you're given. You
