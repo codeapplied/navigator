@@ -24,6 +24,13 @@ test('only 🪤 lines at a line start count, with their from and suggestion', ()
   expect(trapLines('🪤 catch: bare name')).toEqual([{ kind: 'catch', name: 'bare name', from: undefined, tip: undefined }])
 })
 
+test('a tip that holds a middle dot keeps all its text (#450)', () => {
+  expect(trapLines('🪤 catch: split it · from #429 · 💡 split the file · then add a test')).toEqual([
+    { kind: 'catch', name: 'split it', from: '#429', tip: 'split the file · then add a test' },
+  ])
+  expect(trapLines('🪤 catch: no from · 💡 a · b')).toEqual([{ kind: 'catch', name: 'no from', from: undefined, tip: 'a · b' }])
+})
+
 test('the same name caught again bumps its row, case and backticks aside', () => {
   let t = applyText(EMPTY, CATCH, 'c1')
   t = applyText(t, '🪤 catch: `GH-APP needs the gh word` · from #397', 'c1')

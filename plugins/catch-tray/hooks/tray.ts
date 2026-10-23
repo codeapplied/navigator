@@ -34,9 +34,11 @@ export const trapLines = (text: string): Line[] =>
     const l = raw.trim().replace(/`/g, '')
     let m: RegExpMatchArray | null
     if ((m = l.match(/^🪤\s*catch:\s*(.+)$/))) {
-      const [name = '', ...opts] = m[1]!.split(/\s+·\s+/)
+      // 💡 is the last part, so the tip is everything after it, middle dots kept (#450).
+      const [head = '', ...rest] = m[1]!.split(/\s+·\s+💡\s*/)
+      const tip = rest.join(' · 💡 ').trim() || undefined
+      const [name = '', ...opts] = head.split(/\s+·\s+/)
       const from = opts.find(o => o.startsWith('from '))?.slice(5).trim()
-      const tip = opts.find(o => o.startsWith('💡'))?.replace(/^💡\s*/, '').trim()
       return name.trim() ? [{ kind: 'catch' as const, name: name.trim(), from, tip }] : []
     }
     if ((m = l.match(/^🪤\s*(filed|security):\s*(.+?)\s+·\s+#(\d+)\s*$/)))
