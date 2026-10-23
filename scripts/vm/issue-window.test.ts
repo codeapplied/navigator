@@ -13,7 +13,8 @@ const log = join(dir, "calls.log");
 const wt = join(root, ".claude/worktrees/issue-7-demo");
 
 // Fake tmux logs each call; list-clients answers from $dir/clients, list-panes from $dir/panes,
-// split-window prints the new pane %9. claude-pane-place.sh has its own tests on real tmux.
+// split-window prints the new pane %9, display-message gives pane %N the address u:0.N.
+// claude-pane-place.sh has its own tests on real tmux.
 // Fake claude logs its folder and prompt, and writes $dir/claude-writes into the worktree if present.
 // It exits with the first line of $dir/claude-codes (each call takes one line), else 0.
 const fake = (body: string) => `#!/bin/bash\n${body}\n`;
@@ -23,6 +24,7 @@ case "$1" in
   list-clients) cat "${dir}/clients" ;;
   list-panes) cat "${dir}/panes" ;;
   split-window) echo %9 ;;
+  display-message) echo "u:0.\${4#%}" ;;
 esac`));
 writeFileSync(join(bin, "claude"), fake(`echo "claude cwd=$PWD prompt=$*" >> "${log}"
 [ -e "${dir}/claude-writes" ] && cp "${dir}/claude-writes" "$PWD/unsaved.txt"
@@ -86,7 +88,7 @@ test("open makes the worktree from origin/main with no upstream, splits the job 
   expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t %4 -c ${wt} CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo'`);
   expect(c).not.toContain("new-window");
   expect(c).not.toContain("select-");
-  expect(r.out).toContain("issue-7 opened in pane %9, beside pane %4");
+  expect(r.out).toContain("issue-7 opened in pane %9 (u:0.9), beside pane %4 (u:0.4)");
 });
 
 test("open again reuses the worktree and an open pane, leaving the screen as it is", () => {
@@ -96,7 +98,7 @@ test("open again reuses the worktree and an open pane, leaving the screen as it 
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
   expect(r.out).toContain("reusing it");
-  expect(r.out).toContain("already open in pane %9");
+  expect(r.out).toContain("already open in pane %9 (u:0.9)");
   expect(calls()).not.toContain("split-window");
 });
 

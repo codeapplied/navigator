@@ -76,7 +76,7 @@ export function lines(map: Map): Line[] {
     ps.forEach((p, i) => {
       const branch = i === ps.length - 1 ? "   └ " : "   ├ ";
       const wt = p.row ? `${p.row.main ? "🏠" : "🌿"} ${p.row.name}` : "📁 other folder";
-      cells.push({ cell: [`${branch}pane ${p.pane.where}`, wt, who(p), p.status], at: out.length });
+      cells.push({ cell: [`${branch}pane ${p.pane.where} ${p.pane.id}`, wt, who(p), p.status], at: out.length });
       out.push({ text: "", target: p.pane.id, key: `pane:${p.pane.id}` });
     });
   }

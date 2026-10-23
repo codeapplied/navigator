@@ -113,14 +113,16 @@ test("tabs: the tab on screen, then hidden sessions with their start day; each p
   const ls = m.split("\n");
   expect(ls[0]).toBe("▣ tab u · on screen");
   // window 0 in a folder outside every repo, a plain shell
-  expect(ls[1]).toMatch(/^   ├ pane u:0\.0 +📁 other folder +shell$/);
+  expect(ls[1]).toMatch(/^   ├ pane u:0\.0 %\d+ +📁 other folder +shell$/);
   // two chats in one worktree, one waiting on you, one working
-  expect(ls[2]).toMatch(/^   ├ pane u:1\.0 +🌿 issue-10 +✳ Chat A +✏️ working$/);
-  expect(ls[3]).toMatch(/^   ├ pane u:1\.1 +🌿 issue-10 +✳ Chat B +⏳ you$/);
-  expect(ls[4]).toMatch(/^   └ pane u:2\.0 +🌿 issue-12 +shell$/);
+  expect(ls[2]).toMatch(/^   ├ pane u:1\.0 %\d+ +🌿 issue-10 +✳ Chat A +✏️ working$/);
+  expect(ls[3]).toMatch(/^   ├ pane u:1\.1 %\d+ +🌿 issue-10 +✳ Chat B +⏳ you$/);
+  // each pane by both tmux names, its address then its pane ID (#563)
+  expect(ls[2]).toContain(`pane u:1.0 ${panes.a} `);
+  expect(ls[4]).toMatch(/^   └ pane u:2\.0 %\d+ +🌿 issue-12 +shell$/);
   expect(ls[5]).toBe("🙈 hidden: no tab shows these; Enter shows one in this tab");
   expect(ls[6]).toMatch(/^ ▣ session v · since \w{3} \d{1,2} \w{3}$/);
-  expect(ls[7]).toMatch(/^   └ pane v:0\.0 +🏠 navigator +✳ Main chat +✏️ working$/);
+  expect(ls[7]).toMatch(/^   └ pane v:0\.0 %\d+ +🏠 navigator +✳ Main chat +✏️ working$/);
   // a plain shell is no chat; a background chat and one whose pane closed are ☁, with their worktree
   expect(ls[8]).toBe("🌿 worktrees with no chat: issue-12 🧹, claude-wt/old 🧹");
   expect(ls[9]).toBe("☁ chats with no pane: bg-chat (issue-11), dot-chat (claude-wt/live)");
