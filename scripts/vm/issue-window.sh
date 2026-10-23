@@ -3,12 +3,16 @@
 # beside the pane the job seeker is looking at (#340, #335). A chat started inside a worktree gets
 # none of Claude Code's worktree refusals; one moved in with EnterWorktree does (#334, #330).
 #
-#   issue-window.sh open <n> <slug>   make .claude/worktrees/issue-<n>-<slug> on branch issue-<n>-<slug>
+#   issue-window.sh open <n> <slug> [opus|sonnet]
+#                                     make .claude/worktrees/issue-<n>-<slug> on branch issue-<n>-<slug>
 #                                     from origin/main (refresh origin first: yaarjoy-git, Repo access),
 #                                     or reuse it; split the job seeker's pane and run 'run' in the new
 #                                     pane, their cursor staying put (claude-pane-place.sh names it in
-#                                     the bar and spreads 3+ Claude panes evenly)
-#   issue-window.sh run <n> <slug>    the pane's command: Claude in the worktree, told "issue <n>";
+#                                     the bar and spreads 3+ Claude panes evenly). The build chat's
+#                                     model, Sonnet unless the start check picked Opus, is set at launch:
+#                                     a switch mid-chat re-reads it uncached (#551)
+#   issue-window.sh run <n> <slug> [opus|sonnet]
+#                                     the pane's command: Claude in the worktree on that model, told "issue <n>";
 #                                     when it ends with /exit, remove the worktree if nothing is left
 #                                     unsaved (the branch stays in git) and close the pane, else keep
 #                                     both and say why; any other end keeps both, r resumes (#453)
@@ -32,12 +36,23 @@ PLACE=$(dirname "$SELF")/claude-pane-place.sh
 refuse() { echo "issue-window: $*" >&2; exit 2; }
 
 cmd=${1:-}
-[ $# -eq 3 ] || { [ "$cmd" = watch ] && [ $# -eq 4 ]; } || refuse "usage: issue-window.sh open|run|watch <issue number> <slug>"
+[ $# -eq 3 ] || [ $# -eq 4 ] || refuse "usage: issue-window.sh open|run <issue number> <slug> [opus|sonnet], or watch <issue number> <slug> [<last>]"
 n=$2 slug=$3
 [[ "$n" =~ ^[1-9][0-9]*$ ]] || refuse "'$n' is not an issue number"
 [[ "$slug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || refuse "'$slug': slug is lowercase words joined by '-'"
+model=sonnet
+if [ "$cmd" != watch ] && [ $# -eq 4 ]; then
+  model=$4
+  [[ "$model" =~ ^(opus|sonnet)$ ]] || refuse "'$model': the model is opus or sonnet"
+fi
 name="issue-$n-$slug"
 wt="$ROOT/.claude/worktrees/$name"
+
+# The pane running this issue's build chat, by its exact slug: started with a model (#551) or before.
+build_pane() {
+  tmux list-panes -a -F '#{pane_id} #{pane_start_command}' 2>/dev/null \
+    | grep -F -e "/issue-window.sh run $n $slug'" -e "/issue-window.sh run $n $slug " | cut -d' ' -f1 | head -1 || true
+}
 
 # The pane the job seeker is looking at: the client with the latest activity (yaarjoy-claude-pane).
 pane_of_user() {
@@ -61,13 +76,13 @@ case "$cmd" in
     fi
     up=$(pane_of_user)
     [ -n "$up" ] || refuse "no tmux client attached: nowhere to show the pane"
-    open=$(tmux list-panes -a -F '#{pane_id} #{pane_start_command}' | grep -F "$SELF run $n $slug" | cut -d' ' -f1 | head -1 || true)
+    open=$(build_pane)
     if [ -n "$open" ]; then
       echo "issue-$n is already open in pane $(named "$open")"
     else
-      p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$up" -c "$wt" "CLAUDE_PANE=1 bash -lc '$SELF run $n $slug'")
+      p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$up" -c "$wt" "CLAUDE_PANE=1 bash -lc '$SELF run $n $slug $model'")
       bash "$PLACE" "$p" "issue-$n"
-      echo "issue-$n opened in pane $(named "$p"), beside pane $(named "$up")"
+      echo "issue-$n opened in pane $(named "$p"), beside pane $(named "$up"), on ${model^}"
     fi
     ;;
   run)
@@ -78,7 +93,7 @@ case "$cmd" in
     # A chat killed before its first message saves nothing to resume, so r starts it again.
     chats="$HOME/.claude/projects/$(printf %s "$wt" | sed 's/[^A-Za-z0-9]/-/g')"
     code=0
-    claude "issue $n" || code=$?
+    claude --model "$model" "issue $n" || code=$?
     while [ "$code" -ne 0 ]; do
       echo
       echo "issue-window: Claude ended unexpectedly (exit code $code); the pane and worktree stay."
@@ -88,9 +103,9 @@ case "$cmd" in
       [ "$key" = r ] || exec bash -l
       code=0
       if compgen -G "$chats/*.jsonl" >/dev/null; then
-        claude -c || code=$?
+        claude --model "$model" -c || code=$?
       else
-        claude "issue $n" || code=$?
+        claude --model "$model" "issue $n" || code=$?
       fi
     done
     cd "$ROOT"
@@ -112,7 +127,7 @@ case "$cmd" in
     while :; do
       read -r pr_state pr pr_checks < <(gh-app gh pr list --repo codeapplied/navigator --head "$name" --state all \
         --json number,state,statusCheckRollup --jq "$jq" 2>/dev/null || echo none) || true
-      pane=$(tmux list-panes -a -F '#{pane_id} #{pane_start_command}' 2>/dev/null | grep -F "/issue-window.sh run $n $slug'" | cut -d' ' -f1 | head -1 || true)
+      pane=$(build_pane)
       waiting=
       [ -n "$pane" ] && [ -s "${CLAUDE_WAITING_DIR:-$HOME/.cache/claude-waiting}/${pane#%}" ] && waiting=1
       # After the merge the build chat still posts the change map, the issue's last step (#559).
@@ -133,5 +148,5 @@ case "$cmd" in
       sleep "${ISSUE_WATCH_EVERY:-120}"
     done
     ;;
-  *) refuse "usage: issue-window.sh open|run <issue number> <slug>" ;;
+  *) refuse "usage: issue-window.sh open|run <issue number> <slug> [opus|sonnet], or watch <issue number> <slug> [<last>]" ;;
 esac

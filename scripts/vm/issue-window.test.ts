@@ -85,10 +85,26 @@ test("open makes the worktree from origin/main with no upstream, splits the job 
   expect(git("-C", wt, "rev-parse", "--abbrev-ref", "HEAD").stdout.toString().trim()).toBe("issue-7-demo");
   expect(git("rev-parse", "--abbrev-ref", "issue-7-demo@{upstream}").exitCode).not.toBe(0);
   const c = calls();
-  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t %4 -c ${wt} CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo'`);
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t %4 -c ${wt} CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo sonnet'`);
   expect(c).not.toContain("new-window");
   expect(c).not.toContain("select-");
-  expect(r.out).toContain("issue-7 opened in pane %9 (u:0.9), beside pane %4 (u:0.4)");
+  expect(r.out).toContain("issue-7 opened in pane %9 (u:0.9), beside pane %4 (u:0.4), on Sonnet");
+});
+
+test("open with opus starts the build chat on Opus and says so (#551)", () => {
+  const r = run("open", "7", "demo", "opus");
+  expect(r.code).toBe(0);
+  expect(calls()).toContain(`bash -lc '${SCRIPT} run 7 demo opus'`);
+  expect(r.out).toContain("beside pane %4 (u:0.4), on Opus");
+});
+
+test("open finds an open pane by its exact slug, with or without a model, not a longer slug", () => {
+  run("open", "7", "demo");
+  writeFileSync(join(dir, "panes"), `%4 \n%8 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo-two sonnet'\n`);
+  rmSync(log);
+  expect(run("open", "7", "demo").out).toContain("opened in pane %9");
+  writeFileSync(join(dir, "panes"), `%4 \n%8 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo'\n`);
+  expect(run("open", "7", "demo").out).toContain("already open in pane %8");
 });
 
 test("open again reuses the worktree and an open pane, leaving the screen as it is", () => {
@@ -106,6 +122,7 @@ test("open refuses a bad number or slug, and no attached client", () => {
   expect(run("open", "x", "demo").code).toBe(2);
   expect(run("open", "7", "Bad Slug").code).toBe(2);
   expect(run("open", "7", "a;rm").code).toBe(2);
+  expect(run("open", "7", "demo", "haiku").err).toContain("model is opus or sonnet");
   writeFileSync(join(dir, "clients"), "");
   expect(run("open", "7", "demo").err).toContain("no tmux client attached");
 });
@@ -114,9 +131,19 @@ test("run starts Claude inside the worktree, then removes it when nothing is uns
   run("open", "7", "demo");
   const r = run("run", "7", "demo");
   expect(r.code).toBe(0);
-  expect(calls()).toContain(`claude cwd=${wt} prompt=issue 7`);
+  expect(calls()).toContain(`claude cwd=${wt} prompt=--model sonnet issue 7`);
   expect(existsSync(wt)).toBe(false);
   expect(git("rev-parse", "--verify", "issue-7-demo").exitCode).toBe(0);
+});
+
+test("run with opus starts and resumes the chat on Opus", () => {
+  run("open", "7", "demo", "opus");
+  mkdirSync(chats, { recursive: true });
+  writeFileSync(join(chats, "abc.jsonl"), "{}\n");
+  writeFileSync(join(dir, "claude-codes"), "1\n0\n");
+  runWith("r", "run", "7", "demo", "opus");
+  expect(calls()).toContain(`claude cwd=${wt} prompt=--model opus issue 7`);
+  expect(calls()).toContain("prompt=--model opus -c");
 });
 
 test("run keeps the worktree and says what is unsaved", () => {
@@ -147,7 +174,7 @@ test("r resumes the newest chat in the folder; a later /exit then closes as usua
   const r = runWith("rr", "run", "7", "demo");
   expect(r.out).toContain("exit code 130");
   expect(r.out).toContain("exit code 137");
-  expect(calls().match(/prompt=-c/g)?.length).toBe(2);
+  expect(calls().match(/prompt=--model sonnet -c/g)?.length).toBe(2);
   expect(existsSync(wt)).toBe(false);
 });
 
@@ -164,13 +191,13 @@ test("r starts the chat again when none was saved to resume", () => {
   run("open", "7", "demo");
   writeFileSync(join(dir, "claude-codes"), "143\n0\n");
   runWith("r", "run", "7", "demo");
-  expect(calls().match(/prompt=issue 7/g)?.length).toBe(2);
+  expect(calls().match(/prompt=--model sonnet issue 7/g)?.length).toBe(2);
   expect(calls()).not.toContain("prompt=-c");
   expect(existsSync(wt)).toBe(false);
 });
 
 describe("watch", () => {
-  const buildPane = () => writeFileSync(join(dir, "panes"), `%4 \n%9 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo'\n`);
+  const buildPane = () => writeFileSync(join(dir, "panes"), `%4 \n%9 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo sonnet'\n`);
 
   test("prints working while the build pane is open with no PR, looking the PR up by the issue's branch", () => {
     buildPane();
@@ -240,5 +267,11 @@ describe("watch", () => {
   test("refuses a fifth argument, and a last state on open or run", () => {
     expect(run("watch", "7", "demo", "a", "b").code).toBe(2);
     expect(run("open", "7", "demo", "working").code).toBe(2);
+    expect(run("run", "7", "demo", "opus", "x").code).toBe(2);
+  });
+
+  test("finds a build pane started before #551, with no model in its command", () => {
+    writeFileSync(join(dir, "panes"), `%4 \n%9 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo'\n`);
+    expect(run("watch", "7", "demo").out).toBe("working\n");
   });
 });

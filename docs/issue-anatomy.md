@@ -24,7 +24,7 @@ flowchart TD
   Grill -- "a choice that outlives the chat" --> Choice["🤖 posts a choice, you-next<br/>🐙 assignee follows you-next<br/>🐙 choices.yml flips to claude-next when met"]
   Choice --> Grill
   Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when · Decisions · Not included · Links),<br/>comments 'body updated'"]
-  Body --> Pane["🤖 issue-window.sh open:<br/>worktree issue-n-slug from origin/main,<br/>new chat in a split pane, told 'issue n'"]
+  Body --> Pane["🤖 issue-window.sh open:<br/>worktree issue-n-slug from origin/main,<br/>new chat in a split pane, on Sonnet or Opus,<br/>told 'issue n'"]
   Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports waiting, check red, merged,<br/>ends at the change map or pane closed"]
   Pane --> Build["🤖 builds in the pane: commit per step,<br/>ticks each box as it finishes"]
   Build --> Review["🤖 bun test, then review-model.ts picks<br/>skip · Sonnet · Opus; yaarjoy-navi-pr-review reads the diff"]
@@ -148,7 +148,7 @@ Every chat that changes navigator works in its own worktree on its own branch, f
 
 | Kind | Made by | Folder · branch | Held by | Merged | Removed |
 |---|---|---|---|---|---|
-| Issue's own pane | `issue-window.sh open <n> <slug>`, plain git | `.claude/worktrees/issue-<n>-<slug>` · same name | the chat started inside it (work guard claim at SessionStart) | from inside: push, PR, auto-merge via `gh-app` | on `/exit` by `issue-window.sh run`, if nothing unsaved; else kept, `r` resumes |
+| Issue's own pane | `issue-window.sh open <n> <slug> [opus]`, plain git; the build chat starts on Sonnet unless the start check picked Opus (#551) | `.claude/worktrees/issue-<n>-<slug>` · same name | the chat started inside it (work guard claim at SessionStart) | from inside: push, PR, auto-merge via `gh-app` | on `/exit` by `issue-window.sh run`, if nothing unsaved; else kept, `r` resumes |
 | No issue (quick work) | `EnterWorktree <slug>` | `.claude/worktrees/<slug>` · `worktree-<slug>` | the chat that entered it | `ExitWorktree` keep, then push and PR from the main folder | `git worktree remove` right after the push |
 | `~/.claude` change | `git -C ~/.claude worktree add ~/claude-wt/<branch> -b <branch>` | `~/claude-wt/<branch>` | the chat that made it | into `claude-config` main, a protected change | by hand; merged ones linger (#369) |
 
