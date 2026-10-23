@@ -30,8 +30,9 @@ c=0
 if [ -s "${dir}/claude-codes" ]; then c=$(head -1 "${dir}/claude-codes"); sed -i 1d "${dir}/claude-codes"; fi
 exit "$c"`));
 // Fake gh-app answers the PR lookup with the first line of $dir/pr (each call takes one line, the
-// last one stays), or fails when there is none.
+// last one stays), or fails when there is none; the change map lookup answers the count in $dir/map, else 0.
 writeFileSync(join(bin, "gh-app"), fake(`echo "gh-app $*" >> "${log}"
+if [ "$2 $3" = "issue view" ]; then cat "${dir}/map" 2>/dev/null || echo 0; exit 0; fi
 [ -s "${dir}/pr" ] || exit 1
 head -1 "${dir}/pr"
 [ "$(wc -l < "${dir}/pr")" -gt 1 ] && sed -i 1d "${dir}/pr"
@@ -66,6 +67,7 @@ beforeEach(() => {
   rmSync(join(dir, "claude-codes"), { force: true });
   rmSync(join(dir, ".claude"), { recursive: true, force: true });
   rmSync(join(dir, "pr"), { force: true });
+  rmSync(join(dir, "map"), { force: true });
   rmSync(waitingDir, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
   for (const a of [["init", "-q", "-b", "main"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "start"],
@@ -199,9 +201,33 @@ describe("watch", () => {
     expect(calls().match(/gh-app/g)?.length).toBe(3);
   });
 
-  test("merged ends the watch, even with the pane already closed", () => {
+  test("merged is a state, not an end: the build chat still posts the change map (#559)", () => {
+    buildPane();
     writeFileSync(join(dir, "pr"), "MERGED 12 ok\n");
-    expect(run("watch", "7", "demo", "merged #12").out).toBe("merged #12\n");
+    const r = run("watch", "7", "demo", "working");
+    expect(r.code).toBe(0);
+    expect(r.out).toBe("merged #12\n");
+    expect(calls()).toContain("gh-app gh issue view 7 --repo codeapplied/navigator --json comments");
+  });
+
+  test("after the merge, a waiting build chat is merged and waiting", () => {
+    buildPane();
+    mkdirSync(waitingDir, { recursive: true });
+    writeFileSync(join(waitingDir, "9"), "waiting\n");
+    writeFileSync(join(dir, "pr"), "MERGED 12 ok\n");
+    expect(run("watch", "7", "demo", "merged #12").out).toBe("merged #12, waiting on you\n");
+  });
+
+  test("ends at done once a change map comment is on the issue, naming /exit", () => {
+    buildPane();
+    writeFileSync(join(dir, "pr"), "MERGED 12 ok\n");
+    writeFileSync(join(dir, "map"), "1\n");
+    expect(run("watch", "7", "demo", "merged #12").out).toBe("done: change map on #7; /exit in the issue-7 pane closes it\n");
+  });
+
+  test("after the merge, a closed pane ends the watch", () => {
+    writeFileSync(join(dir, "pr"), "MERGED 12 ok\n");
+    expect(run("watch", "7", "demo", "merged #12").out).toBe("pane closed\n");
   });
 
   test("a closed pane with no merge ends the watch", () => {

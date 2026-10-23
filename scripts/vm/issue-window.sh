@@ -16,8 +16,11 @@
 #                                     the launching chat's follow-through (#510), run as a background
 #                                     job: every 2 min reads the build's state and prints it and exits
 #                                     once it differs from <last>: "working", "waiting on you" (the
-#                                     claude-waiting.sh marker, #253), "check red on #<pr>", or the
-#                                     ends "merged #<pr>" and "pane closed, no merge". Reads only.
+#                                     claude-waiting.sh marker, #253), "check red on #<pr>", after
+#                                     the merge "merged #<pr>" (", waiting on you" added when it
+#                                     waits), or the ends "done: change map on #<n>; ..." once a
+#                                     "## Change map" comment is on the issue, "pane closed" after
+#                                     the merge and "pane closed, no merge" before it (#559). Reads only.
 #
 # Tests: bun test scripts/vm/issue-window.test.ts
 set -euo pipefail
@@ -104,10 +107,20 @@ case "$cmd" in
       read -r pr_state pr pr_checks < <(gh-app gh pr list --repo codeapplied/navigator --head "$name" --state all \
         --json number,state,statusCheckRollup --jq "$jq" 2>/dev/null || echo none) || true
       pane=$(tmux list-panes -a -F '#{pane_id} #{pane_start_command}' 2>/dev/null | grep -F "/issue-window.sh run $n $slug'" | cut -d' ' -f1 | head -1 || true)
-      if [ "$pr_state" = MERGED ]; then echo "merged #$pr"; exit 0
+      waiting=
+      [ -n "$pane" ] && [ -s "${CLAUDE_WAITING_DIR:-$HOME/.cache/claude-waiting}/${pane#%}" ] && waiting=1
+      # After the merge the build chat still posts the change map, the issue's last step (#559).
+      if [ "$pr_state" = MERGED ]; then
+        if [ -z "$pane" ]; then echo "pane closed"; exit 0; fi
+        maps=$(gh-app gh issue view "$n" --repo codeapplied/navigator --json comments \
+          --jq '[.comments[].body | select(startswith("## Change map"))] | length' 2>/dev/null || echo 0)
+        if [ "${maps:-0}" -gt 0 ] 2>/dev/null; then
+          echo "done: change map on #$n; /exit in the issue-$n pane closes it"; exit 0
+        fi
+        now="merged #$pr${waiting:+, waiting on you}"
       elif [ -z "$pane" ]; then echo "pane closed, no merge"; exit 0
       elif [ "${pr_checks:-}" = red ]; then now="check red on #$pr"
-      elif [ -s "${CLAUDE_WAITING_DIR:-$HOME/.cache/claude-waiting}/${pane#%}" ]; then now="waiting on you"
+      elif [ -n "$waiting" ]; then now="waiting on you"
       else now=working
       fi
       [ "$now" = "$last" ] || { echo "$now"; exit 0; }
