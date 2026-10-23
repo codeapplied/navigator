@@ -44,6 +44,12 @@ pane_of_user() {
   tmux list-clients -F '#{client_activity} #{pane_id}' | sort -rn | head -1 | cut -d' ' -f2-
 }
 
+# A pane by both its tmux names (#563): the pane ID says which pane, the address where it is now,
+# as the Work map (Ctrl+b W) shows it: "%99 (6:0.1)".
+named() {
+  echo "$1 ($(tmux display-message -p -t "$1" '#{session_name}:#{window_index}.#{pane_index}' 2>/dev/null || echo '?'))"
+}
+
 case "$cmd" in
   open)
     if [ -d "$wt" ]; then
@@ -57,11 +63,11 @@ case "$cmd" in
     [ -n "$up" ] || refuse "no tmux client attached: nowhere to show the pane"
     open=$(tmux list-panes -a -F '#{pane_id} #{pane_start_command}' | grep -F "$SELF run $n $slug" | cut -d' ' -f1 | head -1 || true)
     if [ -n "$open" ]; then
-      echo "issue-$n is already open in pane $open"
+      echo "issue-$n is already open in pane $(named "$open")"
     else
       p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$up" -c "$wt" "CLAUDE_PANE=1 bash -lc '$SELF run $n $slug'")
       bash "$PLACE" "$p" "issue-$n"
-      echo "issue-$n opened in pane $p, beside pane $up"
+      echo "issue-$n opened in pane $(named "$p"), beside pane $(named "$up")"
     fi
     ;;
   run)

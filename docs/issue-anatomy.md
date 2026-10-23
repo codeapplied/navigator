@@ -79,7 +79,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/vm/claude-pane-place.sh` | places the new pane, names it in the bar | #335 |
 | `scripts/vm/pane-where.sh` | the strip on each pane: folder, branch, unsaved | #389, #390 |
 | `scripts/vm/worktrees.ts` | every worktree's state (issue open or closed, PR and checks, pane, unsaved, claim, live chat, size, 🧹 removable), the bar's 🧹 segment, `list` for a chat | #547, #521 |
-| `scripts/vm/workmap.ts` | `Ctrl+b W` Work map pop-up, by tab: the tab on screen, then 🙈 hidden sessions, each pane with its worktree and chat (⏳ you, ✏️ working); worktrees with no chat; Enter jumps to the pane | #521 |
+| `scripts/vm/workmap.ts` | `Ctrl+b W` Work map pop-up, by tab: the tab on screen, then 🙈 hidden sessions, each pane by address and pane ID (`pane 6:0.1 %99`) with its worktree and chat (⏳ you, ✏️ working); worktrees with no chat; Enter jumps to the pane | #521 #563 |
 | `scripts/trace.ts` | commits and issues behind a file's lines | #248 |
 | `scripts/choices.ts` | reads choices, notes answers, flips the label | #256 |
 | `scripts/change-map.ts` | the facts for the closing change map | #446 |
