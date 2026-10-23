@@ -1,10 +1,11 @@
-// Work map (#521): Ctrl+b W opens a tmux pop-up showing every worktree with the tabs, windows, panes
-// and Claude chats working in it, or (Tab) every tab with the worktree each pane is in. ↑↓ move,
-// Enter jumps to the pane, Esc closes. It only looks: closing and removing stay in #519 (decision 3).
+// Work map (#521): Ctrl+b W opens a tmux pop-up of every tab, then the hidden sessions, each pane with
+// the worktree it is in and its Claude chat; one view, by tab (the job seeker's pick, 2026-10-23).
+// ↑↓ move, Enter jumps to the pane, Esc closes. It only looks: closing and removing stay in #519
+// (decision 3). Each worktree's issue, PR and size: `bun worktrees.ts list`.
 //
 //   bun workmap.ts open <client>    Ctrl+b W: opens the pop-up on that tmux client
 //   bun workmap.ts popup <client>   what runs inside it, redrawn every 2 s; Enter switches <client>
-//   bun workmap.ts print [tab]      the map once, as text, for a chat or a test
+//   bun workmap.ts print            the map once, as text, for a chat or a test
 //
 // Built on worktrees.ts (decision 1): the same rows the bar reads, plus the panes and the chats.
 // A chat is a live ~/.claude/sessions file; its "tmux" field names its pane. ⏳ is the waiting
@@ -13,11 +14,10 @@
 
 import { readdirSync } from "node:fs";
 import { spawn } from "node:child_process";
-import { inside, machine, prText, refreshIfDue, size, state, claimText, TMUX, width, type Machine, type Pane, type Row, type Session } from "./worktrees";
+import { inside, machine, refreshIfDue, TMUX, width, type Machine, type Pane, type Row, type Session } from "./worktrees";
 
 const WAITING = process.env.NAVI_WT_WAITING ?? process.env.CLAUDE_WAITING_DIR ?? `${process.env.HOME}/.cache/claude-waiting`;
 
-export type View = "worktree" | "tab";
 export interface Line { text: string; target: string | null; key: string } // target: the pane Enter jumps to; key: kept selected across redraws
 
 // Pane ids with a waiting marker (one file per pane, named by the id without %).
@@ -49,74 +49,39 @@ export function buildMap(m: Machine, waiting: Set<string>): Map {
 
 // A tab is a tmux session a client shows (a VS Code tab); a session no client shows runs hidden, its
 // chats still going (closing a VS Code tab only hides its session).
-const tabName = (p: Pane) => (p.shown ? `tab ${p.session}` : `🙈 session ${p.session}`);
-const loc = (p: Pane) => `${tabName(p)} › win ${p.window} "${p.windowName}" › pane ${p.where}`;
 const since = (secs: number) => {
   const d = new Date(secs * 1000);
   return `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "short" })}`;
 };
 const who = (i: PaneInfo) => (i.chat ? `✳ ${chatTitle(i.pane, i.chat)}` : "");
 
-function header(r: Row, chats: number): string {
-  const bits = [
-    r.main ? "" : state(r),
-    prText(r.pr),
-    r.main ? "" : size(r.bytes),
-    r.unsaved ? "● unsaved" : "",
-    claimText(r.claim),
-    chats ? "" : "no chat",
-    r.removable ? "🧹" : "",
-  ].filter(Boolean);
-  return `${r.main ? "🏠" : "🌿"} ${r.name}${r.main ? `  ${state(r)}` : ""}${bits.length ? `  ${bits.join(" · ")}` : ""}`;
-}
-
-// Columns padded to the widest of the lines given; a line whose last cell is empty isn't padded,
-// so a ☁ chat's "no pane" sits right after its name.
+// Columns padded to the widest of the lines given.
 function columns(rows: string[][]): string[] {
   const n = Math.max(0, ...rows.map((r) => r.length));
-  const w = [...Array(n).keys()].map((i) => Math.max(0, ...rows.filter((r) => r.at(-1)).map((r) => width(r[i] ?? ""))));
-  return rows.map((r) => (r.at(-1) ? r.map((c, i) => c + " ".repeat(Math.max(0, w[i] - width(c)))) : r).join("  ").trimEnd());
+  const w = [...Array(n).keys()].map((i) => Math.max(0, ...rows.map((r) => width(r[i] ?? ""))));
+  return rows.map((r) => r.map((c, i) => c + " ".repeat(Math.max(0, w[i] - width(c)))).join("  ").trimEnd());
 }
 
-export function lines(map: Map, view: View): Line[] {
+export function lines(map: Map): Line[] {
   const out: Line[] = [];
-  const cells: { cell: string[]; target: string | null; at: number }[] = [];
-  const push = (cell: string[], target: string | null, key: string) => { cells.push({ cell, target, at: out.length }); out.push({ text: "", target, key }); };
-  const cloud = (s: Session) => `☁ ${s.name || s.id.slice(0, 8)}`;
-
-  if (view === "worktree") {
-    const groups = [...map.rows.map((r) => r as Row | null), null];
-    for (const r of groups) {
-      const ps = map.panes.filter((p) => p.row === r);
-      const cs = map.noPane.filter((s) => s.row === r);
-      if (!r && !ps.length && !cs.length) continue;
-      const chats = ps.filter((p) => p.chat).length + cs.length;
-      out.push({ text: r ? header(r, chats) : "📁 other folders", target: ps[0]?.pane.id ?? null, key: `wt:${r?.path ?? ""}` });
-      const kids = [...ps.map((p) => ({ p, s: null as Session | null })), ...cs.map((s) => ({ p: null as PaneInfo | null, s }))];
-      kids.forEach((k, i) => {
-        const branch = i === kids.length - 1 ? "   └ " : "   ├ ";
-        if (k.p) push([branch + loc(k.p.pane), who(k.p), k.p.status], k.p.pane.id, `pane:${k.p.pane.id}`);
-        else push([branch + cloud(k.s!), "no pane", ""], null, `chat:${k.s!.id}`);
-      });
-    }
-  } else {
-    const tabs = [...new Set(map.panes.map((p) => p.pane.session))];
-    const shown = tabs.filter((t) => map.panes.some((p) => p.pane.session === t && p.pane.shown));
-    const hidden = tabs.filter((t) => !shown.includes(t));
-    for (const t of [...shown, ...hidden]) {
-      const ps = map.panes.filter((p) => p.pane.session === t);
-      if (t === hidden[0]) out.push({ text: "🙈 hidden: no tab shows these; Enter shows one in this tab", target: null, key: "hidden" });
-      const head = shown.includes(t) ? `▣ tab ${t} · on screen` : ` ▣ session ${t} · since ${since(ps[0].pane.created)}`;
-      out.push({ text: head, target: ps[0].pane.id, key: `tab:${t}` });
-      ps.forEach((p, i) => {
-        const branch = i === ps.length - 1 ? "   └ " : "   ├ ";
-        const wt = p.row ? `${p.row.main ? "🏠" : "🌿"} ${p.row.name}` : "📁 other folder";
-        push([`${branch}win ${p.pane.window} "${p.pane.windowName}" › pane ${p.pane.where}`, wt, who(p), p.status], p.pane.id, `pane:${p.pane.id}`);
-      });
-    }
-    const idle = map.rows.filter((r) => !r.main && !map.panes.some((p) => p.row === r && p.chat) && !map.noPane.some((s) => s.row === r));
-    out.push({ text: `🌿 worktrees with no chat: ${idle.length ? idle.map((r) => r.name + (r.removable ? " 🧹" : "")).join(", ") : "none"}`, target: null, key: "idle" });
+  const cells: { cell: string[]; at: number }[] = [];
+  const tabs = [...new Set(map.panes.map((p) => p.pane.session))];
+  const shown = tabs.filter((t) => map.panes.some((p) => p.pane.session === t && p.pane.shown));
+  const hidden = tabs.filter((t) => !shown.includes(t));
+  for (const t of [...shown, ...hidden]) {
+    const ps = map.panes.filter((p) => p.pane.session === t);
+    if (t === hidden[0]) out.push({ text: "🙈 hidden: no tab shows these; Enter shows one in this tab", target: null, key: "hidden" });
+    const head = shown.includes(t) ? `▣ tab ${t} · on screen` : ` ▣ session ${t} · since ${since(ps[0].pane.created)}`;
+    out.push({ text: head, target: ps[0].pane.id, key: `tab:${t}` });
+    ps.forEach((p, i) => {
+      const branch = i === ps.length - 1 ? "   └ " : "   ├ ";
+      const wt = p.row ? `${p.row.main ? "🏠" : "🌿"} ${p.row.name}` : "📁 other folder";
+      cells.push({ cell: [`${branch}pane ${p.pane.where}`, wt, who(p), p.status], at: out.length });
+      out.push({ text: "", target: p.pane.id, key: `pane:${p.pane.id}` });
+    });
   }
+  const idle = map.rows.filter((r) => !r.main && !map.panes.some((p) => p.row === r && p.chat) && !map.noPane.some((s) => s.row === r));
+  out.push({ text: `🌿 worktrees with no chat: ${idle.length ? idle.map((r) => r.name + (r.removable ? " 🧹" : "")).join(", ") : "none"}`, target: null, key: "idle" });
   const done = columns(cells.map((c) => c.cell));
   cells.forEach((c, i) => (out[c.at].text = done[i]));
   out.push({ text: `☁ chats with no pane: ${map.noPane.length ? map.noPane.map((s) => `${s.name || s.id.slice(0, 8)}${s.row ? ` (${s.row.name})` : ""}`).join(", ") : "none"}`, target: null, key: "cloud" });
@@ -137,8 +102,8 @@ export function fit(s: string, n: number): string {
 const clock = () => new Date().toTimeString().slice(0, 5);
 
 // One screen: title, the lines (selected one in reverse video, scrolled to stay in view), the keys.
-export function frame(ls: Line[], view: View, sel: number, cols: number, rowsN: number): string[] {
-  const title = `Work map ─ ${view === "worktree" ? "by worktree ─ [Tab] by tab" : "by tab ─ [Tab] by worktree"}`;
+export function frame(ls: Line[], sel: number, cols: number, rowsN: number): string[] {
+  const title = "Work map ─ by tab";
   const head = title + " ".repeat(Math.max(1, cols - width(title) - 5)) + clock();
   const room = Math.max(1, rowsN - 3);
   const top = Math.max(0, Math.min(sel - Math.floor(room / 2), ls.length - room));
@@ -146,11 +111,10 @@ export function frame(ls: Line[], view: View, sel: number, cols: number, rowsN: 
     const t = fit(l.text, cols);
     return top + i === sel ? `\x1b[7m${t}${" ".repeat(Math.max(0, cols - width(t)))}\x1b[0m` : t;
   });
-  return [head, "", ...body, ...Array(Math.max(0, room - body.length)).fill(""), "↑↓ move   Enter jump   Tab switch view   Esc close"];
+  return [head, "", ...body, ...Array(Math.max(0, room - body.length)).fill(""), "↑↓ move   Enter jump   Esc close"];
 }
 
 async function popup(client: string) {
-  let view: View = "worktree";
   let ls: Line[] = [];
   let sel = -1;
   let want: string | null = null; // the selected line's key, kept across redraws
@@ -161,12 +125,12 @@ async function popup(client: string) {
   const draw = () => {
     const cols = process.stdout.columns || 80;
     const rowsN = process.stdout.rows || 24;
-    const f = frame(ls, view, sel, cols, rowsN);
+    const f = frame(ls, sel, cols, rowsN);
     process.stdout.write("\x1b[?25l\x1b[H" + f.map((l) => l + "\x1b[K").join("\r\n") + "\x1b[J");
   };
   const load = async () => {
     refreshIfDue();
-    ls = lines(buildMap(await machine(), waitingPanes()), view);
+    ls = lines(buildMap(await machine(), waitingPanes()));
     const again = want ? ls.findIndex((l) => l.key === want && l.target) : -1;
     sel = again >= 0 ? again : pick(0, 1);
     want = sel >= 0 ? ls[sel].key : null;
@@ -185,7 +149,6 @@ async function popup(client: string) {
     if (k === "\x1b" || k === "q" || k === "\x03") quit();
     else if (k === "\x1b[A" || k === "\x1bOA" || k === "k") { const i = pick(sel - 1, -1); if (i >= 0) sel = i; }
     else if (k === "\x1b[B" || k === "\x1bOB" || k === "j") { const i = pick(sel + 1, 1); if (i >= 0) sel = i; }
-    else if (k === "\t") { view = view === "worktree" ? "tab" : "worktree"; void load(); return; }
     else if (k === "\r" || k === "\n") {
       const t = sel >= 0 ? ls[sel].target : null;
       if (t) Bun.spawnSync([...TMUX, "switch-client", "-c", client, "-t", t, ";", "select-window", "-t", t, ";", "select-pane", "-t", t]);
@@ -208,9 +171,9 @@ if (import.meta.main) {
   } else if (cmd === "popup" && arg) {
     await popup(arg);
   } else if (cmd === "print") {
-    console.log(lines(buildMap(await machine(), waitingPanes()), arg === "tab" ? "tab" : "worktree").map((l) => l.text).join("\n"));
+    console.log(lines(buildMap(await machine(), waitingPanes())).map((l) => l.text).join("\n"));
   } else {
-    console.error("usage: workmap.ts open <client> | popup <client> | print [tab]");
+    console.error("usage: workmap.ts open <client> | popup <client> | print");
     process.exit(2);
   }
 }

@@ -21,12 +21,12 @@ test("a folder's worktree is the deepest holding it, so a worktree wins over its
 
 test("a frame: title and clock, the selected line in reverse video, cut lines end in …, the keys last", () => {
   const ls = [{ text: "a".repeat(50), target: "%1", key: "1" }, { text: "b", target: "%2", key: "2" }];
-  const f = frame(ls, "worktree", 1, 40, 8);
-  expect(f[0]).toMatch(/^Work map ─ by worktree ─ \[Tab\] by tab +\d\d:\d\d$/);
+  const f = frame(ls, 1, 40, 8);
+  expect(f[0]).toMatch(/^Work map ─ by tab +\d\d:\d\d$/);
   expect(f[2]).toBe(fit("a".repeat(50), 40));
   expect(f[2].endsWith("…")).toBe(true);
   expect(f[3].startsWith("\x1b[7mb")).toBe(true);
-  expect(f.at(-1)).toBe("↑↓ move   Enter jump   Tab switch view   Esc close");
+  expect(f.at(-1)).toBe("↑↓ move   Enter jump   Esc close");
   expect(f.length).toBe(8);
 });
 
@@ -54,7 +54,7 @@ const git = (cwd: string, ...a: string[]) => run(["git", "-c", "user.name=t", "-
 const tmux = (sock: string, ...a: string[]) => run(["tmux", "-L", sock, "-f", "/dev/null", ...a]);
 const T = (...a: string[]) => tmux(`${tag}-user`, ...a);
 const O = (...a: string[]) => tmux(`${tag}-outer`, ...a);
-const map = (view = "") => run(["bun", SCRIPT, "print", ...(view ? [view] : [])]);
+const map = () => run(["bun", SCRIPT, "print"]);
 const session = (file: string, s: object) => writeFileSync(join(sessions, `${file}.json`), JSON.stringify({ pid: process.pid, ...s }));
 const panes: Record<string, string> = {};
 
@@ -108,53 +108,34 @@ afterAll(() => {
 
 const lineOf = (text: string, has: string) => text.split("\n").find((l) => l.includes(has)) ?? "";
 
-test("by worktree: two chats in one, a background chat, a plain shell, main folders, other folders", () => {
+test("tabs: the tab on screen, then hidden sessions with their start day; each pane with its worktree and chat", () => {
   const m = map();
   const ls = m.split("\n");
-  const at = (has: string) => ls.findIndex((l) => l.includes(has));
-  // the two chats of issue-10 sit under it, one waiting on you, one working
-  expect(ls[at("🌿 issue-10 ")]).toContain("#10 open");
-  expect(ls[at("🌿 issue-10 ") + 1]).toMatch(/├ tab u › win 1 "two" › pane u:1\.0 +✳ Chat A +✏️ working$/);
-  expect(ls[at("🌿 issue-10 ") + 2]).toMatch(/└ tab u › win 1 "two" › pane u:1\.1 +✳ Chat B +⏳ you$/);
-  // the background chat: under its worktree with no pane, and in the ☁ line
-  expect(ls[at("🌿 issue-11 ") + 1]).toMatch(/└ ☁ bg-chat +no pane$/);
-  expect(lineOf(m, "☁ chats with no pane:")).toBe("☁ chats with no pane: bg-chat (issue-11), dot-chat (claude-wt/live)");
-  // a plain shell is no chat
-  expect(lineOf(m, "🌿 issue-12 ")).toContain("#12 closed");
-  expect(lineOf(m, "🌿 issue-12 ")).toContain("no chat");
-  expect(ls[at("🌿 issue-12 ") + 1]).toMatch(/└ tab u › win 2 "sh" › pane u:2\.0 +shell$/);
-  expect(lineOf(m, "🏠 navigator")).toContain("main");
-  expect(ls[at("🏠 navigator") + 1]).toMatch(/└ 🙈 session v › win 0 "bash" › pane v:0\.0 +✳ Main chat +✏️ working$/);
-  expect(lineOf(m, "🏠 dotclaude")).toContain("no chat");
-  expect(ls[at("📁 other folders") + 1]).toContain(`pane u:0.0`);
+  expect(ls[0]).toBe("▣ tab u · on screen");
+  // window 0 in a folder outside every repo, a plain shell
+  expect(ls[1]).toMatch(/^   ├ pane u:0\.0 +📁 other folder +shell$/);
+  // two chats in one worktree, one waiting on you, one working
+  expect(ls[2]).toMatch(/^   ├ pane u:1\.0 +🌿 issue-10 +✳ Chat A +✏️ working$/);
+  expect(ls[3]).toMatch(/^   ├ pane u:1\.1 +🌿 issue-10 +✳ Chat B +⏳ you$/);
+  expect(ls[4]).toMatch(/^   └ pane u:2\.0 +🌿 issue-12 +shell$/);
+  expect(ls[5]).toBe("🙈 hidden: no tab shows these; Enter shows one in this tab");
+  expect(ls[6]).toMatch(/^ ▣ session v · since \w{3} \d{1,2} \w{3}$/);
+  expect(ls[7]).toMatch(/^   └ pane v:0\.0 +🏠 navigator +✳ Main chat +✏️ working$/);
+  // a plain shell is no chat; a background chat and one whose pane closed are ☁, with their worktree
+  expect(ls[8]).toBe("🌿 worktrees with no chat: issue-12 🧹, claude-wt/old 🧹");
+  expect(ls[9]).toBe("☁ chats with no pane: bg-chat (issue-11), dot-chat (claude-wt/live)");
+  expect(ls.length).toBe(10);
 });
 
 test("🧹: a worktree with a live chat never, in the map, the list and the bar; one whose chat ended, yes", () => {
-  const m = map();
-  expect(lineOf(m, "🌿 claude-wt/live ")).not.toContain("🧹"); // merged, no issue, no claim: only the chat keeps it
-  expect(lineOf(m, "🌿 claude-wt/old ")).toContain("🧹");
-  expect(lineOf(m, "🌿 claude-wt/old ")).toContain("no chat");
-  expect(lineOf(m, "🌿 issue-12 ")).toContain("🧹"); // closed, a shell is no chat
+  expect(lineOf(map(), "worktrees with no chat")).not.toContain("claude-wt/live"); // merged, no issue, no claim: only the chat keeps it
   expect(lineOf(run(["bun", WT, "list"]), "claude-wt/live ")).not.toContain("🧹");
+  expect(lineOf(run(["bun", WT, "list"]), "claude-wt/old ")).toContain("🧹");
   expect(run(["bun", WT, "bar"])).not.toContain("claude-wt/live");
   expect(run(["bun", WT, "bar"])).toContain("claude-wt/old");
 });
 
-test("by tab: tab › window › pane with its worktree; hidden sessions apart; worktrees with no chat and ☁ chats too", () => {
-  const m = map("tab");
-  const ls = m.split("\n");
-  expect(ls[0]).toBe("▣ tab u · on screen");
-  const h = ls.indexOf("🙈 hidden: no tab shows these; Enter shows one in this tab");
-  expect(h).toBeGreaterThan(0);
-  expect(ls[h + 1]).toMatch(/^ ▣ session v · since \w{3} \d{1,2} \w{3}$/);
-  expect(lineOf(m, "pane u:1.1")).toMatch(/win 1 "two" › pane u:1\.1 +🌿 issue-10 +✳ Chat B +⏳ you$/);
-  expect(lineOf(m, "pane v:0.0")).toContain("🏠 navigator");
-  expect(lineOf(m, "pane u:0.0")).toContain("📁 other folder");
-  expect(lineOf(m, "worktrees with no chat")).toBe("🌿 worktrees with no chat: issue-12 🧹, claude-wt/old 🧹");
-  expect(lineOf(m, "☁ chats with no pane:")).toContain("bg-chat (issue-11)");
-});
-
-test("Ctrl+b W: the pop-up draws in under half a second; ↓ Tab Enter jump to the pane; Esc closes", () => {
+test("Ctrl+b W: the pop-up draws in under half a second; ↓ Enter jump to the pane; Esc closes", () => {
   const client = T("list-clients", "-F", "#{client_name}");
   expect(T("display", "-p", "-t", "u", "#{window_index}")).toBe("0");
   const screen = () => O("capture-pane", "-p");
@@ -166,14 +147,13 @@ test("Ctrl+b W: the pop-up draws in under half a second; ↓ Tab Enter jump to t
 
   const t0 = performance.now();
   run(["bun", SCRIPT, "open", client]);
-  const ms = (performance.now() - t0) + until((s) => s.includes("Work map ─ by worktree") && s.includes("issue-10"));
+  const ms = (performance.now() - t0) + until((s) => s.includes("Work map ─ by tab") && s.includes("issue-10"));
   console.log(`pop-up drawn in ${Math.round(ms)} ms`);
   expect(ms).toBeLessThan(500);
   expect(screen()).toContain("✳ Chat B");
 
-  // Tab: by tab, "tab u" selected; ↓↓↓ passes window 0 and Chat A to Chat B
-  O("send-keys", "Tab");
-  expect(until((s) => s.includes("Work map ─ by tab"))).toBeLessThan(3000);
+  expect(screen()).not.toContain("Tab"); // one view, no Tab key
+  // "tab u" selected; ↓↓↓ passes window 0 and Chat A to Chat B
   for (let i = 0; i < 3; i++) { O("send-keys", "Down"); Bun.sleepSync(100); }
   Bun.sleepSync(200);
   O("send-keys", "Enter");
