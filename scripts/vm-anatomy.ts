@@ -27,6 +27,7 @@ export interface Roots { home: string; repo: string; managed: string }
 export const KINDS: Record<string, string> = {
   "skills-global": "Skills for every project (`~/.claude/skills`)",
   "skills-project": "Navigator skills (`.claude/skills`)",
+  "agents-global": "Agents for every project (`~/.claude/agents`)",
   agents: "Navigator agents (`.claude/agents`)",
   rules: "Rules (`~/.claude/rules`, `.claude/rules`)",
   hooks: "Hooks wired in settings, by event",
@@ -141,8 +142,8 @@ export function scan(r: Roots): Item[] {
     const p = join(r.repo, ".claude", "skills", n, "SKILL.md");
     if (existsSync(p)) items.push(mdItem("skills-project", p, n));
   }
-  for (const n of list(join(r.repo, ".claude", "agents")).filter((n) => n.endsWith(".md")))
-    items.push(mdItem("agents", join(r.repo, ".claude", "agents", n), n.replace(/\.md$/, "")));
+  for (const [dir, kind] of [[join(claude, "agents"), "agents-global"], [join(r.repo, ".claude", "agents"), "agents"]] as const)
+    for (const n of list(dir).filter((n) => n.endsWith(".md"))) items.push(mdItem(kind, join(dir, n), n.replace(/\.md$/, "")));
   for (const [dir, label] of [[join(claude, "rules"), "~/.claude/rules/"], [join(r.repo, ".claude", "rules"), ".claude/rules/"]] as const)
     for (const n of list(dir).filter((n) => n.endsWith(".md"))) items.push(mdItem("rules", join(dir, n), label + n));
 
@@ -223,7 +224,7 @@ export function mentionPattern(it: Pick<Item, "kind" | "name">): RegExp {
 // The item's own file and folder don't count.
 export function addUsers(items: Item[], corpus: { path: string; text: string }[]) {
   for (const it of items) {
-    if (!["skills-global", "skills-project", "agents", "hook-files", "scripts"].includes(it.kind)) continue;
+    if (!["skills-global", "skills-project", "agents-global", "agents", "hook-files", "scripts"].includes(it.kind)) continue;
     const own = it.kind.startsWith("skills") ? dirname(it.path) + "/" : it.path;
     const re = mentionPattern(it);
     const users = corpus.filter((f) => f.path !== it.path && !f.path.startsWith(own) && !isTest(f.path) && re.test(f.text));
@@ -245,7 +246,7 @@ function corpus(r: Roots) {
 }
 
 export function renderTable(items: Item[], kind: string): string {
-  const withUse = ["skills-global", "skills-project", "agents", "hook-files", "scripts"].includes(kind);
+  const withUse = ["skills-global", "skills-project", "agents-global", "agents", "hook-files", "scripts"].includes(kind);
   const head = withUse ? "| Name | What | Why | Used by |\n|---|---|---|---|" : "| Name | What | Why |\n|---|---|---|";
   const rows = items.filter((i) => i.kind === kind).map((i) =>
     `| \`${i.name}\` | ${i.what || "—"} | ${i.why.join(" ") || "—"} |${withUse ? ` ${i.usedBy ?? "—"} |` : ""}`);

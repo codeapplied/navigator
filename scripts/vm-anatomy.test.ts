@@ -63,12 +63,14 @@ test("drift: nothing when disk and map match, else one Map line naming both side
   expect(line).toStartWith("Map: docs/vm-anatomy.md out of date, 1 new on disk (new.md); 1 gone from disk (old.md) →");
 });
 
-test("scan finds skills, rules, wired and unwired hooks, scripts, helpers and repos in a fake home", () => {
+test("scan finds skills, agents, rules, wired and unwired hooks, scripts, helpers and repos in a fake home", () => {
   const home = mkdtempSync(join(tmpdir(), "anatomy-"));
   const repo = join(home, "navigator");
   const w = (p: string, s: string) => { mkdirSync(join(p, ".."), { recursive: true }); writeFileSync(p, s); };
   w(join(home, ".claude/skills/yaarjoy-git/SKILL.md"), "---\nname: yaarjoy-git\ndescription: Git housekeeping (#118).\n---\n");
   w(join(home, ".claude/rules/look-back.md"), "# Look back (#248)\n\nChesterton's fence.\n");
+  w(join(home, ".claude/agents/Explore.md"), "---\nname: Explore\ndescription: Read-only search agent.\nmodel: haiku\n---\n");
+  w(join(repo, ".claude/agents/whats-waiting.md"), "---\nname: whats-waiting\ndescription: Reports what is waiting.\n---\n");
   w(join(home, ".claude/hooks/stop-check.sh"), "#!/bin/sh\n# Stop hook: checks (#181).\n");
   w(join(home, ".claude/hooks/old.ts"), "// Gone guard.\n");
   w(join(home, ".claude/settings.json"), JSON.stringify({ hooks: { Stop: [{ hooks: [{ command: join(home, ".claude/hooks/stop-check.sh") }] }] } }));
@@ -82,6 +84,8 @@ test("scan finds skills, rules, wired and unwired hooks, scripts, helpers and re
   const by = (k: string) => items.filter((i) => i.kind === k).map((i) => i.name);
   expect(by("skills-global")).toEqual(["yaarjoy-git"]);
   expect(by("rules")).toEqual(["~/.claude/rules/look-back.md"]);
+  expect(by("agents-global")).toEqual(["Explore"]);
+  expect(by("agents")).toEqual(["whats-waiting"]);
   expect(by("hooks")).toEqual(["Stop: stop-check.sh"]);
   expect(items.find((i) => i.name === "old.ts")!.what).toStartWith("**not run by any settings file.**");
   expect(items.find((i) => i.name === "stop-check.sh")!.why).toEqual(["#181"]);
