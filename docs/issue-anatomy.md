@@ -78,7 +78,8 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/vm/issue-window.sh` | `open`: worktree + split pane; `run`: Claude in it, removes the worktree on `/exit`; `watch`: the launching chat's background job, printing each change of the build (waiting, check red, merged, pane closed) | #340, #453, #510 |
 | `scripts/vm/claude-pane-place.sh` | places the new pane, names it in the bar | #335 |
 | `scripts/vm/pane-where.sh` | the strip on each pane: folder, branch, unsaved | #389, #390 |
-| `scripts/vm/worktrees.ts` | `Ctrl+b W` menu of every worktree (issue open or closed, pane, unsaved, claim, size, 🧹 removable), the bar's 🧹 segment, `list` for a chat | #547 |
+| `scripts/vm/worktrees.ts` | every worktree's state (issue open or closed, PR and checks, pane, unsaved, claim, live chat, size, 🧹 removable), the bar's 🧹 segment, `list` for a chat | #547, #521 |
+| `scripts/vm/workmap.ts` | `Ctrl+b W` Work map pop-up, by tab: the tab on screen, then 🙈 hidden sessions, each pane with its worktree and chat (⏳ you, ✏️ working); worktrees with no chat; Enter jumps to the pane | #521 |
 | `scripts/trace.ts` | commits and issues behind a file's lines | #248 |
 | `scripts/choices.ts` | reads choices, notes answers, flips the label | #256 |
 | `scripts/change-map.ts` | the facts for the closing change map | #446 |
@@ -158,7 +159,7 @@ Every chat that changes navigator works in its own worktree on its own branch, f
 | Moved in with EnterWorktree | Claude Code refuses Bash it can't show runs no git: pane typing, multi-line `gh-app` bodies, `$TMUX_PANE` (#159) | quick work; step out (ExitWorktree keep) for each refused step |
 
 - **The main folder** (`/home/joy/navigator`) only refreshes and merges; the band mods load from it, so `band-update.sh` brings a merged band change there (#411).
-- **Seeing them all**: `Ctrl+b W` lists every worktree of both repos, a pane or not, and the bar names the 🧹 removable ones; `bun scripts/vm/worktrees.ts list` prints the same rows (#547).
+- **Seeing them all**: `Ctrl+b W` opens the Work map, every tab and hidden session with the worktree and chat in each pane, then the worktrees with no chat, and the bar names the 🧹 removable ones; `bun scripts/vm/workmap.ts print` prints the map and `bun scripts/vm/worktrees.ts list` every worktree of both repos with its issue, PR and size (#547, #521).
 - **Claims**: `~/.claude/state/claims.json`. Every chat's start lists the worktrees others hold; leave those alone and ask. A claim follows a chat moved to the background (#142) and survives `/clear` (#435). Hand-over: `bun ~/.claude/hooks/work-guard.ts release <worktree>`, on the job seeker's yes.
 - **Pushing**: plain `git push` gets 403 on the VM; `gh-app git push navigator origin <branch>` goes through a mirror owned by `navi-keys` (#337). GitHub deletes the remote branch on merge (#172); the local branch goes with `git branch -d`.
 - **Limits**: a branch lives at most 1 day, at most 3 open per repo; every turn ends with its commits pushed (`stop-check.sh` sends Claude back otherwise).

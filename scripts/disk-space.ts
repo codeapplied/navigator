@@ -5,8 +5,8 @@
 // Inside the sandbox a tool can't hard-link from its cache, so it copies: uv
 // copied 6 GB per worktree until #195, and the copies filled the disk.
 //
-// When free space is low it also lists the 🧹 removable worktrees, read from the worktree menu's
-// saved rows (scripts/vm/worktrees.ts, #547); none saved yet, none listed.
+// When free space is low it also lists the 🧹 removable worktrees, read from the worktree
+// refresh's saved rows (scripts/vm/worktrees.ts, #547); none saved yet, none listed.
 //
 // Run: bun scripts/disk-space.ts
 
