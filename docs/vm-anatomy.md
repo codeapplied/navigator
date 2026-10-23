@@ -189,12 +189,19 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `yaarjoy-navi-write` | Writes any Document from the Portfolio (Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter, Platform pro… | — | 28: ~/.claude/settings.json, CLAUDE.md |
 <!-- /vm-anatomy:skills-project -->
 
+### Agents for every project
+<!-- vm-anatomy:agents-global -->
+| Name | What | Why | Used by |
+|---|---|---|---|
+| `Explore` | Read-only search agent for broad fan-out searches — when answering means sweeping many files, directories, or naming conventions and you only need th… | — | 3: ~/.claude/CLAUDE.md, docs/research/claude-model-choice-by-task.md |
+<!-- /vm-anatomy:agents-global -->
+
 ### Navigator agents
 <!-- vm-anatomy:agents -->
 | Name | What | Why | Used by |
 |---|---|---|---|
 | `whats-waiting` | Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, Milestones, Dependabot alerts, leftover forks, expiring… | #88 #535 | 4: docs/agents/issue-tracker.md, docs/issue-anatomy.md |
-| `yaarjoy-navi-pr-review` | Reviews a navigator or claude-config PR with fresh eyes for bugs and unmet Done-when boxes, before it merges. | — | 3: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/issue-anatomy.md |
+| `yaarjoy-navi-pr-review` | Reviews a navigator or claude-config PR with fresh eyes for bugs and unmet Done-when boxes, before it merges. | — | 4: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/issue-anatomy.md |
 | `yaarjoy-navi-resume-review` | Reviews a Resume PDF cold, as a recruiter would, against the Quality bar. | — | 3: .claude/skills/yaarjoy-navi-write/quality-bar.md, .claude/skills/yaarjoy-navi-write/resume.md |
 <!-- /vm-anatomy:agents -->
 
