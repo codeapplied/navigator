@@ -36,7 +36,7 @@ flowchart LR
   end
   VSC -- SSH --> Tmux
   Tmux --> CC
-  Tmux -. workmap.ts: issue, PR, pane, chat, claim, size .-> Nav
+  Tmux -. workmap.ts: tab, pane, chat, worktree .-> Nav
   CC --> Home
   Root -- managed settings, work guard --> CC
   CC --> Nav
@@ -300,7 +300,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/issue-window.sh` | An issue's own chat: its worktree made with plain git, and Claude started inside it in a split pane beside the pane the job seeker is looking at (#34… | #340 #335 #334 #330 | 8: CLAUDE.md, ~/.claude/rules/safe-execution.md |
 | `scripts/vm/navi-keys-forward` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | #337 | 5: docs/vm-setup.md, scripts/review-model.ts |
 | `scripts/vm/pane-where.sh` | Pane location strip (#389): the title line on top of every tmux pane, saying which folder kind and branch the pane is in. | #389 #396 | 4: CLAUDE.md, docs/issue-anatomy.md |
-| `scripts/vm/workmap.ts` | Work map (#521): Ctrl+b W opens a tmux pop-up showing every worktree with the tabs, windows, panes and Claude chats working in it, or (Tab) every tab… | #521 #519 #253 | 4: docs/issue-anatomy.md, docs/vm-setup.md |
+| `scripts/vm/workmap.ts` | Work map (#521): Ctrl+b W opens a tmux pop-up of every tab, then the hidden sessions, each pane with the worktree it is in and its Claude chat; one v… | #521 #519 #253 | 4: docs/issue-anatomy.md, docs/vm-setup.md |
 | `scripts/vm/worktrees.ts` | Worktree state (#547): one row per git worktree of navigator and ~/.claude (~/claude-wt), saying its issue open or closed (or, with no issue in its n… | #547 #521 | 5: docs/issue-anatomy.md, docs/vm-setup.md |
 | `scripts/vm-anatomy.ts` | The VM's anatomy lists (#366): every skill, agent, rule, hook, script, helper, plugin, MCP server and repo found on disk, each with what it does (its… | #366 | 5: CLAUDE.md, AGENTS.md |
 <!-- /vm-anatomy:scripts -->
