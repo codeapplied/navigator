@@ -106,6 +106,7 @@ test("open starts from a pushed branch of the issue, whatever its slug (#579)", 
   expect(existsSync(wt)).toBe(false);
   expect(git("-C", earlier, "log", "-1", "--format=%s").stdout.toString().trim()).toBe("earlier chat");
   expect(calls()).toContain("run 7 earlier sonnet'");
+  expect(r.out).toContain("slug: earlier");
 });
 
 test("open refuses to pick between several pushed branches, and a slug that is not words (#579)", () => {

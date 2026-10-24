@@ -149,10 +149,12 @@ case "$cmd" in
     open=$(build_pane)
     if [ -n "$open" ]; then
       echo "issue-$n is already open in pane $(named "$open")"
+      echo "slug: $slug"
     else
       p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$up" -c "$wt" "CLAUDE_PANE=1 bash -lc '$SELF run $n $slug $model'")
       bash "$PLACE" "$p" "issue-$n"
       echo "issue-$n opened in pane $(named "$p"), beside pane $(named "$up"), on ${model^}"
+      echo "slug: $slug"
     fi
     ;;
   run)
