@@ -6,7 +6,8 @@
 #   issue-window.sh open <n> <slug> [opus|sonnet]
 #                                     make .claude/worktrees/issue-<n>-<slug> on branch issue-<n>-<slug>
 #                                     from origin/main (refresh origin first: yaarjoy-git, Repo access),
-#                                     or reuse it; split the job seeker's pane and run 'run' in the new
+#                                     or from the pushed branch origin/issue-<n>-* when one exists,
+#                                     whatever its slug (#579; no upstream, origin is a mirror ref); or reuse it; split the job seeker's pane and run 'run' in the new
 #                                     pane, their cursor staying put (claude-pane-place.sh names it in
 #                                     the bar and spreads 3+ Claude panes evenly). The build chat's
 #                                     model, Sonnet unless the start check picked Opus, is set at launch:
@@ -16,7 +17,8 @@
 #                                     when it ends with /exit (#519): fetch with prune; save leftovers
 #                                     as a work-in-progress commit (a file with a key or password shape
 #                                     keeps the folder instead); push and open a draft PR when the branch
-#                                     isn't merged; remove the worktree and the local branch once its
+#                                     isn't merged, and a short "Stopped at" comment on the issue when
+#                                     the chat left none (#579); remove the worktree and the local branch once its
 #                                     commits are on GitHub; delete the other merged local branches; close
 #                                     the pane. A push that fails keeps the folder. Any other end keeps
 #                                     both, r resumes (#453)
@@ -112,8 +114,23 @@ sweep_merged() {
 
 case "$cmd" in
   open)
+    # A branch for this issue already on GitHub is the hand-off from an earlier chat (#579): the
+    # newest one, whatever its slug, becomes this chat's branch, worktree and slug.
+    pushed=$(git -C "$ROOT" for-each-ref --sort=-committerdate --format='%(refname:short)' "refs/remotes/origin/issue-$n-*" | head -1)
+    pushed=${pushed#origin/}
+    if [ -n "$pushed" ] && [ "$pushed" != "$name" ] && [ ! -d "$wt" ]; then
+      name=$pushed slug=${pushed#issue-$n-}
+      wt="$ROOT/.claude/worktrees/$name"
+    fi
     if [ -d "$wt" ]; then
       echo "worktree $name exists: reusing it"
+    elif [ -n "$pushed" ] && [ "$pushed" = "$name" ]; then
+      if git -C "$ROOT" show-ref -q --verify "refs/heads/$name"; then
+        git -C "$ROOT" worktree add --quiet "$wt" "$name"
+      else
+        git -C "$ROOT" worktree add --quiet --no-track -b "$name" "$wt" "origin/$name"
+      fi
+      echo "worktree $name made from the pushed branch origin/$name"
     else
       # --no-track: the branch gets its own upstream at its first push, never main's.
       git -C "$ROOT" worktree add --quiet --no-track -b "$name" "$wt" origin/main
@@ -138,6 +155,7 @@ case "$cmd" in
     # A chat killed before its first message saves nothing to resume, so r starts it again.
     chats="$HOME/.claude/projects/$(printf %s "$wt" | sed 's/[^A-Za-z0-9]/-/g')"
     code=0
+    began=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     claude --model "$model" "issue $n" || code=$?
     while [ "$code" -ne 0 ]; do
       echo
@@ -180,6 +198,16 @@ case "$cmd" in
           && echo "issue-window: draft PR opened for $name" || echo "issue-window: draft PR not opened; branch $name is on GitHub"
       fi
       pushed=1
+      # The hand-off note (#579): the chat posts its own Stopped at comment; when it left none since
+      # this run began, post the short one from the last commit and the draft PR.
+      noted=$(gh-app gh issue view "$n" --repo codeapplied/navigator --json comments \
+        --jq "[.comments[] | select(.createdAt > \"$began\") | .body | select(test(\"Stopped at\"))] | length" 2>/dev/null || echo 0)
+      if [ "${noted:-0}" = 0 ]; then
+        prn=$(gh-app gh pr list --repo codeapplied/navigator --head "$name" --state open --json number --jq '.[0].number' 2>/dev/null || true)
+        gh-app gh issue comment "$n" --repo codeapplied/navigator \
+          --body "**Stopped at** (the chat ended without a note). Last commit: $(git -C "$ROOT" log -1 --format=%s "$name"). Branch: \`$name\`. Draft PR: ${prn:+#}${prn:-not opened}." >/dev/null 2>&1 \
+          && echo "issue-window: Stopped at comment posted on #$n" || echo "issue-window: Stopped at comment not posted"
+      fi
     fi
     git -C "$ROOT" worktree remove --force "$wt"
     echo "issue-window: worktree $name removed"
