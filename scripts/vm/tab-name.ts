@@ -12,7 +12,7 @@
 //   bun tab-name.ts title <session> tmux set-titles-string: the VS Code tab title
 //
 // Tests: bun test scripts/vm/tab-name.test.ts
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 const WAITING = process.env.CLAUDE_WAITING_DIR ?? `${process.env.HOME}/.cache/claude-waiting`;
 const STOP = new Set(["the", "and", "for", "with", "this", "that", "can", "you", "please", "from", "into", "about", "what", "how", "why"]);
@@ -21,6 +21,24 @@ const STOP = new Set(["the", "and", "for", "with", "this", "that", "can", "you",
 export function topicOf(ask: string, words = 3): string {
   const w = (ask.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((x) => x.length >= 3 && !STOP.has(x));
   return w.slice(0, words).join("-");
+}
+
+// A typed ask, not a system notice (those start with "<").
+const isAsk = (t: string) => t.trim() !== "" && !t.trimStart().startsWith("<");
+
+// The first real ask in a saved chat (its transcript, one JSON per line); "" when none or unreadable.
+export function firstAskOf(transcript: string): string {
+  let text = "";
+  try { text = readFileSync(transcript, "utf8"); } catch { return ""; }
+  for (const line of text.split("\n")) {
+    if (!line.includes('"type":"user"')) continue;
+    try {
+      const e = JSON.parse(line);
+      const c = e.message?.content;
+      if (e.type === "user" && !e.isMeta && typeof c === "string" && isAsk(c) && topicOf(c)) return c;
+    } catch { /* skip a torn line */ }
+  }
+  return "";
 }
 
 export interface Work { issue: number | null; slug: string }
@@ -69,7 +87,7 @@ function waitingIn(session: string): boolean {
   return ids.some((id) => here.has(id));
 }
 
-async function stdinJson(): Promise<{ prompt?: string }> {
+async function stdinJson(): Promise<{ prompt?: string; transcript_path?: string }> {
   if (process.stdin.isTTY) return {};
   try { return JSON.parse(await Bun.stdin.text()); } catch { return {}; }
 }
@@ -77,7 +95,7 @@ async function stdinJson(): Promise<{ prompt?: string }> {
 const opt = (sid: string, name: string) => tmux("show-options", "-v", "-t", sid, name);
 
 // Rename this pane's tab and window to the work. Always exits 0: a hook never blocks a chat.
-export async function sync(pane = process.env.TMUX_PANE ?? "", ask = ""): Promise<string> {
+export async function sync(pane = process.env.TMUX_PANE ?? "", ask = "", transcript = ""): Promise<string> {
   if (!pane) return "";
   const sid = tmux("display", "-p", "-t", pane, "#{session_id}");
   if (!sid) return "";
@@ -86,8 +104,8 @@ export async function sync(pane = process.env.TMUX_PANE ?? "", ask = ""): Promis
   const branch = cwd ? Bun.spawnSync(["git", "-C", cwd, "branch", "--show-current"], { stdout: "pipe", stderr: "pipe" }).stdout.toString() : "";
   const work = workOf(branch);
   let topic = opt(sid, "@topic");
-  if (!topic && ask && !ask.trimStart().startsWith("<") && work.issue === null) { // a system notice is no ask
-    topic = topicOf(ask);
+  if (!topic && work.issue === null) { // a system notice is no ask; a chat begun before the hooks is read from its saved chat
+    topic = topicOf(isAsk(ask) ? ask : "") || topicOf(transcript ? firstAskOf(transcript) : "");
     if (topic) tmux("set-option", "-t", sid, "@topic", topic);
   }
   const line = Number(opt(sid, "@line"));
@@ -108,7 +126,8 @@ export async function sync(pane = process.env.TMUX_PANE ?? "", ask = ""): Promis
 if (import.meta.main) {
   const [cmd, arg] = process.argv.slice(2);
   if (cmd === "sync") {
-    await sync(undefined, (await stdinJson()).prompt ?? "");
+    const hook = await stdinJson();
+    await sync(undefined, hook.prompt ?? "", hook.transcript_path ?? "");
   } else if (cmd === "start") {
     await stdinJson();
     const title = await sync();
@@ -117,6 +136,7 @@ if (import.meta.main) {
     const sid = tmux("display", "-p", "-t", process.env.TMUX_PANE ?? "", "#{session_id}");
     if (!sid) { console.error("tab-name: not in a tmux pane"); process.exit(1); }
     tmux("set-option", "-t", sid, "@pin", arg);
+    tmux("set-option", "-t", sid, "@topic", arg.replace(/^main·/, "")); // the hook never fills a topic over a manual one
     await sync();
   } else if (cmd === "unpin") {
     const sid = tmux("display", "-p", "-t", process.env.TMUX_PANE ?? "", "#{session_id}");
