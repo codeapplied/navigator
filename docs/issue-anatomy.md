@@ -76,7 +76,8 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/vm/gh-app` | runs `gh` and `git` with the GitHub App key, as `navi-keys` | #104, #337 |
 | `scripts/vm/gh-project` | the board: `start`, `release`, `set` Track, `size`, `priority`, `items`, `fields` (one issue's Track, Size, Priority, read by the catch tray), `views` | #104, #459, #481 |
 | `scripts/vm/issue-window.sh` | `open`: worktree + split pane; `run`: Claude in it; on `/exit` saves leftovers as a WIP commit (key/password shapes skipped), pushes, opens a draft PR if unmerged, removes worktree and local branch, deletes other merged branches; `watch`: the launching chat's background job, printing each change of the build (waiting, check red, merged) until it ends at the change map or the pane closing | #340, #453, #510, #519, #559 |
-| `scripts/vm/claude-pane-place.sh` | places the new pane, names it in the bar | #335 |
+| `scripts/vm/claude-pane-place.sh` | places the new pane: in its line of work's tab (`line-<n>`, with a bar notice), or beside the job seeker's pane for a plain Claude window | #335, #520 |
+| `scripts/vm/tabs.ts`, `scripts/vm/navi-tab.sh` | the bar's `🆕 press +` notice and `✂` close suggestion; the VS Code `+` profile that joins the waiting tab | #520 |
 | `scripts/vm/pane-where.sh` | the strip on each pane: folder, branch, unsaved | #389, #390 |
 | `scripts/vm/worktrees.ts` | every worktree's state (issue open or closed, PR and checks, pane, unsaved, claim, live chat, size, 🧹 removable), the bar's 🧹 segment, `list` for a chat | #547, #521 |
 | `scripts/vm/workmap.ts` | `Ctrl+b W` Work map pop-up, by tab: the tab on screen, then 🙈 hidden sessions, each pane by address and pane ID (`pane 6:0.1 %99`) with its worktree and chat (⏳ you, ✏️ working); worktrees with no chat; Enter jumps to the pane | #521 #563 |

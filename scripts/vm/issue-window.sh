@@ -1,15 +1,16 @@
 #!/bin/bash
-# An issue's own chat: its worktree made with plain git, and Claude started inside it in a split pane
-# beside the pane the job seeker is looking at (#340, #335). A chat started inside a worktree gets
+# An issue's own chat: its worktree made with plain git, and Claude started inside it in a pane of its
+# line of work's tab (#340, #520; before that, beside the pane the job seeker was looking at, #335). A chat started inside a worktree gets
 # none of Claude Code's worktree refusals; one moved in with EnterWorktree does (#334, #330).
 #
 #   issue-window.sh open <n> <slug> [opus|sonnet]
 #                                     make .claude/worktrees/issue-<n>-<slug> on branch issue-<n>-<slug>
 #                                     from origin/main (refresh origin first: yaarjoy-git, Repo access),
 #                                     or from the pushed branch origin/issue-<n>-* when one exists,
-#                                     whatever its slug (#579; no upstream, origin is a mirror ref); or reuse it; split the job seeker's pane and run 'run' in the new
-#                                     pane, their cursor staying put (claude-pane-place.sh names it in
-#                                     the bar and spreads 3+ Claude panes evenly). The build chat's
+#                                     whatever its slug (#579; no upstream, origin is a mirror ref); or reuse it; run 'run' in a new pane of tmux
+#                                     session line-<top issue> (a sub-issue joins its parent's tab; a
+#                                     new line opens a background tab with a "press +" notice in the
+#                                     bar, claude-pane-place.sh), the job seeker's tab never moving. The build chat's
 #                                     model, Sonnet unless the start check picked Opus, is set at launch:
 #                                     a switch mid-chat re-reads it uncached (#551)
 #   issue-window.sh run <n> <slug> [opus|sonnet]
@@ -60,9 +61,18 @@ build_pane() {
     | grep -F -e "/issue-window.sh run $n $slug'" -e "/issue-window.sh run $n $slug " | cut -d' ' -f1 | head -1 || true
 }
 
-# The pane the job seeker is looking at: the client with the latest activity (yaarjoy-claude-pane).
-pane_of_user() {
-  tmux list-clients -F '#{client_activity} #{pane_id}' | sort -rn | head -1 | cut -d' ' -f2-
+# The line of work an issue belongs to: its top issue, found by walking up the parents (GitHub's
+# sub-issue "parent"); the issue itself when it has none or GitHub can't answer. ISSUE_WINDOW_LINE
+# overrides it (tests, or a line the job seeker names).
+line_of() {
+  local cur=$1 up i
+  if [[ "${ISSUE_WINDOW_LINE:-}" =~ ^[1-9][0-9]*$ ]]; then echo "$ISSUE_WINDOW_LINE"; return; fi
+  for i in 1 2 3 4 5; do
+    up=$(gh-app gh api "repos/codeapplied/navigator/issues/$cur/parent" --jq .number 2>/dev/null || true)
+    [[ "$up" =~ ^[1-9][0-9]*$ ]] && [ "$up" != "$cur" ] || break
+    cur=$up
+  done
+  echo "$cur"
 }
 
 # A pane by both its tmux names (#563): the pane ID says which pane, the address where it is now,
@@ -144,16 +154,23 @@ case "$cmd" in
       git -C "$ROOT" worktree add --quiet --no-track -b "$name" "$wt" origin/main
       echo "worktree $name made from origin/main"
     fi
-    up=$(pane_of_user)
-    [ -n "$up" ] || refuse "no tmux client attached: nowhere to show the pane"
     open=$(build_pane)
     if [ -n "$open" ]; then
       echo "issue-$n is already open in pane $(named "$open")"
       echo "slug: $slug"
     else
-      p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$up" -c "$wt" "CLAUDE_PANE=1 bash -lc '$SELF run $n $slug $model'")
-      bash "$PLACE" "$p" "issue-$n"
-      echo "issue-$n opened in pane $(named "$p"), beside pane $(named "$up"), on ${model^}"
+      # The pane joins its line of work's tab (tmux session line-<top issue>, #520), never the job
+      # seeker's own: a new line opens as a background tab and the bar says "press +".
+      line=$(line_of "$n")
+      tab="line-$line"
+      cmd_run="CLAUDE_PANE=1 bash -lc '$SELF run $n $slug $model'"
+      if tmux has-session -t "=$tab" 2>/dev/null; then
+        p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "=$tab:" -c "$wt" "$cmd_run")
+      else
+        p=$(tmux new-session -d -P -F '#{pane_id}' -s "$tab" -c "$wt" "$cmd_run")
+      fi
+      bash "$PLACE" "$p" "issue-$n" "$line"
+      echo "issue-$n opened in pane $(named "$p"), in tab $tab (line of work #$line), on ${model^}"
       echo "slug: $slug"
     fi
     ;;
