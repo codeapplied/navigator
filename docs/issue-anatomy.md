@@ -46,7 +46,7 @@ Side paths:
 | A security finding | filed in the same turn, a sub-issue when the hole is in this issue's work | `AGENTS.md`, A security review finding |
 | A new ask mid-issue | needed for this issue: goes in; else done here or a new linked issue | `AGENTS.md`, A new ask |
 | Plan past ~6 Done-when boxes or one PR | split into sub-issues before the go | `issue-tracker.md`, Sub-issue (#460) |
-| A sub-issue filed in the chat that built its parent | built right there, no new pane; released by hand | `yaarjoy-navi-issue-start`, The issue's own pane (#429) |
+| A sub-issue filed in the chat that built its parent | built right there, no new pane; freed by the work guard at chat end (#448) | `yaarjoy-navi-issue-start`, The issue's own pane (#429) |
 | The chat turns aside | a 📍 line; the parking band draws the trail | `~/.claude/rules/parking-band.md` (#397) |
 | Issue already In progress | `start` refuses: wait, take another, or take over on the job seeker's ok | `yaarjoy-navi-issue-start`, Claim it (#213) |
 | `/clear` in the pane | claim and catches stay; the cleared chat is told its issue | `work-guard.ts` (#435) |
@@ -91,7 +91,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/issue-anatomy.ts` | checks this Parts table against the files on disk; `--write` adds and drops rows | #498 |
 | `scripts/slips.ts`, `docs/agents/slips.md` | Claude's own slips, from saved chats | #220 |
 | **Hooks and mods** | | |
-| `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start, lists others', releases the board claim at chat end | setup (2026-10-12), #142, #168, #340, #360, #435 |
+| `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start, lists others', releases the board claim at chat end, and every issue the chat started with `gh-project start` (main-folder chats too) | setup (2026-10-12), #142, #168, #340, #360, #435, #448 |
 | `~/.claude/hooks/navigator-refresh.sh` | SessionStart: refreshes `origin/main` | setup (2026-10-12) |
 | `~/.claude/hooks/branch-report.sh` | SessionStart: branches with work not on `origin/main` | #118 |
 | `~/.claude/hooks/stop-check.sh` | Stop: uncommitted or unpushed work sends Claude back; the VM map behind shows a notice once per chat | setup (2026-10-12), #181, #501 |
