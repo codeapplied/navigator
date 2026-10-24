@@ -54,9 +54,9 @@ The last step before the chat's final reply, once the PR that closes the issue h
 
 A chat whose pane sits in `issue-A-*`'s worktree is told `issue B` (a `/clear` keeps the claim and the worktree, #435). Decide, then name it in one line before the first change, with the reason, for the job seeker to swap: `Keeping issue-A's worktree: #B is its follow-up and the branch isn't merged` (#606).
 
-- **Keep the worktree and branch** when B is a sub-issue or follow-up of A and A's branch is not merged: build B there (#429), the start check as usual.
-- **Otherwise** (A's branch is merged, or B is unrelated): claim B, run the start check, then open B's own pane with `issue-window.sh open` and follow it (The issue's own pane). Tell the job seeker to `/exit` this pane: one issue per chat.
-- **A not done** when the chat leaves it: commit, push, keep a draft PR and post the **Stopped at** comment (Building, #579), then `gh-project release A`, then claim B. A done (closed, or its PR merged) needs nothing.
+- **First, free A.** A not done: commit, push, keep a draft PR and post the **Stopped at** comment (Building, #579), then `gh-project release A`, so A stops counting toward the cap of 5. A done (closed, or its PR merged) needs nothing.
+- **Then keep the worktree** when B is a sub-issue or follow-up of A and A's branch is not merged: `gh-project start B`, then `git switch -c issue-B-<slug> origin/main` in this worktree (#429), the start check as usual.
+- **Otherwise** (A's branch is merged, or B is unrelated): `gh-project start B`, run the start check, then open B's own pane with `issue-window.sh open` and follow it (The issue's own pane). Tell the job seeker to `/exit` this pane: one issue per chat.
 
 ## Choosing what's next
 
