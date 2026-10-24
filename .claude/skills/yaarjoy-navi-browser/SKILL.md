@@ -23,6 +23,7 @@ The browser is the laptop's Chrome, reached through a tunnel. Before a session's
 - **LinkedIn redirect links** (`linkedin.com/safety/go/?url=...`) return 404 in Playwright: open the decoded `url` parameter instead.
 - **Click blocked by an overlay** (Breezy chat widget): navigate to the link's `href` instead.
 - **Resume upload** on Breezy auto-fills the form with mis-parsed values: re-read every field and overwrite before the user reviews.
+- **Private issue attachment** (a PDF or image on a navigator issue, `github.com/user-attachments/files/...`): GitHub answers 404 to the bot's login and to `gh-app me`. Read it through Playwright's own request (`page.request.get(url)`), which uses Chrome's GitHub login, and save the bytes to `scratch/` through `browser_evaluate`'s `filename`, then read the file with the Read tool (PDF via `pages`). Delete the `scratch/` copy when done. Untested as of 2026-10-24 (#588): confirm on first use and fix this line.
 - **Empty snapshot file**: take a fresh `browser_snapshot`.
 - **White screenshot**: the site is zoomed in the laptop's Chrome (GitHub sits at 80%, the job seeker's choice), and Playwright aims a viewport screenshot as if at 100%. Take it with `fullPage: true`, which captures the page at any zoom (#465).
 - **Several "[File chooser]" modal states**: the user clicked "Choose file" in Chrome while Playwright held the picker, which queues pickers and can swallow an upload silently. Clear each with `browser_file_upload` and no paths, then click the input and upload again.
