@@ -5,7 +5,7 @@ import { test, expect } from 'bun:test'
 
 import {
   EMPTY, addNote, applyText as applyAll, contextNote, drop, chatOf, checks, helperPrompt, helperResult, markFiling, proofCommand, settle, helperSteps, labelsOf, boardCommand, boardOf, stepsWarning, nudged, numbered, phoneCommand, phoneList,
-  reopen, trapLines, waiting, watch, type Tray, CARRY_MS, carried, leftOnClear,
+  reopen, trapLines, clean, waiting, watch, type Tray, CARRY_MS, carried, leftOnClear,
 } from '../../plugins/catch-tray/hooks/tray'
 import { unpinnedFilings } from '../../plugins/parking-band/hooks/trail'
 
@@ -292,4 +292,22 @@ test("a filed row keeps the steps ⚠ beside ✓ #n, on the phone list too (#481
   expect(done.here[0]).toMatchObject({ status: 'filed', issue: 77, warn: 'Priority not set: unknown owner type' })
   expect(phoneList(done, [])).toContain(`✓ #77 ${G} ⚠ Priority not set: unknown owner type`)
   expect(settle(t, 'here', G, { kind: 'filed', issue: 77 }).here[0]!.warn).toBeUndefined()
+})
+
+test('a 🔔 side note, 🪤 filed or security line inside a code block or on a > quote line makes nothing (#442)', () => {
+  const fenced = '```\n' + CATCH + '\n🪤 filed: Tray idea · #420\n```'
+  expect(trapLines(fenced)).toEqual([])
+  expect(trapLines('~~~\n🪤 security: token · #421\n~~~')).toEqual([])
+  expect(trapLines(`> ${CATCH.split('\n')[0]}\n> 🪤 filed: Tray idea · #420`)).toEqual([])
+  // after the block closes, real lines read again
+  expect(trapLines(fenced + '\n' + CATCH).map(l => l.kind)).toEqual(['catch'])
+})
+
+test('clean() drops line separators, bidi, zero-width marks and curly quotes (#442)', () => {
+  const codes = [0x2028, 0x2029, 0x202a, 0x202e, 0x2066, 0x2069, 0x200b, 0x200e, 0x200f, 0xfeff, 0x201c, 0x201d, 0x2018, 0x2019]
+  const bad = codes.map(c => String.fromCharCode(c))
+  const out = clean(`a${bad.join('b')}c quoted`)
+  for (const b of bad) expect(out).not.toContain(b)
+  expect(out).toContain('quoted')
+  expect(clean('नमस्ते 🙂')).toBe('नमस्ते 🙂')
 })
