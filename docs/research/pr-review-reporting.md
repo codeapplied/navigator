@@ -35,3 +35,4 @@ The first sample used 🟥 for "needs your decision" and new labels; the Formatt
 |---|---|---|---|---|
 | 2026-10-21 | PR #536, first layout: banner, diagram, table, 2 bug findings with fix/keep boxes | wrong: "didnt understand anything" | wrong | bugs go to Claude; one line or an everyday question; code details folded for Claude |
 | 2026-10-21 | PR #534, new layout: one ✅ line "found 1 mistake; Claude is fixing it", details folded | right: understood | right | none: layout kept |
+| 2026-10-24 | PR #599 (test, closed unmerged), the 🟪 question box: one practice question, two boxes | right: "yes" | right: "pick one of two" | none: layout kept. The tick ran the Choices workflow (`issue_comment`, success), which swapped `you-next` for `claude-next` and unassigned the job seeker |
