@@ -2,7 +2,7 @@ import { test, expect, beforeAll, afterAll } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fit, frame, rowOf } from "./workmap";
+import { fit, frame, lines, rowOf } from "./workmap";
 import type { Row } from "./worktrees";
 
 // The Work map (#521) against throwaway repos, sessions, waiting markers, a stub gh-app and real
@@ -170,3 +170,11 @@ test("Ctrl+b W: the pop-up draws in under half a second; ↓ Enter jump to the p
   expect(until((s) => !s.includes("Work map ─"))).toBeLessThan(3000);
   expect(T("display", "-p", "-t", "u", "#{window_index}")).toBe("1");
 }, 20000);
+
+test("💤 a hidden session with no Claude in it is listed, never closed; one on screen or with a chat is not (#519)", () => {
+  const pane = (id: string, session: string, shown: boolean) => ({ pane: { id, where: `${session}:0.0`, session, shown, created: 1, dir: "/x", title: "" }, row: null, chat: null, status: "shell" });
+  const chat = { id: "c", name: "", cwd: "/x", pane: "%3" };
+  const ls = lines({ panes: [pane("%1", "a", true), pane("%2", "b", false), { ...pane("%3", "c", false), chat }], noPane: [], rows: [] }).map((l) => l.text);
+  expect(ls).toContain("💤 sessions nobody sees, no Claude running: b");
+  expect(lines({ panes: [pane("%1", "a", true)], noPane: [], rows: [] }).some((l) => l.text.startsWith("💤"))).toBe(false);
+});

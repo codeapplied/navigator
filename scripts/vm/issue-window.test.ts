@@ -34,6 +34,8 @@ exit "$c"`));
 // Fake gh-app answers the PR lookup with the first line of $dir/pr (each call takes one line, the
 // last one stays), or fails when there is none; the change map lookup answers the count in $dir/map, else 0.
 writeFileSync(join(bin, "gh-app"), fake(`echo "gh-app $*" >> "${log}"
+if [ "$1" = git ]; then exit $(cat "${dir}/push-code" 2>/dev/null || echo 0); fi
+if [ "$2 $3" = "pr create" ]; then exit 0; fi
 if [ "$2 $3" = "issue view" ]; then cat "${dir}/map" 2>/dev/null || echo 0; exit 0; fi
 [ -s "${dir}/pr" ] || exit 1
 head -1 "${dir}/pr"
@@ -70,6 +72,7 @@ beforeEach(() => {
   rmSync(join(dir, ".claude"), { recursive: true, force: true });
   rmSync(join(dir, "pr"), { force: true });
   rmSync(join(dir, "map"), { force: true });
+  rmSync(join(dir, "push-code"), { force: true });
   rmSync(waitingDir, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
   for (const a of [["init", "-q", "-b", "main"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "start"],
@@ -127,13 +130,14 @@ test("open refuses a bad number or slug, and no attached client", () => {
   expect(run("open", "7", "demo").err).toContain("no tmux client attached");
 });
 
-test("run starts Claude inside the worktree, then removes it when nothing is unsaved; the branch stays", () => {
+test("run starts Claude inside the worktree, then removes it and its merged branch (#519)", () => {
   run("open", "7", "demo");
   const r = run("run", "7", "demo");
   expect(r.code).toBe(0);
   expect(calls()).toContain(`claude cwd=${wt} prompt=--model sonnet issue 7`);
   expect(existsSync(wt)).toBe(false);
-  expect(git("rev-parse", "--verify", "issue-7-demo").exitCode).toBe(0);
+  expect(git("rev-parse", "--verify", "issue-7-demo").exitCode).not.toBe(0);
+  expect(calls()).not.toContain("pr create");
 });
 
 test("run with opus starts and resumes the chat on Opus", () => {
@@ -146,14 +150,62 @@ test("run with opus starts and resumes the chat on Opus", () => {
   expect(calls()).toContain("prompt=--model opus -c");
 });
 
-test("run keeps the worktree and says what is unsaved", () => {
+test("run saves leftovers as a work-in-progress commit, pushes, opens a draft PR, then clears worktree and branch", () => {
   run("open", "7", "demo");
   writeFileSync(join(dir, "claude-writes"), "draft\n");
-  // 'exec bash -l' would wait for typing; stdin is closed, so it exits at once.
+  const r = run("run", "7", "demo");
+  expect(r.code).toBe(0);
+  expect(existsSync(wt)).toBe(false);
+  expect(git("rev-parse", "--verify", "issue-7-demo").exitCode).not.toBe(0);
+  expect(r.out).toContain("saved as a work-in-progress commit");
+  expect(calls()).toContain("gh-app git push navigator origin issue-7-demo");
+  expect(calls()).toContain("pr create --repo codeapplied/navigator --draft --head issue-7-demo --base main");
+  expect(calls()).toContain("Stopped at: WIP: chat ended with unsaved work (#7)");
+});
+
+test("run opens no second draft PR when one is open already", () => {
+  run("open", "7", "demo");
+  writeFileSync(join(dir, "claude-writes"), "draft\n");
+  writeFileSync(join(dir, "pr"), "12\n");
+  run("run", "7", "demo");
+  expect(calls()).not.toContain("pr create");
+});
+
+test("run keeps the folder and says why when the push fails; nothing is lost", () => {
+  run("open", "7", "demo");
+  writeFileSync(join(dir, "claude-writes"), "draft\n");
+  writeFileSync(join(dir, "push-code"), "1\n");
   const r = run("run", "7", "demo");
   expect(existsSync(wt)).toBe(true);
-  expect(r.out).toContain("kept, not saved into git yet");
-  expect(r.out).toContain("unsaved.txt");
+  expect(r.out).toContain("push failed");
+  expect(git("rev-parse", "--verify", "issue-7-demo").exitCode).toBe(0);
+});
+
+test("run skips a file with a key or password shape: nothing committed, folder kept, file named", () => {
+  run("open", "7", "demo");
+  writeFileSync(join(dir, "claude-writes"), "password=hunter2hunter2\n");
+  const r = run("run", "7", "demo");
+  expect(existsSync(wt)).toBe(true);
+  expect(r.out).toContain("possible keys or passwords in: unsaved.txt");
+  expect(calls()).not.toContain("push");
+  expect(git("-C", wt, "status", "--porcelain").stdout.toString()).toContain("unsaved.txt");
+});
+
+test("run deletes other merged local branches, keeping unmerged ones and ones held by a worktree", () => {
+  git("branch", "old-merged");
+  git("branch", "held");
+  git("worktree", "add", "-q", join(dir, "held-wt"), "held");
+  git("checkout", "-q", "-b", "unmerged");
+  git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "more");
+  git("checkout", "-q", "main");
+  run("open", "7", "demo");
+  const r = run("run", "7", "demo");
+  expect(r.out).toContain("merged branch old-merged deleted");
+  const has = (b: string) => git("rev-parse", "--verify", b).exitCode === 0;
+  expect(has("old-merged")).toBe(false);
+  expect(has("held")).toBe(true);
+  expect(has("unmerged")).toBe(true);
+  expect(has("main")).toBe(true);
 });
 
 test("run keeps the pane and worktree when Claude ends any way but /exit, and says how to get back", () => {
