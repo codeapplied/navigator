@@ -1,6 +1,6 @@
 #!/bin/bash
 # An issue's own chat: its worktree made with plain git, and Claude started inside it in a pane of its
-# line of work's tab (#340, #520; before that, beside the pane the job seeker was looking at, #335). A chat started inside a worktree gets
+# line of work's tab (#340, #520, #595; before that, beside the pane the job seeker was looking at, #335). A chat started inside a worktree gets
 # none of Claude Code's worktree refusals; one moved in with EnterWorktree does (#334, #330).
 #
 #   issue-window.sh open <n> <slug> [opus|sonnet]
@@ -166,6 +166,19 @@ case "$cmd" in
       # after the top issue (this issue's slug when it is the top), line-<n> when the slug is unknown.
       tab=$(tmux list-sessions -F "#{session_id}	#{@line}	#{session_name}" 2>/dev/null | awk -F'\t' -v l="$line" '$2 == l || $3 == "line-" l { print $1 " " $3; exit }' || true)
       tabname=${tab#* }; tab=${tab%% *}
+      # No tab for the line yet, and the chat running this sits in a tab with no @line (a main chat, no issue
+      # branch): that tab becomes the line's and the build opens beside the chat, no "+" (#595). A tab
+      # already tagged with another line keeps its tag; the new line gets its own tab below.
+      if [ -z "$tab" ] && [ -n "${TMUX_PANE:-}" ]; then
+        opener=$(tmux display-message -p -t "$TMUX_PANE" '#{session_id}|#{@line}|#{session_name}' 2>/dev/null || true)
+        if [[ "$opener" == *'|'*'|'* ]]; then
+          oline=${opener#*|}; oline=${oline%%|*}
+          if [ -z "$oline" ]; then
+            tab=${opener%%|*} tabname=${opener##*|}
+            tmux set-option -t "$tab" @line "$line"
+          fi
+        fi
+      fi
       newname="line-$line"
       if [ "$line" = "$n" ]; then
         newname="$n-$slug"
