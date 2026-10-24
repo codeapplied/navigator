@@ -88,7 +88,9 @@ test("a choice: the question in a 🟪 box, one box per option, Claude's pick ma
 test("a review choice is answered only when each question has exactly one box ticked", () => {
   const c = build(536, "x", parseReport(`${choice(1)}\n${choice(2)}`), date);
   const at = (body: string) => {
-    const post = { id: 1, body, author: "codeapplied-reviewer[bot]", createdAt: "2026-10-21T00:00:00Z" };
+    // the reviewer posts it untouched; the job seeker's ticks are the later version (#538)
+    const versions = [{ editor: "codeapplied-reviewer[bot]", body: c }, { editor: "codeapplied", body }];
+    const post = { id: 1, body, author: "codeapplied-reviewer[bot]", createdAt: "2026-10-21T00:00:00Z", versions };
     return status(parseChoice(post)!, [post], [], new Set()).met;
   };
   const tick = (body: string, line: string) => body.replace(`> - [ ] ${line}`, `> - [x] ${line}`);
