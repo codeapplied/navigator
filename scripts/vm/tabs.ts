@@ -16,16 +16,18 @@ export const NOTICES = process.env.NAVI_TABS_DIR ?? `${process.env.HOME}/.cache/
 
 export interface Notice { session: string; label: string; since: number }
 
-// The notice files, oldest first. A file is deleted once a client shows its session or the session is gone.
+// The notice files (line-<n>, the line's top issue), oldest first. A tab is found by its @line option,
+// else by its name. A file is deleted once a client shows its tab or the tab is gone (#583).
 export function notices(dir: string, panes: Pane[]): Notice[] {
   if (!existsSync(dir)) return [];
-  const shown = new Set(panes.filter((p) => p.shown).map((p) => p.session));
-  const alive = new Set(panes.map((p) => p.session));
+  const keys = (p: Pane) => [p.session, ...(p.line ? [`line-${p.line}`] : [])];
+  const shown = new Set(panes.filter((p) => p.shown).flatMap(keys));
+  const alive = new Set(panes.flatMap(keys));
   const out: Notice[] = [];
   for (const session of readdirSync(dir)) {
     const f = `${dir}/${session}`;
     if (shown.has(session) || !alive.has(session)) { rmSync(f, { force: true }); continue; }
-    out.push({ session, label: readFileSync(f, "utf8").trim() || session, since: statSync(f).mtimeMs });
+    out.push({ session: panes.find((p) => keys(p).includes(session))?.session ?? session, label: readFileSync(f, "utf8").trim() || session, since: statSync(f).mtimeMs });
   }
   return out.sort((a, b) => a.since - b.since);
 }

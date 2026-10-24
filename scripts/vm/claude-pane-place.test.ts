@@ -115,6 +115,32 @@ test("a second pane of the same line joins its tab and keeps the first notice", 
   expect(inTab("line-514")).toContain(first);
 });
 
+test("a renamed tab is still the line's tab: panes find it by @line, not by name (#583)", () => {
+  T("rename-session", "-t", "=line-514", "514-work-tabs");
+  const q = T("new-session", "-d", "-s", "scratch2", "-P", "-F", "#{pane_id}", "CLAUDE_PANE=1 bash");
+  place(q, "issue-583", "514");
+  expect(inTab("514-work-tabs")).toContain(q);
+  expect(inTab("514-work-tabs").length).toBe(3);
+  expect(T("list-sessions", "-F", "#{session_name}").split("\n").filter((n) => n.includes("514"))).toEqual(["514-work-tabs"]);
+});
+
+test("a legacy line-<n> tab with no @line is still found by its name", () => {
+  const first = T("new-session", "-d", "-s", "line-700", "-P", "-F", "#{pane_id}", "sleep 30");
+  const q = T("new-session", "-d", "-s", "scratch4", "-P", "-F", "#{pane_id}", "CLAUDE_PANE=1 bash");
+  place(q, "x", "700");
+  expect(inTab("line-700")).toContain(q);
+  expect(first).toBeTruthy();
+  expect(T("list-sessions", "-F", "#{session_name}")).not.toContain("line-700-700");
+});
+
+test("a new line named by its caller gets that name and its @line", () => {
+  const p = T("new-session", "-d", "-s", "scratch3", "-P", "-F", "#{pane_id}", "CLAUDE_PANE=1 bash");
+  const sock = T("display", "-p", "#{socket_path}");
+  const pid = T("display", "-p", "#{pid}");
+  Bun.spawnSync(["bash", PLACE, p, "x", "600", "600-demo"], { env: { ...env, TMUX: `${sock},${pid},0`, NAVI_TABS_DIR: notices }, stderr: "pipe" });
+  expect(T("list-sessions", "-F", "#{session_name} #{@line}")).toContain("600-demo 600");
+});
+
 test("a line argument that is not an issue number is refused", () => {
   expect(place("%1", "x", "abc").exitCode).toBe(2);
 });

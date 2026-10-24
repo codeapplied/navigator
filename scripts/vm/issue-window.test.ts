@@ -25,6 +25,7 @@ case "$1" in
   list-panes) cat "${dir}/panes" ;;
   split-window|new-session) echo %9 ;;
   has-session) [ -e "${dir}/tab-exists" ] ;;
+  list-sessions) [ -e "${dir}/tab-exists" ] && printf '$3\\t514\\t514-work-tabs\\n' ;;
   display-message) echo "u:0.\${4#%}" ;;
 esac`));
 writeFileSync(join(bin, "claude"), fake(`echo "claude cwd=$PWD prompt=$*" >> "${log}"
@@ -91,7 +92,7 @@ test("open makes the worktree from origin/main with no upstream and a background
   expect(git("-C", wt, "rev-parse", "--abbrev-ref", "HEAD").stdout.toString().trim()).toBe("issue-7-demo");
   expect(git("rev-parse", "--abbrev-ref", "issue-7-demo@{upstream}").exitCode).not.toBe(0);
   const c = calls();
-  expect(c).toContain(`tmux new-session -d -P -F #{pane_id} -s line-514 -c ${wt} CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo sonnet'`);
+  expect(c).toContain(`tmux new-session -d -P -F #{pane_id} -s line-514 -n chat -c ${wt} CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo sonnet'`);
   expect(c).not.toContain("split-window");
   expect(c).not.toContain("select-");
   expect(r.out).toContain("issue-7 opened in pane %9 (u:0.9), in tab line-514 (line of work #514), on Sonnet");
@@ -102,7 +103,7 @@ test("open adds a build of a line already in its tab as a pane there, not beside
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
   const c = calls();
-  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t =line-514: -c ${wt} CLAUDE_PANE=1 bash -lc`);
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $3: -c ${wt} CLAUDE_PANE=1 bash -lc`);
   expect(c).not.toContain("-t %4");
   expect(c).not.toContain("new-session");
 });
@@ -173,7 +174,7 @@ test("run starts Claude inside the worktree, then removes it and its merged bran
   run("open", "7", "demo");
   const r = run("run", "7", "demo");
   expect(r.code).toBe(0);
-  expect(calls()).toContain(`claude cwd=${wt} prompt=--model sonnet issue 7`);
+  expect(calls()).toContain(`claude cwd=${wt} prompt=--name 7-demo --model sonnet issue 7`);
   expect(existsSync(wt)).toBe(false);
   expect(git("rev-parse", "--verify", "issue-7-demo").exitCode).not.toBe(0);
   expect(calls()).not.toContain("pr create");
@@ -185,7 +186,7 @@ test("run with opus starts and resumes the chat on Opus", () => {
   writeFileSync(join(chats, "abc.jsonl"), "{}\n");
   writeFileSync(join(dir, "claude-codes"), "1\n0\n");
   runWith("r", "run", "7", "demo", "opus");
-  expect(calls()).toContain(`claude cwd=${wt} prompt=--model opus issue 7`);
+  expect(calls()).toContain(`claude cwd=${wt} prompt=--name 7-demo --model opus issue 7`);
   expect(calls()).toContain("prompt=--model opus -c");
 });
 
@@ -297,7 +298,7 @@ test("r starts the chat again when none was saved to resume", () => {
   run("open", "7", "demo");
   writeFileSync(join(dir, "claude-codes"), "143\n0\n");
   runWith("r", "run", "7", "demo");
-  expect(calls().match(/prompt=--model sonnet issue 7/g)?.length).toBe(2);
+  expect(calls().match(/prompt=--name 7-demo --model sonnet issue 7/g)?.length).toBe(2);
   expect(calls()).not.toContain("prompt=-c");
   expect(existsSync(wt)).toBe(false);
 });
