@@ -2,15 +2,12 @@ import { expect, test } from 'claude-code/testing'
 
 // The Parking band's hooks in Claude Code's test kit: `claude plugin test plugins/parking-band`.
 
-// What the engine would answer beneath the band: no usage, no bridge, this chat's replies (`replies`),
+// What the engine would answer beneath the band: this chat's replies (`replies`),
 // and another mod's tree (the catch tray) in the band. `prompts` collects what reaches the chat.
 const engine = (on: any, replies: string[] = []) => {
   const prompts: { text: string; context?: readonly string[] }[] = []
   const fills: string[] = []
-  on('session.usage', () => ({ value: { rateLimits: [] } }))
-  on('http.fetch', () => ({ value: { ok: false } }))
   on('session.messages', () => ({ value: replies.map(text => ({ role: 'assistant', text })) }))
-  on('clock.now', () => ({ value: 0 }))
   on('turn.complete', () => ({ text: '' }))
   on('prompt.submit', (_$: any, e: any) => (prompts.push({ text: e.text, context: e.context }), { text: e.text }))
   on('prompt.fill', (_$: any, e: any) => (fills.push(e.text), { value: undefined }))
@@ -25,11 +22,11 @@ const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: an
 const TRAIL = '📍 A: build the tray\n📍 detour 🔧 fix the hook · from A · paused at: step 3 of the tray'
 
 for (const surface of ['terminal', 'desktop'] as const) {
-  test(`another mod's band draws above the usage line and the box (${surface}, #429)`, async ($, on) => {
+  test(`another mod's band draws above the box (${surface}, #429)`, async ($, on) => {
     engine(on)
     const all = await texts(await band($, surface))
     expect(all[0]).toBe('New 0')
-    expect(all.indexOf('5h ')).toBeGreaterThan(0)
+    expect(all).not.toContain('5h ')
   })
 
   test(`a row click marks it in the band, types nothing, and Claude is told with the next prompt (${surface}, #438)`, async ($, on) => {

@@ -3,7 +3,6 @@ import { test, expect } from 'bun:test'
 // The parking band's trail logic (#397, #401), run by plain bun so the repo's own test run covers it.
 
 import { KEPT, build, calm, edges, heading, isDone, pinLines, returnNote, rows, trailTexts, unpinnedFilings, wayBack } from '../../plugins/parking-band/hooks/trail'
-import { AMBER, GREEN, RED, level, percent, timeLeft } from '../../plugins/parking-band/hooks/usage'
 
 const STORY = pinLines([
   'Sure.\n📍 A: #397 Parking box: build\n📍 detour 🔧 #398 Ctrl+b j jumps to the wrong pane · from A · paused at: choosing where ◀ sits',
@@ -71,21 +70,6 @@ test('the box shows from the start: no detours yet, then counts (#410)', () => {
   expect(rows(a)[0]).toMatchObject({ here: true, done: false })
   expect(heading(build(pinLines(['📍 A: x\n📍 detour 🔧 Fix'])))).toBe('1 detour · 0 done')
   expect(heading(build(pinLines(['📍 A: x\n📍 detour 🔧 Fix\n📍 done Fix'])))).toBe('✓ 1 detour done, back on A')
-})
-
-test('the usage line gives the time left until each limit resets (#406)', () => {
-  const now = Date.parse('2026-10-17T12:00:00Z')
-  expect(timeLeft('2026-10-17T14:10:30Z', now)).toBe('2h 10m left')
-  expect(timeLeft('2026-10-17T12:05:00Z', now)).toBe('5m left')
-  expect(timeLeft('2026-10-18T11:59:00Z', now)).toBe('23h 59m left')
-  expect(timeLeft('2026-10-18T12:00:00Z', now)).toBe('1d 0h left')
-  expect(timeLeft('2026-10-19T21:30:00Z', now)).toBe('2d 9h left')
-  expect(timeLeft('2026-10-17T11:00:00Z', now)).toBe('0m left')
-  expect(timeLeft(undefined, now)).toBeUndefined()
-  expect(timeLeft('not a date', now)).toBeUndefined()
-  expect(percent(65.6)).toBe('66%')
-  expect(percent(undefined)).toBe('–')
-  expect([level(49.9), level(50), level(79.9), level(80)]).toEqual([GREEN, AMBER, AMBER, RED])
 })
 
 test('an issue filed in a reply with no 📍 line is flagged until a 📍 line names it (#407)', () => {
