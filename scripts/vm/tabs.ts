@@ -8,7 +8,7 @@
 //
 // Tests: bun test scripts/vm/tabs.test.ts
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { tmuxPanes, sessions, type Pane } from "./worktrees";
+import { tmuxPanes, sessions, savedRows, type Pane, type Row } from "./worktrees";
 import { waitingPanes } from "./workmap";
 
 export const CAP = 4;
@@ -30,26 +30,33 @@ export function notices(dir: string, panes: Pane[]): Notice[] {
   return out.sort((a, b) => a.since - b.since);
 }
 
-export interface Crowd { session: string; count: number; close: Pane | null }
+export interface Crowd { session: string; count: number; close: Pane | null; finished: boolean }
 
-// Tabs with more than CAP Claude panes; close: the oldest pane (lowest id) whose chat waits on the
-// job seeker, the nearest thing to finished.
-export function crowded(panes: Pane[], chats: Set<string>, waiting: Set<string>, cap = CAP): Crowd[] {
+// Panes whose worktree's work is done: its issue is closed or its PR merged. A chat waiting on the
+// job seeker is not enough: it may be waiting on an answer.
+export function finishedPanes(rows: Row[]): Set<string> {
+  return new Set(rows.filter((r) => !r.main && (r.issueState === "closed" || r.pr?.state === "merged")).flatMap((r) => r.panes.map((p) => p.id)));
+}
+
+// Tabs with more than CAP Claude panes. close: the oldest (lowest id) pane whose work is finished and
+// whose chat waits; else the oldest waiting one, flagged finished: false.
+export function crowded(panes: Pane[], chats: Set<string>, waiting: Set<string>, done: Set<string> = new Set(), cap = CAP): Crowd[] {
   const by = new Map<string, Pane[]>();
   for (const p of panes) if (chats.has(p.id)) by.set(p.session, [...(by.get(p.session) ?? []), p]);
-  return [...by].filter(([, ps]) => ps.length > cap).map(([session, ps]) => ({
-    session,
-    count: ps.length,
-    close: ps.filter((p) => waiting.has(p.id)).sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)))[0] ?? null,
-  }));
+  const oldest = (ps: Pane[]) => ps.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)))[0] ?? null;
+  return [...by].filter(([, ps]) => ps.length > cap).map(([session, ps]) => {
+    const fin = oldest(ps.filter((p) => waiting.has(p.id) && done.has(p.id)));
+    const wait = fin ?? oldest(ps.filter((p) => waiting.has(p.id)));
+    return { session, count: ps.length, close: wait, finished: !!fin };
+  });
 }
 
 export const noticeText = (ns: Notice[]) => ns.map((n) => `🆕 ${n.label} ready: press +`).join(" ");
 export const crowdText = (c: Crowd) =>
-  `${c.count} panes in ${c.session}${c.close ? `: close ${c.close.id} (${c.close.where}, finished)` : ": none finished yet"}`;
+  `${c.count} panes in ${c.session}${c.close ? `: close ${c.close.id} (${c.close.where}, ${c.finished ? "finished" : "waiting on you, check first"})` : ": none waiting yet"}`;
 
-export function barText(panes: Pane[], chats: Set<string>, waiting: Set<string>, dir = NOTICES): string {
-  const parts = [noticeText(notices(dir, panes)), ...crowded(panes, chats, waiting).map((c) => `✂ ${crowdText(c)}`)].filter(Boolean);
+export function barText(panes: Pane[], chats: Set<string>, waiting: Set<string>, dir = NOTICES, done: Set<string> = new Set()): string {
+  const parts = [noticeText(notices(dir, panes)), ...crowded(panes, chats, waiting, done).map((c) => `✂ ${crowdText(c)}`)].filter(Boolean);
   return parts.length ? parts.join(" · ") + " · " : "";
 }
 
@@ -57,7 +64,7 @@ if (import.meta.main) {
   if (process.argv[2] === "bar") {
     mkdirSync(NOTICES, { recursive: true });
     const chats = new Set(sessions().map((s) => s.pane).filter((p): p is string => !!p));
-    process.stdout.write(barText(await tmuxPanes(), chats, waitingPanes()));
+    process.stdout.write(barText(await tmuxPanes(), chats, waitingPanes(), NOTICES, finishedPanes(savedRows())));
   } else {
     console.error("usage: tabs.ts bar");
     process.exit(2);

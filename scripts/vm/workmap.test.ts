@@ -184,7 +184,7 @@ test("🆕 a waiting tab and ✂ a crowded one show under their tab in the Work 
   const ls = lines({
     panes: [pane("%1", "0", true), pane("%2", "line-514", false)], noPane: [], rows: [],
     ready: [{ session: "line-514", label: "#514", since: 1 }],
-    crowd: [{ session: "line-514", count: 5, close: { id: "%2", where: "line-514:0.0", session: "line-514", shown: false, created: 1, dir: "/x", title: "" } }],
+    crowd: [{ session: "line-514", count: 5, finished: true, close: { id: "%2", where: "line-514:0.0", session: "line-514", shown: false, created: 1, dir: "/x", title: "" } }],
   }).map((l) => l.text);
   expect(ls).toContain("   🆕 #514 ready: press +");
   expect(ls).toContain("   ✂ 5 panes in line-514: close %2 (line-514:0.0, finished)");

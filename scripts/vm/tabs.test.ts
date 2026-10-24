@@ -40,9 +40,14 @@ test("past 4 Claude panes the oldest waiting pane is suggested; 4 or fewer, noth
   expect(c).toHaveLength(1);
   expect(c[0].count).toBe(5);
   expect(c[0].close?.id).toBe("%4");
+  expect(c[0].finished).toBe(false);
+  // only a pane whose work is done is called finished, and preferred
+  const f = crowded(ps, chats, new Set(["%9", "%4", "%7"]), new Set(["%7"]));
+  expect(f[0].close?.id).toBe("%7");
+  expect(f[0].finished).toBe(true);
   expect(crowded(ps, chats, new Set())[0].close).toBeNull();
   expect(crowded(ps.slice(1), chats, new Set())).toEqual([]);
-  expect(barText(ps, chats, new Set(["%9"]), join(dir, "none"))).toContain("✂ 5 panes in line-514: close %9");
+  expect(barText(ps, chats, new Set(["%9"]), join(dir, "none"))).toContain("✂ 5 panes in line-514: close %9 (line-514:0.9, waiting on you, check first)");
 });
 
 test("navi-tab.sh attaches to the oldest waiting tab, else starts a fresh main tab with Claude", () => {

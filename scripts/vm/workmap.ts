@@ -14,7 +14,7 @@
 
 import { readdirSync } from "node:fs";
 import { spawn } from "node:child_process";
-import { crowded, crowdText, notices, NOTICES, type Crowd, type Notice } from "./tabs";
+import { crowded, crowdText, finishedPanes, notices, NOTICES, type Crowd, type Notice } from "./tabs";
 import { inside, machine, refreshIfDue, TMUX, width, type Machine, type Pane, type Row, type Session } from "./worktrees";
 
 const WAITING = process.env.NAVI_WT_WAITING ?? process.env.CLAUDE_WAITING_DIR ?? `${process.env.HOME}/.cache/claude-waiting`;
@@ -47,7 +47,7 @@ export function buildMap(m: Machine, waiting: Set<string>): Map {
   const noPane = m.sessions.filter((s) => !s.pane || !ids.has(s.pane)).map((s) => ({ ...s, row: rowOf(s.cwd, m.rows) }));
   // #520: tabs opened in the background that nobody has visited, and tabs past the pane cap
   const chats = new Set(panes.filter((p) => p.chat).map((p) => p.pane.id));
-  return { panes, noPane, rows: m.rows, ready: notices(NOTICES, m.panes), crowd: crowded(m.panes, chats, waiting) };
+  return { panes, noPane, rows: m.rows, ready: notices(NOTICES, m.panes), crowd: crowded(m.panes, chats, waiting, finishedPanes(m.rows)) };
 }
 
 // A tab is a tmux session a client shows (a VS Code tab); a session no client shows runs hidden, its
