@@ -65,7 +65,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `docs/agents/triage-labels.md` | move and area labels, the assignee rule | setup, #168 |
 | Pinned issue #469 | the key to the colored boxes and line tables | #458 |
 | `~/.claude/rules/look-back.md` | trace before changing, stop on a reversal | #248 |
-| `~/.claude/rules/catch-tray.md` | when and how to write a 🪤 line | #413 |
+| `~/.claude/rules/catch-tray.md` | when and how to write a 🔔 side note so the tray shows it | #413, #570, #573 |
 | `~/.claude/rules/parking-band.md` | when and how to write a 📍 line | #397, #407 |
 | **Skills** | | |
 | `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, Track, Size, Priority, links; filing a catch; a security finding's sub-issue | #293, #251, #507 |
