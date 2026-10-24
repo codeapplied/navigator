@@ -2,7 +2,7 @@ import { test, expect, beforeAll, afterAll } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fit, frame, lines, rowOf } from "./workmap";
+import { ago, fit, frame, lines, rowOf, waitingSince } from "./workmap";
 import type { Row } from "./worktrees";
 
 // The Work map (#521) against throwaway repos, sessions, waiting markers, a stub gh-app and real
@@ -188,4 +188,40 @@ test("🆕 a waiting tab and ✂ a crowded one show under their tab in the Work 
   }).map((l) => l.text);
   expect(ls).toContain("   🆕 #514 ready: press +");
   expect(ls).toContain("   ✂ 5 panes in line-514: close %2 (line-514:0.0, finished)");
+});
+
+test("⏳ a hidden session whose every Claude waits on you is listed with its worktree and wait; one with a Claude working, a shell only, or on screen is not (#586)", () => {
+  const home = { path: "/n", name: "navigator", main: true } as Row;
+  const wt = { path: "/n/w", name: "issue-9", main: false } as Row;
+  const pane = (id: string, session: string, shown: boolean, chat: boolean, status: string, row: Row | null, waitSince?: number) =>
+    ({ pane: { id, where: `${session}:0.0`, session, shown, created: 1, dir: "/x", title: "" }, row, chat: chat ? { id, name: "", cwd: "/x", pane: id } : null, status, waitSince });
+  const now = 1_000_000;
+  const ls = lines({
+    panes: [
+      pane("%1", "on", true, true, "⏳ you", home, now - 60),
+      pane("%2", "idle", false, true, "⏳ you", home, now - 7200),
+      pane("%3", "two", false, true, "⏳ you", home, now - 9000),
+      pane("%4", "two", false, true, "⏳ you", wt, now - 600),
+      pane("%5", "busy", false, true, "⏳ you", home, now - 7200),
+      pane("%6", "busy", false, true, "✏️ working", home),
+      pane("%7", "sh", false, false, "shell", home),
+    ], noPane: [], rows: [], ready: [], crowd: [],
+  }, now).map((l) => l.text);
+  expect(ls).toContain("⏳ sessions nobody sees, Claude idle: idle (🏠 navigator, 2 h), two (🏠 navigator, 🌿 issue-9, 10 min)");
+});
+
+test("⏳ no hidden session with an idle Claude: no line", () => {
+  expect(lines({ panes: [], noPane: [], rows: [], ready: [], crowd: [] }).some((l) => l.text.startsWith("⏳"))).toBe(false);
+});
+
+test("how long: minutes under an hour, hours under two days, then days", () => {
+  expect([30, 600, 7200, 200000].map((s) => ago(s))).toEqual(["<1 min", "10 min", "2 h", "2 d"]);
+});
+
+test("the waiting marker holds the epoch second the wait started", () => {
+  const d = mkdtempSync(join(tmpdir(), "t586-"));
+  writeFileSync(join(d, "12"), "1792600000\n");
+  writeFileSync(join(d, "x"), "ignored");
+  expect(waitingSince(d)).toEqual(new Map([["%12", 1792600000]]));
+  rmSync(d, { recursive: true });
 });

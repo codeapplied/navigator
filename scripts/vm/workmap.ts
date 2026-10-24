@@ -12,7 +12,7 @@
 // marker claude-waiting.sh keeps (#253), only read here, never cleared. A tab is a tmux session
 // a client shows (decision 5, as changed 2026-10-22); a session no client shows is listed as hidden.
 
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { crowded, crowdText, finishedPanes, notices, NOTICES, type Crowd, type Notice } from "./tabs";
 import { inside, machine, refreshIfDue, TMUX, width, type Machine, type Pane, type Row, type Session } from "./worktrees";
@@ -26,6 +26,27 @@ export function waitingPanes(dir = WAITING): Set<string> {
   try { return new Set(readdirSync(dir).filter((f) => /^\d+$/.test(f)).map((f) => `%${f}`)); } catch { return new Set(); }
 }
 
+// When each waiting pane started waiting (epoch seconds, the marker's content), for "idle for how long" (#586).
+export function waitingSince(dir = WAITING): globalThis.Map<string, number> {
+  const out = new globalThis.Map<string, number>();
+  for (const p of waitingPanes(dir)) {
+    try {
+      const t = Number.parseInt(readFileSync(`${dir}/${p.slice(1)}`, "utf8"), 10);
+      if (t > 0) out.set(p, t);
+    } catch {}
+  }
+  return out;
+}
+
+// A wait in plain words: minutes under an hour, hours under two days, then days.
+export function ago(secs: number): string {
+  const m = Math.floor(secs / 60);
+  if (m < 1) return "<1 min";
+  if (m < 60) return `${m} min`;
+  if (m < 2880) return `${Math.floor(m / 60)} h`;
+  return `${Math.floor(m / 1440)} d`;
+}
+
 // The worktree a folder is in: the deepest row holding it, so a worktree wins over its main folder.
 export function rowOf(dir: string, rows: Row[]): Row | null {
   return rows.filter((r) => inside(dir, r.path)).sort((a, b) => b.path.length - a.path.length)[0] ?? null;
@@ -34,15 +55,15 @@ export function rowOf(dir: string, rows: Row[]): Row | null {
 // The chat's name: its pane title without Claude's leading status mark, as the waiting bar shows it.
 const chatTitle = (p: Pane | null, s: Session) => p?.title.replace(/^[^\p{L}\p{N}]*/u, "") || s.name || "Claude";
 
-export interface PaneInfo { pane: Pane; row: Row | null; chat: Session | null; status: string }
+export interface PaneInfo { pane: Pane; row: Row | null; chat: Session | null; status: string; waitSince?: number }
 export interface Map { panes: PaneInfo[]; noPane: (Session & { row: Row | null })[]; rows: Row[]; ready: Notice[]; crowd: Crowd[] }
 
-export function buildMap(m: Machine, waiting: Set<string>): Map {
+export function buildMap(m: Machine, waiting: Set<string>, since: globalThis.Map<string, number> = new globalThis.Map()): Map {
   const ids = new Set(m.panes.map((p) => p.id));
   const panes = m.panes.map((pane) => {
     const chat = m.sessions.find((s) => s.pane === pane.id) ?? null;
     const status = !chat ? "shell" : waiting.has(pane.id) ? "⏳ you" : "✏️ working";
-    return { pane, row: rowOf(pane.dir, m.rows), chat, status };
+    return { pane, row: rowOf(pane.dir, m.rows), chat, status, waitSince: since.get(pane.id) };
   });
   const noPane = m.sessions.filter((s) => !s.pane || !ids.has(s.pane)).map((s) => ({ ...s, row: rowOf(s.cwd, m.rows) }));
   // #520: tabs opened in the background that nobody has visited, and tabs past the pane cap
@@ -65,7 +86,7 @@ function columns(rows: string[][]): string[] {
   return rows.map((r) => r.map((c, i) => c + " ".repeat(Math.max(0, w[i] - width(c)))).join("  ").trimEnd());
 }
 
-export function lines(map: Map): Line[] {
+export function lines(map: Map, now = Math.floor(Date.now() / 1000)): Line[] {
   const out: Line[] = [];
   const cells: { cell: string[]; at: number }[] = [];
   const tabs = [...new Set(map.panes.map((p) => p.pane.session))];
@@ -92,6 +113,15 @@ export function lines(map: Map): Line[] {
   // Sessions nobody looks at, with no Claude in any pane: listed, never closed by themselves (#519).
   const quiet = hidden.filter((t) => map.panes.filter((p) => p.pane.session === t).every((p) => !p.chat));
   if (quiet.length) out.push({ text: `💤 sessions nobody sees, no Claude running: ${quiet.join(", ")}`, target: null, key: "quiet" });
+  // Hidden sessions whose every Claude waits on the job seeker: listed with worktree and the shortest wait, to close by hand (#586).
+  const idleClaude = hidden.flatMap((t) => {
+    const chats = map.panes.filter((p) => p.pane.session === t && p.chat);
+    if (!chats.length || chats.some((p) => p.status !== "⏳ you")) return [];
+    const wts = [...new Set(chats.map((p) => (p.row ? `${p.row.main ? "🏠" : "🌿"} ${p.row.name}` : "📁 other folder")))];
+    const waits = chats.map((p) => p.waitSince).filter((w): w is number => w != null);
+    return [`${t} (${[...wts, ...(waits.length ? [ago(now - Math.max(...waits))] : [])].join(", ")})`];
+  });
+  if (idleClaude.length) out.push({ text: `⏳ sessions nobody sees, Claude idle: ${idleClaude.join(", ")}`, target: null, key: "idleclaude" });
   const done = columns(cells.map((c) => c.cell));
   cells.forEach((c, i) => (out[c.at].text = done[i]));
   out.push({ text: `☁ chats with no pane: ${map.noPane.length ? map.noPane.map((s) => `${s.name || s.id.slice(0, 8)}${s.row ? ` (${s.row.name})` : ""}`).join(", ") : "none"}`, target: null, key: "cloud" });
@@ -140,7 +170,7 @@ async function popup(client: string) {
   };
   const load = async () => {
     refreshIfDue();
-    ls = lines(buildMap(await machine(), waitingPanes()));
+    ls = lines(buildMap(await machine(), waitingPanes(), waitingSince()));
     const again = want ? ls.findIndex((l) => l.key === want && l.target) : -1;
     sel = again >= 0 ? again : pick(0, 1);
     want = sel >= 0 ? ls[sel].key : null;
@@ -181,7 +211,7 @@ if (import.meta.main) {
   } else if (cmd === "popup" && arg) {
     await popup(arg);
   } else if (cmd === "print") {
-    console.log(lines(buildMap(await machine(), waitingPanes())).map((l) => l.text).join("\n"));
+    console.log(lines(buildMap(await machine(), waitingPanes(), waitingSince())).map((l) => l.text).join("\n"));
   } else {
     console.error("usage: workmap.ts open <client> | popup <client> | print");
     process.exit(2);
