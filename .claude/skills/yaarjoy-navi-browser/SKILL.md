@@ -9,7 +9,7 @@ The rule lives in `CLAUDE.md`, Job application workflow: one Claude session driv
 
 ## Before the first action, and after any failure
 
-The browser is the laptop's Chrome, reached through a tunnel. Before a session's first browser action, and after any browser action that fails, run `bun scripts/browser-doctor.ts`, then retry the action. The doctor reopens a Chrome closed while the launcher runs, and Playwright MCP reconnects to it in the same session (checked 2026-10-13, #141). On `FAIL`, give the user its `fix:` lines and wait for "done".
+The browser is the laptop's Chrome, reached through a tunnel. Before a session's first browser action, and after any browser action that fails, run `bun scripts/browser-doctor.ts`, then retry the action. The doctor reopens a Chrome closed while the launcher runs, and Playwright MCP reconnects to it in the same session (checked 2026-10-13, #141). It also wakes tabs Chrome's Memory Saver put to sleep: a 30 s `initializeServer` timeout on the first Playwright call after hours idle, while the doctor says `bridge ok`, is a sleeping tab (#417); run the doctor, which wakes it (the laptop briefly shows that tab), then retry. On `FAIL`, give the user its `fix:` lines and wait for "done".
 
 ## Filling a page
 

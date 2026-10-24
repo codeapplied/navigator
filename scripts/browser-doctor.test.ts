@@ -2,7 +2,7 @@ import { test, expect, afterAll } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, claudeAncestor, diagnose, parseBindFailures, parsePortHolder, parseSsClients, probeCdp, probeHttp, probeTcp, readMcpEndpoint, wake, type Probes, type Wake } from "./browser-doctor";
+import { check, claudeAncestor, diagnose, parseBindFailures, parsePortHolder, parseSsClients, probeCdp, probeHttp, probeTabs, probeTcp, readMcpEndpoint, wake, type Probes, type Wake } from "./browser-doctor";
 
 const dir = mkdtempSync(join(tmpdir(), "navigator-browser-doctor-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -15,6 +15,7 @@ const healthy: Probes = {
   portHolder: null,
   http: { kind: "json", body: { Browser: "Chrome/155.0.8059.40", webSocketDebuggerUrl: "ws://127.0.0.1:9222/devtools/browser/x" } },
   cdp: { ok: true, detail: "Browser.getVersion → Chrome/155" },
+  tabs: { total: 2, woken: [], sleeping: [] },
   bindFailures: [],
   otherSessions: [],
 };
@@ -22,7 +23,7 @@ const firstFail = (p: Partial<Probes>) => diagnose({ ...healthy, ...p }).find((s
 
 test("diagnose passes every hop on a healthy bridge", () => {
   const steps = diagnose(healthy);
-  expect(steps.map((s) => s.hop)).toEqual(["mcp", "tunnel", "chrome", "cdp", "session"]);
+  expect(steps.map((s) => s.hop)).toEqual(["mcp", "tunnel", "chrome", "cdp", "tabs", "session"]);
   expect(steps.every((s) => s.ok)).toBe(true);
 });
 
@@ -163,7 +164,7 @@ test("check wakes Chrome when the tunnel is up but Chrome was closed, then check
     wake: async (port: number): Promise<Wake> => { woken.push(port); return { ok: true, detail: "ok: Chrome/155.0.8059.40 on port 9222" }; },
   });
   expect(woken).toEqual([4902]);
-  expect(steps.map((s) => s.hop)).toEqual(["mcp", "tunnel", "wake", "chrome", "cdp", "session"]);
+  expect(steps.map((s) => s.hop)).toEqual(["mcp", "tunnel", "wake", "chrome", "cdp", "tabs", "session"]);
   expect(steps.every((s) => s.ok)).toBe(true);
 });
 
@@ -206,4 +207,54 @@ test("wake reads the launcher's reply and names a launcher from before wake", as
   const empty = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { open(s) { s.end(); }, data() {} } });
   expect((await wake(empty.port)).detail).toContain("wake listener didn't answer");
   empty.stop(true);
+});
+
+test("diagnose says which tabs it woke, and fails naming the ones still asleep", () => {
+  const woke = diagnose({ ...healthy, tabs: { total: 3, woken: ["https://a.example/"], sleeping: [] } }).find((s) => s.hop === "tabs");
+  expect(woke?.ok).toBe(true);
+  expect(woke?.detail).toBe("3 tab(s) answer; woke 1 sleeping: https://a.example/");
+  const steps = diagnose({ ...healthy, tabs: { total: 3, woken: [], sleeping: ["https://b.example/", "https://c.example/"] } });
+  expect(steps.map((s) => s.hop)).toEqual(["mcp", "tunnel", "chrome", "cdp", "tabs"]);
+  expect(steps.at(-1)?.detail).toContain("https://b.example/, https://c.example/");
+  expect(steps.at(-1)?.fix).toContain("chrome://discards");
+});
+
+// A fake browser websocket with three page tabs: A is showing, B sleeps until
+// activated, C never answers. Records every activation, in order.
+function fakeChrome(deaf: string[] = ["B", "C"]) {
+  const activated: string[] = [];
+  const awake = new Set(["A"]);
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(req, srv) { if (srv.upgrade(req)) return; return new Response("no", { status: 404 }); },
+    websocket: {
+      message(ws, raw) {
+        const { id, method, params, sessionId } = JSON.parse(String(raw));
+        const reply = (result: object) => ws.send(JSON.stringify({ id, result, ...(sessionId ? { sessionId } : {}) }));
+        if (method === "Target.getTargets") reply({ targetInfos: ["A", "B", "C"].map((n) => ({ targetId: n, type: "page", url: `https://${n.toLowerCase()}.example/` })).concat([{ targetId: "W", type: "service_worker", url: "sw.js" }]) });
+        else if (method === "Target.attachToTarget") { if (params.targetId === "C" ? deaf.includes("C") : deaf.includes(params.targetId) && !awake.has(params.targetId)) return; reply({ sessionId: params.targetId }); }
+        else if (method === "Runtime.evaluate") reply({ result: { value: sessionId === "A" && !activated.length ? "visible" : "hidden" } });
+        else if (method === "Target.activateTarget") { activated.push(params.targetId); awake.add(params.targetId); reply({}); }
+        else reply({});
+      },
+    },
+  });
+  return { server, activated };
+}
+
+test("probeTabs wakes a sleeping tab, reports one that stays asleep, and ends on the tab that was showing", async () => {
+  const { server, activated } = fakeChrome();
+  const tabs = await probeTabs(server.port, "ws://127.0.0.1:1/devtools/browser/x", 300, 50);
+  expect(tabs).toEqual({ total: 3, woken: ["https://b.example/"], sleeping: ["https://c.example/"] });
+  expect(activated).toEqual(["B", "C", "A"]);
+  server.stop(true);
+});
+
+test("probeTabs wakes nothing when every tab answers", async () => {
+  const { server, activated } = fakeChrome([]);
+  const tabs = await probeTabs(server.port, "ws://127.0.0.1:1/devtools/browser/x", 300, 50);
+  expect(tabs).toEqual({ total: 3, woken: [], sleeping: [] });
+  expect(activated).toEqual([]);
+  server.stop(true);
 });
