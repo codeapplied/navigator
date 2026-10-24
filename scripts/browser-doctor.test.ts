@@ -59,12 +59,13 @@ test("diagnose reports a second tunnel that sshd refused, in IST", () => {
   expect(fix).toContain("2026-10-10 07:29 IST");
 });
 
-test("diagnose fails when another Claude session drives the same Chrome", () => {
+test("diagnose passes the session hop and lists another Claude session as a note", () => {
   const other = { claudePid: 4242, mcpPid: 4300, cwd: "/home/joy/navigator", startedMs: Date.UTC(2026, 9, 10, 2, 0) };
-  const step = firstFail({ otherSessions: [other] });
-  expect(step?.hop).toBe("session");
+  const steps = diagnose({ ...healthy, otherSessions: [other] });
+  expect(steps.every((s) => s.ok)).toBe(true);
+  const step = steps.find((s) => s.hop === "session");
+  expect(step?.detail).toContain("1 other Claude session(s) share this Chrome, a tab each");
   expect(step?.detail).toContain("claude pid 4242 in /home/joy/navigator, started 2026-10-10 07:30 IST");
-  expect(step?.fix).toContain("One browser session at a time");
 });
 
 test("diagnose names a VM process holding the tunnel's port", () => {

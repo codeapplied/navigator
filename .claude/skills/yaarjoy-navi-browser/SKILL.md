@@ -5,7 +5,16 @@ description: How to drive the browser in navigator - the laptop's Chrome reached
 
 # Driving the browser
 
-The rule lives in `CLAUDE.md`, Job application workflow: one Claude session drives the browser at a time, and Submit and Send wait for the user's go-ahead in chat.
+The rule lives in `CLAUDE.md`, Job application workflow: Claude sessions share Chrome, a tab each, and Submit and Send wait for the user's go-ahead in chat.
+
+## Sharing Chrome: a tab each (#600)
+
+Several sessions drive the same Chrome at once; the doctor's `session` hop never fails and lists the others as a note. Tabs carry no owner, so the rule is yours to keep:
+
+- Your first browser action opens your own tab (`browser_tabs` `new`) and works only in it.
+- Never close, navigate or select another session's tab; a tab you didn't open is someone else's.
+- When your browser work ends, close your own tab, never the last tab in the window.
+- The doctor's `tabs` hop may wake or name sleeping tabs of other sessions: that is expected.
 
 ## Before the first action, and after any failure
 
