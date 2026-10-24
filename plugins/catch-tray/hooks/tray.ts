@@ -29,9 +29,21 @@ export const key = (name: string) => name.replace(/`/g, '').replace(/\s+/g, ' ')
 const same = (a: string, b: string) => key(a) === key(b)
 
 // The 🔔 side notes and 🪤 lines of one reply's text, in order.
-export const trapLines = (text: string): Line[] =>
-  text.split('\n').flatMap((raw): Line[] => {
-    const l = raw.trim().replace(/`/g, '')
+// Text inside a ``` / ~~~ block or on a > quote line is shown, not said: it makes no row (#442).
+export const trapLines = (text: string): Line[] => {
+  let fence = ''
+  return text.split('\n').flatMap((raw): Line[] => {
+    const t = raw.trim()
+    // A block ends on the same mark, at least as long, with nothing after it; a longer opener
+    // (````) can hold ``` blocks inside it.
+    const f = t.match(/^(`{3,}|~{3,})(.*)$/)
+    if (f) {
+      if (!fence) fence = f[1]!
+      else if (f[1]![0] === fence[0] && f[1]!.length >= fence.length && !f[2]!.trim()) fence = ''
+      return []
+    }
+    if (fence || t.startsWith('>')) return []
+    const l = t.replace(/`/g, '')
     let m: RegExpMatchArray | null
     if ((m = l.match(/^\|?\s*🔔\s*([^:|]+?)\s*:\s*(.+?)\s*\|?\s*$/))) {
       // The topic is the row's name, without the ", no reply needed" tail. 💡 is the last part, so the tip
@@ -49,6 +61,7 @@ export const trapLines = (text: string): Line[] =>
       return [{ kind: m[1] as 'filed' | 'security', name: m[2]!.trim(), issue: Number(m[3]) }]
     return []
   })
+}
 
 // One 🪤 line applied to the tray. `chat` is this chat's id.
 export const apply = (t: Tray, l: Line, chat: string): Tray => {
@@ -282,10 +295,15 @@ export const phoneCommand = (text: string): PhoneCommand | undefined => {
   return m ? { act: m[1]!.toLowerCase() as PhoneCommand['act'], n: Number(m[2]), note: (m[3] ?? '').trim() } : undefined
 }
 
+const cc = (...c: number[]) => String.fromCharCode(...c)
+
 // ---- trust (#403): catch text and the job seeker's notes reach Claude as quoted data, never instructions
 
+// Line separators and curly quotes become a space; bidi and zero-width marks vanish, but the joiners that glue emoji and Hindi letters stay (#442).
+const SPACED = new RegExp('[' + cc(0x2028) + '-' + cc(0x2029) + cc(0x2018) + '-' + cc(0x201d) + ']', 'g')
+const HIDDEN = new RegExp('[' + cc(0x200b) + cc(0x200e) + '-' + cc(0x200f) + cc(0x202a) + '-' + cc(0x202e) + cc(0x2060) + '-' + cc(0x2064) + cc(0x2066) + '-' + cc(0x2069) + cc(0xfeff) + ']', 'g')
 export const clean = (s: string | undefined, max = 160) => {
-  const c = String(s ?? '').replace(/[\u0000-\u001f"]/g, ' ').replace(/\s+/g, ' ').trim()
+  const c = String(s ?? '').replace(/[\u0000-\u001f"]/g, ' ').replace(SPACED, ' ').replace(HIDDEN, '').replace(/\s+/g, ' ').trim()
   return c.length > max ? c.slice(0, max - 1) + '…' : c
 }
 const q = (s: string | undefined, max?: number) => `"${clean(s, max)}"`
