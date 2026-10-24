@@ -196,3 +196,11 @@ _Avoid_: Contract, project, gig
 **Self-assessment**:
 The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it appears only in a Private Document.
 _Avoid_: SWOT, profile, review
+
+**Side note**:
+A one-cell table Claude writes in a reply, opening with 🔔 and a topic, for anything beside the main point (a hook message, a silent ignore, a problem). One that ends `· 💡 <suggestion>` also becomes a Catch (#570).
+_Avoid_: Aside, warning
+
+**Catch**:
+A row in the catch tray, made from a Side note: its topic is the name, its sentence and 💡 suggestion show under it. The job seeker decides on each: File, Watch or Drop (#413, #570).
+_Avoid_: Catch line, 🪤 line (the 🪤 forms left are `filed` and `security`)

@@ -4,7 +4,7 @@
 //
 // Catch tray (navigator #413): what Claude catches mid-task (a step that fails with no issue yet, a wrong
 // instruction, a later problem, an idea) lands in the band above the prompt instead of a question, and the job seeker
-// decides there: File · Drop · Watch. Built from the 🪤 lines in the main chat's replies (tray.ts), read
+// decides there: File · Drop · Watch. Built from the 🔔 side notes (#570) and 🪤 lines in the main chat's replies (tray.ts), read
 // once each as Claude Code stores them (session.append), so a compaction or a reload counts nothing twice.
 // The 🪤 forms reach Claude from ~/.claude/rules/catch-tray.md (as the band's, #407).
 //
@@ -136,7 +136,7 @@ export const register: Register = on => {
   on('session.append', async ($, e, next) => {
     if (e.agentId !== undefined || e.door !== 'response' || e.message.role !== 'assistant') return next(e)
     const text = e.message.content.flatMap((b: any) => (b.type === 'text' ? [b.text] : [])).join('\n')
-    if (text.includes('🪤')) {
+    if (text.includes('🪤') || text.includes('🔔')) {
       const { t, notes } = await load($)
       const done = applyText(t, text, await $.session.id(), (await $.state.get(COUNTED)).value ?? [])
       await $.state.set(COUNTED, done.counted)
@@ -307,11 +307,11 @@ export const register: Register = on => {
       )
 
     // One catch: the line with its dot, name, count and icons; the tip (and where from) dim under it.
-    const row = (where: Where, c: { name: string; from?: string; tip?: string; status: string; warn?: string }, dot: string, badge: string, buttons: ('file' | 'watch' | 'drop')[], badgeColor?: string) => {
+    const row = (where: Where, c: { name: string; text?: string; tip?: string; status: string; warn?: string }, dot: string, badge: string, buttons: ('file' | 'watch' | 'drop')[], badgeColor?: string) => {
       const k = draftKey(where, c.name)
       const note = drafts[k] ?? ''
       const filing = c.status === 'filing'
-      const tip = [c.tip ? `💡 ${c.tip}` : '', c.from && c.from.trim() !== 'A' ? `from ${c.from}` : ''].filter(Boolean).join(' · ')
+      const tip = [c.text ?? '', c.tip ? `💡 ${c.tip}` : ''].filter(Boolean).join(' · ')
       return (
         <Box key={`${where}:${key(c.name)}`} flexDirection="column" width={IW}>
           <Box flexDirection="row" justifyContent="space-between" width={IW}>
