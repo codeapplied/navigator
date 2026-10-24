@@ -3,7 +3,7 @@
 // same from the VM ("Empty reply from server"), so this probes each hop in
 // order and names the first broken one, with its fix.
 //
-//   Playwright MCP config → VM port (tunnel) → HTTP /json/version (Chrome) → CDP websocket → one session
+//   Playwright MCP config → VM port (tunnel) → HTTP /json/version (Chrome) → CDP websocket → every tab answers → one session
 //
 // The laptop end is scripts/laptop/browser-bridge.ps1 (the "Navigator browser"
 // shortcut): it starts Chrome and owns the tunnel. One Claude session drives
@@ -11,6 +11,11 @@
 //
 // When the tunnel is up but Chrome was closed, the doctor asks the launcher to
 // open it, through the tunnel's wake port (#141), and checks again.
+//
+// A tab Chrome's Memory Saver put to sleep never answers page-level CDP, and
+// Playwright's connectOverCDP waits for every tab, so one sleeping tab hangs
+// every call at initializeServer for 30 s (#417). The tabs hop asks each page
+// to answer, wakes any that doesn't, and fails naming the ones that stay asleep.
 //
 // Run: bun scripts/browser-doctor.ts [port]   (exit 1 when a hop fails)
 import { readFileSync, readlinkSync } from "node:fs";
@@ -32,9 +37,12 @@ export interface Probes {
   portHolder: string | null; // a process of this user listening on the VM port instead of sshd's tunnel, e.g. "bun pid 4242"
   http: Http;
   cdp: { ok: boolean; detail: string } | null; // null: not tried
+  tabs: Tabs | null; // null: not tried
   bindFailures: number[]; // epoch ms of sshd "bind ...:<port>: Address already in use"
   otherSessions: Session[]; // Claude sessions, other than this one, whose Playwright MCP holds a connection to the port
 }
+
+export interface Tabs { total: number; woken: string[]; sleeping: string[] } // addresses of the tabs woken, and of those still asleep
 
 export interface Session { claudePid: number; mcpPid: number; cwd: string; startedMs: number }
 
@@ -123,6 +131,16 @@ export function diagnose(p: Probes): Step[] {
   }
   steps.push({ hop: "cdp", ok: true, detail: p.cdp.detail });
 
+  if (p.tabs?.sleeping.length) {
+    steps.push({ hop: "tabs", ok: false, detail: `${p.tabs.sleeping.length} tab(s) don't answer even after a wake, so every Playwright call would hang 30 s: ${p.tabs.sleeping.join(", ")}`,
+      fix: "Close those tabs on the laptop's Chrome (or open chrome://discards and reload them), then run the doctor again." });
+    return steps;
+  }
+  if (p.tabs) {
+    const woke = p.tabs.woken.length ? `; woke ${p.tabs.woken.length} sleeping: ${p.tabs.woken.join(", ")}` : "";
+    steps.push({ hop: "tabs", ok: true, detail: `${p.tabs.total} tab(s) answer${woke}` });
+  }
+
   if (p.otherSessions.length) {
     const list = p.otherSessions.map((s) => `claude pid ${s.claudePid} in ${s.cwd}, started ${ist(s.startedMs)}`).join("; ");
     steps.push({ hop: "session", ok: false, detail: `another Claude session drives this Chrome: ${list}`,
@@ -186,6 +204,60 @@ export async function probeCdp(port: number, wsUrl: string, timeoutMs = 3000): P
     };
     ws.onerror = () => done({ ok: false, detail: "websocket error" });
   });
+}
+
+interface Target { targetId: string; type: string; url: string }
+
+// Asks each page tab to answer (attach, then Runtime.evaluate, 2.5 s) as
+// Playwright's connectOverCDP needs. A tab that doesn't is woken with
+// Target.activateTarget and asked again; the tab that was showing is
+// activated last, so the laptop's screen ends where it began.
+export async function probeTabs(port: number, wsUrl: string, answerMs = 2500, settleMs = 500): Promise<Tabs> {
+  const url = new URL(wsUrl);
+  url.hostname = "127.0.0.1";
+  url.port = String(port);
+  const ws = new WebSocket(url.toString());
+  await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error("websocket error")); });
+  let nextId = 1;
+  const pending = new Map<number, (m: { result?: any; error?: unknown }) => void>();
+  ws.onmessage = (m) => { const msg = JSON.parse(String(m.data)); pending.get(msg.id)?.(msg); pending.delete(msg.id); };
+  const call = (method: string, params: object = {}, sessionId?: string, timeoutMs = answerMs) =>
+    new Promise<{ result?: any; error?: unknown } | null>((res) => {
+      const id = nextId++;
+      const timer = setTimeout(() => { pending.delete(id); res(null); }, timeoutMs);
+      pending.set(id, (m) => { clearTimeout(timer); res(m); });
+      ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    });
+  // The tab's document.visibilityState, or null when it doesn't answer in time.
+  const ask = async (t: Target): Promise<string | null> => {
+    const started = Date.now();
+    const att = await call("Target.attachToTarget", { targetId: t.targetId, flatten: true });
+    const sessionId = att?.result?.sessionId;
+    if (!sessionId) return null;
+    const left = Math.max(answerMs - (Date.now() - started), 100);
+    const ev = await call("Runtime.evaluate", { expression: "document.visibilityState", returnByValue: true }, sessionId, left);
+    void call("Target.detachFromTarget", { sessionId }, undefined, 500);
+    return ev?.result?.result?.value ?? null;
+  };
+  try {
+    const got = await call("Target.getTargets", {}, undefined, 3000);
+    const pages: Target[] = (got?.result?.targetInfos ?? []).filter((t: Target) => t.type === "page");
+    const states = await Promise.all(pages.map(ask));
+    const asleep = pages.filter((_, i) => states[i] === null);
+    if (!asleep.length) return { total: pages.length, woken: [], sleeping: [] };
+    const showing = pages.find((_, i) => states[i] === "visible");
+    for (const t of asleep) await call("Target.activateTarget", { targetId: t.targetId });
+    await new Promise((r) => setTimeout(r, settleMs));
+    const again = await Promise.all(asleep.map(ask));
+    if (showing) await call("Target.activateTarget", { targetId: showing.targetId });
+    return {
+      total: pages.length,
+      woken: asleep.filter((_, i) => again[i] !== null).map((t) => t.url),
+      sleeping: asleep.filter((_, i) => again[i] === null).map((t) => t.url),
+    };
+  } finally {
+    try { ws.close(); } catch {}
+  }
 }
 
 export function parseBindFailures(journal: string, port: number): number[] {
@@ -299,8 +371,9 @@ export async function probe(port: number): Promise<Probes> {
   const http: Http = tcpOpen ? await probeHttp(port) : { kind: "refused" };
   const ws = http.kind === "json" ? http.body.webSocketDebuggerUrl : undefined;
   const cdp = ws ? await probeCdp(port, ws) : null;
+  const tabs = ws && cdp?.ok ? await probeTabs(port, ws).catch(() => null) : null;
   const portHolder = tcpOpen ? probePortHolder(port) : null;
-  return { sandboxed: process.env.SANDBOX_RUNTIME === "1", port, mcpEndpoint, tcpOpen, portHolder, http, cdp, bindFailures: parseBindFailures(readJournal(), port), otherSessions: probeOtherSessions(port) };
+  return { sandboxed: process.env.SANDBOX_RUNTIME === "1", port, mcpEndpoint, tcpOpen, portHolder, http, cdp, tabs, bindFailures: parseBindFailures(readJournal(), port), otherSessions: probeOtherSessions(port) };
 }
 
 if (import.meta.main) {
