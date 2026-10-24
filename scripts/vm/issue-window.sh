@@ -82,17 +82,20 @@ on_github() {
 }
 
 # Changed files that look like keys or passwords, by name or by content (the shapes settings-history.sh
-# looks for): a match is listed, never saved.
+# looks for): a match is listed, never saved. $1 is the worktree.
 secret_files() {
-  local dir=$1 f
+  local dir=$1 e f skip=
   local known='(gh[opsur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|[Bb]earer +[A-Za-z0-9._~+/=-]{16,}|(token|secret|password|passwd|api[_-]?key)[=:][^ "*]{8,})'
-  while IFS= read -r f; do
-    f=${f:3}
+  # -z: names come NUL-separated and unquoted; a rename or copy entry is followed by its old name.
+  while IFS= read -r -d '' e; do
+    if [ -n "$skip" ]; then skip=; continue; fi
+    [[ "${e:0:1}" =~ [RC] || "${e:1:1}" =~ [RC] ]] && skip=1
+    f=${e:3}
     [ -f "$dir/$f" ] || continue
     if [[ "$f" =~ (^|/)(\.env[^/]*|[^/]*\.(pem|key|p12|pfx))$ ]] || grep -qE "$known" "$dir/$f" 2>/dev/null; then
       printf '%s ' "$f"
     fi
-  done <<< "$2"
+  done < <(git -C "$dir" status --porcelain -uall -z)
 }
 
 # Local branches whose commits are all in origin/main, none checked out in a worktree, deleted (closes #434).
@@ -161,7 +164,7 @@ case "$cmd" in
     fetch_origin
     left=$(git -C "$wt" status --porcelain -uall)
     if [ -n "$left" ]; then
-      bad=$(secret_files "$wt" "$left")
+      bad=$(secret_files "$wt")
       [ -z "$bad" ] || keep "not saved, possible keys or passwords in: $bad"
       git -C "$wt" add -A
       git -C "$wt" -c user.name="${GIT_AUTHOR_NAME:-codeapplied-navigator[bot]}" -c user.email="${GIT_AUTHOR_EMAIL:-online.nav@outlook.in}" \

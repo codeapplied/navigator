@@ -191,6 +191,14 @@ test("run skips a file with a key or password shape: nothing committed, folder k
   expect(git("-C", wt, "status", "--porcelain").stdout.toString()).toContain("unsaved.txt");
 });
 
+test("run checks a file whose name has a space too", () => {
+  run("open", "7", "demo");
+  writeFileSync(join(wt, "my notes.txt"), "api_key=abcdefgh12345678\n");
+  const r = run("run", "7", "demo");
+  expect(existsSync(wt)).toBe(true);
+  expect(r.out).toContain("possible keys or passwords in: my notes.txt");
+});
+
 test("run deletes other merged local branches, keeping unmerged ones and ones held by a worktree", () => {
   git("branch", "old-merged");
   git("branch", "held");
