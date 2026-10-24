@@ -13,6 +13,7 @@ Already inside a worktree named `issue-<n>-*` (the issue's own pane, below): ski
 
 Read its blockers (`gh issue view <n> --json blockedBy`). An open blocker: name it and stop. Read its choices too, and work from their answers (`docs/agents/issue-tracker.md`, Asking the job seeker to choose). Otherwise mark it **In progress** on the board first (`gh-project start <n>`), so other sessions skip it. Assignees are not a session's to set: `codeapplied` assigned means the job seeker's turn (`triage-labels.md`, Assignee).
 
+- **Five already In progress** (WIP cap, #526): `start` refuses a 6th and names the 5 running. Tell the job seeker, with the choices: finish or release one, or override. Run `gh-project start <n> --over-limit` only after their ok in chat. A sub-issue built in its parent's chat (#429) counts toward the 5.
 - **Already In progress**: `start` refuses, since another chat holds the claim. Stop and tell the job seeker which chat holds it (the one in an `issue-<n>-*` worktree, if any; a chat still in its start check has none yet) and the choices: wait, take another issue, or take it over (`gh-project release <n>`, then `start`) on their ok (#213).
 
 ## Start check
@@ -37,7 +38,7 @@ A chat that moved into a worktree with EnterWorktree gets Claude Code's refusals
 
 ## Building
 
-The chat in the issue's pane reads the body as the issue's meaning (on an older issue, its rewrite comment). When an earlier chat stopped before the merge, `open` started this worktree from its pushed branch: read the draft PR (`gh-app gh pr list --head <branch> --state open`) and the issue's last **Stopped at** comment first (#579). Then it builds by `yaarjoy-git`: commit, push, PR, merge from inside the worktree. A chat that stops before the merge pushes, keeps a draft PR open, and posts a **Stopped at** comment on the issue: what is done, what is next, the branch, the draft PR; the `/exit` backstop posts a short one when the chat left none. Its last reply ends with the one action left in this pane, a code box holding `/exit`: a reply meant for another chat would be typed here. When the job seeker ends the chat, the pane removes the worktree if nothing is left unsaved and closes; otherwise it keeps both and lists what is unsaved. The work guard sets the issue back to Open on the board (`gh-project release <n>`) when this chat ends, reading `<n>` from the worktree's name. A `/clear` is no end: the claim and the tray's catches stay, and the cleared chat is told its issue (#435).
+The chat in the issue's pane reads the body as the issue's meaning (on an older issue, its rewrite comment). When an earlier chat stopped before the merge, `open` started this worktree from its pushed branch: read the draft PR (`gh-app gh pr list --head <branch> --state open`) and the issue's last **Stopped at** comment first (#579). Then it builds by `yaarjoy-git`: commit, push, PR, merge from inside the worktree. A chat that stops before the merge pushes, keeps a draft PR open, and posts a **Stopped at** comment on the issue: what is done, what is next, the branch, the draft PR; the `/exit` backstop posts a short one when the chat left none. Its last reply ends with the one action left in this pane, a code box holding `/exit`: a reply meant for another chat would be typed here. It also says a new topic opens in a new tab (#520, #526): one issue per chat, since a chat gets worse as it fills. A sub-issue built in its parent's chat (#429) is the one exception. When the job seeker ends the chat, the pane removes the worktree if nothing is left unsaved and closes; otherwise it keeps both and lists what is unsaved. The work guard sets the issue back to Open on the board (`gh-project release <n>`) when this chat ends, reading `<n>` from the worktree's name. A `/clear` is no end: the claim and the tray's catches stay, and the cleared chat is told its issue (#435).
 
 ## Closing it: the change map
 
@@ -47,6 +48,7 @@ The last step before the chat's final reply, once the PR that closes the issue h
 2. Read the PRs it lists as only mentioning the issue; add the files of any that were part of the work. Drop the opened-after issues this work didn't file.
 3. Word it: one plain line per change, files merged into rows by purpose (a test goes with what it tests). **Small** layout: the table only. **Big**: the #413 sample (`issuecomment-6259856124`): Mermaid diagram by kind, the table, What changed from the plan, Filed along the way.
 4. Post it with `gh issue comment <n>` under `## Change map (<date IST>)`, laid out by the Formatting code. Done when the comment is on the issue and every file the script listed sits in a row.
+5. The final reply ends with the `/exit` box and says a new topic opens in a new tab (Building, #520, #526); a sub-issue built in this chat (#429) is the one exception.
 
 ## Choosing what's next
 
