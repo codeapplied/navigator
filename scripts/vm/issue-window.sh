@@ -33,7 +33,13 @@
 #                                     "## Change map" comment is on the issue, "pane closed" after
 #                                     the merge and "pane closed, no merge" before it (#559). Reads only.
 #
+# open also fast-forwards the main folder to origin/main first (main-ff.sh, #480).
+#
+# Everything below sits in one { } group: bash reads the whole group before running any of it, so a
+# fast-forward of this file while a pane is running it can't mix old and new lines in its exit step (#480).
+#
 # Tests: bun test scripts/vm/issue-window.test.ts
+{
 set -euo pipefail
 
 ROOT=${ISSUE_WINDOW_ROOT:-/home/joy/navigator}
@@ -124,6 +130,8 @@ sweep_merged() {
 
 case "$cmd" in
   open)
+    fetch_origin
+    MAIN_FF_ROOT="$ROOT" bash "$(dirname "$SELF")/main-ff.sh" || true
     # A branch for this issue already on GitHub is the hand-off from an earlier chat (#579): the
     # newest one, whatever its slug, becomes this chat's branch, worktree and slug.
     # Branch names are data: the slug must pass the same check as a typed one before it reaches a
@@ -299,3 +307,6 @@ case "$cmd" in
     ;;
   *) refuse "usage: issue-window.sh open|run <issue number> <slug> [opus|sonnet], or watch <issue number> <slug> [<last>]" ;;
 esac
+exit $?
+}
+exit $?
