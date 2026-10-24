@@ -202,5 +202,5 @@ A one-cell table Claude writes in a reply, opening with 🔔 and a topic, for an
 _Avoid_: Aside, warning
 
 **Catch**:
-A row in the catch tray, made from a Side note: its topic is the name, its sentence and 💡 suggestion show under it. The job seeker decides on each: File, Watch or Drop (#413, #570).
+A row in the catch tray, made from a Side note: its topic plus the first words of its sentence is the name (two problems under one topic stay two rows), its sentence and 💡 suggestion show under it. The job seeker decides on each: File, Watch or Drop (#413, #570).
 _Avoid_: Catch line, 🪤 line (the 🪤 forms left are `filed` and `security`)

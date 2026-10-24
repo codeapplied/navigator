@@ -40,7 +40,7 @@ const engine = (on: any, band: any = { type: 'engine', ref: 0 }) => {
 const CATCH = '| 🔔 gh-app needs the gh word, no reply needed: gh-app wants the gh prefix · 💡 make gh-app say the right form |'
 
 const key = (name: string) => name.replace(/`/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
-const NAME = 'gh-app needs the gh word'
+const NAME = 'gh-app needs the gh word · gh-app wants the gh prefix'
 const pane = ($: any, surface: any) =>
   $.ui.mount({ plugin: 'catch-tray', surface, component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 60 } as any })
 const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: any) => t.text).join('\n')
@@ -75,7 +75,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(spawned[0].prompt).toContain(NAME)
     expect(spawned[0].prompt).toContain('RESULT: unsure')
     expect(spawned[0].prompt).toContain('caught in the chat working on #413')
-    await ui.press({ key: 'drop:here:second one' })
+    await ui.press({ key: 'drop:here:second one · s' })
     const all = await texts(ui)
     expect(all).toContain("⚠ the helper didn't start")
     expect(all).not.toContain('second one')

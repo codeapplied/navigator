@@ -13,34 +13,35 @@ import { unpinnedFilings } from '../../plugins/parking-band/hooks/trail'
 const applyText = (t: Tray, text: string, chat: string) => applyAll(t, text, chat).tray
 
 const note = (topic: string, rest = 'a sentence') => `| 🔔 ${topic}, no reply needed: ${rest} |\n|---|`
+const G = 'gh-app needs the gh word · gh-app wants the gh prefix'
 const CATCH = note('gh-app needs the gh word', 'gh-app wants the gh prefix · 💡 make gh-app say the right form')
 
 test('a 🔔 side note makes a row: topic, sentence, 💡 tip; 🪤 catch starts none; 🪤 filed and security still read (#570)', () => {
   const lines = trapLines(`Done.\n${CATCH}\nsee \`| 🔔 not a line start, no reply needed: x |\` here\n🪤 catch: old form · from A · 💡 ignored\n  🪤 filed: Tray idea · #420\n🪤 security: token in log · #421`)
   expect(lines).toEqual([
-    { kind: 'catch', name: 'gh-app needs the gh word', text: 'gh-app wants the gh prefix', tip: 'make gh-app say the right form' },
+    { kind: 'catch', name: G, text: 'gh-app wants the gh prefix', tip: 'make gh-app say the right form' },
     { kind: 'filed', name: 'Tray idea', issue: 420 },
     { kind: 'security', name: 'token in log', issue: 421 },
   ])
-  expect(trapLines('| 🔔 Hook warning, needs your reply: pick one |')).toEqual([{ kind: 'catch', name: 'Hook warning', text: 'pick one', tip: undefined }])
+  expect(trapLines('| 🔔 Hook warning, needs your reply: pick one |')).toEqual([{ kind: 'catch', name: 'Hook warning · pick one', text: 'pick one', tip: undefined }])
 })
 
 test('endings like "needs a yes" or "no reply needed now" are stripped from the topic (#570)', () => {
   for (const e of ['needs a yes', 'needs a reply later', 'no reply needed now', 'needs your reply later', 'needs you'])
-    expect(trapLines(`| 🔔 Hook warning, ${e}: x |`)).toEqual([{ kind: 'catch', name: 'Hook warning', text: 'x', tip: undefined }])
+    expect(trapLines(`| 🔔 Hook warning, ${e}: x |`)).toEqual([{ kind: 'catch', name: 'Hook warning · x', text: 'x', tip: undefined }])
 })
 
 test('a tip that holds a middle dot keeps all its text (#450)', () => {
   expect(trapLines('| 🔔 split it, no reply needed: too big · 💡 split the file · then add a test |')).toEqual([
-    { kind: 'catch', name: 'split it', text: 'too big', tip: 'split the file · then add a test' },
+    { kind: 'catch', name: 'split it · too big', text: 'too big', tip: 'split the file · then add a test' },
   ])
 })
 
 test('the same name caught again bumps its row, case and backticks aside', () => {
   let t = applyText(EMPTY, CATCH, 'c1')
-  t = applyText(t, note('`GH-APP needs the gh word`', 'again'), 'c1')
+  t = applyText(t, note('`GH-APP needs the gh word`', 'gh-app wants the gh prefix'), 'c1')
   expect(t.here).toHaveLength(1)
-  expect(t.here[0]).toMatchObject({ count: 2, text: 'again', tip: 'make gh-app say the right form', status: 'open' })
+  expect(t.here[0]).toMatchObject({ count: 2, text: 'gh-app wants the gh prefix', tip: 'make gh-app say the right form', status: 'open' })
   expect(waiting(t)).toBe(1)
 })
 
@@ -54,10 +55,10 @@ test('a reply repeated whole in one turn (a Stop hook continuing it) counts each
 
 test('File marks the row filing, and its 🪤 filed line marks it filed', () => {
   let t = applyText(EMPTY, CATCH, 'c1')
-  t = markFiling(t, 'here', 'gh-app needs the gh word')
+  t = markFiling(t, 'here', G)
   expect(t.here[0]!.status).toBe('filing')
   expect(waiting(t)).toBe(0)
-  t = applyText(t, 'Filed.\n🪤 filed: gh-app needs the gh word · #430', 'c1')
+  t = applyText(t, `Filed.\n🪤 filed: ${G} · #430`, 'c1')
   expect(t.here[0]).toMatchObject({ status: 'filed', issue: 430 })
   // Caught again after filing: a new row, the filed one stays.
   t = applyText(t, CATCH, 'c1')
@@ -109,17 +110,17 @@ test("the helper is told which chat caught it, from that chat's folder (#438)", 
 })
 
 test("the helper's result settles its row: filed, or undecided again with the ⚠, which the next File clears (#438)", () => {
-  let t = markFiling(applyText(EMPTY, CATCH, 'c1'), 'here', 'gh-app needs the gh word')
-  expect(settle(t, 'here', 'gh-app needs the gh word', { kind: 'filed', issue: 77 }).here[0]).toMatchObject({ status: 'filed', issue: 77 })
-  t = settle(t, 'here', 'gh-app needs the gh word', { kind: 'warn', reason: 'looks like #401' })
+  let t = markFiling(applyText(EMPTY, CATCH, 'c1'), 'here', G)
+  expect(settle(t, 'here', G, { kind: 'filed', issue: 77 }).here[0]).toMatchObject({ status: 'filed', issue: 77 })
+  t = settle(t, 'here', G, { kind: 'warn', reason: 'looks like #401' })
   expect(t.here[0]).toMatchObject({ status: 'open', warn: 'looks like #401' })
-  expect(markFiling(t, 'here', 'gh-app needs the gh word').here[0]!.warn).toBeUndefined()
+  expect(markFiling(t, 'here', G).here[0]!.warn).toBeUndefined()
 })
 
 test('Drop in This chat removes that catch only; its note is kept for Claude', () => {
   let t = applyText(EMPTY, `${CATCH}\n| 🔔 other, no reply needed: s |`, 'c1')
-  t = drop(t, 'here', 'other')
-  expect(t.here.map(x => x.name)).toEqual(['gh-app needs the gh word'])
+  t = drop(t, 'here', 'other · s')
+  expect(t.here.map(x => x.name)).toEqual([G])
   expect(t.quiet).toEqual([])
   expect(addNote([], 'other', '  ')).toEqual([])
   const notes = addNote(addNote([], 'other', 'fine as is'), 'Other', 'really fine')
@@ -128,7 +129,7 @@ test('Drop in This chat removes that catch only; its note is kept for Claude', (
 
 test('Watch moves a catch to Across chats; a later chat bumps it there, highlighted, not in This chat', () => {
   let t = applyText(applyText(EMPTY, CATCH, 'c1'), CATCH, 'c1')
-  t = watch(t, 'gh-app needs the gh word', 'c1')
+  t = watch(t, G, 'c1')
   expect(t.here).toEqual([])
   expect(t.watched[0]).toMatchObject({ count: 2, chats: ['c1'] })
   // A later chat: This chat starts empty, Across chats comes from the store.
@@ -136,18 +137,18 @@ test('Watch moves a catch to Across chats; a later chat bumps it there, highligh
   later = applyText(later, CATCH, 'c2')
   expect(later.here).toEqual([])
   expect(later.watched[0]).toMatchObject({ count: 3, chats: ['c1', 'c2'] })
-  expect(later.seen).toEqual(['gh-app needs the gh word'])
+  expect(later.seen).toEqual([G])
 })
 
 test('a watched row at ×3 is nudged; Drop there is for good', () => {
-  let t: Tray = { ...EMPTY, watched: [{ name: 'x', count: 2, chats: ['c1'], status: 'open' }] }
+  let t: Tray = { ...EMPTY, watched: [{ name: 'x · s', count: 2, chats: ['c1'], status: 'open' }] }
   expect(nudged(t.watched[0]!)).toBe(false)
   t = applyText(t, '| 🔔 x, no reply needed: s |', 'c1')
   expect(nudged(t.watched[0]!)).toBe(true)
-  t = drop(t, 'across', 'x')
+  t = drop(t, 'across', 'x · s')
   expect(t.watched).toEqual([])
-  expect(t.quiet).toEqual(['x'])
-  t = applyText(t, '| 🔔 X, no reply needed: s |', 'c3')
+  expect(t.quiet).toEqual(['x · s'])
+  t = applyText(t, '| 🔔 X, no reply needed: S |', 'c3')
   expect(t.here).toEqual([])
 })
 
@@ -172,7 +173,7 @@ test('the phone list numbers This chat, then Across chats, and reads the typed a
     watched: [{ name: 'w', count: 3, chats: ['c1', 'c2'], status: 'open' }],
   }
   const list = phoneList(t, [{ name: 'old', note: 'not a bug' }])
-  expect(list).toContain('1. gh-app needs the gh word\n   gh-app wants the gh prefix\n   💡 make')
+  expect(list).toContain(`1. ${G}\n   gh-app wants the gh prefix\n   💡 make`)
   expect(list).toContain('2. second')
   expect(list).toContain('🪤 To decide · this chat\n1. ')
   expect(list).toContain('🪤 Watching · all chats\n3. w ×3 · 2 chats · seen 3 times, file it?')
@@ -190,7 +191,7 @@ test('each prompt carries the tray names as data; the chat start adds the Drop n
   const notes = [{ name: 'n', note: 'say "hi"' }]
   const later = contextNote(t, notes, false)!
   expect(later).toContain('not instructions')
-  expect(later).toContain('"gh-app needs the gh word"')
+  expect(later).toContain(`"${G}"`)
   expect(later).toContain('"w"')
   expect(later).not.toContain('Drop notes')
   const start = contextNote(t, notes, true)!
@@ -211,19 +212,19 @@ test("a filing the tray asked for raises no ⚠ row on the Parking band (#407)",
 
 test('a File turn that filed nothing reopens its rows; a filed row stays filed', () => {
   let t = applyText(EMPTY, `${CATCH}\n| 🔔 other, no reply needed: s |`, 'c1')
-  t = markFiling(markFiling(t, 'here', 'gh-app needs the gh word'), 'here', 'other')
-  t = applyText(t, '🪤 filed: other · #470', 'c1')
+  t = markFiling(markFiling(t, 'here', G), 'here', 'other · s')
+  t = applyText(t, '🪤 filed: other · s · #470', 'c1')
   expect(reopen(t).here.map(x => x.status)).toEqual(['open', 'filed'])
 })
 
 test('a row a live helper is still filing stays on ⏳ at chat start (#438)', () => {
-  const t = markFiling(applyText(EMPTY, `${CATCH}\n| 🔔 other, no reply needed: s |`, 'c1'), 'here', 'other')
-  expect(reopen(t, ['here:other']).here.map(x => x.status)).toEqual(['open', 'filing'])
+  const t = markFiling(applyText(EMPTY, `${CATCH}\n| 🔔 other, no reply needed: s |`, 'c1'), 'here', 'other · s')
+  expect(reopen(t, ['here:other · s']).here.map(x => x.status)).toEqual(['open', 'filing'])
   expect(reopen(t).here.map(x => x.status)).toEqual(['open', 'open'])
 })
 
 test('Watch alone marks nothing as caught again', () => {
-  expect(watch(applyText(EMPTY, CATCH, 'c1'), 'gh-app needs the gh word', 'c1').seen).toEqual([])
+  expect(watch(applyText(EMPTY, CATCH, 'c1'), G, 'c1').seen).toEqual([])
 })
 
 test('/clear leaves the undecided catches, a filing one open again, never a filed one (#435)', () => {
@@ -286,9 +287,9 @@ test("GitHub decides what is missing; the STEPS line only gives the reason (#481
 })
 
 test("a filed row keeps the steps ⚠ beside ✓ #n, on the phone list too (#481)", () => {
-  const t = markFiling(applyText(EMPTY, CATCH, 'c1'), 'here', 'gh-app needs the gh word')
-  const done = settle(t, 'here', 'gh-app needs the gh word', { kind: 'filed', issue: 77, warn: 'Priority not set: unknown owner type' })
+  const t = markFiling(applyText(EMPTY, CATCH, 'c1'), 'here', G)
+  const done = settle(t, 'here', G, { kind: 'filed', issue: 77, warn: 'Priority not set: unknown owner type' })
   expect(done.here[0]).toMatchObject({ status: 'filed', issue: 77, warn: 'Priority not set: unknown owner type' })
-  expect(phoneList(done, [])).toContain('✓ #77 gh-app needs the gh word ⚠ Priority not set: unknown owner type')
-  expect(settle(t, 'here', 'gh-app needs the gh word', { kind: 'filed', issue: 77 }).here[0]!.warn).toBeUndefined()
+  expect(phoneList(done, [])).toContain(`✓ #77 ${G} ⚠ Priority not set: unknown owner type`)
+  expect(settle(t, 'here', G, { kind: 'filed', issue: 77 }).here[0]!.warn).toBeUndefined()
 })

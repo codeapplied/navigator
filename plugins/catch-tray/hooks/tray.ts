@@ -36,9 +36,13 @@ export const trapLines = (text: string): Line[] =>
     if ((m = l.match(/^\|?\s*🔔\s*([^:|]+?)\s*:\s*(.+?)\s*\|?\s*$/))) {
       // The topic is the row's name, without the ", no reply needed" tail. 💡 is the last part, so the tip
       // is everything after it, middle dots kept (#450).
-      const name = m[1]!.replace(/,\s*(no reply needed|needs (your|a) \w+|needs you)\b[^,]*$/i, '').trim()
+      const topic = m[1]!.replace(/,\s*(no reply needed|needs (your|a) \w+|needs you)\b[^,]*$/i, '').trim()
       const [text = '', ...rest] = m[2]!.split(/\s+·\s+💡\s*/)
       const tip = rest.join(' · 💡 ').trim() || undefined
+      // The name is the topic plus the sentence's first words, so two problems under one topic are two
+      // rows and Drop for good silences one problem, not the topic (#570).
+      const lead = text.trim().split(/\s+/).slice(0, 5).join(' ')
+      const name = topic && lead ? `${topic} · ${lead}` : topic
       return name ? [{ kind: 'catch' as const, name, text: text.trim() || undefined, tip }] : []
     }
     if ((m = l.match(/^🪤\s*(filed|security):\s*(.+?)\s+·\s+#(\d+)\s*$/)))
