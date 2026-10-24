@@ -1,4 +1,5 @@
 import { test, expect } from "bun:test";
+import { join } from "node:path";
 import { freeName, tabName, titleOf, topicOf, workOf } from "./tab-name";
 
 test("a branch names its work; anything else is no issue", () => {
@@ -126,4 +127,9 @@ test("pin stores the topic, so unpinning keeps the manual name and no hook run o
   Bun.spawnSync(["bun", tn, "unpin"], { env: pe });
   sync(p, "<task-notification>x</task-notification>");
   expect(T("list-sessions", "-F", "#{session_name}")).toContain("main·tabs-panes-band");
+});
+
+test("the slug command gives a top issue's title as two words (#593)", () => {
+  const p = Bun.spawnSync(["bun", join(import.meta.dir, "tab-name.ts"), "slug", "Work tabs: one tab per line of work"], { stdout: "pipe" });
+  expect(p.stdout.toString()).toBe("work-tabs");
 });

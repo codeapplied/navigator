@@ -12,4 +12,4 @@ done)
 if [ -n "$waiting" ]; then
   exec tmux attach -t "$waiting"
 fi
-exec tmux new-session -s "main·$(date +%H%M%S)" -n chat -c "$HOME" claude --name main
+exec tmux new-session -s "main·$(date +%H%M%S)" -n chat -c "$HOME/navigator" claude --name main
