@@ -9,7 +9,7 @@ The rule lives in `AGENTS.md`, Issue order: every issue started gets a start che
 
 ## Claim it
 
-Already inside a worktree named `issue-<n>-*` (the issue's own pane, below): skip to **Building**.
+Already inside a worktree named `issue-<n>-*` (the issue's own pane, below): skip to **Building**, unless the job seeker names a different issue there (a cleared chat, **After a /clear**, below).
 
 Read its blockers (`gh issue view <n> --json blockedBy`). An open blocker: name it and stop. Read its choices too, and work from their answers (`docs/agents/issue-tracker.md`, Asking the job seeker to choose). Otherwise mark it **In progress** on the board first (`gh-project start <n>`), so other sessions skip it. Assignees are not a session's to set: `codeapplied` assigned means the job seeker's turn (`triage-labels.md`, Assignee).
 
@@ -50,9 +50,17 @@ The last step before the chat's final reply, once the PR that closes the issue h
 4. Post it with `gh issue comment <n>` under `## Change map (<date IST>)`, laid out by the Formatting code. Done when the comment is on the issue and every file the script listed sits in a row.
 5. The final reply ends with the `/exit` box and says a new topic opens in a new tab (Building, #520, #526); a sub-issue built in this chat (#429) is the one exception.
 
+## After a /clear
+
+A chat whose pane sits in `issue-A-*`'s worktree is told `issue B` (a `/clear` keeps the claim and the worktree, #435). Decide, then name it in one line before the first change, with the reason, for the job seeker to swap: `Keeping issue-A's worktree: #B is its follow-up and the branch isn't merged` (#606).
+
+- **First, free A.** A not done: commit, push, keep a draft PR and post the **Stopped at** comment (Building, #579), then `gh-project release A`, so A stops counting toward the cap of 5. A done (closed, or its PR merged) needs nothing.
+- **Then keep the worktree** when B is a sub-issue or follow-up of A and A's branch is not merged: `gh-project start B`, then `git switch -c issue-B-<slug> origin/main` in this worktree (#429), the start check as usual.
+- **Otherwise** (A's branch is merged, or B is unrelated): `gh-project start B`, run the start check, then open B's own pane with `issue-window.sh open` and follow it (The issue's own pane). Tell the job seeker to `/exit` this pane: one issue per chat.
+
 ## Choosing what's next
 
-Among open, unblocked `claude-next` issues not In progress, the highest Priority (P0, then P1, then P2), then the one that unblocks the most others (the board view Next up, #459).
+When an issue is done, recommend the next one that fits the worktree: first its open, unblocked sub-issues and follow-ups, which can reuse the worktree while its branch is not merged (After a /clear). Then, among open, unblocked `claude-next` issues not In progress, the highest Priority (P0, then P1, then P2), then the one that unblocks the most others (the board view Next up, #459). Made when an issue is done, not on every `/clear` (#606).
 
 ## Its milestone
 
