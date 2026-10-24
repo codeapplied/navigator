@@ -184,7 +184,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `yaarjoy-navi-gig` | Records a freelance Gig, drafts its Proposal letter and tracks the Proposal to its outcome. | — | 4: CLAUDE.md, .claude/skills/yaarjoy-navi-write/SKILL.md |
 | `yaarjoy-navi-ingest` | Turns new career material into Portfolio drafts and confirms them in one batch Read-back. | — | 8: ~/.claude/settings.json, .claude/agents/whats-waiting.md |
 | `yaarjoy-navi-issue-file` | Steps for filing a new navigator GitHub issue - split the request into one change per issue, search all issues first and link close-by ones, then pla… | #460 #455 #456 #459 | 3: AGENTS.md, ~/.claude/rules/catch-tray.md |
-| `yaarjoy-navi-issue-start` | Steps for starting work on a navigator GitHub issue - read its blockers and choices, claim it on the Navigator board, open its issue-<n> worktree, ru… | #213 #531 #460 #267 | 6: AGENTS.md, ~/.claude/skills/yaarjoy-claude-pane/SKILL.md |
+| `yaarjoy-navi-issue-start` | Steps for starting work on a navigator GitHub issue - read its blockers and choices, claim it on the Navigator board, open its issue-<n> worktree, ru… | #213 #531 #551 #460 | 6: AGENTS.md, ~/.claude/skills/yaarjoy-claude-pane/SKILL.md |
 | `yaarjoy-navi-log-outcome` | Records an Application's outcome and feeds it into the fit playbook. | — | 6: CLAUDE.md, .claude/agents/whats-waiting.md |
 | `yaarjoy-navi-write` | Writes any Document from the Portfolio (Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter, Platform pro… | — | 28: ~/.claude/settings.json, CLAUDE.md |
 <!-- /vm-anatomy:skills-project -->
@@ -209,7 +209,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 <!-- vm-anatomy:rules -->
 | Name | What | Why |
 |---|---|---|
-| `~/.claude/rules/catch-tray.md` | The catch tray, in the band above the prompt, holds what you catch mid-task, so the job seeker decides later which become issues and the chat keeps i… | #413 #429 #438 #338 |
+| `~/.claude/rules/catch-tray.md` | The catch tray, in the band above the prompt, holds the problems you show mid-task, so the job seeker decides later which become issues and the chat … | #413 #429 #570 #573 |
 | `~/.claude/rules/look-back.md` | Chesterton's fence: before changing what earlier work built, find out why it is there. | #248 |
 | `~/.claude/rules/parking-band.md` | A band above the prompt shows this chat's trail of detours, built only from 📍 lines in your replies. | #397 #401 #407 |
 | `~/.claude/rules/plain-language.md` | Treat me as new to anything technical (servers, code, git, security, cloud) unless the list says I know it. | — |
@@ -251,7 +251,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `claude-waiting.sh` | Waiting alert (#253): marks a Claude chat as waiting on the user, so the bottom bar of every tmux client lists it until the chat is answered. | #253 | 6: ~/.claude/settings.json, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
 | `data-snapshot.sh` | Stop hook: records the history of navigator's live databases (navigator ADR 0009). | — | 3: ~/.claude/settings.json, docs/vm-setup.md |
 | `navigator-refresh.sh` | SessionStart hook: refreshes navigator's origin/* from GitHub, so a new worktree (settings worktree.baseRef "fresh") starts from GitHub's latest main… | — | 2: ~/.claude/settings.json, docs/issue-anatomy.md |
-| `settings-history.sh` | Stop hook: keeps the history of navigator's project settings files (.claude/settings.local.json, and settings.json if Claude Code ever writes one), w… | #91 #249 #311 | 3: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-git/SKILL.md |
+| `settings-history.sh` | Stop hook: keeps the history of navigator's project settings files (.claude/settings.local.json, and settings.json if Claude Code ever writes one), w… | #91 #249 #311 | 4: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-git/SKILL.md |
 | `stop-check.sh` | Stop hook: before Claude ends a turn, it checks for work that would be left behind, and asks instead of guessing when the work isn't its own (CLAUDE.… | #181 #501 #118 | 4: ~/.claude/settings.json, AGENTS.md |
 | `work-guard.ts` | Work guard: tells parallel Claude sessions which navigator worktrees other chats hold (yaarjoy-git, "One session, one worktree"). | #360 #142 #340 #168 | 3: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/issue-anatomy.md |
 | `workaround-check.ts` | Stop hook: when a guard, a helper (gh-app, gh-project) or the sandbox blocked a tool call this turn and Claude's final message has no 🔔 side note, i… | #252 | 2: ~/.claude/settings.json, docs/issue-anatomy.md |

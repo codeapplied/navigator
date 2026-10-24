@@ -35,7 +35,7 @@ flowchart TD
   Review -- "no findings or skip" --> PR["🤖 push, PR 'Closes #n', auto-merge<br/>🐙 test check must pass"]
   PR --> Merge["🐙 merges, deletes the branch,<br/>closes the issue → board Done"]
   Merge --> Map["🤖 change map comment (change-map.ts),<br/>milestone check, names what it unblocked"]
-  Map --> Exit["🧑 /exit → 🪝 pane removes the worktree<br/>🪝 work guard drops the claim"]
+  Map --> Exit["🧑 /exit → 🪝 pane saves leftovers (WIP commit, push, draft PR), removes worktree and branch<br/>🪝 work guard drops the claim"]
 ```
 
 Side paths:
@@ -75,7 +75,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | **Scripts** | | |
 | `scripts/vm/gh-app` | runs `gh` and `git` with the GitHub App key, as `navi-keys` | #104, #337 |
 | `scripts/vm/gh-project` | the board: `start`, `release`, `set` Track, `size`, `priority`, `items`, `fields` (one issue's Track, Size, Priority, read by the catch tray), `views` | #104, #459, #481 |
-| `scripts/vm/issue-window.sh` | `open`: worktree + split pane; `run`: Claude in it, removes the worktree on `/exit`; `watch`: the launching chat's background job, printing each change of the build (waiting, check red, merged) until it ends at the change map or the pane closing | #340, #453, #510, #559 |
+| `scripts/vm/issue-window.sh` | `open`: worktree + split pane; `run`: Claude in it; on `/exit` saves leftovers as a WIP commit (key/password shapes skipped), pushes, opens a draft PR if unmerged, removes worktree and local branch, deletes other merged branches; `watch`: the launching chat's background job, printing each change of the build (waiting, check red, merged) until it ends at the change map or the pane closing | #340, #453, #510, #519, #559 |
 | `scripts/vm/claude-pane-place.sh` | places the new pane, names it in the bar | #335 |
 | `scripts/vm/pane-where.sh` | the strip on each pane: folder, branch, unsaved | #389, #390 |
 | `scripts/vm/worktrees.ts` | every worktree's state (issue open or closed, PR and checks, pane, unsaved, claim, live chat, size, 🧹 removable), the bar's 🧹 segment, `list` for a chat | #547, #521 |
@@ -148,7 +148,7 @@ Every chat that changes navigator works in its own worktree on its own branch, f
 
 | Kind | Made by | Folder · branch | Held by | Merged | Removed |
 |---|---|---|---|---|---|
-| Issue's own pane | `issue-window.sh open <n> <slug> [opus]`, plain git; the build chat starts on Sonnet unless the start check picked Opus (#551) | `.claude/worktrees/issue-<n>-<slug>` · same name | the chat started inside it (work guard claim at SessionStart) | from inside: push, PR, auto-merge via `gh-app` | on `/exit` by `issue-window.sh run`, if nothing unsaved; else kept, `r` resumes |
+| Issue's own pane | `issue-window.sh open <n> <slug> [opus]`, plain git; the build chat starts on Sonnet unless the start check picked Opus (#551) | `.claude/worktrees/issue-<n>-<slug>` · same name | the chat started inside it (work guard claim at SessionStart) | from inside: push, PR, auto-merge via `gh-app` | on `/exit` by `issue-window.sh run`, after leftovers are pushed (WIP commit, draft PR); kept only when the push fails or a file looks like a key/password, or after a crash (`r` resumes) |
 | No issue (quick work) | `EnterWorktree <slug>` | `.claude/worktrees/<slug>` · `worktree-<slug>` | the chat that entered it | `ExitWorktree` keep, then push and PR from the main folder | `git worktree remove` right after the push |
 | `~/.claude` change | `git -C ~/.claude worktree add ~/claude-wt/<branch> -b <branch>` | `~/claude-wt/<branch>` | the chat that made it | into `claude-config` main, a protected change | by hand; merged ones linger (#369) |
 
@@ -158,7 +158,7 @@ Every chat that changes navigator works in its own worktree on its own branch, f
 | Moved in with EnterWorktree | Claude Code refuses Bash it can't show runs no git: pane typing, multi-line `gh-app` bodies, `$TMUX_PANE` (#159) | quick work; step out (ExitWorktree keep) for each refused step |
 
 - **The main folder** (`/home/joy/navigator`) only refreshes and merges; the band mods load from it, so `band-update.sh` brings a merged band change there (#411).
-- **Seeing them all**: `Ctrl+b W` opens the Work map, every tab and hidden session with the worktree and chat in each pane, then the worktrees with no chat, and the bar names the 🧹 removable ones; `bun scripts/vm/workmap.ts print` prints the map and `bun scripts/vm/worktrees.ts list` every worktree of both repos with its issue, PR and size (#547, #521).
+- **Seeing them all**: `Ctrl+b W` opens the Work map, every tab and hidden session with the worktree and chat in each pane, then the worktrees with no chat, 💤 sessions nobody sees with no Claude in them (listed, never closed, #519), and the bar names the 🧹 removable ones; `bun scripts/vm/workmap.ts print` prints the map and `bun scripts/vm/worktrees.ts list` every worktree of both repos with its issue, PR and size (#547, #521).
 - **Claims**: `~/.claude/state/claims.json`. Every chat's start lists the worktrees others hold; leave those alone and ask. A claim follows a chat moved to the background (#142) and survives `/clear` (#435). Hand-over: `bun ~/.claude/hooks/work-guard.ts release <worktree>`, on the job seeker's yes.
 - **Pushing**: plain `git push` gets 403 on the VM; `gh-app git push navigator origin <branch>` goes through a mirror owned by `navi-keys` (#337). GitHub deletes the remote branch on merge (#172); the local branch goes with `git branch -d`.
 - **Limits**: a branch lives at most 1 day, at most 3 open per repo; every turn ends with its commits pushed (`stop-check.sh` sends Claude back otherwise).

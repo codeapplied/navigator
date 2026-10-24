@@ -13,9 +13,13 @@
 #                                     a switch mid-chat re-reads it uncached (#551)
 #   issue-window.sh run <n> <slug> [opus|sonnet]
 #                                     the pane's command: Claude in the worktree on that model, told "issue <n>";
-#                                     when it ends with /exit, remove the worktree if nothing is left
-#                                     unsaved (the branch stays in git) and close the pane, else keep
-#                                     both and say why; any other end keeps both, r resumes (#453)
+#                                     when it ends with /exit (#519): fetch with prune; save leftovers
+#                                     as a work-in-progress commit (a file with a key or password shape
+#                                     keeps the folder instead); push and open a draft PR when the branch
+#                                     isn't merged; remove the worktree and the local branch once its
+#                                     commits are on GitHub; delete the other merged local branches; close
+#                                     the pane. A push that fails keeps the folder. Any other end keeps
+#                                     both, r resumes (#453)
 #   issue-window.sh watch <n> <slug> [<last>]
 #                                     the launching chat's follow-through (#510), run as a background
 #                                     job: every 2 min reads the build's state and prints it and exits
@@ -65,6 +69,47 @@ named() {
   echo "$1 ($(tmux display-message -p -t "$1" '#{session_name}:#{window_index}.#{pane_index}' 2>/dev/null || echo '?'))"
 }
 
+# Refresh origin/* from GitHub with prune (yaarjoy-git, Repo access); a failure leaves the old refs.
+fetch_origin() {
+  gh-app git fetch navigator origin >/dev/null 2>&1 || true
+  git -C "$ROOT" fetch -q --prune "${ISSUE_WINDOW_MIRROR:-/var/lib/navi-keys/mirrors/navigator.git}" '+refs/heads/*:refs/remotes/origin/*' 2>/dev/null || true
+}
+
+# Every commit of the branch is on GitHub: merged into origin/main, or contained in origin/<branch>.
+on_github() {
+  git -C "$ROOT" merge-base --is-ancestor "$1" origin/main 2>/dev/null \
+    || git -C "$ROOT" merge-base --is-ancestor "$1" "origin/$1" 2>/dev/null
+}
+
+# Changed files that look like keys or passwords, by name or by content (the shapes settings-history.sh
+# looks for): a match is listed, never saved. $1 is the worktree.
+secret_files() {
+  local dir=$1 e f skip=
+  local known='(gh[opsur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|[Bb]earer +[A-Za-z0-9._~+/=-]{16,}|(token|secret|password|passwd|api[_-]?key)[=:][^ "*]{8,})'
+  # -z: names come NUL-separated and unquoted; a rename or copy entry is followed by its old name.
+  while IFS= read -r -d '' e; do
+    if [ -n "$skip" ]; then skip=; continue; fi
+    [[ "${e:0:1}" =~ [RC] || "${e:1:1}" =~ [RC] ]] && skip=1
+    f=${e:3}
+    [ -f "$dir/$f" ] || continue
+    if [[ "$f" =~ (^|/)(\.env[^/]*|[^/]*\.(pem|key|p12|pfx))$ ]] || grep -qE "$known" "$dir/$f" 2>/dev/null; then
+      printf '%s ' "$f"
+    fi
+  done < <(git -C "$dir" status --porcelain -uall -z)
+}
+
+# Local branches whose commits are all in origin/main, none checked out in a worktree, deleted (closes #434).
+sweep_merged() {
+  local b held
+  held=$(git -C "$ROOT" worktree list --porcelain | sed -n 's|^branch refs/heads/||p')
+  while IFS= read -r b; do
+    [ -n "$b" ] && [ "$b" != main ] || continue
+    grep -qxF "$b" <<< "$held" && continue
+    git -C "$ROOT" merge-base --is-ancestor "$b" origin/main 2>/dev/null || continue
+    git -C "$ROOT" branch -D "$b" >/dev/null && echo "issue-window: merged branch $b deleted"
+  done < <(git -C "$ROOT" for-each-ref --format='%(refname:short)' refs/heads)
+}
+
 case "$cmd" in
   open)
     if [ -d "$wt" ]; then
@@ -109,16 +154,40 @@ case "$cmd" in
       fi
     done
     cd "$ROOT"
-    left=$(git -C "$wt" status --porcelain)
-    if [ -z "$left" ]; then
-      git -C "$ROOT" worktree remove "$wt"
-      echo "issue-window: worktree $name removed; branch $name stays in git"
-      exit 0
+    # /exit: GitHub is the only home for work (#519). Refresh, save leftovers as a work-in-progress
+    # commit, push, open a draft PR when the branch isn't merged, then drop the worktree and branch.
+    keep() {
+      echo "issue-window: worktree $name kept: $1"
+      echo "Ask Claude in any chat to finish it, or reopen: $SELF open $n $slug"
+      exec bash -l
+    }
+    fetch_origin
+    left=$(git -C "$wt" status --porcelain -uall)
+    if [ -n "$left" ]; then
+      bad=$(secret_files "$wt")
+      [ -z "$bad" ] || keep "not saved, possible keys or passwords in: $bad"
+      git -C "$wt" add -A
+      git -C "$wt" -c user.name="${GIT_AUTHOR_NAME:-codeapplied-navigator[bot]}" -c user.email="${GIT_AUTHOR_EMAIL:-online.nav@outlook.in}" \
+        commit -q -m "WIP: chat ended with unsaved work (#$n)" || keep "the work-in-progress commit failed"
+      echo "issue-window: unsaved work saved as a work-in-progress commit"
     fi
-    echo "issue-window: worktree $name kept, not saved into git yet:"
-    echo "$left"
-    echo "Ask Claude in any chat to finish it, or reopen: $SELF open $n $slug"
-    exec bash -l
+    if [ -n "$(git -C "$ROOT" rev-list "origin/main..$name")" ]; then
+      gh-app git push navigator origin "$name" >/dev/null 2>&1 || keep "push failed, so the commits exist only here"
+      if [ -z "$(gh-app gh pr list --repo codeapplied/navigator --head "$name" --state open --json number --jq '.[0].number' 2>/dev/null || true)" ]; then
+        stopped=$(git -C "$ROOT" log -1 --format=%s "$name")
+        gh-app gh pr create --repo codeapplied/navigator --draft --head "$name" --base main --title "WIP #$n: $slug" \
+          --body "Part of #$n. The chat ended before this was finished. Stopped at: $stopped" >/dev/null 2>&1 \
+          && echo "issue-window: draft PR opened for $name" || echo "issue-window: draft PR not opened; branch $name is on GitHub"
+      fi
+      pushed=1
+    fi
+    git -C "$ROOT" worktree remove --force "$wt"
+    echo "issue-window: worktree $name removed"
+    if [ -n "${pushed:-}" ] || on_github "$name"; then
+      git -C "$ROOT" branch -D "$name" >/dev/null && echo "issue-window: local branch $name deleted; its commits are on GitHub"
+    fi
+    sweep_merged
+    exit 0
     ;;
   watch)
     last=${4:-}

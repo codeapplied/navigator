@@ -82,6 +82,9 @@ export function lines(map: Map): Line[] {
   }
   const idle = map.rows.filter((r) => !r.main && !map.panes.some((p) => p.row === r && p.chat) && !map.noPane.some((s) => s.row === r));
   out.push({ text: `🌿 worktrees with no chat: ${idle.length ? idle.map((r) => r.name + (r.removable ? " 🧹" : "")).join(", ") : "none"}`, target: null, key: "idle" });
+  // Sessions nobody looks at, with no Claude in any pane: listed, never closed by themselves (#519).
+  const quiet = hidden.filter((t) => map.panes.filter((p) => p.pane.session === t).every((p) => !p.chat));
+  if (quiet.length) out.push({ text: `💤 sessions nobody sees, no Claude running: ${quiet.join(", ")}`, target: null, key: "quiet" });
   const done = columns(cells.map((c) => c.cell));
   cells.forEach((c, i) => (out[c.at].text = done[i]));
   out.push({ text: `☁ chats with no pane: ${map.noPane.length ? map.noPane.map((s) => `${s.name || s.id.slice(0, 8)}${s.row ? ` (${s.row.name})` : ""}`).join(", ") : "none"}`, target: null, key: "cloud" });
