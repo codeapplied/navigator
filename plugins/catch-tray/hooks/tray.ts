@@ -85,7 +85,10 @@ export const apply = (t: Tray, l: Line, chat: string): Tray => {
     return { ...t, here: [...t.here.filter(x => !same(x.name, l.name)), row] }
   }
   // filed: a row of This chat, or a watched one, which then leaves Across chats and shows here as filed.
-  const c = t.here.find(x => same(x.name, l.name))
+  // An undecided row of the name first: a filed row of it may sit before it (#482).
+  // A watched row of the name outranks a filed one here.
+  const c = t.here.find(x => same(x.name, l.name) && x.status !== 'filed')
+    ?? (t.watched.some(x => same(x.name, l.name)) ? undefined : t.here.find(x => same(x.name, l.name)))
   if (c) return { ...t, here: t.here.map(x => (x === c ? { ...c, status: 'filed' as Status, issue: l.issue } : x)) }
   const w = t.watched.find(x => same(x.name, l.name))
   if (w) {
