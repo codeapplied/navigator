@@ -37,10 +37,10 @@ const engine = (on: any, band: any = { type: 'engine', ref: 0 }) => {
   return { store, submitted, spawned, contexts }
 }
 
-const CATCH = '🪤 catch: gh-app needs the gh word · from A · 💡 make gh-app say the right form'
+const CATCH = '| 🔔 gh-app needs the gh word, no reply needed: gh-app wants the gh prefix · 💡 make gh-app say the right form |'
 
 const key = (name: string) => name.replace(/`/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
-const NAME = 'gh-app needs the gh word'
+const NAME = 'gh-app needs the gh word · gh-app wants the gh prefix'
 const pane = ($: any, surface: any) =>
   $.ui.mount({ plugin: 'catch-tray', surface, component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 60 } as any })
 const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: any) => t.text).join('\n')
@@ -53,20 +53,19 @@ for (const surface of ['terminal', 'desktop'] as const) {
     await append(reply(`The reply again, as a Stop hook makes it.\n${CATCH}`), $)
     await $.prompt.submit({ text: 'go on' } as any)
     await append(reply(CATCH), $)
-    await append(reply('🪤 catch: from a subagent', 'agent-1'), $)
+    await append(reply('| 🔔 from a subagent, no reply needed: s |', 'agent-1'), $)
     const ui = await pane($, surface)
     const all = await texts(ui)
     expect(await labels(ui)).toContain('New 1')
     expect(all).toContain(NAME)
     expect(all).toContain('×2')
     expect(all).toContain('💡 make gh-app say the right form')
-    expect(all).not.toContain('from A')
-    expect(all).not.toContain('from a subagent')
+        expect(all).not.toContain('from a subagent')
   })
 
   test(`📝 hands the catch to a Sonnet helper, no turn in the chat; ✕ removes the row (${surface})`, async ($, on) => {
     const { submitted, spawned } = engine(on)
-    await append(reply(`${CATCH}\n🪤 catch: second one`), $)
+    await append(reply(`${CATCH}\n| 🔔 second one, no reply needed: s |`), $)
     const ui = await pane($, surface)
     await ui.press({ key: `file:here:${NAME}` })
     expect(submitted).toEqual([])
@@ -76,7 +75,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(spawned[0].prompt).toContain(NAME)
     expect(spawned[0].prompt).toContain('RESULT: unsure')
     expect(spawned[0].prompt).toContain('caught in the chat working on #413')
-    await ui.press({ key: 'drop:here:second one' })
+    await ui.press({ key: 'drop:here:second one · s' })
     const all = await texts(ui)
     expect(all).toContain("⚠ the helper didn't start")
     expect(all).not.toContain('second one')
@@ -99,7 +98,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
 
   test(`at most 3 catches show, then +n more, which shows the rest (${surface})`, async ($, on) => {
     engine(on)
-    await append(reply(['one', 'two', 'three', 'four', 'five'].map(n => `🪤 catch: catch ${n}`).join('\n')), $)
+    await append(reply(['one', 'two', 'three', 'four', 'five'].map(n => `| 🔔 catch ${n}, no reply needed: s |`).join('\n')), $)
     const ui = await pane($, surface)
     expect(await texts(ui)).toContain('catch three')
     expect(await texts(ui)).not.toContain('catch four')
