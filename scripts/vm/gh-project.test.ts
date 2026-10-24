@@ -211,6 +211,38 @@ test("start refuses an issue another chat already has In progress", () => {
   expect(r.out).toBe("");
 });
 
+// Five other issues In progress (#11 to #15), so #168 would be the 6th (#526).
+const inProgress = (ns: number[]) => ns.map((n) => `#${n}\\tIn progress\\t\\n`).join("");
+const five = inProgress([11, 12, 13, 14, 15]);
+const open168 = "#168\\tOpen\\tVM & tools\\n";
+
+test("start refuses a 6th In progress issue, names the 5 and the choices", () => {
+  writeFileSync(join(dir, "items"), five + open168);
+  const r = run(["start", "168"]);
+  expect(r.code).toBe(2);
+  expect(r.calls.map(kind)).toEqual(["items"]);
+  expect(r.err).toContain("5 issues are In progress (#11, #12, #13, #14, #15), the cap is 5");
+  expect(r.err).toContain("finish or release one");
+  expect(r.err).toContain("start 168 --over-limit");
+  expect(r.out).toBe("");
+});
+
+test("start --over-limit passes the cap; a 5th still starts without it", () => {
+  writeFileSync(join(dir, "items"), five + open168);
+  const r = run(["start", "168", "--over-limit"]);
+  expect(r.code).toBe(0);
+  expect(r.calls.map(kind)).toEqual(["items", "item-add", "item-edit"]);
+  expect(r.out).toBe("#168: In progress\n");
+  writeFileSync(join(dir, "items"), inProgress([11, 12, 13, 14]) + open168);
+  expect(run(["start", "168"]).code).toBe(0);
+});
+
+test("start takes only --over-limit after the number", () => {
+  for (const args of [["start", "168", "--force"], ["start", "--over-limit", "168"], ["start", "168", "--over-limit", "x"]]) {
+    expect(run(args)).toMatchObject({ code: 2, calls: [] });
+  }
+});
+
 test("release sets In progress back to Open and leaves any other Status", () => {
   writeFileSync(join(dir, "items"), board("In progress"));
   let r = run(["release", "168"]);

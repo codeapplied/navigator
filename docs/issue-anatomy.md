@@ -49,6 +49,7 @@ Side paths:
 | A sub-issue filed in the chat that built its parent | built right there, no new pane; released by hand | `yaarjoy-navi-issue-start`, The issue's own pane (#429) |
 | The chat turns aside | a 📍 line; the parking band draws the trail | `~/.claude/rules/parking-band.md` (#397) |
 | Issue already In progress | `start` refuses: wait, take another, or take over on the job seeker's ok | `yaarjoy-navi-issue-start`, Claim it (#213) |
+| A 6th issue In progress | `start` refuses and names the 5 running: finish or release one, or `start <n> --over-limit` after the job seeker's ok in chat; a sub-issue in its parent's chat counts | `yaarjoy-navi-issue-start`, Claim it (#526) |
 | `/clear` in the pane | claim and catches stay; the cleared chat is told its issue | `work-guard.ts` (#435) |
 | Change reverses an earlier issue | put to the job seeker; body says `Reverses #A: …`, `#A` gets a comment | `~/.claude/rules/look-back.md` (#248) |
 
