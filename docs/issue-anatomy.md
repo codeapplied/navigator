@@ -52,6 +52,7 @@ Side paths:
 | A 6th issue In progress | `start` refuses and names the 5 running: finish or release one, or `start <n> --over-limit` after the job seeker's ok in chat; a sub-issue in its parent's chat counts | `yaarjoy-navi-issue-start`, Claim it (#526) |
 | An issue is done | its last reply ends with the `/exit` box and says a new topic opens in a new tab; a sub-issue built in its parent's chat (#429) is the one exception | `yaarjoy-navi-issue-start`, Building and Closing it (#520, #526) |
 | `/clear` in the pane | claim and catches stay; the cleared chat is told its issue | `work-guard.ts` (#435) |
+| `/clear`, then a new issue B | keeps the worktree when B is a follow-up of an unmerged A; else a new worktree and pane, A saved and released first; the choice named in one line | `yaarjoy-navi-issue-start`, After a /clear (#606) |
 | Change reverses an earlier issue | put to the job seeker; body says `Reverses #A: …`, `#A` gets a comment | `~/.claude/rules/look-back.md` (#248) |
 
 ## Parts
