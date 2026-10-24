@@ -8,7 +8,7 @@
 #                                     from origin/main (refresh origin first: yaarjoy-git, Repo access),
 #                                     or from the pushed branch origin/issue-<n>-* when one exists,
 #                                     whatever its slug (#579; no upstream, origin is a mirror ref); or reuse it; run 'run' in a new pane of tmux
-#                                     session line-<top issue> (a sub-issue joins its parent's tab; a
+#                                     session of line <top issue>, named <n>-<slug> (a sub-issue joins its parent's tab; a
 #                                     new line opens a background tab with a "press +" notice in the
 #                                     bar, claude-pane-place.sh), the job seeker's tab never moving. The build chat's
 #                                     model, Sonnet unless the start check picked Opus, is set at launch:
@@ -159,18 +159,24 @@ case "$cmd" in
       echo "issue-$n is already open in pane $(named "$open")"
       echo "slug: $slug"
     else
-      # The pane joins its line of work's tab (tmux session line-<top issue>, #520), never the job
+      # The pane joins its line of work's tab (a tmux session found by its @line option, #520, #583), never the job
       # seeker's own: a new line opens as a background tab and the bar says "press +".
       line=$(line_of "$n")
-      tab="line-$line"
+      # The line's tab is found by its @line option, never by name (#583); a new one is named <n>-<slug>
+      # after the top issue (this issue's slug when it is the top), line-<n> when the slug is unknown.
+      tab=$(tmux list-sessions -F '#{session_id} #{@line} #{session_name}' 2>/dev/null | awk -v l="$line" '$2 == l || $3 == "line-" l { print $1 " " $3; exit }' || true)
+      tabname=${tab#* }; tab=${tab%% *}
+      newname="line-$line"
+      [ "$line" != "$n" ] || newname="$n-$slug"
       cmd_run="CLAUDE_PANE=1 bash -lc '$SELF run $n $slug $model'"
-      if tmux has-session -t "=$tab" 2>/dev/null; then
-        p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "=$tab:" -c "$wt" "$cmd_run")
+      if [ -n "$tab" ]; then
+        p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$tab:" -c "$wt" "$cmd_run")
       else
-        p=$(tmux new-session -d -P -F '#{pane_id}' -s "$tab" -c "$wt" "$cmd_run")
+        p=$(tmux new-session -d -P -F '#{pane_id}' -s "$newname" -n chat -c "$wt" "$cmd_run")
       fi
-      bash "$PLACE" "$p" "issue-$n" "$line"
-      echo "issue-$n opened in pane $(named "$p"), in tab $tab (line of work #$line), on ${model^}"
+      bash "$PLACE" "$p" "issue-$n" "$line" "$newname"
+      [ -n "$tab" ] || tabname=$newname
+      echo "issue-$n opened in pane $(named "$p"), in tab $tabname (line of work #$line), on ${model^}"
       echo "slug: $slug"
     fi
     ;;
@@ -183,7 +189,7 @@ case "$cmd" in
     chats="$HOME/.claude/projects/$(printf %s "$wt" | sed 's/[^A-Za-z0-9]/-/g')"
     code=0
     began=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    claude --model "$model" "issue $n" || code=$?
+    claude --name "$n-$slug" --model "$model" "issue $n" || code=$?
     while [ "$code" -ne 0 ]; do
       echo
       echo "issue-window: Claude ended unexpectedly (exit code $code); the pane and worktree stay."
@@ -195,7 +201,7 @@ case "$cmd" in
       if compgen -G "$chats/*.jsonl" >/dev/null; then
         claude --model "$model" -c || code=$?
       else
-        claude --model "$model" "issue $n" || code=$?
+        claude --name "$n-$slug" --model "$model" "issue $n" || code=$?
       fi
     done
     cd "$ROOT"

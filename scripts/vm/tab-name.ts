@@ -1,0 +1,131 @@
+// Work names (#583): the tmux tab (session), window and VS Code tab title follow the work, renamed live.
+//   tab     <n>-<slug> after the line's top issue (VS Code shows "#<n> <slug>"), or main·<topic> for a
+//           chat on no issue, the topic from its first ask; "rename tab to ..." pins a name (@pin)
+//   window  chat
+//   title   "⏳ " before the tab title while a chat in that tab waits on the job seeker
+// Tabs are found by their @line option (the top issue's number), never by name (claude-pane-place.sh).
+//
+//   bun tab-name.ts sync            hook (UserPromptSubmit, Stop): rename this pane's tab and window
+//   bun tab-name.ts start           SessionStart hook: sync, then print the chat's name as sessionTitle
+//   bun tab-name.ts pin <name>      "rename tab to <name>": the name stays until unpinned
+//   bun tab-name.ts unpin           names follow the work again
+//   bun tab-name.ts title <session> tmux set-titles-string: the VS Code tab title
+//
+// Tests: bun test scripts/vm/tab-name.test.ts
+import { readdirSync } from "node:fs";
+
+const WAITING = process.env.CLAUDE_WAITING_DIR ?? `${process.env.HOME}/.cache/claude-waiting`;
+const STOP = new Set(["the", "and", "for", "with", "this", "that", "can", "you", "please", "from", "into", "about", "what", "how", "why"]);
+
+// The first words of an ask as a name: lowercase words of 3+ letters, stop words dropped.
+export function topicOf(ask: string, words = 3): string {
+  const w = (ask.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((x) => x.length >= 3 && !STOP.has(x));
+  return w.slice(0, words).join("-");
+}
+
+export interface Work { issue: number | null; slug: string }
+
+// The work a branch names: issue-<n>-<slug>; anything else is no issue.
+export function workOf(branch: string): Work {
+  const m = /^issue-([1-9][0-9]*)-([a-z0-9-]+)$/.exec(branch.trim());
+  return m ? { issue: Number(m[1]), slug: m[2] } : { issue: null, slug: "" };
+}
+
+export interface Tab { name: string; line: number | null; pin: string; topic: string }
+
+// The tab's name for the work. null: leave it. A pin wins; a tab of a line of work whose top issue is
+// not this one keeps its name (a sub-issue's chat joins its parent's tab).
+export function tabName(tab: Tab, work: Work, stamp: string): string | null {
+  if (tab.pin) return tab.pin;
+  if (work.issue !== null) {
+    if (tab.line !== null && tab.line !== work.issue) return null;
+    return `${work.issue}-${work.slug}`;
+  }
+  if (tab.line !== null) return null;
+  return `main·${tab.topic || stamp}`;
+}
+
+// The VS Code tab title: the name, with a leading issue number as #<n> and a ⏳ while a chat waits.
+export function titleOf(name: string, waiting: boolean): string {
+  const m = /^([1-9][0-9]*)-(.+)$/.exec(name);
+  return `${waiting ? "⏳ " : ""}${m ? `#${m[1]} ${m[2]}` : name}`;
+}
+
+// name when no other session holds it, else name-2, name-3 ...
+export function freeName(name: string, taken: string[]): string {
+  if (!taken.includes(name)) return name;
+  for (let i = 2; ; i++) if (!taken.includes(`${name}-${i}`)) return `${name}-${i}`;
+}
+
+const tmux = (...a: string[]) => {
+  const p = Bun.spawnSync(["tmux", ...a], { stdout: "pipe", stderr: "pipe" });
+  return p.exitCode === 0 ? p.stdout.toString().replace(/\n$/, "") : "";
+};
+
+function waitingIn(session: string): boolean {
+  let ids: string[] = [];
+  try { ids = readdirSync(WAITING).filter((f) => /^\d+$/.test(f)).map((f) => `%${f}`); } catch { return false; }
+  const here = new Set(tmux("list-panes", "-s", "-t", `=${session}`, "-F", "#{pane_id}").split("\n"));
+  return ids.some((id) => here.has(id));
+}
+
+async function stdinJson(): Promise<{ prompt?: string }> {
+  if (process.stdin.isTTY) return {};
+  try { return JSON.parse(await Bun.stdin.text()); } catch { return {}; }
+}
+
+const opt = (sid: string, name: string) => tmux("show-options", "-v", "-t", sid, name);
+
+// Rename this pane's tab and window to the work. Always exits 0: a hook never blocks a chat.
+export async function sync(pane = process.env.TMUX_PANE ?? "", ask = ""): Promise<string> {
+  if (!pane) return "";
+  const sid = tmux("display", "-p", "-t", pane, "#{session_id}");
+  if (!sid) return "";
+  const sname = tmux("display", "-p", "-t", pane, "#{session_name}");
+  const cwd = tmux("display", "-p", "-t", pane, "#{pane_current_path}");
+  const branch = cwd ? Bun.spawnSync(["git", "-C", cwd, "branch", "--show-current"], { stdout: "pipe", stderr: "pipe" }).stdout.toString() : "";
+  const work = workOf(branch);
+  let topic = opt(sid, "@topic");
+  if (!topic && ask && work.issue === null) {
+    topic = topicOf(ask);
+    if (topic) tmux("set-option", "-t", sid, "@topic", topic);
+  }
+  const line = Number(opt(sid, "@line"));
+  const tab: Tab = { name: sname, line: line > 0 ? line : null, pin: opt(sid, "@pin"), topic };
+  const stamp = sname.startsWith("main·") ? sname.slice(5) : new Date().toTimeString().slice(0, 8).replaceAll(":", "");
+  const want = tabName(tab, work, stamp);
+  if (want && want !== sname) {
+    const others = tmux("list-sessions", "-F", "#{session_id} #{session_name}").split("\n")
+      .map((l) => l.split(" ")).filter(([id]) => id !== sid).map(([, ...n]) => n.join(" "));
+    tmux("rename-session", "-t", sid, freeName(want, others));
+    if (work.issue !== null && tab.line === null) tmux("set-option", "-t", sid, "@line", String(work.issue));
+  }
+  if (tmux("display", "-p", "-t", pane, "#{window_name}") !== "chat") tmux("rename-window", "-t", pane, "chat");
+  tmux("refresh-client", "-S");
+  return work.issue !== null ? `${work.issue}-${work.slug}` : (want ?? sname);
+}
+
+if (import.meta.main) {
+  const [cmd, arg] = process.argv.slice(2);
+  if (cmd === "sync") {
+    await sync(undefined, (await stdinJson()).prompt ?? "");
+  } else if (cmd === "start") {
+    await stdinJson();
+    const title = await sync();
+    if (title) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", sessionTitle: title } }));
+  } else if (cmd === "pin" && arg) {
+    const sid = tmux("display", "-p", "-t", process.env.TMUX_PANE ?? "", "#{session_id}");
+    if (!sid) { console.error("tab-name: not in a tmux pane"); process.exit(1); }
+    tmux("set-option", "-t", sid, "@pin", arg);
+    await sync();
+  } else if (cmd === "unpin") {
+    const sid = tmux("display", "-p", "-t", process.env.TMUX_PANE ?? "", "#{session_id}");
+    if (sid) tmux("set-option", "-u", "-t", sid, "@pin");
+    await sync();
+  } else if (cmd === "title" && arg) {
+    process.stdout.write(titleOf(arg, waitingIn(arg)));
+  } else {
+    console.error("usage: tab-name.ts sync | start | pin <name> | unpin | title <session>");
+    process.exit(2);
+  }
+}
