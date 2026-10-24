@@ -60,7 +60,9 @@ test("navi-tab.sh attaches to the oldest waiting tab, else starts a fresh main t
   const run = () => Bun.spawnSync(["bash", join(import.meta.dir, "navi-tab.sh")], { env: { PATH: `${bin}:/usr/bin:/bin`, HOME: dir, NAVI_TABS_DIR: notes }, stderr: "pipe" });
   run();
   expect(Bun.file(log).size).toBeGreaterThan(0);
-  expect(require("node:fs").readFileSync(log, "utf8")).toContain("new-session -s main·");
+  const logged = require("node:fs").readFileSync(log, "utf8");
+  expect(logged).toContain("new-session -s main·");
+  expect(logged).toContain(`-n chat -c ${dir}/navigator claude --name main`);
   rmSync(log);
   writeFileSync(join(notes, "line-gone"), "#1");
   Bun.sleepSync(20);

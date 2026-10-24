@@ -167,7 +167,13 @@ case "$cmd" in
       tab=$(tmux list-sessions -F "#{session_id}	#{@line}	#{session_name}" 2>/dev/null | awk -F'\t' -v l="$line" '$2 == l || $3 == "line-" l { print $1 " " $3; exit }' || true)
       tabname=${tab#* }; tab=${tab%% *}
       newname="line-$line"
-      [ "$line" != "$n" ] || newname="$n-$slug"
+      if [ "$line" = "$n" ]; then
+        newname="$n-$slug"
+      else
+        # A sub-issue opening a new line: the name comes from the top issue's title, by tab-name.ts's word rule (#593).
+        lslug=$(bun "$(dirname "$SELF")/tab-name.ts" slug "$(gh-app gh issue view "$line" --json title --jq .title 2>/dev/null || true)" 2>/dev/null || true)
+        [ -z "$lslug" ] || newname="$line-$lslug"
+      fi
       cmd_run="CLAUDE_PANE=1 bash -lc '$SELF run $n $slug $model'"
       if [ -n "$tab" ]; then
         p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$tab:" -c "$wt" "$cmd_run")

@@ -1,7 +1,7 @@
 import { test, expect, afterAll, beforeEach, describe } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const SCRIPT = join(import.meta.dir, "issue-window.sh");
 const dir = mkdtempSync(join(tmpdir(), "navigator-issue-window-test-"));
@@ -39,6 +39,7 @@ writeFileSync(join(bin, "gh-app"), fake(`echo "gh-app $*" >> "${log}"
 if [ "$1" = git ]; then exit $(cat "${dir}/push-code" 2>/dev/null || echo 0); fi
 if [ "$2 $3" = "pr create" ]; then exit 0; fi
 if [ "$2 $3" = "issue comment" ]; then exit 0; fi
+if [ "$2 $3" = "issue view" ] && [ "$6" = title ]; then cat "${dir}/title" 2>/dev/null; exit 0; fi
 if [ "$2 $3" = "issue view" ]; then cat "${dir}/map" 2>/dev/null || echo 0; exit 0; fi
 [ -s "${dir}/pr" ] || exit 1
 head -1 "${dir}/pr"
@@ -55,7 +56,7 @@ function run(...args: string[]) { return runWith(undefined, ...args); }
 // keys: what the job seeker types into the pane; none closes stdin, so a read or a shell ends at once.
 function runWith(keys: string | undefined, ...args: string[]) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], {
-    env: { PATH: `${bin}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
+    env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
       ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
       GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
       GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
@@ -381,4 +382,13 @@ describe("watch", () => {
     writeFileSync(join(dir, "panes"), `%4 \n%9 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo'\n`);
     expect(run("watch", "7", "demo").out).toBe("working\n");
   });
+});
+
+test("a sub-issue opening a new line names the tab <top n>-<top slug> from the top issue's title (#593)", () => {
+  writeFileSync(join(dir, "title"), "Work tabs: one tab per line of work");
+  const r = run("open", "7", "demo");
+  rmSync(join(dir, "title"));
+  expect(r.code).toBe(0);
+  expect(calls()).toContain(`new-session -d -P -F #{pane_id} -s 514-work-tabs -n chat`);
+  expect(r.out).toContain("in tab 514-work-tabs (line of work #514)");
 });

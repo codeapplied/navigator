@@ -9,6 +9,7 @@
 //   bun tab-name.ts start           SessionStart hook: sync, then print the chat's name as sessionTitle
 //   bun tab-name.ts pin <name>      "rename tab to <name>": the name stays until unpinned
 //   bun tab-name.ts unpin           names follow the work again
+//   bun tab-name.ts slug <title>    the 2-word slug of an issue title (a new line tab is <n>-<slug>)
 //   bun tab-name.ts title <session> tmux set-titles-string: the VS Code tab title
 //
 // Tests: bun test scripts/vm/tab-name.test.ts
@@ -142,10 +143,12 @@ if (import.meta.main) {
     const sid = tmux("display", "-p", "-t", process.env.TMUX_PANE ?? "", "#{session_id}");
     if (sid) tmux("set-option", "-u", "-t", sid, "@pin");
     await sync();
+  } else if (cmd === "slug") {
+    process.stdout.write(topicOf(arg ?? "", 2)); // a line's tab slug from its top issue's title (#593)
   } else if (cmd === "title" && arg) {
     process.stdout.write(titleOf(arg, waitingIn(arg)));
   } else {
-    console.error("usage: tab-name.ts sync | start | pin <name> | unpin | title <session>");
+    console.error("usage: tab-name.ts sync | start | pin <name> | unpin | slug <title> | title <session>");
     process.exit(2);
   }
 }
