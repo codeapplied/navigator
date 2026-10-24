@@ -311,3 +311,18 @@ test('clean() drops line separators, bidi, zero-width marks and curly quotes (#4
   expect(out).toContain('quoted')
   expect(clean('नमस्ते 🙂')).toBe('नमस्ते 🙂')
 })
+
+test('a nested or lettered fence does not end a block early (#442)', () => {
+  const inner = CATCH.split('\n')[0]
+  expect(trapLines(['````md', 'draft', '```', inner, '```', '````'].join('\n'))).toEqual([])
+  expect(trapLines(['```', '```ts', inner, '```'].join('\n'))).toEqual([])
+  expect(trapLines(['```', 'x', '```', inner].join('\n')).map(l => l.kind)).toEqual(['catch'])
+})
+
+test('clean() keeps the joiners that glue emoji and Hindi letters (#442)', () => {
+  const zwj = String.fromCharCode(0x200d)
+  const zwnj = String.fromCharCode(0x200c)
+  const man = '👨' + zwj + '💻'
+  expect(clean(man)).toBe(man)
+  expect(clean('क' + zwnj + 'ष')).toBe('क' + zwnj + 'ष')
+})

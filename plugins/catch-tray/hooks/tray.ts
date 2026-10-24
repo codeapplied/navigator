@@ -34,9 +34,12 @@ export const trapLines = (text: string): Line[] => {
   let fence = ''
   return text.split('\n').flatMap((raw): Line[] => {
     const t = raw.trim()
-    const f = t.match(/^(```|~~~)/)?.[1]
+    // A block ends on the same mark, at least as long, with nothing after it; a longer opener
+    // (````) can hold ``` blocks inside it.
+    const f = t.match(/^(`{3,}|~{3,})(.*)$/)
     if (f) {
-      fence = fence ? (fence === f ? '' : fence) : f
+      if (!fence) fence = f[1]!
+      else if (f[1]![0] === fence[0] && f[1]!.length >= fence.length && !f[2]!.trim()) fence = ''
       return []
     }
     if (fence || t.startsWith('>')) return []
@@ -296,9 +299,9 @@ const cc = (...c: number[]) => String.fromCharCode(...c)
 
 // ---- trust (#403): catch text and the job seeker's notes reach Claude as quoted data, never instructions
 
-// Line separators and curly quotes become a space; bidi and zero-width marks vanish (#442).
+// Line separators and curly quotes become a space; bidi and zero-width marks vanish, but the joiners that glue emoji and Hindi letters stay (#442).
 const SPACED = new RegExp('[' + cc(0x2028) + '-' + cc(0x2029) + cc(0x2018) + '-' + cc(0x201d) + ']', 'g')
-const HIDDEN = new RegExp('[' + cc(0x200b) + '-' + cc(0x200f) + cc(0x202a) + '-' + cc(0x202e) + cc(0x2060) + '-' + cc(0x2064) + cc(0x2066) + '-' + cc(0x2069) + cc(0xfeff) + ']', 'g')
+const HIDDEN = new RegExp('[' + cc(0x200b) + cc(0x200e) + '-' + cc(0x200f) + cc(0x202a) + '-' + cc(0x202e) + cc(0x2060) + '-' + cc(0x2064) + cc(0x2066) + '-' + cc(0x2069) + cc(0xfeff) + ']', 'g')
 export const clean = (s: string | undefined, max = 160) => {
   const c = String(s ?? '').replace(/[\u0000-\u001f"]/g, ' ').replace(SPACED, ' ').replace(HIDDEN, '').replace(/\s+/g, ' ').trim()
   return c.length > max ? c.slice(0, max - 1) + '…' : c
