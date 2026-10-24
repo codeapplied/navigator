@@ -116,8 +116,16 @@ case "$cmd" in
   open)
     # A branch for this issue already on GitHub is the hand-off from an earlier chat (#579): the
     # newest one, whatever its slug, becomes this chat's branch, worktree and slug.
-    pushed=$(git -C "$ROOT" for-each-ref --sort=-committerdate --format='%(refname:short)' "refs/remotes/origin/issue-$n-*" | head -1)
-    pushed=${pushed#origin/}
+    # Branch names are data: the slug must pass the same check as a typed one before it reaches a
+    # shell string, and two matches are the job seeker's to choose between, not picked by date.
+    pushed=$(git -C "$ROOT" for-each-ref --format='%(refname:short)' "refs/remotes/origin/issue-$n-*")
+    pushed=${pushed//origin\//}
+    if [ "$(grep -c . <<< "$pushed")" -gt 1 ] && grep -qxF "$name" <<< "$pushed"; then
+      pushed=$name
+    elif [ "$(grep -c . <<< "$pushed")" -gt 1 ]; then
+      refuse "several pushed branches for #$n ($(tr '\n' ' ' <<< "$pushed")): say which one, then 'open $n <its slug>'"
+    fi
+    [ -z "$pushed" ] || [[ "${pushed#issue-$n-}" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || refuse "pushed branch '$pushed' has a slug that is not lowercase words joined by '-'"
     if [ -n "$pushed" ] && [ "$pushed" != "$name" ] && [ ! -d "$wt" ]; then
       name=$pushed slug=${pushed#issue-$n-}
       wt="$ROOT/.claude/worktrees/$name"

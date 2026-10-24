@@ -108,6 +108,19 @@ test("open starts from a pushed branch of the issue, whatever its slug (#579)", 
   expect(calls()).toContain("run 7 earlier sonnet'");
 });
 
+test("open refuses to pick between several pushed branches, and a slug that is not words (#579)", () => {
+  git("update-ref", "refs/remotes/origin/issue-7-one", "HEAD");
+  git("update-ref", "refs/remotes/origin/issue-7-two", "HEAD");
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("several pushed branches");
+  expect(run("open", "7", "two").code).toBe(0);
+  git("update-ref", "-d", "refs/remotes/origin/issue-7-one");
+  git("update-ref", "-d", "refs/remotes/origin/issue-7-two");
+  git("update-ref", "refs/remotes/origin/issue-8-a$(x)", "HEAD");
+  expect(run("open", "8", "demo").code).toBe(2);
+});
+
 test("open with opus starts the build chat on Opus and says so (#551)", () => {
   const r = run("open", "7", "demo", "opus");
   expect(r.code).toBe(0);
