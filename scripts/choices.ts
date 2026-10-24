@@ -40,6 +40,7 @@ export interface Status { choice: Choice; given: string[]; total: number; met: b
 
 const MARKER = /<!--\s*choice\s+([^>]*?)\s*-->/;
 const OPTION = /<!--\s*choice-option\s+of=([\w-]+)\s*-->/;
+const ANSWERED_ANY = /<!--\s*choice-answered\s+of=/;
 const ANSWERED = /<!--\s*choice-answered\s+of=([\w-]+)\s*-->/g;
 // A box line, also inside a GitHub alert box ("> - [ ] ...").
 const BOX = /^[\s>]*[-*] \[( |x|X)\] (.+?)\s*$/;
@@ -71,7 +72,7 @@ export function parseChoice(post: Post): Choice | null {
 }
 
 export function answeredIds(posts: Post[]): Set<string> {
-  return new Set(posts.filter((p) => p.author === NOTE_AUTHOR).flatMap((p) => [...p.body.matchAll(ANSWERED)].map((m) => m[1])));
+  return new Set(posts.filter((p) => p.author === NOTE_AUTHOR && editedOnlyBy(p, NOTE_AUTHOR)).flatMap((p) => [...p.body.matchAll(ANSWERED)].map((m) => m[1])));
 }
 
 const plain = (s: string) => s.replace(/\*\*|`/g, "").trim();
@@ -92,9 +93,11 @@ export function boxes(body: string): { label: string; ticked: boolean }[] {
 
 const versionsOf = (p: { body: string; author: string } & History): Version[] => p.versions ?? [{ editor: p.author, body: p.body }];
 
-// A post counts as the job seeker's own words only when every saved version is theirs (ways C and D).
-export const editedOnlyByJobSeeker = (p: { body: string; author: string } & History): boolean =>
-  !p.unreadable && versionsOf(p).every((v) => v.editor === JOB_SEEKER);
+// A post counts as someone's own words only when every saved version is theirs: the job seeker's reply or
+// form (ways C and D), the workflow's answered note.
+export const editedOnlyBy = (p: { body: string; author: string } & History, who: string): boolean =>
+  !p.unreadable && versionsOf(p).every((v) => v.editor === who);
+export const editedOnlyByJobSeeker = (p: { body: string; author: string } & History): boolean => editedOnlyBy(p, JOB_SEEKER);
 
 // Boxes as the job seeker left them: a box reads ticked only when the job seeker made its last tick or
 // untick. Judged box by box, so a bot adding the marker after the job seeker's ticks costs nothing, while a
@@ -305,6 +308,10 @@ export function check(n: number, apply: boolean, extra: number[] = []): Status[]
     console.log(`#${n} WARNING: comment ${p.id} by ${p.author} holds a choice marker, so it is ignored (#538).`);
   }
   addReactors(posts, choices);
+  for (const p of posts.filter((p) => p.author === NOTE_AUTHOR && p.id && ANSWERED_ANY.test(p.body))) {
+    Object.assign(p, loadHistory(p));
+    warnUnreadable(n, `answered note ${p.id}`, p);
+  }
   for (const c of choices.filter((c) => c.way === "A")) {
     Object.assign(c.post, loadHistory(c.post));
     warnUnreadable(n, `choice ${c.id}`, c.post);

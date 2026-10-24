@@ -123,6 +123,9 @@ test("a choice marker from any other account makes no choice (#538)", () => {
 
 test("an answered note counts only from github-actions[bot] (#538)", () => {
   const note = answeredNote(status(parseChoice(tickList("x--x"))!, [], [], new Set()));
+  const edited = { ...post(9, note, "github-actions[bot]"), versions: [ver("github-actions[bot]", "x"), ver("codeapplied-navigator[bot]", note)] };
+  expect(answeredIds([edited]).size).toBe(0);
+  expect(answeredIds([{ ...edited, versions: undefined, unreadable: true }]).size).toBe(0);
   for (const who of ["codeapplied-navigator[bot]", "codeapplied", "someone-else"]) expect(answeredIds([post(9, note, who)]).size).toBe(0);
 });
 
