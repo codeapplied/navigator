@@ -4,7 +4,10 @@
 // is cut with … inside the box first, then the line is filled out to the width.
 
 import { calm, edges, heading, rows, wayBack, type Node, type Trail } from './trail'
-import { AMBER, GREEN } from './usage'
+
+// Amber and green of the box's marks.
+export const GREEN = '#50c878'
+export const AMBER = '#e6c83c'
 
 const REPO = 'https://github.com/codeapplied/navigator/issues/'
 

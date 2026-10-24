@@ -10,16 +10,15 @@
 // Claude Code's built-in security plugin bypasses that hook (#407). An issue filed in a reply with no
 // 📍 line shows an amber row until a 📍 line names it (#407).
 // It also (2) hands Claude the paused-at point when a detour is done, (3) lets a click on a row switch to it in
-// the band, Claude told with the next prompt (#438; it filled "back to <row>" into the prompt before), and (4) keeps the trail across a compaction. Its top line shows Claude's 5h and 7d usage with the time left until each
-// resets (#406), and the browser bridge (VM ✓/✗). The box's lines are laid out in frame.ts, each to the
-// band's exact width (#414).
+// the band, Claude told with the next prompt (#438; it filled "back to <row>" into the prompt before), and (4) keeps the trail across a compaction.
+// The usage line (5h, 7d, VM) that sat above the box moved to the status line (#445, #576). The box's lines
+// are laid out in frame.ts, each to the band's exact width (#414).
 // After a change here merges, run scripts/vm/band-update.sh (#411): Claude Code loads the band from the
 // main folder, which nothing else brings up to date.
 import type { Register } from 'claude-code'
 
 import { box, type Seg } from './frame'
 import { KEPT, build, pinLines, ref, returnNote, switchNote, trailTexts, unpinnedFilings, type Node, type Trail } from './trail'
-import { GREEN, RED, level, percent, timeLeft, type Limit } from './usage'
 
 let lines: string[] = []
 let filed: number[] = [] // issues filed in a reply with no 📍 line (#407)
@@ -27,18 +26,6 @@ let returned: { to: string; paused: string } | null = null // set when a detour 
 let handedOff = false
 let picked: string | null = null // the row the job seeker clicked, until Claude's 📍 line lands there (#438)
 let pickTold = false
-let usage: { five?: Limit; seven?: Limit; vm?: boolean } = {}
-
-// The 5h and 7d usage from Claude, and whether the browser bridge (port 9222) answers: the band's top line.
-async function refreshUsage($: any) {
-  const u = await $.session.usage()
-  const of = (kind: string): Limit | undefined => u.rateLimits.find((r: any) => r.kind === kind)
-  let vm = false
-  try {
-    vm = (await $.http.fetch("http://127.0.0.1:9222/json/version")).ok
-  } catch {}
-  usage = { five: of("five_hour"), seven: of("seven_day"), vm }
-}
 
 const chain = (n?: Node) => {
   const out: Node[] = []
@@ -78,7 +65,6 @@ async function refresh($: any) {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const r = await next(e)
-    await refreshUsage($)
     await refresh($)
     return r
   })
@@ -91,7 +77,6 @@ export const register: Register = on => {
         handedOff = false
         $.ui.invalidate('ui.render')
       }
-      await refreshUsage($)
       await refresh($)
       // Told of a click, Claude wrote no 📍 line landing there: the band goes back to the trail.
       if (pickTold) {
@@ -132,26 +117,16 @@ export const register: Register = on => {
     return r
   })
 
-  // Another mod's band (the catch tray, #413) is drawn above the usage line and the box, whichever runs
+  // Another mod's band (the catch tray, #413) is drawn above the box, whichever runs
   // first (#429).
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const drawn = await next(e)
     if (e.props.hasSurvey) return drawn
     const below = drawn && (drawn as any).type !== 'engine' ? drawn : null
     const t = build(lines)
-    const now = await $.clock.now()
 
     const { Box, Text, Link, Button } = $.ui.resolve(e)
     const W = e.props.bodyColumns
-    // One limit: `5h 66% · 2h 10m left`, the time left only when Claude gives a reset time.
-    const limit = (label: string, l?: Limit) => {
-      const left = timeLeft(l?.resetsAt, now)
-      return [
-        <Text key={`${label}l`} dimColor>{`${label} `}</Text>,
-        <Text key={`${label}p`} color={level(l?.percentUsed)}>{percent(l?.percentUsed)}</Text>,
-        left ? <Text key={`${label}t`} dimColor>{` · ${left}`}</Text> : null,
-      ]
-    }
     // (3) A click on an open row that isn't the current one marks it in the band; nothing is typed. A
     // second click on it takes the mark back.
     const switchTo = (n: Node) => () => {
@@ -169,14 +144,6 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" width={W}>
         {below}
-        <Box flexDirection="row">
-          <Text>{"  "}</Text>
-          {limit("5h", usage.five)}
-          <Text dimColor>{" │ "}</Text>
-          {limit("7d", usage.seven)}
-          <Text dimColor>{" │ "}</Text>
-          <Text color={usage.vm ? GREEN : RED}>{usage.vm ? "VM ✓" : "VM ✗"}</Text>
-        </Box>
         {box(t, W, { filed, returned, picked }).map((segs, i) => (
           <Box key={`b${i}`} flexDirection="row">
             {segs.map((s, j) => paint(s, `${i}.${j}`))}
