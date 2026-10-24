@@ -293,7 +293,12 @@ function loadAnswers(n: number, choices: Choice[], extra: number[]): AnswerIssue
   return raw
     .map((a) => ({ number: a.number, title: a.title, body: a.body ?? "", author: a.user.login, nodeId: a.node_id }))
     .filter((a) => formTarget(a.body)?.issue === n)
-    .map((a) => (a.author === JOB_SEEKER ? Object.assign(a, loadHistory(a)) : a));
+    .map((a) => {
+      if (a.author !== JOB_SEEKER) return a;
+      Object.assign(a, loadHistory(a));
+      warnUnreadable(n, `form #${a.number}`, a);
+      return a;
+    });
 }
 
 export function check(n: number, apply: boolean, extra: number[] = []): Status[] {
