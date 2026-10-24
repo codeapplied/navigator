@@ -12,7 +12,7 @@ Who acts: 🧑 the job seeker · 🤖 Claude · 🪝 a hook or mod · 🐙 GitHu
 flowchart TD
   T["A thought, a failure, a new ask"] --> C{"Finished in this chat?"}
   C -- yes --> Done0["Done in the chat, no issue<br/>(setup on the VM or ~/.claude still gets one)"]
-  C -- no --> Catch["🤖 writes a 🪤 catch line<br/>🪝 catch tray shows it in the band"]
+  C -- no --> Catch["🤖 writes a 🔔 side note<br/>🪝 catch tray shows it in the band"]
   C -- "no, and the job seeker asked" --> File
   Catch -- "🧑 presses File" --> Helper["🪝 background Sonnet helper files it"] --> File
   Catch -- "🧑 Drop / Watch" --> Gone["stays out, or watched"]

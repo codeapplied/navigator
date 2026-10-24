@@ -25,6 +25,11 @@ test('a 🔔 side note makes a row: topic, sentence, 💡 tip; 🪤 catch starts
   expect(trapLines('| 🔔 Hook warning, needs your reply: pick one |')).toEqual([{ kind: 'catch', name: 'Hook warning', text: 'pick one', tip: undefined }])
 })
 
+test('endings like "needs a yes" or "no reply needed now" are stripped from the topic (#570)', () => {
+  for (const e of ['needs a yes', 'needs a reply later', 'no reply needed now', 'needs your reply later', 'needs you'])
+    expect(trapLines(`| 🔔 Hook warning, ${e}: x |`)).toEqual([{ kind: 'catch', name: 'Hook warning', text: 'x', tip: undefined }])
+})
+
 test('a tip that holds a middle dot keeps all its text (#450)', () => {
   expect(trapLines('| 🔔 split it, no reply needed: too big · 💡 split the file · then add a test |')).toEqual([
     { kind: 'catch', name: 'split it', text: 'too big', tip: 'split the file · then add a test' },

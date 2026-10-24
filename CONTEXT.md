@@ -198,7 +198,7 @@ The job seeker's own judgment of their strengths and weaknesses, drawn from evid
 _Avoid_: SWOT, profile, review
 
 **Side note**:
-A one-cell table Claude writes in a reply, opening with 🔔 and a topic, for anything beside the main point (a hook message, a silent ignore, a problem). One that ends `· 💡 <suggestion>` also becomes a Catch (#570).
+A one-cell table Claude writes in a reply, opening with 🔔 and a topic, for anything beside the main point (a hook message, a silent ignore, a problem). Each one also becomes a Catch, its `· 💡 <suggestion>` ending as the tip (#570).
 _Avoid_: Aside, warning
 
 **Catch**:
