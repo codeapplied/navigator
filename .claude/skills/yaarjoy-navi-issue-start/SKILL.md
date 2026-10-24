@@ -9,7 +9,7 @@ The rule lives in `AGENTS.md`, Issue order: every issue started gets a start che
 
 ## Claim it
 
-Already inside a worktree named `issue-<n>-*` (the issue's own pane, below): skip to **Building**, unless the job seeker names a different issue there (a cleared chat, **After a /clear**, below).
+Already inside a worktree named `issue-<n>-*` (the issue's own pane, below): skip to **Building**, unless the job seeker names a different issue there (a cleared chat or not, **After a /clear**, below, #603).
 
 Read its blockers (`gh issue view <n> --json blockedBy`). An open blocker: name it and stop. Read its choices too, and work from their answers (`docs/agents/issue-tracker.md`, Asking the job seeker to choose). Otherwise mark it **In progress** on the board first (`gh-project start <n>`), so other sessions skip it. Assignees are not a session's to set: `codeapplied` assigned means the job seeker's turn (`triage-labels.md`, Assignee).
 
