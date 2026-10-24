@@ -166,7 +166,7 @@ Leave as is, already a skill, script or agent and used: the start check (`grilli
 | `reverse-engineer-anything` | Reverse engineer native, managed, Electron/JavaScript, packaged, firmware, and browser targets with REA. | — | nothing found |
 | `yaarjoy-axi` | Suggests an AXI (agent-ergonomic CLI, axi.md) once a tool keeps fighting back - the same step fails a third time in a session, a workaround recurs ac… | — | nothing found |
 | `yaarjoy-claude-pane` | How Claude finds or opens its own tmux pane on the user's screen and runs work there - a command the user would otherwise run or paste, a long-runnin… | #335 #439 #362 #560 | 4: ~/.claude/rules/safe-execution.md, ~/.claude/skills/yaarjoy-git/SKILL.md |
-| `yaarjoy-git` | Git housekeeping Claude owns end to end (branch, commit, push, PR, merge, clean up), so the user never schedules it. | #340 #528 #177 #433 | 15: ~/.claude/rules/safe-execution.md, ~/.claude/hooks/branch-report.sh |
+| `yaarjoy-git` | Git housekeeping Claude owns end to end (branch, commit, push, PR, merge, clean up), so the user never schedules it. | #340 #528 #177 #433 | 16: ~/.claude/rules/safe-execution.md, ~/.claude/hooks/branch-report.sh |
 | `yaarjoy-oracle-cloud` | Use when a question or task involves Oracle Cloud (OCI): the account, Always Free limits, the Oracle VM (A1, Ubuntu, SSH), its network or storage, bi… | #92 #273 | nothing found |
 | `yaarjoy-secret-handoff` | Steps for getting a secret only the user holds (API token, key, password) into the file that reads it, without Claude ever seeing or printing it. | — | 1: ~/.claude/rules/safe-execution.md |
 | `yaarjoy-tool-notes` | The Look before building steps, and notes on vetted external tools. | #3012 | 1: ~/.claude/CLAUDE.md |
@@ -180,7 +180,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | Name | What | Why | Used by |
 |---|---|---|---|
 | `yaarjoy-navi-apply-jobs` | Automates reviewing job postings from a source, presents each for your approval, and upon approval initiates the existing Navigator application workf… | — | nothing found |
-| `yaarjoy-navi-browser` | How to drive the browser in navigator - the laptop's Chrome reached through a tunnel from the VM, via Playwright MCP. | #141 #465 | 1: CLAUDE.md |
+| `yaarjoy-navi-browser` | How to drive the browser in navigator - the laptop's Chrome reached through a tunnel from the VM, via Playwright MCP. | #141 #588 #465 | 1: CLAUDE.md |
 | `yaarjoy-navi-gig` | Records a freelance Gig, drafts its Proposal letter and tracks the Proposal to its outcome. | — | 4: CLAUDE.md, .claude/skills/yaarjoy-navi-write/SKILL.md |
 | `yaarjoy-navi-ingest` | Turns new career material into Portfolio drafts and confirms them in one batch Read-back. | — | 8: ~/.claude/settings.json, .claude/agents/whats-waiting.md |
 | `yaarjoy-navi-issue-file` | Steps for filing a new navigator GitHub issue - split the request into one change per issue, search all issues first and link close-by ones, then pla… | #460 #455 #456 #459 | 3: AGENTS.md, ~/.claude/rules/catch-tray.md |
@@ -214,6 +214,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `~/.claude/rules/parking-band.md` | A band above the prompt shows this chat's trail of detours, built only from 📍 lines in your replies. | #397 #401 #407 |
 | `~/.claude/rules/plain-language.md` | Treat me as new to anything technical (servers, code, git, security, cloud) unless the list says I know it. | — |
 | `~/.claude/rules/safe-execution.md` | This gates changes, not thinking. | #214 #222 #293 #510 |
+| `~/.claude/rules/tab-names.md` | The tmux tab (VS Code tab), its window and its title follow the work. | #583 |
 | `.claude/rules/file-hashes.md` | Recording a file hash that line endings can't change. | — |
 | `.claude/rules/live-databases.md` | Opening a live database, changing its schema, undoing a bad write (ADR 0009). | — |
 | `.claude/rules/resume-build.md` | Resume build gotchas | — |
@@ -230,15 +231,18 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `SessionStart: navigator-refresh.sh` | ~/.claude/hooks/navigator-refresh.sh | — |
 | `SessionStart: account-switch-check.sh` | ~/.claude/hooks/account-switch-check.sh | — |
 | `SessionStart: disk-space.ts` | ~/.bun/bin/bun /home/joy/navigator/scripts/disk-space.ts | — |
+| `SessionStart: tab-name.ts` | ~/.bun/bin/bun /home/joy/.config/tmux/tab-name.ts start | — |
 | `Stop: stop-check.sh` | ~/.claude/hooks/stop-check.sh | — |
 | `Stop: data-snapshot.sh` | ~/.claude/hooks/data-snapshot.sh | — |
 | `Stop: workaround-check.ts` | ~/.bun/bin/bun /home/joy/.claude/hooks/workaround-check.ts | — |
 | `Stop: settings-history.sh` | ~/.claude/hooks/settings-history.sh | — |
+| `Stop: tab-name.ts` | ~/.bun/bin/bun /home/joy/.config/tmux/tab-name.ts sync | — |
 | `PostToolUse (Edit/Write/NotebookEdit): claude-autocommit.sh` | ~/.claude/hooks/claude-autocommit.sh | — |
 | `PostToolUse: claude-waiting.sh` | ~/.claude/hooks/claude-waiting.sh clear | — |
 | `SessionEnd: claude-waiting.sh` | ~/.claude/hooks/claude-waiting.sh clear | — |
 | `Notification (permission_prompt/idle_prompt): claude-waiting.sh` | ~/.claude/hooks/claude-waiting.sh set | — |
 | `UserPromptSubmit: claude-waiting.sh` | ~/.claude/hooks/claude-waiting.sh clear | — |
+| `UserPromptSubmit: tab-name.ts` | ~/.bun/bin/bun /home/joy/.config/tmux/tab-name.ts sync | — |
 <!-- /vm-anatomy:hooks -->
 
 ### Hook files
@@ -301,14 +305,15 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/claude-account` | claude-account: keep one saved login per Claude account and swap between them (#478). | #478 | 3: docs/vm-setup.md, scripts/review-model.ts |
 | `scripts/vm/claude-pane-place.sh` | Puts a new Claude pane on screen (#335, #520): a pane started with CLAUDE_PANE=1 in a window of its own moves in as a split beside the pane the job s… | #335 #520 #583 | 8: CLAUDE.md, docs/issue-anatomy.md |
 | `scripts/vm/close-claude-panes.sh` | Close Claude's helper panes (started as "CLAUDE_PANE=1 bash -l") in one tmux window. | — | 2: docs/vm-setup.md, scripts/vm/tmux.conf |
-| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on all repositories of the personal account codeapp… | #531 #337 | 29: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
+| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on all repositories of the personal account codeapp… | #531 #337 | 30: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
 | `scripts/vm/gh-project` | gh with the board key: a classic GitHub token (every scope, the job seeker's choice), for the Navigator board (GitHub Projects) that shows which line… | #481 #459 #337 | 15: ~/.claude/settings.json, CLAUDE.md |
 | `scripts/vm/gh-public` | gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91). | #91 #337 | 9: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-upstream-contrib/SKILL.md |
-| `scripts/vm/issue-window.sh` | An issue's own chat: its worktree made with plain git, and Claude started inside it in a pane of its line of work's tab (#340, #520; before that, bes… | #340 #520 #335 #334 | 9: CLAUDE.md, ~/.claude/rules/safe-execution.md |
+| `scripts/vm/issue-window.sh` | An issue's own chat: its worktree made with plain git, and Claude started inside it in a pane of its line of work's tab (#340, #520, #595; before tha… | #340 #520 #595 #335 | 9: CLAUDE.md, ~/.claude/rules/safe-execution.md |
+| `scripts/vm/main-ff.sh` | Fast-forward the main folder's main to origin/main (#480), so a chat or a build started there reads current rules, skills and scripts. | #480 | 1: scripts/vm/issue-window.sh |
 | `scripts/vm/navi-keys-forward` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | #337 | 5: docs/vm-setup.md, scripts/review-model.ts |
 | `scripts/vm/navi-tab.sh` | The VS Code `navi-tab` terminal profile (#520): the + button joins the oldest line of work whose tab is waiting (a notice file from claude-pane-place… | #520 | 5: CLAUDE.md, docs/issue-anatomy.md |
 | `scripts/vm/pane-where.sh` | Pane location strip (#389): the title line on top of every tmux pane, saying which folder kind and branch the pane is in. | #389 #396 | 4: CLAUDE.md, docs/issue-anatomy.md |
-| `scripts/vm/tab-name.ts` | Work names (#583): the tmux tab (session), window and VS Code tab title follow the work, renamed live. | #583 | 3: docs/issue-anatomy.md, docs/vm-setup.md |
+| `scripts/vm/tab-name.ts` | Work names (#583): the tmux tab (session), window and VS Code tab title follow the work, renamed live. | #583 | 6: ~/.claude/settings.json, ~/.claude/rules/tab-names.md |
 | `scripts/vm/tabs.ts` | Work tabs (#520): one tmux session (a VS Code tab) per line of work, named line-<n> after the top issue. | #520 #514 | 6: CLAUDE.md, docs/issue-anatomy.md |
 | `scripts/vm/workmap.ts` | Work map (#521): Ctrl+b W opens a tmux pop-up of every tab, then the hidden sessions, each pane with the worktree it is in and its Claude chat; one v… | #521 #519 #253 | 5: docs/issue-anatomy.md, docs/vm-setup.md |
 | `scripts/vm/worktrees.ts` | Worktree state (#547): one row per git worktree of navigator and ~/.claude (~/claude-wt), saying its issue open or closed (or, with no issue in its n… | #547 #521 | 6: docs/issue-anatomy.md, docs/vm-setup.md |

@@ -30,6 +30,7 @@ case "$1" in
 esac`));
 writeFileSync(join(bin, "claude"), fake(`echo "claude cwd=$PWD prompt=$*" >> "${log}"
 [ -e "${dir}/claude-writes" ] && cp "${dir}/claude-writes" "$PWD/unsaved.txt"
+[ -s "${dir}/rewrite-target" ] && printf 'echo REWRITTEN; exit 9\\n' > "$(cat "${dir}/rewrite-target")"
 c=0
 if [ -s "${dir}/claude-codes" ]; then c=$(head -1 "${dir}/claude-codes"); sed -i 1d "${dir}/claude-codes"; fi
 exit "$c"`));
@@ -76,6 +77,7 @@ beforeEach(() => {
   rmSync(join(dir, "claude-codes"), { force: true });
   rmSync(join(dir, ".claude"), { recursive: true, force: true });
   rmSync(join(dir, "pr"), { force: true });
+  rmSync(join(dir, "rewrite-target"), { force: true });
   rmSync(join(dir, "map"), { force: true });
   rmSync(join(dir, "push-code"), { force: true });
   rmSync(join(dir, "tab-exists"), { force: true });
@@ -426,4 +428,46 @@ test("a later build of the line goes to the tab the first one tagged, not the op
   const c = calls();
   expect(c).toContain("split-window -d -h -P -F #{pane_id} -t $3:");
   expect(c).not.toContain("set-option");
+});
+
+test("open fast-forwards the main folder to origin/main before it makes the worktree (#480)", () => {
+  git("checkout", "-q", "-b", "tmp");
+  writeFileSync(join(root, "new.txt"), "from GitHub");
+  git("add", "new.txt");
+  git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "merged on GitHub");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  git("checkout", "-q", "main");
+  git("branch", "-qD", "tmp");
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("main-ff: main folder fast-forwarded 1 commits");
+  expect(existsSync(join(root, "new.txt"))).toBe(true);
+  expect(existsSync(join(wt, "new.txt"))).toBe(true);
+});
+
+test("open leaves a main folder on another branch alone, says so, and still opens the build (#480)", () => {
+  git("checkout", "-q", "-b", "other");
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("main-ff: the main folder is on 'other', not main: left as it is");
+  expect(existsSync(wt)).toBe(true);
+});
+
+test("run finishes its exit step from the script it read, even if the file is rewritten mid-chat (#480)", () => {
+  const copy = join(dir, "copy");
+  mkdirSync(copy, { recursive: true });
+  const script = join(copy, "issue-window.sh");
+  writeFileSync(script, readFileSync(SCRIPT));
+  run("open", "7", "demo");
+  writeFileSync(join(dir, "rewrite-target"), script);
+  const p = Bun.spawnSync(["bash", script, "run", "7", "demo"], {
+    env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
+      GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
+    stdin: "ignore", stdout: "pipe", stderr: "pipe",
+  });
+  expect(readFileSync(script, "utf8")).toContain("REWRITTEN");
+  expect(p.stdout.toString()).not.toContain("REWRITTEN");
+  expect(p.exitCode).toBe(0);
+  expect(p.stdout.toString()).toContain("worktree issue-7-demo removed");
+  expect(existsSync(wt)).toBe(false);
 });
