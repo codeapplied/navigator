@@ -26,7 +26,7 @@ case "$1" in
   split-window|new-session) echo %9 ;;
   has-session) [ -e "${dir}/tab-exists" ] ;;
   list-sessions) [ -e "${dir}/tab-exists" ] && printf '$3\\t514\\t514-work-tabs\\n' ;;
-  display-message) echo "u:0.\${4#%}" ;;
+  display-message) case "$*" in *@line*) cat "${dir}/opener" ;; *) echo "u:0.\${4#%}" ;; esac ;;
 esac`));
 writeFileSync(join(bin, "claude"), fake(`echo "claude cwd=$PWD prompt=$*" >> "${log}"
 [ -e "${dir}/claude-writes" ] && cp "${dir}/claude-writes" "$PWD/unsaved.txt"
@@ -50,6 +50,7 @@ chmodSync(join(bin, "claude"), 0o755);
 chmodSync(join(bin, "gh-app"), 0o755);
 const waitingDir = join(dir, "waiting");
 
+let extraEnv: Record<string, string> = {};
 const git = (...a: string[]) => Bun.spawnSync(["git", "-C", root, ...a], { stderr: "pipe" });
 
 function run(...args: string[]) { return runWith(undefined, ...args); }
@@ -57,7 +58,7 @@ function run(...args: string[]) { return runWith(undefined, ...args); }
 function runWith(keys: string | undefined, ...args: string[]) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], {
     env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
-      ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
+      ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", ...extraEnv, NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
       GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
       GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
     stdin: keys === undefined ? "ignore" : Buffer.from(keys), stdout: "pipe", stderr: "pipe",
@@ -78,6 +79,8 @@ beforeEach(() => {
   rmSync(join(dir, "map"), { force: true });
   rmSync(join(dir, "push-code"), { force: true });
   rmSync(join(dir, "tab-exists"), { force: true });
+  rmSync(join(dir, "opener"), { force: true });
+  extraEnv = {};
   rmSync(waitingDir, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
   for (const a of [["init", "-q", "-b", "main"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "start"],
@@ -391,4 +394,36 @@ test("a sub-issue opening a new line names the tab <top n>-<top slug> from the t
   expect(r.code).toBe(0);
   expect(calls()).toContain(`new-session -d -P -F #{pane_id} -s 514-work-tabs -n chat`);
   expect(r.out).toContain("in tab 514-work-tabs (line of work #514)");
+});
+
+test("a main chat's tab (no @line) becomes the line's tab, and the build opens beside the chat (#595)", () => {
+  writeFileSync(join(dir, "opener"), "$5||main-chat\n");
+  extraEnv = { TMUX_PANE: "%4" };
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(0);
+  const c = calls();
+  expect(c).toContain("tmux set-option -t $5 @line 514");
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $5: -c ${wt} CLAUDE_PANE=1 bash -lc`);
+  expect(c).not.toContain("new-session");
+  expect(r.out).toContain("in tab main-chat (line of work #514)");
+});
+
+test("a tab already tagged with another line keeps its tag; the new line gets its own tab (#595)", () => {
+  writeFileSync(join(dir, "opener"), "$5|600|600-other\n");
+  extraEnv = { TMUX_PANE: "%4" };
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(0);
+  const c = calls();
+  expect(c).not.toContain("set-option -t $5");
+  expect(c).toContain("new-session -d -P -F #{pane_id} -s line-514");
+});
+
+test("a later build of the line goes to the tab the first one tagged, not the opener's (#595)", () => {
+  writeFileSync(join(dir, "tab-exists"), "");
+  writeFileSync(join(dir, "opener"), "$5||main-chat\n");
+  extraEnv = { TMUX_PANE: "%4" };
+  run("open", "7", "demo");
+  const c = calls();
+  expect(c).toContain("split-window -d -h -P -F #{pane_id} -t $3:");
+  expect(c).not.toContain("set-option");
 });
