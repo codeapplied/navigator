@@ -36,6 +36,7 @@ exit "$c"`));
 writeFileSync(join(bin, "gh-app"), fake(`echo "gh-app $*" >> "${log}"
 if [ "$1" = git ]; then exit $(cat "${dir}/push-code" 2>/dev/null || echo 0); fi
 if [ "$2 $3" = "pr create" ]; then exit 0; fi
+if [ "$2 $3" = "issue comment" ]; then exit 0; fi
 if [ "$2 $3" = "issue view" ]; then cat "${dir}/map" 2>/dev/null || echo 0; exit 0; fi
 [ -s "${dir}/pr" ] || exit 1
 head -1 "${dir}/pr"
@@ -92,6 +93,33 @@ test("open makes the worktree from origin/main with no upstream, splits the job 
   expect(c).not.toContain("new-window");
   expect(c).not.toContain("select-");
   expect(r.out).toContain("issue-7 opened in pane %9 (u:0.9), beside pane %4 (u:0.4), on Sonnet");
+});
+
+test("open starts from a pushed branch of the issue, whatever its slug (#579)", () => {
+  git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "earlier chat");
+  git("update-ref", "refs/remotes/origin/issue-7-earlier", "HEAD");
+  const r = run("open", "7", "demo");
+  const earlier = join(root, ".claude/worktrees/issue-7-earlier");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("made from the pushed branch origin/issue-7-earlier");
+  expect(existsSync(earlier)).toBe(true);
+  expect(existsSync(wt)).toBe(false);
+  expect(git("-C", earlier, "log", "-1", "--format=%s").stdout.toString().trim()).toBe("earlier chat");
+  expect(calls()).toContain("run 7 earlier sonnet'");
+  expect(r.out).toContain("slug: earlier");
+});
+
+test("open refuses to pick between several pushed branches, and a slug that is not words (#579)", () => {
+  git("update-ref", "refs/remotes/origin/issue-7-one", "HEAD");
+  git("update-ref", "refs/remotes/origin/issue-7-two", "HEAD");
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("several pushed branches");
+  expect(run("open", "7", "two").code).toBe(0);
+  git("update-ref", "-d", "refs/remotes/origin/issue-7-one");
+  git("update-ref", "-d", "refs/remotes/origin/issue-7-two");
+  git("update-ref", "refs/remotes/origin/issue-8-a$(x)", "HEAD");
+  expect(run("open", "8", "demo").code).toBe(2);
 });
 
 test("open with opus starts the build chat on Opus and says so (#551)", () => {
@@ -161,6 +189,13 @@ test("run saves leftovers as a work-in-progress commit, pushes, opens a draft PR
   expect(calls()).toContain("gh-app git push navigator origin issue-7-demo");
   expect(calls()).toContain("pr create --repo codeapplied/navigator --draft --head issue-7-demo --base main");
   expect(calls()).toContain("Stopped at: WIP: chat ended with unsaved work (#7)");
+});
+
+test("run posts a Stopped at comment on the issue when the chat left none (#579)", () => {
+  run("open", "7", "demo");
+  writeFileSync(join(dir, "claude-writes"), "draft\n");
+  run("run", "7", "demo");
+  expect(calls()).toContain("gh-app gh issue comment 7 --repo codeapplied/navigator --body **Stopped at** (the chat ended without a note). Last commit: WIP: chat ended with unsaved work (#7). Branch: `issue-7-demo`");
 });
 
 test("run opens no second draft PR when one is open already", () => {
