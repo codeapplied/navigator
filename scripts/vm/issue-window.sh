@@ -164,7 +164,7 @@ case "$cmd" in
       line=$(line_of "$n")
       # The line's tab is found by its @line option, never by name (#583); a new one is named <n>-<slug>
       # after the top issue (this issue's slug when it is the top), line-<n> when the slug is unknown.
-      tab=$(tmux list-sessions -F '#{session_id} #{@line} #{session_name}' 2>/dev/null | awk -v l="$line" '$2 == l || $3 == "line-" l { print $1 " " $3; exit }' || true)
+      tab=$(tmux list-sessions -F "#{session_id}	#{@line}	#{session_name}" 2>/dev/null | awk -F'\t' -v l="$line" '$2 == l || $3 == "line-" l { print $1 " " $3; exit }' || true)
       tabname=${tab#* }; tab=${tab%% *}
       newname="line-$line"
       [ "$line" != "$n" ] || newname="$n-$slug"

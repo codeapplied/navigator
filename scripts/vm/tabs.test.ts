@@ -54,7 +54,7 @@ test("navi-tab.sh attaches to the oldest waiting tab, else starts a fresh main t
   const bin = join(dir, "bin");
   mkdirSync(bin, { recursive: true });
   const log = join(dir, "tmux.log");
-  writeFileSync(join(bin, "tmux"), `#!/bin/bash\necho "tmux $*" >> "${log}"\nif [ "$1" = list-sessions ]; then echo '$7 514 514-work-tabs'; fi\nexit 0\n`, { mode: 0o755 });
+  writeFileSync(join(bin, "tmux"), `#!/bin/bash\necho "tmux $*" >> "${log}"\nif [ "$1" = list-sessions ]; then printf '$7\\t\\tline-514\\n'; fi\nexit 0\n`, { mode: 0o755 });
   const notes = join(dir, "n");
   mkdirSync(notes);
   const run = () => Bun.spawnSync(["bash", join(import.meta.dir, "navi-tab.sh")], { env: { PATH: `${bin}:/usr/bin:/bin`, HOME: dir, NAVI_TABS_DIR: notes }, stderr: "pipe" });

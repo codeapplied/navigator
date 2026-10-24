@@ -27,7 +27,7 @@ tmux display -p -t "$pane" '#{pane_start_command}' 2>/dev/null | grep -q 'CLAUDE
 if [ -n "$line" ]; then
   notices=${NAVI_TABS_DIR:-$HOME/.cache/navi-tabs}
   # The tab: the session with @line = <line> (renamed with the work, #583), else the legacy line-<n> name.
-  tab=$(tmux list-sessions -F '#{session_id} #{@line} #{session_name}' | awk -v l="$line" '$2 == l || $3 == "line-" l { print $1; exit }')
+  tab=$(tmux list-sessions -F "#{session_id}	#{@line}	#{session_name}" | awk -F'\t' -v l="$line" '$2 == l || $3 == "line-" l { print $1; exit }')
   if [ "$(tmux display -p -t "$pane" '#{session_id}')" != "${tab:-none}" ]; then
     # Only a pane alone in its window moves: one Claude split into another window stays put.
     [ "$(tmux display -p -t "$pane" '#{window_panes}')" = 1 ] || exit 0

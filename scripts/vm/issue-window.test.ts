@@ -25,7 +25,7 @@ case "$1" in
   list-panes) cat "${dir}/panes" ;;
   split-window|new-session) echo %9 ;;
   has-session) [ -e "${dir}/tab-exists" ] ;;
-  list-sessions) [ -e "${dir}/tab-exists" ] && echo '$3 514 514-work-tabs' ;;
+  list-sessions) [ -e "${dir}/tab-exists" ] && printf '$3\\t514\\t514-work-tabs\\n' ;;
   display-message) echo "u:0.\${4#%}" ;;
 esac`));
 writeFileSync(join(bin, "claude"), fake(`echo "claude cwd=$PWD prompt=$*" >> "${log}"

@@ -75,3 +75,11 @@ test("a pinned name stays; a tab of a line keeps its name", () => {
   sync(p);
   expect(T("list-sessions", "-F", "#{session_name}")).toBe("my tab");
 });
+
+test("a system notice is no first ask", () => {
+  const p = T("new-session", "-d", "-s", "main·200", "-c", "/tmp", "-P", "-F", "#{pane_id}", "sleep 30");
+  sync(p, "<task-notification>done</task-notification>");
+  expect(T("list-sessions", "-F", "#{session_name}")).toContain("main·200");
+  sync(p, "write the weekly report");
+  expect(T("list-sessions", "-F", "#{session_name}")).toContain("main·write-weekly-report");
+});

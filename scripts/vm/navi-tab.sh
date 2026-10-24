@@ -6,7 +6,7 @@ set -uo pipefail
 notices=${NAVI_TABS_DIR:-$HOME/.cache/navi-tabs}
 waiting=$(ls -tr "$notices" 2>/dev/null | while read -r s; do
   # Notice files are line-<n>; the tab is found by its @line option (renamed with the work, #583).
-  id=$(tmux list-sessions -F '#{session_id} #{@line} #{session_name}' 2>/dev/null | awk -v k="$s" '"line-" $2 == k || $3 == k { print $1; exit }')
+  id=$(tmux list-sessions -F "#{session_id}	#{@line}	#{session_name}" 2>/dev/null | awk -F'\t' -v k="$s" '"line-" $2 == k || $3 == k { print $1; exit }')
   [ -n "$id" ] && { echo "$id"; break; }
 done)
 if [ -n "$waiting" ]; then

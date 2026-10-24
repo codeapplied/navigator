@@ -124,6 +124,15 @@ test("a renamed tab is still the line's tab: panes find it by @line, not by name
   expect(T("list-sessions", "-F", "#{session_name}").split("\n").filter((n) => n.includes("514"))).toEqual(["514-work-tabs"]);
 });
 
+test("a legacy line-<n> tab with no @line is still found by its name", () => {
+  const first = T("new-session", "-d", "-s", "line-700", "-P", "-F", "#{pane_id}", "sleep 30");
+  const q = T("new-session", "-d", "-s", "scratch4", "-P", "-F", "#{pane_id}", "CLAUDE_PANE=1 bash");
+  place(q, "x", "700");
+  expect(inTab("line-700")).toContain(q);
+  expect(first).toBeTruthy();
+  expect(T("list-sessions", "-F", "#{session_name}")).not.toContain("line-700-700");
+});
+
 test("a new line named by its caller gets that name and its @line", () => {
   const p = T("new-session", "-d", "-s", "scratch3", "-P", "-F", "#{pane_id}", "CLAUDE_PANE=1 bash");
   const sock = T("display", "-p", "#{socket_path}");

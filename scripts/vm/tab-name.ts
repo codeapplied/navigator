@@ -86,7 +86,7 @@ export async function sync(pane = process.env.TMUX_PANE ?? "", ask = ""): Promis
   const branch = cwd ? Bun.spawnSync(["git", "-C", cwd, "branch", "--show-current"], { stdout: "pipe", stderr: "pipe" }).stdout.toString() : "";
   const work = workOf(branch);
   let topic = opt(sid, "@topic");
-  if (!topic && ask && work.issue === null) {
+  if (!topic && ask && !ask.trimStart().startsWith("<") && work.issue === null) { // a system notice is no ask
     topic = topicOf(ask);
     if (topic) tmux("set-option", "-t", sid, "@topic", topic);
   }
