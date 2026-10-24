@@ -83,3 +83,47 @@ test("a system notice is no first ask", () => {
   sync(p, "write the weekly report");
   expect(T("list-sessions", "-F", "#{session_name}")).toContain("main·write-weekly-report");
 });
+
+// #589: a manual rename stores the topic; a chat begun before the hooks is named from its saved chat.
+import { firstAskOf } from "./tab-name";
+import { writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+
+const transcript = () => {
+  const f = join(mkdtempSync(join(tmpdir(), "t589-")), "chat.jsonl");
+  const u = (content: unknown, extra = {}) => JSON.stringify({ type: "user", message: { role: "user", content }, ...extra });
+  writeFileSync(f, [
+    u("<task-notification>done</task-notification>"),
+    u([{ type: "tool_result", content: "x" }]),
+    u("meta text", { isMeta: true }),
+    u("tidy the upwork proposals"),
+    u("later ask"),
+  ].join("\n"));
+  return f;
+};
+
+test("the first real ask of a saved chat skips notices, tool results and meta lines", () => {
+  expect(firstAskOf(transcript())).toBe("tidy the upwork proposals");
+  expect(firstAskOf("/nonexistent")).toBe("");
+});
+
+test("a tab with a placeholder name takes its topic from the saved chat when the ask is a notice", () => {
+  const p = T("new-session", "-d", "-s", "main·chat-9", "-c", "/tmp", "-P", "-F", "#{pane_id}", "sleep 30");
+  const run = Bun.spawnSync(["bun", join(import.meta.dir, "tab-name.ts"), "sync"], {
+    env: { ...env, TMUX: `${T("display", "-p", "#{socket_path}")},${T("display", "-p", "#{pid}")},0`, TMUX_PANE: p, CLAUDE_WAITING_DIR: "/nonexistent" },
+    stdin: new TextEncoder().encode(JSON.stringify({ prompt: "<task-notification>x</task-notification>", transcript_path: transcript() })), stderr: "pipe",
+  });
+  expect(run.exitCode).toBe(0);
+  expect(T("list-sessions", "-F", "#{session_name}")).toContain("main·tidy-upwork-proposals");
+});
+
+test("pin stores the topic, so unpinning keeps the manual name and no hook run overwrites it", () => {
+  const p = T("new-session", "-d", "-s", "main·300", "-c", "/tmp", "-P", "-F", "#{pane_id}", "sleep 30");
+  const path = T("display", "-p", "#{socket_path}"), pid = T("display", "-p", "#{pid}");
+  const pe = { ...env, TMUX: `${path},${pid},0`, TMUX_PANE: p, CLAUDE_WAITING_DIR: "/nonexistent" };
+  const tn = join(import.meta.dir, "tab-name.ts");
+  Bun.spawnSync(["bun", tn, "pin", "tabs-panes-band"], { env: pe });
+  Bun.spawnSync(["bun", tn, "unpin"], { env: pe });
+  sync(p, "<task-notification>x</task-notification>");
+  expect(T("list-sessions", "-F", "#{session_name}")).toContain("main·tabs-panes-band");
+});
