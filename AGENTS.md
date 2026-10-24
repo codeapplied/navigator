@@ -14,7 +14,7 @@ Every open issue sits on the `Navigator` board in a Track, a line of work that m
 - **A new ask while an issue is open**: same test. Needed to finish that issue: it goes in. Otherwise: done in this chat, or a new issue linked to it.
 - **A step fails**: when a check, tool, hook, the sandbox or an outside service fails, or a doc's instruction proves wrong, search open issues for it and read the hits: a shared word isn't a match.
   - A match: name the issue in chat in the same message, and comment on it once per chat (`docs/agents/issue-tracker.md`, Failure comment). These comments need no yes.
-  - No match: write a 🪤 line and carry on; the job seeker files it from the catch tray (`~/.claude/rules/catch-tray.md`, #413).
+  - No match: show it as a 🔔 side note ending `· 💡 <suggestion>` and carry on; the job seeker files it from the catch tray (`~/.claude/rules/catch-tray.md`, #413).
   - Claude's own slip (the instructions were right): say it in one line in chat, naming the instruction it missed, and carry on. The weekly slips review finds it in the saved chats and fixes repeats (`docs/agents/slips.md`).
 - **A security review finding** (the security-guidance commit review, or any review that names a hole): filed in the same turn by `yaarjoy-navi-issue-file`, as a sub-issue of the open issue when the hole is in that issue's work, else as its own issue. The fix goes inside the open issue when that issue's change isn't safe without it, and the sub-issue closes naming the fix; otherwise it waits its turn on the board. The job seeker asked for every finding on record (2026-10-16, #338).
 - **Shipping**: several issues may ship in one PR, which closes each of them.

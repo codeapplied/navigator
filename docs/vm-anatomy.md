@@ -91,7 +91,7 @@ sequenceDiagram
     C-->>J: a Yes/No box → Notification: claude-waiting set (tmux bar flashes)
     C->>H: PostToolUse: claude-autocommit, claude-waiting clear
   end
-  C->>C: turn ends: the band reads the reply's 📍 lines, the tray its 🪤 lines
+  C->>C: turn ends: the band reads the reply's 📍 lines, the tray its 🔔 side notes
   C->>H: Stop: stop-check (work left behind? VM map behind?), data-snapshot (DB history), workaround-check (blocks named?), settings-history
   H-->>C: a hook can send Claude back to finish (e.g. unpushed work)
   C->>G: yaarjoy-git: commit, push, PR, merge

@@ -42,7 +42,7 @@ Side paths:
 
 | When | What happens | Where it's written |
 |---|---|---|
-| A step fails (tool, hook, doc) | matching open issue: one dated comment per chat; none: a 🪤 line | `AGENTS.md`, A step fails |
+| A step fails (tool, hook, doc) | matching open issue: one dated comment per chat; none: a 🔔 side note | `AGENTS.md`, A step fails |
 | A security finding | filed in the same turn, a sub-issue when the hole is in this issue's work | `AGENTS.md`, A security review finding |
 | A new ask mid-issue | needed for this issue: goes in; else done here or a new linked issue | `AGENTS.md`, A new ask |
 | Plan past ~6 Done-when boxes or one PR | split into sub-issues before the go | `issue-tracker.md`, Sub-issue (#460) |
