@@ -14,6 +14,7 @@
 
 import { readdirSync } from "node:fs";
 import { spawn } from "node:child_process";
+import { crowded, crowdText, notices, NOTICES, type Crowd, type Notice } from "./tabs";
 import { inside, machine, refreshIfDue, TMUX, width, type Machine, type Pane, type Row, type Session } from "./worktrees";
 
 const WAITING = process.env.NAVI_WT_WAITING ?? process.env.CLAUDE_WAITING_DIR ?? `${process.env.HOME}/.cache/claude-waiting`;
@@ -34,7 +35,7 @@ export function rowOf(dir: string, rows: Row[]): Row | null {
 const chatTitle = (p: Pane | null, s: Session) => p?.title.replace(/^[^\p{L}\p{N}]*/u, "") || s.name || "Claude";
 
 export interface PaneInfo { pane: Pane; row: Row | null; chat: Session | null; status: string }
-export interface Map { panes: PaneInfo[]; noPane: (Session & { row: Row | null })[]; rows: Row[] }
+export interface Map { panes: PaneInfo[]; noPane: (Session & { row: Row | null })[]; rows: Row[]; ready: Notice[]; crowd: Crowd[] }
 
 export function buildMap(m: Machine, waiting: Set<string>): Map {
   const ids = new Set(m.panes.map((p) => p.id));
@@ -44,7 +45,9 @@ export function buildMap(m: Machine, waiting: Set<string>): Map {
     return { pane, row: rowOf(pane.dir, m.rows), chat, status };
   });
   const noPane = m.sessions.filter((s) => !s.pane || !ids.has(s.pane)).map((s) => ({ ...s, row: rowOf(s.cwd, m.rows) }));
-  return { panes, noPane, rows: m.rows };
+  // #520: tabs opened in the background that nobody has visited, and tabs past the pane cap
+  const chats = new Set(panes.filter((p) => p.chat).map((p) => p.pane.id));
+  return { panes, noPane, rows: m.rows, ready: notices(NOTICES, m.panes), crowd: crowded(m.panes, chats, waiting) };
 }
 
 // A tab is a tmux session a client shows (a VS Code tab); a session no client shows runs hidden, its
@@ -73,6 +76,10 @@ export function lines(map: Map): Line[] {
     if (t === hidden[0]) out.push({ text: "🙈 hidden: no tab shows these; Enter shows one in this tab", target: null, key: "hidden" });
     const head = shown.includes(t) ? `▣ tab ${t} · on screen` : ` ▣ session ${t} · since ${since(ps[0].pane.created)}`;
     out.push({ text: head, target: ps[0].pane.id, key: `tab:${t}` });
+    const ready = map.ready.find((n) => n.session === t);
+    if (ready) out.push({ text: `   🆕 ${ready.label} ready: press +`, target: ps[0].pane.id, key: `ready:${t}` });
+    const crowd = map.crowd.find((c) => c.session === t);
+    if (crowd) out.push({ text: `   ✂ ${crowdText(crowd)}`, target: crowd.close?.id ?? ps[0].pane.id, key: `crowd:${t}` });
     ps.forEach((p, i) => {
       const branch = i === ps.length - 1 ? "   └ " : "   ├ ";
       const wt = p.row ? `${p.row.main ? "🏠" : "🌿"} ${p.row.name}` : "📁 other folder";

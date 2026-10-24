@@ -13,7 +13,7 @@ const log = join(dir, "calls.log");
 const wt = join(root, ".claude/worktrees/issue-7-demo");
 
 // Fake tmux logs each call; list-clients answers from $dir/clients, list-panes from $dir/panes,
-// split-window prints the new pane %9, display-message gives pane %N the address u:0.N.
+// split-window and new-session print the new pane %9, has-session says yes when $dir/tab-exists is there, display-message gives pane %N the address u:0.N.
 // claude-pane-place.sh has its own tests on real tmux.
 // Fake claude logs its folder and prompt, and writes $dir/claude-writes into the worktree if present.
 // It exits with the first line of $dir/claude-codes (each call takes one line), else 0.
@@ -23,7 +23,8 @@ writeFileSync(join(bin, "tmux"), fake(`echo "tmux $*" >> "${log}"
 case "$1" in
   list-clients) cat "${dir}/clients" ;;
   list-panes) cat "${dir}/panes" ;;
-  split-window) echo %9 ;;
+  split-window|new-session) echo %9 ;;
+  has-session) [ -e "${dir}/tab-exists" ] ;;
   display-message) echo "u:0.\${4#%}" ;;
 esac`));
 writeFileSync(join(bin, "claude"), fake(`echo "claude cwd=$PWD prompt=$*" >> "${log}"
@@ -54,7 +55,7 @@ function run(...args: string[]) { return runWith(undefined, ...args); }
 function runWith(keys: string | undefined, ...args: string[]) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], {
     env: { PATH: `${bin}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
-      ISSUE_WATCH_EVERY: "0", CLAUDE_WAITING_DIR: waitingDir,
+      ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
       GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
       GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
     stdin: keys === undefined ? "ignore" : Buffer.from(keys), stdout: "pipe", stderr: "pipe",
@@ -74,6 +75,7 @@ beforeEach(() => {
   rmSync(join(dir, "pr"), { force: true });
   rmSync(join(dir, "map"), { force: true });
   rmSync(join(dir, "push-code"), { force: true });
+  rmSync(join(dir, "tab-exists"), { force: true });
   rmSync(waitingDir, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
   for (const a of [["init", "-q", "-b", "main"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "start"],
@@ -82,17 +84,27 @@ beforeEach(() => {
   writeFileSync(join(dir, "panes"), "%4 \n");
 });
 
-test("open makes the worktree from origin/main with no upstream, splits the job seeker's pane without moving their cursor", () => {
+test("open makes the worktree from origin/main with no upstream and a background tab for a new line of work (#520)", () => {
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
   expect(existsSync(wt)).toBe(true);
   expect(git("-C", wt, "rev-parse", "--abbrev-ref", "HEAD").stdout.toString().trim()).toBe("issue-7-demo");
   expect(git("rev-parse", "--abbrev-ref", "issue-7-demo@{upstream}").exitCode).not.toBe(0);
   const c = calls();
-  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t %4 -c ${wt} CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo sonnet'`);
-  expect(c).not.toContain("new-window");
+  expect(c).toContain(`tmux new-session -d -P -F #{pane_id} -s line-514 -c ${wt} CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo sonnet'`);
+  expect(c).not.toContain("split-window");
   expect(c).not.toContain("select-");
-  expect(r.out).toContain("issue-7 opened in pane %9 (u:0.9), beside pane %4 (u:0.4), on Sonnet");
+  expect(r.out).toContain("issue-7 opened in pane %9 (u:0.9), in tab line-514 (line of work #514), on Sonnet");
+});
+
+test("open adds a build of a line already in its tab as a pane there, not beside the job seeker's pane (#520)", () => {
+  writeFileSync(join(dir, "tab-exists"), "");
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(0);
+  const c = calls();
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t =line-514: -c ${wt} CLAUDE_PANE=1 bash -lc`);
+  expect(c).not.toContain("-t %4");
+  expect(c).not.toContain("new-session");
 });
 
 test("open starts from a pushed branch of the issue, whatever its slug (#579)", () => {
@@ -126,7 +138,7 @@ test("open with opus starts the build chat on Opus and says so (#551)", () => {
   const r = run("open", "7", "demo", "opus");
   expect(r.code).toBe(0);
   expect(calls()).toContain(`bash -lc '${SCRIPT} run 7 demo opus'`);
-  expect(r.out).toContain("beside pane %4 (u:0.4), on Opus");
+  expect(r.out).toContain("in tab line-514 (line of work #514), on Opus");
 });
 
 test("open finds an open pane by its exact slug, with or without a model, not a longer slug", () => {
@@ -147,15 +159,14 @@ test("open again reuses the worktree and an open pane, leaving the screen as it 
   expect(r.out).toContain("reusing it");
   expect(r.out).toContain("already open in pane %9 (u:0.9)");
   expect(calls()).not.toContain("split-window");
+  expect(calls()).not.toContain("new-session");
 });
 
-test("open refuses a bad number or slug, and no attached client", () => {
+test("open refuses a bad number or slug", () => {
   expect(run("open", "x", "demo").code).toBe(2);
   expect(run("open", "7", "Bad Slug").code).toBe(2);
   expect(run("open", "7", "a;rm").code).toBe(2);
   expect(run("open", "7", "demo", "haiku").err).toContain("model is opus or sonnet");
-  writeFileSync(join(dir, "clients"), "");
-  expect(run("open", "7", "demo").err).toContain("no tmux client attached");
 });
 
 test("run starts Claude inside the worktree, then removes it and its merged branch (#519)", () => {

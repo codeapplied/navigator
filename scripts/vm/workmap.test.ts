@@ -174,7 +174,18 @@ test("Ctrl+b W: the pop-up draws in under half a second; ↓ Enter jump to the p
 test("💤 a hidden session with no Claude in it is listed, never closed; one on screen or with a chat is not (#519)", () => {
   const pane = (id: string, session: string, shown: boolean) => ({ pane: { id, where: `${session}:0.0`, session, shown, created: 1, dir: "/x", title: "" }, row: null, chat: null, status: "shell" });
   const chat = { id: "c", name: "", cwd: "/x", pane: "%3" };
-  const ls = lines({ panes: [pane("%1", "a", true), pane("%2", "b", false), { ...pane("%3", "c", false), chat }], noPane: [], rows: [] }).map((l) => l.text);
+  const ls = lines({ panes: [pane("%1", "a", true), pane("%2", "b", false), { ...pane("%3", "c", false), chat }], noPane: [], rows: [], ready: [], crowd: [] }).map((l) => l.text);
   expect(ls).toContain("💤 sessions nobody sees, no Claude running: b");
-  expect(lines({ panes: [pane("%1", "a", true)], noPane: [], rows: [] }).some((l) => l.text.startsWith("💤"))).toBe(false);
+  expect(lines({ panes: [pane("%1", "a", true)], noPane: [], rows: [], ready: [], crowd: [] }).some((l) => l.text.startsWith("💤"))).toBe(false);
+});
+
+test("🆕 a waiting tab and ✂ a crowded one show under their tab in the Work map (#520)", () => {
+  const pane = (id: string, session: string, shown: boolean) => ({ pane: { id, where: `${session}:0.0`, session, shown, created: 1, dir: "/x", title: "" }, row: null, chat: null, status: "shell" });
+  const ls = lines({
+    panes: [pane("%1", "0", true), pane("%2", "line-514", false)], noPane: [], rows: [],
+    ready: [{ session: "line-514", label: "#514", since: 1 }],
+    crowd: [{ session: "line-514", count: 5, close: { id: "%2", where: "line-514:0.0", session: "line-514", shown: false, created: 1, dir: "/x", title: "" } }],
+  }).map((l) => l.text);
+  expect(ls).toContain("   🆕 #514 ready: press +");
+  expect(ls).toContain("   ✂ 5 panes in line-514: close %2 (line-514:0.0, finished)");
 });

@@ -85,3 +85,36 @@ test("a bad pane id is refused", () => {
   const p = Bun.spawnSync(["bash", PLACE, "nope"], { env, stderr: "pipe" });
   expect(p.exitCode).toBe(2);
 });
+
+// Line of work (#520): the pane joins session line-<n>, a background tab, never beside the job seeker.
+const notices = join(import.meta.dir, `.t520-${process.pid}`);
+afterAll(() => rmSync(notices, { recursive: true, force: true }));
+const place = (pane: string, label: string, line: string) => {
+  const sock = T("display", "-p", "#{socket_path}");
+  const pid = T("display", "-p", "#{pid}");
+  return Bun.spawnSync(["bash", PLACE, pane, label, line], { env: { ...env, TMUX: `${sock},${pid},0`, NAVI_TABS_DIR: notices }, stderr: "pipe" });
+};
+const inTab = (name: string) => T("list-panes", "-s", "-t", `=${name}`, "-F", "#{pane_id}").split("\n").filter(Boolean);
+
+test("a pane of a new line of work opens a background tab with a notice; the job seeker's pane does not change", () => {
+  const before = userWindow().length;
+  // new-session fires no after-new-window hook, so the pane is alone in a session of its own
+  const p = T("new-session", "-d", "-s", "scratch", "-P", "-F", "#{pane_id}", "CLAUDE_PANE=1 bash");
+  expect(place(p, "issue-520", "514").exitCode).toBe(0);
+  expect(inTab("line-514")).toContain(p);
+  expect(inTab("line-514").length).toBe(1);
+  expect(userWindow().length).toBe(before);
+  expect(Bun.file(join(notices, "line-514")).size).toBeGreaterThan(0);
+});
+
+test("a second pane of the same line joins its tab and keeps the first notice", () => {
+  const first = T("display", "-p", "-t", "=line-514:", "#{pane_id}");
+  const q = T("split-window", "-d", "-P", "-F", "#{pane_id}", "-t", "=line-514:", "CLAUDE_PANE=1 bash");
+  place(q, "issue-519", "514");
+  expect(inTab("line-514").length).toBe(2);
+  expect(inTab("line-514")).toContain(first);
+});
+
+test("a line argument that is not an issue number is refused", () => {
+  expect(place("%1", "x", "abc").exitCode).toBe(2);
+});
