@@ -48,6 +48,7 @@ The last step before the chat's final reply, once the PR that closes the issue h
 2. Read the PRs it lists as only mentioning the issue; add the files of any that were part of the work. Drop the opened-after issues this work didn't file.
 3. Word it: one plain line per change, files merged into rows by purpose (a test goes with what it tests). **Small** layout: the table only. **Big**: the #413 sample (`issuecomment-6259856124`): Mermaid diagram by kind, the table, What changed from the plan, Filed along the way.
 4. Post it with `gh issue comment <n>` under `## Change map (<date IST>)`, laid out by the Formatting code. Done when the comment is on the issue and every file the script listed sits in a row.
+5. The final reply ends with the `/exit` box and says a new topic opens in a new tab (Building, #520, #526); a sub-issue built in this chat (#429) is the one exception.
 
 ## Choosing what's next
 
