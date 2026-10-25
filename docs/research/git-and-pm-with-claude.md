@@ -4,6 +4,8 @@ Sources read 2026-10-20 by the deep-research workflow: run `wf_3fdd220b-37c` (29
 
 **Status of this file: agreed 2026-10-21.** Every row is Keep, Agreed or Not now; the Agreed rows are what gets set up.
 
+**Lessons built from this file** (navigator #529, 2026-10-25; `~/learn-vm/lessons/`): 5 · One issue's road (row 1), 6 · How a PR closes itself (rows 2, 3), 7 · One issue per chat, at most 5 at once (row 9, G8, G-WIP).
+
 **Tags**
 
 - **[Checked]**: three verifiers in the run opened the page on 2026-10-20 and the claim held 3-0.
