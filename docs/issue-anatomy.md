@@ -23,7 +23,7 @@ flowchart TD
   Claim --> Grill["🤖↔🧑 start check: grilling + domain-modeling,<br/>trace.ts history, decisions to the job seeker"]
   Grill -- "a choice that outlives the chat" --> Choice["🤖 posts a choice, you-next<br/>🐙 assignee follows you-next<br/>🐙 choices.yml flips to claude-next when met"]
   Choice --> Grill
-  Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when · Decisions · Not included · Links),<br/>comments 'body updated'"]
+  Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when, last box the Check line · Decisions · Not included · Links),<br/>comments 'body updated'"]
   Body --> Pane["🤖 issue-window.sh open:<br/>worktree issue-n-slug from origin/main,<br/>new chat in a split pane, on Sonnet or Opus,<br/>told 'issue n'"]
   Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports waiting, check red, merged,<br/>ends at the change map or pane closed"]
   Pane --> Build["🤖 builds in the pane: commit per step,<br/>ticks each box as it finishes"]
@@ -118,7 +118,7 @@ The rules: `docs/agents/issue-tracker.md` (Conventions, Formatting code) and the
 | Piece | Rule |
 |---|---|
 | Title | ≤ 60 characters, part name first (`Issue map:`), the task or problem only (#455) |
-| Body | bold labels, not headings: **Why** (the job seeker's words quoted word for word, then one line) · **Done when** (task list) · **Links**; **Not included**, **Decisions**, **Result** only when they carry something (#456) |
+| Body | bold labels, not headings: **Why** (the job seeker's words quoted word for word, then one line) · **Done when** (task list, last box the Check line, #527) · **Links**; **Not included**, **Decisions**, **Result** only when they carry something (#456) |
 | Start check | rewrites the body itself; a `body updated` comment notifies (#457) |
 | Colored boxes | 🟦 NOTE facts · 🟩 TIP Claude's pick · 🟪 IMPORTANT job seeker's turn · 🟨 WARNING risk · 🟥 CAUTION can't undo (#241) |
 | Line tables | solid: checks · double: decisions · dotted: before/after; ≤ 40 chars wide for a phone |

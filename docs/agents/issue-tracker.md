@@ -55,6 +55,7 @@ A plain markdown table holds anything that needs links (issues, files, sources).
 
 - A body is three parts, each a bold label at the start of its line, not a `##` heading: **Why** (the job seeker's ask quoted, then one line of the problem) · **Done when** (task list) · **Links** (parent, related issues, sources). Three more only when they carry something: **Not included** when a close-by issue exists, **Decisions** after a start check, **Result** when closing (#456, reverses #241's six fixed headings).
 - Task lists (`- [ ]`) for steps and done-when.
+- **The Check line** (#527): the last Done-when box is a pass/fail check the agent can run, so the job seeker is not the only safety net. A code issue (its PR changes a script, hook, test or helper; code plus docs counts, and uses a command) ends with `- [ ] Check: <command> passes`. A notes or writing issue names its check in words: `- [ ] Check: the job seeker approves the draft`.
 - A fold (`<details><summary>…</summary>`) for logs and commands: hidden while the job seeker skims, read in full by Claude.
 - A Mermaid diagram (` ```mermaid `) only when order or flow matters; a screenshot only for something on screen.
 - `#n` and commit ids for links to other work.
