@@ -143,6 +143,21 @@ test("flags after the subcommand, and flag values that name no outside path, sti
   }
 });
 
+test("a title or body that starts with a slash is text, not a path; file inputs and other paths stay refused (#436)", () => {
+  for (const args of [["gh", "issue", "create", "--title", "/clear keeps x"], ["gh", "issue", "create", "-t", "/x"],
+    ["gh", "issue", "create", "--title=/x"], ["gh", "issue", "create", "-t/x"], ["gh", "issue", "create", "--body", "/x ~/y ../z"],
+    ["gh", "issue", "create", "-b", "/x"], ["gh", "issue", "create", "--body=/x"], ["gh", "issue", "create", "-b/x"],
+    ["gh", "issue", "create", "-t", "-F"], ["gh", "issue", "create", "-tTitle"]]) {
+    expect(run(args).code).toBe(0);
+  }
+  for (const args of [["gh", "issue", "create", "--body-file", "/etc/passwd"], ["gh", "issue", "create", "-t", "x", "-F", "/etc/passwd"],
+    ["gh", "pr", "merge", "1", "-m", "/etc/passwd"], ["gh", "issue", "create", "--title", "x", "/etc/passwd"],
+    ["gh", "issue", "create", "--title", "x", "--body-file=/x"]]) {
+    rmSync(log, { force: true });
+    expect(run(args)).toMatchObject({ code: 2, log: "" });
+  }
+});
+
 test("gh runs with a fresh app key from a signed JWT, its own folder and config, and a clean environment", () => {
   writeFileSync(join(dir, "bash-env"), `touch ${join(dir, "bash-env-ran")}\n`);
   const r = run(["gh", "issue", "list", "--state", "open"]);

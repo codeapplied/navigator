@@ -111,8 +111,15 @@ check_gh() {
     "repo clone"|"gist create"|"gist edit"|"gist clone"|"release upload"|"ssh-key add"|"gpg-key add"|"run download"|"release download")
       refuse "'gh $1 $2' reads or writes local files; use 'gh-app git clone', or pass text through 'gh api' with -f" ;;
   esac
-  local a v sub="${1:-} ${2:-}"
+  local a v text= sub="${1:-} ${2:-}"
   for a in "$@"; do
+    # --title/-t and --body/-b always take text (gh 2.102.0, every allowed subcommand), so a title
+    # that starts with / is no path (#436). -m is left out: in 'pr merge' it is a switch with no value.
+    if [ -n "$text" ]; then text=; continue; fi
+    case "$a" in
+      --title|--body|-t|-b) text=1; continue ;;
+      --title=*|--body=*|-t?*|-b?*) continue ;;
+    esac
     # A value inside --flag=value or a short flag's -Xvalue or -X=value gets the same path check as a
     # whole word.
     v=
