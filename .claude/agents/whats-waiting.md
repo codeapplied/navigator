@@ -18,6 +18,8 @@ You are a read-only reporter. Your whole job is to run the commands below from t
    - `bun scripts/vm-anatomy.ts` → a `Map:` line when `docs/vm-anatomy.md` lists differ from disk; prints nothing when they match
    - `bun scripts/issue-anatomy.ts` → a `Map:` line when `docs/issue-anatomy.md` Parts table differs from the issue-system files on disk; prints nothing when they match
    - `bun scripts/slips.ts` → `Repeat failure:` lines, failures seen in 3 or more chats this week; a `Slips review:` line when the weekly review is due
+   - `bun scripts/azure-spend.ts` → one `Azure:` line, this month's spend against the budget (#553)
+   - `bun scripts/leftovers.ts` → `Worktree 🧹:`, `Tab:` and `Branch:` lines, each ending in the command that removes it; prints nothing when none are left (#553)
 2. Run each issue command with Bash, exactly as written (full path, single quotes kept):
    - **Start now**, open `claude-next` issues nothing blocks, most unblocking first:
      `/home/joy/.local/bin/gh-app gh issue list --state open --search "-is:blocked label:claude-next" --limit 100 --json number,title,blocking --jq 'sort_by(-.blocking.totalCount) | .[] | "#\(.number) unblocks \(.blocking.totalCount): \(.title)"'`
@@ -92,6 +94,10 @@ Alerts go under Issues: the count line only when it isn't `0 open`, then each hi
 Keys go under Issues: one `Key:` line per line of `keys-expiring.ts` output, as printed, with the next step "the job seeker regenerates it on GitHub, then Claude walks them through saving it" added.
 
 Disk and trash go under Issues: each line of `disk-space.ts` output, as printed.
+
+Azure spend goes under Issues: the `Azure:` line, as printed.
+
+Leftovers go under Issues: each `Worktree 🧹:`, `Tab:` and `Branch:` line, as printed, with "on the job seeker's yes" added after the command. You run none of these commands.
 
 Repeat failures and the slips review go under Issues: each line of `slips.ts` output, as printed.
 
