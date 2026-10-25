@@ -3,6 +3,8 @@
 # moves in as a split beside the pane the job seeker is looking at; their cursor stays where it is.
 # 3 or more Claude panes in that window are spread evenly, and the bar names the new pane for 4 s.
 # Windows and panes the job seeker opens (no CLAUDE_PANE=1) are left alone.
+# With CLAUDE_FROM=<pane id> in its command (#615) the pane joins beside that chat's pane instead, in
+# that chat's tab, with no bar notice, whichever tab the job seeker is on.
 #
 #   claude-pane-place.sh <pane_id> <label> [<line> [<tab name>]]
 #
@@ -47,6 +49,20 @@ if [ -n "$line" ]; then
   # A tab nobody is looking at gets a notice that stays until a client shows it (tabs.ts clears it).
   if [ "$(tmux display -p -t "$tab:" '#{session_attached}')" = 0 ] && [ ! -e "$notices/line-$line" ]; then
     mkdir -p "$notices" && printf '#%s' "$line" > "$notices/line-$line"
+  fi
+  [ "$(tmux list-panes -t "$pane" -F '#{pane_start_command}' | grep -c 'CLAUDE_PANE=1')" -ge 3 ] && tmux select-layout -E -t "$pane"
+  exit 0
+fi
+
+# A pane opened by a Claude chat names that chat's pane in its command (CLAUDE_FROM=%12, #615): it joins
+# beside it, in that chat's tab, whichever tab the job seeker is on. No bar notice, no flash: the job
+# seeker checks it themself. A pane that is gone, or no CLAUDE_FROM, falls through to the way below.
+from=$(tmux display -p -t "$pane" '#{pane_start_command}' | grep -o 'CLAUDE_FROM=%[0-9]*' | head -1 | cut -d= -f2)
+if [ -n "$from" ] && [ "$from" != "$pane" ] && [ "$(tmux display -p -t "$from" '#{pane_id}' 2>/dev/null)" = "$from" ]; then
+  if [ "$(tmux display -p -t "$pane" '#{window_id}')" != "$(tmux display -p -t "$from" '#{window_id}')" ]; then
+    # Only a pane alone in its window moves: one Claude split into another window stays put.
+    [ "$(tmux display -p -t "$pane" '#{window_panes}')" = 1 ] || exit 0
+    tmux join-pane -d -h -s "$pane" -t "$from"
   fi
   [ "$(tmux list-panes -t "$pane" -F '#{pane_start_command}' | grep -c 'CLAUDE_PANE=1')" -ge 3 ] && tmux select-layout -E -t "$pane"
   exit 0
