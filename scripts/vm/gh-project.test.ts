@@ -177,6 +177,50 @@ test("init leaves Status alone while an issue holds a value it would remove", ()
   expect(r.calls.map(kind)).toEqual(["view", "field-list", "items"]);
 });
 
+// Board 6's Size field as GitHub returns it: ids and colours the text edit must keep (#479).
+const sizeField = (desc: string[]) => JSON.stringify({ id: "PVTSSF_size", options: ["XS", "S", "M", "L", "XL"].map((name, i) =>
+  ({ id: "opt" + i, name, color: i % 2 ? "BLUE" : "GREEN", description: desc[i] ?? "" })) });
+const SIZE_TEXT = ["A line", "A small PR", "A PR with a decision", "Several PRs", "Too big: split it (#460)"];
+const withSize = () => {
+  writeFileSync(join(dir, "title"), "Navigator\n");
+  writeFileSync(join(dir, "fields"), JSON.stringify({ fields: [{ id: "TR", name: "Track" }, { id: "SZ", name: "Size" },
+    { id: "PVTSSF_status", name: "Status", options: TRIMMED.map(([id, name]) => ({ id, name })) }] }));
+};
+
+test("init writes each Size option's text, keeping its id and colour (#479)", () => {
+  withSize();
+  writeFileSync(join(dir, "items"), sizeField([]));
+  const r = run(["init"]);
+  expect(r.code).toBe(0);
+  expect(r.calls.map(kind)).toEqual(["view", "field-list", "graphql", "graphql"]);
+  expect(r.calls[3]).toBe(
+    'api|graphql|-f|query=mutation { updateProjectV2Field(input: {fieldId: "PVTSSF_size", singleSelectOptions: [' +
+    '{id: "opt0", name: "XS", color: GREEN, description: "A line"} ' +
+    '{id: "opt1", name: "S", color: BLUE, description: "A small PR"} ' +
+    '{id: "opt2", name: "M", color: GREEN, description: "A PR with a decision"} ' +
+    '{id: "opt3", name: "L", color: BLUE, description: "Several PRs"} ' +
+    '{id: "opt4", name: "XL", color: GREEN, description: "Too big: split it (#460)"}]}) { clientMutationId } }|');
+  expect(r.out).toContain("set the Size option text");
+});
+
+test("init skips the save when the option text already matches (#479)", () => {
+  withSize();
+  writeFileSync(join(dir, "items"), sizeField(SIZE_TEXT));
+  const r = run(["init"]);
+  expect(r.code).toBe(0);
+  expect(r.calls.map(kind)).toEqual(["view", "field-list", "graphql"]);
+  expect(r.out).not.toContain("option text");
+});
+
+test("init leaves Size alone when its options are not the expected five (#479)", () => {
+  withSize();
+  writeFileSync(join(dir, "items"), JSON.stringify({ id: "PVTSSF_size", options: [{ id: "a", name: "Huge", color: "RED", description: "" }] }));
+  const r = run(["init"]);
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("not XS, S, M, L, XL");
+  expect(r.calls.map(kind)).toEqual(["view", "field-list", "graphql"]);
+});
+
 test("start and release take one issue number", () => {
   for (const args of [["start"], ["start", "x"], ["start", "0"], ["start", "97", "98"], ["release"], ["release", "97", "Open"]]) {
     expect(run(args)).toMatchObject({ code: 2, calls: [] });

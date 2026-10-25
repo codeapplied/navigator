@@ -17,14 +17,15 @@
 #                                                            #<number> TAB <Track> TAB <Size> TAB <Priority>,
 #                                                            empty when unset or off the board; 1 point (#481)
 #   rate                                                     the key's hourly GraphQL budget; free
-#   init                                                     name board 6 Navigator, add its Track field and
-#                                                            trim Status to Open / In progress / Done
+#   init                                                     name board 6 Navigator, add its Track field,
+#                                                            trim Status to Open / In progress / Done and set
+#                                                            the text of each Size and Priority option (#479)
 #   set <issue> <track|-> [<issue> <track|->]...             put issues on the board, in a Track
 #                                                            ('-' clears it: the issue shows under No Track)
-#   size <issue> <XS|S|M|L|XL|-> [...]                     set or clear Size (#459): XS a line, S a small PR,
-#                                                            M a PR with a decision, L several PRs, XL split it
-#   priority <issue> <P0|P1|P2|-> [...]                      set or clear Priority (#459): P0 blocks the hunt or
-#                                                            broken, this week; P1 next up; P2 some day
+#   size <issue> <XS|S|M|L|XL|-> [...]                     set or clear Size (#459)
+#   priority <issue> <P0|P1|P2|-> [...]                      set or clear Priority (#459)
+#                                                            What each value means: docs/agents/issue-tracker.md,
+#                                                            Size and Priority; init writes it onto the board.
 #   views                                                    make the views My turn and Next up if missing,
 #                                                            with their filters (the sort is set in the browser)
 #   start <issue> [--over-limit]                             Status In progress: a Claude chat is on it;
@@ -58,6 +59,9 @@ NUM=6
 TRACKS=("Job hunt" "Elocity evidence" "VM & tools" "Repo upkeep")
 SIZES=(XS S M L XL)
 PRIORITIES=(P0 P1 P2)
+# value:meaning, written onto the board options by init; the one home is docs/agents/issue-tracker.md (#479)
+SIZE_MEANINGS=("XS:A line" "S:A small PR" "M:A PR with a decision" "L:Several PRs" "XL:Too big: split it (#460)")
+PRIORITY_MEANINGS=("P0:Blocks the hunt, or broken: this week" "P1:Next up" "P2:Some day")
 # name|filter, for views
 VIEWS=("My turn|is:open label:you-next" "Next up|is:open label:claude-next")
 # Status says only whether a Claude chat is on an issue; whose turn it is lives in the move labels
@@ -222,6 +226,23 @@ if [ "$cmd" = release ]; then
   exit
 fi
 
+# Sets the text on each option of a single-select field, keeping every option's id and colour so no
+# issue loses its value; no save when the text already matches (#479).
+sync_meanings() {
+  local fname=$1 f want
+  shift
+  f=$(gh api graphql -f query="query { user(login: \"$OWNER\") { projectV2(number: $NUM) { field(name: \"$fname\") { ... on ProjectV2SingleSelectField { id options { id name color description } } } } } }" \
+    --jq .data.user.projectV2.field)
+  want=$(printf '%s\n' "$@" | jq -R 'split(":") | {name: .[0], description: (.[1:] | join(":"))}' | jq -s .)
+  jq -e --argjson w "$want" '[.options[].name] == [$w[].name]' <<<"$f" >/dev/null ||
+    refuse "the $fname options on the board are not $(jq -r '[.[].name] | join(", ")' <<<"$want"); not touching them"
+  jq -e --argjson w "$want" '[.options[].description // ""] != [$w[].description]' <<<"$f" >/dev/null || return 0
+  local opts
+  opts=$(jq -r --argjson w "$want" '[.options | to_entries[] | "{id: \"\(.value.id)\", name: \"\(.value.name)\", color: \(.value.color), description: \"\($w[.key].description)\"}"] | join(" ")' <<<"$f")
+  gh api graphql -f query="mutation { updateProjectV2Field(input: {fieldId: \"$(jq -r .id <<<"$f")\", singleSelectOptions: [$opts]}) { clientMutationId } }" >/dev/null
+  echo "set the $fname option text"
+}
+
 if [ "$cmd" = init ]; then
   if [ "$(gh project view "$num" --owner "$OWNER" --format json --jq .title)" != "$TITLE" ]; then
     gh project edit "$num" --owner "$OWNER" --title "$TITLE" >/dev/null
@@ -249,6 +270,8 @@ if [ "$cmd" = init ]; then
     gh api graphql -f query="mutation { updateProjectV2Field(input: {fieldId: \"$(jq -r .id <<<"$status")\", singleSelectOptions: [$opts]}) { clientMutationId } }" >/dev/null
     echo "trimmed Status to Open, In progress, Done"
   fi
+  if jq -e '.fields[] | select(.name == "Size")' <<<"$fields" >/dev/null; then sync_meanings Size "${SIZE_MEANINGS[@]}"; fi
+  if jq -e '.fields[] | select(.name == "Priority")' <<<"$fields" >/dev/null; then sync_meanings Priority "${PRIORITY_MEANINGS[@]}"; fi
   echo "board ready: https://github.com/users/$OWNER/projects/$num"
   exit
 fi

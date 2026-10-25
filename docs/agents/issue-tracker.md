@@ -117,6 +117,24 @@ Commands:
 - **Add an issue**: `gh issue edit <number> --milestone "<title>"`; remove it with `--remove-milestone`.
 - **Change or close**: `gh api --method PATCH repos/codeapplied/navigator/milestones/<m> -f title="..." -f description="..." -f due_on=...` or `-f state=closed`.
 
+## Size and Priority
+
+The one home for what each board value means (#479, #459). `gh-project init` writes this text onto the board's options, so the board shows it beside each value; change the wording here and in `SIZE_MEANINGS` / `PRIORITY_MEANINGS` in `scripts/vm/gh-project` together, then run `init`.
+
+| Size | Means |
+|---|---|
+| XS | A line |
+| S | A small PR |
+| M | A PR with a decision |
+| L | Several PRs |
+| XL | Too big: split it (Sub-issue, #460) |
+
+| Priority | Means |
+|---|---|
+| P0 | Blocks the hunt, or broken: this week |
+| P1 | Next up |
+| P2 | Some day |
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
