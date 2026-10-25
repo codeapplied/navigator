@@ -1,5 +1,7 @@
 # AAI Junior Executive (Operations): exam revision note
 
+> See also `aai-je-operations-preliminary-analysis.md` (stored AAI PDFs, past-paper catalogue, topic-wise pattern and last-day priorities, read 2026-10-25).
+
 Advt. No. 12/2026/CHQ/DR-CBT, Post Code 14. Written 2026-10-24 for the CBT on 2026-10-26.
 All "read" dates are 2026-10-24. Tags: **[P]** primary source (the body that owns the fact), **[S]** secondary (use only to cross-check), **[U]** unverified this session (general knowledge, not checked against a source today).
 
