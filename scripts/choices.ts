@@ -2,9 +2,9 @@
 // asked it (#256, guide in docs/agents/issue-tracker.md, Asking the job seeker to
 // choose). A choice is a post holding a hidden marker:
 //
-//   <!-- choice id=<slug> way=<A-E> rule=<rule> -->
+//   <!-- choice id=<slug> way=<A-D> rule=<rule> -->
 //
-// way:  A tick list · B reactions, one comment per option · C reply · D issue form · E board field
+// way:  A tick list · B reactions, one comment per option · C reply · D issue form
 // rule: all · any · reply · count:N · each:N · "box:<label>"
 //       each:N: N questions, boxes labelled "<question number> · <option>"; answered when every
 //       question has exactly one box ticked (a PR review, #535)
@@ -23,7 +23,7 @@ export const JOB_SEEKER = "codeapplied";
 // two bots ask; only the Choices workflow records an answer, so a chat posting as the builder bot cannot forge one.
 export const MARKER_AUTHORS = [JOB_SEEKER, "codeapplied-navigator[bot]", "codeapplied-reviewer[bot]"];
 export const NOTE_AUTHOR = "github-actions[bot]";
-const WAYS = ["A", "B", "C", "D", "E"] as const;
+const WAYS = ["A", "B", "C", "D"] as const;
 export type Way = (typeof WAYS)[number];
 export type Rule =
   | { kind: "all" } | { kind: "any" } | { kind: "reply" }
@@ -188,9 +188,6 @@ export function status(choice: Choice, posts: Post[], answers: AnswerIssue[], an
       given = answers
         .filter((a) => a.author === JOB_SEEKER && editedOnlyByJobSeeker(a) && formTarget(a.body)?.id === choice.id)
         .map((a) => `#${a.number} ${a.title}`);
-      break;
-    case "E":
-      why = "board answers are not read yet: E needs the board key in GitHub (#256)";
       break;
   }
   const met = !why && (boxMet ?? ruleMet(choice.rule, given, total));
@@ -369,7 +366,7 @@ if (import.meta.main) {
     const issues: { number: number }[] = api(`repos/${REPO}/issues?state=open&labels=you-next&per_page=100`);
     let open = 0;
     for (const { number } of issues) {
-      // Only B keeps the timer on: E can't be read yet (#256), so it would run forever.
+      // Only B keeps the timer on: it is the one way with no GitHub event.
       const all = check(number, apply).filter((s) => s.choice.way === "B");
       report(number, all);
       open += all.filter((s) => !s.answered).length;

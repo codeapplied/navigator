@@ -76,16 +76,15 @@ A **choice** is a question to the job seeker that outlives the chat asking it: a
 | B reactions, one comment per option | pick one, quick on a phone | 👍 an option | hourly timer, on only while one is open |
 | C reply | open questions, reasons, corrections | writes a comment | at once (comment posted) |
 | D issue form | a round of several questions, each with its own options | fills a form, which files a new issue | at once (issue opened) |
-| E board field | options that are already issues | picks in the board view | not yet: needs the board key in GitHub, the job seeker's yes first (#621) |
 
-**Claude picks the way per question**, by what makes that question easiest for the job seeker to answer, not by how often a way was used (#260, reverses #256's trial). One round may mix ways, each question with its own `<!-- choice -->` marker. E stays listed but can't be used until #621.
+**Claude picks the way per question**, by what makes that question easiest for the job seeker to answer, not by how often a way was used (#260, reverses #256's trial). One round may mix ways, each question with its own `<!-- choice -->` marker.
 
 **Every choice carries its own rule** for when it is answered: `all` (every box or option), `any` (the first answer), `reply` (a comment from the job seeker), `count:N`, `"box:<label>"` (one named box, e.g. **Done choosing**). Pick the rule from what the work needs: a partial answer leaves the choice open unless its rule says otherwise.
 
 **Posting one:**
 
 1. Put it in a 🟪 `[!IMPORTANT]` box tagging `@codeapplied`, each option with what it gains, gives up and how to undo it, `🟩` on Claude's pick.
-2. Start the post with the hidden marker `<!-- choice id=<slug> way=<A-E> rule=<rule> -->` (quote a rule holding a space: `rule="box:Done choosing"`). The slug is unique on the issue.
+2. Start the post with the hidden marker `<!-- choice id=<slug> way=<A-D> rule=<rule> -->` (quote a rule holding a space: `rule="box:Done choosing"`). The slug is unique on the issue.
    - A: the boxes go in the same post; a `box` rule's box comes last.
    - B: one comment per option after the post, each starting `<!-- choice-option of=<slug> -->` then the option on its first line. Then `gh workflow enable choices-timer.yml`.
    - D: add `.github/ISSUE_TEMPLATE/choice-<issue>-<slug>.yml` to `main` (forms are read from `main` only), holding the questions plus an `input` with `id: choice`; link it as `issues/new?template=choice-<issue>-<slug>.yml&choice=<issue>/<slug>`. URL pre-fill reaches text fields only (GitHub Docs, 2026-10-15), so the options live in the file. Remove the file once answered.
@@ -95,7 +94,7 @@ A **choice** is a question to the job seeker that outlives the chat asking it: a
 
 **Reading choices**: before working on an issue, run `CHOICES_GH="/home/joy/.local/bin/gh-app gh" bun scripts/choices.ts check <n>` and work from the answers it lists, never from the label alone. A choice whose rule is met is the answer: a later note reopens it only when it says in words that the choice is reopened. Act on the answers before the issue's next step (file the picks, then post the next round). A `WARNING` line names a tick list with no marker: add its marker before reading on (#298). Claude's own boxes: `AGENTS.md`, Ticking.
 
-B and E have no GitHub event (reactions: community discussion #7168; board items: `projects_v2_item` covers organization boards only, and `codeapplied` is a personal account; checked 2026-10-15). If GitHub adds one, swap the timer for it.
+B has no GitHub event (reactions: community discussion #7168; checked 2026-10-15). If GitHub adds one, swap the timer for it.
 
 ## Milestones
 

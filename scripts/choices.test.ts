@@ -84,10 +84,8 @@ test("D: a form filed by anyone but the job seeker answers nothing", () => {
   expect(status(c, [], [{ number: 302, title: "x", body, author: "someone-else" }], new Set()).met).toBe(false);
 });
 
-test("E is never met until the board is read, and says why", () => {
-  const s = status(parseChoice(post(1, "<!-- choice id=b way=E rule=any -->"))!, [], [], new Set());
-  expect(s.met).toBe(false);
-  expect(s.why).toContain("board");
+test("a way=E marker is not read: E was dropped (#621)", () => {
+  expect(parseChoice(post(1, "<!-- choice id=b way=E rule=any -->"))).toBeNull();
 });
 
 test("A with box rule: the named box is not counted as an answer", () => {
