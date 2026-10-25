@@ -86,6 +86,25 @@ test("a bad pane id is refused", () => {
   expect(p.exitCode).toBe(2);
 });
 
+// Beside the asking chat (#615): the pane joins CLAUDE_FROM's window, not the job seeker's.
+test("a pane naming CLAUDE_FROM joins that chat's window, not the job seeker's; no bar notice", () => {
+  const chat = T("new-window", "-d", "-P", "-F", "#{pane_id}", "-n", "tab3", "bash");
+  const mineBefore = userWindow().length;
+  T("new-window", "-d", "-n", "from-tab3", `CLAUDE_PANE=1 CLAUDE_FROM=${chat} bash`);
+  settle();
+  expect(panes().filter((p) => p.window === "tab3").length).toBe(2);
+  expect(panes().some((p) => p.window === "from-tab3")).toBe(false);
+  expect(userWindow().length).toBe(mineBefore);
+  expect(O("capture-pane", "-p")).not.toContain("Claude pane opened: from-tab3");
+});
+
+test("CLAUDE_FROM naming a pane that is gone falls back to beside the job seeker's pane", () => {
+  const before = userWindow().length;
+  T("new-window", "-d", "-n", "orphan", "CLAUDE_PANE=1 CLAUDE_FROM=%9999 bash");
+  settle();
+  expect(userWindow().length).toBe(before + 1);
+});
+
 // Line of work (#520): the pane joins session line-<n>, a background tab, never beside the job seeker.
 const notices = join(import.meta.dir, `.t520-${process.pid}`);
 afterAll(() => rmSync(notices, { recursive: true, force: true }));
