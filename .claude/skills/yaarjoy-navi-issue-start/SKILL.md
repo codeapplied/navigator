@@ -11,7 +11,7 @@ The rule lives in `AGENTS.md`, Issue order: every issue started gets a start che
 
 Already inside a worktree named `issue-<n>-*` (the issue's own pane, below): skip to **Building**, unless the job seeker names a different issue there (a cleared chat or not, **After a /clear**, below, #603).
 
-Read its blockers (`gh issue view <n> --json blockedBy`). An open blocker: name it and stop. Read its choices too, and work from their answers (`docs/agents/issue-tracker.md`, Asking the job seeker to choose). Otherwise mark it **In progress** on the board first (`gh-project start <n>`), so other sessions skip it. Assignees are not a session's to set: `codeapplied` assigned means the job seeker's turn (`triage-labels.md`, Assignee).
+Read its blockers (`gh-app gh issue view <n> --json blockedBy`). An open blocker: name it and stop. Read its choices too, and work from their answers (`docs/agents/issue-tracker.md`, Asking the job seeker to choose). Otherwise mark it **In progress** on the board first (`gh-project start <n>`), so other sessions skip it. Assignees are not a session's to set: `codeapplied` assigned means the job seeker's turn (`triage-labels.md`, Assignee).
 
 - **Five already In progress** (WIP cap, #526): `start` refuses a 6th and names the 5 running. Tell the job seeker, with the choices: finish or release one, or override. Run `gh-project start <n> --over-limit` only after their ok in chat. A sub-issue built in its parent's chat (#429) counts toward the 5.
 - **Already In progress**: `start` refuses, since another chat holds the claim. Stop and tell the job seeker which chat holds it (the one in an `issue-<n>-*` worktree, if any; a chat still in its start check has none yet) and the choices: wait, take another issue, or take it over (`gh-project release <n>`, then `start`) on their ok (#213).
@@ -47,7 +47,7 @@ The last step before the chat's final reply, once the PR that closes the issue h
 1. `bun scripts/change-map.ts <n>` prints the facts: the PRs, the `~/.claude` commits (by `navigator #n` in their message, and by commit id in the issue's comments), every changed file sorted by kind with its record and undo, the sub-issues, the issues opened after it that name it, and the layout.
 2. Read the PRs it lists as only mentioning the issue; add the files of any that were part of the work. Drop the opened-after issues this work didn't file.
 3. Word it: one plain line per change, files merged into rows by purpose (a test goes with what it tests). **Small** layout: the table only. **Big**: the #413 sample (`issuecomment-6259856124`): Mermaid diagram by kind, the table, What changed from the plan, Filed along the way.
-4. Post it with `gh issue comment <n>` under `## Change map (<date IST>)`, laid out by the Formatting code. Done when the comment is on the issue and every file the script listed sits in a row.
+4. Post it with `gh-app gh issue comment <n>` under `## Change map (<date IST>)`, laid out by the Formatting code. Done when the comment is on the issue and every file the script listed sits in a row.
 5. The final reply ends with the `/exit` box and says a new topic opens in a new tab (Building, #520, #526); a sub-issue built in this chat (#429) is the one exception.
 
 ## After a /clear

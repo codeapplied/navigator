@@ -9,7 +9,7 @@ The rule lives in `AGENTS.md`, Issue order: work that won't be finished in this 
 
 One change per issue, small enough for one PR: a change with more than about 6 Done-when boxes, or more than one PR, files as a parent with a sub-issue per piece (`docs/agents/issue-tracker.md`, Sub-issue, #460). First list the changes the request holds. The test: if the other parts were dropped, would the job seeker still want this one? Yes: it is its own change, with its own issue. No: it serves another change and goes in that change's issue. When the test is unclear, ask the job seeker one question with your recommendation before filing. Write each title to the 60-character limit and each body by the Formatting code: **Why** · **Done when** · **Links** (`docs/agents/issue-tracker.md`, Title, #455, #456). End Done when with the Check line: `- [ ] Check: <command> passes` for a code issue, the check in words for a notes or writing issue (`docs/agents/issue-tracker.md`, Formatting code, #527). Then place each issue in a Track (`gh-project set <n> <track>`), give it a Size and a Priority (`gh-project size <n> <XS|S|M|L|XL>`, `gh-project priority <n> <P0|P1|P2>`; meanings in `docs/agents/issue-tracker.md`, Size and Priority, #479), listed in chat with the labels for the job seeker to correct, and add the links it needs (`AGENTS.md`, Finding an order).
 
-- **Search first** (#251): before each filing, search all issues by its key words (`gh issue list --state all --search "<words>"`) and read the hits. Name a find in chat; with none, say nothing.
+- **Search first** (#251): before each filing, search all issues by its key words (`gh-app gh issue list --state all --search "<words>"`) and read the hits. Name a find in chat; with none, say nothing.
   - The same change, open: comment the new ask there instead of filing.
   - The same change, closed as not planned: reopen it and comment the new ask.
   - The same change, closed as completed: file it; it says `Related: #n` and how this one differs.
@@ -22,4 +22,4 @@ When the job seeker asks in the chat to file a catch from the tray: file it by t
 
 ## A security review finding
 
-The rule lives in `AGENTS.md`, A security review finding (#338). A sub-issue of the open issue links by `gh api` on the sub-issues endpoint (`docs/agents/issue-tracker.md`, Sub-issue). Several findings on one piece of work share one issue, a row each.
+The rule lives in `AGENTS.md`, A security review finding (#338). A sub-issue of the open issue links by `gh-app gh api` on the sub-issues endpoint (`docs/agents/issue-tracker.md`, Sub-issue). Several findings on one piece of work share one issue, a row each.
