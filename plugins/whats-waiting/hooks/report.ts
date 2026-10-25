@@ -30,7 +30,11 @@ export function parseReport(text: string | undefined): Record<Section, string[]>
 // `Inbox 2 · Read-backs 1 · Apps 3 · Issues 6 · Azure ₹1,911 this month`. Parked is not a count (it waits on
 // an issue, not on the job seeker). The Azure line is shown beside the counts, not counted in Issues. Azure shows only when the report has its line.
 export function countsLine(sections: Record<Section, string[]>): string {
-  const n = (s: Section) => sections[s].filter(l => !/^nothing waiting$/i.test(l) && !(s === 'Issues' && /^Azure:/.test(l))).length
+  // Issues: the Azure line is shown beside the counts; each `Alert:` line is one of the `Alerts:` count line's; the `Repeat failure:` lines count as one.
+  const n = (s: Section) => {
+    const items = sections[s].filter(l => !/^nothing waiting$/i.test(l) && !(s === 'Issues' && /^(Azure|Alert):/.test(l)))
+    return s === 'Issues' ? items.filter(l => !/^Repeat failure:/.test(l)).length + (items.some(l => /^Repeat failure:/.test(l)) ? 1 : 0) : items.length
+  }
   const azure = sections.Issues.map(l => l.match(/^Azure:\s*(₹[\d,]+|[A-Z]{3} [\d,]+)\s+spent this month/)).find(Boolean)?.[1]
   return [`Inbox ${n('Inbox')}`, `Read-backs ${n('Read-backs')}`, `Apps ${n('Applications')}`, `Issues ${n('Issues')}`, ...(azure ? [`Azure ${azure} this month`] : [])].join(' · ')
 }
