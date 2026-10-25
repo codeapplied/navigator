@@ -10,7 +10,7 @@
 #   done: <line>        a new line matches <pattern> (grep -E; anchor it, since the typed command shows in the pane too)
 #   error: <line>       a new line shows an error (error:, fatal:, Traceback, command not found, No such file
 #                       or directory, Permission denied, FAILED), or the pane is gone
-#   question: <line>    the last line is new, stays the same for two reads, and ends in ?, [y/N], [Y/n], :
+#   question: <line>    the last line is new, stays the same for two reads, and ends in ?, [y/n] (any case), :
 #                       or (END): a prompt waiting. Answering it is the chat's call (safe-execution.md,
 #                       Claude's pane)
 #   signal              `tmux wait-for -S claude-pane-<id without %>` was run, e.g. at the end of a typed command
@@ -74,7 +74,7 @@ while [ "$SECONDS" -lt "$max" ]; do
   line=$(grep -E -e "$errors" "$work/new" | head -1 || true)
   [ -z "$line" ] || say error "$line"
   last=$(tail -1 "$work/new")
-  if [ -n "$last" ] && [ "$last" = "$prev" ] && [[ "$last" =~ (\?|\[y/N\]|\[Y/n\]|:|\(END\))$ ]]; then
+  if [ -n "$last" ] && [ "$last" = "$prev" ] && [[ "$last" =~ (\?|\[[yY]/[nN]\]|:|\(END\))$ ]]; then
     say question "$last"
   fi
   prev=$last
