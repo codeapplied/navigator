@@ -119,3 +119,17 @@ test("timeout: nothing happens", async () => {
   expect(r.out).toBe("timeout: nothing in 0 min");
   expect(r.code).toBe(0);
 });
+
+test("a line that repeats an earlier one still counts", async () => {
+  tmux("send-keys", "-t", claude, "echo tests passed", "Enter");
+  await Bun.sleep(400);
+  const p = watch(claude, "^tests passed$");
+  await type(claude, "echo tests passed");
+  expect((await out(p)).out).toBe("done: tests passed");
+});
+
+test("a signal sent while nobody watched does not end the next watch", async () => {
+  tmux("wait-for", "-S", `claude-pane-${claude.slice(1)}`);
+  const r = await out(watch(claude, "^never$", { PANE_WATCH_MAX: "1" }));
+  expect(r.out).toStartWith("timeout");
+});

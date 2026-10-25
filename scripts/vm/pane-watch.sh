@@ -17,8 +17,8 @@
 #   timeout             8 min with nothing (PANE_WATCH_MAX, seconds)
 #
 # Refuses (exit 2) a pane that isn't Claude's: started with CLAUDE_PANE=1 or tagged @claude=1. Reads only:
-# capture-pane and a wait-for listener; it types nothing into the pane. Lines already on the screen at the
-# start are ignored. PANE_WATCH_EVERY is the seconds between reads (default 2).
+# capture-pane and a wait-for listener; it types nothing into the pane. Lines above the cursor row at the
+# start are ignored, found by position, so a repeated line counts. PANE_WATCH_EVERY is the seconds between reads (default 2).
 #
 # Tests: bun test scripts/vm/pane-watch.test.ts
 set -uo pipefail
@@ -47,30 +47,34 @@ channel="claude-pane-${pane#%}"
 errors='error:|fatal:|Traceback|command not found|No such file or directory|Permission denied|FAILED'
 
 work=$(mktemp -d)
+# A signal sent while nobody listened is kept by tmux and would end this watch at once: take it first.
+timeout 0.3 tmux wait-for "$channel" >/dev/null 2>&1 || true
 tmux wait-for "$channel" >/dev/null 2>&1 &
 waiter=$!
 trap 'kill "$waiter" 2>/dev/null; rm -rf "$work"' EXIT
 
-snap() { tmux capture-pane -p -t "$pane" -S -200 2>/dev/null | sed -e 's/[[:space:]]*$//' -e '/^$/d'; }
-# Lines on the screen now and not at the start.
-fresh() { grep -vxFf "$work/base" || true; }
+# The pane's whole history and screen, by position: what is new is whatever sits at or below the cursor row
+# of the start, so a line that repeats an earlier one still counts (a second run of the same step).
+all() { tmux capture-pane -p -t "$pane" -S - 2>/dev/null | sed -e 's/[[:space:]]*$//'; }
+row=$(tmux display -p -t "$pane" '#{e|+:#{history_size},#{cursor_y}}' 2>/dev/null || echo 0)
+row=${row:-0}
+first=$(all | sed -n "$((row + 1))p")
+# Lines from the start row down, blanks dropped; the start row itself only once it has changed.
+fresh() { all | tail -n +"$((row + 1))" | awk -v first="$first" 'NR == 1 && $0 == first { next } NF'; }
 say() { printf '%s: %s\n' "$1" "$(printf '%s' "$2" | cut -c1-200)"; exit 0; }
 
-snap >"$work/base" || true
 prev=
 while [ "$SECONDS" -lt "$max" ]; do
   sleep "$every"
   kill -0 "$waiter" 2>/dev/null || { echo signal; exit 0; }
   tmux list-panes -a -F '#{pane_id}' 2>/dev/null | grep -qxF -e "$pane" || say error "pane $pane is gone"
-  snap >"$work/now"
-  fresh <"$work/now" >"$work/new"
+  fresh >"$work/new"
   line=$(grep -E -e "$pattern" "$work/new" | head -1 || true)
   [ -z "$line" ] || say done "$line"
   line=$(grep -E -e "$errors" "$work/new" | head -1 || true)
   [ -z "$line" ] || say error "$line"
-  last=$(tail -1 "$work/now")
-  if [ -n "$last" ] && [ "$last" = "$prev" ] && grep -qxF -e "$last" "$work/new" \
-     && [[ "$last" =~ (\?|\[y/N\]|\[Y/n\]|:|\(END\))$ ]]; then
+  last=$(tail -1 "$work/new")
+  if [ -n "$last" ] && [ "$last" = "$prev" ] && [[ "$last" =~ (\?|\[y/N\]|\[Y/n\]|:|\(END\))$ ]]; then
     say question "$last"
   fi
   prev=$last
