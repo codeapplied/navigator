@@ -127,7 +127,7 @@ export function renderReadbackPage(org: string, title: string | null, cards: Car
     <div id="summary" class="opacity-80">Nothing touched yet. A card you leave alone carries forward to the next Read-back.</div>
     <label class="font-bold">One thought for the whole page (optional)</label>
     <textarea id="thought" class="textarea textarea-sm w-full" placeholder="Anything that doesn't fit a card"></textarea>
-    <div class="flex gap-2 items-center"><button type="button" id="send" class="btn btn-primary btn-sm">Send my answers</button><span id="sent" class="opacity-70"></span></div></div></div>`;
+    <div class="flex gap-2 items-center"><button type="button" id="send-btn" class="btn btn-primary btn-sm">Send my answers</button><span id="sent" class="opacity-70"></span></div></div></div>`;
   const panels = [
     ...tabs.map((k) => ({ id: k.kind, name: `${k.label} (${k.cards.length})`, body: k.cards.map(cardHtml).join("") })),
     { id: "send", name: "Send", body: send },
@@ -175,7 +175,7 @@ function summarize() {
     : 'Nothing touched yet. A card you leave alone carries forward to the next Read-back.';
   return items;
 }
-document.getElementById('send').addEventListener('click', () => {
+document.getElementById('send-btn').addEventListener('click', () => {
   const items = summarize();
   const thought = document.getElementById('thought').value.trim();
   const empty = items.filter(i => i.action === 'fix' && !i.text).map(i => i.n);

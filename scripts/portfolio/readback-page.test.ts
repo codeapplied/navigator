@@ -71,6 +71,14 @@ test("Send returns every answer as one tracked-batch prompt", () => {
   expect(html).toContain("data: { experience_id: EXPERIENCE, items, thought }");
 });
 
+test("no id appears twice, so the Send listener lands on the button, not its tab", () => {
+  const html = renderReadbackPage("A", null, readbackCards(seeded(), 1), 1);
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  expect(ids.length).toBeGreaterThan(0);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(html).toContain("getElementById('send-btn')");
+});
+
 test("the saved reply holds only the picks and typed words, keyed by card number", () => {
   const answers: Answer[] = [
     { n: 5, action: "drop" },
