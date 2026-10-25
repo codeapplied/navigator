@@ -3,11 +3,11 @@
 // same from the VM ("Empty reply from server"), so this probes each hop in
 // order and names the first broken one, with its fix.
 //
-//   Playwright MCP config → VM port (tunnel) → HTTP /json/version (Chrome) → CDP websocket → every tab answers → one session
+//   Playwright MCP config → VM port (tunnel) → HTTP /json/version (Chrome) → CDP websocket → every tab answers → other sessions (a note)
 //
 // The laptop end is scripts/laptop/browser-bridge.ps1 (the "Navigator browser"
-// shortcut): it starts Chrome and owns the tunnel. One Claude session drives
-// the browser at a time: sessions share Chrome's window and tabs.
+// shortcut): it starts Chrome and owns the tunnel. Claude sessions share
+// Chrome, a tab each (#600): the session hop lists the others as a note.
 //
 // When the tunnel is up but Chrome was closed, the doctor asks the launcher to
 // open it, through the tunnel's wake port (#141), and checks again.
@@ -143,8 +143,7 @@ export function diagnose(p: Probes): Step[] {
 
   if (p.otherSessions.length) {
     const list = p.otherSessions.map((s) => `claude pid ${s.claudePid} in ${s.cwd}, started ${ist(s.startedMs)}`).join("; ");
-    steps.push({ hop: "session", ok: false, detail: `another Claude session drives this Chrome: ${list}`,
-      fix: "One browser session at a time: finish the browser work there and /exit it, then run the doctor again." });
+    steps.push({ hop: "session", ok: true, detail: `${p.otherSessions.length} other Claude session(s) share this Chrome, a tab each: ${list}` });
     return steps;
   }
   steps.push({ hop: "session", ok: true, detail: "no other Claude session drives this Chrome" });
