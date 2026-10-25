@@ -16,7 +16,7 @@ set -euo pipefail
 ROOT=${BAND_UPDATE_ROOT:-/home/joy/navigator}
 GH_APP=${BAND_UPDATE_GH_APP:-/home/joy/.local/bin/gh-app}
 MIRROR=${BAND_UPDATE_MIRROR:-/var/lib/navi-keys/mirrors/navigator.git}
-PLUGINS=${BAND_UPDATE_PLUGINS:-parking-band catch-tray}
+PLUGINS=${BAND_UPDATE_PLUGINS:-parking-band catch-tray whats-waiting}
 
 refuse() { echo "band-update: $*" >&2; exit 2; }
 

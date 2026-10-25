@@ -4,6 +4,7 @@ The mods that draw in the band above Claude's prompt, each a Claude Code plugin 
 
 - `parking-band/`: the Parking box, the chat's trail of detours (#397)
 - `catch-tray/`: the catch tray, what Claude catches mid-task (#413)
+- `whats-waiting/`: the Check button, the what's-waiting report on demand as one counts line a click expands (#553)
 
 Other mods here:
 

@@ -4,6 +4,7 @@
   "plugins": [
     { "name": "parking-band", "source": "./parking-band" },
     { "name": "catch-tray", "source": "./catch-tray" },
+    { "name": "whats-waiting", "source": "./whats-waiting" },
     { "name": "account-switch", "source": "./account-switch" }
   ]
 }

@@ -16,7 +16,7 @@ const bin = join(dir, "bin");
 const log = join(dir, "calls.log");
 
 // Fake gh-app logs its call. Fake claude prints a plugin list whose "Read from" lines are $dir/readfrom
-// (the band) and $dir/readfrom-tray (the catch tray).
+// (the band), $dir/readfrom-tray (the catch tray) and $dir/readfrom-wait (what's waiting).
 const fake = (body: string) => `#!/bin/bash\n${body}\n`;
 mkdirSync(bin, { recursive: true });
 writeFileSync(join(bin, "gh-app"), fake(`echo "gh-app $*" >> "${log}"`));
@@ -32,6 +32,12 @@ Installed plugins:
   ❯ catch-tray@navigator-plugins
     Version: 0.1.0
     Read from: $(cat "${dir}/readfrom-tray")
+    Scope: user
+    Status: ✔ enabled
+
+  ❯ whats-waiting@navigator-plugins
+    Version: 0.1.0
+    Read from: $(cat "${dir}/readfrom-wait")
     Scope: user
     Status: ✔ enabled
 
@@ -66,6 +72,7 @@ beforeEach(() => {
   for (const p of [mirror, work, root, log]) rmSync(p, { recursive: true, force: true });
   writeFileSync(join(dir, "readfrom"), join(root, "plugins/parking-band"));
   writeFileSync(join(dir, "readfrom-tray"), join(root, "plugins/catch-tray"));
+  writeFileSync(join(dir, "readfrom-wait"), join(root, "plugins/whats-waiting"));
   git(dir, "init", "-q", "--bare", "-b", "main", mirror);
   git(dir, "clone", "-q", mirror, work);
   mkdirSync(join(work, "plugins/parking-band"), { recursive: true });
