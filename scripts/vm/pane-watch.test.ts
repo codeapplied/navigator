@@ -133,3 +133,10 @@ test("a signal sent while nobody watched does not end the next watch", async () 
   const r = await out(watch(claude, "^never$", { PANE_WATCH_MAX: "1" }));
   expect(r.out).toStartWith("timeout");
 });
+
+test("question: a lowercase [y/n] prompt", async () => {
+  const p = watch(claude, "^never$");
+  await type(claude, 'read -r -p "Continue? [y/n] " a');
+  expect((await out(p)).out).toBe("question: Continue? [y/n]");
+  tmux("send-keys", "-t", claude, "y", "Enter");
+});
