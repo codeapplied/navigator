@@ -13,7 +13,7 @@
 // After a change here merges, run scripts/vm/band-update.sh (#411).
 import type { Register } from 'claude-code'
 
-import { PROMPT, age, countsLine, ist, parseReport, settle, type Report } from './report'
+import { LOST_MS, PROMPT, age, countsLine, ist, parseReport, settle, type Report } from './report'
 
 const AMBER = '#e6c83c'
 const GREEN = '#50c878'
@@ -26,9 +26,10 @@ const WARN = { plugin: 'whats-waiting', key: 'warn' } as const
 
 // The press: one helper at a time; no turn in the chat.
 async function check($: any) {
-  if ((await $.state.get(HELPER)).value) return
-  await $.state.set(WARN, null)
   const at = await $.clock.now()
+  const live = (await $.state.get(HELPER)).value
+  if (live && at - live.at < LOST_MS) return
+  await $.state.set(WARN, null)
   const spawned = await $.agent.spawn({ prompt: PROMPT, description: "what's waiting report", subagentType: 'whats-waiting', model: 'haiku' })
   if (spawned.deny || !spawned.agentId) {
     await $.state.set(WARN, spawned.deny ? `helper refused: ${spawned.deny}`.slice(0, 120) : "the helper didn't start")
@@ -82,13 +83,13 @@ export const register: Register = on => {
     const below = drawn && (drawn as any).type !== 'engine' ? drawn : null
     const { Box, Text, Button } = $.ui.resolve(e) as any
     const W = e.props.bodyColumns
-    const IW = Math.max(10, W - 4)
-    const helper = (await $.state.get(HELPER)).value ?? null
+    const now = await $.clock.now()
+    const held = (await $.state.get(HELPER)).value ?? null
+    const helper = held && now - held.at < LOST_MS ? held : null
     const open: boolean = (await $.state.get(OPEN)).value ?? false
     const warn: string | null = (await $.state.get(WARN)).value ?? null
     const report = ((await $.store.get('report')) as Report | undefined) ?? undefined
     const sections = parseReport(report?.text)
-    const now = await $.clock.now()
 
     const lines = (report?.text ?? '').split('\n')
     return (

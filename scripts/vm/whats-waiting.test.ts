@@ -24,7 +24,11 @@ Parked
 - inbox/x.db → waits on #88`
 
 test('the counts line is counted from the report; "nothing waiting" is 0; Parked and a dash-less line add nothing', () => {
-  expect(countsLine(parseReport(REPORT)!)).toBe('Inbox 2 · Read-backs 1 · Apps 0 · Issues 3 · Azure ₹1,911 this month')
+  expect(countsLine(parseReport(REPORT)!)).toBe('Inbox 2 · Read-backs 1 · Apps 0 · Issues 2 · Azure ₹1,911 this month')
+})
+
+test('the Azure line is shown beside the counts, not counted in Issues (review of #625)', () => {
+  expect(countsLine(parseReport('Inbox\nnothing waiting\nRead-backs\nnothing waiting\nApplications\nnothing waiting\nIssues\n- Azure: ₹5 spent this month of a ₹9 budget → x\nParked\nnothing waiting')!)).toBe('Inbox 0 · Read-backs 0 · Apps 0 · Issues 0 · Azure ₹5 this month')
 })
 
 test('a "- nothing waiting" item counts 0 too, and no Azure line leaves Azure off', () => {

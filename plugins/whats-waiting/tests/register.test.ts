@@ -48,7 +48,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     const { store } = engine(on)
     store.set('report', { text: REPORT, at: 0 })
     const ui = await pane($, surface)
-    expect(await labels(ui)).toContain('▸ Inbox 1 · Read-backs 0 · Apps 0 · Issues 1 · Azure ₹1,911 this month')
+    expect(await labels(ui)).toContain('▸ Inbox 1 · Read-backs 0 · Apps 0 · Issues 0 · Azure ₹1,911 this month')
     expect(await texts(ui)).not.toContain('Read-backs\n')
     await ui.press({ key: 'counts' })
     expect(await texts(ui)).toContain('- a (new) → b')

@@ -28,9 +28,9 @@ export function parseReport(text: string | undefined): Record<Section, string[]>
 }
 
 // `Inbox 2 · Read-backs 1 · Apps 3 · Issues 6 · Azure ₹1,911 this month`. Parked is not a count (it waits on
-// an issue, not on the job seeker). Azure shows only when the report has its line.
+// an issue, not on the job seeker). The Azure line is shown beside the counts, not counted in Issues. Azure shows only when the report has its line.
 export function countsLine(sections: Record<Section, string[]>): string {
-  const n = (s: Section) => sections[s].filter(l => !/^nothing waiting$/i.test(l)).length
+  const n = (s: Section) => sections[s].filter(l => !/^nothing waiting$/i.test(l) && !(s === 'Issues' && /^Azure:/.test(l))).length
   const azure = sections.Issues.map(l => l.match(/^Azure:\s*(₹[\d,]+|[A-Z]{3} [\d,]+)\s+spent this month/)).find(Boolean)?.[1]
   return [`Inbox ${n('Inbox')}`, `Read-backs ${n('Read-backs')}`, `Apps ${n('Applications')}`, `Issues ${n('Issues')}`, ...(azure ? [`Azure ${azure} this month`] : [])].join(' · ')
 }
@@ -40,6 +40,9 @@ export function settle(answer: string | undefined, at: number): { report: Report
   const text = String(answer ?? '').trim()
   return parseReport(text) ? { report: { text, at } } : { warn: text ? 'the helper gave no report' : 'the helper gave no answer' }
 }
+
+// A helper that has not answered by then is taken as lost (stopped or crashed): Check comes back.
+export const LOST_MS = 10 * 60_000
 
 // "18:42 IST" for an epoch ms, and how old it is.
 export function ist(ms: number): string {
