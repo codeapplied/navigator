@@ -41,7 +41,12 @@ writeFileSync(join(dir, "fake-gh"), `#!/bin/bash
 case "$1 $2" in
   "project view") cat "${dir}/title" ;;
   "project field-list") cat "${dir}/fields" ;;
-  "api graphql") printf '%b' "$(cat "${dir}/items")" ;;
+  "api graphql")
+    # The Size/Priority read: answer as GitHub does (wrapped in data.user.projectV2.field), applying the --jq filter.
+    if [[ "$*" == *"field(name:"* && "$*" != *mutation* ]]; then
+      q=; while [ $# -gt 0 ]; do [ "$1" = --jq ] && q=$2; shift; done
+      jq -c "$q" <<<"{\\"data\\":{\\"user\\":{\\"projectV2\\":{\\"field\\":$(cat "${dir}/items")}}}}"
+    else printf '%b' "$(cat "${dir}/items")"; fi ;;
 esac
 `);
 
@@ -193,6 +198,7 @@ test("init writes each Size option's text, keeping its id and colour (#479)", ()
   const r = run(["init"]);
   expect(r.code).toBe(0);
   expect(r.calls.map(kind)).toEqual(["view", "field-list", "graphql", "graphql"]);
+  expect(r.calls[2]).toBe('api|graphql|-f|query=query { user(login: "codeapplied") { projectV2(number: 6) { field(name: "Size") { ... on ProjectV2SingleSelectField { id options { id name color description } } } } } }|--jq|.data.user.projectV2.field|');
   expect(r.calls[3]).toBe(
     'api|graphql|-f|query=mutation { updateProjectV2Field(input: {fieldId: "PVTSSF_size", singleSelectOptions: [' +
     '{id: "opt0", name: "XS", color: GREEN, description: "A line"} ' +

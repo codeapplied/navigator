@@ -127,7 +127,7 @@ The one home for what each board value means (#479, #459). `gh-project init` wri
 | S | A small PR |
 | M | A PR with a decision |
 | L | Several PRs |
-| XL | Too big: split it (Sub-issue, #460) |
+| XL | Too big: split it (#460) |
 
 | Priority | Means |
 |---|---|
