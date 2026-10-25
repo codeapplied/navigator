@@ -1,6 +1,6 @@
 ---
 name: yaarjoy-navi-issue-file
-description: Steps for filing a new navigator GitHub issue - split the request into one change per issue, search all issues first and link close-by ones, then place each in a Track with its blocked-by links. Use before any gh issue create in navigator, when work won't be finished in this chat, when setup work on the VM or ~/.claude starts, or when the job seeker asks to file a catch.
+description: Steps for filing a new navigator GitHub issue - split the request into one change per issue, search all issues first and link close-by ones, then place each in a Track with its blocked-by links. Use before any gh issue create in navigator, before proposing where new work goes (a new issue, a sub-issue, a comment, or reopening a closed issue), when work won't be finished in this chat, when setup work on the VM or ~/.claude starts, or when the job seeker asks to file a catch.
 ---
 
 # Filing an issue
