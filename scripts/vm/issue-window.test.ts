@@ -410,14 +410,28 @@ test("a main chat's tab (no @line) becomes the line's tab, and the build opens b
   expect(r.out).toContain("in tab main-chat (line of work #514)");
 });
 
-test("a tab already tagged with another line keeps its tag; the new line gets its own tab (#595)", () => {
+test("a tab still holding a build pane of its tagged line keeps its tag; the new line gets its own tab (#595, #614)", () => {
   writeFileSync(join(dir, "opener"), "$5|600|600-other\n");
+  writeFileSync(join(dir, "panes"), `%4 \n%6 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 600 other sonnet'\n`);
   extraEnv = { TMUX_PANE: "%4" };
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
   const c = calls();
   expect(c).not.toContain("set-option -t $5");
   expect(c).toContain("new-session -d -P -F #{pane_id} -s line-514");
+});
+
+test("a tab whose tagged line has no build pane left is stale: it joins the new line, the build opens beside the chat (#614)", () => {
+  writeFileSync(join(dir, "opener"), "$5|417|tabs-panes-band\n");
+  writeFileSync(join(dir, "panes"), `%4 \n%6 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 9 other sonnet'\n`);
+  extraEnv = { TMUX_PANE: "%4" };
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(0);
+  const c = calls();
+  expect(c).toContain("tmux set-option -t $5 @line 514");
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $5: -c ${wt} CLAUDE_PANE=1 bash -lc`);
+  expect(c).not.toContain("new-session");
+  expect(r.out).toContain("in tab tabs-panes-band (line of work #514)");
 });
 
 test("a later build of the line goes to the tab the first one tagged, not the opener's (#595)", () => {

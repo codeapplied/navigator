@@ -71,14 +71,31 @@ build_pane() {
 # sub-issue "parent"); the issue itself when it has none or GitHub can't answer. ISSUE_WINDOW_LINE
 # overrides it (tests, or a line the job seeker names).
 line_of() {
-  local cur=$1 up i
   if [[ "${ISSUE_WINDOW_LINE:-}" =~ ^[1-9][0-9]*$ ]]; then echo "$ISSUE_WINDOW_LINE"; return; fi
+  top_of "$1"
+}
+top_of() {
+  local cur=$1 up i
   for i in 1 2 3 4 5; do
     up=$(gh-app gh api "repos/codeapplied/navigator/issues/$cur/parent" --jq .number 2>/dev/null || true)
     [[ "$up" =~ ^[1-9][0-9]*$ ]] && [ "$up" != "$cur" ] || break
     cur=$up
   done
   echo "$cur"
+}
+
+# Whether a tab (tmux session id $1) still holds a build pane of line $2: a pane running
+# "issue-window.sh run <issue> ..." whose issue belongs to that line (#614). line_of's override names
+# the line of the issue being opened, so other panes' issues are walked up on GitHub (top_of).
+tab_holds_build() {
+  local cmd m
+  while IFS= read -r cmd; do
+    if [[ "$cmd" =~ issue-window\.sh\ run\ ([1-9][0-9]*)\  ]]; then
+      m=${BASH_REMATCH[1]}
+      [ "$(top_of "$m")" = "$2" ] && return 0
+    fi
+  done < <(tmux list-panes -s -t "$1" -F '#{pane_start_command}' 2>/dev/null || true)
+  return 1
 }
 
 # A pane by both its tmux names (#563): the pane ID says which pane, the address where it is now,
@@ -176,12 +193,13 @@ case "$cmd" in
       tabname=${tab#* }; tab=${tab%% *}
       # No tab for the line yet, and the chat running this sits in a tab with no @line (a main chat, no issue
       # branch): that tab becomes the line's and the build opens beside the chat, no "+" (#595). A tab
-      # already tagged with another line keeps its tag; the new line gets its own tab below.
+      # still holding a build pane of its tagged line keeps its tag and the new line gets its own tab below;
+      # a tag with no build pane left in the tab is stale, and the tab joins the new line (#614).
       if [ -z "$tab" ] && [ -n "${TMUX_PANE:-}" ]; then
         opener=$(tmux display-message -p -t "$TMUX_PANE" '#{session_id}|#{@line}|#{session_name}' 2>/dev/null || true)
         if [[ "$opener" == *'|'*'|'* ]]; then
           oline=${opener#*|}; oline=${oline%%|*}
-          if [ -z "$oline" ]; then
+          if [ -z "$oline" ] || ! tab_holds_build "${opener%%|*}" "$oline"; then
             tab=${opener%%|*} tabname=${opener##*|}
             tmux set-option -t "$tab" @line "$line"
           fi
