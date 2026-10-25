@@ -13,7 +13,7 @@ Several sessions drive the same Chrome at once; the doctor's `session` hop never
 
 - Your first browser action opens your own tab (`browser_tabs` `new`) and works only in it.
 - Never close, navigate or select another session's tab; a tab you didn't open is someone else's.
-- When your browser work ends, close your own tab, never the last tab in the window.
+- When your browser work ends, close your own tab, never the last tab in the window. Closing leaves another session's tab as the current one, so select your own tab (`browser_tabs` `select`) before your next action while you still have one open (checked 2026-10-25, #600).
 - The doctor's `tabs` hop may wake or name sleeping tabs of other sessions: that is expected.
 
 ## Before the first action, and after any failure
