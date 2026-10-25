@@ -106,7 +106,7 @@ sequenceDiagram
 | `navigator.db` (Applications, Sent Documents, accounts, profile) | `~/navigator-data` | `history/` text copy, pushed to `codeapplied/navigator-data` by the Stop hook; `backups/` newest 20 (ADR 0009) |
 | `portfolio.db` (stories, Facts, capabilities) | same | same, plus `row_history` triggers |
 | `freelance.db` (Gigs, Proposals, platform profile) | same | same |
-| `~/.claude` (rules, skills, hooks, settings, `installs.md`, `terms.md`) | `~/.claude` | git, `codeapplied/claude-config`, committed on each edit by `claude-autocommit.sh` |
+| `~/.claude` (rules, skills, hooks, settings, `installs.md`, `terms.md`) | `~/.claude` | git, `codeapplied/claude-config`, record files (`installs.md`, `terms.md`) committed on each edit by `claude-autocommit.sh`; behaviour files (rules, skills, hooks, settings) only by a reviewed claude-config PR, the hook refusing a direct edit (#532) |
 | Saved chats | `~/.claude/projects/*/*.jsonl` (512 files, 2026-10-09 to 2026-10-17) | none: Claude Code deletes old ones |
 | Prompt history | `~/.claude/history.jsonl` | none |
 

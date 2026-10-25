@@ -155,7 +155,7 @@ Every chat that changes navigator works in its own worktree on its own branch, f
 |---|---|---|---|---|---|
 | Issue's own pane | `issue-window.sh open <n> <slug> [opus]`, plain git; the build chat starts on Sonnet unless the start check picked Opus (#551) | `.claude/worktrees/issue-<n>-<slug>` · same name | the chat started inside it (work guard claim at SessionStart) | from inside: push, PR, auto-merge via `gh-app` | on `/exit` by `issue-window.sh run`, after leftovers are pushed (WIP commit, draft PR); kept only when the push fails or a file looks like a key/password, or after a crash (`r` resumes) |
 | No issue (quick work) | `EnterWorktree <slug>` | `.claude/worktrees/<slug>` · `worktree-<slug>` | the chat that entered it | `ExitWorktree` keep, then push and PR from the main folder | `git worktree remove` right after the push |
-| `~/.claude` change | `git -C ~/.claude worktree add ~/claude-wt/<branch> -b <branch>` | `~/claude-wt/<branch>` | the chat that made it | into `claude-config` main, a protected change | by hand; merged ones linger (#369) |
+| `~/.claude` change | `git -C ~/.claude worktree add ~/claude-wt/<branch> -b <branch>`; required for behaviour files (hooks, settings, rules, skills, agents, output styles, `CLAUDE.md`): `claude-autocommit.sh` refuses their direct edit, and the PR names its navigator issue (#532) | `~/claude-wt/<branch>` | the chat that made it | into `claude-config` main by a reviewed PR, then the live merge (#560) | by hand; merged ones linger (#369) |
 
 | Chat | Refusals | Use |
 |---|---|---|
