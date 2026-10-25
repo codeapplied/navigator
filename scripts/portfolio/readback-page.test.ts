@@ -1,0 +1,136 @@
+// Tests for scripts/portfolio/readback-page.ts: the Read-back page (#236).
+import { test, expect } from "bun:test";
+import { Database } from "bun:sqlite";
+import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
+import { applyReadback } from "./apply-readback";
+import { pendingDrafts } from "./pending";
+import { readbackCards, renderReadbackPage, replyOf, type Answer } from "./readback-page";
+
+// One Experience with a pending item of every kind, made-up words.
+function seeded(): Database {
+  const db = new Database(":memory:");
+  createSchema(db);
+  db.exec(COMPETENCY_SEED_SQL);
+  db.exec("INSERT INTO experience (kind, org, title) VALUES ('job','Acme <Co>','Analyst'), ('job','Other','X')");
+  db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'I ran the weekly report'), (2, 'other words')");
+  db.exec("INSERT INTO fact (statement) VALUES ('Ran the weekly report'), ('Cut cost by 10%'), ('Other experience fact')");
+  db.exec("INSERT INTO fact_source (fact_id, chunk_id, quote) VALUES (1, 1, 'I ran the weekly report'), (2, 1, 'costs fell'), (3, 2, 'other')");
+  db.exec("UPDATE fact SET ownership = 'solo', happened_precision = 'within_experience' WHERE id = 2");
+  db.exec("INSERT INTO context (experience_id, section, body, happened_precision) VALUES (1, 'learned', 'Reports need an owner', 'within_experience')");
+  db.exec("INSERT INTO artifact (experience_id, kind, title, location, public, own_work) VALUES (1, 'repo', 'report repo', 'https://github.com/x/r', 1, 1)");
+  db.exec("INSERT INTO party (kind, name) VALUES ('person', 'Asha')");
+  db.exec("INSERT INTO experience_party (experience_id, party_id, role) VALUES (1, 1, 'manager')");
+  db.exec("INSERT INTO claim_limit (experience_id, subject, must_not_say) VALUES (1, 'report impact', 'saved the firm')");
+  db.exec("INSERT INTO attribute (experience_id, kind, competency, statement) VALUES (1, 'weakness', 'initiative', 'waits to be asked')");
+  db.exec("INSERT INTO viewpoint (statement, experience_id) VALUES ('Reports beat meetings', 1)");
+  db.exec("INSERT INTO viewpoint_source (viewpoint_id, chunk_id, quote) VALUES (1, 1, 'reports beat meetings')");
+  db.exec("INSERT INTO goal (kind, statement, experience_id) VALUES ('learn', 'Learn SQL', 1)");
+  db.exec("INSERT INTO goal_source (goal_id, chunk_id, quote) VALUES (1, 1, 'want SQL')");
+  db.exec("INSERT INTO open_question (chunk_id, about, question) VALUES (1, 'fact 1', 'which month?')");
+  return db;
+}
+
+test("one numbered card per pending item of every kind, open questions last", () => {
+  const cards = readbackCards(seeded(), 1);
+  expect(cards.map((c) => c.kind)).toEqual(["facts", "facts", "context", "artifacts", "parties", "claimLimits", "attributes", "viewpoints", "goals", "questions"]);
+  expect(cards.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  const p = pendingDrafts(seeded(), 1);
+  expect(cards.length).toBe(Object.entries(p).filter(([k]) => k !== "parked").reduce((s, [, v]) => s + v.length, 0));
+});
+
+test("a card carries its source words, and a blocked one its blockers", () => {
+  const cards = readbackCards(seeded(), 1);
+  expect(cards[0].source).toEqual(["I ran the weekly report"]);
+  expect(cards[0].blockers).toEqual(["ownership", "date"]);
+  expect(cards[1].blockers).toEqual([]);
+  expect(cards[7].source).toEqual(["reports beat meetings"]);
+});
+
+test("the page has a tab per kind with its count, a Send tab, and escapes the data", () => {
+  const html = renderReadbackPage("Acme <Co>", "Analyst", readbackCards(seeded(), 1), 1);
+  for (const t of ["Facts (2)", "Context (1)", "Artifacts (1)", "People &amp; parties (1)", "Claim limits (1)", "Attributes (1)", "Viewpoints (1)", "Goals (1)", "Open questions (1)", "Send"]) {
+    expect(html).toContain(`>${t}</button>`);
+  }
+  expect(html).toContain("Acme &lt;Co&gt;");
+  expect(html).toContain('data-theme="emerald"');
+});
+
+test("a blocked card shows its question and no Confirm; a clear card offers all three", () => {
+  const html = renderReadbackPage("A", null, readbackCards(seeded(), 1), 1);
+  const card = (n: number) => html.split('<div class="card card-border bg-base-100 rb"').find((s) => s.startsWith(` data-n="${n}"`))!;
+  expect(card(1)).toContain("Needs an answer first");
+  expect(card(1)).not.toContain('value="confirm"');
+  expect(card(2)).toContain('value="confirm"');
+  expect(card(2)).toContain('value="drop"');
+  expect(card(10)).not.toContain('type="radio"');
+});
+
+test("Send returns every answer as one tracked-batch prompt", () => {
+  const html = renderReadbackPage("A", null, readbackCards(seeded(), 1), 1);
+  expect(html).toContain("tag: 'tracked-batch'");
+  expect(html).toContain("data: { experience_id: EXPERIENCE, items, thought }");
+});
+
+test("the saved reply holds only the picks and typed words, keyed by card number", () => {
+  const answers: Answer[] = [
+    { n: 5, action: "drop" },
+    { n: 1, action: "fix", text: "I led it, March 2025" },
+    { n: 10, action: "answer", text: "March" },
+  ];
+  expect(replyOf(answers, " one more thing ")).toBe("1 fix: I led it, March 2025\n5 drop\n10 answer: March\nthought: one more thing");
+  expect(replyOf([])).toBe("");
+});
+
+// The loop: page cards -> Send payload -> Claude's plan -> applied to a copy of the database.
+test("a full page's Send applies every card's answer on a database copy", () => {
+  const db = seeded();
+  const cards = readbackCards(db, 1);
+  const answers: Answer[] = [
+    { n: 1, action: "fix", text: "I led the weekly report, March 2025" }, // blocked: the fix answers ownership and date
+    { n: 2, action: "confirm" },
+    { n: 3, action: "confirm" },
+    { n: 4, action: "confirm" },
+    { n: 5, action: "drop" },
+    { n: 6, action: "confirm" },
+    { n: 7, action: "confirm" },
+    { n: 8, action: "fix", text: "Written reports beat status meetings" },
+    { n: 9, action: "drop" },
+    { n: 10, action: "answer", text: "March 2025" },
+  ];
+  expect(answers.length).toBe(cards.length);
+  const at = (n: number) => cards.find((c) => c.n === n)!;
+  const by = (a: string) => answers.filter((x) => x.action === a).map((x) => at(x.n));
+
+  db.transaction(() => {
+    // Drops first, dependents before the row (a party link has none; a goal has its source).
+    for (const c of by("drop")) {
+      if (c.table === "goal") db.query("DELETE FROM goal_source WHERE goal_id = ?").run(c.id);
+      db.query(`DELETE FROM ${c.table} WHERE id = ?`).run(c.id);
+    }
+    const { chunk } = applyReadback(db, {
+      experience_id: 1,
+      reply: replyOf(answers),
+      set: [
+        { table: "fact", id: at(1).id, fields: { statement: "Led the weekly report", ownership: "led", happened_on: "2025-03", happened_precision: "approx" } },
+        { table: "viewpoint", id: at(8).id, fields: { statement: "Written reports beat status meetings" } },
+      ],
+      answers: [{ question: at(10).id, answer: "March 2025" }],
+      confirm: [...by("confirm"), at(1), at(8)].filter((c) => c.kind !== "questions").map((c) => ({ table: c.table, id: c.id })),
+    });
+    expect(chunk).toBeGreaterThan(0);
+  })();
+
+  // every drafted card of Experience 1 is settled; only the other Experience's Fact remains
+  const left = pendingDrafts(db, 1);
+  expect(Object.entries(left).filter(([k]) => k !== "parked").every(([, v]) => v.length === 0)).toBe(true);
+  expect(db.query("SELECT COUNT(*) AS n FROM fact WHERE status = 'unconfirmed'").get()).toEqual({ n: 1 });
+  expect(db.query("SELECT user_reply FROM readback").get()).toEqual({ user_reply: replyOf(answers) });
+  expect(db.query("SELECT 1 FROM experience_party").get()).toBeNull();
+});
+
+test("an untouched card carries forward unconfirmed", () => {
+  const db = seeded();
+  applyReadback(db, { experience_id: 1, reply: replyOf([{ n: 2, action: "confirm" }]), confirm: [{ table: "fact", id: 2 }] });
+  expect(readbackCards(db, 1).some((c) => c.table === "fact" && c.id === 1)).toBe(true);
+  expect(readbackCards(db, 1).some((c) => c.table === "fact" && c.id === 2)).toBe(false);
+});

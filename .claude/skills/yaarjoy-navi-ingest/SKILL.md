@@ -85,16 +85,25 @@ duplicate of a confirmed row, or not career content.
 One Read-back per Experience: it covers every source drafted into that
 Experience, so each source's drafts are read back together.
 
-Run `bun scripts/portfolio/pending.ts <experience_id>`. Present everything
-pending for that Experience as one numbered list, grouped by kind. Its
-`parked` list stays out of the Read-back: each item waits on its `issue`. Restate
-each item in plain words. Turn its `blockers` into questions, and put the
-open questions last. Ask the job seeker to answer by number: confirm,
-correct, or drop.
+Build the page: `bun scripts/portfolio/readback-page.ts <experience_id>`
+writes `.lavish/readback-<id>.html`, one card per pending item of every kind
+in tabs, open questions last (`~/.claude/lavish.md` for the prefix, port and
+opening). A card with a `blocker` shows its question instead of Confirm. The
+`parked` list stays out: each item waits on its `issue`. Open the page, tell
+the job seeker, and run `lavish-axi poll` as a background job. (`pending.ts
+<experience_id>` still prints the raw list.)
 
-Wait for the reply. Nothing is confirmed before it.
+Wait for the Send. Nothing is confirmed before it; a card left alone carries
+forward.
 
 ## 5. Apply the reply
+
+The Send arrives as a `tracked-batch` prompt: `data.items` (card `n`, `table`,
+`id`, `action` confirm / fix / drop / answer, `text`) and `data.thought`. Save
+as the reply only what the job seeker picked or typed, keyed by card number
+(`replyOf` in `readback-page.ts`: `3 fix: …`, `5 drop`, the thought);
+never your restatements. Turn each Fix into `set` fields, and run each Drop
+as code, dependents first.
 
 Pipe the plan into `bun scripts/portfolio/apply-readback.ts`, with the
 reply verbatim. It saves the reply as an `own_words` chunk, records the
