@@ -152,7 +152,9 @@ test("a title or body that starts with a slash is text, not a path; file inputs 
   }
   for (const args of [["gh", "issue", "create", "--body-file", "/etc/passwd"], ["gh", "issue", "create", "-t", "x", "-F", "/etc/passwd"],
     ["gh", "pr", "merge", "1", "-m", "/etc/passwd"], ["gh", "issue", "create", "--title", "x", "/etc/passwd"],
-    ["gh", "issue", "create", "--title", "x", "--body-file=/x"]]) {
+    ["gh", "issue", "create", "--title", "x", "--body-file=/x"],
+    // After a value-taking flag, '-t' is that flag's text and the path after it is an asset gh uploads.
+    ["gh", "release", "create", "v1", "-n", "-t", "/etc/passwd"], ["gh", "release", "create", "v1", "--target", "-b", "/etc/passwd"]]) {
     rmSync(log, { force: true });
     expect(run(args)).toMatchObject({ code: 2, log: "" });
   }
