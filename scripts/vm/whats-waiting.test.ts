@@ -31,6 +31,12 @@ test('the Azure line is shown beside the counts, not counted in Issues (review o
   expect(countsLine(parseReport('Inbox\nnothing waiting\nRead-backs\nnothing waiting\nApplications\nnothing waiting\nIssues\n- Azure: ₹5 spent this month of a ₹9 budget → x\nParked\nnothing waiting')!)).toBe('Inbox 0 · Read-backs 0 · Apps 0 · Issues 0 · Azure ₹5 this month')
 })
 
+test('Alert lines and Repeat failure lines do not swamp Issues: alerts count once through Alerts:, failures once together', () => {
+  const issues = ['Start now: #1 a', 'Alerts: 46 open → x', ...Array.from({ length: 30 }, (_, i) => `Alert: high #${i} pillow → x`), 'Repeat failure: 5× a → x', 'Repeat failure: 4× b → x'].map(l => `- ${l}`).join('\n')
+  const s = parseReport(`Inbox\nnothing waiting\nRead-backs\nnothing waiting\nApplications\nnothing waiting\nIssues\n${issues}\nParked\nnothing waiting`)!
+  expect(countsLine(s)).toBe('Inbox 0 · Read-backs 0 · Apps 0 · Issues 3')
+})
+
 test('a "- nothing waiting" item counts 0 too, and no Azure line leaves Azure off', () => {
   const s = parseReport('Inbox\n- nothing waiting\nRead-backs\nnothing waiting\nApplications\nnothing waiting\nIssues\n- #1 a → b\nParked\nnothing waiting')!
   expect(countsLine(s)).toBe('Inbox 0 · Read-backs 0 · Apps 0 · Issues 1')

@@ -200,7 +200,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 <!-- vm-anatomy:agents -->
 | Name | What | Why | Used by |
 |---|---|---|---|
-| `whats-waiting` | Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, Milestones, Dependabot alerts, leftover forks, expiring… | #88 #553 #535 | 5: docs/agents/issue-tracker.md, docs/issue-anatomy.md |
+| `whats-waiting` | Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, Milestones, Dependabot alerts, leftover forks, expiring… | #88 #553 #535 | 6: ~/.claude/settings.json, docs/agents/issue-tracker.md |
 | `yaarjoy-navi-pr-review` | Reviews a navigator or claude-config PR with fresh eyes for bugs and unmet Done-when boxes, before it merges. | — | 4: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/issue-anatomy.md |
 | `yaarjoy-navi-resume-review` | Reviews a Resume PDF cold, as a recruiter would, against the Quality bar. | — | 3: .claude/skills/yaarjoy-navi-write/quality-bar.md, .claude/skills/yaarjoy-navi-write/resume.md |
 <!-- /vm-anatomy:agents -->
@@ -265,7 +265,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 <!-- vm-anatomy:scripts -->
 | Name | What | Why | Used by |
 |---|---|---|---|
-| `scripts/azure-spend.ts` | Azure spend for the Check button (#553): this month's spend against the budget, from the Consumption budgets lookup (`az rest .../providers/Microsoft… | #553 | 1: .claude/agents/whats-waiting.md |
+| `scripts/azure-spend.ts` | Azure spend for the Check button (#553): this month's spend against the budget, from the Consumption budgets lookup (`az rest .../providers/Microsoft… | #553 | 2: .claude/agents/whats-waiting.md, docs/vm-setup.md |
 | `scripts/backups.ts` | Backs a database up to <data folder>/backups/ before a write or migration, as <prefix>-<UTC ISO, ":" and "." as "-">.db, and keeps only the newest MA… | — | 7: ~/.claude/skills/yaarjoy-oracle-cloud/references/storage.md, docs/resume-pipeline.md |
 | `scripts/browser-doctor.ts` | Checks the browser bridge hop by hop (#98): Playwright MCP on the VM drives the laptop's Chrome through an SSH reverse tunnel. | #98 #600 #141 #417 | 3: .claude/skills/yaarjoy-navi-browser/SKILL.md, docs/vm-setup.md |
 | `scripts/change-map.ts` | Gathers what a piece of work changed, for the change map Claude posts when an issue closes (#446): the PRs that finish it or are part of it, their fi… | #446 #413 | 2: .claude/skills/yaarjoy-navi-issue-start/SKILL.md, docs/issue-anatomy.md |
@@ -285,7 +285,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/job-needs/job-needs.ts` | The job-needs tally (#234): the Base Resume's Requirement list, computed only from postings the job seeker shares (posting_share, posting_need in nav… | #234 | 4: .claude/skills/yaarjoy-navi-write/SKILL.md, docs/agents/job-needs.md |
 | `scripts/keys-expiring.ts` | VM keys that run out within 30 days, read from docs/vm-setup.md: each key's line there holds its date as **expires YYYY-MM-DD**, the one place the re… | — | 2: .claude/agents/whats-waiting.md, docs/vm-setup.md |
 | `scripts/laptop/browser-bridge.ps1` | Browser bridge launcher (#98). | #98 #141 | 2: docs/vm-setup.md, scripts/browser-doctor.ts |
-| `scripts/leftovers.ts` | Leftovers the Check button reports (#553): worktrees ready to remove (#547's 🧹 test, read from the worktree refresh's saved rows), the tmux panes st… | #553 #547 | 1: .claude/agents/whats-waiting.md |
+| `scripts/leftovers.ts` | Leftovers the Check button reports (#553): worktrees ready to remove (#547's 🧹 test, read from the worktree refresh's saved rows), the tmux panes st… | #553 #547 | 2: .claude/agents/whats-waiting.md, docs/vm-setup.md |
 | `scripts/portfolio/apply-readback.ts` | Applies the job seeker's Read-back reply: saves it verbatim as an own_words chunk, records the Read-back, sets fields, answers open questions and con… | — | 3: CLAUDE.md, .claude/skills/yaarjoy-navi-ingest/SKILL.md |
 | `scripts/portfolio/framing.ts` | Framings (spec decision 15): a saved way of telling one Experience's Facts for one discipline -- its lead and its Bullets in order, each Bullet the F… | — | 3: .claude/skills/yaarjoy-navi-write/SKILL.md, docs/research/resume-signals-of-potential.md |
 | `scripts/portfolio/history.ts` | Automatic history: one AFTER INSERT/UPDATE/DELETE trigger per table writes a full-row JSON snapshot into row_history, with the job seeker's words for… | — | 10: ~/.claude/skills/anatomy/references/webgl.md, docs/research/freelance-profile-structure.md |
@@ -363,6 +363,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `document-skills@anthropic-agent-skills` | — | — |
 | `skill-creator@claude-plugins-official` | Create new skills, improve existing skills, and measure skill performance. | — |
 | `account-switch@navigator-plugins` | Account switch (navigator #478): /account lists the saved Claude logins and swaps one in, even after the usage limit; the status line names the accou… | — |
+| `whats-waiting@navigator-plugins` | What's waiting (navigator #553): a Check button in the band that hands the whats-waiting report to a background helper and shows one counts line, a c… | — |
 <!-- /vm-anatomy:plugins -->
 
 ### MCP servers
