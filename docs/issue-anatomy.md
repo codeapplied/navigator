@@ -94,7 +94,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/issue-anatomy.ts` | checks this Parts table against the files on disk; `--write` adds and drops rows | #498 |
 | `scripts/slips.ts`, `docs/agents/slips.md` | Claude's own slips, from saved chats | #220 |
 | **Hooks and mods** | | |
-| `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start (a claim whose chat no longer runs passes to the chat started there, or is dropped with its issues set back to Open), lists other running chats' claims, releases the board claim at chat end, and every issue the chat started with `gh-project start` (main-folder chats too) | setup (2026-10-12), #142, #168, #340, #355, #360, #435, #448 |
+| `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start (a claim whose chat no longer runs passes to the chat started there, or is dropped with its issues set back to Open; a claim under a minute old is never dead), lists other running chats' claims, releases the board claim at chat end, and every issue the chat started with `gh-project start` (main-folder chats too) | setup (2026-10-12), #142, #168, #340, #355, #360, #435, #448 |
 | `~/.claude/hooks/navigator-refresh.sh` | SessionStart: refreshes `origin/main` | setup (2026-10-12) |
 | `~/.claude/hooks/branch-report.sh` | SessionStart: branches with work not on `origin/main` | #118 |
 | `~/.claude/hooks/stop-check.sh` | Stop: uncommitted or unpushed work sends Claude back; the VM map behind shows a notice once per chat | setup (2026-10-12), #181, #501 |
