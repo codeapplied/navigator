@@ -73,10 +73,12 @@ A **choice** is a question to the job seeker that outlives the chat asking it: a
 | Way | Fits | The job seeker | Answers read |
 |---|---|---|---|
 | A tick list | several separate picks; pick one (one box per option, `count:1`) | ticks boxes | at once (comment edited) |
-| B reactions, one comment per option | pick one, quick on a phone. **Trial** | 👍 an option | hourly timer, on only while one is open |
+| B reactions, one comment per option | pick one, quick on a phone | 👍 an option | hourly timer, on only while one is open |
 | C reply | open questions, reasons, corrections | writes a comment | at once (comment posted) |
 | D issue form | a round of several questions, each with its own options | fills a form, which files a new issue | at once (issue opened) |
-| E board field | options that are already issues. **Trial**, not readable yet | picks in the board view | not yet: needs the board key in GitHub, the job seeker's yes first |
+| E board field | options that are already issues | picks in the board view | not yet: needs the board key in GitHub, the job seeker's yes first (#621) |
+
+**Claude picks the way per question**, by what makes that question easiest for the job seeker to answer, not by how often a way was used (#260, reverses #256's trial). One round may mix ways, each question with its own `<!-- choice -->` marker. E stays listed but can't be used until #621.
 
 **Every choice carries its own rule** for when it is answered: `all` (every box or option), `any` (the first answer), `reply` (a comment from the job seeker), `count:N`, `"box:<label>"` (one named box, e.g. **Done choosing**). Pick the rule from what the work needs: a partial answer leaves the choice open unless its rule says otherwise.
 
@@ -93,7 +95,7 @@ A **choice** is a question to the job seeker that outlives the chat asking it: a
 
 **Reading choices**: before working on an issue, run `CHOICES_GH="/home/joy/.local/bin/gh-app gh" bun scripts/choices.ts check <n>` and work from the answers it lists, never from the label alone. A choice whose rule is met is the answer: a later note reopens it only when it says in words that the choice is reopened. Act on the answers before the issue's next step (file the picks, then post the next round). A `WARNING` line names a tick list with no marker: add its marker before reading on (#298). Claude's own boxes: `AGENTS.md`, Ticking.
 
-**Trial**: after B or E has been used 5 times, or on 2026-11-12, post a keep/drop choice for each with what the uses showed. B and E have no GitHub event (reactions: community discussion #7168; board items: `projects_v2_item` covers organization boards only, and `codeapplied` is a personal account; checked 2026-10-15). If GitHub adds one, swap the timer for it.
+B and E have no GitHub event (reactions: community discussion #7168; board items: `projects_v2_item` covers organization boards only, and `codeapplied` is a personal account; checked 2026-10-15). If GitHub adds one, swap the timer for it.
 
 ## Milestones
 
