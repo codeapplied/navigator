@@ -405,6 +405,25 @@ export interface FitCheckEntry extends RequirementMapping {
   onBase: boolean;
 }
 
+// What is wrong with a Fit check against the Facts on the base: a Gap on the
+// base, an on-base entry citing a Fact the base lacks, or a left-off entry
+// whose Facts are all on the base. The Fit check page checks these before it
+// is built; sendBase checks them again before it saves.
+export function fitCheckProblems(onBaseFacts: Set<number>, fitCheck: FitCheckEntry[]): string[] {
+  const problems: string[] = [];
+  for (const r of fitCheck) {
+    if (r.verdict === "gap") {
+      if (r.onBase) problems.push(`${r.requirement}: a Gap is never on the base`);
+    } else if (r.onBase) {
+      const off = r.facts.filter((f) => !onBaseFacts.has(f));
+      if (off.length) problems.push(`${r.requirement}: Fact ${off.join(", ")} isn't on the base, so it isn't answered on the base`);
+    } else if (r.facts.every((f) => onBaseFacts.has(f))) {
+      problems.push(`${r.requirement}: every Fact it cites is on the base, so it's on the base`);
+    }
+  }
+  return problems;
+}
+
 // Every Job gets the Base Resume unchanged (ADR 0006). Records one send: a
 // copy of the base's row on the Job's Application, with the base's file,
 // claims and survey as approved, the Job's Fit check as its Requirement map,
@@ -426,19 +445,7 @@ export function sendBase(
   if (!d.fitCheck.length) throw new Error("a send needs its Fit check: one entry per Requirement of the posting");
   const translations = d.translations ?? [];
   checkRequirementMap(d.fitCheck, translations);
-  const onBase = new Set((JSON.parse(base.facts_snapshot) as FactSnapshot[]).map((f) => f.id));
-  const problems: string[] = [];
-  for (const r of d.fitCheck) {
-    if (r.verdict === "gap") {
-      if (r.onBase) problems.push(`${r.requirement}: a Gap is never on the base`);
-    } else if (r.onBase) {
-      const off = r.facts.filter((f) => !onBase.has(f));
-      if (off.length) problems.push(`${r.requirement}: Fact ${off.join(", ")} isn't on the base, so it isn't answered on the base`);
-    } else if (r.facts.every((f) => onBase.has(f))) {
-      problems.push(`${r.requirement}: every Fact it cites is on the base, so it's on the base`);
-    }
-  }
-  refuse(problems);
+  refuse(fitCheckProblems(new Set((JSON.parse(base.facts_snapshot) as FactSnapshot[]).map((f) => f.id)), d.fitCheck));
   const gaps = d.fitCheck.filter((r) => r.verdict === "gap").map((r) => r.requirement);
   return (
     db

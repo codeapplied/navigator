@@ -95,7 +95,7 @@ flowchart TD
 3. **Job needs**: they share postings as they come across them (`docs/agents/job-needs.md`), and confirm or edit the Requirement list at 10 Shares and at each rebuild.
 4. **Review**: on the Resume review page in Lavish, the page as printed sits beside every Workstream, In or Out, with the reason and who decided; they act on any item there.
 5. **Approve**: their approval words are saved with every write.
-6. **Per Job**: they see the Fit check, then decide Apply or Skip. #237 moves this to a page.
+6. **Per Job**: they see the Fit check on its own page in Lavish (`scripts/documents/fit-page.ts`, #237), then decide Apply or Skip there.
 
 ## Known problems
 
@@ -124,5 +124,6 @@ Each links to its issue; a closed issue means the problem is fixed.
 | Drafts | `resume/drafts/` | Latest Draft per market (git-ignored) |
 | Current Resume | `data/resumes/current/` | The two PDFs to send, with their Selection JSON |
 | Logging | `scripts/documents/log.ts` | `logDocument`, `currentBase`, `sendBase`, the Fit check |
+| Fit check page | `scripts/documents/fit-page.ts` (shared parts in `page-parts.ts`) | builds one Job's page; `apply`, `skip`, `submit` act on the job seeker's choice |
 | Outcomes | `docs/fit-playbook.md` | Patterns learned from real outcomes |
 | Shares | `navigator.db` `posting_share`, `posting_need`; `scripts/job-needs/job-needs.ts` | Each shared posting's needs in its own words; the tally that makes the Requirement list |
