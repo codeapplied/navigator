@@ -88,7 +88,11 @@ test("open: claude-config pushes with plain git and adds -R to the gh call", () 
   const c = calls();
   expect(c).toContain("git push origin issue-382-ship-command");
   expect(c.some((l) => l.startsWith("gh-app git push"))).toBe(false);
-  expect(c.find((l) => l.includes("pr create"))).toContain("-R codeapplied/claude-config");
+  const create = c.find((l) => l.includes("pr create"))!;
+  expect(create).toContain("-R codeapplied/claude-config");
+  // claude-config's #382 is another issue: never `Closes #382` there.
+  expect(create).toContain("Part of navigator #382");
+  expect(create).not.toContain("Closes #");
 });
 
 test("open: a failed push stops before the PR and names the step", () => {

@@ -45,7 +45,10 @@ open_pr() {
   { [ -n "$branch" ] && [ "$branch" != main ]; } || fail "branch" "on '${branch:-a detached commit}', not a work branch"
   [ -n "$title" ] || title=$($GIT log -1 --format=%s)
   local body="" n
-  for n in "${issues[@]}"; do body+="Closes #$n"$'\n'; done
+  # claude-config's own #n are other issues: its PRs name navigator's issue and leave the closing to navigator's PR.
+  for n in "${issues[@]}"; do
+    if [ "$repo" = navigator ]; then body+="Closes #$n"$'\n'; else body+="Part of navigator #$n"$'\n'; fi
+  done
   [ -z "$note" ] || body+=$'\n'"$note"$'\n'
 
   step "push $branch"
