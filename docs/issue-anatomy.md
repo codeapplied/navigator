@@ -32,7 +32,7 @@ flowchart TD
   Fixes --> PR
   Review -- "a choice" --> Findings["🤖 🟪 everyday question, you-next on the PR<br/>🧑 tick one box per question, or answer in chat"]
   Findings --> PR
-  Review -- "no findings or skip" --> PR["🤖 push, PR 'Closes #n', auto-merge<br/>🐙 test check must pass"]
+  Review -- "no findings or skip" --> PR["🤖 ship open: push, PR 'Closes #n'<br/>🤖 ship land: auto-merge, checks, cleanup<br/>🐙 test check must pass"]
   PR --> Merge["🐙 merges, deletes the branch,<br/>closes the issue → board Done"]
   Merge --> Map["🤖 change map comment (change-map.ts),<br/>milestone check, names what it unblocked"]
   Map --> Exit["🧑 /exit → 🪝 pane saves leftovers (WIP commit, push, draft PR), removes worktree and branch<br/>🪝 work guard drops the claim"]
@@ -79,6 +79,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/vm/gh-app` | runs `gh` and `git` with the GitHub App key, as `navi-keys` | #104, #337 |
 | `scripts/vm/gh-project` | the board: `start`, `release`, `set` Track, `size`, `priority`, `items`, `fields` (one issue's Track, Size, Priority, read by the catch tray), `views` | #104, #459, #481 |
 | `scripts/vm/issue-window.sh` | `open`: worktree + split pane (in the line's tab; a main chat's tab joins the line when it has no `@line` tag or its tagged line has no build pane left in it, #595, #614); `run`: Claude in it; on `/exit` saves leftovers as a WIP commit (key/password shapes skipped), pushes, opens a draft PR if unmerged, removes worktree and local branch, deletes other merged branches; `watch`: the launching chat's background job, printing each change of the build (waiting, check red, merged) until it ends at the change map or the pane closing | #340, #453, #510, #519, #559, #595, #614 |
+| `scripts/vm/ship` | `open <issue>…`: push the branch (navigator through `gh-app`, claude-config plain git) and open its PR with a `Closes #n` line per issue; `land <pr>`: auto-merge, wait for checks and `MERGED`, refresh and fast-forward main, wait out `config.lock`, delete the branch; stops at the first failing step, a re-run continues (the review stays with Claude between the two) | #382 |
 | `scripts/vm/claude-pane-place.sh` | places the new pane: in its line of work's tab (`line-<n>`, with a bar notice), or beside the job seeker's pane for a plain Claude window | #335, #520 |
 | `scripts/vm/tab-name.ts` | renames the tab (`<n>-<slug>`, `main·<topic>`), window (`chat`) and VS Code title (`#<n> <slug>`, `⏳`) as the work changes; tabs are found by `@line` | #583 |
 | `scripts/vm/tabs.ts`, `scripts/vm/navi-tab.sh` | the bar's `🆕 press +` notice and `✂` close suggestion; the VS Code `+` profile that joins the waiting tab | #520 |
