@@ -13,24 +13,11 @@ import { dirname, join } from "node:path";
 import { NAVIGATOR_DB, PORTFOLIO_DB, openDb } from "../data-dir";
 import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMapping, type SectionVerdict } from "./log";
 
-type Market = "india" | "international";
-interface Claim { text: string; facts: number[] }
+import { actPanel, badge, claimsOf, esc, factRow, ist, lazyFacts, listTab, loadFactViews, needTags, pageShell, whoBadge, type Claim, type FactView } from "./page-parts";
 
-export interface FactView {
-  id: number;
-  statement: string;
-  ownership: string;
-  happenedOn: string | null;
-  used: boolean;
-  numbers: { label: string; value: number | null; unit: string | null; precision: string; basis: string | null }[];
-  sources: { quote: string; provenance: string; toldAt: string | null; artifact: string | null }[];
-  limits: { subject: string; maySay: string | null; mustNotSay: string | null }[];
-  openQuestions: string[];
-  history: { documentId: number; createdAt: string; text: string }[];
-  skills: string[];
-  traits: string[];
-  needs: string[];
-}
+export { claimsOf, type FactView };
+type Market = "india" | "international";
+
 export interface WorkstreamView {
   id: number;
   experienceId: number;
@@ -75,17 +62,6 @@ export function deciderOf(reason: string): ReviewChoice["who"] {
   return "Claude";
 }
 
-// Every {text, facts} claim anywhere in a Selection, in reading order.
-export function claimsOf(node: unknown): Claim[] {
-  if (Array.isArray(node)) return node.flatMap(claimsOf);
-  if (node && typeof node === "object") {
-    const o = node as Record<string, unknown>;
-    if (typeof o.text === "string" && Array.isArray(o.facts)) return [{ text: o.text, facts: o.facts as number[] }];
-    return Object.values(o).flatMap(claimsOf);
-  }
-  return [];
-}
-
 function contentOf(nav: Database, id: number): any {
   return JSON.parse((nav.query("SELECT content FROM sent_document WHERE id = ?").get(id) as { content: string }).content);
 }
@@ -116,53 +92,7 @@ export function reviewData(
   for (const r of map) for (const f of r.facts) needsOf.set(f, [...(needsOf.get(f) ?? []), r.requirement]);
   const needs = map.map((r) => ({ requirement: r.requirement, verdict: r.verdict, answered: r.facts.some((f) => usedFacts.has(f)) }));
 
-  // History: every logged Resume's wording that cited each Fact.
-  const historyOf = new Map<number, FactView["history"]>();
-  for (const d of nav.query("SELECT id, created_at, content FROM sent_document WHERE kind = 'resume' ORDER BY id").all() as { id: number; created_at: string; content: string }[]) {
-    for (const c of claimsOf(JSON.parse(d.content))) for (const f of c.facts) {
-      const list = historyOf.get(f) ?? [];
-      if (!list.some((h) => h.text === c.text)) list.push({ documentId: d.id, createdAt: d.created_at, text: c.text });
-      historyOf.set(f, list);
-    }
-  }
-
-  const facts: Record<number, FactView> = {};
-  const q = {
-    numbers: portfolio.query("SELECT label, value, unit, precision, basis FROM builder_fact_number WHERE fact_id = ? ORDER BY id"),
-    sources: portfolio.query(
-      `SELECT fs.quote, c.provenance, c.told_at AS toldAt, a.location AS artifact FROM fact_source fs JOIN chunk c ON c.id = fs.chunk_id
-       LEFT JOIN artifact a ON a.id = c.artifact_id WHERE fs.fact_id = ? ORDER BY fs.id`,
-    ),
-    limits: portfolio.query(
-      `SELECT cl.subject, cl.may_say AS maySay, cl.must_not_say AS mustNotSay FROM builder_claim_limit_fact clf
-       JOIN builder_claim_limit cl ON cl.id = clf.claim_limit_id WHERE clf.fact_id = ?`,
-    ),
-    questions: portfolio.query(
-      `SELECT DISTINCT oq.question FROM open_question oq JOIN fact_source fs ON fs.chunk_id = oq.chunk_id
-       WHERE fs.fact_id = ? AND oq.answer IS NULL`,
-    ),
-    skills: portfolio.query("SELECT name, kind FROM builder_skill WHERE fact_id = ? ORDER BY name"),
-    traits: portfolio.query(
-      `SELECT DISTINCT a.kind, a.competency, a.statement FROM builder_attribute_evidence e JOIN builder_attribute a ON a.id = e.attribute_id WHERE e.fact_id = ?`,
-    ),
-  };
-  for (const f of portfolio.query("SELECT id, statement, ownership, happened_on FROM builder_fact ORDER BY id").all() as any[]) {
-    facts[f.id] = {
-      id: f.id,
-      statement: f.statement,
-      ownership: f.ownership,
-      happenedOn: f.happened_on,
-      used: usedFacts.has(f.id),
-      numbers: q.numbers.all(f.id) as FactView["numbers"],
-      sources: q.sources.all(f.id) as FactView["sources"],
-      limits: q.limits.all(f.id) as FactView["limits"],
-      openQuestions: (q.questions.all(f.id) as { question: string }[]).map((r) => r.question),
-      history: historyOf.get(f.id) ?? [],
-      skills: (q.skills.all(f.id) as { name: string; kind: string }[]).map((s) => `${s.name} (${s.kind})`),
-      traits: (q.traits.all(f.id) as { kind: string; competency: string; statement: string }[]).map((t) => `${t.competency}: ${t.statement}`),
-      needs: needsOf.get(f.id) ?? [],
-    };
-  }
+  const facts = loadFactViews(portfolio, nav, { usedFacts, needsOf });
 
   // Entries: every Experience, on the page or left out, with its Workstreams.
   const lastChoices = base.india.review_choices;
@@ -252,51 +182,16 @@ export function reviewData(
 
 // ---------- rendering ----------
 
-const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const ist = (iso: string) => new Date(Date.parse(iso) + 330 * 60_000).toISOString().slice(0, 16).replace("T", " ") + " IST";
-const badge = { in: "badge-success", partly: "badge-warning", out: "badge-error" } as const;
-const whoBadge = (who: string) => `<span class="badge badge-sm badge-outline">${esc(who)}</span>`;
-const needTags = (needs: string[]) => [...new Set(needs)].map((n) => `<span class="badge badge-xs badge-outline">${esc(n)}</span>`).join(" ");
-
-// The act panel every item carries: an action, a note, and for a thought its
-// kind and reach (a comment on one bullet may be meant for more than it).
-function actPanel(itemId: string, label: string, section: string): string {
-  const actions = ["Bring in", "Take out", "Swap", "Reword", "Never use", "Comment"];
-  return `<details class="act mt-1" data-item="${esc(itemId)}" data-label="${esc(label)}" data-section="${esc(section)}">
-  <summary class="text-xs cursor-pointer opacity-70">Act on this</summary>
-  <div class="grid gap-1 p-2 bg-base-200 rounded-box mt-1 text-xs">
-    <div class="flex flex-wrap gap-2">${actions.map((a) => `<label class="flex items-center gap-1"><input type="radio" class="radio radio-xs" name="a-${esc(itemId)}" value="${a}"${a === "Comment" ? " checked" : ""}>${a}</label>`).join("")}</div>
-    <textarea class="textarea textarea-xs w-full" placeholder="Your note: what to change, swap with what, or your thought"></textarea>
-    <div class="flex flex-wrap gap-2 items-center">
-      <label>Kind <select class="select select-xs kind"><option>note</option><option>idea</option><option>pain point</option><option>critique</option></select></label>
-      <label>Reach <select class="select select-xs reach"><option>this item</option><option>this section</option><option>every Resume (a rule)</option></select></label>
-      <button type="button" class="btn btn-xs btn-primary add">Add to my list</button>
-      <button type="button" class="btn btn-xs why">Why?</button>
-    </div>
-  </div>
-</details>`;
-}
-
-function factDetails(f: FactView): string {
-  const list = (title: string, items: string[]) => (items.length ? `<div><b>${title}</b><ul class="list-disc pl-4">${items.map((i) => `<li>${i}</li>`).join("")}</ul></div>` : "");
-  return `<details class="text-xs"><summary class="cursor-pointer opacity-70">More</summary><div class="grid gap-1 p-2 bg-base-200 rounded-box">
-  ${list("Numbers", f.numbers.map((n) => esc(`${n.label}: ${n.value ?? ""} ${n.unit ?? ""} (${n.precision}${n.basis ? ", " + n.basis : ""})`)))}
-  ${list("Where it came from", f.sources.map((s) => `“${esc(s.quote)}” <span class="opacity-60">· ${esc(s.provenance)}${s.toldAt ? " · " + esc(s.toldAt.slice(0, 10)) : ""}${s.artifact ? " · " + esc(s.artifact) : ""}</span>`))}
-  ${list("Claim limits", f.limits.map((l) => esc(`${l.subject}: may say ${l.maySay ?? "—"}; must not say ${l.mustNotSay ?? "—"}`)))}
-  ${list("Open questions from the same source", f.openQuestions.map(esc))}
-  ${list("Earlier wording", f.history.map((h) => `#${h.documentId} (${esc(h.createdAt.slice(0, 10))}): ${esc(h.text)}`))}
-  ${list("Skills shown", f.skills.map(esc))}
-  ${list("Traits shown", f.traits.map(esc))}
-  <div class="opacity-60">Fact ${f.id} · ownership ${esc(f.ownership)}${f.happenedOn ? " · " + esc(f.happenedOn) : ""}</div>
-</div></details>`;
-}
-
-function factRow(f: FactView, section: string): string {
-  return `<li class="py-1 ${f.used ? "" : "opacity-80"}" data-fact="${f.id}">
-  <span class="badge badge-xs ${f.used ? "badge-success" : "badge-ghost"}">${f.used ? "In" : "Out"}</span> ${esc(f.statement)} ${needTags(f.needs)}
-  ${factDetails(f)}${actPanel(`fact-${f.id}`, `Fact ${f.id}`, section)}
-</li>`;
-}
+// Clicking a bullet lights up the Workstreams its Facts come from.
+const BULLET_SCRIPT = `document.querySelectorAll('.bullet').forEach(b => b.addEventListener('click', (ev) => {
+  if (ev.target.closest('details')) return;
+  const ids = (b.dataset.ws || '').split(' ').filter(Boolean);
+  document.querySelectorAll('.ws, .bullet').forEach(x => x.classList.remove('lit'));
+  b.classList.add('lit');
+  ids.forEach(id => document.querySelectorAll('.ws[data-ws="' + id + '"]').forEach(w => w.classList.add('lit')));
+  const first = ids.length && document.querySelector('.ws[data-ws="' + ids[0] + '"]');
+  if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}));`;
 
 function workstreamCard(w: WorkstreamView, d: ReviewData, section: string): string {
   const reason = w.lastChoice
@@ -313,7 +208,7 @@ function workstreamCard(w: WorkstreamView, d: ReviewData, section: string): stri
   <div>${needTags(needs)}</div>
   ${reason}
   ${actPanel(`ws-${w.id}`, w.name, section)}
-  <details class="text-sm lazy"><summary class="cursor-pointer text-xs">All ${w.facts.length} Facts</summary><ul></ul><template>${w.facts.map((f) => factRow(d.facts[f], section)).join("")}</template></details>
+  ${lazyFacts(`All ${w.facts.length} Facts`, w.facts.map((f) => factRow(d.facts[f], section)).join(""))}
 </div></div>`;
 }
 
@@ -348,7 +243,7 @@ export function renderReviewPage(d: ReviewData): string {
     <li>Open <b>Act on this</b> on anything: bring it in, take it out, swap, reword, never use, or comment. Set the <b>reach</b> when a comment is meant for more than that one item. <b>Add to my list</b> collects it; <b>Why?</b> asks me now.</li>
     <li>The <b>Your list</b> tab holds everything you've added. Press <b>Send my list</b> there, then <b>Send to Agent</b>.</li></ul>
     <div class="opacity-60 mt-1">Built ${esc(ist(d.builtAt))} from ${d.draft ? "the new Draft, compared with" : ""} Base Resume #${d.bases.india.id} (India) and #${d.bases.international.id} (international), approved ${esc(ist(d.bases.india.createdAt))}.</div></div></div>`]);
-  tabs.push(["summary", "Summary", d.summary ? `<div class="card bg-base-100"><div class="card-body"><div class="font-serif">${esc(d.summary.text)}</div>${actPanel("summary", "Summary", "Summary")}<details class="text-sm lazy"><summary class="cursor-pointer text-xs">Its ${d.summary.facts.length} Facts</summary><ul></ul><template>${d.summary.facts.map((f) => factRow(d.facts[f], "Summary")).join("")}</template></details></div></div>` : "No Summary."]);
+  tabs.push(["summary", "Summary", d.summary ? `<div class="card bg-base-100"><div class="card-body"><div class="font-serif">${esc(d.summary.text)}</div>${actPanel("summary", "Summary", "Summary")}${lazyFacts(`Its ${d.summary.facts.length} Facts`, d.summary.facts.map((f) => factRow(d.facts[f], "Summary")).join(""))}</div></div>` : "No Summary."]);
   tabs.push(["experience", "Experience", exp.map((e) => entryBlock(e, d)).join("")]);
   const eduRows = (m: Market) => d.education[m].map((r) => `<div><b>${esc(r.school)}</b> · ${esc(r.dates)}<br><i>${esc(r.degree)}</i></div>`).join("") + (d.educationExtra[m] ? `<div class="opacity-80">${esc(d.educationExtra[m])}</div>` : "");
   tabs.push(["education", "Education", `<div class="card bg-base-100"><div class="card-body"><div class="grid md:grid-cols-2 gap-3 font-serif text-sm">
@@ -358,74 +253,19 @@ export function renderReviewPage(d: ReviewData): string {
   tabs.push(["projects", "Projects", d.entries.filter((e) => e.section === "Projects and Papers").map((e) => entryBlock(e, d)).join("") || "None."]);
   tabs.push(["skills", "Skills", `<div class="card bg-base-100"><div class="card-body text-sm">${d.skills.map((g) => `<div><b>${esc(g.label)}:</b> ${g.items.map(esc).join(", ")}</div>`).join("")}${actPanel("skills", "Skills lines", "Skills")}</div></div>
     <div class="card bg-base-100"><div class="card-body text-sm"><b>Left off (${d.skillsLeftOut.length})</b><ul class="list-disc pl-5">${d.skillsLeftOut.map((s, i) => `<li><b>${esc(s.name)}</b>: ${esc(s.reason)} ${whoBadge(s.who)}${actPanel(`skill-out-${i}`, s.name, "Skills")}</li>`).join("")}</ul></div></div>`]);
-  tabs.push(["list", "Your list (0)", `<div class="card bg-base-100"><div class="card-body"><ol id="tray" class="list-decimal pl-5 text-sm"></ol>
-    <div class="flex gap-2"><button type="button" id="send" class="btn btn-primary btn-sm">Send my list</button><span id="sent" class="text-sm opacity-70"></span></div></div></div>`]);
+  tabs.push(["list", "Your list (0)", listTab()]);
 
-  return `<!doctype html>
-<html lang="en" data-theme="emerald" data-lavish-annotate="on">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resume review</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/daisyui.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/themes.css">
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.2.4/dist/index.global.js"></script>
-<style>html{font-size:90%}*,*::before,*::after{box-sizing:border-box}.panel{display:none}.panel.active{display:block}.ws.lit{outline:3px solid var(--color-primary)}.bullet.lit{background:var(--color-base-200)}</style>
-</head>
-<body class="bg-base-200 text-base-content"><main class="mx-auto max-w-5xl p-4 lg:p-8 space-y-4">
-<h1 class="text-2xl font-bold">Resume review</h1>
-<div role="tablist" class="tabs tabs-box bg-base-100">${tabs.map(([id, name], i) => `<button role="tab" class="tab${i ? "" : " tab-active"}" data-tab="${id}">${esc(name)}</button>`).join("")}</div>
-${tabs.map(([id, , body], i) => `<section id="${id}" class="panel space-y-4${i ? "" : " active"}">${body}</section>`).join("\n")}
-</main>
-<script>
-const list = [];
-// Fact lists stay inert in a <template> until opened: the page draws fast.
-document.querySelectorAll('details.lazy').forEach(d => d.addEventListener('toggle', () => {
-  const t = d.querySelector(':scope > template');
-  if (d.open && t) { d.querySelector(':scope > ul').append(t.content.cloneNode(true)); t.remove(); }
-}));
-const tabsEls = document.querySelectorAll('[data-tab]');
-tabsEls.forEach(t => t.addEventListener('click', () => {
-  tabsEls.forEach(x => x.classList.toggle('tab-active', x === t));
-  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === t.dataset.tab));
-}));
-document.querySelectorAll('.bullet').forEach(b => b.addEventListener('click', (ev) => {
-  if (ev.target.closest('details')) return;
-  const ids = (b.dataset.ws || '').split(' ').filter(Boolean);
-  document.querySelectorAll('.ws, .bullet').forEach(x => x.classList.remove('lit'));
-  b.classList.add('lit');
-  ids.forEach(id => document.querySelectorAll('.ws[data-ws="' + id + '"]').forEach(w => w.classList.add('lit')));
-  const first = ids.length && document.querySelector('.ws[data-ws="' + ids[0] + '"]');
-  if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}));
-function render() {
-  document.getElementById('tray').innerHTML = list.map((c, i) => '<li>' + [c.action, c.label, c.kind !== 'note' ? c.kind : '', 'reach: ' + c.reach, c.note].filter(Boolean).map(s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')).join(' · ') + ' <button type="button" class="btn btn-ghost btn-xs" data-drop="' + i + '">remove</button></li>').join('');
-  document.querySelector('[data-tab="list"]').textContent = 'Your list (' + list.length + ')';
-}
-document.addEventListener('click', (ev) => {
-  const drop = ev.target.closest('[data-drop]');
-  if (drop) { list.splice(Number(drop.dataset.drop), 1); render(); return; }
-  const panel = ev.target.closest('details.act');
-  if (!panel) return;
-  const pick = () => ({
-    id: panel.dataset.item, label: panel.dataset.label, section: panel.dataset.section,
-    action: (panel.querySelector('input[type=radio]:checked') || {}).value || 'Comment',
-    note: panel.querySelector('textarea').value.trim(),
-    kind: panel.querySelector('.kind').value, reach: panel.querySelector('.reach').value,
+
+  return pageShell({
+    title: "Resume review",
+    tabs,
+    css: ".ws.lit{outline:3px solid var(--color-primary)}.bullet.lit{background:var(--color-base-200)}",
+    script: BULLET_SCRIPT,
+    listKey: "review-list",
+    listLabel: "Review list:",
+    listPrompt: "Act on every item in my review list and report each ID: apply its action at its reach, and route each idea, pain point and critique.",
+    whyPrompt: `'Why is "' + c.label + '" (' + c.section + ') in or out? Give the full reasoning: the job needs it answers, what it beat, which rule applied.'`,
   });
-  if (ev.target.closest('.add')) {
-    list.push(pick()); render();
-    panel.querySelector('textarea').value = ''; panel.open = false;
-  } else if (ev.target.closest('.why') && window.lavish) {
-    const c = pick();
-    window.lavish.queuePrompt('Why is "' + c.label + '" (' + c.section + ') in or out? Give the full reasoning: the job needs it answers, what it beat, which rule applied.', { tag: 'why', text: 'Why? ' + c.label, element: panel, data: { item: c.id } });
-    window.lavish.sendQueuedPrompts && window.lavish.sendQueuedPrompts();
-  }
-});
-document.getElementById('send').addEventListener('click', () => {
-  if (!list.length) return;
-  if (window.lavish) window.lavish.queuePrompt('Act on every item in my review list and report each ID: apply its action at its reach, and route each idea, pain point and critique.', { tag: 'tracked-batch', text: 'Review list: ' + list.length + ' items', queueKey: 'review-list', data: { items: list } });
-  document.getElementById('sent').textContent = 'Queued ' + list.length + ' items: now press Send to Agent.';
-});
-</script></body></html>`;
 }
 
 if (import.meta.main) {

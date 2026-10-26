@@ -40,16 +40,32 @@ For a Job, this replaces SKILL.md steps 3–9.
      left out
    - **Gap** (`onBase: false`, no Facts)
 4. **Rebuild prompts**: check the three below.
-5. **Show the job seeker** the count on the base, each left-off Requirement
-   with its Facts, the Gaps, and any rebuild prompt. They decide apply or
-   skip.
+5. **Show the job seeker** the Fit check on its page, never in chat (#237).
+   Save the Fit check as `.lavish/fit-<applicationId>.json` (the shape is in
+   the header of `scripts/documents/fit-page.ts`; the Job's Share must be
+   saved first, `docs/agents/job-needs.md`), then
+   `bun scripts/documents/fit-page.ts build .lavish/fit-<applicationId>.json
+   .lavish/fit-<applicationId>-<first 8 of $CLAUDE_CODE_SESSION_ID>.html`
+   and open it in Lavish (`~/.claude/lavish.md`). The page holds the count on
+   the base, each left-off Requirement with its Facts, the Gaps, the rebuild
+   warning for a need left off in 3 Fit checks, and Apply or Skip. A comment
+   or Why? from the page is answered here: when the job seeker is right, fix
+   the Fit check file, rebuild the page, and say what changed.
+6. **Their choice** comes back as a decision from the page:
+   - **Apply**: `bun scripts/documents/fit-page.ts apply <file>` (the
+     Application stays `prospect`), then the form is filled.
+   - **Skip**: `bun scripts/documents/fit-page.ts skip <file> "<reason>"`
+     sets `skipped` with its `skip_reason`. The Fit check is not kept
+     (ADR 0006).
+   - A rebuild warning is shown only; a rebuild starts in chat.
 
 Done when every Requirement has its verdict, its Facts and `onBase`.
 
-When the application has gone out on the job seeker's go-ahead, record it
-with `sendBase(db, { applicationId, baseId, fitCheck, translations, sentAt:
-<now> })`. It copies the base's row onto the Job's Application with the Fit
-check, sent. A skipped Job gets no row; its `skip_reason` says why.
+When the application has gone out on the job seeker's go-ahead, run
+`bun scripts/documents/fit-page.ts submit <file>`. It calls `sendBase(db,
+{ applicationId, baseId, fitCheck, translations, sentAt: <now> })`, which
+copies the base's row onto the Job's Application with the Fit check, sent.
+A skipped Job gets no row; its `skip_reason` says why.
 
 ### Rebuild prompts
 
