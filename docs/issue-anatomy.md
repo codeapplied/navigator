@@ -138,7 +138,7 @@ The **Navigator** board (GitHub Projects, board 6 on `codeapplied`), reached onl
 | Size | XS · S · M · L · XL | 🤖 `gh-project size` | meanings in `issue-tracker.md`, Size and Priority (#459, #479) |
 | Priority | P0 · P1 · P2 | 🤖 `gh-project priority` | meanings in `issue-tracker.md`, Size and Priority (#459, #479) |
 | Iteration | unused so far | — | a time box, when one is needed (`issue-tracker.md`, Milestones) |
-| Parent issue, Sub-issues progress | from GitHub's sub-issues | 🤖 `gh api …/sub_issues` | a parent's progress (#460) |
+| Parent issue, Sub-issues progress | from GitHub's sub-issues | 🤖 `gh issue edit --parent` | a parent's progress (#460) |
 
 | Other link | How | Read by |
 |---|---|---|

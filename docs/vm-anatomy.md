@@ -147,7 +147,7 @@ From all saved chats, 2026-10-09 to 2026-10-17 (1581 typed prompts, 512 chat fil
 - [x] **Ship** (60-72 chats): push, `pr create`, wait for checks, `pr merge`, `merge --ff-only`, remove worktree, delete branch, wait for `config.lock` → script `scripts/vm/ship <n>`. Filed: #382
 - [x] **Read an issue** (~128 chats): `gh issue view` in many spellings (with and without `gh-app`, `--json`) → script `scripts/vm/issue-brief <n>`: body, rewrite comment, blockers, board status. Filed: #383
 - [x] **IST stamp** (38 chats): `TZ=Asia/Kolkata date` for issue comments → a one-line helper, or the comment step prints it. Filed: #384
-- [x] **Issue links** (22 chats): `blocked-by` and sub-issue links through `gh api` → script `scripts/vm/issue-link <a> blocks <b>`. Filed: #385
+- [x] **Issue links** (22 chats): `blocked-by` and sub-issue links through `gh api` → no script: gh's `--add-blocked-by` and `--parent` do it, docs fixed. Filed: #385
 - [x] **`~/.claude` commits by hand** (54 chats), though `claude-autocommit.sh` exists → check which files the hook skips, then widen it or add a commit helper. Filed: #386
 - [x] **Worktree toggling** (65 chats): `EnterWorktree` / `ExitWorktree` to dodge refusals → make `issue-window.sh` the only way into issue work (#340 started this). Filed: #387
 
