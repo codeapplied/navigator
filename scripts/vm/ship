@@ -96,7 +96,7 @@ land_pr() {
   if [ "$repo" = navigator ]; then
     out=$("$GH" git fetch navigator origin 2>&1) || fail "refresh main" "$out"
     out=$($GIT fetch /var/lib/navi-keys/mirrors/navigator.git '+refs/heads/*:refs/remotes/origin/*' 2>&1) || fail "refresh main" "$out"
-    out=$("$MAIN_FF" 2>&1) || fail "fast-forward main" "$out"; say "$out"
+    out=$(bash "$MAIN_FF" 2>&1) || fail "fast-forward main" "$out"; say "$out"
   else
     out=$($GIT fetch origin 2>&1) || fail "refresh main" "$out"
   fi

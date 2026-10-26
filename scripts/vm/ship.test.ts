@@ -43,6 +43,7 @@ case "$1" in
 esac
 exit 0`);
 fake("main-ff", `echo "main-ff $*" >> "${log}"; echo "main-ff: the main folder is current"`);
+chmodSync(f("main-ff"), 0o644); // like the real main-ff.sh (git mode 100644): ship must run it through bash
 
 const env = { PATH: "/usr/bin:/bin", SHIP_GH: f("gh-app"), SHIP_GIT: f("git"), SHIP_MAIN_FF: f("main-ff"),
   SHIP_POLL: "0", SHIP_TIMEOUT: "0", SHIP_LOCK_WAIT: "0" };
