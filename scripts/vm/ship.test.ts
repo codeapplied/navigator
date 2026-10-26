@@ -231,3 +231,13 @@ test("land: a repo with auto-merge off gets a direct merge commit, then carries 
   expect(merges[1]).not.toContain("--auto");
   expect(r.out).toContain("PR #77 landed");
 });
+
+test("open: a failing upstream step warns and the PR still opens", () => {
+  writeFileSync(join(dir, "gitdir", "config.lock"), "");
+  const r = run(["open", "382"]);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("FAILED at config.lock");
+  expect(r.out).toContain("warning: upstream not recorded");
+  expect(r.out.split("\n").pop()).toBe("77");
+  expect(calls().some((l) => l.includes("pr create"))).toBe(true);
+});

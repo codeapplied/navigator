@@ -58,10 +58,15 @@ open_pr() {
   # commits as unpushed (yaarjoy-git, Repo access).
   if [ "$repo" = navigator ]; then
     step "record the upstream"
-    refresh_origin
-    wait_config_lock
-    out=$($GIT branch --set-upstream-to="origin/$branch" "$branch" 2>&1) || fail "record the upstream" "$out"
-    grep -qi "could not lock config" <<<"$out" && fail "record the upstream" "$out"
+    # Bookkeeping only: a failure here (a lock another chat holds, a refresh error) warns and the PR still opens.
+    if ! (
+      refresh_origin
+      wait_config_lock
+      out=$($GIT branch --set-upstream-to="origin/$branch" "$branch" 2>&1) || fail "record the upstream" "$out"
+      ! grep -qi "could not lock config" <<<"$out" || fail "record the upstream" "$out"
+    ); then
+      say "warning: upstream not recorded; the end-of-turn check may call the branch unpushed until it is"
+    fi
   fi
   step "open the PR"
   out=$(gh pr create --head "$branch" --base main --title "$title" --body "$body" 2>&1) || fail "open the PR" "$out"
