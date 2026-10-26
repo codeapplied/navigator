@@ -149,3 +149,12 @@ test("submit refuses a skipped Job and a Fit check that does not hold", () => {
   expect(() => submitFit(nav, file({ fitCheck: [{ requirement: "Events", verdict: "adjacent", facts: [300], onBase: true }] }), "2026-10-21T09:00:00Z")).toThrow(/Fact 300 isn't on the base/);
   expect(() => submitFit(nav, file(), "2026-10-21")).toThrow(/UTC ISO/);
 });
+
+test("a company name cannot close the page's inline script", () => {
+  const nav = navigator();
+  nav.run("UPDATE applications SET company = 'Evil</script><img src=x onerror=alert(1)>' WHERE id = 1");
+  const html = renderFitPage(fitData(portfolio(), nav, file()));
+  expect(html).not.toContain("</script><img");
+  expect(html.match(/<\/script>/g)?.length).toBe(2); // the Tailwind tag and the page's own script
+  expect(html).toContain("Evil\\u003c/script\\u003e");
+});

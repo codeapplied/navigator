@@ -18,7 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { backupDb } from "../backups";
 import { NAVIGATOR_DB, PORTFOLIO_DB, openDb } from "../data-dir";
-import { actPanel, esc, factRow, ist, lazyFacts, listTab, loadFactViews, pageShell, type FactView, type Tab } from "./page-parts";
+import { actPanel, esc, factRow, ist, jsStr, lazyFacts, listTab, loadFactViews, pageShell, type FactView, type Tab } from "./page-parts";
 import { currentBase, fitCheckProblems, leftOffBase, sendBase, type FitCheckEntry, type Translation } from "./log";
 
 type Market = "india" | "international";
@@ -184,8 +184,8 @@ function choose(decision) {
   const label = decision === 'apply' ? 'Apply: go and fill the form' : 'Skip: ' + reason;
   if (window.lavish) window.lavish.queuePrompt(
     decision === 'apply'
-      ? ${JSON.stringify(`Apply to ${a.company} (Application #${a.id}): keep it prospect and start the form. Save the Fit check only when I submit.`)}
-      : ${JSON.stringify(`Skip ${a.company} (Application #${a.id}): set it skipped with the reason: `)} + reason,
+      ? ${jsStr(`Apply to ${a.company} (Application #${a.id}): keep it prospect and start the form. Save the Fit check only when I submit.`)}
+      : ${jsStr(`Skip ${a.company} (Application #${a.id}): set it skipped with the reason: `)} + reason,
     { tag: 'decision', text: label, queueKey: 'fit-decision', data: { decision, applicationId: ${a.id}, reason } });
   document.getElementById('chosen').textContent = 'Queued: ' + label + '. Now press Send to Agent.';
 }

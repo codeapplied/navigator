@@ -96,6 +96,10 @@ export function loadFactViews(
 // ---------- rendering ----------
 
 export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+// A string as a JS literal that is safe inside an inline <script>: `<` (a `</script>`
+// in a company name), `>`, `&` and the two line separators are escaped.
+export const jsStr = (s: string) =>
+  JSON.stringify(s).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 export const ist = (iso: string) => new Date(Date.parse(iso) + 330 * 60_000).toISOString().slice(0, 16).replace("T", " ") + " IST";
 export const badge = { in: "badge-success", partly: "badge-warning", out: "badge-error" } as const;
 export const whoBadge = (who: string) => `<span class="badge badge-sm badge-outline">${esc(who)}</span>`;
@@ -215,7 +219,7 @@ document.addEventListener('click', (ev) => {
 });
 document.getElementById('send').addEventListener('click', () => {
   if (!list.length) return;
-  if (window.lavish) window.lavish.queuePrompt(${JSON.stringify(o.listPrompt)}, { tag: 'tracked-batch', text: ${JSON.stringify(o.listLabel)} + ' ' + list.length + ' items', queueKey: ${JSON.stringify(o.listKey)}, data: { items: list } });
+  if (window.lavish) window.lavish.queuePrompt(${jsStr(o.listPrompt)}, { tag: 'tracked-batch', text: ${jsStr(o.listLabel)} + ' ' + list.length + ' items', queueKey: ${jsStr(o.listKey)}, data: { items: list } });
   document.getElementById('sent').textContent = 'Queued ' + list.length + ' items: now press Send to Agent.';
 });
 </script></body></html>`;
