@@ -20,7 +20,7 @@ flowchart TD
   Place --> Board["🐙 board auto-add → Status Open"]
   Board --> Pick["🧑 'issue n', or 🤖 picks Next up:<br/>claude-next, unblocked, P0 → P2, most unblocking"]
   Pick --> Claim["🤖 yaarjoy-navi-issue-start:<br/>blockers check, choices read,<br/>gh-project start → In progress"]
-  Claim --> Grill["🤖↔🧑 start check: grilling + domain-modeling,<br/>trace.ts history, decisions to the job seeker"]
+  Claim --> Grill["🤖↔🧑 start check, sized by Size: XS/S two lines + trace.ts history;<br/>M+ or a move-up flag: grilling + domain-modeling, decisions to the job seeker"]
   Grill -- "a choice that outlives the chat" --> Choice["🤖 posts a choice, you-next<br/>🐙 assignee follows you-next<br/>🐙 choices.yml flips to claude-next when met"]
   Choice --> Grill
   Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when, last box the Check line · Decisions · Not included · Links),<br/>comments 'body updated'"]
@@ -119,7 +119,7 @@ The rules: `docs/agents/issue-tracker.md` (Conventions, Formatting code) and the
 |---|---|
 | Title | ≤ 60 characters, part name first (`Issue map:`), the task or problem only (#455) |
 | Body | bold labels, not headings: **Why** (the job seeker's words quoted word for word, then one line) · **Done when** (task list, last box the Check line, #527) · **Links**; **Not included**, **Decisions**, **Result** only when they carry something (#456) |
-| Start check | rewrites the body itself; a `body updated` comment notifies (#457) |
+| Start check | small (Size XS/S) or full (M+); moves up on new behaviour, a reversal, the job seeker's choice, a new bot, cost or risk (#425); both rewrite the body itself; a `body updated` comment notifies (#457) |
 | Colored boxes | 🟦 NOTE facts · 🟩 TIP Claude's pick · 🟪 IMPORTANT job seeker's turn · 🟨 WARNING risk · 🟥 CAUTION can't undo (#241) |
 | Line tables | solid: checks · double: decisions · dotted: before/after; ≤ 40 chars wide for a phone |
 | Folds, diagrams | `<details>` for logs; Mermaid only when order or flow matters |
