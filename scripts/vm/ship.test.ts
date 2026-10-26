@@ -73,7 +73,9 @@ test("open: pushes through gh-app, opens the PR with a Closes line per issue, pr
   const c = calls();
   const push = c.findIndex((l) => l === "gh-app git push navigator origin issue-382-ship-command");
   expect(push).toBeGreaterThan(-1);
-  expect(c.findIndex((l) => l.includes("pr create"))).toBeGreaterThan(push);
+  const up = c.findIndex((l) => l === "git branch --set-upstream-to=origin/issue-382-ship-command issue-382-ship-command");
+  expect(up).toBeGreaterThan(push); // the upstream is recorded after the push and refresh, so stop-check sees it pushed
+  expect(c.findIndex((l) => l.includes("pr create"))).toBeGreaterThan(up);
   const create = c.find((l) => l.includes("pr create"))!;
   expect(create).toContain("--head issue-382-ship-command --base main --title Add the thing (#382)");
   expect(readFileSync(log, "utf8")).toContain("Closes #382");
@@ -86,7 +88,7 @@ test("open: claude-config pushes with plain git and adds -R to the gh call", () 
   const r = run(["open", "382"]);
   expect(r.code).toBe(0);
   const c = calls();
-  expect(c).toContain("git push origin issue-382-ship-command");
+  expect(c).toContain("git push -u origin issue-382-ship-command");
   expect(c.some((l) => l.startsWith("gh-app git push"))).toBe(false);
   const create = c.find((l) => l.includes("pr create"))!;
   expect(create).toContain("-R codeapplied/claude-config");
@@ -228,4 +230,14 @@ test("land: a repo with auto-merge off gets a direct merge commit, then carries 
   expect(merges[1]).toContain("--merge --delete-branch");
   expect(merges[1]).not.toContain("--auto");
   expect(r.out).toContain("PR #77 landed");
+});
+
+test("open: a failing upstream step warns and the PR still opens", () => {
+  writeFileSync(join(dir, "gitdir", "config.lock"), "");
+  const r = run(["open", "382"]);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("FAILED at config.lock");
+  expect(r.out).toContain("warning: upstream not recorded");
+  expect(r.out.split("\n").pop()).toBe("77");
+  expect(calls().some((l) => l.includes("pr create"))).toBe(true);
 });

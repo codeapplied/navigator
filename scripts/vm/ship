@@ -53,13 +53,40 @@ open_pr() {
 
   step "push $branch"
   if [ "$repo" = navigator ]; then out=$("$GH" git push navigator origin "$branch" 2>&1) || fail "push" "$out"
-  else out=$($GIT push origin "$branch" 2>&1) || fail "push" "$out"; fi
+  else out=$($GIT push -u origin "$branch" 2>&1) || fail "push" "$out"; fi
+  # The push goes through a private copy, so record the branch's GitHub copy now, or stop-check counts its
+  # commits as unpushed (yaarjoy-git, Repo access).
+  if [ "$repo" = navigator ]; then
+    step "record the upstream"
+    # Bookkeeping only: a failure here (a lock another chat holds, a refresh error) warns and the PR still opens.
+    if ! (
+      refresh_origin
+      wait_config_lock
+      out=$($GIT branch --set-upstream-to="origin/$branch" "$branch" 2>&1) || fail "record the upstream" "$out"
+      ! grep -qi "could not lock config" <<<"$out" || fail "record the upstream" "$out"
+    ); then
+      say "warning: upstream not recorded; the end-of-turn check may call the branch unpushed until it is"
+    fi
+  fi
   step "open the PR"
   out=$(gh pr create --head "$branch" --base main --title "$title" --body "$body" 2>&1) || fail "open the PR" "$out"
   local pr; pr=$(grep -oE '/pull/[0-9]+' <<<"$out" | tail -1 | grep -oE '[0-9]+')
   [ -n "$pr" ] || fail "open the PR" "no PR number in: $out"
   say "PR #$pr: $(grep -oE 'https://\S+' <<<"$out" | tail -1)"
   echo "$pr"
+}
+
+refresh_origin() {
+  out=$("$GH" git fetch navigator origin 2>&1) || fail "refresh main" "$out"
+  out=$($GIT fetch /var/lib/navi-keys/mirrors/navigator.git '+refs/heads/*:refs/remotes/origin/*' 2>&1) || fail "refresh main" "$out"
+}
+
+wait_config_lock() {
+  local lock lw=0; lock="$($GIT rev-parse --path-format=absolute --git-common-dir)/config.lock"
+  while [ -e "$lock" ]; do
+    [ "$lw" -lt "$LOCK_WAIT" ] || fail "config.lock" "$lock still there after ${LOCK_WAIT}s (another chat holds it; left alone)"
+    sleep 2; lw=$((lw + 2))
+  done
 }
 
 pr_state() { gh pr view "$1" --json state --jq .state 2>&1; }
@@ -102,20 +129,14 @@ land_pr() {
 
   step "refresh main"
   if [ "$repo" = navigator ]; then
-    out=$("$GH" git fetch navigator origin 2>&1) || fail "refresh main" "$out"
-    out=$($GIT fetch /var/lib/navi-keys/mirrors/navigator.git '+refs/heads/*:refs/remotes/origin/*' 2>&1) || fail "refresh main" "$out"
+    refresh_origin
     out=$(bash "$MAIN_FF" 2>&1) || fail "fast-forward main" "$out"; say "$out"
   else
     out=$($GIT fetch origin 2>&1) || fail "refresh main" "$out"
   fi
 
   step "wait out config.lock"
-  local lock; lock="$($GIT rev-parse --path-format=absolute --git-common-dir)/config.lock"
-  local lw=0
-  while [ -e "$lock" ]; do
-    [ "$lw" -lt "$LOCK_WAIT" ] || fail "config.lock" "$lock still there after ${LOCK_WAIT}s (another chat holds it; left alone)"
-    sleep 2; lw=$((lw + 2))
-  done
+  wait_config_lock
 
   step "delete the local branch $branch"
   out=$($GIT branch -d "$branch" 2>&1); rc=$?
