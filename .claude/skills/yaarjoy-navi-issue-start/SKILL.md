@@ -18,7 +18,7 @@ Read its blockers (`gh-app gh issue view <n> --json blockedBy`). An open blocker
 
 ## Start check
 
-Every issue started (`issue <n>`, any label, `claude-next` included) gets one before its first change, sized to the issue (#425). Before anything else, name the path in one line, from the board's Size (`docs/agents/issue-tracker.md`, Size and Priority): **XS or S is the small path, M and up the full path**. The job seeker's "full" or "small" overrides the size.
+Every issue started (`issue <n>`, any label, `claude-next` included) gets one before its first change, sized to the issue (#425). Before anything else, name the path in one line, from the board's Size (`docs/agents/issue-tracker.md`, Size and Priority): **XS or S is the small path, M and up the full path, no Size set the full path too**. The job seeker's "full" or "small" overrides the size.
 
 **Small path**: two lines (what you read the issue as asking, the plan), the look-back trace (`~/.claude/rules/look-back.md`), then ask "ready to start?" and wait for their "go". On "go", post the body rewrite and the `body updated (start check agreed <date>)` comment as below, so the runner (#552) can build it. No `grilling` or `domain-modeling` rounds.
 
