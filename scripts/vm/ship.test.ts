@@ -216,3 +216,16 @@ test("land: a failing auto-merge names the step", () => {
   expect(r.code).toBe(1);
   expect(r.out).toContain("FAILED at auto-merge: not mergeable");
 });
+
+test("land: a repo with auto-merge off gets a direct merge commit, then carries on", () => {
+  writeFileSync(f("origin"), "https://github.com/codeapplied/claude-config.git\n");
+  writeFileSync(f("fail"), "pr merge 77 --auto");
+  writeFileSync(f("fail-out"), "GraphQL: Auto merge is not allowed for this repository (enablePullRequestAutoMerge)");
+  const r = run(["land", "77"], { SHIP_TIMEOUT: "100" });
+  expect(r.code).toBe(0);
+  const merges = calls().filter((l) => l.includes("pr merge"));
+  expect(merges.length).toBe(2);
+  expect(merges[1]).toContain("--merge --delete-branch");
+  expect(merges[1]).not.toContain("--auto");
+  expect(r.out).toContain("PR #77 landed");
+});
