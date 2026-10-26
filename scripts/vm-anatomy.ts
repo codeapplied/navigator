@@ -241,7 +241,7 @@ function corpus(r: Roots) {
     ...walk(join(claude, "rules"), () => true), ...walk(join(claude, "hooks"), (p) => !isTest(p)),
     ...list(join(claude, "skills")).filter((n) => n !== "synced").flatMap((n) => walk(join(claude, "skills", n), (p) => p.endsWith(".md"))),
     ...walk(join(r.repo, ".claude"), (p) => p.endsWith(".md") && !relative(r.repo, p).includes("worktrees/")),
-    ...walk(join(r.repo, "docs"), (p) => p.endsWith(".md") && !p.includes("/slips/") && !p.endsWith("vm-anatomy.md")),
+    ...walk(join(r.repo, "docs"), (p) => p.endsWith(".md") && !p.includes("/slips/") && !p.includes("/research/") && !p.endsWith("vm-anatomy.md")),
     ...walk(join(r.repo, "scripts"), (p) => !isTest(p)),
   ];
   return paths.map((path) => ({ path, text: read(path) }));
