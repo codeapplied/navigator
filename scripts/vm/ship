@@ -76,7 +76,12 @@ land_pr() {
   else
     step "turn on auto-merge"
     local mergeflags=(--auto --merge); [ "$repo" = navigator ] || mergeflags+=(--delete-branch)
-    out=$(gh pr merge "$pr" "${mergeflags[@]}" 2>&1) || fail "auto-merge" "$out"
+    if ! out=$(gh pr merge "$pr" "${mergeflags[@]}" 2>&1); then
+      # claude-config has auto-merge off and no checks (PR #37, 2026-10-26): merge it now, still a merge commit.
+      grep -qi "auto merge is not allowed" <<<"$out" || fail "auto-merge" "$out"
+      say "auto-merge is off for this repo: merging now"
+      out=$(gh pr merge "$pr" --merge --delete-branch 2>&1) || fail "merge" "$out"
+    fi
     step "wait for the checks"
     out=$(gh pr checks "$pr" --watch --interval 20 2>&1); rc=$?
     if [ $rc -ne 0 ] && grep -qi "no checks reported" <<<"$out"; then
