@@ -129,7 +129,7 @@ Pick given in chat: `1 check plan, 2 try, 4 yes, rest drop`.
 |---|---|---|---|
 | 1 | check plan | The Claude account is `claude_pro` (`~/.claude.json`, billing type and org type only). The plugin's README says its Artifact tool is "available in beta on Team and Enterprise plans"; this session's tool list has no `Artifact` tool. Dropped: not installed | 2026-10-26 |
 | 2 | try | Nothing to add: the board's Insights already holds a Burn up chart (historical, 2 weeks drawn), "Issues by label" and "Status chart". Idea 2 was already in use; the table row "Project insights" above was corrected | 2026-10-26 |
-| 4 | yes | Board Workflows page: **Auto-archive items** turned on, filter `is:issue is:closed updated:<@today-2w` (closed issues untouched for 2 weeks); it archived the 17 matching items at once and runs every 12 hours. Undo: Workflows, Auto-archive items, toggle off; archived items come back from the project's Archived items menu **[Unverified]** | 2026-10-26 |
+| 4 | yes | Board Workflows page: **Auto-archive items** turned on, filter `is:issue is:closed updated:<@today-2w` (closed issues untouched for 2 weeks); the confirm box said it would archive the 17 matching items at once (not re-counted afterwards); it runs every 12 hours. Undo: Workflows, Auto-archive items, toggle off; archived items come back from the project's Archived items menu **[Unverified]** | 2026-10-26 |
 | 3, 5, 6, 8, 10 | drop | nothing done | |
 | 7 | not now | revisit when `gh aw` leaves preview | |
 | 9 | optional | not started | |
