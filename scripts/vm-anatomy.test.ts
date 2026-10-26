@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  codeHeader, driftLine, firstSentence, hookCommands, issueRefs, KINDS, mdDescription, mentionPattern,
+  addUsers, codeHeader, driftLine, firstSentence, hookCommands, issueRefs, KINDS, mdDescription, mentionPattern,
   namesInSection, renderTable, replaceSection, scan, unwiredHookFiles, type Item,
 } from "./vm-anatomy";
 
@@ -115,4 +115,13 @@ test("a mention is the whole name: axi isn't inside lavish-axi; a script counts 
   expect(script.test('import { backup } from "./backups";')).toBe(true);
   expect(script.test("run bun scripts/backups.ts")).toBe(true);
   expect(script.test("copies in backups/ under the data folder")).toBe(false);
+});
+
+test("a skill nothing names loads by its description; other kinds still say nothing found", () => {
+  const items: Item[] = [
+    { kind: "skills-global", name: "lonely", what: "", why: [], path: "/h/.claude/skills/lonely/SKILL.md" },
+    { kind: "agents", name: "lonely-agent", what: "", why: [], path: "/r/.claude/agents/lonely-agent.md" },
+  ];
+  addUsers(items, [{ path: "/r/AGENTS.md", text: "nothing relevant" }]);
+  expect(items.map((i) => i.usedBy)).toEqual(["loads by its description", "nothing found"]);
 });

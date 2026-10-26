@@ -228,7 +228,9 @@ export function addUsers(items: Item[], corpus: { path: string; text: string }[]
     const own = it.kind.startsWith("skills") ? dirname(it.path) + "/" : it.path;
     const re = mentionPattern(it);
     const users = corpus.filter((f) => f.path !== it.path && !f.path.startsWith(own) && !isTest(f.path) && re.test(f.text));
-    it.usedBy = users.length === 0 ? "nothing found" : `${users.length}: ${users.slice(0, SHOW_USERS).map((u) => u.path.replace(REPO + "/", "").replace(HOME, "~")).join(", ")}`;
+    // A skill nothing names still loads when its description matches (#380).
+    const none = it.kind.startsWith("skills") ? "loads by its description" : "nothing found";
+    it.usedBy = users.length === 0 ? none :`${users.length}: ${users.slice(0, SHOW_USERS).map((u) => u.path.replace(REPO + "/", "").replace(HOME, "~")).join(", ")}`;
   }
 }
 
