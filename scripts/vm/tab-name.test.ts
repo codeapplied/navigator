@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { join } from "node:path";
-import { freeName, tabName, titleOf, topicOf, workOf } from "./tab-name";
+import { freeName, holdsBuild, tabName, titleOf, topicOf, workOf } from "./tab-name";
 
 test("a branch names its work; anything else is no issue", () => {
   expect(workOf("issue-583-work-names\n")).toEqual({ issue: 583, slug: "work-names" });
@@ -74,7 +74,7 @@ test("a pinned name stays; a tab of a line keeps its name", () => {
   T("set-option", "-u", "-t", sid, "@pin");
   T("set-option", "-t", sid, "@line", "514");
   sync(p);
-  expect(T("list-sessions", "-F", "#{session_name}")).toBe("my tab");
+  expect(T("list-sessions", "-F", "#{session_name}")).toBe("main·fix-upwork-login"); // no build pane of 514 left: stale (#658)
 });
 
 test("a system notice is no first ask", () => {
@@ -132,4 +132,47 @@ test("pin stores the topic, so unpinning keeps the manual name and no hook run o
 test("the slug command gives a top issue's title as two words (#593)", () => {
   const p = Bun.spawnSync(["bun", join(import.meta.dir, "tab-name.ts"), "slug", "Work tabs: one tab per line of work"], { stdout: "pipe" });
   expect(p.stdout.toString()).toBe("work-tabs");
+});
+
+// #658: a tab whose line has no build pane left drops the issue name; a /clear resets the topic.
+test("holdsBuild: a build pane of the line, or of a sub-issue under it, holds the tab", () => {
+  const cmds = ["bash", "x/issue-window.sh run 600 slug opus", "claude"];
+  const top = (n: number) => (n === 600 ? 380 : n);
+  expect(holdsBuild(cmds, 600, top)).toBe(true);
+  expect(holdsBuild(cmds, 380, top)).toBe(true);
+  expect(holdsBuild(cmds, 385, top)).toBe(false);
+  expect(holdsBuild(["bash"], 385, top)).toBe(false);
+  expect(holdsBuild(cmds, 385, () => null)).toBe(true); // GitHub can't answer: never rename on a guess
+});
+
+test("a stale line is no line: a chat on no issue names the tab, a chat on an issue takes it", () => {
+  const stale = { name: "380-retire-skills", line: 380, pin: "", topic: "fix-login", stale: true };
+  expect(tabName(stale, { issue: null, slug: "" }, "x")).toBe("main·fix-login");
+  expect(tabName(stale, { issue: 658, slug: "tab-name" }, "x")).toBe("658-tab-name");
+  expect(tabName({ ...stale, stale: false }, { issue: null, slug: "" }, "x")).toBeNull();
+  expect(tabName({ ...stale, pin: "mine" }, { issue: null, slug: "" }, "x")).toBe("mine");
+});
+
+test("sync: a tab keeps its issue name while a build pane of its line is open, drops it when not", () => {
+  const p = T("new-session", "-d", "-s", "380-retire-skills", "-c", "/tmp", "-P", "-F", "#{pane_id}", "sleep 30");
+  const sid = T("display", "-p", "-t", p, "#{session_id}");
+  T("set-option", "-t", sid, "@line", "380");
+  T("split-window", "-d", "-t", p, "-c", "/tmp", "sleep 30 # issue-window.sh run 380 retire ");
+  sync(p, "write the weekly report");
+  expect(T("list-sessions", "-F", "#{session_name}")).toContain("380-retire-skills");
+  T("kill-pane", "-a", "-t", p);
+  sync(p, "write the weekly report");
+  expect(T("list-sessions", "-F", "#{session_name}")).toContain("main·write-weekly-report");
+  expect(T("show-options", "-v", "-t", sid, "@line")).toBe("");
+});
+
+test("start with source clear resets the topic, so the next ask names the tab", () => {
+  const p = T("new-session", "-d", "-s", "main·old-topic", "-c", "/tmp", "-P", "-F", "#{pane_id}", "sleep 30");
+  const sid = T("display", "-p", "-t", p, "#{session_id}");
+  T("set-option", "-t", sid, "@topic", "old-topic");
+  const pe = { ...env, TMUX: `${T("display", "-p", "#{socket_path}")},${T("display", "-p", "#{pid}")},0`, TMUX_PANE: p, CLAUDE_WAITING_DIR: "/nonexistent" };
+  Bun.spawnSync(["bun", join(import.meta.dir, "tab-name.ts"), "start"], { env: pe, stdin: new TextEncoder().encode(JSON.stringify({ source: "clear" })) });
+  expect(T("show-options", "-v", "-t", sid, "@topic")).toBe("");
+  sync(p, "plan the new feature");
+  expect(T("list-sessions", "-F", "#{session_name}")).toContain("main·plan-new-feature");
 });
