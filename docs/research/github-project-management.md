@@ -79,7 +79,7 @@ Source for the descriptions: web search 2026-10-26 (snippets, not the repos' fil
 | Issue types | classify issues (Task, Bug, Feature by default), up to 25 per org; managed in **organization** settings | no; types query returns null here | docs describe it as an organization feature; user-owned repos **[Unverified]** | docs.github.com managing-issue-types-in-an-organization, 2026-10-26 |
 | Projects layouts | table, board, roadmap; up to 50 fields incl. iteration (weekly planning) | table/board yes; roadmap and iterations: **[Unverified]** whether the board uses them | no plan limit stated | docs.github.com about-projects, 2026-10-26 |
 | Projects built-in workflows | item closed → Done; PR merged → Done; item added → Todo; status changed → issue closed; auto-archive; auto-add by filter | the first two are on by default; others not checked | no plan limit stated | docs.github.com using-the-built-in-automations, 2026-10-26 |
-| Project insights (charts) | current charts (items per assignee or iteration), historical charts (burn-up over time) | no | docs (Enterprise Server 3.11 page, older): Free can save 2 charts in private projects; Pro and Team unlimited; historical charts on Team and Enterprise Cloud. **Dated**, may have changed | search snippet of docs.github.com ES 3.11, 2026-10-26 **[Unverified]** for today |
+| Project insights (charts) | current charts (items per assignee or iteration), historical charts (burn-up over time) | **yes** (found 2026-10-26 in the board's Insights: default Burn up, custom "Issues by label" and "Status chart"; the Burn up draws a 2-week history, so historical charts work on this account) | docs (Enterprise Server 3.11 page, older): Free can save 2 charts in private projects; Pro and Team unlimited; historical charts on Team and Enterprise Cloud. **Dated**, may have changed | search snippet of docs.github.com ES 3.11, 2026-10-26 **[Unverified]** for today |
 | Actions: `actions/add-to-project` | adds new issues/PRs to a project; `GITHUB_TOKEN` cannot reach projects, so needs a GitHub App token or a PAT | board uses auto-add; mechanism not checked | free minutes: 2,000/month (Free), 3,000 (Pro, Team) for private repos; public repos' standard runners free; Linux 2-core $0.006/min beyond quota | docs.github.com automating-projects-using-actions and billing/github-actions, 2026-10-26 |
 | GitHub Agentic Workflows (`gh aw`) | describe a workflow in plain language; compiles to a pinned Actions workflow; engines include Claude Code; writes only through declared "safe outputs"; per-run and per-day credit caps (1 AIC = $0.01; defaults 1,000 per run, 5,000 per day) | no | status not labelled (links a "technical preview deck"); how AIC bill to an account is **not stated** | github.github.com/gh-aw, 2026-10-26 |
 | Advanced issue search | `AND`, `OR`, parentheses; `type:` filter | partly | GA 2025-04-09 | github.blog changelog 2025-04-09, 2026-10-26 |
@@ -115,6 +115,23 @@ Source for the descriptions: web search 2026-10-26 (snippets, not the repos' fil
 ## Not checked (honest gaps)
 
 - The job seeker's GitHub plan (billing endpoint returned 403 for the app token).
-- Whether the board already uses iterations, roadmap view, auto-archive or charts (the board's view settings were not read).
+- Whether the board uses iterations or the roadmap view (its Insights and Workflows pages were read on 2026-10-26, see Result; its views were not).
 - Third-party plugins' contents beyond their marketplace entries (`gitkraken`, `mergify` and all community repos were not cloned or read).
 - Merge queue plan support; issue types on user-owned repos.
+
+---
+
+## Result: the job seeker's picks (2026-10-26)
+
+Pick given in chat: `1 check plan, 2 try, 4 yes, rest drop`.
+
+| # | Pick | What was done | Checked |
+|---|---|---|---|
+| 1 | check plan | The Claude account is `claude_pro` (`~/.claude.json`, billing type and org type only). The plugin's README says its Artifact tool is "available in beta on Team and Enterprise plans"; this session's tool list has no `Artifact` tool. Dropped: not installed | 2026-10-26 |
+| 2 | try | Nothing to add: the board's Insights already holds a Burn up chart (historical, 2 weeks drawn), "Issues by label" and "Status chart". Idea 2 was already in use; the table row "Project insights" above was corrected | 2026-10-26 |
+| 4 | yes | Board Workflows page: **Auto-archive items** turned on, filter `is:issue is:closed updated:<@today-2w` (closed issues untouched for 2 weeks); the confirm box said it would archive the 17 matching items at once (not re-counted afterwards); it runs every 12 hours. Undo: Workflows, Auto-archive items, toggle off; archived items come back from the project's Archived items menu **[Unverified]** | 2026-10-26 |
+| 3, 5, 6, 8, 10 | drop | nothing done | |
+| 7 | not now | revisit when `gh aw` leaves preview | |
+| 9 | optional | not started | |
+
+Also seen on the Workflows page: 8 of 11 workflows on now; **Item reopened** shows a red mark and **Code changes requested** and **Code review approved** are off. Not touched.
