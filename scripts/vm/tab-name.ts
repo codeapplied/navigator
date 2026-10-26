@@ -50,12 +50,28 @@ export function workOf(branch: string): Work {
   return m ? { issue: Number(m[1]), slug: m[2] } : { issue: null, slug: "" };
 }
 
-export interface Tab { name: string; line: number | null; pin: string; topic: string }
+export interface Tab { name: string; line: number | null; pin: string; topic: string; stale?: boolean }
+
+// Whether a tab still holds a build pane of line `line`: a pane started as "issue-window.sh run <n> ..."
+// whose issue belongs to that line (#614, same test as issue-window.sh tab_holds_build). topOf walks an
+// issue up to its top issue; null when GitHub can't answer, which counts as holding (never rename on a guess).
+export function holdsBuild(startCommands: string[], line: number, topOf: (n: number) => number | null): boolean {
+  for (const cmd of startCommands) {
+    const m = /issue-window\.sh run ([1-9][0-9]*) /.exec(cmd);
+    if (!m) continue;
+    const n = Number(m[1]);
+    if (n === line) return true;
+    const top = topOf(n);
+    if (top === null || top === line) return true;
+  }
+  return false;
+}
 
 // The tab's name for the work. null: leave it. A pin wins; a tab of a line of work whose top issue is
 // not this one keeps its name (a sub-issue's chat joins its parent's tab).
 export function tabName(tab: Tab, work: Work, stamp: string): string | null {
   if (tab.pin) return tab.pin;
+  if (tab.stale) tab = { ...tab, line: null }; // its line has no build pane left in the tab (#658)
   if (work.issue !== null) {
     if (tab.line !== null && tab.line !== work.issue) return null;
     return `${work.issue}-${work.slug}`;
@@ -88,18 +104,32 @@ function waitingIn(session: string): boolean {
   return ids.some((id) => here.has(id));
 }
 
-async function stdinJson(): Promise<{ prompt?: string; transcript_path?: string }> {
+async function stdinJson(): Promise<{ prompt?: string; transcript_path?: string; source?: string }> {
   if (process.stdin.isTTY) return {};
   try { return JSON.parse(await Bun.stdin.text()); } catch { return {}; }
 }
 
 const opt = (sid: string, name: string) => tmux("show-options", "-v", "-t", sid, name);
 
+// An issue's top issue by GitHub's sub-issue parent, as issue-window.sh top_of does; null when GitHub can't answer.
+function topOf(n: number): number | null {
+  let cur = n;
+  for (let i = 0; i < 5; i++) {
+    const p = Bun.spawnSync(["gh-app", "gh", "api", `repos/codeapplied/navigator/issues/${cur}/parent`, "--jq", ".number"], { stdout: "pipe", stderr: "pipe" });
+    const up = Number(p.stdout.toString().trim());
+    if (p.exitCode !== 0 || !(up > 0)) return i === 0 && p.exitCode !== 0 && !/404|Not Found/i.test(p.stderr.toString()) ? null : cur;
+    if (up === cur) break;
+    cur = up;
+  }
+  return cur;
+}
+
 // Rename this pane's tab and window to the work. Always exits 0: a hook never blocks a chat.
-export async function sync(pane = process.env.TMUX_PANE ?? "", ask = "", transcript = ""): Promise<string> {
+export async function sync(pane = process.env.TMUX_PANE ?? "", ask = "", transcript = "", cleared = false): Promise<string> {
   if (!pane) return "";
   const sid = tmux("display", "-p", "-t", pane, "#{session_id}");
   if (!sid) return "";
+  if (cleared) tmux("set-option", "-u", "-t", sid, "@topic"); // a /clear starts a new chat: the next ask names the tab (#658)
   const sname = tmux("display", "-p", "-t", pane, "#{session_name}");
   const cwd = tmux("display", "-p", "-t", pane, "#{pane_current_path}");
   const branch = cwd ? Bun.spawnSync(["git", "-C", cwd, "branch", "--show-current"], { stdout: "pipe", stderr: "pipe" }).stdout.toString() : "";
@@ -110,14 +140,17 @@ export async function sync(pane = process.env.TMUX_PANE ?? "", ask = "", transcr
     if (topic) tmux("set-option", "-t", sid, "@topic", topic);
   }
   const line = Number(opt(sid, "@line"));
-  const tab: Tab = { name: sname, line: line > 0 ? line : null, pin: opt(sid, "@pin"), topic };
+  const cmds = line > 0 ? tmux("list-panes", "-s", "-t", sid, "-F", "#{pane_start_command}").split("\n") : [];
+  const stale = line > 0 && !holdsBuild(cmds, line, topOf);
+  const tab: Tab = { name: sname, line: line > 0 ? line : null, pin: opt(sid, "@pin"), topic, stale };
   const stamp = sname.startsWith("main·") ? sname.slice(5) : new Date().toTimeString().slice(0, 8).replaceAll(":", "");
   const want = tabName(tab, work, stamp);
   if (want && want !== sname) {
     const others = tmux("list-sessions", "-F", "#{session_id} #{session_name}").split("\n")
       .map((l) => l.split(" ")).filter(([id]) => id !== sid).map(([, ...n]) => n.join(" "));
     tmux("rename-session", "-t", sid, freeName(want, others));
-    if (work.issue !== null && tab.line === null) tmux("set-option", "-t", sid, "@line", String(work.issue));
+    if (stale) tmux("set-option", "-u", "-t", sid, "@line");
+    if (work.issue !== null && (tab.line === null || stale)) tmux("set-option", "-t", sid, "@line", String(work.issue));
   }
   if (tmux("display", "-p", "-t", pane, "#{window_name}") !== "chat") tmux("rename-window", "-t", pane, "chat");
   tmux("refresh-client", "-S");
@@ -130,8 +163,8 @@ if (import.meta.main) {
     const hook = await stdinJson();
     await sync(undefined, hook.prompt ?? "", hook.transcript_path ?? "");
   } else if (cmd === "start") {
-    await stdinJson();
-    const title = await sync();
+    const hook = await stdinJson();
+    const title = await sync(undefined, "", "", hook.source === "clear");
     if (title) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", sessionTitle: title } }));
   } else if (cmd === "pin" && arg) {
     const sid = tmux("display", "-p", "-t", process.env.TMUX_PANE ?? "", "#{session_id}");
