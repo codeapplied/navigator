@@ -22,7 +22,7 @@ Every issue started (`issue <n>`, any label, `claude-next` included) gets one be
 
 **Still needed? (both paths, before the plan, about a minute, #669)**: other work may have settled the issue since it was filed. Run the issue's own check, or repeat its problem as the body or **Found so far** describes it. List the issues and PRs closed since the issue was filed that touched its files (`gh-app gh pr list --state merged --search "<path>"`, and `trace.ts` on a file the body names). Then tell the job seeker, in plain words:
 - the problem is still there: "still a problem: <output>", then go on; or
-- "looks settled by #B: <evidence>. Close it?" Close only on their yes: as completed with a comment "Settled by #B: <evidence>" (`docs/agents/issue-tracker.md`, Closing). On "unclear", reword with an everyday example.
+- "looks settled by #B: <evidence>. Close it?" Close only on their yes: as completed with a comment "Settled by #B: <evidence>" (`docs/agents/issue-tracker.md`, Conventions, Close). On "unclear", reword with an everyday example.
 - A `you-next` issue picked up with no 🟪 box in its body or comments: ask what it waits on, then post the box (`docs/agents/issue-tracker.md`, Asking the job seeker to choose).
 
 Then name the path in one line, from the board's Size (`docs/agents/issue-tracker.md`, Size and Priority): **XS or S is the small path, M and up the full path, no Size set the full path too**. The job seeker's "full" or "small" overrides the size.
