@@ -20,7 +20,7 @@ flowchart TD
   Place --> Board["🐙 board auto-add → Status Open"]
   Board --> Pick["🧑 'issue n', or 🤖 picks Next up:<br/>claude-next, unblocked, P0 → P2, most unblocking"]
   Pick --> Claim["🤖 yaarjoy-navi-issue-start:<br/>blockers check, choices read,<br/>gh-project start → In progress"]
-  Claim --> Grill["🤖↔🧑 start check, sized by Size: XS/S two lines + trace.ts history;<br/>M+ or a move-up flag: grilling + domain-modeling, decisions to the job seeker"]
+  Claim --> Grill["🤖↔🧑 start check: still-needed check first (settled? close on your yes); then sized by Size: XS/S two lines + trace.ts history;<br/>M+ or a move-up flag: grilling + domain-modeling, decisions to the job seeker"]
   Grill -- "a choice that outlives the chat" --> Choice["🤖 posts a choice, you-next<br/>🐙 assignee follows you-next<br/>🐙 choices.yml flips to claude-next when met"]
   Choice --> Grill
   Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when, last box the Check line · Decisions · Not included · Links),<br/>comments 'body updated'"]
@@ -34,7 +34,7 @@ flowchart TD
   Findings --> PR
   Review -- "no findings or skip" --> PR["🤖 ship open: push, PR 'Closes #n'<br/>🤖 ship land: auto-merge, checks, cleanup<br/>🐙 test check must pass"]
   PR --> Merge["🐙 merges, deletes the branch,<br/>closes the issue → board Done"]
-  Merge --> Map["🤖 change map comment (change-map.ts),<br/>milestone check, names what it unblocked"]
+  Merge --> Map["🤖 change map comment (change-map.ts, also flags open issues it may have settled),<br/>milestone check, names what it unblocked"]
   Map --> Exit["🧑 /exit → 🪝 pane saves leftovers (WIP commit, push, draft PR), removes worktree and branch<br/>🪝 work guard drops the claim"]
 ```
 
@@ -89,7 +89,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/vm/workmap.ts` | `Ctrl+b W` Work map pop-up, by tab: the tab on screen, then 🙈 hidden sessions, each pane by address and pane ID (`pane 6:0.1 %99`) with its worktree and chat (⏳ you, ✏️ working); worktrees with no chat; Enter jumps to the pane | #521 #563 |
 | `scripts/trace.ts` | commits and issues behind a file's lines | #248 |
 | `scripts/choices.ts` | reads choices, notes answers, flips the label | #256 |
-| `scripts/change-map.ts` | the facts for the closing change map | #446 |
+| `scripts/change-map.ts` | the facts for the closing change map, and open issues naming a changed file | #446, #669 |
 | `scripts/review-comment.ts` | builds and checks the PR review comment: one line, or a choice of everyday questions; code details folded; the decision stamp | #535 |
 | `scripts/review-model.ts` | picks the PR review's model: Opus for a protected place, Sonnet otherwise, skip for notes only | #528 |
 | `scripts/vm/gh-app` review mode | posts the PR review comment as `codeapplied-reviewer[bot]`, a second GitHub App that can only read PRs and comment on them | #531 |
@@ -121,7 +121,7 @@ The rules: `docs/agents/issue-tracker.md` (Conventions, Formatting code) and the
 |---|---|
 | Title | ≤ 60 characters, part name first (`Issue map:`), the task or problem only (#455) |
 | Body | bold labels, not headings: **Why** (the job seeker's words quoted word for word, then one line) · **Done when** (task list, last box the Check line, #527) · **Links**; **Not included**, **Decisions**, **Result** only when they carry something (#456) |
-| Start check | small (Size XS/S) or full (M+); moves up on new behaviour, a reversal, the job seeker's choice, a new bot, cost or risk (#425); both rewrite the body itself; a `body updated` comment notifies (#457) |
+| Start check | first a still-needed check on both paths (#669); then small (Size XS/S) or full (M+); moves up on new behaviour, a reversal, the job seeker's choice, a new bot, cost or risk (#425); both rewrite the body itself; a `body updated` comment notifies (#457) |
 | Colored boxes | 🟦 NOTE facts · 🟩 TIP Claude's pick · 🟪 IMPORTANT job seeker's turn · 🟨 WARNING risk · 🟥 CAUTION can't undo (#241) |
 | Line tables | solid: checks · double: decisions · dotted: before/after; ≤ 40 chars wide for a phone |
 | Folds, diagrams | `<details>` for logs; Mermaid only when order or flow matters |

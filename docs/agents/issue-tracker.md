@@ -24,7 +24,7 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
-- **Close**: `gh issue close <number> --comment "..."`
+- **Close**: `gh issue close <number> --comment "..."`. The reason says why (#669): other work settled the problem, `--reason completed` with a comment `Settled by #B: <evidence>`; the job seeker dropped it, `--reason "not planned"`. The still-needed check at pickup (`yaarjoy-navi-issue-start`, Start check) proposes a close only; it happens on the job seeker's yes. The change map at close comments "may be settled by #B" on open issues naming a changed file, and never closes them.
 - **Failure comment** (`AGENTS.md`, A step fails): once per chat on the matching issue: date and time IST, the issue the chat was on, what failed, what it blocked, the workaround. A repeat in that chat updates that comment.
 
 ## Formatting code

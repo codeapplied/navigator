@@ -59,9 +59,21 @@ function fake(over: Partial<Source> = {}): Source {
     claudeCommits: (n) => n === 10 ? [{ hash: "8a5272d", subject: "rules/tray.md: edited (navigator #10)", files: ["rules/tray.md"] }]
       : n === 20 ? [{ hash: "65a0b97", subject: "settings.json: edited (navigator #20)", files: ["settings.json"] }] : [],
     claudeCommit: (id) => id === "5ccadab" ? { hash: "5ccadab", subject: "skills/s/SKILL.md: edited", files: ["skills/s/SKILL.md", "rules/tray.md"] } : null,
+    openIssues: () => [
+      { number: 40, title: "Docs tweak", body: "edit docs/x.md later" },
+      { number: 41, title: "Agents", body: "see AGENTS.md" },
+      { number: 42, title: "Tray rule", body: "change rules/tray.md" },
+      { number: 20, title: "the sub-issue", body: "touches docs/x.md" },
+    ],
     ...over,
   };
 }
+
+test("gather: open issues naming a changed file may be settled; root files, the work itself and sub-issues are skipped", () => {
+  const g = gather(10, fake());
+  expect(g.maybeSettled.map((m) => [m.issue.number, m.paths])).toEqual([[40, ["docs/x.md"]], [42, ["rules/tray.md"]]]);
+  expect(render(g)).toContain("#40 Docs tweak · docs/x.md");
+});
 
 test("gather: the work's PRs and sub-issue PRs, ~/.claude commits by message and by id in comments", () => {
   const g = gather(10, fake());
