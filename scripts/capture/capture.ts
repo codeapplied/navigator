@@ -31,6 +31,9 @@ export interface Item { n: number; kind: Kind; text: string; action: "ok" | "dro
 export interface Routed { n: number; kind: Kind; text: string; place: string; screenshot?: string }
 export interface Plan { routed: Routed[]; dropped: number[] }
 
+// The "This annoys me" button every Lavish page carries (~/.claude/lavish.md, #239).
+const ANNOYS_BLOCK = readFileSync(join(import.meta.dir, "annoys.html"), "utf8");
+
 const placeOf = (k: Kind) => KINDS.find((x) => x.kind === k)!.place;
 
 // OK on an unsure card is refused: the job seeker picks the kind first (Q9).
@@ -76,14 +79,14 @@ function cardHtml(c: Card): string {
 </div></div>`;
 }
 
-// receipts: after Send, the page is read-only and shows where each card went.
+// receipts: after Send, the page is read-only and shows where each card went ("dropped" for a Drop, passed by the caller; a card with no receipt shows "left out").
 export function renderCapturePage(cards: Card[], id: string, receipts?: { n: number; went: string }[]): string {
   const places = JSON.stringify(Object.fromEntries(KINDS.map((k) => [k.kind, k.place])));
   const done = receipts ? new Map(receipts.map((r) => [r.n, r.went])) : null;
   const body = done
     ? `<table class="table table-sm bg-base-100"><thead><tr><th>#</th><th>Card</th><th>Went to</th></tr></thead><tbody>${
-        cards.map((c) => `<tr><td>${c.n}</td><td>${esc(c.text)}</td><td>${esc(done.get(c.n) ?? "dropped")}</td></tr>`).join("")}</tbody></table>`
-    : `<div class="flex gap-2 items-center"><button type="button" id="ok-all" class="btn btn-sm">OK all</button><span class="text-xs opacity-70">skips Unsure cards</span></div>
+        cards.map((c) => `<tr><td>${c.n}</td><td>${esc(c.text)}</td><td>${esc(done.get(c.n) ?? "left out")}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="flex gap-2 items-center"><button type="button" id="ok-all" class="btn btn-sm">OK all</button><span class="text-xs opacity-70">skips Unsure and Drop cards</span></div>
 ${cards.map(cardHtml).join("\n")}
 <div class="card bg-base-100"><div class="card-body gap-2 text-sm"><div id="summary" class="opacity-80">Nothing touched yet. Nothing goes anywhere before Send.</div>
   <div class="flex gap-2 items-center"><button type="button" id="send-btn" class="btn btn-primary btn-sm">Send</button><span id="sent" class="opacity-70"></span></div></div></div>`;
@@ -123,7 +126,7 @@ function summarize() {
 }
 cards().forEach(c => { sync(c); c.addEventListener('change', () => { sync(c); summarize(); }); });
 document.getElementById('ok-all').addEventListener('click', () => {
-  cards().forEach(c => { const ok = c.querySelector('input[value=ok]'); if (!ok.disabled) ok.checked = true; });
+  cards().forEach(c => { const ok = c.querySelector('input[value=ok]'); if (!ok.disabled && !c.querySelector('input[value=drop]').checked) ok.checked = true; });
   summarize();
 });
 document.getElementById('send-btn').addEventListener('click', () => {
@@ -133,7 +136,9 @@ document.getElementById('send-btn').addEventListener('click', () => {
   document.getElementById('sent').textContent = 'Queued ' + items.length + ' cards: now press Send to Agent.';
 });
 </script>`}
-</main></body></html>`;
+</main>
+${ANNOYS_BLOCK}
+</body></html>`;
 }
 
 if (import.meta.main) {

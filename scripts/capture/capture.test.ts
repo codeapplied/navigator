@@ -21,10 +21,16 @@ test("every kind has a place; page has a card per item, OK all, Send and no writ
   expect(html).not.toContain("<report>");
 });
 
+test("the page carries the This annoys me button", () => {
+  expect(renderCapturePage(cards, "t1")).toContain("annoys-btn");
+  expect(renderCapturePage(cards, "t1", [])).toContain("annoys-btn");
+});
+
 test("the receipt page is read-only and shows where each card went", () => {
-  const html = renderCapturePage(cards, "t1", [{ n: 1, went: "Portfolio chunk 7" }]);
+  const html = renderCapturePage(cards, "t1", [{ n: 1, went: "Portfolio chunk 7" }, { n: 2, went: "dropped" }]);
   expect(html).toContain("Portfolio chunk 7");
   expect(html).toContain("dropped");
+  expect(html).toContain("left out");
   expect(html).not.toContain("send-btn");
 });
 

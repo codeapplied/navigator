@@ -1,0 +1,26 @@
+<div id="annoys" style="position:fixed;right:12px;bottom:12px;z-index:99999;display:flex;gap:6px;align-items:center;font:13px sans-serif;background:#fff;color:#111;border:1px solid #999;border-radius:8px;padding:6px">
+  <input id="annoys-text" type="text" maxlength="300" placeholder="what annoys you? (optional)" style="width:14rem">
+  <button id="annoys-btn" type="button">This annoys me</button>
+  <span id="annoys-msg" role="status"></span>
+</div>
+<script>
+(() => {
+  const btn = document.getElementById('annoys-btn'), txt = document.getElementById('annoys-text'), msg = document.getElementById('annoys-msg');
+  let sel = '', acked = false;
+  window.addEventListener('message', (e) => { if (e.data && e.data.type === 'lavish:queuedAnchors') acked = true; });
+  btn.addEventListener('pointerdown', () => { sel = String(getSelection()).trim().slice(0, 500); });
+  const section = () => {
+    let name = '';
+    for (const h of document.querySelectorAll('h1,h2,h3')) { if (h.getBoundingClientRect().top <= innerHeight / 3) name = h.textContent.trim(); }
+    return name;
+  };
+  btn.addEventListener('click', () => {
+    const note = txt.value.trim(), data = { page: document.title, section: section(), selection: sel };
+    acked = false;
+    window.lavish.queuePrompt('This annoys me' + (note ? ': ' + note : ''), { tag: 'annoys', text: note || 'This annoys me', element: btn, data });
+    window.lavish.sendQueuedPrompts();
+    msg.textContent = 'sending…';
+    setTimeout(() => { msg.textContent = acked ? 'sent ✓' : 'not saved ✗'; if (acked) { txt.value = ''; sel = ''; } }, 1500);
+  });
+})();
+</script>
