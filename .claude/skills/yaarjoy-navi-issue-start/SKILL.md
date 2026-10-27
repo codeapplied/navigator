@@ -18,9 +18,16 @@ Read its blockers (`gh-app gh issue view <n> --json blockedBy`). An open blocker
 
 ## Start check
 
-Every issue started (`issue <n>`, any label, `claude-next` included) gets one before its first change, sized to the issue (#425). Before anything else, name the path in one line, from the board's Size (`docs/agents/issue-tracker.md`, Size and Priority): **XS or S is the small path, M and up the full path, no Size set the full path too**. The job seeker's "full" or "small" overrides the size.
+Every issue started (`issue <n>`, any label, `claude-next` included) gets one before its first change, sized to the issue (#425).
 
-**Small path**: two lines (what you read the issue as asking, the plan), the look-back trace (`~/.claude/rules/look-back.md`), then ask "ready to start?" and wait for their "go". On "go", post the body rewrite and the `body updated (start check agreed <date>)` comment as below, so the runner (#552) can build it. No `grilling` or `domain-modeling` rounds.
+**Still needed? (both paths, before the plan, about a minute, #669)**: other work may have settled the issue since it was filed. Run the issue's own check, or repeat its problem as the body or **Found so far** describes it. List the issues and PRs closed since the issue was filed that touched its files (`gh-app gh pr list --state merged --search "<path>"`, and `trace.ts` on a file the body names). Then tell the job seeker, in plain words:
+- the problem is still there: "still a problem: <output>", then go on; or
+- "looks settled by #B: <evidence>. Close it?" Close only on their yes: as completed with a comment "Settled by #B: <evidence>" (`docs/agents/issue-tracker.md`, Closing). On "unclear", reword with an everyday example.
+- A `you-next` issue picked up with no 🟪 box in its body or comments: ask what it waits on, then post the box (`docs/agents/issue-tracker.md`, Asking the job seeker to choose).
+
+Then name the path in one line, from the board's Size (`docs/agents/issue-tracker.md`, Size and Priority): **XS or S is the small path, M and up the full path, no Size set the full path too**. The job seeker's "full" or "small" overrides the size.
+
+**Small path**: two lines (what you read the issue as asking, the plan), the look-back trace (`~/.claude/rules/look-back.md`), then ask "ready to start?" and wait for their "go". On "go", post the body rewrite and the `body updated (start check agreed <date>)` comment as below. No `grilling` or `domain-modeling` rounds.
 
 **Move up to the full path**, saying so in one line, when the issue (at the start or found mid-way) has any of: new behaviour, a reversal of an earlier decision, a choice that is the job seeker's (what they get, pay or risk), a new bot, cost or risk. A flag beats a small Size.
 
@@ -51,7 +58,7 @@ The chat in the issue's pane reads the body as the issue's meaning (on an older 
 The last step before the chat's final reply, once the PR that closes the issue has merged: a change map comment on the issue, so the job seeker and a later chat can see what the work changed, and undo any part (#446).
 
 1. `bun scripts/change-map.ts <n>` prints the facts: the PRs, the `~/.claude` commits (by `navigator #n` in their message, and by commit id in the issue's comments), every changed file sorted by kind with its record and undo, the sub-issues, the issues opened after it that name it, and the layout.
-2. Read the PRs it lists as only mentioning the issue; add the files of any that were part of the work. Drop the opened-after issues this work didn't file.
+2. Read the PRs it lists as only mentioning the issue; add the files of any that were part of the work. Drop the opened-after issues this work didn't file. For each open issue it lists as naming a changed file, read it: if the work may have settled it, comment on it "may be settled by #<n>: <file, one line>"; never close it (#669).
 3. Word it: one plain line per change, files merged into rows by purpose (a test goes with what it tests). **Small** layout: the table only. **Big**: the #413 sample (`issuecomment-6259856124`): Mermaid diagram by kind, the table, What changed from the plan, Filed along the way.
 4. Post it with `gh-app gh issue comment <n>` under `## Change map (<date IST>)`, laid out by the Formatting code. Done when the comment is on the issue and every file the script listed sits in a row.
 5. The final reply ends with the `/exit` box and says a new topic opens in a new tab (Building, #520, #526); a sub-issue built in this chat (#429) is the one exception.

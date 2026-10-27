@@ -22,7 +22,8 @@ export const KINDS: { kind: Kind; label: string }[] = [
 export type PR = { number: number; title: string; body: string; state: string; files: string[] };
 export type ClaudeCommit = { hash: string; subject: string; files: string[] };
 export type Ref = { number: number; title: string; state: string; createdAt: string; isPR: boolean };
-export type Change = { kind: Kind; path: string; records: string[]; undo: string };
+export type OpenIssue = { number: number; title: string; body: string };
+export type Change ={ kind: Kind; path: string; records: string[]; undo: string };
 
 export interface Source {
   issue(n: number): { title: string; createdAt: string; comments: string[] };
@@ -31,6 +32,7 @@ export interface Source {
   references(n: number): Ref[];
   claudeCommits(n: number): ClaudeCommit[];
   claudeCommit(id: string): ClaudeCommit | null;
+  openIssues(): OpenIssue[];
 }
 
 // A PR is part of issue n when its body says Closes/Fixes/Resolves/Part of #n, or its title names (#n).
@@ -68,7 +70,18 @@ export type Gathered = {
   n: number; title: string; layout: "small" | "big";
   prs: PR[]; mentions: PR[]; commits: ClaudeCommit[];
   changes: Change[]; subIssues: Ref[]; filed: Ref[];
+  maybeSettled: { issue: OpenIssue; paths: string[] }[];
 };
+
+// Open issues whose body names a path the work changed (#669). A path with no folder (AGENTS.md) is
+// named by too many issues to mean anything; ~/.claude paths are matched without their prefix.
+export function maybeSettled(changes: Change[], open: OpenIssue[], skip: Set<number>) {
+  const paths = changes.map((c) => c.path.replace(/^~\/\.claude\//, "")).filter((p) => p.includes("/"));
+  return open.filter((i) => !skip.has(i.number))
+    .map((issue) => ({ issue, paths: paths.filter((p) => issue.body.includes(p)) }))
+    .filter((m) => m.paths.length)
+    .sort((a, b) => a.issue.number - b.issue.number);
+}
 
 export function gather(n: number, src: Source): Gathered {
   const issue = src.issue(n);
@@ -123,6 +136,7 @@ export function gather(n: number, src: Source): Gathered {
     prs: [...prs.values()].sort((a, b) => a.number - b.number),
     mentions: [...mentions.values()].sort((a, b) => a.number - b.number),
     commits: [...commits.values()], changes, subIssues, filed,
+    maybeSettled: maybeSettled(changes, src.openIssues(), skip),
   };
 }
 
@@ -160,6 +174,8 @@ export function render(g: Gathered): string {
   for (const s of g.subIssues) out.push(`  #${s.number} ${state(s.state)} ${s.title}`);
   out.push(`Issues that name #${g.n}, opened after it (${g.filed.length}; keep the ones filed from this work):`);
   for (const r of g.filed) out.push(`  #${r.number} ${state(r.state)} ${r.title}`);
+  out.push(`Open issues whose body names a changed file (${g.maybeSettled.length}; comment "may be settled by #${g.n}" on each the work really touches, never close one):`);
+  for (const m of g.maybeSettled) out.push(`  #${m.issue.number} ${m.issue.title} · ${m.paths.join(" ")}`);
   out.push("", "Claude adds: one plain line per change, merged into rows by purpose; the decisions that changed the plan (the body's Decisions, or an older issue's rewrite comment, and later ones).");
   return out.join("\n");
 }
@@ -203,6 +219,8 @@ export function liveSource(gh: string[], claudeDir: string): Source {
     subIssues: (n) => pages(`repos/${REPO}/issues/${n}/sub_issues`).map(toRef),
     references: (n) => pages(`repos/${REPO}/issues/${n}/timeline`)
       .filter((e) => e.event === "cross-referenced" && e.source?.issue).map((e) => toRef(e.source.issue)),
+    openIssues: () => pages(`repos/${REPO}/issues?state=open`).filter((i) => !i.pull_request)
+      .map((i) => ({ number: i.number, title: i.title, body: i.body ?? "" })),
     claudeCommits(n) {
       const log = git(["log", "--format=%h%x1f%s", "-E", `--grep=navigator #${n}([^0-9]|$)`]) ?? "";
       return log.split("\n").filter(Boolean).map((l) => {
