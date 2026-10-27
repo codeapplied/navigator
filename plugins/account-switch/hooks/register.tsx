@@ -39,7 +39,8 @@ async function runAccount($: any, args: string[]) {
 
 async function refresh($: any) {
   const r = await runAccount($, ['claude-account', 'current'])
-  const now = r.exitCode === 0 ? r.stdout.trim() : ''
+  // A failed read is not a switch: keep the name, the reading and the warnings as they were.
+  const now = r.exitCode === 0 ? r.stdout.trim() : name
   if (now !== name) {
     warned.clear() // the new account's windows warn afresh
     limits = [] // the last reading was the other account's

@@ -8,6 +8,7 @@ import { expect, test } from 'claude-code/testing'
 // accounts, and the status line and toasts it collects.
 const engine = (on: any, signedIn = 'code.studio') => {
   let now = signedIn
+  let broken = false
   const ran: string[][] = []
   const status: (string | undefined)[] = []
   const toasts: string[] = []
@@ -15,7 +16,7 @@ const engine = (on: any, signedIn = 'code.studio') => {
     ran.push([...e.argv])
     const [, cmd, arg] = e.argv
     const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '' } })
-    if (cmd === 'current') return ok(`${now}\n`)
+    if (cmd === 'current') return broken ? { value: { exitCode: 1, stdout: '', stderr: 'jq failed' } } : ok(`${now}\n`)
     if (cmd === 'list') return ok(['code.studio', 'online.nav'].map((n) => (n === now ? `* ${n}` : `  ${n}`)).join('\n') + '\n')
     if (cmd === 'info')
       return ok(JSON.stringify(['code.studio', 'online.nav'].map((n) => ({ name: n, current: n === now, email: `${n}@outlook.in`, plan: 'claude_pro', billing: 'apple_subscription', since: n === 'code.studio' ? '2026-05-15' : '2026-10-13', extra: false }))))
@@ -50,7 +51,8 @@ const engine = (on: any, signedIn = 'code.studio') => {
   const ticks: (() => void)[] = []
   on('clock.every', (_$: any, e: any) => (timers.push({ ms: e.ms }), new Promise((r) => ticks.push(() => r({ value: undefined })))))
   const swap = (to: string) => void (now = to)
-  return { ran, status, toasts, opened, store, timers, swap, ticks }
+  const breakCurrent = () => void (broken = true)
+  return { ran, status, toasts, opened, store, timers, swap, ticks, breakCurrent }
 }
 
 test('/account list lists the saved accounts, the signed-in one marked', async ($, on) => {
@@ -154,4 +156,15 @@ test('an idle chat catches up on its own: the 60 s tick renames the status line,
   eng.ticks[0]!()
   await new Promise((r) => setTimeout(r, 50))
   expect(eng.status.at(-1)).toBe('👤 online.nav')
+})
+
+test('a failed account check is not a switch: the name and the usage figure stay', async ($, on) => {
+  const eng = engine(on)
+  await start($)
+  await measure($, 40)
+  eng.breakCurrent()
+  eng.ticks[0]!()
+  await new Promise((r) => setTimeout(r, 50))
+  expect(eng.status.at(-1)).toContain('code.studio')
+  expect(eng.status.at(-1)).toContain('40')
 })
