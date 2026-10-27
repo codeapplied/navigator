@@ -146,6 +146,10 @@ _Avoid_: Calculated number, metric
 The agent's restatement of what it took from the job seeker's words, which the job seeker confirms or corrects. Nothing is a Fact before that. One Read-back covers everything drafted from a source at once; the job seeker answers the whole batch in one reply, and each item in it is confirmed or corrected on its own.
 _Avoid_: Recap, summary
 
+**Capture page**:
+A Lavish page opened by the word `jot`: one box where the job seeker types whatever is on their mind (screenshots go in Lavish's chat box). Claude sorts the box into **cards**, each with a kind (career story, idea, pain point, question, critique or unsure); nothing goes anywhere before Send, and after Send each card reaches its place (`docs/agents/capture.md`).
+_Avoid_: Brain dump, dump (a Work export is the "dump" word here), inbox (that is the `inbox/` folder)
+
 **Template**:
 The layout every Resume is compiled into — its type size, margins, and the shape of each kind of Section. The Template fixes how a Section looks; the Selection chooses which Sections appear and in what order.
 _Avoid_: Format, style, theme
