@@ -72,6 +72,8 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `~/.claude/rules/parking-band.md` | when and how to write a 📍 line | #397, #407 |
 | **Skills** | | |
 | `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, Track, Size, Priority, links; filing a catch; a security finding's sub-issue | #293, #251, #507 |
+| `.claude/skills/yaarjoy-navi-handoff` | where a chat's state goes (Stopped at, touched issue, new issue, tray, repo file) and the Stopped at template | #668 |
+| `.claude/skills/yaarjoy-navi-handoff` | where a chat's state goes (Stopped at, touched issue, new issue, tray, repo file) and the Stopped at template | #668 |
 | `.claude/skills/yaarjoy-navi-issue-start` | claim, start check (a new role on GitHub gets its own bot), body rewrite, own pane, worktree refusals, building, change map, next up | #293, #340, #446, #507, #531 |
 | `~/.claude/skills/yaarjoy-git` | branch, commit, push, review, PR, auto-merge, clean up | setup (2026-10-11), #528 |
 | `grilling`, `domain-modeling` (mattpocock-skills) | the start check's questioning and domain terms | plugin |
@@ -165,6 +167,6 @@ Every chat that changes navigator works in its own worktree on its own branch, f
 
 - **The main folder** (`/home/joy/navigator`) only refreshes and merges; the band mods load from it, so `band-update.sh` brings a merged band change there (#411). `main-ff.sh` fast-forwards its `main` to `origin/main` at chat start (the `navigator-refresh.sh` hook) and in `issue-window.sh open`, and says why when it can't (another branch, unsaved changes); `issue-window.sh` runs as one `{ }` group so an update mid-run can't change a pane's exit step (#480).
 - **Seeing them all**: `Ctrl+b W` opens the Work map, every tab and hidden session with the worktree and chat in each pane, then the worktrees with no chat, 💤 sessions nobody sees with no Claude in them (listed, never closed, #519), and the bar names the 🧹 removable ones; `bun scripts/vm/workmap.ts print` prints the map and `bun scripts/vm/worktrees.ts list` every worktree of both repos with its issue, PR and size (#547, #521).
-- **Claims**: `~/.claude/state/claims.json`. Every chat's start lists the worktrees others hold; leave those alone and ask. A claim follows a chat moved to the background (#142) and survives `/clear` (#435). Hand-off to another chat is by GitHub, not by folder: the pushed branch, a draft PR and a **Stopped at** issue comment; `issue-window.sh open` starts from the pushed branch (#579).
+- **Claims**: `~/.claude/state/claims.json`. Every chat's start lists the worktrees others hold; leave those alone and ask. A claim follows a chat moved to the background (#142) and survives `/clear` (#435). Hand-off to another chat is by GitHub, not by folder (`yaarjoy-navi-handoff`, #668): the pushed branch, a draft PR and a **Stopped at** issue comment; `issue-window.sh open` starts from the pushed branch (#579).
 - **Pushing**: plain `git push` gets 403 on the VM; `gh-app git push navigator origin <branch>` goes through a mirror owned by `navi-keys` (#337). GitHub deletes the remote branch on merge (#172); the local branch goes with `git branch -d`.
 - **Limits**: a branch lives at most 1 day, at most 3 open per repo; every turn ends with its commits pushed (`stop-check.sh` sends Claude back otherwise).

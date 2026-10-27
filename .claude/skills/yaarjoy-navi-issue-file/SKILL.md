@@ -16,6 +16,10 @@ One change per issue, small enough for one PR: a change with more than about 6 D
   - Close-by, touching the same file, tool or feature: the new issue says `Related: #n` and how they connect. A shared word alone is no link; when unsure, leave it out.
   - **Work in progress** (2026-10-15): when a link proves wrong or a missed one turns up, tell the job seeker, propose a new bar, and update this skill on their ok.
 
+## Filing from a chat's hand-off
+
+An issue filed to carry a chat's findings, and the choice between a new issue, a comment on an open one and nothing: `yaarjoy-navi-handoff` (#668). Its body adds **Found so far** and **Open for the job seeker** (`docs/agents/issue-tracker.md`, Formatting code).
+
 ## Filing a catch
 
 When the job seeker asks in the chat to file a catch from the tray: file it by the steps above and add their note to the issue. The reply's closing 🪤 line: `~/.claude/rules/catch-tray.md`, Filing from the tray.
