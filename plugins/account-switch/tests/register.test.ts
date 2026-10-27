@@ -43,7 +43,14 @@ const engine = (on: any, signedIn = 'code.studio') => {
   on('ui.open', (_$: any, e: any) => (opened.push(e), { value: { isDrawn: true } }))
   // What the engine draws beneath the mod's pane: nothing of its own.
   on('ui.render', { component: 'Pane' }, () => ({ type: 'engine', ref: 0 }))
-  return { ran, status, toasts, opened, store, timers }
+  // The engine beneath the mod answers these two events with the event itself.
+  on('session.start', (_$: any, e: any) => e)
+  on('session.measure', (_$: any, e: any) => ({ changed: e.changed }))
+  // The 60 s tick: each call waits until the test releases it, as the real timer would.
+  const ticks: (() => void)[] = []
+  on('clock.every', (_$: any, e: any) => (timers.push({ ms: e.ms }), new Promise((r) => ticks.push(() => r({ value: undefined })))))
+  const swap = (to: string) => void (now = to)
+  return { ran, status, toasts, opened, store, timers, swap, ticks }
 }
 
 test('/account list lists the saved accounts, the signed-in one marked', async ($, on) => {
@@ -113,3 +120,38 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(eng.status.at(-1)).toBe('👤 online.nav')
   })
 }
+
+// A switch made in another chat (#665): this chat's status line and usage readings follow it.
+const measure = ($: any, percentUsed: number) =>
+  $.session.measure({ context: { window: 200000, percent: 42 }, changed: ['rateLimits'], rateLimits: [{ kind: 'five_hour', percentUsed, resetsAt: '2026-10-19T16:00:00Z' }] } as any)
+const start = ($: any) => $.session.start({ cwd: '/tmp' } as any)
+
+test('a switch made in another chat renames the status line at the next measure', async ($, on) => {
+  const eng = engine(on)
+  await start($)
+  expect(eng.status.at(-1)).toBe('👤 code.studio')
+  eng.swap('online.nav')
+  await measure($, 12)
+  expect(eng.status.at(-1)).toContain('online.nav')
+})
+
+test('the usage reading lands under the account now signed in, not the one this chat started on', async ($, on) => {
+  const eng = engine(on)
+  await start($)
+  eng.swap('online.nav')
+  await measure($, 12)
+  expect((eng.store.get('reading:online.nav') as any).limits[0].percentUsed).toBe(12)
+  expect((eng.store.get('reading:code.studio') as any).limits[0].percentUsed).toBe(98)
+})
+
+test('an idle chat catches up on its own: the 60 s tick renames the status line, with no old usage figure', async ($, on) => {
+  const eng = engine(on)
+  await start($)
+  expect(eng.timers.at(-1)).toEqual({ ms: 60000 })
+  await measure($, 40)
+  expect(eng.status.at(-1)).toContain('40')
+  eng.swap('online.nav')
+  eng.ticks[0]!()
+  await new Promise((r) => setTimeout(r, 50))
+  expect(eng.status.at(-1)).toBe('👤 online.nav')
+})

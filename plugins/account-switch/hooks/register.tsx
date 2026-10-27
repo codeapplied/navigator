@@ -39,8 +39,21 @@ async function runAccount($: any, args: string[]) {
 
 async function refresh($: any) {
   const r = await runAccount($, ['claude-account', 'current'])
-  name = r.exitCode === 0 ? r.stdout.trim() : ''
+  const now = r.exitCode === 0 ? r.stdout.trim() : ''
+  if (now !== name) {
+    warned.clear() // the new account's windows warn afresh
+    limits = [] // the last reading was the other account's
+  }
+  name = now
   $.ui.status(statusText(name, limits))
+}
+
+// A switch made in another chat reaches an idle chat's status line within a minute (#665).
+let following = false
+function follow($: any) {
+  if (following) return
+  following = true
+  $.clock.every(60000, () => refresh($))
 }
 
 async function others($: any) {
@@ -102,6 +115,7 @@ export const register: Register = (on) => {
     await $.command.register({ name: 'account', description: 'Claude accounts: open the accounts pane, switch (/account <name>), list, or save the signed-in one (/account save)' })
     await refresh($)
     await rebuild($)
+    follow($)
     return next(e)
   })
 
@@ -124,6 +138,7 @@ export const register: Register = (on) => {
   })
 
   on('session.measure', async ($, e, next) => {
+    await refresh($) // the account may have been switched in another chat (#665)
     limits = e.rateLimits
     $.ui.status(statusText(name, limits))
     if (name && limits.length) {
