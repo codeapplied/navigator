@@ -12,7 +12,7 @@
 │   │   └── current/     the Base Resume to send, one PDF and its Selection JSON per market (gtm-engineering-india.pdf); earlier versions live in git history
 │   └── documents/       other Documents kept as files: Cover letter PDFs, markdown
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
-├── scripts/             Portfolio, Document log, job-needs tally, freelance, fit-playbook and change-map code; vm/ holds gh-app, gh-project, tmux.conf and issue-window.sh (an issue's own pane) and claude-pane-place.sh (Claude panes open in their line of work's tab) and tabs.ts and navi-tab.sh (the `press +` notice and the + profile) and pane-where.sh (the folder and branch strip on top of each pane) and band-update.sh (a merged band change reaches the screen) and pane-watch.sh (Claude's watch on its own pane, #476); laptop/ the browser bridge
+├── scripts/             Capture page (capture/), Portfolio, Document log, job-needs tally, freelance, fit-playbook and change-map code; vm/ holds gh-app, gh-project, tmux.conf and issue-window.sh (an issue's own pane) and claude-pane-place.sh (Claude panes open in their line of work's tab) and tabs.ts and navi-tab.sh (the `press +` notice and the + profile) and pane-where.sh (the folder and branch strip on top of each pane) and band-update.sh (a merged band change reaches the screen) and pane-watch.sh (Claude's watch on its own pane, #476); laptop/ the browser bridge
 ├── tools/parse-check/   Python readers (pdfplumber, docling) behind verify's parse check; .venv git-ignored
 ├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from; .parked lists what is on hold until an issue closes
 ├── references/          one folder per Reference (video, article, book): text.md, briefing.md, decisions.md
@@ -21,7 +21,7 @@
 ├── portfolio/
 │   └── portfolio.md     describes what is in portfolio.db, so an agent can find its way around it
 ├── docs/
-│   ├── agents/          how skills use the issue tracker and domain docs; references.md for handling a Reference; work-export.md for working through a Work export
+│   ├── agents/          how skills use the issue tracker and domain docs; references.md for handling a Reference; capture.md for the Capture page; work-export.md for working through a Work export
 │   ├── adr/             architecture decisions, created when first recorded
 │   ├── specs/           design specs the code and skills cite as "spec decision N"
 │   ├── research/        cited research behind the writing rules
@@ -72,6 +72,7 @@ The user learns as they decide and may not know the concepts, methods, terms or 
 
 Exploration phase: apply to a few jobs one at a time, learn the process, find patterns. Navigator features come after.
 
+- **`jot` message**: open a Capture page (`CONTEXT.md`) for what the user wants to say, sorted into cards. Follow `docs/agents/capture.md`.
 - **Bare URL message**: a Job posting. Open it in the Playwright browser, save it as a Share (`docs/agents/job-needs.md`), and wait for the user.
 - **`post` message**: a Share for the job-needs tally: `post` with a URL, a screenshot or a one-line mention of a posting. Save it by `docs/agents/job-needs.md`; it is no Application unless the user asks to apply.
 - **Gig message**: an `upwork.com/jobs/...` URL, or `gig <url>` for a direct request, is a Gig (see `CONTEXT.md`), never a Job. Run `yaarjoy-navi-gig`.
