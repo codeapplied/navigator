@@ -73,7 +73,6 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | **Skills** | | |
 | `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, Track, Size, Priority, links; filing a catch; a security finding's sub-issue | #293, #251, #507 |
 | `.claude/skills/yaarjoy-navi-handoff` | where a chat's state goes (Stopped at, touched issue, new issue, tray, repo file) and the Stopped at template | #668 |
-| `.claude/skills/yaarjoy-navi-handoff` | where a chat's state goes (Stopped at, touched issue, new issue, tray, repo file) and the Stopped at template | #668 |
 | `.claude/skills/yaarjoy-navi-issue-start` | claim, start check (a new role on GitHub gets its own bot), body rewrite, own pane, worktree refusals, building, change map, next up | #293, #340, #446, #507, #531 |
 | `~/.claude/skills/yaarjoy-git` | branch, commit, push, review, PR, auto-merge, clean up | setup (2026-10-11), #528 |
 | `grilling`, `domain-modeling` (mattpocock-skills) | the start check's questioning and domain terms | plugin |
