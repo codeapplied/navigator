@@ -1,6 +1,6 @@
 {
   "name": "account-switch",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Account switch (navigator #478, #486): /account opens a pane with each saved Claude account's usage side by side and a Switch button; /account <name> swaps by typing; the status line names the account",
   "author": {
     "name": "codeapplied"

@@ -8,6 +8,7 @@ import { expect, test } from 'claude-code/testing'
 // accounts, and the status line and toasts it collects.
 const engine = (on: any, signedIn = 'code.studio') => {
   let now = signedIn
+  let broken = false
   const ran: string[][] = []
   const status: (string | undefined)[] = []
   const toasts: string[] = []
@@ -15,7 +16,7 @@ const engine = (on: any, signedIn = 'code.studio') => {
     ran.push([...e.argv])
     const [, cmd, arg] = e.argv
     const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '' } })
-    if (cmd === 'current') return ok(`${now}\n`)
+    if (cmd === 'current') return broken ? { value: { exitCode: 1, stdout: '', stderr: 'jq failed' } } : ok(`${now}\n`)
     if (cmd === 'list') return ok(['code.studio', 'online.nav'].map((n) => (n === now ? `* ${n}` : `  ${n}`)).join('\n') + '\n')
     if (cmd === 'info')
       return ok(JSON.stringify(['code.studio', 'online.nav'].map((n) => ({ name: n, current: n === now, email: `${n}@outlook.in`, plan: 'claude_pro', billing: 'apple_subscription', since: n === 'code.studio' ? '2026-05-15' : '2026-10-13', extra: false }))))
@@ -43,7 +44,15 @@ const engine = (on: any, signedIn = 'code.studio') => {
   on('ui.open', (_$: any, e: any) => (opened.push(e), { value: { isDrawn: true } }))
   // What the engine draws beneath the mod's pane: nothing of its own.
   on('ui.render', { component: 'Pane' }, () => ({ type: 'engine', ref: 0 }))
-  return { ran, status, toasts, opened, store, timers }
+  // The engine beneath the mod answers these two events with the event itself.
+  on('session.start', (_$: any, e: any) => e)
+  on('session.measure', (_$: any, e: any) => ({ changed: e.changed }))
+  // The 60 s tick: each call waits until the test releases it, as the real timer would.
+  const ticks: (() => void)[] = []
+  on('clock.every', (_$: any, e: any) => (timers.push({ ms: e.ms }), new Promise((r) => ticks.push(() => r({ value: undefined })))))
+  const swap = (to: string) => void (now = to)
+  const breakCurrent = () => void (broken = true)
+  return { ran, status, toasts, opened, store, timers, swap, ticks, breakCurrent }
 }
 
 test('/account list lists the saved accounts, the signed-in one marked', async ($, on) => {
@@ -113,3 +122,49 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(eng.status.at(-1)).toBe('👤 online.nav')
   })
 }
+
+// A switch made in another chat (#665): this chat's status line and usage readings follow it.
+const measure = ($: any, percentUsed: number) =>
+  $.session.measure({ context: { window: 200000, percent: 42 }, changed: ['rateLimits'], rateLimits: [{ kind: 'five_hour', percentUsed, resetsAt: '2026-10-19T16:00:00Z' }] } as any)
+const start = ($: any) => $.session.start({ cwd: '/tmp' } as any)
+
+test('a switch made in another chat renames the status line at the next measure', async ($, on) => {
+  const eng = engine(on)
+  await start($)
+  expect(eng.status.at(-1)).toBe('👤 code.studio')
+  eng.swap('online.nav')
+  await measure($, 12)
+  expect(eng.status.at(-1)).toContain('online.nav')
+})
+
+test('the usage reading lands under the account now signed in, not the one this chat started on', async ($, on) => {
+  const eng = engine(on)
+  await start($)
+  eng.swap('online.nav')
+  await measure($, 12)
+  expect((eng.store.get('reading:online.nav') as any).limits[0].percentUsed).toBe(12)
+  expect((eng.store.get('reading:code.studio') as any).limits[0].percentUsed).toBe(98)
+})
+
+test('an idle chat catches up on its own: the 60 s tick renames the status line, with no old usage figure', async ($, on) => {
+  const eng = engine(on)
+  await start($)
+  expect(eng.timers.at(-1)).toEqual({ ms: 60000 })
+  await measure($, 40)
+  expect(eng.status.at(-1)).toContain('40')
+  eng.swap('online.nav')
+  eng.ticks[0]!()
+  await new Promise((r) => setTimeout(r, 50))
+  expect(eng.status.at(-1)).toBe('👤 online.nav')
+})
+
+test('a failed account check is not a switch: the name and the usage figure stay', async ($, on) => {
+  const eng = engine(on)
+  await start($)
+  await measure($, 40)
+  eng.breakCurrent()
+  eng.ticks[0]!()
+  await new Promise((r) => setTimeout(r, 50))
+  expect(eng.status.at(-1)).toContain('code.studio')
+  expect(eng.status.at(-1)).toContain('40')
+})
