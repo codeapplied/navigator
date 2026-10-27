@@ -75,7 +75,8 @@ function cardHtml(c: Card): string {
   ${c.screenshot ? `<div class="text-xs opacity-70">screenshot: ${esc(basename(c.screenshot))}</div>` : ""}
   <textarea class="textarea textarea-sm w-full text">${esc(c.text)}</textarea>
   <div class="flex gap-4 text-sm"><label class="flex items-center gap-1"><input type="radio" class="radio radio-xs" name="a-${c.n}" value="ok">OK</label>
-    <label class="flex items-center gap-1"><input type="radio" class="radio radio-xs" name="a-${c.n}" value="drop">Drop</label></div>
+    <label class="flex items-center gap-1"><input type="radio" class="radio radio-xs" name="a-${c.n}" value="drop">Drop</label>
+    <button type="button" class="btn btn-ghost btn-xs clear">Clear</button></div>
 </div></div>`;
 }
 
@@ -124,7 +125,11 @@ function summarize() {
   document.getElementById('summary').textContent = items.length ? items.length + ' touched: ' + ok + ' OK, ' + (items.length - ok) + ' dropped. The rest are left out.' : 'Nothing touched yet. Nothing goes anywhere before Send.';
   return items;
 }
-cards().forEach(c => { sync(c); c.addEventListener('change', () => { sync(c); summarize(); }); });
+cards().forEach(c => {
+  sync(c);
+  c.addEventListener('change', () => { sync(c); summarize(); });
+  c.querySelector('.clear').addEventListener('click', () => { c.querySelectorAll('input[type=radio]').forEach(r => { r.checked = false; }); summarize(); });
+});
 document.getElementById('ok-all').addEventListener('click', () => {
   cards().forEach(c => { const ok = c.querySelector('input[value=ok]'); if (!ok.disabled && !c.querySelector('input[value=drop]').checked) ok.checked = true; });
   summarize();

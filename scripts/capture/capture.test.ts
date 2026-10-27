@@ -21,6 +21,10 @@ test("every kind has a place; page has a card per item, OK all, Send and no writ
   expect(html).not.toContain("<report>");
 });
 
+test("each card has a Clear button that undoes OK or Drop", () => {
+  expect(renderCapturePage(cards, "t1").match(/class="btn btn-ghost btn-xs clear"/g)?.length).toBe(3);
+});
+
 test("the page carries the This annoys me button", () => {
   expect(renderCapturePage(cards, "t1")).toContain("annoys-btn");
   expect(renderCapturePage(cards, "t1", [])).toContain("annoys-btn");
