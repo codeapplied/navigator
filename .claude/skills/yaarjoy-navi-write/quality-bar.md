@@ -54,6 +54,15 @@ a ___ role") and no seniority label ("Entry-level").
   "Summary adds scope and never reprints a Bullet's numbers" and R2 "No
   employer, market or tool names in the Summary".
 
+**U2. A finished role reads as finished.** The Summary tells ended work in
+the past tense, and the work it names reads as done, so a reader dates each
+role by the Entry's own dates. Sequence words that cast the last role as the
+present one ("Earlier:", "Currently", "now") are rewritten.
+- Checked by: reviewer (no Summary phrase reads the last role as ongoing)
+- Source: the job seeker, 2026-10-28, Base Resume v5 review (issue #157):
+  "the summary should not sound like this is an ongoing role", confirmed as
+  a rule ("yes to the rule").
+
 ## Outcomes
 
 **O1. Each bullet says what changed or what was produced, not what the role
