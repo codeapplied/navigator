@@ -2,8 +2,9 @@
 export type Status = 'open' | 'filing' | 'filed'
 // `warn`: why the last File didn't file (an unsure match, a failure), shown under the row until the next try;
 // on a filed row, the steps GitHub doesn't show done (#481).
-export type Catch = { name: string; text?: string; tip?: string; count: number; status: Status; issue?: number; security?: boolean; warn?: string }
-export type Watched = { name: string; text?: string; tip?: string; count: number; chats: string[]; status: Status; warn?: string }
+// `context`: the reply text around the side note (#670), handed to the filing helper as data.
+export type Catch = { name: string; text?: string; tip?: string; context?: string; count: number; status: Status; issue?: number; security?: boolean; warn?: string }
+export type Watched = { name: string; text?: string; tip?: string; context?: string; count: number; chats: string[]; status: Status; warn?: string }
 export type DropNote = { name: string; note: string }
 
 declare module 'claude-code' {
