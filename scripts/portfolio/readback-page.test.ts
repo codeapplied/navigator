@@ -142,3 +142,7 @@ test("an untouched card carries forward unconfirmed", () => {
   expect(readbackCards(db, 1).some((c) => c.table === "fact" && c.id === 1)).toBe(true);
   expect(readbackCards(db, 1).some((c) => c.table === "fact" && c.id === 2)).toBe(false);
 });
+
+test("the page carries the This annoys me button", () => {
+  expect(renderReadbackPage("Acme", "Analyst", readbackCards(seeded(), 1), 1)).toContain("annoys-btn");
+});

@@ -2,6 +2,7 @@
 // escaping, IST time, badges, a Fact's details, the act panel, the list tray,
 // the page shell with its tab and tray script, and the query behind a FactView.
 import { Database } from "bun:sqlite";
+import { ANNOYS_BLOCK } from "../annoys-block";
 
 export interface Claim { text: string; facts: number[] }
 
@@ -222,5 +223,7 @@ document.getElementById('send').addEventListener('click', () => {
   if (window.lavish) window.lavish.queuePrompt(${jsStr(o.listPrompt)}, { tag: 'tracked-batch', text: ${jsStr(o.listLabel)} + ' ' + list.length + ' items', queueKey: ${jsStr(o.listKey)}, data: { items: list } });
   document.getElementById('sent').textContent = 'Queued ' + list.length + ' items: now press Send to Agent.';
 });
-</script></body></html>`;
+</script>
+${ANNOYS_BLOCK}
+</body></html>`;
 }

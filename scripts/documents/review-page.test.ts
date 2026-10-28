@@ -155,3 +155,7 @@ test("the current-base review has no Approve button (#686)", () => {
   const pages = { india: { pages: ["data:image/png;base64,AAA"], file }, international: { pages: ["data:image/png;base64,BBB"], file } };
   expect(renderReviewPage(data(), pages)).not.toContain('id="approve"');
 });
+
+test("the page carries the This annoys me button", () => {
+  expect(renderReviewPage(data())).toContain("annoys-btn");
+});
