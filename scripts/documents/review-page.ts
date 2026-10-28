@@ -6,9 +6,11 @@
 //   bun scripts/documents/review-page.ts [out.html] [--india <selection.json> --international <selection.json>]
 //
 // writes .lavish/resume-review.html by default; open it with lavish-axi. With
-// the two Draft Selections it reviews the Draft instead of the current base.
+// the two Draft Selections it reviews the Draft instead of the current base,
+// and shows the PDFs beside them (same name, .pdf) on its Resume tab.
 import { Database } from "bun:sqlite";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { NAVIGATOR_DB, PORTFOLIO_DB, openDb } from "../data-dir";
 import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMapping, type SectionVerdict } from "./log";
@@ -227,8 +229,25 @@ function entryBlock(e: EntryView, d: ReviewData): string {
 </div></section>`;
 }
 
-export function renderReviewPage(d: ReviewData): string {
+// Each page of a PDF as a PNG data URI, so the page shows the Resume exactly
+// as printed (pdftoppm, from poppler-utils).
+export function pdfPages(pdf: string): string[] {
+  const dir = mkdtempSync(join(tmpdir(), "review-pdf-"));
+  try {
+    const run = Bun.spawnSync(["pdftoppm", "-png", "-r", "110", pdf, join(dir, "p")]);
+    if (run.exitCode !== 0) throw new Error(`pdftoppm failed on ${pdf}: ${run.stderr.toString()}`);
+    return readdirSync(dir).sort().map((f) => `data:image/png;base64,${readFileSync(join(dir, f)).toString("base64")}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export function renderReviewPage(d: ReviewData, pages?: Record<Market, string[]>): string {
   const tabs: [string, string, string][] = [];
+  if (pages) {
+    const col = (m: Market, name: string) => `<div><div class="text-xs font-bold opacity-60 mb-1">${name}</div>${pages[m].map((src, i) => `<img src="${src}" alt="${name} Resume, page ${i + 1}" class="w-full shadow border border-base-300 bg-white mb-3">`).join("")}</div>`;
+    tabs.push(["resume", "Resume", `<div class="card bg-base-100"><div class="card-body"><div class="grid lg:grid-cols-2 gap-4">${col("india", "INDIA")}${col("international", "INTERNATIONAL")}</div></div></div>`]);
+  }
   const unanswered = d.needs.filter((n) => !n.answered);
   const strip = `<div class="alert alert-warning alert-soft text-sm"><span><b>Job needs nothing on the page answers (${unanswered.length}):</b> ${unanswered.map((n) => `<span class="badge badge-sm badge-outline">${esc(n.requirement)}</span>`).join(" ") || "none"}<br><span class="opacity-70">The needs list is under review in #234; tags may change.</span></span></div>`;
   const exp = d.entries.filter((e) => e.section === "Experience");
@@ -239,7 +258,7 @@ export function renderReviewPage(d: ReviewData): string {
   });
   tabs.push(["overview", "Overview", `<div class="stats stats-vertical md:stats-horizontal bg-base-100 w-full">${stats.join("")}</div>${strip}
     <div class="card bg-base-100"><div class="card-body text-sm"><b>How to use this page</b><ul class="list-disc pl-5">
-    <li>Each tab is one part of the Resume. In Experience, the page as printed sits on the left; every Workstream (a piece of work and its Facts) on the right. Click a bullet to light up its Workstreams.</li>
+    <li>The <b>Resume</b> tab shows both versions exactly as printed. Each tab after it is one part of the Resume. In Experience, the page as printed sits on the left; every Workstream (a piece of work and its Facts) on the right. Click a bullet to light up its Workstreams.</li>
     <li>Open <b>Act on this</b> on anything: bring it in, take it out, swap, reword, never use, or comment. Set the <b>reach</b> when a comment is meant for more than that one item. <b>Add to my list</b> collects it; <b>Why?</b> asks me now.</li>
     <li>The <b>Your list</b> tab holds everything you've added. Press <b>Send my list</b> there, then <b>Send to Agent</b>.</li></ul>
     <div class="opacity-60 mt-1">Built ${esc(ist(d.builtAt))} from ${d.draft ? "the new Draft, compared with" : ""} Base Resume #${d.bases.india.id} (India) and #${d.bases.international.id} (international), approved ${esc(ist(d.bases.india.createdAt))}.</div></div></div>`]);
@@ -283,6 +302,7 @@ if (import.meta.main) {
   const drafts = india && international ? { india: JSON.parse(readFileSync(india, "utf8")), international: JSON.parse(readFileSync(international, "utf8")) } : undefined;
   const data = reviewData(portfolio, nav, undefined, drafts);
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, renderReviewPage(data));
+  const pdfOf = (m: Market) => (drafts ? (m === "india" ? india! : international!).replace(/\.json$/, ".pdf") : join(import.meta.dir, "..", "..", data.bases[m].path));
+  writeFileSync(out, renderReviewPage(data, { india: pdfPages(pdfOf("india")), international: pdfPages(pdfOf("international")) }));
   console.log(out);
 }

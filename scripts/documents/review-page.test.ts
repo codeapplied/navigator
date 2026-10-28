@@ -97,3 +97,17 @@ test("needs nothing on the page answers are listed, and Education shows both mar
 test("text from the data is escaped", () => {
   expect(renderReviewPage(data())).toContain("Fact 1 &lt;statement&gt;");
 });
+
+test("given the printed pages, a Resume tab opens first with both markets as printed (#157)", () => {
+  const html = renderReviewPage(data(), { india: ["data:image/png;base64,AAA"], international: ["data:image/png;base64,BBB", "data:image/png;base64,CCC"] });
+  expect(html.indexOf(">Resume</button>")).toBeLessThan(html.indexOf(">Overview</button>"));
+  expect(html).toContain('<section id="resume" class="panel space-y-4 active">');
+  for (const src of ["AAA", "BBB", "CCC"]) expect(html).toContain(`data:image/png;base64,${src}`);
+  expect(html).toContain('alt="INTERNATIONAL Resume, page 2"');
+});
+
+test("without printed pages there is no Resume tab, and Overview opens first", () => {
+  const html = renderReviewPage(data());
+  expect(html).not.toContain(">Resume</button>");
+  expect(html).toContain('<section id="overview" class="panel space-y-4 active">');
+});
