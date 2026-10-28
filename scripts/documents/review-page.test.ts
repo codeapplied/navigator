@@ -98,12 +98,17 @@ test("text from the data is escaped", () => {
   expect(renderReviewPage(data())).toContain("Fact 1 &lt;statement&gt;");
 });
 
-test("given the printed pages, a Resume tab opens first with both markets as printed (#157)", () => {
-  const html = renderReviewPage(data(), { india: ["data:image/png;base64,AAA"], international: ["data:image/png;base64,BBB", "data:image/png;base64,CCC"] });
+test("given the printed pages, a Resume tab opens first with both markets as printed, each downloadable (#157)", () => {
+  const file = (name: string) => ({ name, data: "data:application/pdf;base64,PDF" });
+  const html = renderReviewPage(data(), {
+    india: { pages: ["data:image/png;base64,AAA"], file: file("gtm-engineering-india.pdf") },
+    international: { pages: ["data:image/png;base64,BBB", "data:image/png;base64,CCC"], file: file("gtm-engineering-international.pdf") },
+  });
   expect(html.indexOf(">Resume</button>")).toBeLessThan(html.indexOf(">Overview</button>"));
   expect(html).toContain('<section id="resume" class="panel space-y-4 active">');
   for (const src of ["AAA", "BBB", "CCC"]) expect(html).toContain(`data:image/png;base64,${src}`);
   expect(html).toContain('alt="INTERNATIONAL Resume, page 2"');
+  for (const m of ["india", "international"]) expect(html).toContain(`href="data:application/pdf;base64,PDF" download="gtm-engineering-${m}.pdf">Download PDF</a>`);
 });
 
 test("without printed pages there is no Resume tab, and Overview opens first", () => {

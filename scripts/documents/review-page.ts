@@ -11,7 +11,7 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { NAVIGATOR_DB, PORTFOLIO_DB, openDb } from "../data-dir";
 import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMapping, type SectionVerdict } from "./log";
 
@@ -229,9 +229,17 @@ function entryBlock(e: EntryView, d: ReviewData): string {
 </div></section>`;
 }
 
-// Each page of a PDF as a PNG data URI, so the page shows the Resume exactly
-// as printed (pdftoppm, from poppler-utils).
-export function pdfPages(pdf: string): string[] {
+// A Resume PDF as the Resume tab shows it: each page as a PNG data URI, so it
+// reads exactly as printed (pdftoppm, from poppler-utils), and the file itself
+// for its Download button.
+export interface Printed {
+  pages: string[];
+  file: { name: string; data: string };
+}
+export function printed(pdf: string): Printed {
+  return { pages: pdfPages(pdf), file: { name: basename(pdf), data: `data:application/pdf;base64,${readFileSync(pdf).toString("base64")}` } };
+}
+function pdfPages(pdf: string): string[] {
   const dir = mkdtempSync(join(tmpdir(), "review-pdf-"));
   try {
     const run = Bun.spawnSync(["pdftoppm", "-png", "-r", "110", pdf, join(dir, "p")]);
@@ -242,10 +250,10 @@ export function pdfPages(pdf: string): string[] {
   }
 }
 
-export function renderReviewPage(d: ReviewData, pages?: Record<Market, string[]>): string {
+export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>): string {
   const tabs: [string, string, string][] = [];
   if (pages) {
-    const col = (m: Market, name: string) => `<div><div class="text-xs font-bold opacity-60 mb-1">${name}</div>${pages[m].map((src, i) => `<img src="${src}" alt="${name} Resume, page ${i + 1}" class="w-full shadow border border-base-300 bg-white mb-3">`).join("")}</div>`;
+    const col = (m: Market, name: string) => `<div><div class="flex items-center gap-3 mb-1"><span class="text-xs font-bold opacity-60">${name}</span><a class="btn btn-sm btn-primary" href="${pages[m].file.data}" download="${esc(pages[m].file.name)}">Download PDF</a></div>${pages[m].pages.map((src, i) => `<img src="${src}" alt="${name} Resume, page ${i + 1}" class="w-full shadow border border-base-300 bg-white mb-3">`).join("")}</div>`;
     tabs.push(["resume", "Resume", `<div class="card bg-base-100"><div class="card-body"><div class="grid lg:grid-cols-2 gap-4">${col("india", "INDIA")}${col("international", "INTERNATIONAL")}</div></div></div>`]);
   }
   const unanswered = d.needs.filter((n) => !n.answered);
@@ -258,7 +266,7 @@ export function renderReviewPage(d: ReviewData, pages?: Record<Market, string[]>
   });
   tabs.push(["overview", "Overview", `<div class="stats stats-vertical md:stats-horizontal bg-base-100 w-full">${stats.join("")}</div>${strip}
     <div class="card bg-base-100"><div class="card-body text-sm"><b>How to use this page</b><ul class="list-disc pl-5">
-    <li>The <b>Resume</b> tab shows both versions exactly as printed. Each tab after it is one part of the Resume. In Experience, the page as printed sits on the left; every Workstream (a piece of work and its Facts) on the right. Click a bullet to light up its Workstreams.</li>
+    <li>The <b>Resume</b> tab shows both versions exactly as printed, each with a <b>Download PDF</b> button. Each tab after it is one part of the Resume. In Experience, the page as printed sits on the left; every Workstream (a piece of work and its Facts) on the right. Click a bullet to light up its Workstreams.</li>
     <li>Open <b>Act on this</b> on anything: bring it in, take it out, swap, reword, never use, or comment. Set the <b>reach</b> when a comment is meant for more than that one item. <b>Add to my list</b> collects it; <b>Why?</b> asks me now.</li>
     <li>The <b>Your list</b> tab holds everything you've added. Press <b>Send my list</b> there, then <b>Send to Agent</b>.</li></ul>
     <div class="opacity-60 mt-1">Built ${esc(ist(d.builtAt))} from ${d.draft ? "the new Draft, compared with" : ""} Base Resume #${d.bases.india.id} (India) and #${d.bases.international.id} (international), approved ${esc(ist(d.bases.india.createdAt))}.</div></div></div>`]);
@@ -303,6 +311,6 @@ if (import.meta.main) {
   const data = reviewData(portfolio, nav, undefined, drafts);
   mkdirSync(dirname(out), { recursive: true });
   const pdfOf = (m: Market) => (drafts ? (m === "india" ? india! : international!).replace(/\.json$/, ".pdf") : join(import.meta.dir, "..", "..", data.bases[m].path));
-  writeFileSync(out, renderReviewPage(data, { india: pdfPages(pdfOf("india")), international: pdfPages(pdfOf("international")) }));
+  writeFileSync(out, renderReviewPage(data, { india: printed(pdfOf("india")), international: printed(pdfOf("international")) }));
   console.log(out);
 }
