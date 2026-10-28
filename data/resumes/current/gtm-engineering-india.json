@@ -13,17 +13,13 @@
     {
       "type": "summary",
       "claim": {
-        "text": "GTM engineering and CRM operations builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. Built contact enrichment, CRM cleanup and reporting, workflow automation, AI lead scoring and signal-timed outbound for a 4-person B2B sales team. Earlier: B2B field sales and Amazon marketplace marketing.",
+        "text": "GTM engineering and CRM operations builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. Built the lead-enrichment pipeline, CRM cleanup and automation behind a 4-person B2B sales team’s outbound.",
         "facts": [
           3,
           233,
           234,
-          351,
           243,
-          242,
-          252,
-          103,
-          85
+          252
         ]
       }
     },
@@ -47,21 +43,6 @@
               ]
             },
             {
-              "text": "Set up marketing automation for outbound to those contacts (Pipedrive campaigns and sequences), timed to buying signals such as new tenders; the outreach led to 3 demo sessions for the sales team",
-              "facts": [
-                284,
-                255,
-                252,
-                288
-              ]
-            },
-            {
-              "text": "Managed 132 outreach, partnership and demo threads to 65 contacts at 38 organizations; 61 of them drew an outside reply",
-              "facts": [
-                345
-              ]
-            },
-            {
               "text": "Audited all 222 CRM fields in Pipedrive and built a deduplication pipeline that removed about 1,500 duplicate organizations, about 30% of all organizations, and 500+ duplicate contacts",
               "facts": [
                 347,
@@ -80,7 +61,25 @@
               ]
             },
             {
-              "text": "Built Pipedrive Insights dashboards for biweekly and monthly sales reviews, reporting funnel conversion by stage and from lead to deal, and deals added",
+              "text": "Ran most outbound to the enriched contacts from reps’ own mailboxes with Pipedrive sequences and marketing automation, timed to buying signals such as new tenders scraped from procurement portals; replies led to 3 demo sessions with the founder and sales team",
+              "facts": [
+                254,
+                290,
+                284,
+                255,
+                252,
+                11,
+                288
+              ]
+            },
+            {
+              "text": "Handled 132 outreach, partnership and demo email threads with 65 contacts at 38 organizations; 61 of the 132 (46%) drew an external reply, and several became discovery calls",
+              "facts": [
+                345
+              ]
+            },
+            {
+              "text": "Built Pipedrive Insights dashboards for biweekly and monthly sales reviews (funnel conversion by stage, lead-to-deal rate, deals added), used them to find stuck deal stages, and fixed the bottlenecks within reach",
               "facts": [
                 351,
                 352,
@@ -88,7 +87,7 @@
               ]
             },
             {
-              "text": "Managed the lead lifecycle: scored inbound leads by fit with an AI agent (Claude Code), routed them by pipeline and region, and nurtured one municipality lead to the right rep, which ended in a purchase order",
+              "text": "Managed the lead lifecycle: scored inbound leads by fit (company type, project stage, region, job title) with an AI agent (Claude Code), routed them by pipeline and region, and as first contact handed one municipality lead to the right rep; it later ended in a purchase order",
               "facts": [
                 242,
                 257,
@@ -96,7 +95,7 @@
               ]
             },
             {
-              "text": "Pulled 374 AI voice-agent records from the ElevenLabs API into SQL (SQLite) for analysis. Found 107 of 295 support sessions never started and 0 ratings were logged; drafted a report with 6 next steps",
+              "text": "Pulled 374 AI voice-agent records from the ElevenLabs API into SQL (SQLite); found 107 of 295 support sessions never started and 0 ratings were logged, and proposed 6 next steps, some of which the team acted on",
               "facts": [
                 301,
                 261,
@@ -104,7 +103,8 @@
                 304,
                 305,
                 309,
-                310
+                310,
+                360
               ]
             }
           ]
@@ -128,7 +128,7 @@
               ]
             },
             {
-              "text": "Wrote and published 10+ Amazon listings by bulk upload, with every title, description, product image and A+ content; the listings were still live a year later",
+              "text": "Wrote and published 10+ Amazon listings by bulk upload",
               "facts": [
                 85,
                 86,
@@ -147,15 +147,6 @@
                 95,
                 96,
                 196
-              ]
-            },
-            {
-              "text": "Built all 5 pages of the Amazon brand store, designing its banners and writing its About, Mission and Vision copy",
-              "facts": [
-                66,
-                68,
-                77,
-                83
               ]
             },
             {

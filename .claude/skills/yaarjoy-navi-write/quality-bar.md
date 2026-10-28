@@ -20,16 +20,17 @@ A rule comes from one of two sources, named on its `Source` line:
 
 ## Summary
 
-**U1. The Resume opens with a 3–4 line Summary of what the job seeker
+**U1. The Resume opens with a 2–3 line Summary of what the job seeker
 brings.** In this order: a role noun phrase built from function terms that
 target postings use ("GTM engineering and CRM operations builder"), never a
 coined phrase alone; the degrees as its descriptor ("with an IIT Madras
-B.Tech/M.Tech and an IIM Udaipur MBA"); then the scope the Bullets below
-cover (the systems built, for whom, and the earlier work behind them). It
+B.Tech/M.Tech and an IIM Udaipur MBA"); then two things built, as the scope
+the Bullets below cover (the systems, for whom), and it stops there: the
+earlier work is told by its own Entries. It
 adds scope rather than reprinting a Bullet's numbers, and names no
 employer, market or tool. It states value, so it carries no goal ("Seeking
 a ___ role") and no seniority label ("Entry-level").
-- Checked by: reviewer (present, 3–4 lines, the order above, no Bullet's
+- Checked by: reviewer (present, 2–3 lines, the order above, no Bullet's
   numbers repeated, no employer, market or tool name, value rather than
   goal), writer (GTM engineering named
   as the discipline, never "GTM Engineer" as a title, per Claim limits 39
@@ -52,7 +53,19 @@ a ___ role") and no seniority label ("Entry-level").
   in place of reprinted results, and no employer, market or tool names: the
   job seeker, 2026-10-12, Base Resume v5 review (issue #130), ticking R1
   "Summary adds scope and never reprints a Bullet's numbers" and R2 "No
-  employer, market or tool names in the Summary".
+  employer, market or tool names in the Summary". Two lines, two things
+  built and no earlier work: the job seeker, 2026-10-28, issue #157 ("Lead
+  with identity plus two proof points, then stop"; "update the rule"),
+  reversing the 3–4 lines and earlier work of issues #64 and #130.
+
+**U2. A finished role reads as finished.** The Summary tells ended work in
+the past tense, and the work it names reads as done, so a reader dates each
+role by the Entry's own dates. Sequence words that cast the last role as the
+present one ("Earlier:", "Currently", "now") are rewritten.
+- Checked by: reviewer (no Summary phrase reads the last role as ongoing)
+- Source: the job seeker, 2026-10-28, Base Resume v5 review (issue #157):
+  "the summary should not sound like this is an ongoing role", confirmed as
+  a rule ("yes to the rule").
 
 ## Outcomes
 

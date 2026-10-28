@@ -116,8 +116,8 @@ export function actPanel(itemId: string, label: string, section: string, opts: {
     <div class="flex flex-wrap gap-2">${actions.map((a) => `<label class="flex items-center gap-1"><input type="radio" class="radio radio-xs" name="a-${esc(itemId)}" value="${esc(a)}"${a === "Comment" ? " checked" : ""}>${esc(a)}</label>`).join("")}</div>
     <textarea class="textarea textarea-xs w-full" placeholder="${esc(opts.hint ?? "Your note: what to change, swap with what, or your thought")}"></textarea>
     <div class="flex flex-wrap gap-2 items-center">
-      <label>Kind <select class="select select-xs kind"><option>note</option><option>idea</option><option>pain point</option><option>critique</option></select></label>
-      <label>Reach <select class="select select-xs reach">${reaches.map((r) => `<option>${esc(r)}</option>`).join("")}</select></label>
+      <label class="flex items-center gap-1">Kind <select class="select select-xs w-auto kind"><option>note</option><option>idea</option><option>pain point</option><option>critique</option></select></label>
+      <label class="flex items-center gap-1">Reach <select class="select select-xs w-auto reach">${reaches.map((r) => `<option>${esc(r)}</option>`).join("")}</select></label>
       <button type="button" class="btn btn-xs btn-primary add">Add to my list</button>
       <button type="button" class="btn btn-xs why">Why?</button>
     </div>

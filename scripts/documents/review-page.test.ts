@@ -97,3 +97,44 @@ test("needs nothing on the page answers are listed, and Education shows both mar
 test("text from the data is escaped", () => {
   expect(renderReviewPage(data())).toContain("Fact 1 &lt;statement&gt;");
 });
+
+test("given the printed pages, a Resume tab opens first with both markets as printed, each downloadable (#157)", () => {
+  const file = (name: string) => ({ name, data: "data:application/pdf;base64,PDF" });
+  const html = renderReviewPage(data(), {
+    india: { pages: ["data:image/png;base64,AAA"], file: file("gtm-engineering-india.pdf") },
+    international: { pages: ["data:image/png;base64,BBB", "data:image/png;base64,CCC"], file: file("gtm-engineering-international.pdf") },
+  });
+  expect(html.indexOf(">Resume</button>")).toBeLessThan(html.indexOf(">Overview</button>"));
+  expect(html).toContain('<section id="resume" class="panel space-y-4 active">');
+  for (const src of ["AAA", "BBB", "CCC"]) expect(html).toContain(`data:image/png;base64,${src}`);
+  expect(html).toContain('alt="INTERNATIONAL Resume, page 2"');
+  for (const m of ["india", "international"]) expect(html).toContain(`href="data:application/pdf;base64,PDF" download="gtm-engineering-${m}.pdf">Download PDF</a>`);
+});
+
+test("without printed pages there is no Resume tab, and Overview opens first", () => {
+  const html = renderReviewPage(data());
+  expect(html).not.toContain(">Resume</button>");
+  expect(html).toContain('<section id="overview" class="panel space-y-4 active">');
+});
+
+test("given the Draft's changes, a Changes tab shows each one before and after, with keep or revert (#157)", () => {
+  const changes = [
+    { group: "Acme", kind: "changed" as const, before: { pos: 2, text: "the outreach led to demos" }, after: { pos: 4, text: "replies led to demos" } },
+    { group: "Acme", kind: "removed" as const, before: { pos: 5, text: "Built a brand store" } },
+  ];
+  const html = renderReviewPage(data(), undefined, { india: changes, international: changes });
+  expect(html).toContain(">Changes (2)</button>");
+  expect(html).toContain("INDIA AND INTERNATIONAL (the same changes)");
+  expect(html).toContain("<del>the</del> <del>outreach</del> led to demos");
+  expect(html).toContain("<ins>replies</ins> led to demos");
+  expect(html).toContain("#2 → #4");
+  expect(html).toContain('value="Revert"');
+  expect(html).toContain("Built a brand store");
+});
+
+test("when the markets' changes differ, each market gets its own list", () => {
+  const one = { group: "Education", kind: "added" as const, after: { pos: 3, text: "CAT 2023" } };
+  const html = renderReviewPage(data(), undefined, { india: [one], international: [] });
+  expect(html).toContain(">INDIA</div>");
+  expect(html).toContain(">INTERNATIONAL</div><div class=\"opacity-70\">No changes.</div>");
+});
