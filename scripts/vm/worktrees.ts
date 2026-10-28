@@ -196,7 +196,8 @@ export interface Session { id: string; name: string; cwd: string; pane: string |
 export function sessions(): Session[] {
   const live: Session[] = [];
   let files: string[] = [];
-  try { files = readdirSync(SESSIONS).filter((f) => f.endsWith(".json")); } catch { return live; }
+  // Sorted by file name (the chat's pid): readdir's order differs between disks, and lists built from this follow it.
+  try { files = readdirSync(SESSIONS).filter((f) => f.endsWith(".json")).sort((a, b) => a.localeCompare(b, "en", { numeric: true })); } catch { return live; }
   for (const f of files) {
     const s = readJson<{ pid?: number; sessionId?: string; name?: string; cwd?: string; tmux?: string }>(join(SESSIONS, f), {});
     if (!s.pid || !s.sessionId || !existsSync(`/proc/${s.pid}`)) continue;

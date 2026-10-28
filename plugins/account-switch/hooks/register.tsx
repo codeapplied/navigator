@@ -49,12 +49,12 @@ async function refresh($: any) {
   $.ui.status(statusText(name, limits))
 }
 
-// A switch made in another chat reaches an idle chat's status line within a minute (#665).
+// A switch made in another chat reaches an idle chat's status line within 15 s (#665).
 let following = false
 function follow($: any) {
   if (following) return
   following = true
-  $.clock.every(60000, () => refresh($))
+  $.clock.every(15000, () => refresh($))
 }
 
 async function others($: any) {
