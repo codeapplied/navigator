@@ -205,6 +205,14 @@ Portfolio, so it shows everything the data holds.
    themselves, becomes a Review choice with its reason and who decided
    (`reviewChoices` in SKILL.md step 9).
 
+**Approve button** (#686): a Draft review shows one **Approve both versions**
+button on the Resume tab. It asks "Approve both versions?" and refuses while
+Your list holds items. The press reaches you as a prompt tagged `approve`,
+apart from the list's `tracked-batch`. Take it as the job seeker's yes for
+both versions: finalize, log, PR (Finalize, below), then report in chat. Word
+every write's approval as "approve (review page)". A chat reply of "approved"
+still counts.
+
 Done when the job seeker approves on the page, with every list item
 accounted for.
 

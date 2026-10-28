@@ -138,3 +138,20 @@ test("when the markets' changes differ, each market gets its own list", () => {
   expect(html).toContain(">INDIA</div>");
   expect(html).toContain(">INTERNATIONAL</div><div class=\"opacity-70\">No changes.</div>");
 });
+
+test("a Draft review shows one Approve button that confirms, refuses on a non-empty list, and sends an 'approve' prompt (#686)", () => {
+  const file = { name: "x.pdf", data: "data:application/pdf;base64,PDF" };
+  const pages = { india: { pages: ["data:image/png;base64,AAA"], file }, international: { pages: ["data:image/png;base64,BBB"], file } };
+  const html = renderReviewPage({ ...data(), draft: true }, pages);
+  expect(html.match(/id="approve"/g)).toHaveLength(1);
+  expect(html).toContain("Approve both versions");
+  expect(html).toContain("confirm('Approve both versions?')");
+  expect(html).toContain("if (list.length)");
+  expect(html).toContain("tag: 'approve'");
+});
+
+test("the current-base review has no Approve button (#686)", () => {
+  const file = { name: "x.pdf", data: "data:application/pdf;base64,PDF" };
+  const pages = { india: { pages: ["data:image/png;base64,AAA"], file }, international: { pages: ["data:image/png;base64,BBB"], file } };
+  expect(renderReviewPage(data(), pages)).not.toContain('id="approve"');
+});
