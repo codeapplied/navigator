@@ -155,6 +155,10 @@ test("a company name cannot close the page's inline script", () => {
   nav.run("UPDATE applications SET company = 'Evil</script><img src=x onerror=alert(1)>' WHERE id = 1");
   const html = renderFitPage(fitData(portfolio(), nav, file()));
   expect(html).not.toContain("</script><img");
-  expect(html.match(/<\/script>/g)?.length).toBe(2); // the Tailwind tag and the page's own script
+  expect(html.match(/<\/script>/g)?.length).toBe(3); // the Tailwind tag, the page's own script and the This annoys me script
   expect(html).toContain("Evil\\u003c/script\\u003e");
+});
+
+test("the page carries the This annoys me button", () => {
+  expect(renderFitPage(fitData(portfolio(), navigator(), file()))).toContain("annoys-btn");
 });

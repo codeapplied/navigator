@@ -13,6 +13,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { REPO_ROOT, dbPath } from "./write";
 import { openDb } from "../data-dir";
+import { ANNOYS_BLOCK } from "../annoys-block";
 import { type Parked, readParked } from "./parked";
 import { pendingDrafts, type PendingDrafts } from "./pending";
 
@@ -184,7 +185,9 @@ document.getElementById('send-btn').addEventListener('click', () => {
   if (window.lavish) window.lavish.queuePrompt('Apply my Read-back for Experience ' + EXPERIENCE + ': every card below by its number. Turn each Fix into set fields, run each Drop (dependents first), confirm the Confirms, record the answers. Save only my picks and typed words as the reply.', { tag: 'tracked-batch', text: 'Read-back: ' + items.length + ' cards' + (thought ? ' + a thought' : ''), queueKey: 'readback-' + EXPERIENCE, data: { experience_id: EXPERIENCE, items, thought } });
   document.getElementById('sent').textContent = 'Queued ' + items.length + ' cards: now press Send to Agent.';
 });
-</script></body></html>`;
+</script>
+${ANNOYS_BLOCK}
+</body></html>`;
 }
 
 if (import.meta.main) {

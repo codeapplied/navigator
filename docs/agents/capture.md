@@ -2,7 +2,7 @@
 
 The `jot` word in any chat (#238). One Lavish page: a box for whatever is on the job seeker's mind, sorted by Claude into cards, routed only after Send. Research: `docs/research/quick-capture-sorting.md`.
 
-1. **Open.** Each `jot` is a fresh page. Ask the job seeker to say it in the chat box (screenshots too: Lavish's chat box takes them and keeps them 7 days). Read `~/.claude/lavish.md` first (prefix, port, look). The page already carries the "This annoys me" button (`scripts/capture/annoys.html`, copied from it).
+1. **Open.** Each `jot` is a fresh page. Ask the job seeker to say it in the chat box (screenshots too: Lavish's chat box takes them and keeps them 7 days). Read `~/.claude/lavish.md` first (prefix, port, look). The page already carries the "This annoys me" button (`scripts/annoys.html`, shared by every page builder via `scripts/annoys-block.ts`).
 2. **Sort.** Split what they said into cards, each with a kind:
 
    | Kind | Goes to |

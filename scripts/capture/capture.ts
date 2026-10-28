@@ -10,6 +10,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { DATA_DIR } from "../data-dir";
+import { ANNOYS_BLOCK } from "../annoys-block";
 
 export type Kind = "story" | "idea" | "pain" | "question" | "critique" | "unsure";
 
@@ -30,9 +31,6 @@ export interface Item { n: number; kind: Kind; text: string; action: "ok" | "dro
 
 export interface Routed { n: number; kind: Kind; text: string; place: string; screenshot?: string }
 export interface Plan { routed: Routed[]; dropped: number[] }
-
-// The "This annoys me" button every Lavish page carries (~/.claude/lavish.md, #239).
-const ANNOYS_BLOCK = readFileSync(join(import.meta.dir, "annoys.html"), "utf8");
 
 const placeOf = (k: Kind) => KINDS.find((x) => x.kind === k)!.place;
 
