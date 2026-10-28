@@ -116,3 +116,25 @@ test("without printed pages there is no Resume tab, and Overview opens first", (
   expect(html).not.toContain(">Resume</button>");
   expect(html).toContain('<section id="overview" class="panel space-y-4 active">');
 });
+
+test("given the Draft's changes, a Changes tab shows each one before and after, with keep or revert (#157)", () => {
+  const changes = [
+    { group: "Acme", kind: "changed" as const, before: { pos: 2, text: "the outreach led to demos" }, after: { pos: 4, text: "replies led to demos" } },
+    { group: "Acme", kind: "removed" as const, before: { pos: 5, text: "Built a brand store" } },
+  ];
+  const html = renderReviewPage(data(), undefined, { india: changes, international: changes });
+  expect(html).toContain(">Changes (2)</button>");
+  expect(html).toContain("INDIA AND INTERNATIONAL (the same changes)");
+  expect(html).toContain("<del>the</del> <del>outreach</del> led to demos");
+  expect(html).toContain("<ins>replies</ins> led to demos");
+  expect(html).toContain("#2 → #4");
+  expect(html).toContain('value="Revert"');
+  expect(html).toContain("Built a brand store");
+});
+
+test("when the markets' changes differ, each market gets its own list", () => {
+  const one = { group: "Education", kind: "added" as const, after: { pos: 3, text: "CAT 2023" } };
+  const html = renderReviewPage(data(), undefined, { india: [one], international: [] });
+  expect(html).toContain(">INDIA</div>");
+  expect(html).toContain(">INTERNATIONAL</div><div class=\"opacity-70\">No changes.</div>");
+});

@@ -7,7 +7,8 @@
 //
 // writes .lavish/resume-review.html by default; open it with lavish-axi. With
 // the two Draft Selections it reviews the Draft instead of the current base,
-// and shows the PDFs beside them (same name, .pdf) on its Resume tab.
+// shows the PDFs beside them (same name, .pdf) on its Resume tab, and every
+// edit against the current base, before and after, on its Changes tab.
 import { Database } from "bun:sqlite";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,6 +16,7 @@ import { basename, dirname, join } from "node:path";
 import { NAVIGATOR_DB, PORTFOLIO_DB, openDb } from "../data-dir";
 import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMapping, type SectionVerdict } from "./log";
 
+import { resumeChanges, wordDiff, type Change } from "./resume-diff";
 import { actPanel, badge, claimsOf, esc, factRow, ist, lazyFacts, listTab, loadFactViews, needTags, pageShell, whoBadge, type Claim, type FactView } from "./page-parts";
 
 export { claimsOf, type FactView };
@@ -250,12 +252,40 @@ function pdfPages(pdf: string): string[] {
   }
 }
 
-export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>): string {
+// The Changes tab: each line the Draft changed, moved, added or removed, before
+// beside after, with its own act panel so the job seeker keeps or reverts it.
+function changesTab(changes: Record<Market, Change[]>): string {
+  const same = JSON.stringify(changes.india) === JSON.stringify(changes.international);
+  const KIND = { changed: ["Changed", "badge-warning"], moved: ["Moved", "badge-info"], added: ["Added", "badge-success"], removed: ["Removed", "badge-error"] } as const;
+  const where = (x?: { pos: number }) => (x ? (x.pos ? `#${x.pos}` : "title bar") : "");
+  const table = (m: Market, list: Change[]) => {
+    if (!list.length) return `<div class="opacity-70">No changes.</div>`;
+    let group = "";
+    return list.map((c, i) => {
+      const [name, cls] = KIND[c.kind];
+      const diff = c.kind === "changed" ? wordDiff(c.before!.text, c.after!.text) : { before: esc(c.before?.text ?? ""), after: esc(c.after?.text ?? "") };
+      const head = c.group === group ? "" : `<h3 class="font-bold mt-3">${esc((group = c.group))}</h3>`;
+      const label = `${c.group} ${where(c.after ?? c.before)}: ${name.toLowerCase()}`;
+      return `${head}<div class="card bg-base-100"><div class="card-body p-3 gap-2 text-sm">
+  <div class="flex gap-2 items-center"><span class="badge badge-sm ${cls}">${name}</span><span class="opacity-70">${where(c.before)}${c.before && c.after && where(c.before) !== where(c.after) ? " → " : ""}${c.before && c.after && where(c.before) === where(c.after) ? "" : where(c.after)}</span></div>
+  <div class="grid md:grid-cols-2 gap-3"><div><div class="text-xs font-bold opacity-60">BEFORE</div><div class="font-serif">${diff.before || "<i class=opacity-60>not there</i>"}</div></div><div><div class="text-xs font-bold opacity-60">AFTER</div><div class="font-serif">${diff.after || "<i class=opacity-60>cut</i>"}</div></div></div>
+  ${actPanel(`change-${m}-${i}`, label, "Changes", { actions: ["Keep", "Revert", "Comment"], hint: "Optional: why, or what to write instead" })}
+</div></div>`;
+    }).join("");
+  };
+  const intro = `<div class="alert alert-info alert-soft text-sm"><span><b>Before</b> is the current Base Resume, <b>after</b> the new Draft. <del>Struck</del> words were removed, <ins>marked</ins> words added. Open <b>Act on this</b> on a change to keep or revert it, then send your list.</span></div>`;
+  return same
+    ? `${intro}<div class="text-xs font-bold opacity-60">INDIA AND INTERNATIONAL (the same changes)</div>${table("india", changes.india)}`
+    : `${intro}<div class="text-xs font-bold opacity-60">INDIA</div>${table("india", changes.india)}<div class="text-xs font-bold opacity-60 mt-4">INTERNATIONAL</div>${table("international", changes.international)}`;
+}
+
+export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>, changes?: Record<Market, Change[]>): string {
   const tabs: [string, string, string][] = [];
   if (pages) {
     const col = (m: Market, name: string) => `<div><div class="flex items-center gap-3 mb-1"><span class="text-xs font-bold opacity-60">${name}</span><a class="btn btn-sm btn-primary" href="${pages[m].file.data}" download="${esc(pages[m].file.name)}">Download PDF</a></div>${pages[m].pages.map((src, i) => `<img src="${src}" alt="${name} Resume, page ${i + 1}" class="w-full shadow border border-base-300 bg-white mb-3">`).join("")}</div>`;
     tabs.push(["resume", "Resume", `<div class="card bg-base-100"><div class="card-body"><div class="grid lg:grid-cols-2 gap-4">${col("india", "INDIA")}${col("international", "INTERNATIONAL")}</div></div></div>`]);
   }
+  if (changes) tabs.push(["changes", `Changes (${changes.india.length})`, changesTab(changes)]);
   const unanswered = d.needs.filter((n) => !n.answered);
   const strip = `<div class="alert alert-warning alert-soft text-sm"><span><b>Job needs nothing on the page answers (${unanswered.length}):</b> ${unanswered.map((n) => `<span class="badge badge-sm badge-outline">${esc(n.requirement)}</span>`).join(" ") || "none"}<br><span class="opacity-70">The needs list is under review in #234; tags may change.</span></span></div>`;
   const exp = d.entries.filter((e) => e.section === "Experience");
@@ -286,7 +316,7 @@ export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>)
   return pageShell({
     title: "Resume review",
     tabs,
-    css: ".ws.lit{outline:3px solid var(--color-primary)}.bullet.lit{background:var(--color-base-200)}",
+    css: ".ws.lit{outline:3px solid var(--color-primary)}.bullet.lit{background:var(--color-base-200)}del{background:#fecaca;text-decoration:line-through}ins{background:#bbf7d0;text-decoration:none}",
     script: BULLET_SCRIPT,
     listKey: "review-list",
     listLabel: "Review list:",
@@ -311,6 +341,11 @@ if (import.meta.main) {
   const data = reviewData(portfolio, nav, undefined, drafts);
   mkdirSync(dirname(out), { recursive: true });
   const pdfOf = (m: Market) => (drafts ? (m === "india" ? india! : international!).replace(/\.json$/, ".pdf") : join(import.meta.dir, "..", "..", data.bases[m].path));
-  writeFileSync(out, renderReviewPage(data, { india: printed(pdfOf("india")), international: printed(pdfOf("international")) }));
+  const root = join(import.meta.dir, "..", "..");
+  const changes = drafts && {
+    india: resumeChanges(JSON.parse(readFileSync(join(root, data.bases.india.path.replace(/\.pdf$/, ".json")), "utf8")), drafts.india),
+    international: resumeChanges(JSON.parse(readFileSync(join(root, data.bases.international.path.replace(/\.pdf$/, ".json")), "utf8")), drafts.international),
+  };
+  writeFileSync(out, renderReviewPage(data, { india: printed(pdfOf("india")), international: printed(pdfOf("international")) }, changes));
   console.log(out);
 }
