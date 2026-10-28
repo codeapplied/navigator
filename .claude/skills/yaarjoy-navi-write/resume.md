@@ -225,7 +225,7 @@ on purpose. Then, for each item in its report:
 - **Flag**: fix the wording and rebuild, or, when the flag rests on a
   Portfolio fact the reviewer can't see, write down why it stands.
 - **Missing result**: find the outcome Fact. If none is confirmed, keep the
-  Bullet and add the question to step 8's list for the recall session (#65).
+  Bullet and add the question to step 8's list for a recall session (`/yaarjoy-navi-ingest`, recall.md).
 
 Re-review after each fix to a Bullet, an Entry, the Summary or which
 Sections appear, at most 3 rounds. A minor change (a Skills label, item

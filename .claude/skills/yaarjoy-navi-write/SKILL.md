@@ -223,7 +223,7 @@ Show the job seeker the Document, with:
 - the findings you accepted
 - for a Resume: everything above goes on the review page, not in chat
   ([resume.md](resume.md), Review), with the missing results as questions
-  for the recall session (#65), any items W5 rejected, and the cold
+  for a recall session (`/yaarjoy-navi-ingest`, recall.md), any items W5 rejected, and the cold
   reviewer's read when it ran
 
 Wait for their approval. A correction sends you back to step 6.
