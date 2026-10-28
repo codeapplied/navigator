@@ -59,7 +59,7 @@ a ___ role") and no seniority label ("Entry-level").
 **O1. Each bullet says what changed or what was produced, not what the role
 covered.** A bullet with no outcome Fact behind it is a **missing result**:
 the reviewer flags it, and the writer either finds the outcome Fact or
-reports it to the job seeker as a question for the recall session (#65).
+reports it to the job seeker as a question for a recall session (`/yaarjoy-navi-ingest`, recall.md).
 A missing result is never passed as done.
 - Checked by: reviewer (flags), writer (resolves)
 - Source: the job seeker, 2026-09-28, critique (a) "tasks, not results",
