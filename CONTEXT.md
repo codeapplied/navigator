@@ -59,7 +59,7 @@ The Document built as a PDF from Facts, told through Framings. It is one page. T
 _Avoid_: CV, tailored resume
 
 **Draft**:
-A Resume compiled but not yet approved by the job seeker. Only the latest Draft per target is kept; approval makes it a Resume and the Draft is discarded.
+A Resume compiled but not yet approved by the job seeker. Only the latest Draft per target is kept; approval comes from the review page's Approve button or a chat reply, and makes it a Resume; the Draft is discarded.
 _Avoid_: Version, build, v4o
 
 **Base Resume**:

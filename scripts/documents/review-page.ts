@@ -195,7 +195,20 @@ const BULLET_SCRIPT = `document.querySelectorAll('.bullet').forEach(b => b.addEv
   ids.forEach(id => document.querySelectorAll('.ws[data-ws="' + id + '"]').forEach(w => w.classList.add('lit')));
   const first = ids.length && document.querySelector('.ws[data-ws="' + ids[0] + '"]');
   if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}));`;
+}));
+// Approve (#686): refuses while Your list holds items, asks first, then sends
+// one prompt tagged 'approve', apart from the list's 'tracked-batch'.
+const approveBtn = document.getElementById('approve');
+if (approveBtn) approveBtn.addEventListener('click', () => {
+  const note = document.getElementById('approve-note');
+  if (list.length) { note.textContent = 'Your list holds ' + list.length + ' items: send or remove them first.'; return; }
+  if (!confirm('Approve both versions?')) return;
+  if (window.lavish) {
+    window.lavish.queuePrompt('Approve both versions (India and international) of this Draft.', { tag: 'approve', text: 'Approve both versions', data: {} });
+    window.lavish.sendQueuedPrompts && window.lavish.sendQueuedPrompts();
+  }
+  note.textContent = 'Approval sent.';
+});`;
 
 function workstreamCard(w: WorkstreamView, d: ReviewData, section: string): string {
   const reason = w.lastChoice
@@ -283,7 +296,8 @@ export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>,
   const tabs: [string, string, string][] = [];
   if (pages) {
     const col = (m: Market, name: string) => `<div><div class="flex items-center gap-3 mb-1"><span class="text-xs font-bold opacity-60">${name}</span><a class="btn btn-sm btn-primary" href="${pages[m].file.data}" download="${esc(pages[m].file.name)}">Download PDF</a></div>${pages[m].pages.map((src, i) => `<img src="${src}" alt="${name} Resume, page ${i + 1}" class="w-full shadow border border-base-300 bg-white mb-3">`).join("")}</div>`;
-    tabs.push(["resume", "Resume", `<div class="card bg-base-100"><div class="card-body"><div class="grid lg:grid-cols-2 gap-4">${col("india", "INDIA")}${col("international", "INTERNATIONAL")}</div></div></div>`]);
+    const approve = d.draft ? `<div class="flex items-center gap-3 mb-3"><button type="button" id="approve" class="btn btn-success">Approve both versions</button><span id="approve-note" class="text-sm opacity-70"></span></div>` : "";
+    tabs.push(["resume", "Resume", `<div class="card bg-base-100"><div class="card-body">${approve}<div class="grid lg:grid-cols-2 gap-4">${col("india", "INDIA")}${col("international", "INTERNATIONAL")}</div></div></div>`]);
   }
   if (changes) tabs.push(["changes", `Changes (${changes.india.length})`, changesTab(changes)]);
   const unanswered = d.needs.filter((n) => !n.answered);
