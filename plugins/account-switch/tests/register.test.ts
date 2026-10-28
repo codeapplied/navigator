@@ -47,7 +47,7 @@ const engine = (on: any, signedIn = 'code.studio') => {
   // The engine beneath the mod answers these two events with the event itself.
   on('session.start', (_$: any, e: any) => e)
   on('session.measure', (_$: any, e: any) => ({ changed: e.changed }))
-  // The 60 s tick: each call waits until the test releases it, as the real timer would.
+  // The 15 s tick: each call waits until the test releases it, as the real timer would.
   const ticks: (() => void)[] = []
   on('clock.every', (_$: any, e: any) => (timers.push({ ms: e.ms }), new Promise((r) => ticks.push(() => r({ value: undefined })))))
   const swap = (to: string) => void (now = to)
@@ -146,10 +146,10 @@ test('the usage reading lands under the account now signed in, not the one this 
   expect((eng.store.get('reading:code.studio') as any).limits[0].percentUsed).toBe(98)
 })
 
-test('an idle chat catches up on its own: the 60 s tick renames the status line, with no old usage figure', async ($, on) => {
+test('an idle chat catches up on its own: the 15 s tick renames the status line, with no old usage figure', async ($, on) => {
   const eng = engine(on)
   await start($)
-  expect(eng.timers.at(-1)).toEqual({ ms: 60000 })
+  expect(eng.timers.at(-1)).toEqual({ ms: 15000 })
   await measure($, 40)
   expect(eng.status.at(-1)).toContain('40')
   eng.swap('online.nav')
