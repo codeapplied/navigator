@@ -12,6 +12,8 @@ Every step is a Write: it needs the job seeker's yes first (`~/.claude/rules/saf
 ssh -i ~/.ssh/azure_navigator joy@98.70.60.8
 ```
 
+**Swap file** (#679, 2026-10-28): 4 GB at `/swapfile`, on the OS disk (this size has no Azure temporary disk; `lsblk` shows only `sda`, and `ResourceDisk.EnableSwap=n` in `/etc/waagent.conf`). Added after the VM froze out of memory with no swap (journald `Under memory pressure`, 12:45 to 12:48 IST) and was restarted from Azure. Made with `sudo fallocate -l 4G /swapfile`, `sudo chmod 600 /swapfile`, `sudo mkswap /swapfile`, `sudo swapon /swapfile`, and the line `/swapfile none swap sw 0 0` appended to `/etc/fstab` so it comes back after a restart. Check: `swapon --show` lists `/swapfile` 4G. Undo: `sudo swapoff /swapfile`, delete the file, remove its `/etc/fstab` line.
+
 ## 1. Starting and stopping
 
 The job seeker starts and stops the VM by hand, from the laptop, and checks each time that it stopped:
