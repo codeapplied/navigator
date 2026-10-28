@@ -1,7 +1,8 @@
 # Browser bridge launcher (#98). Runs on the laptop from the "Navigator browser"
 # desktop shortcut: starts Chrome with its debug port and the navigator-chrome
 # profile, then keeps an SSH reverse tunnel open so Playwright MCP on
-# navigator-vm can drive it, and forwards of the VM's Lavish port (4900, outside
+# navigator-vm can drive it, and forwards of the VM's Lavish ports (4900, 4903-4905,
+# one per chat showing a page, #693; outside
 # the laptop's own 4400-4899) and local model port (4901, llama-server's chat
 # page) so that Chrome can open them. Reconnects after sleep or a network drop. Closing
 # the window stops the tunnel; Chrome stays open. A second double-click while
@@ -18,7 +19,7 @@
 # Tests: pwsh -c 'Invoke-Pester scripts/laptop'
 param(
   [int]$Port = 9222,
-  [int]$LavishPort = 4900,
+  [int[]]$LavishPorts = @(4900, 4903, 4904, 4905),
   [int]$LlmPort = 4901,
   [int]$WakePort = 4902,
   [string]$SshHost = 'navigator-bridge',
@@ -144,11 +145,12 @@ function Wait-Tunnel($Ssh, $Listener) {
 # where Chrome doesn't listen. ExitOnForwardFailure makes ssh quit instead of
 # running without the forward; ServerAlive notices a dead connection in 45 s.
 function Get-SshArgs {
-  '-N', '-R', "${Port}:127.0.0.1:${Port}", '-R', "${WakePort}:127.0.0.1:${WakePort}",
-  '-L', "${LavishPort}:127.0.0.1:${LavishPort}",
-  '-L', "${LlmPort}:127.0.0.1:${LlmPort}",
-  '-o', 'ExitOnForwardFailure=yes', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3',
-  '-o', 'ConnectTimeout=10', $SshHost
+  $a = @('-N', '-R', "${Port}:127.0.0.1:${Port}", '-R', "${WakePort}:127.0.0.1:${WakePort}")
+  foreach ($p in $LavishPorts) { $a += '-L', "${p}:127.0.0.1:${p}" }
+  $a += '-L', "${LlmPort}:127.0.0.1:${LlmPort}",
+    '-o', 'ExitOnForwardFailure=yes', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3',
+    '-o', 'ConnectTimeout=10', $SshHost
+  $a
 }
 
 function Start-Tunnel($Listener) {
@@ -162,7 +164,7 @@ function Start-Tunnel($Listener) {
       Wait-Tunnel $ssh $Listener
       Write-Status tunnel "dropped (sleep or network); reconnecting in 10 s"
     } else {
-      Write-Status tunnel "FAIL (ssh exit $($ssh.ExitCode)): the VM is off, the network is down, laptop port $LavishPort or $LlmPort is taken, or VM port $Port or $WakePort is still held by an old connection (after sleep, up to 6 min). Retrying in 10 s."
+      Write-Status tunnel "FAIL (ssh exit $($ssh.ExitCode)): the VM is off, the network is down, laptop port $($LavishPorts -join ', ') or $LlmPort is taken, or VM port $Port or $WakePort is still held by an old connection (after sleep, up to 6 min). Retrying in 10 s."
     }
     Start-Sleep -Seconds 10
   }

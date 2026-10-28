@@ -43,11 +43,17 @@ Describe 'Get-SshArgs' {
     $sshArgs[-1] | Should -Be 'navigator-bridge'
   }
 
-  It 'brings the VM Lavish port back to the laptop browser' {
+  It 'brings each VM Lavish port back to the laptop browser, one per chat (#693)' {
     $sshArgs = Get-SshArgs
-    $i = [array]::IndexOf($sshArgs, '4900:127.0.0.1:4900')
-    $i | Should -BeGreaterThan 0
-    $sshArgs[$i - 1] | Should -Be '-L'
+    foreach ($p in 4900, 4903, 4904, 4905) {
+      $i = [array]::IndexOf($sshArgs, "${p}:127.0.0.1:${p}")
+      $i | Should -BeGreaterThan 0
+      $sshArgs[$i - 1] | Should -Be '-L'
+    }
+  }
+
+  It 'returns a flat list of strings for Start-Process' {
+    Get-SshArgs | ForEach-Object { $_ | Should -BeOfType [string] }
   }
 
   It 'carries the VM wake port to the laptop listener' {
