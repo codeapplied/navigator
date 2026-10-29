@@ -174,7 +174,7 @@ export function pageShell(o: { title: string; tabs: Tab[]; css?: string; script?
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/daisyui.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/themes.css">
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.2.4/dist/index.global.js"></script>
-<style>html{font-size:90%}*,*::before,*::after{box-sizing:border-box}.panel{display:none}.panel.active{display:block}${o.css ?? ""}</style>
+<style>html{font-size:90%}*,*::before,*::after{box-sizing:border-box}.panel{display:none}.panel.active{display:block}details:not([open])>:not(summary){display:none}${o.css ?? ""}</style>
 </head>
 <body class="bg-base-200 text-base-content"><main class="mx-auto max-w-5xl p-4 lg:p-8 space-y-4">
 <h1 class="text-2xl font-bold">${esc(o.title)}</h1>

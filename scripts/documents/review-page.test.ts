@@ -159,3 +159,7 @@ test("the current-base review has no Approve button (#686)", () => {
 test("the page carries the This annoys me button", () => {
   expect(renderReviewPage(data())).toContain("annoys-btn");
 });
+
+test("a closed drop-down's content is hidden, so Lavish measures no spill from folded panels (#695)", () => {
+  expect(renderReviewPage(data())).toContain("details:not([open])>:not(summary){display:none}");
+});
