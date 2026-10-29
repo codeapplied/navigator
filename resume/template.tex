@@ -55,7 +55,7 @@
 \newtcolorbox{Section}[2][]{enhanced,colback=white,boxrule=0pt,arc=0pt,halign=left,
   left=3pt,right=3pt,top=1pt,bottom=1pt,boxsep=1pt,before skip=4pt,after skip=0pt,
   title={\makebox[\dimexpr\linewidth-8pt\relax][l]{\ParserSpace\textbf{#2}\ifstrempty{#1}{}{\hfill\textbf{#1}}}},
-  coltitle=black,colbacktitle=bar,fonttitle=\small\scshape,
+  coltitle=black,colbacktitle=bar,fonttitle=\normalsize\scshape,
   % The bar pads its text like the box does (3pt + 1pt a side), so its inner
   % width is \linewidth less those 8pt: the bar spans the margins exactly,
   % like the rule below, and its text starts where the body text starts.
@@ -70,7 +70,7 @@
   % decision 8). The old 0.3/0.4/0.3 split can't hold two profile links in
   % a 0.3 zone; a single line measured on 2026-09-24 still fits at 135
   % characters, against the real line's ~118.
-  {\centering\small\ParserSpace #2\par}%
+  {\centering\ParserSpace #2\par}%
   % Without this gap Xpdf's default reading ran the contact line into a
   % Summary title below it (measured 2026-09-29).
   \vspace{2pt}}
@@ -113,10 +113,10 @@
 \newcommand{\BulMark}{\textbullet\ }
 \newlength{\bulindent}
 \settowidth{\bulindent}{\BulMark}
-\newcommand{\TBul}[1]{{\hangindent=\bulindent\hangafter=1 \BulMark#1\par}}
+\newcommand{\TBul}[1]{\addvspace{1.5pt}{\hangindent=\bulindent\hangafter=1 \BulMark#1\par}}
 % School, then its location when given, then the dates, one line spaced
 % like \EntryHeader; the degree on the line under it.
-\newcommand{\EduRow}[4]{\textbf{#1}\ifstrempty{#2}{}{\FieldGap#2}\FieldGap#4\par{\itshape #3}\par}
+\newcommand{\EduRow}[4]{\textbf{#1}\ifstrempty{#2}{}{\FieldGap#2}\FieldGap#4\par #3\par}
 % A dotted leader rule setting a trailing line apart from the degrees above.
 % A bare rule-height box, not a text line, so no blank line opens above it.
 \newcommand{\EduDivider}{\par\nointerlineskip\vspace{3pt}\noindent\hbox to\linewidth{\leaders\hbox to 6pt{\hss\rule{3pt}{0.4pt}\hss}\hfill}\par}
