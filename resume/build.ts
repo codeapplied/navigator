@@ -191,7 +191,10 @@ export function renderContentTex(content: ResumeContent): string {
         : `\\${SECTION_MACRO[s.type]}{%\n${sectionBody(s)}}`
     )
     .join("\n");
+  // The PDF's Title and Author, shown by viewers and some ATS, match the
+  // heading's name (the job seeker, 2026-10-29).
   return (
+    `\\hypersetup{pdftitle={${tex(content.person.name)} – Resume}, pdfauthor={${tex(content.person.name)}}}\n` +
     `\\newcommand{\\PersonBlock}{\\Person{${tex(content.person.name)}}{${contactLine(content.person)}}}\n` +
     `\\newcommand{\\ResumeBody}{%\n${body}\n}\n`
   );
@@ -403,7 +406,7 @@ export function keep(result: BuildResult, destPdf: string): void {
 //
 // Approval turns the Draft into a Resume, so the Draft's files are deleted.
 // destPdf is the Base Resume's one path per market
-// (data/resumes/current/gtm-engineering-india.pdf): the new Resume replaces
+// (baseResumePath() in base-resume.ts): the new Resume replaces
 // the last one there. What each earlier one said stays in its sent_document
 // row, and its file in git history.
 export function finalize(result: BuildResult, destPdf: string): void {

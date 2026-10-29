@@ -6,7 +6,8 @@
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { basename, isAbsolute, join } from "node:path";
+import { baseResumePath } from "../../resume/base-resume";
 import { isSent } from "../../resume/document";
 import { SECTION_ORDER, citationChecklist, groupBySection } from "../../resume/citation-checklist";
 import { openFreelance } from "../freelance/freelance";
@@ -373,20 +374,21 @@ export interface CurrentBase {
 }
 
 // A base is found by its file name: the timestamped
-// gtm-engineering-base-<market>_... of bases logged before 2026-10-07, or
-// data/resumes/current/gtm-engineering-<market>.pdf, where finalize() now
-// replaces it in place. In the second pattern `_` matches either path
-// separator.
+// gtm-engineering-base-<market>_... of bases logged before 2026-10-07,
+// data/resumes/current/gtm-engineering-<market>.pdf of those logged before
+// 2026-10-29, or data/resumes/current/<BASE_RESUME_NAME>-<suffix>.pdf, where
+// finalize() now replaces it in place. In the last two patterns `_` matches
+// either path separator.
 export function currentBase(db: Database, market: "india" | "international"): CurrentBase {
   const app = findStanding(db, "standalone_resume");
   const base = db
     .query(
       `SELECT id, path, created_at, requirement_map, facts_snapshot, section_survey, review_choices FROM sent_document s
-       WHERE application_id = ? AND kind = 'resume' AND (path LIKE ? ESCAPE '\\' OR path LIKE ?)
+       WHERE application_id = ? AND kind = 'resume' AND (path LIKE ? ESCAPE '\\' OR path LIKE ? OR path LIKE ?)
          AND NOT EXISTS (SELECT 1 FROM sent_document n WHERE n.supersedes_id = s.id)
        ORDER BY id DESC LIMIT 1`,
     )
-    .get(app, `%-base-${market}\\_%`, `%current_gtm-engineering-${market}.pdf`) as Record<string, any> | null;
+    .get(app, `%-base-${market}\\_%`, `%current_gtm-engineering-${market}.pdf`, `%current_${basename(baseResumePath(market))}`) as Record<string, any> | null;
   if (!base) throw new Error(`no current ${market} Base Resume on the standing Application`);
   return {
     id: base.id,

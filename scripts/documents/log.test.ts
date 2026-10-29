@@ -315,6 +315,26 @@ test("currentBase finds a base finalized in place under data/resumes/current/", 
   expect(currentBase(db, "international").path).toContain("gtm-engineering-base-international");
 });
 
+test("currentBase finds a base under its recruiter-facing name, I for India and G for international", () => {
+  const db = navigator();
+  const { india } = withBase(db);
+  mkdirSync(join(TMP, "current"), { recursive: true });
+  const log = (name: string, supersedesId?: number) => {
+    const path = join(TMP, "current", name);
+    writeFileSync(path, name);
+    return logDocument(db, input({
+      applicationId: currentBaseApp(db), kind: "resume", path, supersedesId, createdAt: "2026-10-29T10:00:00Z",
+      factsSnapshot: [{ id: 6, statement: "Fact 6.", ownership: "solo", numbers: [] }],
+      sectionSurvey: sectionSurvey(emptyPortfolio(), emptySurvey()),
+    }));
+  };
+  const i = log("Navaneeth-Joypal-Resume-I.pdf", india);
+  expect(currentBase(db, "india").id).toBe(i);
+  expect(currentBase(db, "international").path).toContain("gtm-engineering-base-international");
+  const g = log("Navaneeth-Joypal-Resume-G.pdf");
+  expect(currentBase(db, "international").id).toBe(g);
+});
+
 test("currentBase returns what a Fit check judges against", () => {
   const db = navigator();
   withBase(db);

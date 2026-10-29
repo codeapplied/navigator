@@ -245,8 +245,10 @@ seeker the last report's six-second read, and whatever is still open.
 
 ## Finalize
 
-On approval, run `finalize(result,
-"data/resumes/current/gtm-engineering-<market>.pdf")`. It refuses anything
+On approval, run `finalize(result, baseResumePath(market))`
+(`resume/base-resume.ts`: `data/resumes/current/Navaneeth-Joypal-Resume-I.pdf`
+for India, `-G.pdf` for international; the file name is what a recruiter
+sees, so it never carries an internal label). It refuses anything
 but one page, replaces the last Base Resume's PDF and Selection JSON at that
 path, then deletes the Draft. That path is the one file the job seeker
 opens to send it. Log it with that `path` and `body: readPdf(path).text`

@@ -56,7 +56,7 @@ flowchart TD
 
   subgraph SAVE["6 · Saved on approval"]
     FIN["finalize()"]
-    CUR[/"data/resumes/current/<br>gtm-engineering-india / international<br>.pdf + .json"/]
+    CUR[/"data/resumes/current/<br>Navaneeth-Joypal-Resume-I / -G<br>.pdf + .json"/]
     LOG[("navigator.db sent_document<br>requirement_map, facts_snapshot,<br>section_survey, review_choices")]
     FR[("portfolio.db Framings<br>updated")]
     HIS[/"navigator-data history + backups"/]

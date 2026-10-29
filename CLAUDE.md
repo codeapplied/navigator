@@ -9,7 +9,7 @@
 ├── CONTEXT.md           domain language (Job, Application, ...)
 ├── data/
 │   ├── resumes/
-│   │   └── current/     the Base Resume to send, one PDF and its Selection JSON per market (gtm-engineering-india.pdf); earlier versions live in git history
+│   │   └── current/     the Base Resume to send, one PDF and its Selection JSON per market (Navaneeth-Joypal-Resume-I.pdf for India, -G for international); earlier versions live in git history
 │   └── documents/       other Documents kept as files: Cover letter PDFs, markdown
 ├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
 ├── scripts/             Capture page (capture/), Portfolio, Document log, job-needs tally, freelance, fit-playbook and change-map code; vm/ holds gh-app, gh-project, tmux.conf and issue-window.sh (an issue's own pane) and claude-pane-place.sh (Claude panes open in their line of work's tab) and tabs.ts and navi-tab.sh (the `press +` notice and the + profile) and pane-where.sh (the folder and branch strip on top of each pane) and band-update.sh (a merged band change reaches the screen) and pane-watch.sh (Claude's watch on its own pane, #476); laptop/ the browser bridge
