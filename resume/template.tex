@@ -68,8 +68,9 @@
   \begin{center}{\Large\textbf{#1}}\end{center}\vspace{-6pt}
   % One centred line: location | email | phone | profile links (spec
   % decision 8). The old 0.3/0.4/0.3 split can't hold two profile links in
-  % a 0.3 zone; a single line measured on 2026-09-24 still fits at 135
-  % characters, against the real line's ~118.
+  % a 0.3 zone. At 10pt (W1, 2026-10-29) one line holds about 118
+  % characters, the real line's length with no postcode; the build test's
+  % fixture line is kept that long.
   {\centering\ParserSpace #2\par}%
   % Without this gap Xpdf's default reading ran the contact line into a
   % Summary title below it (measured 2026-09-29).

@@ -425,9 +425,9 @@ export function finalize(result: BuildResult, destPdf: string): void {
 export const FIXTURE: ResumeContent = {
   person: {
     name: "Jane Fixture",
-    location: "Bengaluru, India",
-    email: "janefixture.long@example.com",
-    phone: "+91 90000 00000",
+    location: "Mumbai, India",
+    email: "janefixture@example.com",
+    phone: "+91 9000000000",
     profiles: ["https://www.linkedin.com/in/janefixture-example", "https://github.com/janefixture"],
   },
   sections: [

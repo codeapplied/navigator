@@ -164,7 +164,7 @@ needsTectonic("the built PDF's link targets are exactly the URLs given, escaping
 
 needsTectonic("the contact line with both profile links stays on one line", () => {
   const text = readFileSync(compile(FIXTURE, join(SCRATCH, "contact"), "contact").txtPath, "utf8");
-  const line = text.split(/\r?\n/).find((l) => l.includes("Bengaluru, India"));
+  const line = text.split(/\r?\n/).find((l) => l.includes("Mumbai, India"));
   expect(line).toContain("github.com/janefixture");
 }, 60_000);
 
@@ -259,7 +259,7 @@ const LETTER: DocumentContent = {
 
 test("renderLetterTex escapes text, links with \\LinkTag and breaks the sign-off into lines", () => {
   const out = renderLetterTex(LETTER, FIXTURE.person);
-  expect(out).toContain("\\newcommand{\\PersonBlock}{\\Person{Jane Fixture}{Bengaluru, India | ");
+  expect(out).toContain("\\newcommand{\\PersonBlock}{\\Person{Jane Fixture}{Mumbai, India | ");
   expect(out).toContain("Dear Hiring Team,\\par\nI rebuilt a tender tracker \\& published it: \\LinkTag{https://github.com/janefixture/tender\\_tracker}\\par\nI'd like to bring that to your GTM team.\\par\n\\Signoff{Sincerely,\\\\\nJane Fixture}");
   expect(() => renderLetterTex({ ...LETTER, kind: "outreach_message" }, FIXTURE.person)).toThrow(/renders a cover_letter/);
 });
