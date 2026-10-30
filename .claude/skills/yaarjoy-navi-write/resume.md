@@ -201,6 +201,16 @@ Portfolio, so it shows everything the data holds.
    becomes a proposed issue; a critique of a choice is answered, and a
    repeat becomes a proposed rule. Rebuild, verify, rebuild the page, and
    reply with what changed.
+   **Record each Change outcome** (#700) before the rebuild, in
+   `resume/drafts/<name>.outcomes.json` beside the Drafts (`--outcomes <file>`
+   overrides): `{ sentAt, sentCount, outcomes: [{ market: "india" |
+   "international" | "both", group, pos, outcome, reply, text? }] }`. `sentAt`
+   is the UTC time of the send, `sentCount` the items it held. `outcome` is
+   `Kept` (left as drafted), `Reverted` (taken back to the base; set `text` to
+   the reverted wording, as it no longer shows as a change), `Rewritten`
+   (reworded again) or `Answered` (a question, no edit), and `reply` is one
+   line. `group` and `pos` are the change's group and position on the tab.
+   The rebuilt page shows them on the cards and keeps them across reloads.
 5. **On approval**, every Out Workstream, and every In the job seeker chose
    themselves, becomes a Review choice with its reason and who decided
    (`reviewChoices` in SKILL.md step 9).
