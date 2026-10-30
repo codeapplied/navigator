@@ -298,3 +298,12 @@ test("fixHyphenToUnicode maps U+2010 to U+002D in place, and refuses what it can
   expect(() => fixHyphenToUnicode(cmap("1 beginbfrange\n<0370> <0371> [<0041> <2010>]\nendbfrange"))).toThrow(/covers U\+2010/);
   expect(() => fixHyphenToUnicode(Buffer.from("/ToUnicode 5 0 R\nstream\nx\x9c...\nendstream", "latin1"))).toThrow(/compressed/);
 });
+
+test("an Entry's about line prints under its header, before the Bullets", () => {
+  const content = { ...FIXTURE, sections: FIXTURE.sections.map((s) => (s.type === "experience" ? { ...s, entries: s.entries.map((e, i) => (i === 0 ? { ...e, about: { text: "B2B EV-charger company, Canada", facts: [2] } } : e)) } : s)) } as typeof FIXTURE;
+  const out = renderContentTex(content);
+  const header = out.indexOf("\\EntryHeader");
+  const about = out.indexOf("\\EntryAbout{B2B EV-charger company, Canada}");
+  expect(about).toBeGreaterThan(header);
+  expect(about).toBeLessThan(out.indexOf("\\TBul", header));
+});

@@ -38,6 +38,10 @@ export interface EntryBlock {
   title: string;
   dates: string;
   link?: string;
+  // A little-known employer: one plain factual line under the header (what
+  // kind of company, where), citing its Facts. No adjectives or figures
+  // (docs/research/resume-employer-description.md, the job seeker 2026-10-30).
+  about?: { text: string; facts: number[] };
   bullets: Bullet[];
 }
 export interface EduEntry {
@@ -135,7 +139,8 @@ const linkTag = (url?: string) => (url ? ` \\LinkTag{${texUrl(url)}}` : "");
 function entryBlock(e: EntryBlock): string {
   const bullets = e.bullets.map((b) => `\\TBul{${tex(b.text)}${linkTag(b.link)}}`).join("\n");
   const dates = e.link ? `\\LinkTag{${texUrl(e.link)}} ${tex(e.dates)}` : tex(e.dates);
-  return `\\EntryHeader{${tex(e.org)}}{${tex(e.title)}}{${dates}}\n${bullets}\n`;
+  const about = e.about ? `\\EntryAbout{${tex(e.about.text)}}\n` : "";
+  return `\\EntryHeader{${tex(e.org)}}{${tex(e.title)}}{${dates}}\n${about}${bullets}\n`;
 }
 
 function entriesBlock(entries: EntryBlock[]): string {

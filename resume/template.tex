@@ -99,6 +99,8 @@
 % (measured on v4o and FIXTURE, issue #68, 2026-10-06).
 \newcommand{\FieldGap}{\hspace{0.75em}|\hspace{0.75em}}
 \newcommand{\EntryHeader}[3]{\textbf{#1\FieldGap#2\FieldGap#3}\par}
+% One plain line under an Entry header saying what a little-known employer is.
+\newcommand{\EntryAbout}[1]{#1\par}
 % \TBul (issue #50, revised -- inconsistent inter-bullet spacing): each
 % Bullet is its own real paragraph (\par inside a group), not a \parbox
 % stacked on its neighbors via \\. A multi-line \parbox's depth swallows all

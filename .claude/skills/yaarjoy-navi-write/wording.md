@@ -103,6 +103,29 @@ translation sweeps in its own Bullet by default. Fold two into one Bullet's
 "how" clause only when they show the same competency from the same angle,
 and would otherwise read as one point split across lines.
 
+## Capability-level wording
+
+A noun may name the parent activity of a done Fact (the level above the
+task: "CRM data quality" for a dedup Fact) in the Summary's role noun or
+things built, in a Bullet's object, or in a Skills label, when all four hold:
+
+1. A cited Fact is a plain example of that activity, so a reader who asks
+   for one can be given it.
+2. The noun is no job title and trips no Claim limit.
+3. The sentence keeps its context ("for a 4-person B2B sales team"): the
+   same task words name different work elsewhere.
+4. It is no technical-sales term (demo, discovery, proof of concept, RFP,
+   technical win) unless a Fact shows that task.
+
+A neighbouring function (RevOps systems, marketing-ops data) is named only
+in a Cover letter, LinkedIn About, Outreach message or Form answer, as the
+same work in another setting, with its limit stated: "I built the CRM data
+cleanup for a sales team; the same work applies to <their function>, though
+I haven't owned <the part I haven't done>."
+
+Source: `docs/research/resume-summary-adjacent-capability.md` (the adjacency
+ladder, sections 1 and 4); the job seeker, 2026-10-30 ("D1-D5 yes").
+
 ## Coherence
 
 - **Within one Entry**: each Bullet covers a distinct skill or competency

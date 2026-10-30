@@ -22,7 +22,7 @@ function groupsOf(r: ResumeContent): Group[] {
   for (const s of r.sections) {
     if (s.type === "summary") groups.push({ name: "Summary", lines: [{ key: "summary", ...s.claim }] });
     else if (s.type === "experience" || s.type === "projects" || s.type === "leadership")
-      for (const e of s.entries) groups.push({ name: e.org, lines: [{ key: "title bar", text: `${e.title} | ${e.dates}`, facts: [] }, ...e.bullets] });
+      for (const e of s.entries) groups.push({ name: e.org, lines: [{ key: "title bar", text: `${e.title} | ${e.dates}${e.about ? ` | ${e.about.text}` : ""}`, facts: [] }, ...e.bullets] });
     else if (s.type === "education")
       groups.push({ name: "Education", lines: [
         ...s.entries.map((e) => ({ key: e.school, text: `${e.school} | ${e.degreeField} | ${e.dates}`, facts: e.facts })),
