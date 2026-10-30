@@ -30,6 +30,10 @@ _Avoid_: Story (raw stories and Story cards already use it), project, sub-projec
 **Review choice**:
 One In/Out decision the job seeker makes on the Resume review page, about a Workstream or a Fact, with its reason and who made it (the job seeker, a rule, or Claude). It is logged with the approved Resume, so the next review starts from it.
 
+**Change outcome**:
+What Claude did with the job seeker's comment on one change in a Draft: Kept, Reverted, Rewritten or Answered, with a one-line reply. The review page's Changes tab shows it on the change's card (a Reverted change folds into a list at the bottom) and keeps it in a file beside the Draft. Distinct from a Review choice, which is the job seeker's In/Out decision logged with the approved Resume.
+_Avoid_: Result, response
+
 **Bullet**:
 One rendered line-item under an Entry on a Resume, drawn from one or more cited Facts via a Framing. A Framing is the editorial choice of what to emphasise; a Bullet is that choice's specific wording in one build — the same Framing can render as different Bullet text across builds.
 _Avoid_: Line, item, entry (Entry is the whole block a Bullet lives under, not the Bullet itself)
