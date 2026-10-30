@@ -225,12 +225,22 @@ const BULLET_SCRIPT = `document.querySelectorAll('.bullet').forEach(b => b.addEv
   if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }));
 // Approve (#686): refuses while Your list holds items, asks first, then sends
-// one prompt tagged 'approve', apart from the list's 'tracked-batch'.
+// one prompt tagged 'approve', apart from the list's 'tracked-batch'. The ask
+// is in the page (#703): Lavish's sandbox blocks browser pop-ups, so the first press
+// arms the button for 5 seconds and a second press inside that time sends.
 const approveBtn = document.getElementById('approve');
+let approveArmed = null;
 if (approveBtn) approveBtn.addEventListener('click', () => {
   const note = document.getElementById('approve-note');
   if (list.length) { note.textContent = 'Your list holds ' + list.length + ' items: send or remove them first.'; return; }
-  if (!confirm('Approve both versions?')) return;
+  if (!approveArmed) {
+    approveBtn.textContent = 'Click again to approve';
+    approveArmed = setTimeout(() => { approveArmed = null; approveBtn.textContent = 'Approve both versions'; }, 5000);
+    return;
+  }
+  clearTimeout(approveArmed);
+  approveArmed = null;
+  approveBtn.textContent = 'Approve both versions';
   if (window.lavish) {
     window.lavish.queuePrompt('Approve both versions (India and international) of this Draft.', { tag: 'approve', text: 'Approve both versions', data: {} });
     window.lavish.sendQueuedPrompts && window.lavish.sendQueuedPrompts();

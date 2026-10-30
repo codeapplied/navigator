@@ -171,13 +171,27 @@ test("when the markets' changes differ, each market gets its own list", () => {
   expect(html).toContain(">INTERNATIONAL</div><div class=\"opacity-70\">No changes.</div>");
 });
 
-test("a Draft review shows one Approve button that confirms, refuses on a non-empty list, and sends an 'approve' prompt (#686)", () => {
+test("Approve confirms inside the page, with no pop-up: first press arms for 5 s, second sends (#703)", () => {
+  const file = { name: "x.pdf", data: "data:application/pdf;base64,PDF" };
+  const pages = { india: { pages: ["data:image/png;base64,AAA"], file }, international: { pages: ["data:image/png;base64,BBB"], file } };
+  const html = renderReviewPage({ ...data(), draft: true }, pages);
+  const start = html.indexOf("getElementById('approve')");
+  const handler = html.slice(start, html.indexOf("\n});", start));
+  expect(html).not.toMatch(/\b(confirm|alert|prompt)\(/);
+  expect(handler).toContain("Click again to approve");
+  expect(handler).toContain("5000");
+  expect(handler.indexOf("Click again to approve")).toBeLessThan(handler.indexOf("queuePrompt"));
+  expect(handler.indexOf("if (list.length)")).toBeLessThan(handler.indexOf("Click again to approve"));
+  expect(handler).toContain("tag: 'approve'");
+  expect(handler).toContain("Approval sent.");
+});
+
+test("a Draft review shows one Approve button that refuses on a non-empty list and sends an 'approve' prompt (#686)", () => {
   const file = { name: "x.pdf", data: "data:application/pdf;base64,PDF" };
   const pages = { india: { pages: ["data:image/png;base64,AAA"], file }, international: { pages: ["data:image/png;base64,BBB"], file } };
   const html = renderReviewPage({ ...data(), draft: true }, pages);
   expect(html.match(/id="approve"/g)).toHaveLength(1);
   expect(html).toContain("Approve both versions");
-  expect(html).toContain("confirm('Approve both versions?')");
   expect(html).toContain("if (list.length)");
   expect(html).toContain("tag: 'approve'");
 });
