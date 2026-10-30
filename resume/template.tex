@@ -18,7 +18,9 @@
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
-\linespread{0.98}
+% 120% of the 10pt type (12.0pt between lines), Butterick's floor; 0.98 gave
+% 117% (#706, docs/research/resume-solid-bullets-and-polish.md section 3).
+\linespread{1.004}
 % No automatic hyphenation: a word broken across lines ("per-" / "formers")
 % reads back as two words, and a keyword search misses it
 % (docs/research/resume-parsing.md).
