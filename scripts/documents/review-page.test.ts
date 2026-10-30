@@ -150,6 +150,8 @@ test("given Change outcomes, each card shows its outcome and Claude's reply, Rev
   expect(html).toContain("✎ Rewritten");
   expect(html).toContain("<b>Claude:</b> shortened to two lines");
   expect(html).toContain("✓ Kept");
+  const intl = renderReviewPage(data(), undefined, { india: changes, international: changes }, { ...outcomes, outcomes: [{ market: "international" as const, group: "Acme", pos: 4, outcome: "Answered" as const, reply: "only the international copy" }] });
+  expect(intl).toContain("💬 Answered");
   expect(html).toContain("Last list sent");
   expect(html).toContain("3 items");
   expect(html).toContain("Reverted (1)");

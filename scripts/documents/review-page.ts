@@ -308,7 +308,7 @@ function changesTab(changes: Record<Market, Change[]>, outcomes?: Outcomes): str
       const diff = c.kind === "changed" ? wordDiff(c.before!.text, c.after!.text) : { before: esc(c.before?.text ?? ""), after: esc(c.after?.text ?? "") };
       const head = c.group === group ? "" : `<h3 class="font-bold mt-3">${esc((group = c.group))}</h3>`;
       const label = `${c.group} ${where(c.after ?? c.before)}: ${name.toLowerCase()}`;
-      const o = outcomes?.outcomes.find((x) => x.outcome !== "Reverted" && x.group === c.group && x.pos === (c.after ?? c.before)!.pos && (x.market === m || x.market === "both"));
+      const o = outcomes?.outcomes.find((x) => x.outcome !== "Reverted" && x.group === c.group && x.pos === (c.after ?? c.before)!.pos && (x.market === m || x.market === "both" || (same && x.market === "international")));
       const done = o ? `<span class="badge badge-sm ${OUTCOME[o.outcome][1]}">${OUTCOME[o.outcome][0]}</span>` : "";
       const reply = o ? `<div class="text-xs"><b>Claude:</b> ${esc(o.reply)}</div>` : "";
       return `${head}<div class="card bg-base-100"><div class="card-body p-3 gap-2 text-sm">
