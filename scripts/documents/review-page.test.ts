@@ -1,6 +1,6 @@
 // Tests for scripts/documents/review-page.ts: the Resume review page (#230).
 import { test, expect } from "bun:test";
-import { claimsOf, deciderOf, renderReviewPage, type FactView, type ReviewData } from "./review-page";
+import { claimsOf, deciderOf, loadOutcomes, outcomesPath, renderReviewPage, type FactView, type ReviewData } from "./review-page";
 
 test("deciderOf reads who left an entry out from the reason the build wrote", () => {
   expect(deciderOf("Claim limit 48: the job seeker keeps Subject Representative off every Resume")).toBe("job seeker");
@@ -130,6 +130,36 @@ test("given the Draft's changes, a Changes tab shows each one before and after, 
   expect(html).toContain("#2 → #4");
   expect(html).toContain('value="Revert"');
   expect(html).toContain("Built a brand store");
+});
+
+test("given Change outcomes, each card shows its outcome and Claude's reply, Reverted fold at the bottom, the header says what was sent (#700)", () => {
+  const changes = [
+    { group: "Acme", kind: "changed" as const, before: { pos: 2, text: "the outreach led to demos" }, after: { pos: 2, text: "replies led to demos" } },
+    { group: "Acme", kind: "added" as const, after: { pos: 4, text: "Ran weekly pipeline reviews" } },
+  ];
+  const outcomes = {
+    sentAt: "2026-10-30T06:00:00Z",
+    sentCount: 3,
+    outcomes: [
+      { market: "both" as const, group: "Acme", pos: 2, outcome: "Rewritten" as const, reply: "shortened to two lines" },
+      { market: "india" as const, group: "Acme", pos: 4, outcome: "Kept" as const, reply: "kept as drafted" },
+      { market: "both" as const, group: "Acme", pos: 5, outcome: "Reverted" as const, reply: "put back the old bullet", text: "Built a brand store" },
+    ],
+  };
+  const html = renderReviewPage(data(), undefined, { india: changes, international: changes }, outcomes);
+  expect(html).toContain("✎ Rewritten");
+  expect(html).toContain("<b>Claude:</b> shortened to two lines");
+  expect(html).toContain("✓ Kept");
+  expect(html).toContain("Last list sent");
+  expect(html).toContain("3 items");
+  expect(html).toContain("Reverted (1)");
+  expect(html).toContain("Built a brand store");
+  expect(html.indexOf("Reverted (1)")).toBeGreaterThan(html.lastIndexOf("✓ Kept"));
+});
+
+test("a Draft's outcomes file sits beside it, and a missing file means no outcomes (#700)", () => {
+  expect(outcomesPath("resume/drafts/gtm-engineering-india.json")).toBe("resume/drafts/gtm-engineering.outcomes.json");
+  expect(loadOutcomes("/nonexistent/x.outcomes.json")).toBeUndefined();
 });
 
 test("when the markets' changes differ, each market gets its own list", () => {
