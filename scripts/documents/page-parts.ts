@@ -220,8 +220,11 @@ document.addEventListener('click', (ev) => {
 });
 document.getElementById('send').addEventListener('click', () => {
   if (!list.length) return;
-  if (window.lavish) window.lavish.queuePrompt(${jsStr(o.listPrompt)}, { tag: 'tracked-batch', text: ${jsStr(o.listLabel)} + ' ' + list.length + ' items', queueKey: ${jsStr(o.listKey)}, data: { items: list } });
-  document.getElementById('sent').textContent = 'Queued ' + list.length + ' items: now press Send to Agent.';
+  // splice(0) hands the queued prompt its own copy, then empties Your list (#699).
+  const items = list.splice(0);
+  if (window.lavish) window.lavish.queuePrompt(${jsStr(o.listPrompt)}, { tag: 'tracked-batch', text: ${jsStr(o.listLabel)} + ' ' + items.length + ' items', queueKey: ${jsStr(o.listKey)}, data: { items } });
+  render();
+  document.getElementById('sent').textContent = 'Sent ' + items.length + ' items: now press Send to Agent.';
 });
 </script>
 ${ANNOYS_BLOCK}

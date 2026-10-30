@@ -150,6 +150,17 @@ test("a Draft review shows one Approve button that confirms, refuses on a non-em
   expect(html).toContain("tag: 'approve'");
 });
 
+test("Send my list queues a copy, empties Your list and says 'Sent N items' (#699)", () => {
+  const html = renderReviewPage(data());
+  const start = html.indexOf("getElementById('send').addEventListener");
+  const handler = html.slice(start, html.indexOf("\n});", start));
+  expect(handler).toContain("const items = list.splice(0);");
+  expect(handler).toContain("data: { items }");
+  expect(handler.indexOf("render();")).toBeGreaterThan(handler.indexOf("queuePrompt"));
+  expect(handler).toContain("'Sent ' + items.length + ' items");
+  expect(handler).not.toContain("Queued");
+});
+
 test("the current-base review has no Approve button (#686)", () => {
   const file = { name: "x.pdf", data: "data:application/pdf;base64,PDF" };
   const pages = { india: { pages: ["data:image/png;base64,AAA"], file }, international: { pages: ["data:image/png;base64,BBB"], file } };
