@@ -86,3 +86,14 @@ test("batch 1's shape (call shown first, a want, no rank) saves too, and its Res
   expect(earlierDecisions(db, 2)).toEqual({ "crm-admin|resume": { status: "resume", value: "right", job: "Hone" } });
   expect(earlierDecisions(db, 1)).toEqual({});
 });
+
+test("a batch or posting number that isn't a whole number is refused, and a '<' in earlier answers can't close the page's script", () => {
+  const db = navigator();
+  expect(cardProblems(db, { batch: "2;alert(1)" as unknown as number, cards: [card(1, "APPLY")] })).toEqual(['batch "2;alert(1)" is not a whole number from 1']);
+  expect(cardProblems(db, { batch: 2, cards: [{ ...card(1, "APPLY"), id: "1" as unknown as number }] })).toEqual(['posting id "1" is not a whole number']);
+  db.exec("UPDATE market_posting SET company = '</script><b>x' WHERE id = 1");
+  saveBatch(db, { batch: 1, callShownFirst: true, cards: [card(1, "APPLY")] }, { batch: 1, jobs: [{ id: 1, seekerCall: "APPLY", why: [], rank: null, resumeCheck: [{ need: 10, mine: "resume", you: "right", line: "x" }] }] }, NOW);
+  const html = buildPage(db, { batch: 2, cards: [card(3, "SKIP")] }, ck);
+  expect(html).toContain("\\u003c/script>\\u003cb>x");
+  expect(html).not.toContain("</script><b>x");
+});

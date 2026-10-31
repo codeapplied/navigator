@@ -64,9 +64,11 @@ const LABEL: Record<string, string> = { resume: "âœ” On your Resume", silent: "ð
 // exist, a posting twice, a call outside the four.
 export function cardProblems(db: Database, file: CardsFile): string[] {
   const problems: string[] = [];
+  if (!Number.isInteger(file.batch) || file.batch < 1) problems.push(`batch ${JSON.stringify(file.batch)} is not a whole number from 1`);
   const seen = new Set<number>();
   for (const c of file.cards) {
-    if (!db.query("SELECT 1 FROM market_posting WHERE id = ?").get(c.id)) problems.push(`posting ${c.id} is not in the market sample`);
+    if (!Number.isInteger(c.id)) problems.push(`posting id ${JSON.stringify(c.id)} is not a whole number`);
+    else if (!db.query("SELECT 1 FROM market_posting WHERE id = ?").get(c.id)) problems.push(`posting ${c.id} is not in the market sample`);
     if (seen.has(c.id)) problems.push(`posting ${c.id} is in the batch twice`);
     seen.add(c.id);
     if (!CALLS.includes(c.call)) problems.push(`posting ${c.id}: call ${c.call} is not one of ${CALLS.join(", ")}`);
@@ -88,6 +90,9 @@ export function earlierDecisions(db: Database, beforeBatch: number): Record<stri
 }
 
 type Checker = ReturnType<typeof loadResumeCheck>;
+
+// JSON safe inside a <script>: a "<" in the data can't close the tag.
+const scriptJson = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 
 function meter(db: Database, c: Card) {
   const rows = db.query("SELECT code FROM market_need WHERE posting_id = ? AND kind IN ('must','nice')").all(c.id) as { code: string }[];
@@ -158,7 +163,7 @@ export function buildPage(db: Database, file: CardsFile, ck: Checker): string {
 (() => {
   const t0 = Date.now(); let moves = 0;
   // decide once: a choice on one line applies to every line with the same need and the same box, on every card
-  const decisions = Object.assign({}, ${JSON.stringify(seed)});
+  const decisions = Object.assign({}, ${scriptJson(seed)});
   const LABELS = { right: "right", "not-really": "not really", include: "on the Resume", "not-needed": "not needed", "did-it": "you did it, not recorded", "truly-missing": "truly missing", "no-matter": "doesn\\u2019t matter" };
   const short = (rc) => rc.closest(".job").dataset.name.split(" \\u00b7 ")[0];
   const apply = () => document.querySelectorAll(".rc").forEach((rc) => {
