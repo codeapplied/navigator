@@ -110,3 +110,44 @@ export const JOB_NEEDS_SQL = [
   `CREATE TRIGGER posting_need_wording_kept BEFORE UPDATE OF share_id, wording ON posting_need
   BEGIN SELECT RAISE(ABORT, 'a saved wording is never edited: only its need group changes'); END`,
 ];
+
+// The target-role map's market sample (#710): live postings pulled from
+// company job-board feeds, kept apart from Shares so a pulled posting never
+// counts toward the Requirement list on its own. A Share counted in the sample
+// points back to it (share_id), so the tally can mark it as the job seeker's.
+// Each need takes one code from market_code, the fixed list drafted from the
+// first postings and frozen; market_code.tag is the job seeker's step-4 call.
+export const MARKET_SQL = [
+  `CREATE TABLE market_code (
+  code     TEXT PRIMARY KEY,      -- short need name, e.g. 'crm-admin'
+  meaning  TEXT NOT NULL,         -- plain words: what a posting asks for under this code
+  tag      TEXT CHECK (tag IN ('knockout','closable_gap','strength')),  -- NULL until the job seeker tags it
+  added_at TEXT NOT NULL          -- UTC ISO
+)`,
+  `CREATE TABLE market_posting (
+  id           INTEGER PRIMARY KEY,
+  url          TEXT NOT NULL UNIQUE CHECK (url LIKE 'http%'),
+  feed         TEXT NOT NULL CHECK (feed IN ('ashby','greenhouse','lever','personio','share','other')),
+  company      TEXT NOT NULL,
+  job_title    TEXT NOT NULL,
+  family       TEXT NOT NULL,     -- one of the role families, or 'wildcard: <name>'
+  market       TEXT NOT NULL CHECK (market IN ('india','abroad')),
+  location     TEXT,
+  years_asked  TEXT,              -- as the posting says it, e.g. '1-2', '2+'; NULL when not stated
+  salary       TEXT,              -- as shown; NULL when not shown
+  posted_at    TEXT,              -- UTC ISO from the feed; NULL when the feed gives none
+  posting_text TEXT NOT NULL,     -- the posting as pulled
+  share_id     INTEGER REFERENCES posting_share(id),  -- set when this posting is one of the job seeker's Shares
+  pulled_at    TEXT NOT NULL      -- UTC ISO, read from the clock at write time
+)`,
+  `CREATE TABLE market_need (
+  id         INTEGER PRIMARY KEY,
+  posting_id INTEGER NOT NULL REFERENCES market_posting(id),
+  kind       TEXT NOT NULL CHECK (kind IN ('work','must','nice','term')),
+  wording    TEXT NOT NULL,       -- the need as the posting states it, verbatim
+  code       TEXT NOT NULL REFERENCES market_code(code),
+  UNIQUE (posting_id, wording)
+)`,
+  `CREATE TRIGGER market_need_wording_kept BEFORE UPDATE OF posting_id, wording ON market_need
+  BEGIN SELECT RAISE(ABORT, 'a saved wording is never edited: only its code changes'); END`,
+];
