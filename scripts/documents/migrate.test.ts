@@ -3,7 +3,7 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { migrate } from "./migrate";
-import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
+import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, MARKET_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 // navigator.db's applications and build_log exactly as they stood on
 // 2026-09-24 (main = cac2b7f), bugged timestamp defaults included.
@@ -311,5 +311,34 @@ test("a db with Shares but no market sample gains market_code, market_posting an
              VALUES ('https://jobs.example.com/2', 'ashby', 'X', 'Y', 'GTM', 'mars', 't', '2026-10-31T00:00:00Z')`),
   ).toThrow(/CHECK constraint/);
   db.exec("UPDATE market_code SET tag = 'strength' WHERE code = 'crm-admin'");
+  expect(migrate(db)).toEqual([]);
+  db.exec("INSERT INTO posting_share (kind, source, shared_at) VALUES ('mention', 'a RevOps role at a fintech', '2026-10-29T10:00:00Z')");
+  db.exec("INSERT INTO market_posting (feed, company, job_title, family, market, share_id, pulled_at) VALUES ('share', '?', 'RevOps', 'GTM / RevOps', 'india', 2, '2026-10-31T00:00:00Z')");
+  expect(() =>
+    db.exec("INSERT INTO market_posting (url, feed, company, job_title, family, market, posting_text, share_id, pulled_at) VALUES ('https://x.example/9', 'share', 'A', 'B', 'C', 'india', 't', 1, '2026-10-31T00:00:00Z')"),
+  ).toThrow(/UNIQUE constraint/);
+  expect(() =>
+    db.exec("INSERT INTO market_posting (feed, company, job_title, family, market, pulled_at) VALUES ('ashby', 'A', 'B', 'C', 'india', '2026-10-31T00:00:00Z')"),
+  ).toThrow(/CHECK constraint/);
+});
+
+test("a first-version market_posting (link and text required, a Share allowed twice) is rebuilt, keeping its rows and its needs", () => {
+  const db = legacy();
+  migrate(db);
+  db.exec("DROP TRIGGER market_need_wording_kept; DROP TABLE market_need; DROP TABLE market_posting");
+  db.exec(`CREATE TABLE market_posting (
+  id INTEGER PRIMARY KEY, url TEXT NOT NULL UNIQUE CHECK (url LIKE 'http%'),
+  feed TEXT NOT NULL CHECK (feed IN ('ashby','greenhouse','lever','personio','share','other')),
+  company TEXT NOT NULL, job_title TEXT NOT NULL, family TEXT NOT NULL, market TEXT NOT NULL CHECK (market IN ('india','abroad')),
+  location TEXT, years_asked TEXT, salary TEXT, posted_at TEXT, posting_text TEXT NOT NULL,
+  share_id INTEGER REFERENCES posting_share(id), pulled_at TEXT NOT NULL)`);
+  db.exec(MARKET_SQL[2]);
+  db.exec(MARKET_SQL[3]);
+  db.exec("INSERT INTO market_code (code, meaning, added_at) VALUES ('crm-admin', 'runs and cleans the CRM', '2026-10-31T00:00:00Z')");
+  db.exec("INSERT INTO market_posting (url, feed, company, job_title, family, market, posting_text, pulled_at) VALUES ('https://x.example/1', 'ashby', 'A', 'B', 'C', 'abroad', 't', '2026-10-31T00:00:00Z')");
+  db.exec("INSERT INTO market_need (posting_id, kind, wording, code) VALUES (1, 'must', 'CRM admin', 'crm-admin')");
+  expect(migrate(db)).toEqual(["market_posting: screenshot and mention Shares allowed, a Share counted once"]);
+  expect(db.query("SELECT url FROM market_posting").all()).toEqual([{ url: "https://x.example/1" }]);
+  expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
   expect(migrate(db)).toEqual([]);
 });

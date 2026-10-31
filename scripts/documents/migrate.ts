@@ -86,6 +86,16 @@ export function migrate(db: Database): string[] {
         for (const sql of MARKET_SQL) db.exec(sql);
         done.push("created market_code, market_posting and market_need");
       }
+      const market = db.query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'market_posting'").get() as { sql: string };
+      if (!market.sql.includes("share_id     INTEGER UNIQUE")) {
+        // First version (#710) required a link and text, and let a Share in twice: rebuild, keeping every row.
+        const kept = (db.query("PRAGMA table_info(market_posting)").all() as { name: string }[]).map((c) => c.name).join(", ");
+        db.exec(MARKET_SQL[1].replace("CREATE TABLE market_posting (", "CREATE TABLE market_posting_new ("));
+        db.exec(`INSERT INTO market_posting_new (${kept}) SELECT ${kept} FROM market_posting`);
+        db.exec("DROP TABLE market_posting");
+        db.exec("ALTER TABLE market_posting_new RENAME TO market_posting");
+        done.push("market_posting: screenshot and mention Shares allowed, a Share counted once");
+      }
       assertNothingRemoved(before, db);
       const broken = db.query("PRAGMA foreign_key_check").all();
       if (broken.length) throw new Error(`foreign key check failed: ${JSON.stringify(broken)}`);

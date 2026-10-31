@@ -126,7 +126,7 @@ export const MARKET_SQL = [
 )`,
   `CREATE TABLE market_posting (
   id           INTEGER PRIMARY KEY,
-  url          TEXT NOT NULL UNIQUE CHECK (url LIKE 'http%'),
+  url          TEXT UNIQUE CHECK (url IS NULL OR url LIKE 'http%'),  -- NULL only for a screenshot or mention Share
   feed         TEXT NOT NULL CHECK (feed IN ('ashby','greenhouse','lever','personio','share','other')),
   company      TEXT NOT NULL,
   job_title    TEXT NOT NULL,
@@ -136,9 +136,10 @@ export const MARKET_SQL = [
   years_asked  TEXT,              -- as the posting says it, e.g. '1-2', '2+'; NULL when not stated
   salary       TEXT,              -- as shown; NULL when not shown
   posted_at    TEXT,              -- UTC ISO from the feed; NULL when the feed gives none
-  posting_text TEXT NOT NULL,     -- the posting as pulled
-  share_id     INTEGER REFERENCES posting_share(id),  -- set when this posting is one of the job seeker's Shares
-  pulled_at    TEXT NOT NULL      -- UTC ISO, read from the clock at write time
+  posting_text TEXT,              -- the posting as pulled; NULL only for a mention Share
+  share_id     INTEGER UNIQUE REFERENCES posting_share(id),  -- set when this posting is one of the job seeker's Shares; a Share counts once
+  pulled_at    TEXT NOT NULL,     -- UTC ISO, read from the clock at write time
+  CHECK (share_id IS NOT NULL OR (url IS NOT NULL AND posting_text IS NOT NULL))
 )`,
   `CREATE TABLE market_need (
   id         INTEGER PRIMARY KEY,
