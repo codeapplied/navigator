@@ -1,7 +1,7 @@
 {
   "person": {
     "name": "Joypal Navaneeth Bhukya",
-    "location": "Udaipur, India, 313001",
+    "location": "Udaipur, India",
     "email": "joypalnavaneeth@gmail.com",
     "phone": "+91 6369555936",
     "profiles": [
@@ -13,7 +13,7 @@
     {
       "type": "summary",
       "claim": {
-        "text": "GTM engineering and CRM operations builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. Built the lead-enrichment pipeline, CRM cleanup and automation behind a 4-person B2B sales team’s outbound.",
+        "text": "GTM engineering and CRM operations builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. Built the lead-data enrichment and CRM data-quality systems behind a 4-person B2B sales team’s outbound.",
         "facts": [
           3,
           233,
@@ -32,27 +32,29 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Converted 7,670 Canadian EV-market records into 634 decision-maker contacts for a 4-person sales team by building a lead-enrichment waterfall in Clay and Hunter",
+              "text": "Built a lead-enrichment waterfall in Clay, Hunter, RocketReach and HubSpot that turned 7,670 Canadian EV-market records into 634 decision-maker contacts, in an estimated 3 hours with Claude Code against roughly one to two weeks by hand",
               "facts": [
                 233,
                 239,
                 248,
                 353,
                 5,
-                3
+                3,
+                247
               ]
             },
             {
-              "text": "Audited all 222 CRM fields in Pipedrive and built a deduplication pipeline that removed about 1,500 duplicate organizations, about 30% of all organizations, and 500+ duplicate contacts",
+              "text": "Audited all 222 Pipedrive CRM fields and built a deduplication pipeline that removed about 1,500 duplicate organizations (about 30% of all) and 500+ of about 10,000 contacts, ending reps double-emailing the same company",
               "facts": [
                 347,
                 262,
                 234,
-                349
+                349,
+                295
               ]
             },
             {
-              "text": "Built workflow automation and integrations around the CRM: automatic call follow-ups in Pipedrive, email sent from reps' mailboxes through the Pipedrive and Azure APIs, and Smart BCC email sync",
+              "text": "Automated CRM workflows and integrations: call follow-ups in Pipedrive, email sent from reps’ own mailboxes through the Pipedrive and Azure APIs, and Smart BCC email sync",
               "facts": [
                 243,
                 262,
@@ -61,7 +63,7 @@
               ]
             },
             {
-              "text": "Ran most outbound to the enriched contacts from reps’ own mailboxes with Pipedrive sequences and marketing automation, timed to buying signals such as new tenders scraped from procurement portals; replies led to 3 demo sessions with the founder and sales team",
+              "text": "Ran most outbound with Pipedrive sequences and marketing automation timed to buying signals such as new tenders; drew external replies on 61 of 132 email threads (46%), which led to 3 demo sessions and an estimated 3 deal-stage opportunities",
               "facts": [
                 254,
                 290,
@@ -69,17 +71,13 @@
                 255,
                 252,
                 11,
-                288
-              ]
-            },
-            {
-              "text": "Handled 132 outreach, partnership and demo email threads with 65 contacts at 38 organizations; 61 of the 132 (46%) drew an external reply, and several became discovery calls",
-              "facts": [
+                288,
+                292,
                 345
               ]
             },
             {
-              "text": "Built Pipedrive Insights dashboards for biweekly and monthly sales reviews (funnel conversion by stage, lead-to-deal rate, deals added), used them to find stuck deal stages, and fixed the bottlenecks within reach",
+              "text": "Built sales-review dashboards in Pipedrive Insights (funnel conversion by stage, lead-to-deal rate, deals added) for biweekly and monthly reviews, and used them to find stuck deal stages",
               "facts": [
                 351,
                 352,
@@ -87,7 +85,7 @@
               ]
             },
             {
-              "text": "Managed the lead lifecycle: scored inbound leads by fit (company type, project stage, region, job title) with an AI agent (Claude Code), routed them by pipeline and region, and as first contact handed one municipality lead to the right rep; it later ended in a purchase order",
+              "text": "Scored and routed inbound leads across the lead lifecycle with an AI agent (Claude Code), by pipeline and region; as first contact, handed one municipality lead to the right rep, which ended in a purchase order",
               "facts": [
                 242,
                 257,
@@ -95,7 +93,7 @@
               ]
             },
             {
-              "text": "Pulled 374 AI voice-agent records from the ElevenLabs API into SQL (SQLite); found 107 of 295 support sessions never started and 0 ratings were logged, and proposed 6 next steps, some of which the team acted on",
+              "text": "Pulled 374 voice-agent records from the ElevenLabs API into SQL (SQLite) and found 107 of 295 support sessions (36%) never became a conversation and 0 ratings were logged; proposed 6 next steps, some of which the team acted on",
               "facts": [
                 301,
                 261,
@@ -107,7 +105,14 @@
                 360
               ]
             }
-          ]
+          ],
+          "about": {
+            "text": "B2B EV-charger company, Canada",
+            "facts": [
+              3,
+              332
+            ]
+          }
         },
         {
           "org": "Easy Flux Polymers Pvt Ltd",
@@ -128,25 +133,22 @@
               ]
             },
             {
-              "text": "Wrote and published 10+ Amazon listings by bulk upload",
+              "text": "Built the Amazon catalogue end to end: 10+ SKUs with pack and size variants by flat-file bulk upload, A+ content and a 5-page brand store, with titles from a Python correlation analysis of competitor listings; the listings were still live a year later",
               "facts": [
                 85,
                 86,
                 87,
                 89,
                 90,
-                100
-              ]
-            },
-            {
-              "text": "Ranked title keywords with a Python correlation analysis of scraped competitor listings against rating, reviews and Best Seller Rank, and used the list across each product line's titles",
-              "facts": [
+                100,
                 73,
                 93,
                 94,
                 95,
                 96,
-                196
+                196,
+                66,
+                88
               ]
             },
             {
@@ -230,7 +232,7 @@
           "dates": "Oct 2017",
           "bullets": [
             {
-              "text": "Built one of 45 cleaning robots at the student innovation lab for a 270-student Swachh Bharat (cleanliness drive) event that earned a provisional Asia Book of Records certificate",
+              "text": "Built one of 45 cleaning robots at the student innovation lab for a 270-student Swachh Bharat (cleanliness drive) event that earned a provisional certificate from the Asia Book of Records, a regional records registry",
               "facts": [
                 126,
                 121,
@@ -263,7 +265,6 @@
           "label": "Sales & CRM",
           "items": [
             "Data enrichment",
-            "Waterfall enrichment",
             "CRM administration",
             "CRM data hygiene",
             "Lead scoring and routing",
