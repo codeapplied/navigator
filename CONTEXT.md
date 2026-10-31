@@ -126,6 +126,10 @@ _Avoid_: Qualification, must-have, ask
 A posting the job seeker passes on for the job-needs tally, as a link, a screenshot or a mention with no posting behind it, whether or not they apply. Each Share's needs are kept in its own words. A need stated by at least 20% of Shares, and never fewer than 2, is on the Base Resume's Requirement list; the job seeker's own history adds nothing to it.
 _Avoid_: Sample, lead
 
+**Market sample**:
+Real postings pulled from company job boards and LinkedIn for the target-role map, kept in `market_posting`, `market_need` and `market_code` of navigator.db. The job seeker's Shares are counted in it, marked as theirs. It is kept apart from Shares and outside the job-needs tally: it does not feed the Requirement list.
+_Avoid_: Share (a Share is a posting the job seeker passes on), scrape, dataset
+
 **Fit check**:
 Judging each of a Job's Requirements against the Base Resume, before deciding to apply or skip. Each comes out on the base, in the Portfolio but left off the base, or a Gap. It is kept with the Base Resume as sent to that Job. A Requirement found left off the base in three Fit checks is a reason to rebuild the base.
 _Avoid_: Match score, tailoring
