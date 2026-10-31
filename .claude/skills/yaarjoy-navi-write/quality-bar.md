@@ -20,7 +20,7 @@ A rule comes from one of two sources, named on its `Source` line:
 
 ## Summary
 
-**U1. The Resume opens with a 2–3 line Summary of what the job seeker
+**U1. The Resume opens with a 2-line Summary of what the job seeker
 brings.** In this order: a role noun phrase built from function terms that
 target postings use ("GTM engineering and CRM operations builder"), never a
 coined phrase alone; the degrees as its descriptor ("with an IIT Madras
@@ -30,7 +30,7 @@ earlier work is told by its own Entries. It
 adds scope rather than reprinting a Bullet's numbers, and names no
 employer, market or tool. It states value, so it carries no goal ("Seeking
 a ___ role") and no seniority label ("Entry-level").
-- Checked by: reviewer (present, 2–3 lines, the order above, no Bullet's
+- Checked by: reviewer (present, 2 lines, the order above, no Bullet's
   numbers repeated, no employer, market or tool name, value rather than
   goal), writer (GTM engineering named
   as the discipline, never "GTM Engineer" as a title, per Claim limits 39
@@ -80,17 +80,31 @@ A missing result is never passed as done.
 
 **O2. Every figure is countable and named against its base.** Each number
 says what it counts out of ("61 of 132 threads", "about 30% of all
-organizations"). A line never ends on adoption alone ("used by the CEO"):
-give the countable change it led to, or delete the claim. A figure that
-would need "estimated" (a `recalled` basis) is verified against a
-document or deleted; this tightens the Precision hedges rule for Resumes.
-- Checked by: reviewer (a number with no base, an ending on "used"),
-  writer (each figure's `basis` is `documented`)
+organizations"). A line may end on adoption (P2 rung 2) only when the
+adoption is counted against its base ("used in N of N reviews", from a
+Fact); a bare "used by the CEO" ends instead on the countable change it
+led to, drops to rung 3–5, or is deleted. A recalled figure is never
+dropped for being an estimate: the writer makes it meaningful. It prints
+with "an estimated" right before it (the Precision hedges rule), says what
+it counts, and stands against its base or baseline, so a reader sees why it
+matters ("built in about 3 hours, against an estimated 1–2 weeks by hand").
+When the Facts lack that base or baseline, the writer asks the job seeker
+for it before the build; the figure stays out only by the job seeker's
+choice.
+- Checked by: reviewer (a number with no base, a bare ending on "used", an
+  estimate with no base or baseline), writer (each `recalled` figure has its
+  hedge and its base or baseline)
 - Source: the job seeker, 2026-10-12, Base Resume v5 review (issue #130),
   ticking R3 "No line ends on adoption alone (used); use the countable
-  change or delete the claim", R4 "Every number names its base (61 of
-  132)" and R5 "No recalled figure that needs estimated; verify it or
-  delete it".
+  change or delete the claim" and R4 "Every number names its base (61 of
+  132)". The counted-adoption exception: `docs/research/resume-rules-evidence-audit.md`
+  (O2 vs P2, no outcome evidence either way; adopted for consistency), the
+  job seeker, 2026-10-29 ("yes"). Estimates: the job seeker, 2026-10-29,
+  reversing #130's R5 ("No recalled figure that needs estimated; verify it
+  or delete it"): "The estimates might mean something. And hiding or
+  ignoring them doesnt make any sense. Use them. The estimates need to mean
+  something and make complete sense", then "I am saying to make it
+  meaningful", confirmed on the wording ("R1 yes").
 
 **O3. The verb matches the result already in the sentence.** "Deduplicated
 the CRM" over "Administered the CRM" when the line counts duplicates
@@ -255,8 +269,9 @@ against the Fact: if the bullet now claims more, it stays, in every build.
 - Checked by: writer
 
 **D2. List test.** A list of three or more parallel attributes, sub-steps or
-tools that passes D1 is a *detail list*. Keep at most the one item the Job's
-Requirements name; the rest belong to Skills or Tools, or the Story card.
+tools that passes D1 is a *detail list*. Keep at most the one item the Base
+Resume's Requirement list (SKILL.md step 2) names; the rest belong to
+Skills or Tools, or the Story card.
 - Checked by: reviewer (flags lists of three or more), writer (applies D1
   before cutting)
 
@@ -268,10 +283,19 @@ number, a scale, a result or a named tool.
 whole bullet before shortening any bullet past D1.
 - Checked by: writer
 
-**D5. Bullet count (guideline).** About 3–4 bullets for the most recent
-relevant role and 2–3 for a secondary one. Evidence is weak (Folk), so the
-reviewer mentions a count outside this band and never fails a draft on it.
-- Checked by: reviewer (mention only)
+**D5. Bullet count (guideline), and no crowded bullet.** The count follows
+C1: every Bullet proves something no other Bullet proves. About 3–5 for the
+most recent relevant role and 2–3 for a secondary one; beyond that the
+writer proposes merges (keeping-bullet-value rules) and the job seeker
+decides. Each Bullet carries one idea and runs at most 2 printed lines.
+Evidence for any count is Folk, so the reviewer mentions a count outside
+the band and never fails a draft on it.
+- Checked by: reviewer (count: mention only; a Bullet over 2 lines or
+  carrying two ideas: flag)
+- Source: `docs/research/resume-rules-evidence-audit.md` (D5, no outcome
+  evidence for any count) and `docs/research/resume-solid-bullets-and-polish.md`
+  (1–2 lines per Bullet); the job seeker, 2026-10-29: "Yes and the bullet
+  shouldnt be crowded", then "yes" to the wording.
 
 ## Space
 
@@ -285,7 +309,8 @@ source.
 - Checked by: reviewer
 
 **W2. Content earns space by passing a bar.** An item goes into leftover
-space only if (a) it answers a Requirement or is an Outlier recognition
+space only if (a) it answers a Requirement on the Base Resume's Requirement
+list (SKILL.md step 2) or is an Outlier recognition
 (ADR 0003), and (b) it is at least as strong as the weakest item already on
 the page. Otherwise the space stays white.
 - Checked by: writer, naming for each backfill item the Requirement or

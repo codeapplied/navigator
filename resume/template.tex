@@ -18,7 +18,9 @@
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
-\linespread{0.98}
+% 120% of the 10pt type (12.0pt between lines), Butterick's floor; 0.98 gave
+% 117% (#706, docs/research/resume-solid-bullets-and-polish.md section 3).
+\linespread{1.004}
 % No automatic hyphenation: a word broken across lines ("per-" / "formers")
 % reads back as two words, and a keyword search misses it
 % (docs/research/resume-parsing.md).
@@ -55,7 +57,7 @@
 \newtcolorbox{Section}[2][]{enhanced,colback=white,boxrule=0pt,arc=0pt,halign=left,
   left=3pt,right=3pt,top=1pt,bottom=1pt,boxsep=1pt,before skip=4pt,after skip=0pt,
   title={\makebox[\dimexpr\linewidth-8pt\relax][l]{\ParserSpace\textbf{#2}\ifstrempty{#1}{}{\hfill\textbf{#1}}}},
-  coltitle=black,colbacktitle=bar,fonttitle=\small\scshape,
+  coltitle=black,colbacktitle=bar,fonttitle=\normalsize\scshape,
   % The bar pads its text like the box does (3pt + 1pt a side), so its inner
   % width is \linewidth less those 8pt: the bar spans the margins exactly,
   % like the rule below, and its text starts where the body text starts.
@@ -68,9 +70,10 @@
   \begin{center}{\Large\textbf{#1}}\end{center}\vspace{-6pt}
   % One centred line: location | email | phone | profile links (spec
   % decision 8). The old 0.3/0.4/0.3 split can't hold two profile links in
-  % a 0.3 zone; a single line measured on 2026-09-24 still fits at 135
-  % characters, against the real line's ~118.
-  {\centering\small\ParserSpace #2\par}%
+  % a 0.3 zone. At 10pt (W1, 2026-10-29) one line holds about 118
+  % characters, the real line's length with no postcode; the build test's
+  % fixture line is kept that long.
+  {\centering\ParserSpace #2\par}%
   % Without this gap Xpdf's default reading ran the contact line into a
   % Summary title below it (measured 2026-09-29).
   \vspace{2pt}}
@@ -98,6 +101,8 @@
 % (measured on v4o and FIXTURE, issue #68, 2026-10-06).
 \newcommand{\FieldGap}{\hspace{0.75em}|\hspace{0.75em}}
 \newcommand{\EntryHeader}[3]{\textbf{#1\FieldGap#2\FieldGap#3}\par}
+% One plain line under an Entry header saying what a little-known employer is.
+\newcommand{\EntryAbout}[1]{#1\par}
 % \TBul (issue #50, revised -- inconsistent inter-bullet spacing): each
 % Bullet is its own real paragraph (\par inside a group), not a \parbox
 % stacked on its neighbors via \\. A multi-line \parbox's depth swallows all
@@ -113,10 +118,10 @@
 \newcommand{\BulMark}{\textbullet\ }
 \newlength{\bulindent}
 \settowidth{\bulindent}{\BulMark}
-\newcommand{\TBul}[1]{{\hangindent=\bulindent\hangafter=1 \BulMark#1\par}}
+\newcommand{\TBul}[1]{\addvspace{1.5pt}{\hangindent=\bulindent\hangafter=1 \BulMark#1\par}}
 % School, then its location when given, then the dates, one line spaced
 % like \EntryHeader; the degree on the line under it.
-\newcommand{\EduRow}[4]{\textbf{#1}\ifstrempty{#2}{}{\FieldGap#2}\FieldGap#4\par{\itshape #3}\par}
+\newcommand{\EduRow}[4]{\textbf{#1}\ifstrempty{#2}{}{\FieldGap#2}\FieldGap#4\par #3\par}
 % A dotted leader rule setting a trailing line apart from the degrees above.
 % A bare rule-height box, not a text line, so no blank line opens above it.
 \newcommand{\EduDivider}{\par\nointerlineskip\vspace{3pt}\noindent\hbox to\linewidth{\leaders\hbox to 6pt{\hss\rule{3pt}{0.4pt}\hss}\hfill}\par}

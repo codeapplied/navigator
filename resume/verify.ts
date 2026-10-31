@@ -221,7 +221,10 @@ export function claimsOf(content: ResumeContent): CitedClaim[] {
       case "experience":
       case "projects":
       case "leadership":
-        for (const e of s.entries) e.bullets.forEach((b, i) => out.push({ ...b, where: `${s.type}: ${e.org}, bullet ${i + 1}` }));
+        for (const e of s.entries) {
+          if (e.about) out.push({ ...e.about, where: `${s.type}: ${e.org}, about` });
+          e.bullets.forEach((b, i) => out.push({ ...b, where: `${s.type}: ${e.org}, bullet ${i + 1}` }));
+        }
         break;
       case "education":
         for (const e of s.entries) out.push({ text: e.degreeField, facts: e.facts, where: `education: ${e.school}` });
