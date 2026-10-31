@@ -3,7 +3,7 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { migrate } from "./migrate";
-import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
+import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, MARKET_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 // navigator.db's applications and build_log exactly as they stood on
 // 2026-09-24 (main = cac2b7f), bugged timestamp defaults included.
@@ -72,7 +72,7 @@ const addDocument = (db: Database) => addDocumentFor(db, 1);
 test("migrate adds 'prospect', sent_document and company_url, keeps every row, and build_log still points at its Application", () => {
   const db = legacy();
   const before = db.query("SELECT * FROM applications ORDER BY id").all();
-  expect(migrate(db)).toEqual(["applications: added status 'prospect'", "created sent_document", "created posting_share and posting_need"]);
+  expect(migrate(db)).toEqual(["applications: added status 'prospect'", "created sent_document", "created posting_share and posting_need", "created market_code, market_posting and market_need"]);
   // db.query() caches by SQL text; re-running the identical "before" query on
   // the same connection after applications was dropped and rebuilt with an
   // extra column returns stale, misaligned column data (a bun:sqlite
@@ -114,7 +114,7 @@ test("a db already migrated under the first rule (job_url required unless prospe
   db.exec("INSERT INTO applications (id, job_url, company, job_title, status, created_at, updated_at) VALUES (6, NULL, 'The Global Talent Co.', 'GTM Engineer', 'prospect', '2026-09-24T10:00:00Z', '2026-09-24T10:00:00Z')");
   addDocumentFor(db, 6);
   const before = db.query("SELECT * FROM applications ORDER BY id").all();
-  expect(migrate(db)).toEqual(["applications: job_url required only when applied", "created posting_share and posting_need"]);
+  expect(migrate(db)).toEqual(["applications: job_url required only when applied", "created posting_share and posting_need", "created market_code, market_posting and market_need"]);
   expect(db.query("SELECT * FROM applications ORDER BY id").all()).toEqual(before);
   expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
   db.exec("UPDATE applications SET status = 'no_response' WHERE id = 6");
@@ -132,7 +132,7 @@ test("applications without company_url gains it on migrate, keeping every row", 
   db.exec("INSERT INTO applications (id, company, job_title, status, created_at, updated_at) VALUES (7, 'Swish Club', 'GTM Intern', 'prospect', '2026-09-27T10:00:00Z', '2026-09-27T10:00:00Z')");
   addDocumentFor(db, 7);
   const before = db.query("SELECT id, job_url, apply_url, company, job_title, status FROM applications ORDER BY id").all();
-  expect(migrate(db)).toEqual(["applications: added company_url", "created posting_share and posting_need"]);
+  expect(migrate(db)).toEqual(["applications: added company_url", "created posting_share and posting_need", "created market_code, market_posting and market_need"]);
   expect(db.query("SELECT id, job_url, apply_url, company, job_title, status FROM applications ORDER BY id").all()).toEqual(before);
   db.query("UPDATE applications SET company_url = 'https://example.com' WHERE id = 7").run();
   expect(db.query("SELECT company_url FROM applications WHERE id = 7").get()).toEqual({ company_url: "https://example.com" });
@@ -182,7 +182,7 @@ test("a sent_document from before the Section survey gains section_survey, keeps
   db.exec("INSERT INTO applications (id, company, job_title, status) VALUES (1, 'Signzy', 'GTM Associate', 'prospect')");
   const id = addDocument(db);
   const before = db.query("SELECT * FROM sent_document").all();
-  expect(migrate(db)).toEqual(["sent_document: added section_survey", "sent_document: added requirement_map", "sent_document: added review_choices", "created posting_share and posting_need"]);
+  expect(migrate(db)).toEqual(["sent_document: added section_survey", "sent_document: added requirement_map", "sent_document: added review_choices", "created posting_share and posting_need", "created market_code, market_posting and market_need"]);
   expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, section_survey: null, requirement_map: null, review_choices: null })));
   expect(() => db.query("UPDATE sent_document SET section_survey = '[]' WHERE id = ?").run(id)).toThrow(/never edited/);
   expect(migrate(db)).toEqual([]);
@@ -199,7 +199,7 @@ test("a sent_document from before the Requirement map gains requirement_map, kee
   db.exec("INSERT INTO applications (id, company, job_title, status) VALUES (1, 'Signzy', 'GTM Associate', 'prospect')");
   const id = addDocument(db);
   const before = db.query("SELECT * FROM sent_document").all();
-  expect(migrate(db)).toEqual(["sent_document: added requirement_map", "sent_document: added review_choices", "created posting_share and posting_need"]);
+  expect(migrate(db)).toEqual(["sent_document: added requirement_map", "sent_document: added review_choices", "created posting_share and posting_need", "created market_code, market_posting and market_need"]);
   expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, requirement_map: null, review_choices: null })));
   expect(() => db.query("UPDATE sent_document SET requirement_map = '[]' WHERE id = ?").run(id)).toThrow(/never edited/);
   expect(migrate(db)).toEqual([]);
@@ -216,7 +216,7 @@ test("a sent_document from before the review page gains review_choices, keeps it
   db.exec("INSERT INTO applications (id, company, job_title, status) VALUES (1, 'Signzy', 'GTM Associate', 'prospect')");
   const id = addDocument(db);
   const before = db.query("SELECT * FROM sent_document").all();
-  expect(migrate(db)).toEqual(["sent_document: added review_choices", "created posting_share and posting_need"]);
+  expect(migrate(db)).toEqual(["sent_document: added review_choices", "created posting_share and posting_need", "created market_code, market_posting and market_need"]);
   expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, review_choices: null })));
   expect(() => db.query("UPDATE sent_document SET review_choices = '[]' WHERE id = ?").run(id)).toThrow(/never edited/);
   expect(migrate(db)).toEqual([]);
@@ -277,7 +277,7 @@ const freelanceRow = (kind: string, column: string) =>
 test("a pre-freelance sent_document is rebuilt for Proposals and platform profiles, keeping every row and its rules; profile gains languages", () => {
   const db = preFreelance();
   const before = db.query("SELECT * FROM sent_document ORDER BY id").all();
-  expect(migrate(db)).toEqual(["sent_document: can belong to a Proposal or a platform profile", "profile: added languages", "created posting_share and posting_need"]);
+  expect(migrate(db)).toEqual(["sent_document: can belong to a Proposal or a platform profile", "profile: added languages", "created posting_share and posting_need", "created market_code, market_posting and market_need"]);
   expect(db.prepare("SELECT * FROM sent_document ORDER BY id").all()).toEqual(
     (before as object[]).map((r) => ({ ...r, proposal_id: null, platform_profile_id: null, requirement_map: null, review_choices: null })),
   );
@@ -291,5 +291,54 @@ test("a pre-freelance sent_document is rebuilt for Proposals and platform profil
   expect(() => db.exec("UPDATE sent_document SET sent_at = '2026-09-28T12:00:00Z' WHERE id = 1")).toThrow(/already set/);
   expect(() => db.exec("DELETE FROM sent_document WHERE id = 1")).toThrow(/never removed/);
   db.exec(`UPDATE profile SET languages = '[{"language":"English","level":"Fluent"}]'`);
+  expect(migrate(db)).toEqual([]);
+});
+
+test("a db with Shares but no market sample gains market_code, market_posting and market_need; a Share can be counted in the sample and a wording is never edited", () => {
+  const db = legacy();
+  migrate(db);
+  db.exec("DROP TRIGGER market_need_wording_kept; DROP TABLE market_need; DROP TABLE market_posting; DROP TABLE market_code");
+  db.exec("INSERT INTO posting_share (kind, source, company, job_title, posting_text, shared_at) VALUES ('url', 'https://jobs.example.com/1', 'Atlan', 'ABDR', 'text', '2026-10-28T12:44:56Z')");
+  expect(migrate(db)).toEqual(["created market_code, market_posting and market_need"]);
+  db.exec("INSERT INTO market_code (code, meaning, added_at) VALUES ('crm-admin', 'runs and cleans the CRM', '2026-10-31T00:00:00Z')");
+  db.exec(`INSERT INTO market_posting (url, feed, company, job_title, family, market, posting_text, share_id, pulled_at)
+           VALUES ('https://jobs.example.com/1', 'share', 'Atlan', 'ABDR', 'BDR / outbound', 'india', 'text', 1, '2026-10-31T00:00:00Z')`);
+  db.exec("INSERT INTO market_need (posting_id, kind, wording, code) VALUES (1, 'must', 'Pipedrive or HubSpot admin', 'crm-admin')");
+  expect(() => db.exec("UPDATE market_need SET wording = 'CRM admin' WHERE id = 1")).toThrow(/never edited/);
+  expect(() => db.exec("UPDATE market_code SET tag = 'maybe' WHERE code = 'crm-admin'")).toThrow(/CHECK constraint/);
+  expect(() =>
+    db.exec(`INSERT INTO market_posting (url, feed, company, job_title, family, market, posting_text, pulled_at)
+             VALUES ('https://jobs.example.com/2', 'ashby', 'X', 'Y', 'GTM', 'mars', 't', '2026-10-31T00:00:00Z')`),
+  ).toThrow(/CHECK constraint/);
+  db.exec("UPDATE market_code SET tag = 'strength' WHERE code = 'crm-admin'");
+  expect(migrate(db)).toEqual([]);
+  db.exec("INSERT INTO posting_share (kind, source, shared_at) VALUES ('mention', 'a RevOps role at a fintech', '2026-10-29T10:00:00Z')");
+  db.exec("INSERT INTO market_posting (feed, company, job_title, family, market, share_id, pulled_at) VALUES ('share', '?', 'RevOps', 'GTM / RevOps', 'india', 2, '2026-10-31T00:00:00Z')");
+  expect(() =>
+    db.exec("INSERT INTO market_posting (url, feed, company, job_title, family, market, posting_text, share_id, pulled_at) VALUES ('https://x.example/9', 'share', 'A', 'B', 'C', 'india', 't', 1, '2026-10-31T00:00:00Z')"),
+  ).toThrow(/UNIQUE constraint/);
+  expect(() =>
+    db.exec("INSERT INTO market_posting (feed, company, job_title, family, market, pulled_at) VALUES ('ashby', 'A', 'B', 'C', 'india', '2026-10-31T00:00:00Z')"),
+  ).toThrow(/CHECK constraint/);
+});
+
+test("a first-version market_posting (link and text required, a Share allowed twice) is rebuilt, keeping its rows and its needs", () => {
+  const db = legacy();
+  migrate(db);
+  db.exec("DROP TRIGGER market_need_wording_kept; DROP TABLE market_need; DROP TABLE market_posting");
+  db.exec(`CREATE TABLE market_posting (
+  id INTEGER PRIMARY KEY, url TEXT NOT NULL UNIQUE CHECK (url LIKE 'http%'),
+  feed TEXT NOT NULL CHECK (feed IN ('ashby','greenhouse','lever','personio','share','other')),
+  company TEXT NOT NULL, job_title TEXT NOT NULL, family TEXT NOT NULL, market TEXT NOT NULL CHECK (market IN ('india','abroad')),
+  location TEXT, years_asked TEXT, salary TEXT, posted_at TEXT, posting_text TEXT NOT NULL,
+  share_id INTEGER REFERENCES posting_share(id), pulled_at TEXT NOT NULL)`);
+  db.exec(MARKET_SQL[2]);
+  db.exec(MARKET_SQL[3]);
+  db.exec("INSERT INTO market_code (code, meaning, added_at) VALUES ('crm-admin', 'runs and cleans the CRM', '2026-10-31T00:00:00Z')");
+  db.exec("INSERT INTO market_posting (url, feed, company, job_title, family, market, posting_text, pulled_at) VALUES ('https://x.example/1', 'ashby', 'A', 'B', 'C', 'abroad', 't', '2026-10-31T00:00:00Z')");
+  db.exec("INSERT INTO market_need (posting_id, kind, wording, code) VALUES (1, 'must', 'CRM admin', 'crm-admin')");
+  expect(migrate(db)).toEqual(["market_posting: screenshot and mention Shares allowed, a Share counted once"]);
+  expect(db.query("SELECT url FROM market_posting").all()).toEqual([{ url: "https://x.example/1" }]);
+  expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
   expect(migrate(db)).toEqual([]);
 });

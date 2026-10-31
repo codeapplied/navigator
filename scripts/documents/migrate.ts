@@ -4,7 +4,8 @@
 // can belong to a Proposal or a platform profile (freelance spec, decision
 // 13), adds its requirement_map column, adds profile.languages
 // (decision 16), adds review_choices (#230), and creates the job-needs
-// tally's posting_share and posting_need (#234). SQLite can't alter a
+// tally's posting_share and posting_need (#234), and the target-role
+// map's market_code, market_posting and market_need (#710). SQLite can't alter a
 // CHECK, so applications is rebuilt by the documented 12-step procedure
 // (foreign keys off, copy, drop, rename, foreign_key_check). Idempotent: a
 // current db returns [] and is left untouched.
@@ -13,7 +14,7 @@
 import { Database } from "bun:sqlite";
 import { backupDb } from "../backups";
 import { NAVIGATOR_DB, assertNothingRemoved, openDb, schemaSnapshot } from "../data-dir";
-import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, SENT_DOCUMENT_SQL } from "./schema";
+import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, MARKET_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 const APPLICATION_COLUMNS =
   "id, job_url, apply_url, company, job_title, location, ats, source, status, skip_reason, applied_at, resume_path, salary_asked, notes, created_at, updated_at";
@@ -80,6 +81,20 @@ export function migrate(db: Database): string[] {
       if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'posting_share'").get()) {
         for (const sql of JOB_NEEDS_SQL) db.exec(sql);
         done.push("created posting_share and posting_need");
+      }
+      if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'market_posting'").get()) {
+        for (const sql of MARKET_SQL) db.exec(sql);
+        done.push("created market_code, market_posting and market_need");
+      }
+      const market = db.query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'market_posting'").get() as { sql: string };
+      if (!market.sql.includes("share_id     INTEGER UNIQUE")) {
+        // First version (#710) required a link and text, and let a Share in twice: rebuild, keeping every row.
+        const kept = (db.query("PRAGMA table_info(market_posting)").all() as { name: string }[]).map((c) => c.name).join(", ");
+        db.exec(MARKET_SQL[1].replace("CREATE TABLE market_posting (", "CREATE TABLE market_posting_new ("));
+        db.exec(`INSERT INTO market_posting_new (${kept}) SELECT ${kept} FROM market_posting`);
+        db.exec("DROP TABLE market_posting");
+        db.exec("ALTER TABLE market_posting_new RENAME TO market_posting");
+        done.push("market_posting: screenshot and mention Shares allowed, a Share counted once");
       }
       assertNothingRemoved(before, db);
       const broken = db.query("PRAGMA foreign_key_check").all();
