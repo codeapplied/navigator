@@ -127,7 +127,7 @@ A posting the job seeker passes on for the job-needs tally, as a link, a screens
 _Avoid_: Sample, lead
 
 **Market sample**:
-Real postings pulled from company job boards and LinkedIn for the target-role map, kept in `market_posting`, `market_need` and `market_code` of navigator.db. The job seeker's Shares are counted in it, marked as theirs. It is kept apart from Shares and outside the job-needs tally: it does not feed the Requirement list.
+Real postings pulled from company job boards and LinkedIn for the target-role map, kept in `market_posting`, `market_need` and `market_code` of navigator.db. The job seeker's Shares are counted in it, marked as theirs. It is kept apart from Shares and outside the job-needs tally: it does not feed the Requirement list. The job seeker judges it a batch at a time (`market_review`, `scripts/documents/market-batch.ts`); a job they pick APPLY becomes a `prospect` Application, never a Share.
 _Avoid_: Share (a Share is a posting the job seeker passes on), scrape, dataset
 
 **Fit check**:
