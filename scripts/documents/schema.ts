@@ -152,3 +152,30 @@ export const MARKET_SQL = [
   `CREATE TRIGGER market_need_wording_kept BEFORE UPDATE OF posting_id, wording ON market_need
   BEGIN SELECT RAISE(ABORT, 'a saved wording is never edited: only its code changes'); END`,
 ];
+
+// The job seeker's review of market-sample postings, a batch at a time (#714,
+// target-role map step 3). One row per posting shown in a batch: Claude's read
+// and call, then the job seeker's own call and their rank of the batch's jobs.
+// call_shown_first = 1 when Claude's call was on screen before the job seeker
+// answered (batch 1), so that answer can't test Claude's read. A posting may be
+// shown again in a later batch (the prediction test, #716). An APPLY pick links
+// its prospect Application; the posting never becomes a Share, so a review
+// stays out of the Requirement list.
+export const MARKET_REVIEW_SQL = `CREATE TABLE market_review (
+  id               INTEGER PRIMARY KEY,
+  posting_id       INTEGER NOT NULL REFERENCES market_posting(id),
+  batch            INTEGER NOT NULL CHECK (batch >= 1),
+  claude_call      TEXT NOT NULL CHECK (claude_call IN ('APPLY','STRETCH','MAYBE','SKIP')),
+  claude_read      TEXT NOT NULL,     -- JSON: {plain, facts, strengths, stretch, knockout, reason, yearsNote}, as shown on the card
+  call_shown_first INTEGER NOT NULL CHECK (call_shown_first IN (0,1)),
+  seeker_call      TEXT CHECK (seeker_call IN ('APPLY','STRETCH','MAYBE','SKIP')),  -- NULL when the job seeker left it unanswered
+  rank             INTEGER CHECK (rank >= 1),          -- 1 = the job they want most in the batch; NULL in batch 1 (no ranking then)
+  want             INTEGER CHECK (want BETWEEN -2 AND 2),  -- batch 1's want slider; NULL when untouched or not asked
+  why              TEXT NOT NULL DEFAULT '[]',  -- JSON: what decided it (work, place, pay, company, level, shift)
+  resume_check     TEXT NOT NULL DEFAULT '[]',  -- JSON: [{need, mine, you, line}], the job seeker's answer per asked line
+  note             TEXT,
+  application_id   INTEGER REFERENCES applications(id),  -- set for an APPLY pick
+  reviewed_at      TEXT NOT NULL,     -- UTC ISO, read from the clock at save time
+  UNIQUE (batch, posting_id),
+  UNIQUE (batch, rank)
+)`;
