@@ -25,6 +25,15 @@ one.
 
 For a Job, this replaces SKILL.md steps 3–9.
 
+**Step 0, still open?** (#688) Before step 1, run `bun scripts/job-needs/liveness.ts <url>`
+(`docs/agents/job-needs.md`, Still-open check). The Share is saved either way.
+- `closed`: show the job seeker the evidence line; on their ok, set the
+  Application `skipped` with a `skip_reason` ("posting closed: <evidence>") and
+  stop. No Fit check.
+- `open`: go on.
+- `unknown`: go on, and open the Fit check page's summary with "couldn't
+  confirm open".
+
 1. **Market**: `india` when the employer hires in India (an Indian company,
    or a global company's India entity); `international` otherwise, a remote
    Job at a non-Indian company included.
