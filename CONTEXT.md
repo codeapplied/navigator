@@ -130,6 +130,10 @@ _Avoid_: Sample, lead
 Real postings pulled from company job boards and LinkedIn for the target-role map, kept in `market_posting`, `market_need` and `market_code` of navigator.db. The job seeker's Shares are counted in it, marked as theirs. It is kept apart from Shares and outside the job-needs tally: it does not feed the Requirement list. The job seeker judges it a batch at a time (`market_review`, `scripts/documents/market-batch.ts`); a job they pick APPLY becomes a `prospect` Application, never a Share.
 _Avoid_: Share (a Share is a posting the job seeker passes on), scrape, dataset
 
+**Strength**, **Closable gap**, **Knockout**:
+The tag the job seeker gives each market code (`market_code.tag`), one per code, applied to every posting that asks for it. A **Strength** is something they can show today with Portfolio proof, so a Resume says it. A **Closable gap** is something they can't show today but weeks of work would make provable (a course, a small project, a Read-back of work they did); it does not stop an Application. A **Knockout** can't change within the job search (years of tenure, a language, a rule they won't bend), so a posting that asks for it screens them out. For a term code (pay, place, shift), Strength means the term works for them. A Strength can still call for careful Resume wording; the tag says it is true, not how to phrase it.
+_Avoid_: Gap (the Fit check's word for a Requirement with no support in the Portfolio), weakness (a Self-assessment item)
+
 **Fit check**:
 Judging each of a Job's Requirements against the Base Resume, before deciding to apply or skip. Each comes out on the base, in the Portfolio but left off the base, or a Gap. It is kept with the Base Resume as sent to that Job. A Requirement found left off the base in three Fit checks is a reason to rebuild the base.
 _Avoid_: Match score, tailoring
