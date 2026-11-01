@@ -24,6 +24,17 @@ An open posting then goes through the deal-breaker rules (`docs/agents/deal-brea
 
 The closed-phrase list is adapted from career-ops `check-liveness.mjs` (MIT, santifer/career-ops).
 
+## Finding jobs (#687)
+
+On a `find jobs` message, career-ops's scan (kept trial in `~/trials/career-ops`, #683) reads the public job feeds of the companies in its `portals.yml` (Lever, Greenhouse, Ashby, SmartRecruiters; Indian cities and Remote; GTM / BD / ops titles). Only its finding step is used: no scoring, no CV, no tracker, no form filling. The job seeker's CV never goes into it.
+
+1. Run `cd ~/trials/career-ops && node scan.mjs --quiet --json`. It saves its seen-jobs list (`data/scan-history.tsv`), so a repeat scan lists only jobs not seen before. `--dry-run` previews without saving; do not use it for the real run.
+2. The receipt's `added_urls` are the new jobs. Look each URL up in `data/pipeline.md`: its line holds `url | company | title | location | posted`. Show them as a table (company, title, location, posted, link). `added: 0`: say "no new jobs".
+3. The job seeker picks. Each pick is handled as a bare Job URL: open it, save the Share (above), then the still-open check, the deal-breakers (`docs/agents/deal-breakers.md`) and the Fit check. A job not picked stays seen and is not listed again.
+4. A company missing from the list, or a dead feed (`errors` in the receipt): edit `portals.yml` only on the job seeker's ok.
+
+A daily timer (`install-scan-schedule.sh`) is not installed; it is a separate ask.
+
 ## Fixing the grouping
 
 When the job seeker says two needs are one, merge them with `regroup <from> <to>`. When one group holds two needs, move each stray wording with `move <wording> <to>`. Only the group changes: a saved wording is never edited.
