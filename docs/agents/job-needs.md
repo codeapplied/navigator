@@ -11,6 +11,17 @@ The Base Resume's Requirement list comes only from Shares: postings the job seek
 
 Done when the `add` command prints the Share's id.
 
+## Still-open check (#688)
+
+After the Share is saved and before the Fit check (`.claude/skills/yaarjoy-navi-write/resume.md`, Fit check, step 0), check the posting still takes applications:
+
+1. `bun scripts/job-needs/liveness.ts <url>` asks the site's feed (Greenhouse, Lever, Ashby, Workday). It prints `open`, `closed` or `unknown` with an evidence line.
+2. `unknown` with `via: none` (no feed; Breezy, Keka, custom pages): read the page in the laptop Chrome (`yaarjoy-navi-browser`) and pipe its text into `bun scripts/job-needs/liveness.ts <url> --page`.
+3. `closed`: show the evidence to the job seeker; skip the Job with a `skip_reason` only on their ok. The Share stays saved and counts (#234).
+4. Still `unknown`: the Fit check goes ahead with a "couldn't confirm open" line.
+
+The closed-phrase list is adapted from career-ops `check-liveness.mjs` (MIT, santifer/career-ops).
+
 ## Fixing the grouping
 
 When the job seeker says two needs are one, merge them with `regroup <from> <to>`. When one group holds two needs, move each stray wording with `move <wording> <to>`. Only the group changes: a saved wording is never edited.
