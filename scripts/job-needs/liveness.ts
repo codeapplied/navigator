@@ -14,7 +14,6 @@ export type Fetcher = (url: string) => Promise<{ status: number; json: () => Pro
 
 export const CLOSED_PHRASES = [
   "no longer accepting applications",
-  "no longer available",
   "no longer open",
   "this job is no longer",
   "this position has been filled",
@@ -29,9 +28,7 @@ export const CLOSED_PHRASES = [
   "not currently accepting applications",
   "we are no longer hiring",
   "the job you are looking for is no longer",
-  "sorry, this job",
   "job not found",
-  "page not found",
 ];
 
 const APPLY_CUES = ["apply now", "apply for this job", "apply for this position", "submit application", "easy apply", "apply on"];
