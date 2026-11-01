@@ -13,13 +13,14 @@
     {
       "type": "summary",
       "claim": {
-        "text": "GTM engineering and CRM operations builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. Built the lead-data enrichment and CRM data-quality systems behind a 4-person B2B sales team’s outbound.",
+        "text": "GTM engineering and CRM operations builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. Built the lead-enrichment, CRM and sales-reporting systems a 4-person B2B sales team used for its outbound.",
         "facts": [
           3,
           233,
           234,
           243,
-          252
+          252,
+          351
         ]
       }
     },
@@ -63,7 +64,7 @@
               ]
             },
             {
-              "text": "Ran most outbound with Pipedrive sequences and marketing automation timed to buying signals such as new tenders; drew external replies on 61 of 132 email threads (46%), which led to 3 demo sessions and an estimated 3 deal-stage opportunities",
+              "text": "Ran most outbound with Pipedrive sequences and marketing automation timed to buying signals; drew external replies on 61 of 132 outreach and partnership threads, which led to 3 demo sessions and an estimated 3 deal-stage opportunities",
               "facts": [
                 254,
                 290,
@@ -77,11 +78,20 @@
               ]
             },
             {
-              "text": "Built sales-review dashboards in Pipedrive Insights (funnel conversion by stage, lead-to-deal rate, deals added) for biweekly and monthly reviews, and used them to find stuck deal stages",
+              "text": "Built BI dashboards and funnel reports in Pipedrive Insights (conversion by stage, lead-to-deal rate, deals added) for the reps and CEO in biweekly and monthly sales reviews, and used them to find stuck deal stages",
               "facts": [
                 351,
                 352,
                 244
+              ]
+            },
+            {
+              "text": "Turned the CEO’s sales-coverage, account-ownership and proposal-review structure into a Pipedrive process; wrote a 28-field CRM data dictionary and a 32-page operations reference, and gave reps pre-call research briefs",
+              "facts": [
+                327,
+                348,
+                320,
+                259
               ]
             },
             {
@@ -120,7 +130,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "With 1 other intern, pitched 150 new B2B accounts in Udaipur with a live biodegradability demonstration and set 22 meetings; prospects requested 13 samples and placed 2 orders, passed to the director",
+              "text": "With 1 other intern, pitched 150 new B2B accounts in Udaipur in person with a live biodegradability demonstration and set 22 meetings; prospects requested 13 samples and placed 2 orders, passed to the director",
               "facts": [
                 103,
                 105,
@@ -133,7 +143,7 @@
               ]
             },
             {
-              "text": "Built the Amazon catalogue end to end: 10+ SKUs with pack and size variants by flat-file bulk upload, A+ content and a 5-page brand store, with titles from a Python correlation analysis of competitor listings; the listings were still live a year later",
+              "text": "Built the Amazon catalogue end to end: 10+ SKUs with pack and size variants by flat-file bulk upload, A+ content and a 5-page brand store, with titles from a Python correlation analysis of competitor listings",
               "facts": [
                 85,
                 86,
