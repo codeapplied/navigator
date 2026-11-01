@@ -20,6 +20,8 @@ After the Share is saved and before the Fit check (`.claude/skills/yaarjoy-navi-
 3. `closed`: show the evidence to the job seeker; skip the Job with a `skip_reason` only on their ok. The Share stays saved and counts (#234).
 4. Still `unknown`: the Fit check goes ahead with a "couldn't confirm open" line.
 
+An open posting then goes through the deal-breaker rules (`docs/agents/deal-breakers.md`, #689) before the Fit check.
+
 The closed-phrase list is adapted from career-ops `check-liveness.mjs` (MIT, santifer/career-ops).
 
 ## Fixing the grouping

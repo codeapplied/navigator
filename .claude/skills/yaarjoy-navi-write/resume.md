@@ -39,6 +39,13 @@ For a Job, this replaces SKILL.md steps 3–9.
 1. **Market**: `india` when the employer hires in India (an Indian company,
    or a global company's India entity); `international` otherwise, a remote
    Job at a non-Indian company included.
+   **Step 1b, deal-breakers?** (#689) Pipe the posting text into
+   `bun scripts/job-needs/deal-breakers.ts <market>` (`docs/agents/deal-breakers.md`).
+   - `skip`: show the job seeker the quoted line; on their ok, set the Application
+     `skipped` with a `skip_reason` (the rule and the quoted line) and stop. No Fit check.
+   - `flag`: one line per hit in the Fit check page's summary (quoted line and note;
+     a visa flag reads "ask about sponsorship at screening"). Go on.
+   - `pass`: go on.
 2. **Requirements**: list the posting's Requirements verbatim (SKILL.md
    step 2).
 3. **Judge each** against `currentBase(db, market)`'s row: its
