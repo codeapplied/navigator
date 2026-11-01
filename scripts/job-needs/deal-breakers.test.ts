@@ -20,6 +20,10 @@ test("0-1 years passes", () => {
   expect(check("0-1 years of experience", "india").verdict).toBe("pass");
 });
 
+test("company age is not a years ask", () => {
+  expect(check("We have 10 years of experience in fintech.", "india").verdict).toBe("pass");
+});
+
 test("years not about experience are ignored", () => {
   expect(check("We have been in business for 10 years.", "india").verdict).toBe("pass");
 });

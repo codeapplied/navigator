@@ -1,6 +1,6 @@
 # Deal-breaker rules (#689)
 
-The job seeker's own rules, run on a Job posting right after the still-open check (`docs/agents/job-needs.md`) and before the Fit check (`.claude/skills/yaarjoy-navi-write/resume.md`, Fit check, step 0b). Idea adapted from career-ops `modes/oferta.md`, Dealbreaker gate (MIT, santifer/career-ops).
+The job seeker's own rules, run on a Job posting right after the still-open check (`docs/agents/job-needs.md`) and before the Fit check (`.claude/skills/yaarjoy-navi-write/resume.md`, Fit check, step 1b). Idea adapted from career-ops `modes/oferta.md`, Dealbreaker gate (MIT, santifer/career-ops).
 
 Run: `bun scripts/job-needs/deal-breakers.ts <india|international>` with the posting text on stdin. Rules in code: `scripts/job-needs/deal-breakers.ts`.
 

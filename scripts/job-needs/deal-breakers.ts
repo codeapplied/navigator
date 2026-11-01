@@ -10,7 +10,8 @@ export type Hit = { rule: "years" | "visa" | "pay"; verdict: "skip" | "flag"; li
 export type Result = { verdict: "skip" | "flag" | "pass"; hits: Hit[] };
 
 const YEARS = /(\d+(?:\.\d+)?)\s*(?:(?:-|–|to)\s*(\d+(?:\.\d+)?))?\s*(\+)?\s*(?:years?|yrs?)\b/gi;
-const VISA = /(no|not|unable to|cannot|can't|without)\s+(visa\s+)?sponsor|sponsorship|right to work|authori[sz]ed to work|work authori[sz]ation|work permit/i;
+const COMPANY_LINE = /\b(we have|we've|our|founded|since)\b/i;
+const VISA =/(no|not|unable to|cannot|can't|without)\s+(visa\s+)?sponsor|sponsorship|right to work|authori[sz]ed to work|work authori[sz]ation|work permit/i;
 const PAY = /(\d+(?:\.\d+)?)\s*(?:(?:-|–|to)\s*(\d+(?:\.\d+)?))?\s*(?:lpa|lakhs?|lacs?)\b/gi;
 
 const PAY_FLOOR = { india: 12, international: 10 } as const;
@@ -22,8 +23,10 @@ function lines(text: string): string[] {
 function yearsHit(text: string): Hit | null {
   let best: { low: number; line: string } | null = null;
   for (const line of lines(text)) {
-    if (!/experience|exp\b/i.test(line)) continue;
+    if (COMPANY_LINE.test(line)) continue;
     for (const m of line.matchAll(YEARS)) {
+      const after = line.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 40);
+      if (!/experience|exp\b/i.test(after)) continue;
       const low = Number(m[1]);
       if (!best || low > best.low) best = { low, line };
     }
