@@ -46,3 +46,7 @@ test("sample closed page reads closed with the phrase as evidence", () => {
 test("a page with neither signal is unknown", () => {
   expect(checkPageText("Loading...").status).toBe("unknown");
 });
+
+test("vague phrases on a live page do not mark it closed", () => {
+  expect(checkPageText("Engineer. This benefit is no longer available to contractors. Page not found? Apply now").status).toBe("open");
+});

@@ -31,8 +31,10 @@ For a Job, this replaces SKILL.md steps 3–9.
   Application `skipped` with a `skip_reason` ("posting closed: <evidence>") and
   stop. No Fit check.
 - `open`: go on.
-- `unknown`: go on, and open the Fit check page's summary with "couldn't
-  confirm open".
+- `unknown` (no feed, or the feed failed): read the page in the laptop Chrome
+  (`yaarjoy-navi-browser`) and pipe its text to `liveness.ts <url> --page`;
+  act on that result as above. Still `unknown`: go on, and open the Fit check
+  page's summary with "couldn't confirm open".
 
 1. **Market**: `india` when the employer hires in India (an Indian company,
    or a global company's India entity); `international` otherwise, a remote
