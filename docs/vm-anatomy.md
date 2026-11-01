@@ -162,7 +162,7 @@ Leave as is, already a skill, script or agent and used: the start check (`grilli
 | `anatomy` | Build crafted, highly detailed, interactive isometric SVG figures that explain a technical idea as a real physical object (a test rig, a dial gauge, … | — | 2: docs/issue-anatomy.md, scripts/vm-anatomy.ts |
 | `axi` | AXI defines ergonomic standards for building CLI tools that autonomous agents interact with through shell execution. | — | 4: ~/.claude/skills/yaarjoy-axi/SKILL.md, ~/.claude/skills/yaarjoy-axi/catalog.md |
 | `binance-agentic-wallet` | **switched off in settings.** This skill drives the `baw` CLI to manage a Binance Web3 wallet — sign-in/sign-out, balance and history queries, security settings, token transfers, … | — | 1: ~/.claude/settings.json |
-| `lavish` | Turn complex or visual agent responses into rich, reviewable HTML artifacts (HTML files) the user can annotate and send feedback on, using the lavish… | — | 16: ~/.claude/CLAUDE.md, CLAUDE.md |
+| `lavish` | Turn complex or visual agent responses into rich, reviewable HTML artifacts (HTML files) the user can annotate and send feedback on, using the lavish… | — | 17: ~/.claude/CLAUDE.md, CLAUDE.md |
 | `reverse-engineer-anything` | Reverse engineer native, managed, Electron/JavaScript, packaged, firmware, and browser targets with REA. | — | loads by its description |
 | `yaarjoy-axi` | Suggests an AXI (agent-ergonomic CLI, axi.md) once a tool keeps fighting back - the same step fails a third time in a session, a workaround recurs ac… | — | loads by its description |
 | `yaarjoy-claude-pane` | How Claude finds or opens its own tmux pane on the user's screen and runs work there - a command the user would otherwise run or paste, a long-runnin… | #476 #615 #335 #439 | 5: ~/.claude/rules/safe-execution.md, ~/.claude/hooks/claude-autocommit.sh |
@@ -178,7 +178,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 <!-- vm-anatomy:skills-project -->
 | Name | What | Why | Used by |
 |---|---|---|---|
-| `yaarjoy-navi-browser` | How to drive the browser in navigator - the laptop's Chrome reached through a tunnel from the VM, via Playwright MCP. | #600 #141 #417 #588 | 2: CLAUDE.md, docs/agents/job-needs.md |
+| `yaarjoy-navi-browser` | How to drive the browser in navigator - the laptop's Chrome reached through a tunnel from the VM, via Playwright MCP. | #600 #141 #417 #588 | 3: CLAUDE.md, .claude/skills/yaarjoy-navi-write/resume.md |
 | `yaarjoy-navi-gig` | Records a freelance Gig, drafts its Proposal letter and tracks the Proposal to its outcome. | — | 4: CLAUDE.md, .claude/skills/yaarjoy-navi-write/SKILL.md |
 | `yaarjoy-navi-handoff` | Hands a chat's state to the next reader through GitHub - a Stopped at comment on the chat's own issue, facts on an issue it touched, a new issue, the… | #667 #668 #579 | 4: .claude/skills/yaarjoy-navi-issue-file/SKILL.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
 | `yaarjoy-navi-ingest` | Turns new career material into Portfolio drafts and confirms them in one batch Read-back. | — | 13: ~/.claude/settings.json, .claude/agents/whats-waiting.md |
@@ -264,14 +264,14 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 <!-- vm-anatomy:scripts -->
 | Name | What | Why | Used by |
 |---|---|---|---|
-| `scripts/annoys-block.ts` | The "This annoys me" button every Lavish page carries (~/.claude/lavish.md, #239). | #239 #685 | 5: docs/agents/capture.md, scripts/capture/capture.ts |
+| `scripts/annoys-block.ts` | The "This annoys me" button every Lavish page carries (~/.claude/lavish.md, #239). | #239 #685 | 6: docs/agents/capture.md, scripts/capture/capture.ts |
 | `scripts/azure-spend.ts` | Azure spend for the Check button (#553): this month's spend against the budget, from the Consumption budgets lookup (`az rest .../providers/Microsoft… | #553 | 2: .claude/agents/whats-waiting.md, docs/vm-setup.md |
-| `scripts/backups.ts` | Backs a database up to <data folder>/backups/ before a write or migration, as <prefix>-<UTC ISO, ":" and "." as "-">.db, and keeps only the newest MA… | — | 8: docs/resume-pipeline.md, scripts/documents/fit-page.ts |
+| `scripts/backups.ts` | Backs a database up to <data folder>/backups/ before a write or migration, as <prefix>-<UTC ISO, ":" and "." as "-">.db, and keeps only the newest MA… | — | 9: docs/resume-pipeline.md, scripts/documents/fit-page.ts |
 | `scripts/browser-doctor.ts` | Checks the browser bridge hop by hop (#98): Playwright MCP on the VM drives the laptop's Chrome through an SSH reverse tunnel. | #98 #600 #141 #417 | 3: .claude/skills/yaarjoy-navi-browser/SKILL.md, docs/vm-setup.md |
 | `scripts/capture/capture.ts` | The Capture page (#238): the job seeker's one box, sorted by Claude into cards, each with a kind. | #238 #236 | 2: ~/.claude/skills/reverse-engineer-anything/references/runtime-observation.md, docs/agents/capture.md |
 | `scripts/change-map.ts` | Gathers what a piece of work changed, for the change map Claude posts when an issue closes (#446): the PRs that finish it or are part of it, their fi… | #446 #413 | 2: .claude/skills/yaarjoy-navi-issue-start/SKILL.md, docs/issue-anatomy.md |
 | `scripts/choices.ts` | Choices on an issue: a question to the job seeker that outlives the chat that asked it (#256, guide in docs/agents/issue-tracker.md, Asking the job s… | #256 #535 | 3: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/agents/issue-tracker.md |
-| `scripts/data-dir.ts` | Where the live databases sit (ADR 0009): one shared folder outside the repo, so every session and worktree reads and writes the same copy, and git ne… | — | 20: CLAUDE.md, .claude/rules/live-databases.md |
+| `scripts/data-dir.ts` | Where the live databases sit (ADR 0009): one shared folder outside the repo, so every session and worktree reads and writes the same copy, and git ne… | — | 21: CLAUDE.md, .claude/rules/live-databases.md |
 | `scripts/data-snapshot.ts` | The live databases' history (ADR 0009). | — | 5: ~/.claude/settings.json, ~/.claude/hooks/data-snapshot.sh |
 | `scripts/disk-space.ts` | Warns before the VM's disk fills (#214): free space under 10 GB, or the trash over 5 GB, with the biggest trash items. | #214 #195 #547 | 4: ~/.claude/settings.json, .claude/agents/whats-waiting.md |
 | `scripts/documents/applications-waiting.ts` | Applications waiting on the job seeker's next move: a prospect left 3+ days (apply or skip), and an applied one silent 7+ days (follow up) or 28+ day… | — | 1: .claude/agents/whats-waiting.md |
@@ -279,8 +279,9 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/documents/log.ts` | The Sent-Document log (spec decision 3): one sent_document row per Sent Document the job seeker approved, tied to its Application, recording what it … | — | 13: ~/.claude/hooks/work-guard.ts, .claude/skills/yaarjoy-navi-ingest/SKILL.md |
 | `scripts/documents/market-batch.ts` | A batch of market-sample jobs for the job seeker to judge (#714, target-role map step 3). | #714 #234 | nothing found |
 | `scripts/documents/market-check.ts` | The Resume check on a market batch card (#714): each line a market-sample posting asks for, sorted into On your Resume / Silently ignored (in the Por… | #714 | 1: scripts/documents/market-batch.ts |
+| `scripts/documents/market-tags.ts` | Tags for the market codes (#715, target-role map step 4). | #715 | nothing found |
 | `scripts/documents/migrate.ts` | Brings the live navigator.db (scripts/data-dir.ts) up to scripts/documents/schema.ts: rebuilds applications with the 'prospect' status and the job_ur… | #230 #234 #710 #714 | 4: scripts/documents/schema.ts, scripts/portfolio/history.ts |
-| `scripts/documents/page-parts.ts` | Pieces the Resume review page (#230) and the Fit check page (#237) share: escaping, IST time, badges, a Fact's details, the act panel, the list tray,… | #230 #237 | 5: docs/resume-pipeline.md, scripts/documents/fit-page.ts |
+| `scripts/documents/page-parts.ts` | Pieces the Resume review page (#230) and the Fit check page (#237) share: escaping, IST time, badges, a Fact's details, the act panel, the list tray,… | #230 #237 | 6: docs/resume-pipeline.md, scripts/documents/fit-page.ts |
 | `scripts/documents/resume-diff.ts` | Before and after of a Resume (#157): every line the Draft changed, moved, added or removed against the current Base Resume, so the job seeker sees ea… | #157 | 1: scripts/documents/review-page.ts |
 | `scripts/documents/review-page.ts` | The Resume review page (#230): the current Base Resume beside everything the Portfolio holds, so the job seeker sees what went in, what stayed out an… | #230 #700 | 2: .claude/skills/yaarjoy-navi-write/resume.md, docs/resume-pipeline.md |
 | `scripts/documents/schema.ts` | navigator.db's schema for the Sent-Document log and the Applications it hangs off (spec decision 3). | — | 7: scripts/documents/log.ts, scripts/documents/migrate.ts |
