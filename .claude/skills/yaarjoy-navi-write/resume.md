@@ -223,6 +223,13 @@ both versions: finalize, log, PR (Finalize, below), then report in chat. Word
 every write's approval as "approve (review page)". A chat reply of "approved"
 still counts.
 
+**No approval prompts while the job seeker is still working** (2026-11-01,
+issue #709: "after every small change and when i need to still work on the
+resume. you ask for approve. i want to change that"). Apply each edit, rebuild,
+verify and say what changed, without asking for approval or ending the reply
+on the Approve button. Finalize only on the Approve press, or when the job
+seeker says they are done.
+
 Done when the job seeker approves on the page, with every list item
 accounted for.
 
