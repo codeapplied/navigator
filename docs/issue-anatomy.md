@@ -35,7 +35,8 @@ flowchart TD
   Review -- "no findings or skip" --> PR["🤖 ship open: push, PR 'Closes #n'<br/>🤖 ship land: auto-merge, checks, cleanup<br/>🐙 test check must pass"]
   PR --> Merge["🐙 merges, deletes the branch,<br/>closes the issue → board Done"]
   Merge --> Map["🤖 change map comment (change-map.ts, also flags open issues it may have settled),<br/>milestone check, names what it unblocked"]
-  Map --> Exit["🧑 /exit → 🪝 pane saves leftovers (WIP commit, push, draft PR), removes worktree and branch<br/>🪝 work guard drops the claim"]
+  Map --> Next["🤖 opens the next issue's chat beside this pane, told 'issue n'<br/>(none when nothing fits: says why)"]
+  Next --> Exit["🧑 /exit → 🪝 pane saves leftovers (WIP commit, push, draft PR), removes worktree and branch<br/>🪝 work guard drops the claim"]
 ```
 
 Side paths:
@@ -50,7 +51,7 @@ Side paths:
 | The chat turns aside | a 📍 line; the parking band draws the trail | `~/.claude/rules/parking-band.md` (#397) |
 | Issue already In progress | `start` refuses: wait, take another, or take over on the job seeker's ok | `yaarjoy-navi-issue-start`, Claim it (#213) |
 | A 6th issue In progress | `start` refuses and names the 5 running: finish or release one, or `start <n> --over-limit` after the job seeker's ok in chat; a sub-issue in its parent's chat counts | `yaarjoy-navi-issue-start`, Claim it (#526) |
-| An issue is done | its last reply ends with the `/exit` box and says a new topic opens in a new tab; a sub-issue built in its parent's chat (#429) is the one exception | `yaarjoy-navi-issue-start`, Building and Closing it (#520, #526) |
+| An issue is done | the build chat first opens the next issue's chat beside its own pane, told `issue <n>` (none when nothing fits, saying why); then its last reply ends with the `/exit` box; a sub-issue built in its parent's chat (#429) is the one exception | `yaarjoy-navi-issue-start`, Building and Closing it (#520, #526, #736) |
 | `/clear` in the pane | claim and catches stay; the cleared chat is told its issue | `work-guard.ts` (#435) |
 | `/clear` or not, then a new issue B in A's worktree | keeps the worktree when B is a follow-up of an unmerged A; else a new worktree and pane, A saved and released first; the choice named in one line | `yaarjoy-navi-issue-start`, After a /clear (#606) |
 | Change reverses an earlier issue | put to the job seeker; body says `Reverses #A: …`, `#A` gets a comment | `~/.claude/rules/look-back.md` (#248) |
