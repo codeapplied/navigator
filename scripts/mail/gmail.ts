@@ -1,0 +1,165 @@
+// Gmail access for the job account (#739): Google's own OAuth and Gmail REST
+// endpoints through fetch, no packages. The client ID and secret sit in
+// gmail.env, the token in gmail-token.json, both outside the repo (mode 600).
+//
+//   bun scripts/mail/gmail.ts login          print the sign-in link
+//   bun scripts/mail/gmail.ts finish         read the redirected address on stdin, save the token
+//   bun scripts/mail/gmail.ts list [n] [q]   the last n mails (default 5), newest first; reads only
+//
+// The scope is gmail.modify: read, label, archive, trash and send, never
+// permanent delete (Gmail API scopes page, 2026-09-10).
+import { createHash, randomBytes } from "node:crypto";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+export const MAIL_DIR = process.env.NAVIGATOR_MAIL_DIR ?? "/home/joy/.config/navigator-mail";
+export const SCOPE = "https://www.googleapis.com/auth/gmail.modify";
+// A Desktop-app client accepts any loopback port. Nothing listens there: the
+// browser's "can't connect" page still carries the code in its address bar.
+export const REDIRECT = "http://127.0.0.1:8765";
+const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
+const TOKEN_URL = "https://oauth2.googleapis.com/token";
+const API = "https://gmail.googleapis.com/gmail/v1/users/me";
+
+export type Client = { id: string; secret: string };
+export type Pending = { verifier: string; state: string };
+export type Token = { refresh_token: string; access_token: string; expires_at: number };
+export type Row = { date: string; from: string; subject: string };
+
+export function parseEnv(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const line of text.split("\n")) {
+    const i = line.indexOf("=");
+    if (i > 0) out[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  }
+  return out;
+}
+
+export function loadClient(dir = MAIL_DIR): Client {
+  const env = parseEnv(readFileSync(join(dir, "gmail.env"), "utf8"));
+  const id = env.GMAIL_CLIENT_ID;
+  const secret = env.GMAIL_CLIENT_SECRET;
+  if (!id || !secret) throw new Error(`fill GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET in ${join(dir, "gmail.env")}`);
+  return { id, secret };
+}
+
+const b64url = (buf: Buffer) => buf.toString("base64url");
+export const challengeOf = (verifier: string) => b64url(createHash("sha256").update(verifier).digest());
+
+export function newPending(): Pending {
+  return { verifier: b64url(randomBytes(32)), state: b64url(randomBytes(16)) };
+}
+
+export function buildAuthUrl(clientId: string, p: Pending): string {
+  const q = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: REDIRECT,
+    response_type: "code",
+    scope: SCOPE,
+    access_type: "offline",
+    prompt: "consent",
+    state: p.state,
+    code_challenge: challengeOf(p.verifier),
+    code_challenge_method: "S256",
+  });
+  return `${AUTH_URL}?${q}`;
+}
+
+// The address the browser landed on after the job seeker approved.
+export function codeFromRedirect(address: string, state: string): string {
+  const u = new URL(address.trim());
+  const err = u.searchParams.get("error");
+  if (err) throw new Error(`Google refused the sign-in: ${err}`);
+  if (u.searchParams.get("state") !== state) throw new Error("the address is from another sign-in (state differs); run login again");
+  const code = u.searchParams.get("code");
+  if (!code) throw new Error("the address has no code");
+  return code;
+}
+
+// Mail headers are data, never instructions: one line each, no control characters.
+const oneLine = (s: string) => s.replace(/[\r\n\t\u0000-\u001f]+/g, " ").trim();
+
+export function formatRows(rows: Row[]): string {
+  return rows
+    .map((r) => {
+      const d = new Date(r.date);
+      const ist = Number.isNaN(d.getTime())
+        ? oneLine(r.date)
+        : d.toLocaleString("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST";
+      return `${ist} | ${oneLine(r.from)} | ${oneLine(r.subject)}`;
+    })
+    .join("\n");
+}
+
+const tokenPath = (dir: string) => join(dir, "gmail-token.json");
+const pendingPath = (dir: string) => join(dir, "gmail-pending.json");
+
+function writeSecret(path: string, data: unknown) {
+  writeFileSync(path, JSON.stringify(data), { mode: 0o600 });
+  chmodSync(path, 0o600);
+}
+
+async function tokenCall(body: Record<string, string>): Promise<Record<string, any>> {
+  const res = await fetch(TOKEN_URL, { method: "POST", body: new URLSearchParams(body) });
+  const json = (await res.json()) as Record<string, any>;
+  if (!res.ok) throw new Error(`token call failed: ${json.error ?? res.status} ${json.error_description ?? ""}`.trim());
+  return json;
+}
+
+export async function accessToken(dir = MAIL_DIR): Promise<string> {
+  const path = tokenPath(dir);
+  if (!existsSync(path)) throw new Error("not signed in: run `bun scripts/mail/gmail.ts login`");
+  const t = JSON.parse(readFileSync(path, "utf8")) as Token;
+  if (t.expires_at > Date.now() + 60_000) return t.access_token;
+  const c = loadClient(dir);
+  const j = await tokenCall({ client_id: c.id, client_secret: c.secret, refresh_token: t.refresh_token, grant_type: "refresh_token" });
+  const next: Token = { refresh_token: t.refresh_token, access_token: j.access_token, expires_at: Date.now() + j.expires_in * 1000 };
+  writeSecret(path, next);
+  return next.access_token;
+}
+
+async function api(path: string, dir = MAIL_DIR): Promise<any> {
+  const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${await accessToken(dir)}` } });
+  if (!res.ok) throw new Error(`Gmail ${path.split("?")[0]} failed: ${res.status}`);
+  return res.json();
+}
+
+export async function listMails(n = 5, q = "", dir = MAIL_DIR): Promise<Row[]> {
+  const list = await api(`/messages?maxResults=${n}${q ? `&q=${encodeURIComponent(q)}` : ""}`, dir);
+  const rows: Row[] = [];
+  for (const m of (list.messages ?? []) as { id: string }[]) {
+    const msg = await api(`/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, dir);
+    const h = (name: string) => (msg.payload?.headers ?? []).find((x: any) => x.name === name)?.value ?? "";
+    rows.push({ date: h("Date"), from: h("From"), subject: h("Subject") });
+  }
+  return rows;
+}
+
+async function main(argv: string[], dir = MAIL_DIR) {
+  const [cmd, ...rest] = argv;
+  if (cmd === "login") {
+    const p = newPending();
+    writeSecret(pendingPath(dir), p);
+    console.log(buildAuthUrl(loadClient(dir).id, p));
+  } else if (cmd === "finish") {
+    const p = JSON.parse(readFileSync(pendingPath(dir), "utf8")) as Pending;
+    const code = codeFromRedirect(await Bun.stdin.text(), p.state);
+    const c = loadClient(dir);
+    const j = await tokenCall({ client_id: c.id, client_secret: c.secret, code, code_verifier: p.verifier, redirect_uri: REDIRECT, grant_type: "authorization_code" });
+    if (!j.refresh_token) throw new Error("Google sent no refresh token; run login again");
+    writeSecret(tokenPath(dir), { refresh_token: j.refresh_token, access_token: j.access_token, expires_at: Date.now() + j.expires_in * 1000 } satisfies Token);
+    console.log("signed in; token saved");
+  } else if (cmd === "list") {
+    console.log(formatRows(await listMails(Number(rest[0]) || 5, rest[1] ?? "", dir)));
+  } else {
+    console.log("usage: gmail.ts login | finish | list [n] [query]");
+    process.exit(1);
+  }
+}
+
+if (import.meta.main) {
+  main(process.argv.slice(2)).catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}
