@@ -119,15 +119,15 @@ A rule about how a Resume is built that binds every Resume, such as one page. A 
 _Avoid_: Fit rule (its older name), guardrail, check
 
 **Requirement**:
-One stated need or responsibility on a Job's posting, or on the Base Resume's own list, which holds the needs that recur across Shares. A Job's Requirements are judged in its Fit check; the base's are judged against the whole Portfolio when building its Selection.
+One stated need or responsibility on a Job's posting, or on the Base Resume's own list, which holds the needs that recur across Shares and the target families' Market sample postings. A Job's Requirements are judged in its Fit check; the base's are judged against the whole Portfolio when building its Selection.
 _Avoid_: Qualification, must-have, ask
 
 **Share**:
-A posting the job seeker passes on for the job-needs tally, as a link, a screenshot or a mention with no posting behind it, whether or not they apply. Each Share's needs are kept in its own words. A need stated by at least 20% of Shares, and never fewer than 2, is on the Base Resume's Requirement list; the job seeker's own history adds nothing to it.
+A posting the job seeker passes on for the job-needs tally, as a link, a screenshot or a mention with no posting behind it, whether or not they apply. Each Share's needs are kept in its own words, each under a Market sample code. A need stated by at least 20% of Shares and target-family Market sample postings together, and never fewer than 2, is on the Base Resume's Requirement list; the job seeker's own history adds nothing to it.
 _Avoid_: Sample, lead
 
 **Market sample**:
-Real postings pulled from company job boards and LinkedIn for the target-role map, kept in `market_posting`, `market_need` and `market_code` of navigator.db. The job seeker's Shares are counted in it, marked as theirs. It is kept apart from Shares and outside the job-needs tally: it does not feed the Requirement list. The job seeker judges it a batch at a time (`market_review`, `scripts/documents/market-batch.ts`); a job they pick APPLY becomes a `prospect` Application, never a Share.
+Real postings pulled from company job boards and LinkedIn for the target-role map, kept in `market_posting`, `market_need` and `market_code` of navigator.db. The job seeker's Shares are counted in it, marked as theirs. It is kept apart from Shares. Only the postings of the target families (GTM engineering / RevOps, Founder's Office / BizOps, confirmed 2026-11-02, #717) feed the Requirement list, counted with the Shares. The job seeker judges it a batch at a time (`market_review`, `scripts/documents/market-batch.ts`); a job they pick APPLY becomes a `prospect` Application, never a Share.
 _Avoid_: Share (a Share is a posting the job seeker passes on), scrape, dataset
 
 **Strength**, **Closable gap**, **Knockout**:

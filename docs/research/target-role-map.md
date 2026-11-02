@@ -1,6 +1,6 @@
 # Target-role map (step 6, #717)
 
-**Status: draft for the job seeker's review (2026-11-02).** Their corrections are saved here after the review page.
+**Status: reviewed by the job seeker on a Lavish page, 2026-11-02.** They kept the ranking, the knockouts and both ways to close the gaps, confirmed the target families, and corrected the proofs (below).
 
 Source: navigator.db, read 2026-11-02. Market sample `market_posting` (56 postings, 1 of them the job seeker's Share), `market_need` (934 needs, each coded to one of 39 `market_code` codes), `market_review` (53 cards over 5 batches, #714, #715, #716, #723). Tags (strength, closable gap, knockout) are the job seeker's, from #715; `years` retagged 2026-11-02.
 
@@ -91,18 +91,18 @@ Score = postings asking it × want × fit.
 | phone-field | 11 | cold calls, phone-heavy work, events | 2 APPLY ask it: Commure SDR ("Willingness to make outbound calls", a must) and BotSpace BDR ("Make cold calls every day", the work itself) |
 | language | 1 | a language beyond English | Ostrom asks "German Native" as a must, and was APPLY |
 
-Both knockouts have APPLY verdicts against them. Question for the review: are they knockouts, or only dislikes the job seeker would put up with for the right job?
+Both knockouts have APPLY verdicts against them. The job seeker kept both as knockouts at the review: they said APPLY to those jobs for other reasons.
 
 ## Closable gaps, and how to close each
 
 | Gap | Postings | APPLY postings asking it | How to close it |
 |---|---|---|---|
 | years | 41 | 12: Hone, Techdome, Trademo, G2, BotSpace, EliseAI, Gopuff, GuppShupp, Ostrom, Cube, No Isolation, Via | No proof closes years. Two honest moves: apply where the posting's range starts at 0 or 1, or says "or equivalent" (17 postings state no years; 8 ask 0-2); and let the Resume count the Elocity job (2026-04 to 2026-08) and the Easy Flux internship (2025-04 to 2025-06) as months of relevant work, never rounded up. |
-| financial-modelling | 15 | 4: Techdome, GuppShupp, Omnea, No Isolation | One small proof: a cost or pricing model built from real numbers the job seeker knows (B1 below). |
+| financial-modelling | 15 | 4: Techdome, GuppShupp, Omnea, No Isolation | The job seeker built cost models in past work (review note on B1). Once that story is confirmed in the Portfolio, the code moves from closable gap to strength. |
 
 ## Proof candidates (B and C)
 
-The job seeker picks; each pick becomes its own issue. Time costs are estimates.
+The job seeker picked all five at the review. For B1–B3 they wrote that each is already done in past work, so no build is needed ("i already done it back in my past"; "already done it, no need to build it"; "no build needed, i already done it and use"). B1–B3 become one issue: capture that past work as Portfolio stories, so the Resume can cite it. C1 and C2 are their own issues; C2 waits for the B story it writes about. Time costs are the draft's estimates for a new build.
 
 | # | Candidate | Closes or shows | Time | APPLY postings it helps |
 |---|---|---|---|---|
@@ -112,10 +112,10 @@ The job seeker picks; each pick becomes its own issue. Time costs are estimates.
 | C1 | LinkedIn audit: headline, About and Experience matched to the top needs above | every need; recruiters read LinkedIn before the Resume | 2–3 hours | all |
 | C2 | One public write-up of B2 or B3 (LinkedIn post or article) | visible proof of the need it shows | half a day after B2 or B3 | as B2 or B3 |
 
-Cold calling as a proof drops: `phone-field` is a knockout (unless the review says otherwise).
+Cold calling as a proof drops: `phone-field` stays a knockout.
 
 ## The Requirement list from here
 
 The Requirement list (#234) is fed by the Market sample postings of the target families the job seeker confirms, plus every Share, under the same rule: a need stated by at least 20% of those postings, never fewer than 2. Each posting counts once. #234's method stays: needs as the postings state them, each counted and cited, never added from the job seeker's history.
 
-Proposed target families, by APPLY share: GTM engineering / RevOps (62%) and Founder's Office / BizOps (56%). To be confirmed on the review page.
+Target families, confirmed at the review: GTM engineering / RevOps (62%) and Founder's Office / BizOps (56%). Job terms are left out. The tally: `scripts/job-needs/job-needs.ts`; steps: `docs/agents/job-needs.md`.

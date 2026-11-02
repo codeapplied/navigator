@@ -83,8 +83,9 @@ export const SENT_DOCUMENT_SQL = [
 
 // The job-needs tally (#234): every posting the job seeker shares, by the
 // `post` chat word or a bare Job URL, with each need it states in its own
-// words. The Base Resume's Requirement list is computed from these rows
-// (scripts/job-needs/job-needs.ts), never from the job seeker's history.
+// words, each under a market_code code. The Base Resume's Requirement list is
+// computed from these rows and the target families' market sample (#717,
+// scripts/job-needs/job-needs.ts), never from the job seeker's history.
 // A share is a URL, a screenshot (its text read out into posting_text) or a
 // mention with no posting behind it; a mention still counts, marked. A share
 // may have no Application: a mention often names no company.
@@ -112,9 +113,10 @@ export const JOB_NEEDS_SQL = [
 ];
 
 // The target-role map's market sample (#710): live postings pulled from
-// company job-board feeds, kept apart from Shares so a pulled posting never
-// counts toward the Requirement list on its own. A Share counted in the sample
-// points back to it (share_id), so the tally can mark it as the job seeker's.
+// company job-board feeds, kept apart from Shares. Only the target families'
+// postings count toward the Requirement list (#717). A Share counted in the
+// sample points back to it (share_id), so the tally counts it once, as the
+// job seeker's.
 // Each need takes one code from market_code, the fixed list drafted from the
 // first postings and frozen; market_code.tag is the job seeker's step-4 call.
 export const MARKET_SQL = [
@@ -159,8 +161,8 @@ export const MARKET_SQL = [
 // call_shown_first = 1 when Claude's call was on screen before the job seeker
 // answered (batch 1), so that answer can't test Claude's read. A posting may be
 // shown again in a later batch (the prediction test, #716). An APPLY pick links
-// its prospect Application; the posting never becomes a Share, so a review
-// stays out of the Requirement list.
+// its prospect Application; the posting never becomes a Share, and a verdict
+// doesn't change what the Requirement list counts.
 export const MARKET_REVIEW_SQL = `CREATE TABLE market_review (
   id               INTEGER PRIMARY KEY,
   posting_id       INTEGER NOT NULL REFERENCES market_posting(id),
