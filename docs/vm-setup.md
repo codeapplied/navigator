@@ -313,6 +313,29 @@ cd ~/navigator-data && for n in navigator portfolio freelance; do sqlite3 "$n.db
 
 Undo a bad write: `bun scripts/data-snapshot.ts restore <name>` rebuilds `<name>.restored.db` beside the live one from the last pushed history; the newest-20 backups in `backups/` hold the moments before each write.
 
+## 7. Job mail
+
+Claude reads and sends the two job mailboxes through `scripts/mail/` (#739); the agent rules are `.claude/rules/mail.md`. Both scripts call Google's and Microsoft's own endpoints through `fetch`: no packages, no card, no install. himalaya and ortie were looked at and dropped by the job seeker (2026-11-02): the job seeker wanted the providers' official setup; Google has no official Gmail command-line tool (`gws` says it is not an officially supported Google product), and Microsoft's Graph CLI is retired (deprecated 2025-09-01, full retirement planned 2026-08-28).
+
+| | Gmail | Outlook |
+|---|---|---|
+| Account | `joypalnavaneeth@gmail.com`: the whole account is job mail | `studio.nav@outlook.in` (primary), eleven addresses in one inbox; the job alias is `joypal.careers@outlook.in` |
+| Sign-in app | Google Cloud project `navigator-mail`, Gmail API on, consent screen External in **Testing**, you listed as test user, Desktop-app client `navigator-mail-cli` (no AI-agent tick) | Entra app `navigator-mail` (client ID `6d4ff614-e539-4fd5-a644-068d485c67bd`, not a secret) in Default Directory `studionavoutlook.onmicrosoft.com`, personal accounts only, public client, redirect `http://localhost` |
+| Permissions | `gmail.modify` (no permanent delete) | `Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`, asked for at consent: no portal step |
+| Secret files | `gmail.env` (client ID and secret), `gmail-token.json` | `outlook.env` (client ID, alias; no secret), `outlook-token.json` |
+| Token life | 7 days while the app is in Testing; 6 months unused or a password change also kills it (Google OAuth page, 2026-10-16) | 90 days, renewed on use (Microsoft Learn, as in #739's notes) |
+| Cost | no card; Gmail API free below 80 million units a day (quota page, 2026-10-16) | none; the Azure for Students directory already existed |
+
+All files sit in `/home/joy/.config/navigator-mail/`, mode 600, outside git.
+
+**Sign in (Gmail or Outlook):** `bun scripts/mail/<gmail|outlook>.ts login` prints a link. Open it in Claude's own Chrome tab after adding a catcher (`page.route` on `http://127.0.0.1:8765/**` for Gmail, `http://localhost:8765/**` for Outlook, answering with a plain "Signed in" page). The job seeker approves in Chrome; the redirect address holds a one-time code. Save it to a file (`browser_evaluate` with a `filename`) and run `<script> finish < file`, then trash the file. Each tool listing in the chat shows the tab's address: blank the tab first, since the code has appeared in the chat twice (checked 2026-11-02). Outlook asks for consent only; Gmail showed no "unverified app" warning to the listed test user.
+
+**Gmail In production:** Google greys the Publish button out until the Branding page is complete (home page, privacy policy and terms links, authorized domain; which of them blocks it is unverified). Until then, run `gmail.ts login` again about every 7 days (the first token was made 2026-11-02).
+
+**Send:** `outlook.ts send` prints a preview and a code and sends only with `--ok <code>` for that exact text. A test mail sent from the job alias arrived at the job Gmail from the alias, in Spam (2026-11-02).
+
+**Undo:** delete the files above; delete the Cloud project `navigator-mail` (Shut down, kept 30 days) and the Entra app; remove the app at `myaccount.google.com/permissions` and `account.live.com/consent/Manage`.
+
 ## Earlier: self-stop
 
 A self-stop script (deallocate after 30 idle minutes, through the VM's managed identity) was installed and removed on 2026-10-09: the job seeker chose to stop the VM by hand. It is in git history (`scripts/vm/`, commit `5bc61ca`). The VM's system-assigned managed identity remains; since 2026-10-23 it holds Owner on the subscription, for Azure CLI on the VM (section 1, #103).
