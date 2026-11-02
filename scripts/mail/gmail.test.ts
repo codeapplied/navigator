@@ -36,3 +36,7 @@ test("formatRows prints IST and keeps each mail on one line", () => {
 test("formatRows keeps an unreadable date as text", () => {
   expect(formatRows([{ date: "not a date", from: "f", subject: "s" }])).toBe("not a date | f | s");
 });
+
+test("codeFromRedirect accepts the quoted string the browser tool saves", () => {
+  expect(codeFromRedirect(`"${REDIRECT}/?state=s1&code=abc"\n`, "s1")).toBe("abc");
+});

@@ -84,16 +84,45 @@ export async function accessToken(dir = MAIL_DIR): Promise<string> {
   return next.access_token;
 }
 
-async function graph(path: string, dir = MAIL_DIR): Promise<any> {
-  const res = await fetch(`${GRAPH}${path}`, { headers: { Authorization: `Bearer ${await accessToken(dir)}` } });
-  if (!res.ok) throw new Error(`Graph ${path.split("?")[0]} failed: ${res.status}`);
+// A path under /me, or the absolute @odata.nextLink Graph hands back for the next page.
+async function graph(pathOrUrl: string, dir = MAIL_DIR): Promise<any> {
+  const url = pathOrUrl.startsWith("http") ? pathOrUrl : `${GRAPH}${pathOrUrl}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${await accessToken(dir)}` } });
+  if (!res.ok) throw new Error(`Graph ${url.split("?")[0].replace(GRAPH, "")} failed: ${res.status}`);
   return res.json();
 }
 
-export async function listMails(n = 5, dir = MAIL_DIR): Promise<Row[]> {
-  const q = "$top=100&$orderby=receivedDateTime desc&$select=receivedDateTime,subject,from,toRecipients,ccRecipients";
-  const j = await graph(`/messages?${encodeURI(q)}`, dir);
-  return toAlias(j.value ?? [], loadConfig(dir).alias, n);
+export const PAGE_SIZE = 100;
+export const MAX_PAGES = 5;
+export type Page = { value?: GraphMail[]; next?: string };
+
+// Page through the Inbox, newest first, until n mails to the alias are found or
+// MAX_PAGES pages are read. The note says so when the limit, not the mailbox,
+// ended the search: a silent short list would read as "no replies came".
+export async function collectAlias(fetchPage: (next?: string) => Promise<Page>, alias: string, n: number, maxPages = MAX_PAGES): Promise<{ rows: Row[]; note?: string }> {
+  const seen: GraphMail[] = [];
+  let next: string | undefined;
+  for (let i = 0; i < maxPages; i++) {
+    const page = await fetchPage(next);
+    seen.push(...(page.value ?? []));
+    next = page.next;
+    if (toAlias(seen, alias, n).length >= n || !next) break;
+  }
+  const rows = toAlias(seen, alias, n);
+  const cut = rows.length < n && next;
+  return { rows, note: cut ? `searched only the newest ${seen.length} Inbox mails; older mail to the alias is not checked` : undefined };
+}
+
+export async function listMails(n = 5, dir = MAIL_DIR): Promise<{ rows: Row[]; note?: string }> {
+  const q = `$top=${PAGE_SIZE}&$orderby=receivedDateTime desc&$select=receivedDateTime,subject,from,toRecipients,ccRecipients`;
+  return collectAlias(
+    async (next) => {
+      const j = await graph(next ?? `/mailFolders/inbox/messages?${encodeURI(q)}`, dir);
+      return { value: j.value, next: j["@odata.nextLink"] };
+    },
+    loadConfig(dir).alias,
+    n,
+  );
 }
 
 // Only reached through the send gate: the caller has checked the --ok code.
@@ -122,13 +151,15 @@ async function main(argv: string[], dir = MAIL_DIR) {
     console.log(buildAuthUrl(loadConfig(dir).clientId, p));
   } else if (cmd === "finish") {
     const p = JSON.parse(readFileSync(pendingPath(dir), "utf8")) as Pending;
-    const code = codeFromRedirect((await Bun.stdin.text()).trim().replace(/^"|"$/g, ""), p.state);
+    const code = codeFromRedirect(await Bun.stdin.text(), p.state);
     const j = await tokenCall({ client_id: loadConfig(dir).clientId, code, code_verifier: p.verifier, redirect_uri: REDIRECT, grant_type: "authorization_code", scope: SCOPE });
     if (!j.refresh_token) throw new Error("Microsoft sent no refresh token; run login again");
     writeSecret(tokenPath(dir), { refresh_token: j.refresh_token, access_token: j.access_token, expires_at: Date.now() + j.expires_in * 1000 } satisfies Token);
     console.log("signed in; token saved");
   } else if (cmd === "list") {
-    console.log(formatRows(await listMails(Number(rest[0]) || 5, dir)));
+    const { rows, note } = await listMails(Number(rest[0]) || 5, dir);
+    console.log(formatRows(rows));
+    if (note) console.error(`note: ${note}`);
   } else if (cmd === "send") {
     const a = parseSendArgs(rest);
     const draft: Draft = { from: loadConfig(dir).alias, to: a.to, subject: a.subject, body: readFileSync(a.bodyFile, "utf8").replace(/\n$/, "") };

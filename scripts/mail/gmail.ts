@@ -71,7 +71,8 @@ export function buildAuthUrl(clientId: string, p: Pending): string {
 
 // The address the browser landed on after the job seeker approved.
 export function codeFromRedirect(address: string, state: string): string {
-  const u = new URL(address.trim());
+  // The browser tool saves the address as a quoted string; both providers' finish read it from a file.
+  const u = new URL(address.trim().replace(/^"|"$/g, ""));
   const err = u.searchParams.get("error");
   if (err) throw new Error(`Google refused the sign-in: ${err}`);
   if (u.searchParams.get("state") !== state) throw new Error("the address is from another sign-in (state differs); run login again");
