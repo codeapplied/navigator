@@ -2,7 +2,7 @@
 
 **Status: reviewed by the job seeker on a Lavish page, 2026-11-02.** They kept the ranking, the knockouts and both ways to close the gaps, confirmed the target families, and corrected the proofs (below).
 
-Source: navigator.db, read 2026-11-02. Market sample `market_posting` (56 postings, 1 of them the job seeker's Share), `market_need` (934 needs, each coded to one of 39 `market_code` codes), `market_review` (53 cards over 5 batches, #714, #715, #716, #723). Tags (strength, closable gap, knockout) are the job seeker's, from #715; `years` retagged 2026-11-02.
+Source: navigator.db, read 2026-11-02. Market sample `market_posting` (56 postings, 1 of them the job seeker's Share), `market_need` (934 needs, each coded to one of 39 `market_code` codes), `market_review` (53 cards over 5 batches, #714, #715, #716, #723). Tags (strength, closable gap, knockout) are the job seeker's, from #715; `years` retagged 2026-11-02; `financial-modelling` retagged strength 2026-11-02 (#731), its cost-model story already confirmed.
 
 **Counting rules**
 - A posting counts once. A re-shown posting counts by its latest answered verdict: postings 2 (APPLY twice) and 7 (SKIP twice) are unchanged; posting 32 went MAYBE then SKIP and counts as SKIP.
@@ -53,12 +53,12 @@ Score = postings asking it × want × fit.
 | ai-fluency | use AI tools daily and understand how they work | 18 | 4 of 14 (29%) | strength (1) | 5.1 |
 | sales-experience | a prior sales, SDR or business-development role | 9 | 4 of 7 (57%) | strength (1) | 5.1 |
 | strategy-projects | special projects with leaders, 0-to-1 bets, new business lines | 11 | 4 of 9 (44%) | strength (1) | 4.9 |
+| financial-modelling | spreadsheets, cost and pricing models, forecasts | 15 | 4 of 13 (31%) | strength (1) | 4.6 |
 | top-school | a top school or strong academic record; a degree asked | 15 | 3 of 12 (25%) | strength (1) | 3.8 |
 | enablement | train teams and drive adoption of tools | 6 | 3 of 6 (50%) | strength (1) | 3.0 |
 | build-vs-buy | choose between tools, automation and custom code; evaluate new tools | 4 | 3 of 4 (75%) | strength (1) | 3.0 |
 | marketplace-growth | listings, SEO, marketplace and e-commerce growth | 6 | 2 of 5 (40%) | strength (1) | 2.4 |
 | paid-acquisition | run paid ads and acquisition: Meta, Google, CAC, attribution | 6 | 2 of 5 (40%) | strength (1) | 2.4 |
-| financial-modelling | spreadsheets, cost and pricing models, forecasts | 15 | 4 of 13 (31%) | closable gap (½) | 2.3 |
 | exec-decks | decks, memos and reporting for leaders, investors, partners | 8 | 2 of 7 (29%) | strength (1) | 2.3 |
 | partner-accounts | manage partners, channels and key accounts | 7 | 2 of 7 (29%) | strength (1) | 2.0 |
 | reliable-systems | keep built systems reliable: monitoring, retries, data checks | 4 | 2 of 4 (50%) | strength (1) | 2.0 |
@@ -98,15 +98,16 @@ Both knockouts have APPLY verdicts against them. The job seeker kept both as kno
 | Gap | Postings | APPLY postings asking it | How to close it |
 |---|---|---|---|
 | years | 41 | 12: Hone, Techdome, Trademo, G2, BotSpace, EliseAI, Gopuff, GuppShupp, Ostrom, Cube, No Isolation, Via | No proof closes years. Two honest moves: apply where the posting's range starts at 0 or 1, or says "or equivalent" (17 postings state no years; 8 ask 0-2); and let the Resume count the Elocity job (2026-04 to 2026-08) and the Easy Flux internship (2025-04 to 2025-06) as months of relevant work, never rounded up. |
-| financial-modelling | 15 | 4: Techdome, GuppShupp, Omnea, No Isolation | The job seeker built cost models in past work (review note on B1). Once that story is confirmed in the Portfolio, the code moves from closable gap to strength. |
+
+`financial-modelling` was a closable gap until 2026-11-02. Its story was already confirmed in the Portfolio (the Easy Flux cost-floor pricing model, Facts 44–49, 59, 195, 369), so it is now a strength (#731).
 
 ## Proof candidates (B and C)
 
-The job seeker picked all five at the review. For B1–B3 they wrote that each is already done in past work, so no build is needed ("i already done it back in my past"; "already done it, no need to build it"; "no build needed, i already done it and use"). B1–B3 become one issue: capture that past work as Portfolio stories, so the Resume can cite it. C1 and C2 are their own issues; C2 waits for the B story it writes about. Time costs are the draft's estimates for a new build.
+The job seeker picked all five at the review. For B1–B3 they wrote that each is already done in past work, so no build is needed ("i already done it back in my past"; "already done it, no need to build it"; "no build needed, i already done it and use"). B1–B3 became one issue, #731, which found that past work already confirmed in the Portfolio: B1 the Easy Flux cost-floor pricing model (Facts 44–49, 59, 195, 369), B2 the Elocity waterfall enrichment into Pipedrive and its public rebuild (Facts 5, 239, 243, 247–248, 267–271), B3 the Elocity deal-stage bottleneck analysis (Facts 244, 352, 356; the job seeker's own employer's funnel, not an outside company's). C1 and C2 are their own issues; C2 waits for the B story it writes about. Time costs are the draft's estimates for a new build.
 
 | # | Candidate | Closes or shows | Time | APPLY postings it helps |
 |---|---|---|---|---|
-| B1 | A cost or pricing model in a spreadsheet, with its assumptions written out | financial-modelling (gap) | 4–6 hours | Techdome, GuppShupp, Omnea, No Isolation |
+| B1 | A cost or pricing model in a spreadsheet, with its assumptions written out | financial-modelling | 4–6 hours | Techdome, GuppShupp, Omnea, No Isolation |
 | B2 | A small GTM automation: enrich a list of accounts and write them to a CRM, with a one-page write-up | gtm-automation, enrichment, crm-admin, python-sql-apis | 1–2 days | Hone, Quanterian, JumpCloud, Techdome, Trademo, G2, Atlan, Runware, No Isolation |
 | B3 | A funnel teardown of one target company: where its sign-up or sales funnel leaks, with one test to run | funnel-analysis, experiments | half a day | Hone, Trademo, EliseAI, Gopuff, GuppShupp, Ostrom, Runware, Cube, Via |
 | C1 | LinkedIn audit: headline, About and Experience matched to the top needs above | every need; recruiters read LinkedIn before the Resume | 2–3 hours | all |
