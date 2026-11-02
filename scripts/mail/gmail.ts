@@ -50,19 +50,23 @@ export function newPending(): Pending {
   return { verifier: b64url(randomBytes(32)), state: b64url(randomBytes(16)) };
 }
 
-export function buildAuthUrl(clientId: string, p: Pending): string {
+// The sign-in link both providers share: authorization code with PKCE.
+export function buildPkceUrl(authUrl: string, clientId: string, redirect: string, scope: string, p: Pending, extra: Record<string, string> = {}): string {
   const q = new URLSearchParams({
     client_id: clientId,
-    redirect_uri: REDIRECT,
+    redirect_uri: redirect,
     response_type: "code",
-    scope: SCOPE,
-    access_type: "offline",
-    prompt: "consent",
+    scope,
     state: p.state,
     code_challenge: challengeOf(p.verifier),
     code_challenge_method: "S256",
+    ...extra,
   });
-  return `${AUTH_URL}?${q}`;
+  return `${authUrl}?${q}`;
+}
+
+export function buildAuthUrl(clientId: string, p: Pending): string {
+  return buildPkceUrl(AUTH_URL, clientId, REDIRECT, SCOPE, p, { access_type: "offline", prompt: "consent" });
 }
 
 // The address the browser landed on after the job seeker approved.

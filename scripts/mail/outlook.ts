@@ -1,0 +1,127 @@
+// Outlook access for the job account (#739): Microsoft's own sign-in and Graph
+// endpoints through fetch, no packages. The app is a public client (no secret):
+// outlook.env holds its ID and the job alias, the token sits in
+// outlook-token.json, both outside the repo (mode 600).
+//
+//   bun scripts/mail/outlook.ts login          print the sign-in link
+//   bun scripts/mail/outlook.ts finish         read the redirected address on stdin, save the token
+//   bun scripts/mail/outlook.ts list [n]       the last n mails sent to the job alias; reads only
+//   bun scripts/mail/outlook.ts aliases        the addresses Graph knows for the account
+//
+// All of the account's addresses deliver into one inbox, so `list` keeps only
+// mail addressed to the job alias (#739: "Outlook: only mail to the job alias").
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { buildPkceUrl, codeFromRedirect, formatRows, MAIL_DIR, newPending, parseEnv, type Pending, type Row } from "./gmail";
+
+export const SCOPE = "offline_access User.Read Mail.ReadWrite Mail.Send";
+// The app registers http://localhost; Microsoft ignores the port for loopback.
+export const REDIRECT = "http://localhost:8765";
+const AUTH_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
+const TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
+const GRAPH = "https://graph.microsoft.com/v1.0/me";
+
+export type Config = { clientId: string; alias: string };
+export type Token = { refresh_token: string; access_token: string; expires_at: number };
+export type GraphMail = {
+  receivedDateTime?: string;
+  subject?: string;
+  from?: { emailAddress?: { name?: string; address?: string } };
+  toRecipients?: { emailAddress?: { address?: string } }[];
+  ccRecipients?: { emailAddress?: { address?: string } }[];
+};
+
+export function loadConfig(dir = MAIL_DIR): Config {
+  const env = parseEnv(readFileSync(join(dir, "outlook.env"), "utf8"));
+  if (!env.OUTLOOK_CLIENT_ID || !env.OUTLOOK_ALIAS) throw new Error(`fill OUTLOOK_CLIENT_ID and OUTLOOK_ALIAS in ${join(dir, "outlook.env")}`);
+  return { clientId: env.OUTLOOK_CLIENT_ID, alias: env.OUTLOOK_ALIAS };
+}
+
+export function buildAuthUrl(clientId: string, p: Pending): string {
+  return buildPkceUrl(AUTH_URL, clientId, REDIRECT, SCOPE, p, { response_mode: "query", prompt: "consent" });
+}
+
+// Mail addressed to the alias in To or Cc, newest first, at most n. A Bcc is
+// invisible to the reader, so mail that reached the alias only by Bcc is missed.
+export function toAlias(mails: GraphMail[], alias: string, n: number): Row[] {
+  const want = alias.toLowerCase();
+  const hit = (list?: { emailAddress?: { address?: string } }[]) => (list ?? []).some((r) => r.emailAddress?.address?.toLowerCase() === want);
+  return mails
+    .filter((m) => hit(m.toRecipients) || hit(m.ccRecipients))
+    .slice(0, n)
+    .map((m) => ({
+      date: m.receivedDateTime ?? "",
+      from: m.from?.emailAddress ? `${m.from.emailAddress.name ?? ""} <${m.from.emailAddress.address ?? ""}>`.trim() : "",
+      subject: m.subject ?? "",
+    }));
+}
+
+const tokenPath = (dir: string) => join(dir, "outlook-token.json");
+const pendingPath = (dir: string) => join(dir, "outlook-pending.json");
+
+function writeSecret(path: string, data: unknown) {
+  writeFileSync(path, JSON.stringify(data), { mode: 0o600 });
+  chmodSync(path, 0o600);
+}
+
+async function tokenCall(body: Record<string, string>): Promise<Record<string, any>> {
+  const res = await fetch(TOKEN_URL, { method: "POST", body: new URLSearchParams(body) });
+  const json = (await res.json()) as Record<string, any>;
+  if (!res.ok) throw new Error(`token call failed: ${json.error ?? res.status} ${json.error_description ?? ""}`.trim());
+  return json;
+}
+
+export async function accessToken(dir = MAIL_DIR): Promise<string> {
+  const path = tokenPath(dir);
+  if (!existsSync(path)) throw new Error("not signed in: run `bun scripts/mail/outlook.ts login`");
+  const t = JSON.parse(readFileSync(path, "utf8")) as Token;
+  if (t.expires_at > Date.now() + 60_000) return t.access_token;
+  const j = await tokenCall({ client_id: loadConfig(dir).clientId, refresh_token: t.refresh_token, grant_type: "refresh_token", scope: SCOPE });
+  // Microsoft hands out a new refresh token on each use: keep it.
+  const next: Token = { refresh_token: j.refresh_token ?? t.refresh_token, access_token: j.access_token, expires_at: Date.now() + j.expires_in * 1000 };
+  writeSecret(path, next);
+  return next.access_token;
+}
+
+async function graph(path: string, dir = MAIL_DIR): Promise<any> {
+  const res = await fetch(`${GRAPH}${path}`, { headers: { Authorization: `Bearer ${await accessToken(dir)}` } });
+  if (!res.ok) throw new Error(`Graph ${path.split("?")[0]} failed: ${res.status}`);
+  return res.json();
+}
+
+export async function listMails(n = 5, dir = MAIL_DIR): Promise<Row[]> {
+  const q = "$top=100&$orderby=receivedDateTime desc&$select=receivedDateTime,subject,from,toRecipients,ccRecipients";
+  const j = await graph(`/messages?${encodeURI(q)}`, dir);
+  return toAlias(j.value ?? [], loadConfig(dir).alias, n);
+}
+
+async function main(argv: string[], dir = MAIL_DIR) {
+  const [cmd, ...rest] = argv;
+  if (cmd === "login") {
+    const p = newPending();
+    writeSecret(pendingPath(dir), p);
+    console.log(buildAuthUrl(loadConfig(dir).clientId, p));
+  } else if (cmd === "finish") {
+    const p = JSON.parse(readFileSync(pendingPath(dir), "utf8")) as Pending;
+    const code = codeFromRedirect((await Bun.stdin.text()).trim().replace(/^"|"$/g, ""), p.state);
+    const j = await tokenCall({ client_id: loadConfig(dir).clientId, code, code_verifier: p.verifier, redirect_uri: REDIRECT, grant_type: "authorization_code", scope: SCOPE });
+    if (!j.refresh_token) throw new Error("Microsoft sent no refresh token; run login again");
+    writeSecret(tokenPath(dir), { refresh_token: j.refresh_token, access_token: j.access_token, expires_at: Date.now() + j.expires_in * 1000 } satisfies Token);
+    console.log("signed in; token saved");
+  } else if (cmd === "list") {
+    console.log(formatRows(await listMails(Number(rest[0]) || 5, dir)));
+  } else if (cmd === "aliases") {
+    const me = await graph("?$select=mail,userPrincipalName,otherMails,proxyAddresses", dir);
+    console.log(JSON.stringify({ mail: me.mail, userPrincipalName: me.userPrincipalName, otherMails: me.otherMails, proxyAddresses: me.proxyAddresses }, null, 2));
+  } else {
+    console.log("usage: outlook.ts login | finish | list [n] | aliases");
+    process.exit(1);
+  }
+}
+
+if (import.meta.main) {
+  main(process.argv.slice(2)).catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}
