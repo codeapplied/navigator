@@ -135,3 +135,11 @@ test("move splits one wording out of a group", () => {
   expect(moveWording(db, "Looker dashboards", "Dashboards")).toBe(1);
   expect(tally(db).rare.map((c) => c.need).sort()).toEqual(["Dashboards", "Data"]);
 });
+
+test("regroup and move refuse a name off the code list, even for a Share-only need", () => {
+  const db = freshDb();
+  addShare(db, url("A", "SQL"), NOW);
+  expect(() => regroup(db, "SQL", "Sqll")).toThrow("not a market_code code: Sqll");
+  expect(() => moveWording(db, "SQL (as A says it)", "Sqll")).toThrow("not a market_code code: Sqll");
+  expect(tally(db).rare.map((c) => c.need)).toEqual(["SQL"]);
+});

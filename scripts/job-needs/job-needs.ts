@@ -75,13 +75,19 @@ export function addShare(db: Database, input: ShareInput, now: string): number {
   })();
 }
 
+function assertCode(db: Database, to: string): void {
+  if (!db.query("SELECT 1 FROM market_code WHERE code = ?").get(to)) throw new Error(`not a market_code code: ${to}`);
+}
+
 export function regroup(db: Database, from: string, to: string): number {
+  assertCode(db, to);
   return db.transaction(() =>
     db.query("UPDATE posting_need SET need = ? WHERE need = ?").run(to, from).changes +
     db.query("UPDATE market_need SET code = ? WHERE code = ?").run(to, from).changes)();
 }
 
 export function moveWording(db: Database, wording: string, to: string): number {
+  assertCode(db, to);
   return db.transaction(() =>
     db.query("UPDATE posting_need SET need = ? WHERE wording = ?").run(to, wording).changes +
     db.query("UPDATE market_need SET code = ? WHERE wording = ?").run(to, wording).changes)();
