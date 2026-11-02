@@ -5,11 +5,15 @@
 //
 //   bun scripts/mail/outlook.ts login          print the sign-in link
 //   bun scripts/mail/outlook.ts finish         read the redirected address on stdin, save the token
-//   bun scripts/mail/outlook.ts list [n]       the last n mails sent to the job alias; reads only
+//   bun scripts/mail/outlook.ts list [n]       the last n mails sent to the job alias, each with its id; reads only
+//   bun scripts/mail/outlook.ts label <id> <name>   add a category to a job alias mail (existing ones stay) (#740)
+//   bun scripts/mail/outlook.ts archive <id>        move a job alias mail to Archive
+//   bun scripts/mail/outlook.ts unarchive <id>      move it back to the Inbox
 //   bun scripts/mail/outlook.ts aliases        the addresses Graph knows for the account
 //
 // All of the account's addresses deliver into one inbox, so `list` keeps only
-// mail addressed to the job alias (#739: "Outlook: only mail to the job alias").
+// mail addressed to the job alias (#739: "Outlook: only mail to the job alias"),
+// and label, archive and unarchive refuse any other mail. No command deletes.
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildPkceUrl, codeFromRedirect, formatRows, MAIL_DIR, newPending, parseEnv, type Pending, type Row } from "./gmail";
@@ -25,6 +29,8 @@ const GRAPH = "https://graph.microsoft.com/v1.0/me";
 export type Config = { clientId: string; alias: string };
 export type Token = { refresh_token: string; access_token: string; expires_at: number };
 export type GraphMail = {
+  id?: string;
+  categories?: string[];
   receivedDateTime?: string;
   subject?: string;
   from?: { emailAddress?: { name?: string; address?: string } };
@@ -44,13 +50,18 @@ export function buildAuthUrl(clientId: string, p: Pending): string {
 
 // Mail addressed to the alias in To or Cc, newest first, at most n. A Bcc is
 // invisible to the reader, so mail that reached the alias only by Bcc is missed.
-export function toAlias(mails: GraphMail[], alias: string, n: number): Row[] {
+export function isToAlias(m: GraphMail, alias: string): boolean {
   const want = alias.toLowerCase();
   const hit = (list?: { emailAddress?: { address?: string } }[]) => (list ?? []).some((r) => r.emailAddress?.address?.toLowerCase() === want);
+  return hit(m.toRecipients) || hit(m.ccRecipients);
+}
+
+export function toAlias(mails: GraphMail[], alias: string, n: number): Row[] {
   return mails
-    .filter((m) => hit(m.toRecipients) || hit(m.ccRecipients))
+    .filter((m) => isToAlias(m, alias))
     .slice(0, n)
     .map((m) => ({
+      id: m.id,
       date: m.receivedDateTime ?? "",
       from: m.from?.emailAddress ? `${m.from.emailAddress.name ?? ""} <${m.from.emailAddress.address ?? ""}>`.trim() : "",
       subject: m.subject ?? "",
@@ -85,9 +96,14 @@ export async function accessToken(dir = MAIL_DIR): Promise<string> {
 }
 
 // A path under /me, or the absolute @odata.nextLink Graph hands back for the next page.
-async function graph(pathOrUrl: string, dir = MAIL_DIR): Promise<any> {
+// Immutable ids stay the same when a mail moves between folders, so an id from `list` still works after archive.
+async function graph(pathOrUrl: string, dir = MAIL_DIR, write?: { method: "PATCH" | "POST"; body: unknown }): Promise<any> {
   const url = pathOrUrl.startsWith("http") ? pathOrUrl : `${GRAPH}${pathOrUrl}`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${await accessToken(dir)}` } });
+  const res = await fetch(url, {
+    method: write?.method ?? "GET",
+    headers: { Authorization: `Bearer ${await accessToken(dir)}`, Prefer: 'IdType="ImmutableId"', ...(write ? { "Content-Type": "application/json" } : {}) },
+    body: write ? JSON.stringify(write.body) : undefined,
+  });
   if (!res.ok) throw new Error(`Graph ${url.split("?")[0].replace(GRAPH, "")} failed: ${res.status}`);
   return res.json();
 }
@@ -114,7 +130,7 @@ export async function collectAlias(fetchPage: (next?: string) => Promise<Page>, 
 }
 
 export async function listMails(n = 5, dir = MAIL_DIR): Promise<{ rows: Row[]; note?: string }> {
-  const q = `$top=${PAGE_SIZE}&$orderby=receivedDateTime desc&$select=receivedDateTime,subject,from,toRecipients,ccRecipients`;
+  const q = `$top=${PAGE_SIZE}&$orderby=receivedDateTime desc&$select=id,receivedDateTime,subject,from,toRecipients,ccRecipients`;
   return collectAlias(
     async (next) => {
       const j = await graph(next ?? `/mailFolders/inbox/messages?${encodeURI(q)}`, dir);
@@ -124,6 +140,22 @@ export async function listMails(n = 5, dir = MAIL_DIR): Promise<{ rows: Row[]; n
     n,
   );
 }
+
+// The mail, only if it was sent to the job alias; any other mail in the shared inbox is off limits.
+async function jobMail(id: string, dir: string): Promise<GraphMail> {
+  if (!id || !/^[A-Za-z0-9_=%+-]+$/.test(id)) throw new Error("give the mail id that `list` prints");
+  const m = (await graph(`/messages/${encodeURIComponent(id)}?$select=id,categories,toRecipients,ccRecipients`, dir)) as GraphMail;
+  if (!isToAlias(m, loadConfig(dir).alias)) throw new Error("that mail was not sent to the job alias; refused");
+  return m;
+}
+
+// Adding never replaces: the mail's categories keep what they had.
+export const addCategory = (have: string[] | undefined, name: string) => {
+  const list = have ?? [];
+  return list.some((c) => c.toLowerCase() === name.toLowerCase()) ? list : [...list, name];
+};
+
+export const FOLDER = { archive: "archive", unarchive: "inbox" } as const;
 
 // Only reached through the send gate: the caller has checked the --ok code.
 export async function sendMail(d: Draft, dir = MAIL_DIR): Promise<void> {
@@ -170,11 +202,22 @@ async function main(argv: string[], dir = MAIL_DIR) {
     checkOk(draft, a.ok);
     await sendMail(draft, dir);
     console.log(`sent from ${draft.from} to ${draft.to}`);
+  } else if (cmd === "label") {
+    const [id, name] = rest;
+    if (!name) throw new Error("usage: outlook.ts label <id> <name>");
+    const m = await jobMail(id, dir);
+    await graph(`/messages/${encodeURIComponent(id)}`, dir, { method: "PATCH", body: { categories: addCategory(m.categories, name) } });
+    console.log(`labelled ${id} "${name}"`);
+  } else if (cmd === "archive" || cmd === "unarchive") {
+    const [id] = rest;
+    await jobMail(id, dir);
+    const moved = await graph(`/messages/${encodeURIComponent(id)}/move`, dir, { method: "POST", body: { destinationId: FOLDER[cmd] } });
+    console.log(`${cmd}d ${id}${moved.id && moved.id !== id ? ` (new id ${moved.id})` : ""}`);
   } else if (cmd === "aliases") {
     const me = await graph("?$select=mail,userPrincipalName,otherMails,proxyAddresses", dir);
     console.log(JSON.stringify({ mail: me.mail, userPrincipalName: me.userPrincipalName, otherMails: me.otherMails, proxyAddresses: me.proxyAddresses }, null, 2));
   } else {
-    console.log("usage: outlook.ts login | finish | list [n] | aliases");
+    console.log("usage: outlook.ts login | finish | list [n] | send | label <id> <name> | archive <id> | unarchive <id> | aliases");
     process.exit(1);
   }
 }

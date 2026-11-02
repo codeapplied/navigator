@@ -4,13 +4,18 @@
 //
 //   bun scripts/mail/gmail.ts login          print the sign-in link
 //   bun scripts/mail/gmail.ts finish         read the redirected address on stdin, save the token
-//   bun scripts/mail/gmail.ts list [n] [q]   the last n mails (default 5), newest first; reads only
+//   bun scripts/mail/gmail.ts list [n] [q]   the last n mails (default 5), newest first, each with its id; reads only
+//   bun scripts/mail/gmail.ts send --to <a> --subject <s> --body-file <f> [--ok <code>]   preview, then send on the code (#740)
+//   bun scripts/mail/gmail.ts label <id> <name>   add a label, made when missing
+//   bun scripts/mail/gmail.ts archive <id>        take the mail out of the Inbox
+//   bun scripts/mail/gmail.ts unarchive <id>      put it back in the Inbox
 //
 // The scope is gmail.modify: read, label, archive, trash and send, never
-// permanent delete (Gmail API scopes page, 2026-09-10).
+// permanent delete (Gmail API scopes page, 2026-09-10). No command deletes.
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { checkHeaderText, checkOk, type Draft, parseSendArgs, preview } from "./send-gate";
 
 export const MAIL_DIR = process.env.NAVIGATOR_MAIL_DIR ?? "/home/joy/.config/navigator-mail";
 export const SCOPE = "https://www.googleapis.com/auth/gmail.modify";
@@ -24,7 +29,7 @@ const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 export type Client = { id: string; secret: string };
 export type Pending = { verifier: string; state: string };
 export type Token = { refresh_token: string; access_token: string; expires_at: number };
-export type Row = { date: string; from: string; subject: string };
+export type Row = { id?: string; date: string; from: string; subject: string };
 
 export function parseEnv(text: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -91,7 +96,7 @@ export function formatRows(rows: Row[]): string {
       const ist = Number.isNaN(d.getTime())
         ? oneLine(r.date)
         : d.toLocaleString("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST";
-      return `${ist} | ${oneLine(r.from)} | ${oneLine(r.subject)}`;
+      return `${r.id ? `${oneLine(r.id)} | ` : ""}${ist} | ${oneLine(r.from)} | ${oneLine(r.subject)}`;
     })
     .join("\n");
 }
@@ -123,8 +128,12 @@ export async function accessToken(dir = MAIL_DIR): Promise<string> {
   return next.access_token;
 }
 
-async function api(path: string, dir = MAIL_DIR): Promise<any> {
-  const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${await accessToken(dir)}` } });
+async function api(path: string, dir = MAIL_DIR, body?: unknown): Promise<any> {
+  const res = await fetch(`${API}${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { Authorization: `Bearer ${await accessToken(dir)}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   if (!res.ok) throw new Error(`Gmail ${path.split("?")[0]} failed: ${res.status}`);
   return res.json();
 }
@@ -135,10 +144,45 @@ export async function listMails(n = 5, q = "", dir = MAIL_DIR): Promise<Row[]> {
   for (const m of (list.messages ?? []) as { id: string }[]) {
     const msg = await api(`/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, dir);
     const h = (name: string) => (msg.payload?.headers ?? []).find((x: any) => x.name === name)?.value ?? "";
-    rows.push({ date: h("Date"), from: h("From"), subject: h("Subject") });
+    rows.push({ id: m.id, date: h("Date"), from: h("From"), subject: h("Subject") });
   }
   return rows;
 }
+
+// RFC 2047: a non-ASCII subject travels as an encoded word; ASCII stays as typed.
+export const encodeSubject = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`);
+
+// The whole message as Gmail wants it: RFC 2822 text, base64url. The body goes
+// as base64 UTF-8 text/plain, so no body line can pose as a header.
+export function buildRaw(d: Draft): string {
+  const wrap = Buffer.from(d.body, "utf8").toString("base64").replace(/(.{76})/g, "$1\r\n");
+  const msg = [
+    `From: ${checkHeaderText("sender", d.from)}`,
+    `To: ${checkHeaderText("recipient", d.to)}`,
+    `Subject: ${encodeSubject(checkHeaderText("subject", d.subject))}`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    wrap,
+  ].join("\r\n");
+  return Buffer.from(msg, "utf8").toString("base64url");
+}
+
+export type LabelInfo = { id: string; name: string };
+// Gmail label names are case-insensitive in the web page; match the same way.
+export const findLabel = (labels: LabelInfo[], name: string) => labels.find((l) => l.name.toLowerCase() === name.toLowerCase());
+
+export const modifyBody = {
+  label: (labelId: string) => ({ addLabelIds: [labelId] }),
+  archive: { removeLabelIds: ["INBOX"] },
+  unarchive: { addLabelIds: ["INBOX"] },
+};
+
+const checkId = (id: string | undefined) => {
+  if (!id || !/^[0-9a-f]+$/i.test(id)) throw new Error("give the mail id that `list` prints");
+  return id;
+};
 
 async function main(argv: string[], dir = MAIL_DIR) {
   const [cmd, ...rest] = argv;
@@ -156,8 +200,32 @@ async function main(argv: string[], dir = MAIL_DIR) {
     console.log("signed in; token saved");
   } else if (cmd === "list") {
     console.log(formatRows(await listMails(Number(rest[0]) || 5, rest[1] ?? "", dir)));
+  } else if (cmd === "send") {
+    const a = parseSendArgs(rest);
+    const from = (await api("/profile", dir)).emailAddress as string;
+    const draft: Draft = { from, to: a.to, subject: a.subject, body: readFileSync(a.bodyFile, "utf8").replace(/\n$/, "") };
+    buildRaw(draft); // refuse a bad header before any preview
+    if (!a.ok) {
+      console.log(preview(draft));
+      return;
+    }
+    checkOk(draft, a.ok);
+    await api("/messages/send", dir, { raw: buildRaw(draft) });
+    console.log(`sent from ${draft.from} to ${draft.to}`);
+  } else if (cmd === "label") {
+    const id = checkId(rest[0]);
+    const name = rest[1];
+    if (!name) throw new Error("usage: gmail.ts label <id> <name>");
+    const found = findLabel(((await api("/labels", dir)).labels ?? []) as LabelInfo[], name);
+    const labelId = found?.id ?? ((await api("/labels", dir, { name, labelListVisibility: "labelShow", messageListVisibility: "show" })) as LabelInfo).id;
+    await api(`/messages/${id}/modify`, dir, modifyBody.label(labelId));
+    console.log(`labelled ${id} "${found?.name ?? name}"${found ? "" : " (label created)"}`);
+  } else if (cmd === "archive" || cmd === "unarchive") {
+    const id = checkId(rest[0]);
+    await api(`/messages/${id}/modify`, dir, modifyBody[cmd]);
+    console.log(`${cmd}d ${id}`);
   } else {
-    console.log("usage: gmail.ts login | finish | list [n] [query]");
+    console.log("usage: gmail.ts login | finish | list [n] [query] | send | label <id> <name> | archive <id> | unarchive <id>");
     process.exit(1);
   }
 }

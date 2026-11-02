@@ -18,6 +18,13 @@ export function checkRecipient(to: string): string {
   return to;
 }
 
+// A line break or other control character in a header value would start a new
+// header (a hidden Bcc, say): refuse it rather than strip it.
+export function checkHeaderText(label: string, s: string): string {
+  if (/[\u0000-\u001f\u007f\u0085\u2028\u2029]/.test(s)) throw new Error(`${label} has a line break or control character; refused`);
+  return s;
+}
+
 export function checkOk(d: Draft, ok: string | undefined): void {
   if (!ok) throw new Error("no --ok: show the preview to the job seeker first");
   if (ok !== draftCode(d)) throw new Error("the --ok code is for different text: preview again and ask again");
