@@ -13,6 +13,7 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildPkceUrl, codeFromRedirect, formatRows, MAIL_DIR, newPending, parseEnv, type Pending, type Row } from "./gmail";
+import { checkOk, type Draft, parseSendArgs, preview } from "./send-gate";
 
 export const SCOPE = "offline_access User.Read Mail.ReadWrite Mail.Send";
 // The app registers http://localhost; Microsoft ignores the port for loopback.
@@ -95,6 +96,24 @@ export async function listMails(n = 5, dir = MAIL_DIR): Promise<Row[]> {
   return toAlias(j.value ?? [], loadConfig(dir).alias, n);
 }
 
+// Only reached through the send gate: the caller has checked the --ok code.
+export async function sendMail(d: Draft, dir = MAIL_DIR): Promise<void> {
+  const res = await fetch(`${GRAPH}/sendMail`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await accessToken(dir)}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: {
+        subject: d.subject,
+        body: { contentType: "Text", content: d.body },
+        toRecipients: [{ emailAddress: { address: d.to } }],
+        from: { emailAddress: { address: d.from } },
+      },
+      saveToSentItems: true,
+    }),
+  });
+  if (res.status !== 202) throw new Error(`Graph sendMail failed: ${res.status} ${(await res.text()).slice(0, 300)}`);
+}
+
 async function main(argv: string[], dir = MAIL_DIR) {
   const [cmd, ...rest] = argv;
   if (cmd === "login") {
@@ -110,6 +129,16 @@ async function main(argv: string[], dir = MAIL_DIR) {
     console.log("signed in; token saved");
   } else if (cmd === "list") {
     console.log(formatRows(await listMails(Number(rest[0]) || 5, dir)));
+  } else if (cmd === "send") {
+    const a = parseSendArgs(rest);
+    const draft: Draft = { from: loadConfig(dir).alias, to: a.to, subject: a.subject, body: readFileSync(a.bodyFile, "utf8").replace(/\n$/, "") };
+    if (!a.ok) {
+      console.log(preview(draft));
+      return;
+    }
+    checkOk(draft, a.ok);
+    await sendMail(draft, dir);
+    console.log(`sent from ${draft.from} to ${draft.to}`);
   } else if (cmd === "aliases") {
     const me = await graph("?$select=mail,userPrincipalName,otherMails,proxyAddresses", dir);
     console.log(JSON.stringify({ mail: me.mail, userPrincipalName: me.userPrincipalName, otherMails: me.otherMails, proxyAddresses: me.proxyAddresses }, null, 2));
