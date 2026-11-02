@@ -103,7 +103,7 @@ Both knockouts have APPLY verdicts against them. The job seeker kept both as kno
 
 ## Proof candidates (B and C)
 
-The job seeker picked all five at the review. For B1–B3 they wrote that each is already done in past work, so no build is needed ("i already done it back in my past"; "already done it, no need to build it"; "no build needed, i already done it and use"). B1–B3 became one issue, #731, which found that past work already confirmed in the Portfolio: B1 the Easy Flux cost-floor pricing model (Facts 44–49, 59, 195, 369), B2 the Elocity waterfall enrichment into Pipedrive and its public rebuild (Facts 5, 239, 243, 247–248, 267–271), B3 the Elocity deal-stage bottleneck analysis (Facts 244, 352, 356; the job seeker's own employer's funnel, not an outside company's). C1 and C2 are their own issues; C2 waits for the B story it writes about. Time costs are the draft's estimates for a new build.
+The job seeker picked all five at the review. For B1–B3 they wrote that each is already done in past work, so no build is needed ("i already done it back in my past"; "already done it, no need to build it"; "no build needed, i already done it and use"). B1–B3 became one issue, #731, which found that past work already confirmed in the Portfolio: B1 the Easy Flux cost-floor pricing model (Facts 44–49, 59, 195, 369), B2 the Elocity waterfall enrichment into Pipedrive and its public rebuild (Facts 5, 239, 243, 247–248, 267–271), B3 the Elocity deal-stage bottleneck analysis (Facts 244, 352, 356; the job seeker's own employer's funnel, not an outside company's). C1 is its own issue. C2 was dropped at its start check (#733, 2026-11-02): the job seeker doesn't want to post publicly, and the employer stays unnamed. Time costs are the draft's estimates for a new build.
 
 | # | Candidate | Closes or shows | Time | APPLY postings it helps |
 |---|---|---|---|---|
@@ -111,7 +111,7 @@ The job seeker picked all five at the review. For B1–B3 they wrote that each i
 | B2 | A small GTM automation: enrich a list of accounts and write them to a CRM, with a one-page write-up | gtm-automation, enrichment, crm-admin, python-sql-apis | 1–2 days | Hone, Quanterian, JumpCloud, Techdome, Trademo, G2, Atlan, Runware, No Isolation |
 | B3 | A funnel teardown of one target company: where its sign-up or sales funnel leaks, with one test to run | funnel-analysis, experiments | half a day | Hone, Trademo, EliseAI, Gopuff, GuppShupp, Ostrom, Runware, Cube, Via |
 | C1 | LinkedIn audit: headline, About and Experience matched to the top needs above | every need; recruiters read LinkedIn before the Resume | 2–3 hours | all |
-| C2 | One public write-up of B2 or B3 (LinkedIn post or article) | visible proof of the need it shows | half a day after B2 or B3 | as B2 or B3 |
+| C2 | ~~One public write-up of B2 or B3 (LinkedIn post or article)~~ dropped (#733): no public post | visible proof of the need it shows | half a day after B2 or B3 | as B2 or B3 |
 
 Cold calling as a proof drops: `phone-field` stays a knockout.
 
