@@ -141,12 +141,22 @@ export async function listMails(n = 5, dir = MAIL_DIR): Promise<{ rows: Row[]; n
   );
 }
 
-// The mail, only if it was sent to the job alias; any other mail in the shared inbox is off limits.
-async function jobMail(id: string, dir: string): Promise<GraphMail> {
+export type Io = { get: (path: string) => Promise<any>; write: (path: string, method: "PATCH" | "POST", body: unknown) => Promise<any>; alias: string };
+
+// label, archive and unarchive in one place: the mail is read first and nothing
+// is written unless it was sent to the job alias. Returns the line to print.
+export async function writeCommand(cmd: "label" | "archive" | "unarchive", id: string | undefined, name: string | undefined, io: Io): Promise<string> {
   if (!id || !/^[A-Za-z0-9_=%+-]+$/.test(id)) throw new Error("give the mail id that `list` prints");
-  const m = (await graph(`/messages/${encodeURIComponent(id)}?$select=id,categories,toRecipients,ccRecipients`, dir)) as GraphMail;
-  if (!isToAlias(m, loadConfig(dir).alias)) throw new Error("that mail was not sent to the job alias; refused");
-  return m;
+  if (cmd === "label" && !name) throw new Error("usage: outlook.ts label <id> <name>");
+  const path = `/messages/${encodeURIComponent(id)}`;
+  const m = (await io.get(`${path}?$select=id,categories,toRecipients,ccRecipients`)) as GraphMail;
+  if (!isToAlias(m, io.alias)) throw new Error("that mail was not sent to the job alias; refused");
+  if (cmd === "label") {
+    await io.write(path, "PATCH", { categories: addCategory(m.categories, name!) });
+    return `labelled ${id} "${name}"`;
+  }
+  const moved = await io.write(`${path}/move`, "POST", { destinationId: FOLDER[cmd] });
+  return `${cmd}d ${id}${moved?.id && moved.id !== id ? ` (new id ${moved.id})` : ""}`;
 }
 
 // Adding never replaces: the mail's categories keep what they had.
@@ -202,17 +212,8 @@ async function main(argv: string[], dir = MAIL_DIR) {
     checkOk(draft, a.ok);
     await sendMail(draft, dir);
     console.log(`sent from ${draft.from} to ${draft.to}`);
-  } else if (cmd === "label") {
-    const [id, name] = rest;
-    if (!name) throw new Error("usage: outlook.ts label <id> <name>");
-    const m = await jobMail(id, dir);
-    await graph(`/messages/${encodeURIComponent(id)}`, dir, { method: "PATCH", body: { categories: addCategory(m.categories, name) } });
-    console.log(`labelled ${id} "${name}"`);
-  } else if (cmd === "archive" || cmd === "unarchive") {
-    const [id] = rest;
-    await jobMail(id, dir);
-    const moved = await graph(`/messages/${encodeURIComponent(id)}/move`, dir, { method: "POST", body: { destinationId: FOLDER[cmd] } });
-    console.log(`${cmd}d ${id}${moved.id && moved.id !== id ? ` (new id ${moved.id})` : ""}`);
+  } else if (cmd === "label" || cmd === "archive" || cmd === "unarchive") {
+    console.log(await writeCommand(cmd, rest[0], rest[1], { get: (p) => graph(p, dir), write: (p, method, body) => graph(p, dir, { method, body }), alias: loadConfig(dir).alias }));
   } else if (cmd === "aliases") {
     const me = await graph("?$select=mail,userPrincipalName,otherMails,proxyAddresses", dir);
     console.log(JSON.stringify({ mail: me.mail, userPrincipalName: me.userPrincipalName, otherMails: me.otherMails, proxyAddresses: me.proxyAddresses }, null, 2));

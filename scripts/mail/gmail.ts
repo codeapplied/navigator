@@ -169,9 +169,14 @@ export function buildRaw(d: Draft): string {
   return Buffer.from(msg, "utf8").toString("base64url");
 }
 
-export type LabelInfo = { id: string; name: string };
-// Gmail label names are case-insensitive in the web page; match the same way.
-export const findLabel = (labels: LabelInfo[], name: string) => labels.find((l) => l.name.toLowerCase() === name.toLowerCase());
+export type LabelInfo = { id: string; name: string; type?: string };
+// Gmail's own labels (INBOX, TRASH, SPAM ...): adding one would move or hide the mail, so `label` never takes one.
+const SYSTEM_LABELS = new Set(["INBOX", "TRASH", "SPAM", "SENT", "DRAFT", "UNREAD", "STARRED", "IMPORTANT", "CHAT"]);
+// Gmail label names are case-insensitive in the web page; match the same way. User labels only.
+export function findLabel(labels: LabelInfo[], name: string): LabelInfo | undefined {
+  if (SYSTEM_LABELS.has(name.toUpperCase()) || name.toUpperCase().startsWith("CATEGORY_")) throw new Error(`"${name}" is one of Gmail's own labels; pick another name`);
+  return labels.find((l) => l.type !== "system" && l.name.toLowerCase() === name.toLowerCase());
+}
 
 export const modifyBody = {
   label: (labelId: string) => ({ addLabelIds: [labelId] }),

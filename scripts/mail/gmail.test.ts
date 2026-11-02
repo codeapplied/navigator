@@ -99,3 +99,13 @@ test("label, archive and unarchive only touch the labels they name; none deletes
 test("formatRows puts the id first when the row has one", () => {
   expect(formatRows([{ id: "19abc", date: "not a date", from: "f", subject: "s" }])).toBe("19abc | not a date | f | s");
 });
+
+test("label never takes one of Gmail's own labels, so it can't trash, spam or hide a mail", () => {
+  const labels = [{ id: "TRASH", name: "TRASH", type: "system" }, { id: "L1", name: "Recruiters", type: "user" }];
+  for (const n of ["TRASH", "trash", "SPAM", "Inbox", "CATEGORY_PROMOTIONS"]) expect(() => findLabel(labels, n)).toThrow("Gmail's own labels");
+  expect(findLabel(labels, "Recruiters")?.id).toBe("L1");
+});
+
+test("findLabel ignores a system label even when a name matches it exactly", () => {
+  expect(findLabel([{ id: "X", name: "Offers", type: "system" }], "Offers")).toBeUndefined();
+});
