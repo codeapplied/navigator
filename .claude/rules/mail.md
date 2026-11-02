@@ -29,5 +29,5 @@ Two mailboxes, read and sent through `scripts/mail/`. The job seeker's chat mess
 ## Tokens
 
 - `gmail.env`, `outlook.env` and the `*-token.json` files sit in `/home/joy/.config/navigator-mail/`, mode 600, outside git. Print none of them.
-- Gmail's app is in Testing, so its token dies after 7 days: run `gmail.ts login` again, and the job seeker approves in Chrome. Publishing to In production removes the expiry, and Google greys Publish out until the Branding page is complete (#739).
+- Gmail's app is in Testing, so its token dies after 7 days; the job seeker chose the weekly sign-in over publishing (#741). Run `gmail.ts login` again, and the job seeker approves in Chrome. `finish` writes the new **expires** date into `docs/vm-setup.md` (commit it); the daily check warns 2 days ahead. A dead token prints "Gmail sign-in expired".
 - A sign-in's redirect address carries a one-time code: read it into a file and finish from the file (`docs/vm-setup.md`, Job mail).

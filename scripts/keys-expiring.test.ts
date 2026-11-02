@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { keysExpiring, VM_SETUP } from "./keys-expiring";
+import { istDate, keysExpiring, setExpires, VM_SETUP } from "./keys-expiring";
 
 const DOC = [
   "- **GitHub key**: a token, created 2026-10-10, **expires 2027-04-10**. It reaches...",
@@ -33,7 +33,24 @@ test("a key with no expiry and the renew step's placeholder are never listed", (
   expect(names).toHaveLength(2);
 });
 
-test("the real doc holds the dates checked on GitHub 2026-10-14", async () => {
+test("the real doc holds the dates checked on GitHub 2026-10-14, and the Gmail sign-in", async () => {
   const keys = keysExpiring(await Bun.file(VM_SETUP).text(), at("2030-01-01T00:00:00Z"));
-  expect(keys.map((k) => k.expires).sort()).toEqual(["2027-04-10", "2027-10-04"]);
+  expect(keys.map((k) => k.expires).sort()).toEqual(["2026-11-09", "2027-04-10", "2027-10-04"]);
+});
+
+test("the Gmail sign-in warns 2 days ahead, other keys keep 30 (#741)", () => {
+  const doc = `${DOC}\n- **Gmail sign-in**: token, **expires 2026-11-09**.`;
+  expect(keysExpiring(doc, at("2026-11-07T06:00:00Z")).map((k) => [k.name, k.days])).toEqual([["Gmail sign-in", 2]]);
+  expect(keysExpiring(doc, at("2026-11-06T06:00:00Z"))).toEqual([]);
+});
+
+test("setExpires rewrites only the named key's date, and refuses a missing line", () => {
+  const doc = "- **Gmail sign-in**: x **expires 2026-11-09**.\n- **GitHub key**: **expires 2027-04-10**";
+  expect(setExpires(doc, "Gmail sign-in", "2026-11-16")).toBe("- **Gmail sign-in**: x **expires 2026-11-16**.\n- **GitHub key**: **expires 2027-04-10**");
+  expect(() => setExpires(doc, "Nope", "2026-11-16")).toThrow("Nope");
+});
+
+test("istDate adds days to the IST calendar day", () => {
+  expect(istDate(at("2026-11-02T19:00:00Z"), 7)).toBe("2026-11-10");
+  expect(istDate(at("2026-11-02T10:00:00Z"), 7)).toBe("2026-11-09");
 });

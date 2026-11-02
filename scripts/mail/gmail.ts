@@ -15,6 +15,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { GMAIL_SIGNIN, istDate, setExpires, VM_SETUP } from "../keys-expiring";
 import { checkHeaderText, checkOk, type Draft, parseSendArgs, preview } from "./send-gate";
 
 export const MAIL_DIR = process.env.NAVIGATOR_MAIL_DIR ?? "/home/joy/.config/navigator-mail";
@@ -116,13 +117,27 @@ async function tokenCall(body: Record<string, string>): Promise<Record<string, a
   return json;
 }
 
+// A token Google no longer accepts (the 7-day Testing limit, a password change) says invalid_grant.
+export function explainRefreshError(message: string): string {
+  return message.includes("invalid_grant") ? "Gmail sign-in expired: run `bun scripts/mail/gmail.ts login`" : message;
+}
+
+// The 7-day limit counts from the sign-in; the date goes into the Gmail sign-in line of docs/vm-setup.md (#741).
+export function recordSignIn(now = new Date(), docPath = VM_SETUP): string {
+  const date = istDate(now, 7);
+  writeFileSync(docPath, setExpires(readFileSync(docPath, "utf8"), GMAIL_SIGNIN, date));
+  return date;
+}
+
 export async function accessToken(dir = MAIL_DIR): Promise<string> {
   const path = tokenPath(dir);
   if (!existsSync(path)) throw new Error("not signed in: run `bun scripts/mail/gmail.ts login`");
   const t = JSON.parse(readFileSync(path, "utf8")) as Token;
   if (t.expires_at > Date.now() + 60_000) return t.access_token;
   const c = loadClient(dir);
-  const j = await tokenCall({ client_id: c.id, client_secret: c.secret, refresh_token: t.refresh_token, grant_type: "refresh_token" });
+  const j = await tokenCall({ client_id: c.id, client_secret: c.secret, refresh_token: t.refresh_token, grant_type: "refresh_token" }).catch((e) => {
+    throw new Error(explainRefreshError(e.message));
+  });
   const next: Token = { refresh_token: t.refresh_token, access_token: j.access_token, expires_at: Date.now() + j.expires_in * 1000 };
   writeSecret(path, next);
   return next.access_token;
@@ -202,7 +217,7 @@ async function main(argv: string[], dir = MAIL_DIR) {
     const j = await tokenCall({ client_id: c.id, client_secret: c.secret, code, code_verifier: p.verifier, redirect_uri: REDIRECT, grant_type: "authorization_code" });
     if (!j.refresh_token) throw new Error("Google sent no refresh token; run login again");
     writeSecret(tokenPath(dir), { refresh_token: j.refresh_token, access_token: j.access_token, expires_at: Date.now() + j.expires_in * 1000 } satisfies Token);
-    console.log("signed in; token saved");
+    console.log(`signed in; token saved; expires ${recordSignIn()} (docs/vm-setup.md updated: commit it)`);
   } else if (cmd === "list") {
     console.log(formatRows(await listMails(Number(rest[0]) || 5, rest[1] ?? "", dir)));
   } else if (cmd === "send") {

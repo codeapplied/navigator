@@ -1,6 +1,9 @@
 import { test, expect } from "bun:test";
 import { createHash } from "node:crypto";
-import { buildAuthUrl, challengeOf, codeFromRedirect, formatRows, newPending, parseEnv, REDIRECT, SCOPE } from "./gmail";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { accessToken, buildAuthUrl, challengeOf, explainRefreshError, recordSignIn, codeFromRedirect, formatRows, newPending, parseEnv, REDIRECT, SCOPE } from "./gmail";
 
 test("parseEnv reads KEY=value lines and keeps '=' inside a value", () => {
   expect(parseEnv("A=1\nB=x=y\n\nnoequals\n")).toEqual({ A: "1", B: "x=y" });
@@ -108,4 +111,35 @@ test("label never takes one of Gmail's own labels, so it can't trash, spam or hi
 
 test("findLabel ignores a system label even when a name matches it exactly", () => {
   expect(findLabel([{ id: "X", name: "Offers", type: "system" }], "Offers")).toBeUndefined();
+});
+
+test("a refresh token Google rejects prints the sign-in line; other errors stay as they are (#741)", () => {
+  expect(explainRefreshError("token call failed: invalid_grant Token has been expired or revoked.")).toBe("Gmail sign-in expired: run `bun scripts/mail/gmail.ts login`");
+  expect(explainRefreshError("token call failed: 500")).toBe("token call failed: 500");
+});
+
+test("accessToken turns Google's invalid_grant into the sign-in line", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gmail-"));
+  const realFetch = globalThis.fetch;
+  try {
+    writeFileSync(join(dir, "gmail.env"), "GMAIL_CLIENT_ID=a\nGMAIL_CLIENT_SECRET=b\n");
+    writeFileSync(join(dir, "gmail-token.json"), JSON.stringify({ refresh_token: "r", access_token: "x", expires_at: 0 }));
+    globalThis.fetch = (async () => new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 })) as unknown as typeof fetch;
+    await expect(accessToken(dir)).rejects.toThrow("Gmail sign-in expired: run `bun scripts/mail/gmail.ts login`");
+  } finally {
+    globalThis.fetch = realFetch;
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("recordSignIn writes the date 7 days on into the Gmail sign-in line", () => {
+  const dir = mkdtempSync(join(tmpdir(), "gmail-"));
+  try {
+    const doc = join(dir, "vm-setup.md");
+    writeFileSync(doc, "- **Gmail sign-in**: **expires 2026-11-09**.\n");
+    expect(recordSignIn(new Date("2026-11-09T06:00:00Z"), doc)).toBe("2026-11-16");
+    expect(readFileSync(doc, "utf8")).toBe("- **Gmail sign-in**: **expires 2026-11-16**.\n");
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });

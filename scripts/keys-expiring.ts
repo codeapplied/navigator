@@ -7,8 +7,30 @@
 export interface ExpiringKey { name: string; expires: string; days: number }
 
 const WARN_DAYS = 30;
-const IST_MS = 5.5 * 3_600_000;
+// The Gmail sign-in lasts 7 days (#741), so it warns 2 days ahead, not on every check for a month.
+export const GMAIL_SIGNIN = "Gmail sign-in";
+const warnDays = (name: string) => (name === GMAIL_SIGNIN ? 2 : WARN_DAYS);
+const IST_MS =5.5 * 3_600_000;
 export const VM_SETUP = new URL("../docs/vm-setup.md", import.meta.url).pathname;
+
+export function istDate(d: Date, plusDays = 0): string {
+  return new Date((istDay(d) + plusDays) * 86_400_000).toISOString().slice(0, 10);
+}
+
+// Rewrites the **expires** date on the named key's line; throws when no line holds it.
+export function setExpires(doc: string, name: string, date: string): string {
+  let hit = false;
+  const out = doc
+    .split("\n")
+    .map((line) => {
+      if (!line.startsWith(`- **${name}**`) || !/\*\*expires \d{4}-\d{2}-\d{2}\*\*/.test(line)) return line;
+      hit = true;
+      return line.replace(/\*\*expires \d{4}-\d{2}-\d{2}\*\*/, `**expires ${date}**`);
+    })
+    .join("\n");
+  if (!hit) throw new Error(`no "- **${name}**" line with an **expires** date`);
+  return out;
+}
 
 function istDay(d: Date): number {
   return Math.floor((d.getTime() + IST_MS) / 86_400_000);
@@ -21,7 +43,7 @@ export function keysExpiring(doc: string, now: Date): ExpiringKey[] {
     const name = line.match(/^- \*\*(.+?)\*\*/)?.[1];
     if (!expires || !name) continue;
     const days = Date.parse(`${expires}T00:00:00Z`) / 86_400_000 - istDay(now);
-    if (days <= WARN_DAYS) out.push({ name, expires, days });
+    if (days <= warnDays(name)) out.push({ name, expires, days });
   }
   return out.sort((a, b) => a.days - b.days);
 }
