@@ -60,3 +60,65 @@ test("collectAlias stays silent when the whole mailbox holds fewer than n", asyn
   expect(r.rows.length).toBe(1);
   expect(r.note).toBeUndefined();
 });
+
+// --- #740: label, archive, unarchive ---
+import { addCategory, FOLDER, isToAlias } from "./outlook";
+
+test("isToAlias checks To and Cc in any letter case", () => {
+  expect(isToAlias(toJob("x"), "Joypal.Careers@outlook.in")).toBe(true);
+  expect(isToAlias(other("x"), "joypal.careers@outlook.in")).toBe(false);
+  expect(isToAlias(mail({}), "joypal.careers@outlook.in")).toBe(false);
+});
+
+test("addCategory adds to the mail's categories and never replaces them", () => {
+  expect(addCategory(["Red"], "Recruiters")).toEqual(["Red", "Recruiters"]);
+  expect(addCategory(undefined, "Recruiters")).toEqual(["Recruiters"]);
+  expect(addCategory(["recruiters"], "Recruiters")).toEqual(["recruiters"]);
+});
+
+test("archive and unarchive move between the Archive and Inbox well-known folders", () => {
+  expect(FOLDER).toEqual({ archive: "archive", unarchive: "inbox" });
+});
+
+test("toAlias carries each mail's id so list can print it", () => {
+  const rows = toAlias([{ ...toJob("one"), id: "AAMk1" }], "joypal.careers@outlook.in", 5);
+  expect(rows[0].id).toBe("AAMk1");
+});
+
+import { writeCommand, type Io } from "./outlook";
+
+const fake = (m: GraphMail) => {
+  const calls: [string, string, unknown][] = [];
+  const io: Io = { alias: "joypal.careers@outlook.in", get: async () => m, write: async (p, method, body) => (calls.push([p, method, body]), { id: "same" }) };
+  return { io, calls };
+};
+
+test("label, archive and unarchive refuse a mail not sent to the job alias and write nothing", async () => {
+  for (const cmd of ["label", "archive", "unarchive"] as const) {
+    const { io, calls } = fake(other("x"));
+    await expect(writeCommand(cmd, "abc", "Tag", io)).rejects.toThrow("not sent to the job alias");
+    expect(calls).toEqual([]);
+  }
+});
+
+test("label on a job mail patches the categories, keeping the old ones", async () => {
+  const { io, calls } = fake({ ...toJob("x"), categories: ["Red"] });
+  await writeCommand("label", "abc", "Tag", io);
+  expect(calls).toEqual([["/messages/abc", "PATCH", { categories: ["Red", "Tag"] }]]);
+});
+
+test("archive and unarchive move a job mail to Archive and to Inbox, and report a changed id", async () => {
+  const a = fake(toJob("x"));
+  expect(await writeCommand("archive", "abc", undefined, a.io)).toContain("(new id same)");
+  expect(a.calls).toEqual([["/messages/abc/move", "POST", { destinationId: "archive" }]]);
+  const u = fake(toJob("x"));
+  await writeCommand("unarchive", "abc", undefined, u.io);
+  expect(u.calls[0][2]).toEqual({ destinationId: "inbox" });
+});
+
+test("a bad id or a missing label name is refused before any call", async () => {
+  const { io, calls } = fake(toJob("x"));
+  await expect(writeCommand("archive", "a/b", undefined, io)).rejects.toThrow("mail id");
+  await expect(writeCommand("label", "abc", undefined, io)).rejects.toThrow("usage");
+  expect(calls).toEqual([]);
+});

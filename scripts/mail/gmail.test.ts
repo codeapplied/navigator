@@ -40,3 +40,72 @@ test("formatRows keeps an unreadable date as text", () => {
 test("codeFromRedirect accepts the quoted string the browser tool saves", () => {
   expect(codeFromRedirect(`"${REDIRECT}/?state=s1&code=abc"\n`, "s1")).toBe("abc");
 });
+
+// --- #740: send, label, archive ---
+import { buildRaw, encodeSubject, findLabel, modifyBody } from "./gmail";
+import { checkHeaderText } from "./send-gate";
+
+const d = { from: "me@gmail.com", to: "you@outlook.in", subject: "Hello", body: "Line one\nLine two" };
+const decode = (raw: string) => Buffer.from(raw, "base64url").toString("utf8");
+
+test("buildRaw makes plain headers and a base64 UTF-8 body", () => {
+  const msg = decode(buildRaw(d));
+  const [head, body] = msg.split("\r\n\r\n");
+  expect(head.split("\r\n")).toEqual(["From: me@gmail.com", "To: you@outlook.in", "Subject: Hello", "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64"]);
+  expect(Buffer.from(body.replace(/\r\n/g, ""), "base64").toString("utf8")).toBe("Line one\nLine two");
+});
+
+test("a non-ASCII subject is an RFC 2047 encoded word and decodes back", () => {
+  const s = "Résumé – नमस्ते";
+  const enc = encodeSubject(s);
+  expect(enc.startsWith("=?UTF-8?B?") && enc.endsWith("?=")).toBe(true);
+  expect(Buffer.from(enc.slice(10, -2), "base64").toString("utf8")).toBe(s);
+  expect(encodeSubject("Plain subject")).toBe("Plain subject");
+  expect(decode(buildRaw({ ...d, subject: s }))).toContain(`Subject: ${enc}`);
+});
+
+test("a non-ASCII body survives the round trip", () => {
+  const msg = decode(buildRaw({ ...d, body: "नमस्ते — café" }));
+  expect(Buffer.from(msg.split("\r\n\r\n")[1].replace(/\r\n/g, ""), "base64").toString("utf8")).toBe("नमस्ते — café");
+});
+
+test("a subject or sender with a line break or control character is refused (no hidden Bcc)", () => {
+  expect(() => buildRaw({ ...d, subject: "Hi\r\nBcc: x@evil.com" })).toThrow("subject");
+  expect(() => buildRaw({ ...d, subject: "Hi\nBcc: x@evil.com" })).toThrow("refused");
+  expect(() => buildRaw({ ...d, from: "me@gmail.com\r\nBcc: x@evil.com" })).toThrow("sender");
+  expect(() => buildRaw({ ...d, to: "a@b.co\nBcc: x@evil.com" })).toThrow("recipient");
+  expect(() => buildRaw({ ...d, subject: "tab\there" })).toThrow("refused");
+  expect(() => checkHeaderText("subject", "a b")).toThrow("refused");
+  expect(checkHeaderText("subject", "fine – ünï")).toBe("fine – ünï");
+});
+
+test("a body line that looks like a header stays in the body", () => {
+  const msg = decode(buildRaw({ ...d, body: "Bcc: x@evil.com\r\n\r\nhi" }));
+  expect(msg.split("\r\n\r\n")[0]).not.toContain("Bcc");
+});
+
+test("findLabel matches a name in any letter case", () => {
+  const labels = [{ id: "L1", name: "Recruiters" }, { id: "L2", name: "Other" }];
+  expect(findLabel(labels, "recruiters")?.id).toBe("L1");
+  expect(findLabel(labels, "missing")).toBeUndefined();
+});
+
+test("label, archive and unarchive only touch the labels they name; none deletes", () => {
+  expect(modifyBody.label("L1")).toEqual({ addLabelIds: ["L1"] });
+  expect(modifyBody.archive).toEqual({ removeLabelIds: ["INBOX"] });
+  expect(modifyBody.unarchive).toEqual({ addLabelIds: ["INBOX"] });
+});
+
+test("formatRows puts the id first when the row has one", () => {
+  expect(formatRows([{ id: "19abc", date: "not a date", from: "f", subject: "s" }])).toBe("19abc | not a date | f | s");
+});
+
+test("label never takes one of Gmail's own labels, so it can't trash, spam or hide a mail", () => {
+  const labels = [{ id: "TRASH", name: "TRASH", type: "system" }, { id: "L1", name: "Recruiters", type: "user" }];
+  for (const n of ["TRASH", "trash", "SPAM", "Inbox", "CATEGORY_PROMOTIONS"]) expect(() => findLabel(labels, n)).toThrow("Gmail's own labels");
+  expect(findLabel(labels, "Recruiters")?.id).toBe("L1");
+});
+
+test("findLabel ignores a system label even when a name matches it exactly", () => {
+  expect(findLabel([{ id: "X", name: "Offers", type: "system" }], "Offers")).toBeUndefined();
+});

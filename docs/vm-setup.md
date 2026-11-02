@@ -332,7 +332,7 @@ All files sit in `/home/joy/.config/navigator-mail/`, mode 600, outside git.
 
 **Gmail In production:** Google greys the Publish button out until the Branding page is complete (home page, privacy policy and terms links, authorized domain; which of them blocks it is unverified). Until then, run `gmail.ts login` again about every 7 days (the first token was made 2026-11-02).
 
-**Send:** `outlook.ts send` prints a preview and a code and sends only with `--ok <code>` for that exact text. A test mail sent from the job alias arrived at the job Gmail from the alias, in Spam (2026-11-02).
+**Send:** `outlook.ts send` and `gmail.ts send` (#740) print a preview and a code and send only with `--ok <code>` for that exact text; Gmail's sender is read from `users/me/profile`. **Label, archive, unarchive (#740):** `<gmail|outlook>.ts label <id> <name>`, `archive <id>`, `unarchive <id>`, with the id `list` prints; Outlook's refuse mail not sent to the job alias. A test mail sent from the job alias arrived at the job Gmail from the alias, in Spam (2026-11-02).
 
 **Undo:** delete the files above; delete the Cloud project `navigator-mail` (Shut down, kept 30 days) and the Entra app; remove the app at `myaccount.google.com/permissions` and `account.live.com/consent/Manage`.
 

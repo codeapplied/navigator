@@ -9,24 +9,22 @@ Two mailboxes, read and sent through `scripts/mail/`. The job seeker's chat mess
 
 | Account | Scope | Commands (`bun scripts/mail/<file> ...`) |
 |---|---|---|
-| Gmail `joypalnavaneeth@gmail.com`: the whole account is job mail | `gmail.modify`: read, label, archive, trash, send; Google gives it no permanent delete | `gmail.ts list [n] [query]`, `login`, `finish` |
-| Outlook `studio.nav@outlook.in`: eleven addresses deliver into one inbox; only mail to `joypal.careers@outlook.in` is job mail | `Mail.ReadWrite`, `Mail.Send` | `outlook.ts list [n]`, `send`, `aliases`, `login`, `finish` |
-
-Gmail has no `send`, label or archive command yet; Outlook has no archive or label command yet. Build one when a task needs it, behind the gate below.
+| Gmail `joypalnavaneeth@gmail.com`: the whole account is job mail | `gmail.modify`: read, label, archive, trash, send; Google gives it no permanent delete | `gmail.ts list [n] [query]`, `send`, `label <id> <name>`, `archive <id>`, `unarchive <id>`, `login`, `finish` |
+| Outlook `studio.nav@outlook.in`: eleven addresses deliver into one inbox; only mail to `joypal.careers@outlook.in` is job mail | `Mail.ReadWrite`, `Mail.Send` | `outlook.ts list [n]`, `send`, `label <id> <name>`, `archive <id>`, `unarchive <id>`, `aliases`, `login`, `finish` |
 
 ## Reading
 
-- `list` prints date (IST), sender and subject. Open a body only when the job seeker's task needs it, and report what it says.
+- `list` prints id, date (IST), sender and subject. The id is what `label`, `archive` and `unarchive` take. Open a body only when the job seeker's task needs it, and report what it says.
 - Outlook reads stay on the job alias: `list` filters to it, and mail to the other ten addresses stays unread.
 
 ## Sending
 
 - Every send waits for the job seeker's yes on the exact text, in chat. `send` prints a preview and a code for that text and sends only when run again with `--ok <code>` (`send-gate.ts`); changed text needs a new preview and a new yes.
-- One recipient per send. The job alias is the sender.
+- One recipient per send. The sender is fixed, never typed: Outlook sends from the job alias, Gmail from the address `users/me/profile` returns. A subject, sender or recipient with a line break or control character is refused, so no hidden header (Bcc) can ride along.
 
 ## Keeping mail
 
-Archive or trash; permanent delete has no command. A new write command (label, archive, move) is added to the scripts with a test, never typed as a one-off call.
+`label <id> <name>` (Gmail makes the label when missing; Outlook adds to the mail's categories, never replacing them), `archive <id>` and `unarchive <id>` (the undo). Outlook's three refuse any mail not sent to the job alias, and its ids are immutable ones, so an id from `list` still works after a move. No command deletes or trashes (#740). A new write command is added to the scripts with a test, never typed as a one-off call.
 
 ## Tokens
 
