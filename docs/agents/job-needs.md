@@ -1,13 +1,17 @@
 # Job-needs tally
 
-The Base Resume's Requirement list comes only from Shares: postings the job seeker passes on, as a `post` message or a bare Job URL (`CONTEXT.md`, Share; #234). Every Share counts, skipped Jobs included. Facts are matched to the list afterwards; a need never joins it because the job seeker has done the work.
+The Base Resume's Requirement list comes from two kinds of posting, each counted once (#234, #717):
+- the Market sample postings of the target families: GTM engineering / RevOps and Founder's Office / BizOps, confirmed by the job seeker on the target-role map review (`docs/research/target-role-map.md`, 2026-11-02; `TARGET_FAMILIES` in the tally code);
+- every Share: a posting the job seeker passes on as a `post` message or a bare Job URL (`CONTEXT.md`, Share), skipped Jobs included.
+
+A need is on the list when at least 20% of those postings state it, never fewer than 2. Job terms (pay, place, shift, visa, travel) are left out. Facts are matched to the list afterwards; a need never joins it because the job seeker has done the work.
 
 ## Saving a Share
 
 1. **Read the posting.** URL: the page in the browser (a bare Job URL is already open). Screenshot: its text, read out into `postingText`. Mention: the job seeker's own words are both `source` and the one wording.
-2. **List its needs verbatim**: every stated requirement and responsibility as its own short phrase, in the posting's words (`/yaarjoy-navi-write` SKILL.md step 2). Each gets a `need`, the group it counts under: reuse a group name from `bun scripts/job-needs/job-needs.ts list` when the wording asks for the same thing, else a new short name.
+2. **List its needs verbatim**: every stated requirement and responsibility as its own short phrase, in the posting's words (`/yaarjoy-navi-write` SKILL.md step 2). Each gets a `need`: the `market_code` code it counts under (`sqlite3 -readonly -safe /home/joy/navigator-data/navigator.db "SELECT code, meaning FROM market_code"`), so Shares and the Market sample count together; `add` refuses any other name. A wording no code fits goes to the job seeker before a code is added. A job term (pay, place, shift, visa, travel) is no need: leave it out.
 3. **Save it**: pipe the Share into `bun scripts/job-needs/job-needs.ts add` (input shape in its header). A bare Job URL with an `applications` row passes its `applicationId`.
-4. **Report in one line**: how many needs were saved and the Share count. At 10 Shares (`READY_AT`), show the whole list (`list`) as a chat table for the job seeker to confirm or edit, once; after that, show it whenever a Base Resume rebuild starts.
+4. **Report in one line**: how many needs were saved and the counts `add` prints. Show the whole list (`list`) as a chat table whenever a Base Resume rebuild starts.
 
 Done when the `add` command prints the Share's id.
 
@@ -37,4 +41,4 @@ A daily timer (`install-scan-schedule.sh`) is not installed; it is a separate as
 
 ## Fixing the grouping
 
-When the job seeker says two needs are one, merge them with `regroup <from> <to>`. When one group holds two needs, move each stray wording with `move <wording> <to>`. Only the group changes: a saved wording is never edited.
+When the job seeker says two needs are one, merge them with `regroup <from> <to>`. When one code holds two needs, move each stray wording with `move <wording> <to>`. Both change Shares and the Market sample alike, and `<to>` must be a `market_code` code. Only the code changes: a saved wording is never edited.
