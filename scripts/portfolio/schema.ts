@@ -249,6 +249,28 @@ CREATE TABLE open_question (
   answer TEXT, answered_at TEXT
 );
 
+-- evidence (#754): what others already checked, read by the agent. A row is the
+-- agent's reading, not a claim: no confirm step, never in a builder_* view.
+-- programme = a course Fact (fact_id); role = a job or internship (experience_id);
+-- outcome = a work file (source is its path, artifact_id when it has a row).
+-- skill is the name #755 joins the three kinds on (O*NET skill or ESCO term).
+-- A target that shows nothing keeps a row with shows_nothing_reason set.
+CREATE TABLE evidence (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL CHECK (kind IN ('programme','role','outcome')),
+  fact_id INTEGER REFERENCES fact(id),
+  experience_id INTEGER REFERENCES experience(id),
+  artifact_id INTEGER REFERENCES artifact(id),
+  source TEXT NOT NULL,                  -- URL or path
+  read_on TEXT NOT NULL,                 -- date the source was read, from the system clock
+  shows TEXT NOT NULL,                   -- what it shows
+  skill TEXT,
+  level_note TEXT,                       -- the level and the source's published example for it
+  made_by_job_seeker TEXT NOT NULL CHECK (made_by_job_seeker IN ('yes','no','unknown')),
+  shows_nothing_reason TEXT,
+  CHECK ((kind = 'programme' AND fact_id IS NOT NULL) OR (kind = 'role' AND experience_id IS NOT NULL) OR kind = 'outcome')
+);
+
 -- audit trail. insert/update/delete rows are written automatically by the
 -- history triggers (scripts/portfolio/history.ts). The edit_*/drop rows are
 -- legacy entries from the retired apply.ts.

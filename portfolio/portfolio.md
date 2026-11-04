@@ -137,6 +137,16 @@ told under.
 
 **`open_question`**: an unknown becomes a question here, never a guess.
 
+**`evidence`** (#754): what others already checked, read by the agent: a
+course's published outcomes (`kind='programme'`, `fact_id`), an O*NET
+occupation match (`'role'`, `experience_id`), a work file read for what got
+done (`'outcome'`, `source` = its path). Each row carries `source`, `read_on`
+(system clock), `shows`, `skill` (the name #755 joins the kinds on),
+`level_note`, and `made_by_job_seeker` (yes/no/unknown). A target that shows
+nothing keeps a row with `shows_nothing_reason`. Rows are the agent's
+reading, not claims: no confirm step, no Read-back, no `builder_*` view.
+Company details (figures, client names, contents) stay out of `shows`.
+
 **`row_history`**: one row per change, written by the history triggers
 (`scripts/portfolio/history.ts`): `action` insert/update/delete,
 `before_json`/`after_json` full-row snapshots, `row_id` the row's rowid, and

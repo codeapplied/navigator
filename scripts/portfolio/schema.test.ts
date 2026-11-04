@@ -327,3 +327,16 @@ test("createSchema builds the same schema as SCHEMA_SQL run bare, with foreign k
   expect(all(built)).toEqual(all(bare));
   expect(built.query("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
 });
+
+test("evidence (#754): each kind needs its target, and no builder view shows it", () => {
+  const db = freshDb();
+  const row = (kind: string, fact: string, exp: string) =>
+    `INSERT INTO evidence (kind, fact_id, experience_id, source, read_on, shows, made_by_job_seeker) VALUES ('${kind}', ${fact}, ${exp}, 'src', '2026-11-04', 'x', 'unknown')`;
+  expect(blocked(() => db.exec(row("role", "NULL", "NULL")))).toMatch(/CHECK/);
+  expect(blocked(() => db.exec(row("programme", "NULL", "1")))).toMatch(/CHECK/);
+  expect(blocked(() => db.exec(row("role", "NULL", "1")))).toBeNull();
+  expect(blocked(() => db.exec(row("outcome", "NULL", "NULL")))).toBeNull();
+  expect(blocked(() => db.exec("UPDATE evidence SET made_by_job_seeker = 'maybe'"))).toMatch(/CHECK/);
+  const viewSql = schemaStatements().filter((s) => s.name.startsWith("builder_")).map((s) => s.sql).join("\n");
+  expect(viewSql).not.toMatch(/\b(FROM|JOIN) evidence\b/);
+});
