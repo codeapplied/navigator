@@ -101,12 +101,13 @@ export function reread(db: Database, today: string): Move[] {
 }
 
 // The Check line: every standing level has two kinds and cited evidence rows,
-// and matches what its readings give now.
+// and matches what its readings give now; every skill has a working-style record.
 export function check(db: Database): string[] {
   const problems: string[] = [];
   for (const s of skills(db)) {
     const stored = db.query("SELECT * FROM skill_level WHERE profile_skill_id = ?").get(s.id) as Level | null;
     const now = levelOf(readingsOf(db, s.id));
+    if (!db.query("SELECT 1 FROM skill_style WHERE profile_skill_id = ?").get(s.id)) problems.push(`${s.name}: no working-style record`);
     if (!stored) { problems.push(`${s.name}: no level row; run reread`); continue; }
     if (stored.status !== now.status || stored.level !== now.level || stored.kinds !== now.kinds || stored.evidence_ids !== now.evidence_ids)
       problems.push(`${s.name}: stored level differs from its readings; run reread`);

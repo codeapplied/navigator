@@ -49,6 +49,7 @@ function fixture(): Database {
     INSERT INTO onet_anchor VALUES ('2.A.1.c', 'Writing', 2, 'Write down an order', 's'), ('2.A.1.c', 'Writing', 4, 'Write an email to staff', 's'), ('2.A.1.c', 'Writing', 6, 'Write a novel', 's');
     INSERT INTO profile_skill (name, esco_uri, onet_id) VALUES ('write reports', 'esco:w', '2.A.1.c');
     INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (1, 1, 5, 'course', '2026-11-04'), (2, 1, 4.12, 'role', '2026-11-04');
+    INSERT INTO skill_style (profile_skill_id, reading, by) VALUES (1, 'drafts before polishing', 'agent');
   `);
   return db;
 }
@@ -84,4 +85,12 @@ test("gaps lists readings still waiting on strike or keep; check flags a level w
   expect(gaps(db)).toHaveLength(1);
   db.exec("UPDATE skill_level SET kinds = 'role 4.12', evidence_ids = '2'");
   expect(check(db).join()).toMatch(/write reports/);
+});
+
+test("check flags a skill with no working-style record", () => {
+  const db = fixture();
+  reread(db, "2026-11-04");
+  expect(check(db)).toEqual([]);
+  db.exec("DELETE FROM skill_style");
+  expect(check(db)).toEqual(["write reports: no working-style record"]);
 });
