@@ -90,6 +90,15 @@ export function readbackCards(db: Database, experienceId: number, parked: Parked
   return cards.map((c, i) => ({ ...c, n: i + 1 }));
 }
 
+// One page over several Experiences (#750: a transcript's courses sit under the
+// school, the thesis and the MBA): each Experience's cards in turn, numbered
+// on through, open questions last of all.
+export function readbackCardsFor(db: Database, experienceIds: number[], parked: Parked[] = []): Card[] {
+  const all = experienceIds.flatMap((id) => readbackCards(db, id, parked));
+  const ordered = [...all.filter((c) => c.kind !== "questions"), ...all.filter((c) => c.kind === "questions")];
+  return ordered.map((c, i) => ({ ...c, n: i + 1 }));
+}
+
 // What the job seeker picked or typed, one line per touched card, keyed by
 // card number: the text saved verbatim as the own_words chunk. Claude's
 // restatements stay out.
@@ -122,7 +131,7 @@ function cardHtml(c: Card): string {
 </div></div>`;
 }
 
-export function renderReadbackPage(org: string, title: string | null, cards: Card[], experienceId: number): string {
+export function renderReadbackPage(org: string, title: string | null, cards: Card[], experienceId: number | string): string {
   const tabs = KINDS.map((k) => ({ ...k, cards: cards.filter((c) => c.kind === k.kind) })).filter((k) => k.cards.length);
   const send = `<div class="card bg-base-100"><div class="card-body gap-2 text-sm">
     <div id="summary" class="opacity-80">Nothing touched yet. A card you leave alone carries forward to the next Read-back.</div>
@@ -149,7 +158,7 @@ export function renderReadbackPage(org: string, title: string | null, cards: Car
 ${panels.map((p, i) => `<section id="${p.id}" class="panel space-y-3${i ? "" : " active"}">${p.body}</section>`).join("\n")}
 </main>
 <script>
-const EXPERIENCE = ${experienceId};
+const EXPERIENCE = ${JSON.stringify(experienceId)};
 const tabEls = document.querySelectorAll('[data-tab]');
 tabEls.forEach(t => t.addEventListener('click', () => {
   tabEls.forEach(x => x.classList.toggle('tab-active', x === t));
@@ -191,19 +200,23 @@ ${ANNOYS_BLOCK}
 }
 
 if (import.meta.main) {
-  const id = Number(process.argv[2]);
-  if (!id) {
-    console.error("Usage: bun scripts/portfolio/readback-page.ts <experience_id> [out.html]");
+  const ids = (process.argv[2] ?? "").split(",").map(Number);
+  if (!ids.every((n) => n > 0)) {
+    console.error("Usage: bun scripts/portfolio/readback-page.ts <experience_id>[,<experience_id>...] [out.html]");
     process.exit(2);
   }
-  const out = process.argv[3] ?? join(REPO_ROOT, ".lavish", `readback-${id}.html`);
+  const label = ids.join(",");
+  const out = process.argv[3] ?? join(REPO_ROOT, ".lavish", `readback-${ids.join("-")}.html`);
   const db = openDb(dbPath(), { readonly: true });
-  const exp = db.query("SELECT org, title FROM experience WHERE id = ?").get(id) as { org: string; title: string | null } | null;
-  if (!exp) throw new Error(`no Experience ${id}`);
-  const cards = readbackCards(db, id, readParked(join(REPO_ROOT, "inbox")));
+  const exps = ids.map((id) => {
+    const exp = db.query("SELECT org, title FROM experience WHERE id = ?").get(id) as { org: string; title: string | null } | null;
+    if (!exp) throw new Error(`no Experience ${id}`);
+    return exp;
+  });
+  const cards = readbackCardsFor(db, ids, readParked(join(REPO_ROOT, "inbox")));
   db.close();
-  if (!cards.length) throw new Error(`Experience ${id} has nothing pending`);
+  if (!cards.length) throw new Error(`Experience ${label} has nothing pending`);
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, renderReadbackPage(exp.org, exp.title, cards, id));
+  writeFileSync(out, renderReadbackPage(exps.map((e) => e.org).join(" + "), exps.length === 1 ? exps[0].title : null, cards, label));
   console.log(out);
 }
