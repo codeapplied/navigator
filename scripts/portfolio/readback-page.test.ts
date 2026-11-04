@@ -4,7 +4,7 @@ import { Database } from "bun:sqlite";
 import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
 import { applyReadback } from "./apply-readback";
 import { pendingDrafts } from "./pending";
-import { readbackCards, renderReadbackPage, replyOf, type Answer } from "./readback-page";
+import { readbackCards, readbackCardsFor, renderReadbackPage, replyOf, type Answer } from "./readback-page";
 
 // One Experience with a pending item of every kind, made-up words.
 function seeded(): Database {
@@ -36,6 +36,17 @@ test("one numbered card per pending item of every kind, open questions last", ()
   expect(cards.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const p = pendingDrafts(seeded(), 1);
   expect(cards.length).toBe(Object.entries(p).filter(([k]) => k !== "parked").reduce((s, [, v]) => s + v.length, 0));
+});
+
+test("a page over several Experiences numbers its cards on through, questions last", () => {
+  const db = seeded();
+  db.exec("INSERT INTO open_question (chunk_id, about, question) VALUES (2, 'fact 3', 'which year?')");
+  const cards = readbackCardsFor(db, [1, 2]);
+  expect(cards.map((c) => c.n)).toEqual(cards.map((_, i) => i + 1));
+  expect(cards.filter((c) => c.kind === "facts").map((c) => c.id)).toEqual([1, 2, 3]);
+  expect(cards.slice(-2).map((c) => c.kind)).toEqual(["questions", "questions"]);
+  const html = renderReadbackPage("A + B", null, cards, "1,2");
+  expect(html).toContain('const EXPERIENCE = "1,2";');
 });
 
 test("a card carries its source words, and a blocked one its blockers", () => {
