@@ -147,6 +147,35 @@ nothing keeps a row with `shows_nothing_reason`. Rows are the agent's
 reading, not claims: no confirm step, no Read-back, no `builder_*` view.
 Company details (figures, client names, contents) stay out of `shows`.
 
+### The profile (#755)
+
+Each Skill read three ways, kept apart: can do (its readings), the level
+done at, and working style. All of it is the agent's reading of `evidence`:
+no confirm step, no Read-back, no `builder_*` view (printing is #756).
+
+- **`esco_entry`** / **`esco_parent`**: ESCO, the shared skill list, each
+  entry with every parent up to the top, saved by
+  `scripts/portfolio/esco.ts`. **`onet_anchor`**: O*NET's example task for
+  each level of each skill (its Level Scale Anchors file).
+- **`profile_skill`**: one ESCO entry (`esco_uri`), measured on one O*NET
+  skill's 0-7 scale (`onet_id`).
+- **`skill_reading`**: one evidence row read for one Skill: `level`,
+  `reason`. A role counts at O*NET's level for that occupation; a course
+  with no published outcomes is read from its title against the degree's
+  goals. `verdict` is the job seeker's strike or keep on a gap.
+- **`skill_level`** / **`skill_level_move`**: written only by
+  `bun scripts/portfolio/profile.ts reread "<words>"`. Each kind
+  (programme, role, outcome) counts once, at its best reading. A level
+  stands where two kinds reach it, at the higher level both reach;
+  `start_level` is the degree's estimate (best programme reading). One kind
+  alone is `single_source`, with no level. A top kind more than 1 level
+  above is a `gap`. Every move is saved with its reason.
+- **`skill_style`**: a confirmed `attribute` first; the agent's own
+  `reading` (`by='agent'`) only where none fits.
+
+`profile.ts gaps` lists the readings waiting on strike or keep, `single`
+the one-kind Skills, `check` that every level has two kinds and cited rows.
+
 **`row_history`**: one row per change, written by the history triggers
 (`scripts/portfolio/history.ts`): `action` insert/update/delete,
 `before_json`/`after_json` full-row snapshots, `row_id` the row's rowid, and
