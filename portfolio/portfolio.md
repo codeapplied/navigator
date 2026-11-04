@@ -170,7 +170,8 @@ Views, confirmed rows only. The builder never queries a base table directly:
 ## Writing
 
 A Read-back is shown as a Lavish page, one card per pending item
-(`bun scripts/portfolio/readback-page.ts <experience_id>`): build the page,
+(`bun scripts/portfolio/readback-page.ts <experience_id>`; several Experiences on one
+page as `10,5,3`, #750): build the page,
 open it, poll for the Send, apply (`yaarjoy-navi-ingest`, steps 4–5).
 
 A Read-back reply goes through `scripts/portfolio/apply-readback.ts`: it
