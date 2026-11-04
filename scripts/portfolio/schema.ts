@@ -271,6 +271,79 @@ CREATE TABLE evidence (
   CHECK ((kind = 'programme' AND fact_id IS NOT NULL) OR (kind = 'role' AND experience_id IS NOT NULL) OR kind = 'outcome')
 );
 
+-- the profile (#755): the agent's reading of the evidence rows, no confirm step,
+-- never in a builder_* view. ESCO is the shared skill list; O*NET's 0-7 level
+-- scale and its example tasks measure each skill. scripts/portfolio/profile.ts
+-- computes skill_level and skill_level_move from skill_reading; nothing else writes them.
+CREATE TABLE esco_entry (
+  uri TEXT PRIMARY KEY,                  -- http://data.europa.eu/esco/skill/...
+  label TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('skill','group')),  -- group = a hierarchy concept (S2.7.0)
+  read_on TEXT NOT NULL
+);
+CREATE TABLE esco_parent (
+  uri TEXT NOT NULL REFERENCES esco_entry(uri),
+  parent_uri TEXT NOT NULL REFERENCES esco_entry(uri),
+  PRIMARY KEY (uri, parent_uri)
+);
+-- O*NET's published example task for a level of one skill (Level Scale Anchors)
+CREATE TABLE onet_anchor (
+  onet_id TEXT NOT NULL,                 -- 2.A.1.c
+  onet_name TEXT NOT NULL,               -- Writing
+  level INTEGER NOT NULL,
+  task TEXT NOT NULL,
+  source TEXT NOT NULL,
+  PRIMARY KEY (onet_id, level)
+);
+CREATE TABLE profile_skill (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,             -- the ESCO entry's label
+  esco_uri TEXT NOT NULL UNIQUE REFERENCES esco_entry(uri),
+  onet_id TEXT NOT NULL                  -- the O*NET skill whose scale measures it
+);
+-- one reading of one evidence row for one skill. A struck reading stays, ignored.
+CREATE TABLE skill_reading (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  evidence_id INTEGER NOT NULL REFERENCES evidence(id),
+  profile_skill_id INTEGER NOT NULL REFERENCES profile_skill(id),
+  level REAL NOT NULL CHECK (level BETWEEN 0 AND 7),
+  reason TEXT NOT NULL,
+  read_on TEXT NOT NULL,
+  verdict TEXT CHECK (verdict IS NULL OR verdict IN ('struck','kept')),  -- the job seeker's, on a gap
+  UNIQUE (evidence_id, profile_skill_id)
+);
+-- the current level, written only by profile.ts
+CREATE TABLE skill_level (
+  profile_skill_id INTEGER PRIMARY KEY REFERENCES profile_skill(id),
+  status TEXT NOT NULL CHECK (status IN ('stands','single_source')),
+  start_level REAL,                      -- the highest programme reading: the degree's estimate
+  level REAL,                            -- NULL unless status = 'stands'
+  anchor TEXT,                           -- O*NET's published example task nearest the level
+  kinds TEXT NOT NULL,                   -- per-kind best, e.g. programme 6, role 4.12
+  evidence_ids TEXT NOT NULL,            -- the readings' evidence rows, comma-separated
+  gap TEXT,                              -- set when the top kind sits more than 1 level above level
+  updated_on TEXT NOT NULL,
+  CHECK ((status = 'stands') = (level IS NOT NULL))
+);
+CREATE TABLE skill_level_move (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_skill_id INTEGER NOT NULL REFERENCES profile_skill(id),
+  from_level REAL, to_level REAL,
+  from_status TEXT, to_status TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  moved_on TEXT NOT NULL
+);
+-- how the job seeker tends to work with a skill: a confirmed attribute first,
+-- else the agent's own reading
+CREATE TABLE skill_style (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_skill_id INTEGER NOT NULL REFERENCES profile_skill(id),
+  attribute_id INTEGER REFERENCES attribute(id),
+  reading TEXT,
+  by TEXT NOT NULL CHECK (by IN ('attribute','agent')),
+  CHECK ((by = 'attribute' AND attribute_id IS NOT NULL) OR (by = 'agent' AND attribute_id IS NULL AND reading IS NOT NULL))
+);
+
 -- audit trail. insert/update/delete rows are written automatically by the
 -- history triggers (scripts/portfolio/history.ts). The edit_*/drop rows are
 -- legacy entries from the retired apply.ts.

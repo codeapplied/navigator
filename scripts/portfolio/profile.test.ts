@@ -1,0 +1,96 @@
+import { test, expect } from "bun:test";
+import { Database } from "bun:sqlite";
+import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
+import { levelOf, reread, check, gaps } from "./profile";
+
+const r = (kind: string, level: number, evidence_id = 1, verdict: string | null = null) => ({ kind, level, evidence_id, verdict });
+
+test("one kind alone, however many rows, sets no level", () => {
+  const got = levelOf([r("role", 4, 1), r("role", 4, 2), r("role", 5, 3)]);
+  expect(got.status).toBe("single_source");
+  expect(got.level).toBeNull();
+});
+
+test("two kinds stand at the higher level both support, not an average", () => {
+  const got = levelOf([r("programme", 6, 1), r("outcome", 5, 2), r("role", 3, 3)]);
+  expect(got.status).toBe("stands");
+  expect(got.level).toBe(5);
+  expect(got.start_level).toBe(6);
+  expect(got.gap).toBeNull();
+});
+
+test("a top kind more than 1 level above the standing level is a gap", () => {
+  const got = levelOf([r("programme", 6, 1), r("role", 3.12, 2)]);
+  expect(got.level).toBe(3.12);
+  expect(got.gap).toMatch(/programme 6/);
+});
+
+test("a gap within 1 level is agreement", () => {
+  expect(levelOf([r("programme", 5, 1), r("role", 4, 2)]).gap).toBeNull();
+});
+
+test("a struck reading is ignored; a kept one ends its gap", () => {
+  expect(levelOf([r("programme", 6, 1, "struck"), r("role", 3, 2)]).status).toBe("single_source");
+  expect(levelOf([r("programme", 6, 1, "kept"), r("role", 3, 2)]).gap).toBeNull();
+});
+
+function fixture(): Database {
+  const db = new Database(":memory:");
+  createSchema(db);
+  db.exec(COMPETENCY_SEED_SQL);
+  db.exec(`
+    INSERT INTO experience (kind, org, title, start_date) VALUES ('job','Co','Analyst','2026-01');
+    INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'w');
+    INSERT INTO fact (statement) VALUES ('Completed a writing course');
+    INSERT INTO evidence (kind, fact_id, source, read_on, shows, made_by_job_seeker) VALUES ('programme', 1, 'u', '2026-11-04', 'x', 'unknown');
+    INSERT INTO evidence (kind, experience_id, source, read_on, shows, made_by_job_seeker) VALUES ('role', 1, 'u', '2026-11-04', 'x', 'unknown');
+    INSERT INTO evidence (kind, source, read_on, shows, made_by_job_seeker) VALUES ('outcome', 'p', '2026-11-04', 'x', 'yes');
+    INSERT INTO esco_entry VALUES ('esco:w', 'write reports', 'skill', '2026-11-04');
+    INSERT INTO onet_anchor VALUES ('2.A.1.c', 'Writing', 2, 'Write down an order', 's'), ('2.A.1.c', 'Writing', 4, 'Write an email to staff', 's'), ('2.A.1.c', 'Writing', 6, 'Write a novel', 's');
+    INSERT INTO profile_skill (name, esco_uri, onet_id) VALUES ('write reports', 'esco:w', '2.A.1.c');
+    INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (1, 1, 5, 'course', '2026-11-04'), (2, 1, 4.12, 'role', '2026-11-04');
+    INSERT INTO skill_style (profile_skill_id, reading, by) VALUES (1, 'drafts before polishing', 'agent');
+  `);
+  return db;
+}
+
+test("reread saves the level, its O*NET example task and the move from the degree's estimate", () => {
+  const db = fixture();
+  const moved = reread(db, "2026-11-04");
+  expect(moved).toHaveLength(1);
+  const lvl = db.query("SELECT * FROM skill_level").get() as any;
+  expect(lvl).toMatchObject({ status: "stands", start_level: 5, level: 4.12, evidence_ids: "1,2" });
+  expect(lvl.anchor).toBe("Nearest O*NET example (level 4): Write an email to staff");
+  const move = db.query("SELECT * FROM skill_level_move").get() as any;
+  expect(move).toMatchObject({ from_level: 5, to_level: 4.12, to_status: "stands" });
+  expect(move.reason).toMatch(/programme 5.*role 4\.12/);
+  expect(check(db)).toEqual([]);
+});
+
+test("reread with nothing new moves nothing; new evidence moves the level and says why", () => {
+  const db = fixture();
+  reread(db, "2026-11-04");
+  expect(reread(db, "2026-11-05")).toHaveLength(0);
+  db.exec("INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (3, 1, 6, 'report', '2026-11-05')");
+  const moved = reread(db, "2026-11-05");
+  expect(moved).toHaveLength(1);
+  expect(moved[0]).toMatchObject({ from_level: 4.12, to_level: 5 });
+  expect((db.query("SELECT count(*) n FROM skill_level_move").get() as any).n).toBe(2);
+});
+
+test("gaps lists readings still waiting on strike or keep; check flags a level with one kind", () => {
+  const db = fixture();
+  db.exec("UPDATE skill_reading SET level = 6.5 WHERE id = 1");
+  reread(db, "2026-11-04");
+  expect(gaps(db)).toHaveLength(1);
+  db.exec("UPDATE skill_level SET kinds = 'role 4.12', evidence_ids = '2'");
+  expect(check(db).join()).toMatch(/write reports/);
+});
+
+test("check flags a skill with no working-style record", () => {
+  const db = fixture();
+  reread(db, "2026-11-04");
+  expect(check(db)).toEqual([]);
+  db.exec("DELETE FROM skill_style");
+  expect(check(db)).toEqual(["write reports: no working-style record"]);
+});

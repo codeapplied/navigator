@@ -1,6 +1,6 @@
 ---
 name: yaarjoy-navi-ingest
-description: Turns new career material into Portfolio drafts and confirms them in one batch Read-back. Use when a file lands in inbox/, when the job seeker tells a career story or correction in chat, when past work must be recalled from memory, or when drafts are waiting on a Read-back.
+description: Turns new career material into Portfolio drafts and confirms them in one batch Read-back, then re-reads the skill profile. Use when a file lands in inbox/, when the job seeker tells a career story or correction in chat, when past work must be recalled from memory, or when drafts are waiting on a Read-back.
 ---
 
 # Ingest
@@ -129,7 +129,29 @@ attached; ask those questions again.
 Done when `pending.ts` shows only the items the reply left unsettled, and
 you have listed those back to the job seeker.
 
-## 6. Flag stale standing Documents
+## 6. Re-read the profile
+
+The profile (`portfolio/portfolio.md`, The profile) is read again whenever
+new evidence lands: an `evidence` row this run added (a course's outcomes, a
+role, a work file read for what got done).
+
+1. Read each new row for the skills it shows: one `skill_reading` per skill,
+   its level on the O*NET scale of that skill's `onet_id`, set against the
+   example tasks in `onet_anchor`, and a one-line reason. Read generously: the
+   highest level the row honestly supports. A skill with no `profile_skill`
+   row yet: pick its ESCO entry with `bun scripts/portfolio/esco.ts search
+   "<words>"`, then save it with its parents (`readTree`, then `saveTree`)
+   and add the `profile_skill`, in the same `withWrite`.
+2. Run `bun scripts/portfolio/profile.ts reread "<the job seeker's words>"`.
+   It prints every level that moved, with its reason.
+3. Run `bun scripts/portfolio/profile.ts gaps`, and put each new gap to the
+   job seeker in one list: strike or keep the higher reading
+   (`skill_reading.verdict`), then reread.
+
+Done when `profile.ts check` passes and every new gap is in front of the
+job seeker.
+
+## 7. Flag stale standing Documents
 
 A standing Document stays public after it is sent: the LinkedIn copy, the
 standalone Resume, each platform profile. A Portfolio change can leave it
