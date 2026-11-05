@@ -31,7 +31,7 @@ flowchart TD
   subgraph WR["3 · /yaarjoy-navi-write chooses what goes in"]
     SV["Step 4 · Survey everything<br>citation-checklist.ts"]
     MP["Step 5 · Map each need to Facts:<br>direct / adjacent / translated / Gap;<br>pick Framings (framing.ts)"]
-    SEL[/"Step 6 · Selection JSON<br>resume/drafts/gtm-engineering-market.json"/]
+    SEL[/"Step 6 · Selection JSON<br>resume/drafts/Navaneeth-Joypal-Resume-I-draft.json (or -G-draft)"/]
     NV[("navigator.db profile<br>name, email, phone, address")]
     SV --> MP --> SEL
     NV --> SEL

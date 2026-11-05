@@ -224,7 +224,7 @@ Portfolio, so it shows everything the data holds.
    repeat becomes a proposed rule. Rebuild, verify, rebuild the page, and
    reply with what changed.
    **Record each Change outcome** (#700) before the rebuild, in
-   `resume/drafts/<name>.outcomes.json` beside the Drafts (`--outcomes <file>`
+   `resume/drafts/Navaneeth-Joypal-Resume.outcomes.json` beside the Drafts (`--outcomes <file>`
    overrides): `{ sentAt, sentCount, outcomes: [{ market: "india" |
    "international" | "both", group, pos, outcome, reply, text? }] }`. `sentAt`
    is the UTC time of the send, `sentCount` the items it held. `outcome` is
