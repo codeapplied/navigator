@@ -118,3 +118,17 @@ test("candidates lists an own-work skill no Resume Skill names, until one does (
   db.exec("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('Business writing', 'skill', 1)");
   expect(candidates(db)).toEqual([]);
 });
+
+test("an outcome the job seeker did not make counts for nothing; unknown and yes still count (#772)", () => {
+  const db = fixture();
+  db.exec("INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (3, 1, 6, 'report', '2026-11-05')");
+  db.exec("UPDATE evidence SET made_by_job_seeker = 'no' WHERE id = 3");
+  reread(db, "2026-11-05");
+  expect(db.query("SELECT kinds FROM skill_level").get()).toEqual({ kinds: "programme 5, role 4.12" });
+  expect(candidates(db)).toEqual([]);
+  expect(trace(db, { sections: [{ type: "skills", groups: [{ label: "x", items: ["Report writing"] }] }] })[0]?.evidence ?? []).toEqual([]);
+  db.exec("UPDATE evidence SET made_by_job_seeker = 'unknown' WHERE id = 3");
+  reread(db, "2026-11-05");
+  expect((db.query("SELECT kinds FROM skill_level").get() as any).kinds).toMatch(/outcome 6/);
+  expect(check(db)).toEqual([]);
+});

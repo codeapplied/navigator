@@ -24,6 +24,10 @@ import { openDb } from "../data-dir";
 
 export const GAP_TOLERANCE = 1;
 
+// Work the job seeker did not make (made_by_job_seeker = 'no') shows no skill of theirs
+// (#772); 'unknown' keeps counting. One rule for levels, own_work, candidates and trace.
+export const COUNTS = "NOT (e.kind = 'outcome' AND e.made_by_job_seeker = 'no')";
+
 type Reading = { kind: string; level: number; evidence_id: number; verdict: string | null };
 export type Level = {
   status: "stands" | "single_source";
@@ -62,7 +66,7 @@ function anchorFor(db: Database, onetId: string, level: number): string | null {
 
 function readingsOf(db: Database, skillId: number): Reading[] {
   return db.query(
-    `SELECT e.kind, r.level, r.evidence_id, r.verdict FROM skill_reading r JOIN evidence e ON e.id = r.evidence_id WHERE r.profile_skill_id = ?`,
+    `SELECT e.kind, r.level, r.evidence_id, r.verdict FROM skill_reading r JOIN evidence e ON e.id = r.evidence_id WHERE r.profile_skill_id = ? AND ${COUNTS}`,
   ).all(skillId) as Reading[];
 }
 
@@ -141,7 +145,7 @@ export function candidates(db: Database) {
   return db.query(
     `WITH RECURSIVE up(pid, uri) AS (SELECT id, esco_uri FROM profile_skill UNION SELECT up.pid, p.parent_uri FROM up JOIN esco_parent p ON p.uri = up.uri)
      SELECT p.name, l.level, l.kinds,
-       (SELECT count(*) FROM skill_reading r JOIN evidence e ON e.id = r.evidence_id WHERE r.profile_skill_id = p.id AND e.kind = 'outcome' AND r.verdict IS NOT 'struck') AS work_rows,
+       (SELECT count(*) FROM skill_reading r JOIN evidence e ON e.id = r.evidence_id WHERE r.profile_skill_id = p.id AND e.kind = 'outcome' AND ${COUNTS} AND r.verdict IS NOT 'struck') AS work_rows,
        CASE WHEN p.trade_skill IS NULL THEN (SELECT group_concat(DISTINCT x.transversal_group) FROM up JOIN esco_entry x ON x.uri = up.uri
          WHERE up.pid = p.id AND x.transversal_group IN ('thinking','social interaction','attitudes and values')) END AS whole_person
      FROM profile_skill p JOIN skill_level l ON l.profile_skill_id = p.id
@@ -176,7 +180,7 @@ export function trace(db: Database, content: SkillsContent) {
     const tier = !p.profile_skill_id ? "no profile skill" : p.whole_person ? `whole-person (${p.whole_person})` : p.own_work ? "a: own work" : "c: background only";
     const rows = p.profile_skill_id ? db.query(
       `SELECT e.source, r.level, r.reason FROM skill_reading r JOIN evidence e ON e.id = r.evidence_id
-       WHERE r.profile_skill_id = ? AND e.kind = 'outcome' AND r.verdict IS NOT 'struck' ORDER BY r.level DESC`,
+       WHERE r.profile_skill_id = ? AND e.kind = 'outcome' AND ${COUNTS} AND r.verdict IS NOT 'struck' ORDER BY r.level DESC`,
     ).all(p.profile_skill_id) as { source: string; level: number; reason: string }[] : [];
     out.push({ item, kind: "skill", profile: p.profile_name, tier, evidence: rows.map((r) => `${r.level} ${r.reason} (${r.source})`) });
   }
