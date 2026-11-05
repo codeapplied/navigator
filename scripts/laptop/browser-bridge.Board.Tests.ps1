@@ -159,7 +159,15 @@ Describe 'Link to VM row' {
   }
   It 'passes -E to send ssh''s own lines to the log' {
     Get-SshArgs | Should -Contain '-E'
-    (Get-SshArgs)[[array]::IndexOf((Get-SshArgs), '-E') + 1] | Should -Be $LogPath
+    (Get-SshArgs)[[array]::IndexOf((Get-SshArgs), '-E') + 1] | Should -Be "`"$LogPath`""
+  }
+  It 'Chrome closed while connected: the row says so, and comes back' {
+    Mock Get-ChromeVersion { $null }
+    Update-Chrome
+    Assert-Screen 'chrome-closed' (@(Get-Boards)[-1])
+    Mock Get-ChromeVersion { 'Chrome/156.0.8078.80' }
+    Update-Chrome
+    (@(Get-Boards)[-1]) | Should -BeLike '*Chrome      OK  Chrome is open.*'
   }
 }
 
@@ -185,6 +193,14 @@ Describe 'Pages row' {
       Update-Pages
     }
     @(Get-Boards | Where-Object { $_ -like '*Pages*!!*' }).Count | Should -Be 1
+  }
+  It 'a trimmed log raises no warning from old refusals' {
+    Set-Content -LiteralPath $LogPath -Value (@('channel 10: open failed: connect failed: Connection refused') * 30000) -Encoding ASCII
+    [void](Get-NewOpenFailed)
+    Limit-Log
+    Mock Get-ForwardedTabs { @() }
+    Update-Pages
+    $script:Rows['Pages'].Mark | Should -Be 'OK'
   }
   It 'clears 30 s after the last refusal' {
     Add-Content -LiteralPath $LogPath -Value 'channel 10: open failed: connect failed: Connection refused'

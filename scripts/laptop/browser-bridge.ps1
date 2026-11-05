@@ -51,6 +51,7 @@ function Limit-Log {
     if ((Test-Path -LiteralPath $LogPath) -and (Get-Item -LiteralPath $LogPath).Length -gt 1MB) {
       $tail = Get-Content -LiteralPath $LogPath -Tail 500
       Set-Content -LiteralPath $LogPath -Value $tail -Encoding ASCII
+      $script:LogSeen = @($tail).Count
     }
   } catch {}
 }
@@ -137,7 +138,8 @@ function Get-NewOpenFailed {
   try {
     if (-not (Test-Path -LiteralPath $LogPath)) { return 0 }
     $lines = @(Get-Content -LiteralPath $LogPath)
-    if ($lines.Count -lt $script:LogSeen) { $script:LogSeen = 0 }
+    # A trimmed log keeps only lines already looked at.
+    if ($lines.Count -lt $script:LogSeen) { $script:LogSeen = $lines.Count }
     $new = @($lines | Select-Object -Skip $script:LogSeen | Where-Object { $_ -match 'open failed' })
     $script:LogSeen = $lines.Count
     $new.Count
@@ -213,6 +215,19 @@ function Wait-ChromeVersion([int]$Port, [int]$Seconds = 20) {
 function Set-ChromeStatus([string]$Message) {
   $script:chromeStatus = $Message
   Write-Status chrome $Message
+}
+
+# While connected: the Chrome row turns to "closed" when Chrome stops
+# answering, and back to open when it answers again.
+function Update-Chrome {
+  $open = [bool](Get-ChromeVersion $Port)
+  $mark = $script:Rows['Chrome'].Mark
+  if (-not $open -and $mark -eq 'OK') {
+    $hint = if ($script:NoWake) { 'Double-click Navigator browser to open it again.' } else { 'Nothing to do: Claude opens it again when needed.' }
+    Set-Row 'Chrome' '!!' 'Chrome is closed.' $hint
+  } elseif ($open -and $mark -eq '!!') {
+    Set-ChromeOpen
+  }
 }
 
 # The Chrome row once Chrome answers; notes when the VM can't reopen Chrome.
@@ -294,7 +309,7 @@ function Wait-Tunnel($Ssh, $Listener) {
   $ticks = 0
   while (-not $Ssh.WaitForExit(500)) {
     if ($Listener -and $Listener.Pending()) { Receive-WakeRequest $Listener }
-    if ((++$ticks % 10) -eq 0) { Update-Pages }
+    if ((++$ticks % 10) -eq 0) { Update-Chrome; Update-Pages }
   }
 }
 
@@ -303,7 +318,9 @@ function Wait-Tunnel($Ssh, $Listener) {
 # running without the forward; ServerAlive notices a dead connection in 45 s.
 function Get-SshArgs {
   $a = @('-N')
-  if ($script:UseLogFile -ne $false) { $a += '-E', $LogPath }
+  # Quoted: Windows PowerShell 5.1's Start-Process joins arguments with spaces,
+  # so a folder name with a space would split the path.
+  if ($script:UseLogFile -ne $false) { $a += '-E', "`"$LogPath`"" }
   $a += @('-R', "${Port}:127.0.0.1:${Port}", '-R', "${WakePort}:127.0.0.1:${WakePort}")
   foreach ($p in $LavishPorts) { $a += '-L', "${p}:127.0.0.1:${p}" }
   $a += '-L', "${LlmPort}:127.0.0.1:${LlmPort}",
