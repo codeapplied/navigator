@@ -302,7 +302,10 @@ CREATE TABLE profile_skill (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,             -- the ESCO entry's label
   esco_uri TEXT NOT NULL UNIQUE REFERENCES esco_entry(uri),
-  onet_id TEXT NOT NULL                  -- the O*NET skill whose scale measures it
+  onet_id TEXT NOT NULL,                 -- the O*NET skill whose scale measures it
+  -- why this prints though ESCO files it under a whole-person group (prospect new
+  -- customers sits under thinking); set only on the job seeker's yes (#756)
+  trade_skill TEXT
 );
 -- one reading of one evidence row for one skill. A struck reading stays, ignored.
 CREATE TABLE skill_reading (
@@ -501,7 +504,8 @@ CREATE VIEW builder_skill AS
   FROM skill s JOIN skill_fact sf ON sf.skill_id = s.id JOIN fact f ON f.id = sf.fact_id WHERE f.status='confirmed';
 -- one row per Skill or Tool with the profile skill it stands for (#756).
 -- whole_person: the transversal group (thinking, social interaction, attitudes
--- and values) the entry or a parent sits in; such a Skill never prints as a word.
+-- and values) the entry or a parent sits in; such a Skill never prints as a word,
+-- unless the job seeker named it a trade skill (profile_skill.trade_skill).
 -- work_backed: its level rests on a role or outcome reading, so it may print;
 -- courses alone never do. The evidence rows themselves stay out (#754).
 CREATE VIEW builder_skill_profile AS
@@ -511,7 +515,7 @@ CREATE VIEW builder_skill_profile AS
   )
   SELECT s.id, s.name, s.kind, ps.id AS profile_skill_id, ps.name AS profile_name, sl.status, sl.level, sl.kinds,
     (SELECT group_concat(DISTINCT e.transversal_group) FROM up JOIN esco_entry e ON e.uri = up.uri
-      WHERE up.skill_id = s.id AND e.transversal_group IN ('thinking','social interaction','attitudes and values')) AS whole_person,
+      WHERE up.skill_id = s.id AND ps.trade_skill IS NULL AND e.transversal_group IN ('thinking','social interaction','attitudes and values')) AS whole_person,
     coalesce(sl.kinds LIKE '%role%' OR sl.kinds LIKE '%outcome%', 0) AS work_backed
   FROM skill s LEFT JOIN profile_skill ps ON ps.id = s.profile_skill_id
   LEFT JOIN skill_level sl ON sl.profile_skill_id = ps.id;

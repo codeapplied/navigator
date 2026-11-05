@@ -202,6 +202,16 @@ test("a Skill prints when the profile backs it by work, anywhere in the Portfoli
   ]);
 });
 
+test("a trade skill the job seeker named prints though ESCO files it under a whole-person group (#756)", () => {
+  const db = seeded();
+  const prospect = addProfileSkill(db, "prospect new customers", "outcome 4", { uri: "esco:opportunities", group: "thinking" });
+  const persuade = addProfileSkill(db, "persuade others", "programme 4.5, outcome 4.5", { uri: "esco:opportunities", group: "thinking" });
+  db.query("UPDATE profile_skill SET trade_skill = 'a sales task, not a trait' WHERE id = ?").run(prospect);
+  db.query("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('Signal-based prospecting', 'skill', ?), ('Persuasion', 'skill', ?)").run(prospect, persuade);
+  const content: ResumeContent = { person: PERSON, sections: [{ type: "skills", groups: [{ label: "GTM", items: ["Signal-based prospecting", "Persuasion"] }] }] };
+  expect(verifySkills(db, content).map((f) => f.check)).toEqual(["skill-whole-person"]);
+});
+
 test("a Tool prints only when a Bullet on the page cites a Fact that shows it; its name need not be in the Bullet (Quality bar K1)", () => {
   const db = seeded();
   const enrich = addFact(db, 1, "Found contacts with Hunter, RocketReach and HubSpot.");
