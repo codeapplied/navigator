@@ -151,6 +151,8 @@ Checked 2026-10-10 (#98): Chrome closed, tunnel down, VM port taken, laptop port
 
 When the laptop's connections to the VM drop (#789): copy `scripts/laptop/network-report.ps1` beside the bridge script the same way and run it (right-click, Run with PowerShell). It reads the laptop's last 12 h of Wi-Fi (with each drop's reason), sleep, power source, driver and Remote-SSH log records, changes nothing, and copies a text report to the VM's `navigator/scratch/` over the `navigator-bridge` alias, to line up with the VM's `journalctl -u ssh`.
 
+The Navigator browser window shows a board of three rows, Chrome, Link to VM and Pages, in plain words, redrawn only when it changes (#794). `ssh`'s own lines (`-E`), the hop-by-hop status lines and each board drawn go to `bridge.log` beside the script, capped at 500 lines once it passes 1 MB; the network report copies its last 300 lines to the VM. The screens for each state are saved in `scripts/laptop/screens/` and checked by the tests.
+
 Dead connections drop in about 100 s (#789, 2026-11-06): `/etc/sysctl.d/60-navigator-tcp.conf` sets `net.ipv4.tcp_retries2 = 8` (default 15, about 15 min). Something between the laptop and the VM resets SSH connections in bursts; the VM never hears it, so a dead bridge session held port 9222 until TCP gave up, and the bridge looped every 11 s. `ClientAliveInterval 120` (`sshd_config.d/50-cloudimg-settings.conf`) did not reap those sessions. Undo: `sudo rm /etc/sysctl.d/60-navigator-tcp.conf`, then `sudo sysctl -w net.ipv4.tcp_retries2=15`.
 
 Checked 2026-10-13 05:56 IST (#141): with the launcher running and Chrome closed, the doctor sent the wake request, the launcher opened Chrome, and the doctor reported `bridge ok`.

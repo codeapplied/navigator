@@ -1,0 +1,10 @@
+Navigator browser                              updated 00:49
+
+  Chrome      OK  Chrome is open.
+  Link to VM  !!  Can't connect since 00:49, trying every 10 s. The VM
+                  still holds the last connection.
+                  Nothing to do: it clears in about 2 min.
+  Pages       OK  No problems.
+
+Keep this window open. Closing it stops Claude using Chrome; Chrome stays
+open.

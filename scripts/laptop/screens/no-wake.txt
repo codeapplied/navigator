@@ -1,0 +1,10 @@
+Navigator browser                              updated 00:49
+
+  Chrome      OK  Chrome is open.
+                  If you close Chrome, Claude can't reopen it:
+                  double-click Navigator browser again.
+  Link to VM  ..  Not connected yet.
+  Pages       OK  No problems.
+
+Keep this window open. Closing it stops Claude using Chrome; Chrome stays
+open.

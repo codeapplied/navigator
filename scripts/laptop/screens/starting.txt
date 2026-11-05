@@ -1,0 +1,8 @@
+Navigator browser                              updated 00:49
+
+  Chrome      ..  Opening Chrome.
+  Link to VM  ..  Not connected yet.
+  Pages       OK  No problems.
+
+Keep this window open. Closing it stops Claude using Chrome; Chrome stays
+open.
