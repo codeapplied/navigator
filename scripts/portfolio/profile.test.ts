@@ -45,7 +45,7 @@ function fixture(): Database {
     INSERT INTO evidence (kind, fact_id, source, read_on, shows, made_by_job_seeker) VALUES ('programme', 1, 'u', '2026-11-04', 'x', 'unknown');
     INSERT INTO evidence (kind, experience_id, source, read_on, shows, made_by_job_seeker) VALUES ('role', 1, 'u', '2026-11-04', 'x', 'unknown');
     INSERT INTO evidence (kind, source, read_on, shows, made_by_job_seeker) VALUES ('outcome', 'p', '2026-11-04', 'x', 'yes');
-    INSERT INTO esco_entry VALUES ('esco:w', 'write reports', 'skill', '2026-11-04');
+    INSERT INTO esco_entry (uri, label, kind, read_on) VALUES ('esco:w', 'write reports', 'skill', '2026-11-04');
     INSERT INTO onet_anchor VALUES ('2.A.1.c', 'Writing', 2, 'Write down an order', 's'), ('2.A.1.c', 'Writing', 4, 'Write an email to staff', 's'), ('2.A.1.c', 'Writing', 6, 'Write a novel', 's');
     INSERT INTO profile_skill (name, esco_uri, onet_id) VALUES ('write reports', 'esco:w', '2.A.1.c');
     INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (1, 1, 5, 'course', '2026-11-04'), (2, 1, 4.12, 'role', '2026-11-04');

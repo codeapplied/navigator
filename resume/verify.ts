@@ -28,7 +28,8 @@ export type Check =
   | "link-not-linkable"
   | "skill-not-linked"
   | "skill-not-shown"
-  | "skill-not-worded"
+  | "skill-not-backed"
+  | "skill-whole-person"
   | "page-count"
   | "ownership-verb"
   | "solo-wording"
@@ -270,50 +271,38 @@ export function verifyLinks(db: Database, links: { where: string; url: string }[
   return findings;
 }
 
-// A Skill or Tool prints only when linked to a confirmed Fact (spec decision
-// 7), and only when a Bullet on the page cites one of those Facts (Quality
-// bar K1). A Skill's name must also be in that Bullet; a Tool's need not,
-// since the Bullet shows the work it did ("lead enrichment" for RocketReach).
+// Quality bar K1 (#756). A Skill prints when the profile backs it by work: its
+// profile skill's level rests on a role or outcome reading. Courses alone
+// count for matching, never for print. A whole-person ability (under ESCO's
+// thinking, social interaction, or attitudes and values) never prints as a
+// word. A Tool prints only when a Bullet on the page cites a confirmed Fact it
+// is linked to; the Bullet shows the work it did, so its name need not appear.
 // A Summary is not a Bullet: it restates what the Bullets show.
 export function verifySkills(db: Database, content: ResumeContent): Finding[] {
   const findings: Finding[] = [];
-  const bullets = claimsOf(content).filter((c) => c.where.includes(", bullet "));
-  const bulletFacts = new Set(bullets.flatMap((c) => c.facts));
+  const bulletFacts = new Set(claimsOf(content).filter((c) => c.where.includes(", bullet ")).flatMap((c) => c.facts));
   for (const s of content.sections) {
     if (s.type !== "skills") continue;
     for (const g of s.groups) {
       const where = `skills: ${g.label}`;
+      const add = (check: Check, message: string) => findings.push({ check, where, message });
       for (const item of g.items) {
-        const rows = db.query("SELECT fact_id, kind FROM builder_skill WHERE name = ?1 AND (?2 IS NULL OR kind = ?2)").all(item, g.kind ?? null) as { fact_id: number; kind: "skill" | "tool" }[];
-        const facts = rows.map((r) => r.fact_id);
-        const kind = rows[0]?.kind;
-        if (!facts.length) findings.push({ check: "skill-not-linked", where, message: `"${item}" is not a ${g.kind ?? "skill or tool"} linked to a confirmed Fact` });
-        else if (!facts.some((f) => bulletFacts.has(f))) findings.push({ check: "skill-not-shown", where, message: `"${item}" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to` });
-        else if (kind === "skill" && !bullets.some((b) => b.facts.some((f) => facts.includes(f)) && namesSkill(b.text, item))) {
-          findings.push({ check: "skill-not-worded", where, message: `"${item}" is named in no Bullet that cites its Facts: name it there, or cut it from Skills` });
+        const p = db.query("SELECT kind, profile_name, whole_person, work_backed FROM builder_skill_profile WHERE name = ?1 AND (?2 IS NULL OR kind = ?2)").get(item, g.kind ?? null) as
+          { kind: "skill" | "tool"; profile_name: string | null; whole_person: string | null; work_backed: number } | null;
+        if (!p) add("skill-not-linked", `"${item}" is not a ${g.kind ?? "skill or tool"} in the Portfolio`);
+        else if (p.kind === "skill") {
+          if (!p.profile_name) add("skill-not-backed", `"${item}" is linked to no profile skill`);
+          else if (p.whole_person) add("skill-whole-person", `"${item}" is a whole-person ability (${p.profile_name}, ESCO ${p.whole_person}): show it in a Bullet or the Summary, not the Skills line`);
+          else if (!p.work_backed) add("skill-not-backed", `"${item}" (${p.profile_name}) rests on courses alone: it counts for matching, not for print`);
+        } else {
+          const facts = (db.query("SELECT fact_id FROM builder_skill WHERE name = ? AND kind = 'tool'").all(item) as { fact_id: number }[]).map((r) => r.fact_id);
+          if (!facts.length) add("skill-not-linked", `"${item}" is not a tool linked to a confirmed Fact`);
+          else if (!facts.some((f) => bulletFacts.has(f))) add("skill-not-shown", `"${item}" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to`);
         }
       }
     }
   }
   return findings;
-}
-
-// Whether a Bullet's words name a Skill: any of its distinctive words, in any
-// form, so "Scored inbound leads" names "Lead scoring" and "the CRM" names
-// "CRM data hygiene"; words every skill shares ("data", "management") don't
-// count.
-const GENERIC_SKILL_WORDS = new Set(["and", "the", "of", "for", "with", "based", "data", "management"]);
-const wordsOf = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-const stem = (w: string) => w.replace(/(ations?|ings?|ers?|ed|es|s)$/, "");
-function sameWord(a: string, b: string): boolean {
-  const [x, y] = [stem(a), stem(b)];
-  const n = Math.min(5, x.length, y.length);
-  return n >= 3 && x.slice(0, n) === y.slice(0, n);
-}
-function namesSkill(text: string, item: string): boolean {
-  const said = wordsOf(text);
-  const named = wordsOf(item);
-  return named.filter((w) => !GENERIC_SKILL_WORDS.has(w)).some((w) => said.some((s) => sameWord(w, s)));
 }
 
 export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages: number; links: string[] }): Finding[] {

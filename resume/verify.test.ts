@@ -146,92 +146,79 @@ test("only confirmed, public, own-work Artifacts may be linked, each URL reporte
   ]);
 });
 
-test("a Skills item prints only when it is its group's kind and linked to a confirmed Fact", () => {
+// a profile skill (#755) with its level; kinds as profile.ts writes them
+function addProfileSkill(db: Database, name: string, kinds: string, parent?: { uri: string; group: string }): number {
+  const uri = `esco:${name}`;
+  db.query("INSERT INTO esco_entry (uri, label, kind, read_on) VALUES (?, ?, 'skill', 'd')").run(uri, name);
+  if (parent) {
+    db.query("INSERT OR IGNORE INTO esco_entry (uri, label, kind, read_on, transversal_group) VALUES (?, ?, 'skill', 'd', ?)").run(parent.uri, parent.uri, parent.group);
+    db.query("INSERT INTO esco_parent VALUES (?, ?)").run(uri, parent.uri);
+  }
+  const id = (db.query("INSERT INTO profile_skill (name, esco_uri, onet_id) VALUES (?, ?, 'x') RETURNING id").get(name, uri) as any).id;
+  const stands = kinds.includes(",");
+  db.query("INSERT INTO skill_level (profile_skill_id, status, level, kinds, evidence_ids, updated_on) VALUES (?, ?, ?, ?, '1', 'd')").run(id, stands ? "stands" : "single_source", stands ? 4 : null, kinds);
+  return id;
+}
+
+test("a Skills item is checked as its group's kind, and must be in the Portfolio", () => {
   const db = seeded();
   const a = addFact(db, 1, "Deduplicated the Pipedrive workspace.");
-  const draft = addFact(db, 1, "Set prices.", [], false);
-  db.exec("INSERT INTO skill (name, kind) VALUES ('Pipedrive', 'tool'), ('Pricing analysis', 'skill')");
-  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?)").run(a, draft);
+  db.exec("INSERT INTO skill (name, kind) VALUES ('Pipedrive', 'tool')");
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?)").run(a);
   const content: ResumeContent = {
     person: PERSON,
     sections: [
       { type: "experience", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [{ text: "Deduplicated the Pipedrive workspace.", facts: [a] }] }] },
       { type: "skills", groups: [
         { label: "Tools", kind: "tool", items: ["Pipedrive"] },
-        { label: "Sales", kind: "skill", items: ["Pipedrive", "Pricing analysis"] },
+        { label: "Sales", kind: "skill", items: ["Pipedrive", "Hubspot"] },
       ] },
     ],
   };
   expect(verifySkills(db, content).map((f) => f.message)).toEqual([
-    '"Pipedrive" is not a skill linked to a confirmed Fact',
-    '"Pricing analysis" is not a skill linked to a confirmed Fact',
+    '"Pipedrive" is not a skill in the Portfolio',
+    '"Hubspot" is not a skill in the Portfolio',
   ]);
 });
 
-test("a line with no kind mixes Skills and Tools, each checked as its own kind", () => {
+test("a Skill prints when the profile backs it by work, anywhere in the Portfolio; never on courses alone or as a whole-person ability (Quality bar K1)", () => {
   const db = seeded();
-  const dedup = addFact(db, 1, "Deduplicated the Pipedrive workspace.");
-  db.exec("INSERT INTO skill (name, kind) VALUES ('Pipedrive', 'tool'), ('CRM data hygiene', 'skill'), ('Lead scoring', 'skill')");
-  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?), (3, ?)").run(dedup, dedup, dedup);
+  const hygiene = addProfileSkill(db, "implement data quality processes", "outcome 5");
+  const analysis = addProfileSkill(db, "perform data analysis", "programme 5, outcome 5");
+  const cad = addProfileSkill(db, "use CAD software", "programme 5");
+  const empathy = addProfileSkill(db, "show empathy", "programme 4.5, role 3.12", { uri: "esco:consider", group: "attitudes and values" });
+  const python = addProfileSkill(db, "Python", "outcome 4.5", { uri: "esco:programming", group: "application of knowledge" });
+  db.query("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('CRM data hygiene', 'skill', ?), ('Funnel analytics', 'skill', ?), ('CAD', 'skill', ?), ('Customer empathy', 'skill', ?), ('Python', 'skill', ?), ('SQL', 'skill', NULL)")
+    .run(hygiene, analysis, cad, empathy, python);
   const content: ResumeContent = {
     person: PERSON,
-    sections: [
-      { type: "experience", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [{ text: "Deduplicated the Pipedrive workspace and cleaned the CRM.", facts: [dedup] }] }] },
-      { type: "skills", groups: [{ label: "Sales & CRM", items: ["CRM data hygiene", "Lead scoring", "Pipedrive", "Hubspot"] }] },
-    ],
+    // no Bullet names or cites any of them: the profile is what backs a Skill
+    sections: [{ type: "skills", groups: [{ label: "Data", items: ["CRM data hygiene", "Funnel analytics", "CAD", "Customer empathy", "Python", "SQL"] }] }],
   };
   expect(verifySkills(db, content).map((f) => [f.check, f.message])).toEqual([
-    ["skill-not-worded", '"Lead scoring" is named in no Bullet that cites its Facts: name it there, or cut it from Skills'],
-    ["skill-not-linked", '"Hubspot" is not a skill or tool linked to a confirmed Fact'],
+    ["skill-not-backed", '"CAD" (use CAD software) rests on courses alone: it counts for matching, not for print'],
+    ["skill-whole-person", '"Customer empathy" is a whole-person ability (show empathy, ESCO attitudes and values): show it in a Bullet or the Summary, not the Skills line'],
+    ["skill-not-backed", '"SQL" is linked to no profile skill'],
   ]);
 });
 
-test("a Skills item prints only when a Bullet on the page cites a Fact that shows it (Quality bar K1)", () => {
+test("a Tool prints only when a Bullet on the page cites a Fact that shows it; its name need not be in the Bullet (Quality bar K1)", () => {
   const db = seeded();
-  const shown = addFact(db, 1, "Deduplicated the Pipedrive workspace.");
+  const enrich = addFact(db, 1, "Found contacts with Hunter, RocketReach and HubSpot.");
   const unshown = addFact(db, 1, "Built a Clay table.");
-  db.exec("INSERT INTO skill (name, kind) VALUES ('Pipedrive', 'tool'), ('Clay', 'tool')");
-  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?)").run(shown, unshown);
+  db.exec("INSERT INTO skill (name, kind) VALUES ('Hunter', 'tool'), ('HubSpot', 'tool'), ('Clay', 'tool')");
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?), (3, ?)").run(enrich, enrich, unshown);
   const content: ResumeContent = {
     person: PERSON,
     sections: [
       // a Summary is not a Bullet: citing the Clay Fact there doesn't show it
       { type: "summary", claim: { text: "Built a Clay table.", facts: [unshown] } },
-      { type: "leadership", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [{ text: "Deduplicated the Pipedrive workspace.", facts: [shown] }] }] },
-      { type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Pipedrive", "Clay"] }] },
+      { type: "leadership", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [{ text: "Built a lead-enrichment waterfall in Hunter", facts: [enrich] }] }] },
+      { type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Hunter", "HubSpot", "Clay"] }] },
     ],
   };
   expect(verifySkills(db, content)).toEqual([
     { check: "skill-not-shown", where: "skills: Tools", message: '"Clay" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to' },
-  ]);
-});
-
-test("a Skill is named, in one word in any form, by a Bullet that cites its Facts; a Tool needs only the citing Bullet", () => {
-  const db = seeded();
-  const enrich = addFact(db, 1, "Found contacts with Hunter, RocketReach and HubSpot.");
-  const score = addFact(db, 1, "Scored inbound leads.");
-  const quote = addFact(db, 1, "Sent 102 quote requests to distributors.");
-  db.exec("INSERT INTO skill (name, kind) VALUES ('Hunter', 'tool'), ('HubSpot', 'tool'), ('LinkedIn Sales Navigator', 'tool'), ('Lead scoring', 'skill'), ('CRM data hygiene', 'skill'), ('Supplier sourcing', 'skill')");
-  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?), (3, ?), (4, ?), (5, ?), (6, ?)").run(enrich, enrich, enrich, score, score, quote);
-  const content: ResumeContent = {
-    person: PERSON,
-    sections: [
-      // HubSpot and LinkedIn Sales Navigator are named in no Bullet, but the
-      // enrichment Bullet cites their Fact and shows the work they did (K1)
-      { type: "summary", claim: { text: "Used HubSpot.", facts: [enrich] } },
-      { type: "experience", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [
-        { text: "Built a lead-enrichment waterfall in Hunter for the sales team", facts: [enrich] },
-        { text: "Scored inbound leads and deduplicated the CRM", facts: [score] },
-        { text: "Sent 102 quote requests to 27 distributors", facts: [quote] },
-      ] }] },
-      { type: "skills", groups: [
-        { label: "Tools", kind: "tool", items: ["Hunter", "HubSpot", "LinkedIn Sales Navigator"] },
-        { label: "GTM", kind: "skill", items: ["Lead scoring", "CRM data hygiene", "Supplier sourcing"] },
-      ] },
-    ],
-  };
-  expect(verifySkills(db, content).map((f) => [f.check, f.message])).toEqual([
-    ["skill-not-worded", '"Supplier sourcing" is named in no Bullet that cites its Facts: name it there, or cut it from Skills'],
   ]);
 });
 
