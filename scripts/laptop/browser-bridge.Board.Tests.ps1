@@ -7,6 +7,7 @@
 BeforeAll {
   . $PSScriptRoot/browser-bridge.ps1
   $LogPath = Join-Path $TestDrive 'bridge.log'
+  $SshLogPath = Join-Path $TestDrive 'ssh.log'
   $ScreenDir = Join-Path $PSScriptRoot 'screens'
   Mock Write-Host {}
   Mock Clear-Host {}
@@ -26,6 +27,7 @@ BeforeAll {
     $script:UseLogFile = $null
     $script:LogSeen = 0
     Set-Content -LiteralPath $LogPath -Value @() -Encoding ASCII
+    Set-Content -LiteralPath $SshLogPath -Value @() -Encoding ASCII
   }
 
   # Every board the bridge drew, oldest first, from its log.
@@ -119,34 +121,34 @@ Describe 'Link to VM row' {
     Assert-Screen 'link-lost' (@(Get-Boards)[-1])
   }
   It "can't connect, VM still holds the last connection" {
-    Mock Start-Process { Add-Content -LiteralPath $LogPath -Value 'Error: remote port forwarding failed for listen port 9222'; New-FakeSsh @($true) }
+    Mock Start-Process { Add-Content -LiteralPath $SshLogPath -Value 'Error: remote port forwarding failed for listen port 9222'; New-FakeSsh @($true) }
     Invoke-OneTunnelPass
     Assert-Screen 'link-port-held' (@(Get-Boards)[-1])
   }
   It "can't connect, the VM can't be reached" {
-    Mock Start-Process { Add-Content -LiteralPath $LogPath -Value 'ssh: connect to host 98.70.60.8 port 22: Connection timed out'; New-FakeSsh @($true) }
+    Mock Start-Process { Add-Content -LiteralPath $SshLogPath -Value 'ssh: connect to host 98.70.60.8 port 22: Connection timed out'; New-FakeSsh @($true) }
     Invoke-OneTunnelPass
     Assert-Screen 'link-unreachable' (@(Get-Boards)[-1])
   }
   It "can't connect, login key turned down" {
-    Mock Start-Process { Add-Content -LiteralPath $LogPath -Value 'joy@98.70.60.8: Permission denied (publickey).'; New-FakeSsh @($true) }
+    Mock Start-Process { Add-Content -LiteralPath $SshLogPath -Value 'joy@98.70.60.8: Permission denied (publickey).'; New-FakeSsh @($true) }
     Invoke-OneTunnelPass
     Assert-Screen 'link-key-refused' (@(Get-Boards)[-1])
   }
   It "can't connect, a laptop port is taken" {
-    Mock Start-Process { Add-Content -LiteralPath $LogPath -Value 'bind [127.0.0.1]:4900: Address already in use'; Add-Content -LiteralPath $LogPath -Value 'channel_setup_fwd_listener_tcpip: cannot listen to port: 4900'; New-FakeSsh @($true) }
+    Mock Start-Process { Add-Content -LiteralPath $SshLogPath -Value 'bind [127.0.0.1]:4900: Address already in use'; Add-Content -LiteralPath $SshLogPath -Value 'channel_setup_fwd_listener_tcpip: cannot listen to port: 4900'; New-FakeSsh @($true) }
     Invoke-OneTunnelPass
     Assert-Screen 'link-laptop-port-taken' (@(Get-Boards)[-1])
   }
   It "can't connect, reason unknown: points at the log" {
-    Mock Start-Process { Add-Content -LiteralPath $LogPath -Value 'kex_exchange_identification: read: Connection reset'; New-FakeSsh @($true) }
+    Mock Start-Process { Add-Content -LiteralPath $SshLogPath -Value 'kex_exchange_identification: read: Connection reset'; New-FakeSsh @($true) }
     Invoke-OneTunnelPass
     Assert-Screen 'link-unknown' (@(Get-Boards)[-1])
   }
   It 'a stale tab''s refused pages are not taken for the reason' {
     Mock Start-Process {
-      1..5 | ForEach-Object { Add-Content -LiteralPath $LogPath -Value 'channel 10: open failed: connect failed: Connection refused' }
-      Add-Content -LiteralPath $LogPath -Value 'Error: remote port forwarding failed for listen port 9222'
+      1..5 | ForEach-Object { Add-Content -LiteralPath $SshLogPath -Value 'channel 10: open failed: connect failed: Connection refused' }
+      Add-Content -LiteralPath $SshLogPath -Value 'Error: remote port forwarding failed for listen port 9222'
       New-FakeSsh @($true)
     }
     Invoke-OneTunnelPass
@@ -157,9 +159,20 @@ Describe 'Link to VM row' {
     Invoke-OneTunnelPass
     Get-SshArgs | Should -Not -Contain '-E'
   }
-  It 'passes -E to send ssh''s own lines to the log' {
+  It 'passes -E to send ssh''s own lines to ssh.log, not bridge.log' {
     Get-SshArgs | Should -Contain '-E'
-    (Get-SshArgs)[[array]::IndexOf((Get-SshArgs), '-E') + 1] | Should -Be "`"$LogPath`""
+    (Get-SshArgs)[[array]::IndexOf((Get-SshArgs), '-E') + 1] | Should -Be "`"$SshLogPath`""
+  }
+  It 'a write that fails never reaches the window' {
+    $saved = $LogPath
+    $LogPath = $TestDrive  # a folder: Add-Content fails on it
+    try { Write-Log 'x' 2>&1 | Should -BeNullOrEmpty } finally { $LogPath = $saved }
+  }
+  It 'the last connection''s ssh lines move into bridge.log and ssh.log starts empty' {
+    Add-Content -LiteralPath $SshLogPath -Value 'debug: an old line'
+    Reset-SshLog
+    Get-Content -LiteralPath $LogPath -Raw | Should -BeLike "*ssh's own lines from the last connection*debug: an old line*"
+    @(Read-SharedLines $SshLogPath).Count | Should -Be 0
   }
   It 'Chrome closed while connected: the row says so, and comes back' {
     Mock Get-ChromeVersion { $null }
@@ -179,7 +192,7 @@ Describe 'Pages row' {
   }
 
   It 'stale tab: one row naming the tab' {
-    Add-Content -LiteralPath $LogPath -Value 'channel 10: open failed: connect failed: Connection refused'
+    Add-Content -LiteralPath $SshLogPath -Value 'channel 10: open failed: connect failed: Connection refused'
     Mock Get-ForwardedTabs { @([pscustomobject]@{ title = 'Resume review - Lavish'; url = 'http://127.0.0.1:4900/session/9f56' }) }
     Mock Test-PageAnswers { $false }
     Update-Pages
@@ -189,21 +202,21 @@ Describe 'Pages row' {
     Mock Get-ForwardedTabs { @([pscustomobject]@{ title = 'Resume review - Lavish'; url = 'http://127.0.0.1:4900/session/9f56' }) }
     Mock Test-PageAnswers { $false }
     1..3 | ForEach-Object {
-      Add-Content -LiteralPath $LogPath -Value 'channel 10: open failed: connect failed: Connection refused'
+      Add-Content -LiteralPath $SshLogPath -Value 'channel 10: open failed: connect failed: Connection refused'
       Update-Pages
     }
     @(Get-Boards | Where-Object { $_ -like '*Pages*!!*' }).Count | Should -Be 1
   }
-  It 'a trimmed log raises no warning from old refusals' {
-    Set-Content -LiteralPath $LogPath -Value (@('channel 10: open failed: connect failed: Connection refused') * 30000) -Encoding ASCII
+  It 'a new connection raises no warning from the last one''s refusals' {
+    Add-Content -LiteralPath $SshLogPath -Value 'channel 10: open failed: connect failed: Connection refused'
     [void](Get-NewOpenFailed)
-    Limit-Log
+    Reset-SshLog
     Mock Get-ForwardedTabs { @() }
     Update-Pages
     $script:Rows['Pages'].Mark | Should -Be 'OK'
   }
   It 'clears 30 s after the last refusal' {
-    Add-Content -LiteralPath $LogPath -Value 'channel 10: open failed: connect failed: Connection refused'
+    Add-Content -LiteralPath $SshLogPath -Value 'channel 10: open failed: connect failed: Connection refused'
     Mock Get-ForwardedTabs { @() }
     Update-Pages
     (@(Get-Boards)[-1]) | Should -BeLike '*keeps asking for something*'

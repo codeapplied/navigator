@@ -48,7 +48,7 @@ Describe 'Get-RemoteSshLines' {
 Describe 'New-NetworkReport' {
   It 'writes every section even when no Windows source exists' {
     $report = New-NetworkReport
-    ([regex]::Matches($report, '(?m)^== ')).Count | Should -Be 12
+    ([regex]::Matches($report, '(?m)^== ')).Count | Should -Be 13
     $report | Should -BeLike 'Network report from *'
   }
 }

@@ -71,6 +71,11 @@ function New-NetworkReport {
     Get-Section "Navigator browser window's log, last 300 lines (bridge.log, #794)" {
       Get-Content -LiteralPath (Join-Path $PSScriptRoot 'bridge.log') -Tail 300 -ErrorAction Stop
     }
+    Get-Section "ssh's own lines for the current connection, last 100 (ssh.log, #794)" {
+      # ssh holds the file open while connected: read it while sharing it.
+      $stream = [System.IO.File]::Open((Join-Path $PSScriptRoot 'ssh.log'), 'Open', 'Read', 'ReadWrite')
+      try { [System.IO.StreamReader]::new($stream).ReadToEnd() -split "\r?\n" | Select-Object -Last 100 } finally { $stream.Dispose() }
+    }
     Get-Section 'ssh and VS Code processes running now' {
       Get-Process -Name ssh, Code -ErrorAction SilentlyContinue | Sort-Object StartTime |
         Select-Object Name, Id, StartTime | Format-Table -AutoSize
