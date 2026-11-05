@@ -17,6 +17,7 @@
 //   bun scripts/portfolio/profile.ts check     every level has two kinds and cited rows
 //   bun scripts/portfolio/profile.ts candidates   own-work skills no Resume Skill names yet: propose one (#756)
 //   bun scripts/portfolio/profile.ts implied   skills a degree or role implies with no own work: ask for an episode (#756)
+//   bun scripts/portfolio/profile.ts traits    per trait: episodes and settings, "yours" and "my reading"; a level for three abilities only (#778)
 //   bun scripts/portfolio/profile.ts trace <content.json>   each Skills item of a Resume, traced to its evidence (#756)
 import type { Database } from "bun:sqlite";
 import { withWrite, dbPath } from "./write";
@@ -187,6 +188,65 @@ export function trace(db: Database, content: SkillsContent) {
   return out;
 }
 
+// Traits and abilities (#778). Per competency (the trait layer): distinct episodes (cited
+// quotes) and distinct settings (experiences), split into "yours" (confirmed attribute) and
+// "my reading" (inferred). No number prints. Only three abilities get a level.
+export const ABILITIES = ["persuasion", "leading", "learning_from_experience"] as const;
+export const MIN_EPISODES = 3;
+export const MIN_SETTINGS = 2;
+
+export type TraitRow = { competency: string; yours_episodes: number; reading_episodes: number; settings: number };
+
+export function traits(db: Database): TraitRow[] {
+  return db.query(
+    `SELECT a.competency,
+       count(DISTINCT CASE WHEN a.status = 'confirmed' THEN ae.chunk_id || '|' || ae.quote END) AS yours_episodes,
+       count(DISTINCT CASE WHEN a.status <> 'confirmed' THEN ae.chunk_id || '|' || ae.quote END) AS reading_episodes,
+       count(DISTINCT a.experience_id) AS settings
+     FROM attribute a JOIN attribute_evidence ae ON ae.attribute_id = a.id
+     WHERE a.kind <> 'weakness' GROUP BY a.competency ORDER BY a.competency`,
+  ).all() as TraitRow[];
+}
+
+export type AbilityLevel = { ability: string; episodes: number; settings: number; level: number | null; pending: number; why: string };
+
+// An ability stands at the second-highest rating once MIN_EPISODES distinct episodes in
+// MIN_SETTINGS settings are rated; learning_from_experience counts approved rows only.
+export function abilityLevels(db: Database): AbilityLevel[] {
+  return ABILITIES.map((ability) => {
+    const rows = db.query(
+      `SELECT ae.chunk_id, ae.quote, ae.level, ae.approved, a.experience_id FROM attribute_evidence ae JOIN attribute a ON a.id = ae.attribute_id
+       WHERE ae.ability = ? AND ae.level IS NOT NULL`,
+    ).all(ability) as { chunk_id: number; quote: string; level: number; approved: number; experience_id: number }[];
+    const needsOk = ability === "learning_from_experience";
+    const counted = rows.filter((x) => !needsOk || x.approved === 1);
+    const pending = needsOk ? rows.length - counted.length : 0;
+    const best = new Map<string, number>();
+    const settings = new Set<number>();
+    for (const x of counted) {
+      const k = `${x.chunk_id}|${x.quote}`;
+      best.set(k, Math.max(best.get(k) ?? 0, x.level));
+      settings.add(x.experience_id);
+    }
+    const ranked = [...best.values()].sort((a, b) => b - a);
+    const ok = ranked.length >= MIN_EPISODES && settings.size >= MIN_SETTINGS;
+    return {
+      ability, episodes: ranked.length, settings: settings.size, pending,
+      level: ok ? ranked[1] : null,
+      why: ok ? `second-highest of ${ranked.length} episodes in ${settings.size} settings`
+        : `needs ${MIN_EPISODES} episodes in ${MIN_SETTINGS} settings; has ${ranked.length} in ${settings.size}${pending ? `; ${pending} wait for your OK` : ""}`,
+    };
+  });
+}
+
+// Check line for ratings: a rating row names an ability and a reason.
+export function checkAbilities(db: Database): string[] {
+  const bad = db.query(
+    "SELECT attribute_id, chunk_id FROM attribute_evidence WHERE (ability IS NULL) <> (level IS NULL) OR (level IS NOT NULL AND level_reason IS NULL)",
+  ).all() as { attribute_id: number; chunk_id: number }[];
+  return bad.map((x) => `attribute ${x.attribute_id} chunk ${x.chunk_id}: a rating needs an ability, a level and a reason together`);
+}
+
 if (import.meta.main) {
   const [cmd, words] = process.argv.slice(2);
   const today = new Date().toISOString().slice(0, 10);
@@ -207,7 +267,11 @@ if (import.meta.main) {
         for (const e of t.evidence) console.log(`    ${e}`);
       }
     }
-    else if (cmd === "check") { const p = check(db); console.log(p.length ? p.join("\n") : "check passed"); if (p.length) process.exit(1); }
-    else throw new Error("usage: profile.ts reread \"<words>\" | gaps | single | check | candidates | implied | trace <content.json>");
+    else if (cmd === "traits") {
+      for (const t of traits(db)) console.log(`${t.competency}\tyours: ${t.yours_episodes} episodes\tmy reading: ${t.reading_episodes} episodes\t${t.settings} settings`);
+      for (const a of abilityLevels(db)) console.log(`${a.ability}\t${a.level === null ? "no level" : "level " + a.level}\t${a.why}`);
+    }
+    else if (cmd === "check") { const p = [...check(db), ...checkAbilities(db)]; console.log(p.length ? p.join("\n") : "check passed"); if (p.length) process.exit(1); }
+    else throw new Error("usage: profile.ts reread \"<words>\" | gaps | single | check | candidates | implied | traits | trace <content.json>");
   }
 }

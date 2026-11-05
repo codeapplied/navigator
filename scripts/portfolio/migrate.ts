@@ -29,6 +29,10 @@ const COLUMN_ADDITIONS = [
   { table: "skill", column: "profile_skill_id", definition: "INTEGER REFERENCES profile_skill(id)" },
   { table: "profile_skill", column: "trade_skill", definition: "TEXT" },
   { table: "esco_entry", column: "transversal_group", definition: "TEXT CHECK (transversal_group IS NULL OR transversal_group IN ('thinking','social interaction','attitudes and values','application of knowledge'))" },
+  { table: "attribute_evidence", column: "ability", definition: "TEXT CHECK (ability IS NULL OR ability IN ('persuasion','leading','learning_from_experience'))" },
+  { table: "attribute_evidence", column: "level", definition: "REAL CHECK (level IS NULL OR level BETWEEN 0 AND 7)" },
+  { table: "attribute_evidence", column: "level_reason", definition: "TEXT" },
+  { table: "attribute_evidence", column: "approved", definition: "INTEGER NOT NULL DEFAULT 0 CHECK (approved IN (0,1))" },
 ];
 
 const path = dbPath();

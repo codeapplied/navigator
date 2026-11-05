@@ -197,6 +197,31 @@ the one-kind Skills, `check` that every level has two kinds and cited rows,
 `trace <content.json>` each Skills item of a Resume with its tier and
 evidence.
 
+### Traits and abilities (#778)
+
+Character and ability are not proved by one item, so they are not leveled
+like a Skill (`docs/research/measuring-character-and-ability.md`). The
+trait layer is the `attribute` table; its evidence rows are Episodes.
+
+- `profile.ts traits` lists each competency with its distinct Episodes
+  (cited quotes) and distinct Settings (experiences), "yours" (confirmed
+  attribute) apart from "my reading" (inferred). Counts only, no number
+  score. Intelligence, street smarts, tricks, grit, reliability and empathy
+  stay in words with counts.
+- Three abilities get a level: persuasion, leading and learning from
+  experience. An Episode is rated on `attribute_evidence`
+  (`ability`, `level` 0-7, `level_reason`). The level is the
+  second-highest rating once 3 Episodes in 2 Settings are rated; fewer
+  prints "no level" with the counts. Persuasion and leading are rated
+  against O*NET's example tasks (`onet_anchor` 2.B.1.c, 2.B.5.d).
+  Learning from experience is rated from a description Claude drafts and
+  counts only after the job seeker sets `approved = 1`.
+- The profile counts every Episode, including Claude's readings. A count or
+  claim in a sent Document needs the job seeker's OK, which promotes its
+  Episodes to confirmed Facts (ADR 0004 stands).
+- 3 Episodes in 2 Settings is a first guess, tuned later.
+- `profile.ts check` also fails a rating missing its ability, level or reason.
+
 **`row_history`**: one row per change, written by the history triggers
 (`scripts/portfolio/history.ts`): `action` insert/update/delete,
 `before_json`/`after_json` full-row snapshots, `row_id` the row's rowid, and

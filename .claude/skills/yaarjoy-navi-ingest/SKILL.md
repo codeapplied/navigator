@@ -148,6 +148,8 @@ role, a work file read for what got done).
    job seeker in one list: strike or keep the higher reading
    (`skill_reading.verdict`), then reread.
 
+Traits (#778): an Episode that shows persuasion, leading or learning from experience gets its rating on `attribute_evidence` (`ability`, `level`, `level_reason`) against O*NET's example tasks; a learning description is drafted for the job seeker's approval (`approved = 1`) before it counts. `profile.ts traits` shows the counts.
+
 Done when `profile.ts check` passes and every new gap is in front of the
 job seeker.
 
