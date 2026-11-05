@@ -268,7 +268,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 <!-- vm-anatomy:scripts -->
 | Name | What | Why | Used by |
 |---|---|---|---|
-| `scripts/alarm-audit.ts` | Stop hook alarm audit (#776): classify each saved "N commit(s) on <branch> not pushed" alarm. | #776 | nothing found |
+| `scripts/alarm-audit.ts` | Stop hook alarm audit (#776): classify each saved "N commit(s) on <branch> not pushed" alarm. | #776 | 1: docs/agents/slips.md |
 | `scripts/annoys-block.ts` | The "This annoys me" button every Lavish page carries (~/.claude/lavish.md, #239). | #239 #685 | 6: docs/agents/capture.md, scripts/capture/capture.ts |
 | `scripts/azure-spend.ts` | Azure spend for the Check button (#553): this month's spend against the budget, from the Consumption budgets lookup (`az rest .../providers/Microsoft… | #553 | 2: .claude/agents/whats-waiting.md, docs/vm-setup.md |
 | `scripts/backups.ts` | Backs a database up to <data folder>/backups/ before a write or migration, as <prefix>-<UTC ISO, ":" and "." as "-">.db, and keeps only the newest MA… | — | 9: docs/resume-pipeline.md, scripts/documents/fit-page.ts |
