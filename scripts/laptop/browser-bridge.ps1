@@ -78,10 +78,8 @@ function Reset-SshLog {
     Write-Log "--- ssh's own lines from the last connection ($($lines.Count), last 200 kept)"
     Write-Log (($lines | Select-Object -Last 200) -join "`r`n")
   }
-  # An ssh left from an earlier window may still hold it: then its lines count
-  # as already seen, so they raise no Pages warning.
-  $script:LogSeen = 0
-  try { Set-Content -LiteralPath $SshLogPath -Value @() -Encoding ASCII -ErrorAction Stop } catch { $script:LogSeen = $lines.Count }
+  # An ssh left from an earlier window may still hold it; then it stays as is.
+  try { Set-Content -LiteralPath $SshLogPath -Value @() -Encoding ASCII -ErrorAction Stop } catch {}
 }
 
 # --- The board (#794) ---
@@ -156,21 +154,11 @@ function Get-ConnectReason([string[]]$LogLines) {
 }
 
 # --- Pages: a tab pointing at a page no longer running on the VM ---
-# Each failed page request makes ssh log "open failed". When new ones appeared
-# since the last look, the tabs on a forwarded port are tried one by one; those
-# that don't answer are named.
-$script:LogSeen = 0
-$script:LastOpenFailed = [datetime]::MinValue
-
-# New "open failed" lines in ssh.log since the last look. ssh.log starts empty
-# at each connection (Reset-SshLog); one that can't be read counts none.
-function Get-NewOpenFailed {
-  $lines = @(Read-SharedLines $SshLogPath)
-  if ($lines.Count -lt $script:LogSeen) { $script:LogSeen = $lines.Count }
-  $new = @($lines | Select-Object -Skip $script:LogSeen | Where-Object { $_ -match 'open failed' })
-  $script:LogSeen = $lines.Count
-  $new.Count
-}
+# Every 30 s while connected, each Chrome tab on a forwarded port (a Lavish or
+# local-model page on the VM) is tried once; those that don't answer are named.
+# Windows ssh holds ssh.log locked while connected (checked 2026-11-06, "The
+# process cannot access the file"), so its "open failed" lines can't be the
+# signal. A try that fails adds one hidden line to ssh.log.
 
 function Get-ForwardedTabs {
   $ports = @($LavishPorts) + $LlmPort
@@ -184,18 +172,13 @@ function Test-PageAnswers([string]$Url) {
 }
 
 function Update-Pages {
-  $now = Get-Date
-  if ((Get-NewOpenFailed) -gt 0) {
-    $script:LastOpenFailed = $now
-    $dead = @(Get-ForwardedTabs | Where-Object { -not (Test-PageAnswers $_.url) })
-    if ($dead.Count -gt 0) {
-      $names = ($dead | ForEach-Object { '"' + $_.title + '"' }) -join ', '
-      $what = if ($dead.Count -eq 1) { 'A tab points at a page that is no longer open' } else { "$($dead.Count) tabs point at pages that are no longer open" }
-      Set-Row 'Pages' '!!' "${what}: $names." 'Close it in Chrome. Nothing is broken.'
-    } else {
-      Set-Row 'Pages' '!!' 'A page in Chrome keeps asking for something no longer open on the VM.' 'Close the tab you opened for a Claude review page. Nothing is broken.'
-    }
-  } elseif ($script:Rows['Pages'].Mark -eq '!!' -and ($now - $script:LastOpenFailed).TotalSeconds -gt 30) {
+  $dead = @(Get-ForwardedTabs | Where-Object { -not (Test-PageAnswers $_.url) })
+  if ($dead.Count -gt 0) {
+    $names = ($dead | ForEach-Object { '"' + $_.title + '"' }) -join ', '
+    $what = if ($dead.Count -eq 1) { 'A tab points at a page that is no longer open' } else { "$($dead.Count) tabs point at pages that are no longer open" }
+    $close = if ($dead.Count -eq 1) { 'Close it in Chrome. Nothing is broken.' } else { 'Close them in Chrome. Nothing is broken.' }
+    Set-Row 'Pages' '!!' "${what}: $names." $close
+  } elseif ($script:Rows['Pages'].Mark -eq '!!') {
     Set-Row 'Pages' 'OK' 'No problems.'
   }
 }
@@ -335,7 +318,9 @@ function Wait-Tunnel($Ssh, $Listener) {
   $ticks = 0
   while (-not $Ssh.WaitForExit(500)) {
     if ($Listener -and $Listener.Pending()) { Receive-WakeRequest $Listener }
-    if ((++$ticks % 10) -eq 0) { Update-Chrome; Update-Pages }
+    $ticks++
+    if (($ticks % 10) -eq 0) { Update-Chrome }
+    if (($ticks % 60) -eq 0) { Update-Pages }
   }
 }
 
@@ -371,6 +356,7 @@ function Start-Tunnel($Listener) {
       $failingSince = $null
       Write-Status tunnel "ok: VM port $Port reaches Chrome. Keep this window open; close it to stop the tunnel."
       Set-Row 'Link to VM' 'OK' "Connected since $(Get-Date -Format 'HH:mm'). Claude can use Chrome."
+      Update-Pages
       Wait-Tunnel $ssh $Listener
       Write-Status tunnel "dropped (sleep or network); reconnecting in 10 s"
       Set-Row 'Link to VM' '!!' "Lost the connection at $(Get-Date -Format 'HH:mm'). Trying again." 'Nothing to do: it is usually back within 2 min.'
