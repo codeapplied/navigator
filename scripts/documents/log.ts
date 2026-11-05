@@ -12,7 +12,7 @@ import { isSent } from "../../resume/document";
 import { SECTION_ORDER, citationChecklist, groupBySection } from "../../resume/citation-checklist";
 import { openFreelance } from "../freelance/freelance";
 
-import { NAVIGATOR_DB, openDb } from "../data-dir";
+import { DRAFTS_DIR, NAVIGATOR_DB, draftTarget, emptyDraftsFolder, openDb } from "../data-dir";
 
 const ROOT = join(import.meta.dir, "..", "..");
 export { NAVIGATOR_DB };
@@ -304,12 +304,14 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
 }
 
 // Stamped when the job seeker's go-ahead to Submit/Send has been carried out.
-export function markSent(db: Database, id: number, sentAt: string): void {
+// The send empties the Job's Drafts folder (#774); the data repo's history keeps the files.
+export function markSent(db: Database, id: number, sentAt: string, draftsRoot = DRAFTS_DIR): void {
   if (!ISO.test(sentAt)) throw new Error(`sentAt must be UTC ISO (YYYY-MM-DDTHH:MM:SSZ): ${sentAt}`);
-  const exists = db.query("SELECT sent_at FROM sent_document WHERE id = ?").get(id) as { sent_at: string | null } | null;
+  const exists = db.query("SELECT sent_at, application_id FROM sent_document WHERE id = ?").get(id) as { sent_at: string | null; application_id: number | null } | null;
   if (!exists) throw new Error(`sent_document #${id} doesn't exist`);
   if (exists.sent_at) throw new Error(`sent_document #${id} is already marked sent (${exists.sent_at})`);
   db.query("UPDATE sent_document SET sent_at = ? WHERE id = ?").run(sentAt, id);
+  if (exists.application_id != null) emptyDraftsFolder(draftTarget("job", exists.application_id), draftsRoot);
 }
 
 // The two Sent Documents that belong to no company: each gets one standing
@@ -434,6 +436,7 @@ export function fitCheckProblems(onBaseFacts: Set<number>, fitCheck: FitCheckEnt
 export function sendBase(
   db: Database,
   d: { applicationId: number; baseId: number; fitCheck: FitCheckEntry[]; translations?: Translation[]; sentAt: string },
+  draftsRoot = DRAFTS_DIR,
 ): number {
   if (!ISO.test(d.sentAt)) throw new Error(`sentAt must be UTC ISO (YYYY-MM-DDTHH:MM:SSZ): ${d.sentAt}`);
   const standing = findStanding(db, "standalone_resume");
@@ -449,7 +452,7 @@ export function sendBase(
   checkRequirementMap(d.fitCheck, translations);
   refuse(fitCheckProblems(new Set((JSON.parse(base.facts_snapshot) as FactSnapshot[]).map((f) => f.id)), d.fitCheck));
   const gaps = d.fitCheck.filter((r) => r.verdict === "gap").map((r) => r.requirement);
-  return (
+  const id = (
     db
       .query(
         `INSERT INTO sent_document (application_id, kind, created_at, sent_at, path, sha256, body, content, facts_snapshot, framings,
@@ -460,6 +463,8 @@ export function sendBase(
       )
       .get(d.applicationId, d.sentAt, JSON.stringify(gaps), JSON.stringify(translations), JSON.stringify(d.fitCheck), `Base Resume #${d.baseId} sent as-is`, d.baseId) as { id: number }
   ).id;
+  emptyDraftsFolder(draftTarget("job", d.applicationId), draftsRoot);
+  return id;
 }
 
 // Every Requirement a Fit check found in the Portfolio but left off the base,

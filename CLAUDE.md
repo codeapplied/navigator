@@ -11,7 +11,7 @@
 │   ├── resumes/
 │   │   └── current/     the Base Resume to send, one PDF and its Selection JSON per market (Navaneeth-Joypal-Resume-I.pdf for India, -G for international); earlier versions live in git history
 │   └── documents/       other Documents kept as files: Cover letter PDFs, markdown
-├── resume/              Template, build and verify code; drafts/ holds the latest Draft per target (git-ignored)
+├── resume/              Template, build and verify code; Drafts live in the data folder (below)
 ├── scripts/             Capture page (capture/), Portfolio, Document log, job-needs tally, freelance, fit-playbook and change-map code; vm/ holds gh-app, gh-project, tmux.conf and issue-window.sh (an issue's own pane) and claude-pane-place.sh (Claude panes open in their line of work's tab) and tabs.ts and navi-tab.sh (the `press +` notice and the + profile) and pane-where.sh (the folder and branch strip on top of each pane) and band-update.sh (a merged band change reaches the screen) and pane-watch.sh (Claude's watch on its own pane, #476); laptop/ the browser bridge
 ├── tools/parse-check/   Python readers (pdfplumber, docling) behind verify's parse check; .venv git-ignored
 ├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from; .parked lists what is on hold until an issue closes
@@ -45,6 +45,7 @@ The live databases sit outside the repo, one shared copy for every session and w
 ├── navigator.db     SQLite: profile (applicant details), applications (every job reviewed or approached), accounts (site logins), sent_document (every Sent Document), build_log (frozen, pre-2026-09-23 Resumes)
 ├── portfolio.db     SQLite: raw stories, Facts, narrative context, capabilities, working style, traits
 ├── freelance.db     SQLite: Gigs, Proposals, the platform profile record (account state, versions, weekly stats)
+├── drafts/          issue-<n>/ and job-<application id>/: every Document kind's Draft and outcomes file; committed with history/, emptied by finalize or send (#774)
 ├── backups/         copies made before each write (newest 20 per database; not in git)
 └── history/         readable text copy of each database, committed and pushed at the end of each turn that changed one
 ```

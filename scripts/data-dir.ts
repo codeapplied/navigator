@@ -3,6 +3,7 @@
 // has to merge two copies of a database. NAVIGATOR_DATA overrides it; tests
 // point it at a temp folder.
 import { Database } from "bun:sqlite";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 
 export const DATA_DIR = process.env.NAVIGATOR_DATA ?? "/home/joy/navigator-data";
@@ -48,4 +49,36 @@ export function assertNothingRemoved(before: SchemaSnapshot, db: Database): void
     if (a.rows < b.rows) lost.push(`${b.rows - a.rows} row(s) of ${table}`);
   }
   if (lost.length) throw new Error(`a migration may only add; it removed ${lost.join(", ")}`);
+}
+
+// Drafts (#774): one folder per issue or Job under the data folder, so a chat
+// ending or a worktree being removed cannot delete them, and two chats never
+// share a name. NAVIGATOR_DRAFTS overrides the root; bun test points it at a
+// temp folder (test-setup.ts) so no test touches the live Drafts.
+export const DRAFTS_DIR = process.env.NAVIGATOR_DRAFTS ?? join(DATA_DIR, "drafts");
+
+const DRAFT_TARGET = /^(issue|job)-\d+$/;
+
+/** `issue-<n>` for a chat working an issue, `job-<application id>` for a Job's Documents. */
+export function draftTarget(kind: "issue" | "job", id: number | string): string {
+  const target = `${kind}-${id}`;
+  if (!DRAFT_TARGET.test(target)) throw new Error(`a Drafts folder is issue-<n> or job-<application id>; got ${target}`);
+  return target;
+}
+
+/** The folder one issue's or Job's Drafts live in. */
+export function draftsFolder(target: string, root = DRAFTS_DIR): string {
+  if (!DRAFT_TARGET.test(target)) throw new Error(`a Drafts folder is issue-<n> or job-<application id>; got ${target}`);
+  return join(root, target);
+}
+
+/** Empties a Draft's folder after finalize or send; the data repo's history keeps the files (data-snapshot.ts). */
+export function emptyDraftsFolder(target: string, root = DRAFTS_DIR): void {
+  rmSync(draftsFolder(target, root), { recursive: true, force: true });
+}
+
+/** The target a chat works on, read from its worktree's folder name (`issue-<n>-<slug>`); null elsewhere. */
+export function draftTargetOfCwd(cwd = process.cwd()): string | null {
+  const m = /\/\.claude\/worktrees\/issue-(\d+)-/.exec(cwd);
+  return m ? `issue-${m[1]}` : null;
 }

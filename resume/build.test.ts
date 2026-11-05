@@ -4,6 +4,7 @@ import { test, expect, afterAll } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { DRAFTS_DIR, draftsFolder } from "../scripts/data-dir";
 import { findTectonic, compile, compileFile, finalize, assertApproved, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
 import type { DocumentContent } from "./document";
 import { needsTectonic } from "./needs-tectonic";
@@ -372,3 +373,49 @@ needsTectonic("finalize refuses a press that names no JSON for the Draft", () =>
   const dest = join(SCRATCH, "final", "nojson.pdf");
   expect(() => finalize(result, dest, { pdfs: [{ name, sha256 }] } as any)).toThrow(/nojson\.json is not among the files the Approve press named/);
 }, 60_000);
+
+needsTectonic("finalize empties the Drafts folder once no Draft PDF is left, outcomes file included (#774)", () => {
+  const folder = draftsFolder("issue-9001");
+  rmSync(folder, { recursive: true, force: true });
+  try {
+    const i = compile(FIXTURE, folder, "r-I-draft");
+    const g = compile(FIXTURE, folder, "r-G-draft");
+    writeFileSync(join(folder, "r.outcomes.json"), "{}");
+    const dest = join(SCRATCH, "final-drafts");
+    finalize(i, join(dest, "i.pdf"), pressOf(i.pdfPath));
+    expect(readdirSync(folder).sort()).toEqual(["r-G-draft.json", "r-G-draft.pdf", "r-G-draft.txt", "r.outcomes.json"]);
+    finalize(g, join(dest, "g.pdf"), pressOf(g.pdfPath));
+    expect(existsSync(folder)).toBe(false);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}, 120_000);
+
+needsTectonic("a Draft survives its worktree being removed: rebuilt from the saved Selection, the press still accepts it (#774)", () => {
+  const repo = join(SCRATCH, "wt-repo");
+  const tree = join(SCRATCH, "wt-issue-9002");
+  const git = (cwd: string, ...a: string[]) => {
+    const r = Bun.spawnSync(["git", ...a], { cwd });
+    if (r.exitCode !== 0) throw new Error(r.stderr.toString());
+  };
+  mkdirSync(repo, { recursive: true });
+  git(repo, "init", "-q");
+  git(repo, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "init");
+  git(repo, "worktree", "add", "-q", tree);
+  const folder = draftsFolder("issue-9002");
+  rmSync(folder, { recursive: true, force: true });
+  try {
+    // The chat in the worktree builds a Draft; the press names it.
+    const first = compile(FIXTURE, folder, "r-draft");
+    const press = pressOf(first.pdfPath);
+    // /exit: the pane removes the worktree with --force, deleting whatever git does not track.
+    git(repo, "worktree", "remove", "--force", tree);
+    expect(existsSync(tree)).toBe(false);
+    // The next chat finds the Selection in the data folder and rebuilds it.
+    const again = compileFile(join(folder, "r-draft.json"), folder, "r-draft");
+    expect(sha256File(again.pdfPath)).toBe(press.pdfs[0].sha256);
+    expect(() => assertApproved(press, again)).not.toThrow();
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}, 120_000);

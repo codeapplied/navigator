@@ -2,10 +2,10 @@
 // once, and the migrations-only-add check (ADR 0009).
 import { afterAll, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { assertNothingRemoved, openDb, schemaSnapshot } from "./data-dir";
+import { assertNothingRemoved, draftTarget, draftTargetOfCwd, draftsFolder, emptyDraftsFolder, openDb, schemaSnapshot } from "./data-dir";
 
 const dir = mkdtempSync(join(tmpdir(), "navigator-data-dir-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -69,4 +69,29 @@ test("a table rebuilt with every column and row kept passes", () => {
   const before = schemaSnapshot(db);
   db.exec("CREATE TABLE a_new (x, y, extra); INSERT INTO a_new (x, y) SELECT x, y FROM a; DROP TABLE a; ALTER TABLE a_new RENAME TO a");
   expect(() => assertNothingRemoved(before, db)).not.toThrow();
+});
+
+test("a Drafts folder is issue-<n> or job-<id> under the Drafts root, and nothing else", () => {
+  expect(draftsFolder(draftTarget("issue", 774), "/r")).toBe("/r/issue-774");
+  expect(draftsFolder(draftTarget("job", "10"), "/r")).toBe("/r/job-10");
+  for (const bad of ["", "..", "issue-", "issue-7/../x", "drafts", "job-1x"]) expect(() => draftsFolder(bad, "/r")).toThrow(/issue-<n> or job-/);
+  expect(() => draftTarget("job", "../x")).toThrow(/issue-<n> or job-/);
+});
+
+test("emptyDraftsFolder removes one target's folder and leaves the others", () => {
+  const root = join(dir, "drafts-root");
+  for (const t of ["job-1", "job-2"]) {
+    mkdirSync(join(root, t), { recursive: true });
+    writeFileSync(join(root, t, "a.json"), "{}");
+  }
+  emptyDraftsFolder("job-1", root);
+  expect(existsSync(join(root, "job-1"))).toBe(false);
+  expect(existsSync(join(root, "job-2", "a.json"))).toBe(true);
+  emptyDraftsFolder("job-1", root);
+});
+
+test("a chat in an issue's worktree reads its Drafts target from the folder name", () => {
+  expect(draftTargetOfCwd("/home/joy/navigator/.claude/worktrees/issue-774-drafts-data-folder")).toBe("issue-774");
+  expect(draftTargetOfCwd("/home/joy/navigator/.claude/worktrees/issue-774-x/resume")).toBe("issue-774");
+  expect(draftTargetOfCwd("/home/joy/navigator")).toBeNull();
 });

@@ -206,10 +206,16 @@ Done when every part cites something and passes every Honesty rule.
 
 - **Resume**: [resume.md](resume.md) (compile, cut, verify, review against
   the [Quality bar](quality-bar.md)).
-- **Cover letter PDF**: `compileLetter(doc, person, "resume/drafts", name)`,
+- **Cover letter PDF**: `compileLetter(doc, person, draftsFolder(target), name)` (`scripts/data-dir.ts`),
   with `person` built as in [resume.md](resume.md).
+- **Where Drafts live** (#774): every Document kind's Draft, and a Resume's
+  outcomes file, sits in the shared data folder, `/home/joy/navigator-data/drafts/issue-<n>/`
+  for a chat on issue `n`, `job-<application id>/` for a Job's Documents. A chat
+  ending or its worktree being removed cannot delete it, and that copy is the one
+  that counts. Finalize and a send empty the folder; the data repo's history keeps
+  the files.
 - **Anything else**: `renderText(doc)`. Save `doc` as
-  `resume/drafts/<name>.json`; a markdown kind's text becomes its
+  `<drafts folder>/<name>.json`; a markdown kind's text becomes its
   file at step 9.
 
 Then run `bun resume/verify.ts <content.json> [the PDF]`. It reports and never
