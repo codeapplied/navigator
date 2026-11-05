@@ -127,8 +127,15 @@ test("an outcome the job seeker did not make counts for nothing; unknown and yes
   expect(db.query("SELECT kinds FROM skill_level").get()).toEqual({ kinds: "programme 5, role 4.12" });
   expect(candidates(db)).toEqual([]);
   expect(trace(db, { sections: [{ type: "skills", groups: [{ label: "x", items: ["Report writing"] }] }] })[0]?.evidence ?? []).toEqual([]);
+  db.exec("UPDATE evidence SET made_by_job_seeker = 'yes' WHERE id = 3");
+  db.exec("UPDATE skill_reading SET level = 7 WHERE id = 3");
+  reread(db, "2026-11-05");
+  expect(gaps(db).map((g: any) => g.evidence_id)).toEqual([3]);
+  db.exec("UPDATE evidence SET made_by_job_seeker = 'no' WHERE id = 3;");
+  reread(db, "2026-11-05");
+  expect(gaps(db)).toEqual([]);
   db.exec("UPDATE evidence SET made_by_job_seeker = 'unknown' WHERE id = 3");
   reread(db, "2026-11-05");
-  expect((db.query("SELECT kinds FROM skill_level").get() as any).kinds).toMatch(/outcome 6/);
+  expect((db.query("SELECT kinds FROM skill_level").get() as any).kinds).toMatch(/outcome 7/);
   expect(check(db)).toEqual([]);
 });

@@ -133,7 +133,7 @@ export function gaps(db: Database) {
     `SELECT p.name skill, l.level, l.gap, r.id reading_id, e.kind, r.level reading_level, r.evidence_id, r.reason
      FROM skill_level l JOIN profile_skill p ON p.id = l.profile_skill_id
      JOIN skill_reading r ON r.profile_skill_id = p.id JOIN evidence e ON e.id = r.evidence_id
-     WHERE l.gap IS NOT NULL AND r.verdict IS NULL AND r.level > l.level + ${GAP_TOLERANCE}
+     WHERE l.gap IS NOT NULL AND r.verdict IS NULL AND ${COUNTS} AND r.level > l.level + ${GAP_TOLERANCE}
      ORDER BY p.name, r.level DESC`,
   ).all();
 }
