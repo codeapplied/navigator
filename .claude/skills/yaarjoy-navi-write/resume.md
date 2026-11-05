@@ -143,10 +143,11 @@ right by [wording.md](wording.md).
 
 ## Compile and cut
 
-Save the Selection as `resume/drafts/<name>.json` and run
-`bun resume/build.ts resume/drafts/<name>.json <name>` rather than
+Save the Selection as `/home/joy/navigator-data/drafts/issue-<n>/<name>.json`
+(`job-<application id>` outside an issue; SKILL.md, Where Drafts live) and run
+`bun resume/build.ts [--issue <n> | --job <id>] <that file> <name>` rather than
 estimating length. It prints `pages`, and on a build over one page, the
-lines over. It writes the Draft as `resume/drafts/<name>.pdf`, `.txt` and
+lines over. It writes the Draft beside it as `<name>.pdf`, `.txt` and
 `.json`. Each cut below is an Edit to that JSON and a rerun. Name it as the
 final file plus `-draft` (`Navaneeth-Joypal-Resume-I-draft` for India,
 `Navaneeth-Joypal-Resume-G-draft` for international), so each rebuild
@@ -192,7 +193,7 @@ looks sparse is reported to the job seeker (W5), never padded.
 
 ## Verify
 
-`bun resume/verify.ts resume/drafts/<name>.json resume/drafts/<name>.pdf`,
+`bun resume/verify.ts <drafts folder>/<name>.json <drafts folder>/<name>.pdf`,
 as in SKILL.md step 7. With the PDF, it also measures the page. A
 `layout-edge` or `layout-gap` finding is a template bug: fix
 `resume/template.tex`, rebuild, and add the case to `resume/layout.test.ts`.
@@ -207,8 +208,8 @@ Portfolio, so it shows everything the data holds.
 
 1. **Build it**: `bun scripts/documents/review-page.ts
    .lavish/resume-review-<first 8 of $CLAUDE_CODE_SESSION_ID>.html --india
-   resume/drafts/Navaneeth-Joypal-Resume-I-draft.json --international
-   resume/drafts/Navaneeth-Joypal-Resume-G-draft.json` (without the two flags
+   <drafts folder>/Navaneeth-Joypal-Resume-I-draft.json --international
+   <drafts folder>/Navaneeth-Joypal-Resume-G-draft.json` (without the two flags
    it shows the current Base Resume). A confirmed Fact in no Workstream
    means new material: draft its Workstream first (`portfolio/portfolio.md`,
    `workstream`) and show it on the page for the job seeker to correct.
@@ -224,7 +225,7 @@ Portfolio, so it shows everything the data holds.
    repeat becomes a proposed rule. Rebuild, verify, rebuild the page, and
    reply with what changed.
    **Record each Change outcome** (#700) before the rebuild, in
-   `resume/drafts/Navaneeth-Joypal-Resume.outcomes.json` beside the Drafts (`--outcomes <file>`
+   `<drafts folder>/Navaneeth-Joypal-Resume.outcomes.json` beside the Drafts (`--outcomes <file>`
    overrides): `{ sentAt, sentCount, outcomes: [{ market: "india" |
    "international" | "both", group, pos, outcome, reply, text? }] }`. `sentAt`
    is the UTC time of the send, `sentCount` the items it held. `outcome` is

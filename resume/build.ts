@@ -6,7 +6,9 @@
 // ignores them, and resume/verify.ts checks the finished Resume against them.
 //
 // Run: bun resume/build.ts   (builds FIXTURE, proving the toolchain end to end)
-//      bun resume/build.ts <selection.json> <draft name>   (builds a saved Selection into drafts/)
+//      bun resume/build.ts [--issue <n> | --job <application id>] <selection.json> <draft name>
+//        (builds a saved Selection into that issue's or Job's folder under navigator-data/drafts/,
+//        #774; inside an issue's worktree the issue is read from its folder name)
 //
 // Tectonic 0.17.0, found on PATH (navigator-vm: ~/.local/bin/tectonic,
 // docs/vm-setup.md step 2). Bundle is pinned below and logged on every build. Fallback: if Tectonic is
@@ -18,6 +20,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { inflateSync } from "node:zlib";
 import type { DocumentContent } from "./document";
+import { DRAFTS_DIR, draftTarget, draftTargetOfCwd, draftsFolder, tidyDraftsFolder } from "../scripts/data-dir";
 import { sha256File } from "../scripts/portfolio/inbox-status";
 
 const HERE = import.meta.dir;
@@ -314,8 +317,8 @@ export function findTectonic(which: (cmd: string) => string | null = Bun.which):
 // Compiles in a temporary working folder (the template, the fonts, content.tex
 // and Tectonic's output), then writes only <name>.pdf and <name>.txt to outDir
 // and deletes the working folder. Files already in outDir are left alone, so
-// Drafts for several targets sit side by side in resume/drafts/, and a rebuild
-// of the same name replaces its last Draft.
+// Drafts for several targets sit side by side in the issue's or Job's Drafts
+// folder (data folder, #774), and a rebuild of the same name replaces its last Draft.
 function tectonicBuild(templateFile: string, contentTex: string, outDir: string, name: string, builtAt?: string): TexBuild {
   const work = mkdtempSync(join(tmpdir(), "navigator-tex-"));
   try {
@@ -422,6 +425,8 @@ export function keep(result: BuildResult, destPdf: string): void {
 // a stale or edited BuildResult can't carry a longer build through.
 //
 // Approval turns the Draft into a Resume, so the Draft's files are deleted.
+// Other Drafts beside it stay; once nothing but the outcomes file is left, the
+// folder goes too (the data repo's history keeps them, #774).
 // destPdf is the Base Resume's one path per market
 // (baseResumePath() in base-resume.ts): the new Resume replaces
 // the last one there. What each earlier one said stays in its sent_document
@@ -463,6 +468,8 @@ export function finalize(result: BuildResult, destPdf: string, approved: Approva
   }
   keep(result, destPdf);
   for (const f of [result.pdfPath, result.txtPath, result.jsonPath]) rmSync(f, { force: true });
+  const folder = dirname(result.pdfPath);
+  if (dirname(folder) === DRAFTS_DIR) tidyDraftsFolder(folder);
 }
 
 // Every Section, in an order unlike the old fixed one, with links that need
@@ -535,12 +542,21 @@ export const FIXTURE: ResumeContent = {
 };
 
 if (import.meta.main) {
-  const outDir = join(HERE, "drafts");
-  const [jsonPath, name] = process.argv.slice(2);
-  if (jsonPath && !name) {
-    console.error("Usage: bun resume/build.ts [<selection.json> <draft name>]");
+  const args = process.argv.slice(2);
+  const flag = (f: string) => {
+    const i = args.indexOf(f);
+    return i >= 0 ? args.splice(i, 2)[1] : undefined;
+  };
+  const issue = flag("--issue");
+  const job = flag("--job");
+  const [jsonPath, name] = args;
+  const target = issue ? draftTarget("issue", issue) : job ? draftTarget("job", job) : draftTargetOfCwd();
+  if ((jsonPath && !name) || (jsonPath && !target)) {
+    console.error("Usage: bun resume/build.ts [--issue <n> | --job <application id>] [<selection.json> <draft name>]\n(inside an issue's worktree the issue is read from its folder name)");
     process.exit(2);
   }
+  // The fixture proof build goes to a temp folder: it is no one's Draft.
+  const outDir = jsonPath ? draftsFolder(target!) : mkdtempSync(join(tmpdir(), "navigator-fixture-"));
   const result = jsonPath ? compileFile(jsonPath, outDir, name) : compile(FIXTURE, outDir, "fixture");
   console.log(`built ${result.pdfPath} | pages=${result.pages} | links=${result.links.length}`);
   if (result.pages !== 1) {

@@ -1,4 +1,5 @@
 # The mods' own tests (plugins/<mod>/tests) run in Claude Code's test kit, `claude plugin test plugins/<mod>`,
 # not under bun (#413).
 [test]
+preload = ["./test-setup.ts"]
 pathIgnorePatterns = ["plugins/*/tests/**"]

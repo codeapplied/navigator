@@ -2,10 +2,10 @@
 // once, and the migrations-only-add check (ADR 0009).
 import { afterAll, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { assertNothingRemoved, openDb, schemaSnapshot } from "./data-dir";
+import { assertNothingRemoved, draftTarget, draftTargetOfCwd, draftsFolder, openDb, removeDraft, removeSentDraft, schemaSnapshot } from "./data-dir";
 
 const dir = mkdtempSync(join(tmpdir(), "navigator-data-dir-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -69,4 +69,39 @@ test("a table rebuilt with every column and row kept passes", () => {
   const before = schemaSnapshot(db);
   db.exec("CREATE TABLE a_new (x, y, extra); INSERT INTO a_new (x, y) SELECT x, y FROM a; DROP TABLE a; ALTER TABLE a_new RENAME TO a");
   expect(() => assertNothingRemoved(before, db)).not.toThrow();
+});
+
+test("a Drafts folder is issue-<n> or job-<id> under the Drafts root, and nothing else", () => {
+  expect(draftsFolder(draftTarget("issue", 774), "/r")).toBe("/r/issue-774");
+  expect(draftsFolder(draftTarget("job", "10"), "/r")).toBe("/r/job-10");
+  for (const bad of ["", "..", "issue-", "issue-7/../x", "drafts", "job-1x"]) expect(() => draftsFolder(bad, "/r")).toThrow(/issue-<n> or job-/);
+  expect(() => draftTarget("job", "../x")).toThrow(/issue-<n> or job-/);
+});
+
+test("removeDraft takes one Draft's files and leaves the other unsent Drafts", () => {
+  const root = join(dir, "drafts-root");
+  const folder = join(root, "job-1");
+  mkdirSync(folder, { recursive: true });
+  for (const f of ["q1.json", "q1.pdf", "q2.json", "r.outcomes.json"]) writeFileSync(join(folder, f), "{}");
+  removeDraft(folder, "q1.md");
+  expect(readdirSync(folder).sort()).toEqual(["q2.json", "r.outcomes.json"]);
+  removeDraft(folder, "q2.json");
+  expect(existsSync(folder)).toBe(false);
+  removeDraft(folder, "q2.json");
+});
+
+test("removeSentDraft names the target's folder, and does nothing for a Document with no file", () => {
+  const root = join(dir, "drafts-root-2");
+  mkdirSync(join(root, "job-3"), { recursive: true });
+  writeFileSync(join(root, "job-3", "a.json"), "{}");
+  removeSentDraft("job-3", null, root);
+  expect(existsSync(join(root, "job-3", "a.json"))).toBe(true);
+  removeSentDraft("job-3", "data/documents/a.md", root);
+  expect(existsSync(join(root, "job-3"))).toBe(false);
+});
+
+test("a chat in an issue's worktree reads its Drafts target from the folder name", () => {
+  expect(draftTargetOfCwd("/home/joy/navigator/.claude/worktrees/issue-774-drafts-data-folder")).toBe("issue-774");
+  expect(draftTargetOfCwd("/home/joy/navigator/.claude/worktrees/issue-774-x/resume")).toBe("issue-774");
+  expect(draftTargetOfCwd("/home/joy/navigator")).toBeNull();
 });
