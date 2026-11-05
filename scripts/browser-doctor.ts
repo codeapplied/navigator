@@ -91,7 +91,7 @@ export function diagnose(p: Probes): Step[] {
   steps.push({ hop: "mcp", ok: true, detail: `playwright MCP → ${p.mcpEndpoint}` });
 
   const twoTunnels = p.bindFailures.length
-    ? `sshd refused a second tunnel on port ${p.port} (last at ${ist(Math.max(...p.bindFailures))}): two laptop connections forward it. Remove RemoteForward from the navigator-vm entry in ~/.ssh/config, keep the launcher. After the laptop sleeps, the old connection holds the port until sshd drops it (up to 6 min); the launcher retries on its own.`
+    ? `sshd refused a second tunnel on port ${p.port} (last at ${ist(Math.max(...p.bindFailures))}): two laptop connections forward it. Remove RemoteForward from the navigator-vm entry in ~/.ssh/config, keep the launcher. After the laptop sleeps or a connection is reset, the old connection holds the port until the VM's TCP gives up on it (about 2 min); the launcher retries on its own.`
     : undefined;
 
   if (!p.tcpOpen) {
