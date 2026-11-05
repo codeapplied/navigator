@@ -86,9 +86,10 @@ export interface Outcomes {
   outcomes: ChangeOutcome[];
 }
 
-// The file beside a Draft: gtm-engineering-india.json -> gtm-engineering.outcomes.json.
+// The file beside a Draft: Navaneeth-Joypal-Resume-I-draft.json -> Navaneeth-Joypal-Resume.outcomes.json
+// (the older gtm-engineering-india.json -> gtm-engineering.outcomes.json still works).
 export function outcomesPath(indiaDraft: string): string {
-  return indiaDraft.replace(/(-india)?\.json$/, "") + ".outcomes.json";
+  return indiaDraft.replace(/(-india|-I-draft)?\.json$/, "") + ".outcomes.json";
 }
 export function loadOutcomes(path: string): Outcomes | undefined {
   return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as Outcomes) : undefined;
