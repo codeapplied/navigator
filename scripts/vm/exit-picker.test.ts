@@ -2,8 +2,8 @@ import { test, expect, beforeAll, afterAll } from "bun:test";
 import { join } from "node:path";
 import { rmSync } from "node:fs";
 
-// exit-picker.sh on a private tmux server, never the job seeker's (#781). A client attached through
-// `script` gives tmux a terminal; the hook is wired as tmux.conf wires it.
+// exit-picker.sh on a private tmux server, never the job seeker's (#781). A client attached from
+// a second tmux server (its terminal) is wired like tmux.conf wires the hook is wired as tmux.conf wires it.
 const PICKER = join(import.meta.dir, "exit-picker.sh");
 const sock = `t781-${process.pid}`;
 const env: Record<string, string | undefined> = { ...process.env };
@@ -13,12 +13,13 @@ const T = (...a: string[]) =>
   Bun.spawnSync(["tmux", "-L", sock, "-f", "/dev/null", ...a], { env, stdout: "pipe", stderr: "pipe" }).stdout.toString().trim();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let client = "";
-let attach: ReturnType<typeof Bun.spawn>;
 const until = async <V>(get: () => V, ok: (v: V) => boolean, ms = 8000) => {
   let v = get();
   for (const end = Date.now() + ms; !ok(v) && Date.now() < end; v = get()) await sleep(100);
   return v;
 };
+const O = (...a: string[]) =>
+  Bun.spawnSync(["tmux", "-L", `${sock}-outer`, "-f", "/dev/null", ...a], { env, stdout: "pipe", stderr: "pipe" }).stdout.toString().trim();
 const state = () => T("display", "-p", "-c", client, "#{session_name} #{pane_mode}");
 
 beforeAll(async () => {
@@ -27,14 +28,15 @@ beforeAll(async () => {
   const run = `TMUX_CMD="tmux -L ${sock}" bash ${PICKER}`;
   T("set-hook", "-g", "client-session-changed", `run-shell '${run} #{q:client_name} #{client_pid} #{q:session_id}'`);
   T("set-hook", "-g", "client-detached", `run-shell '${run} clear'`);
-  attach = Bun.spawn(["script", "-qfc", `tmux -L ${sock} attach -t other`, "/dev/null"], { env, stdout: "ignore", stderr: "ignore", stdin: "pipe" });
+  // a second private server holds the terminal the client attaches from
+  O("new-session", "-d", "-x", "80", "-y", "24", `env -u TMUX tmux -L ${sock} attach -t other`);
   client = await until(() => T("list-clients", "-F", "#{client_name}"), (v) => v !== "");
 });
 afterAll(() => {
-  const path = T("display", "-p", "#{socket_path}");
+  const paths = [T("display", "-p", "#{socket_path}"), O("display", "-p", "#{socket_path}")];
   T("kill-server");
-  attach?.kill();
-  if (path) rmSync(path, { force: true });
+  O("kill-server");
+  for (const p of paths) if (p) rmSync(p, { force: true });
 });
 
 test("first attach opens no list", () => {
