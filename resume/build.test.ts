@@ -171,8 +171,19 @@ needsTectonic("the contact line with both profile links stays on one line", () =
 
 needsTectonic("compile saves the Selection it rendered as JSON beside the PDF", () => {
   const result = compile(FIXTURE, join(SCRATCH, "json"), "json");
-  expect(JSON.parse(readFileSync(result.jsonPath, "utf8"))).toEqual(FIXTURE);
+  expect(JSON.parse(readFileSync(result.jsonPath, "utf8"))).toEqual({ ...FIXTURE, builtAt: expect.any(String) });
 }, 60_000);
+
+needsTectonic("one Selection built twice gives the same PDF sha256, and a first build saves its time", () => {
+  const dir = join(SCRATCH, "same-pdf");
+  mkdirSync(dir, { recursive: true });
+  const src = join(dir, "selection.json");
+  writeFileSync(src, JSON.stringify(FIXTURE));
+  const first = compileFile(src, dir, "first");
+  expect(JSON.parse(readFileSync(src, "utf8")).builtAt).toBe(JSON.parse(readFileSync(first.jsonPath, "utf8")).builtAt);
+  const second = compileFile(src, dir, "second");
+  expect(sha256File(second.pdfPath)).toBe(sha256File(first.pdfPath));
+}, 120_000);
 
 needsTectonic("compileFile builds a Selection read from a JSON file, the same as compile", () => {
   const dir = join(SCRATCH, "from-file");
@@ -181,7 +192,7 @@ needsTectonic("compileFile builds a Selection read from a JSON file, the same as
   writeFileSync(src, JSON.stringify(FIXTURE));
   const result = compileFile(src, dir, "from-file");
   expect(result.pages).toBe(1);
-  expect(JSON.parse(readFileSync(result.jsonPath, "utf8"))).toEqual(FIXTURE);
+  expect(JSON.parse(readFileSync(result.jsonPath, "utf8"))).toEqual({ ...FIXTURE, builtAt: expect.any(String) });
 }, 60_000);
 
 needsTectonic("a build that runs onto page 2 reports its overflow, and finalize refuses it", () => {
@@ -202,7 +213,7 @@ needsTectonic("finalize copies a one-page build's PDF and Selection JSON to the 
   const dest = join(SCRATCH, "final", "ok.pdf");
   finalize(result, dest, pressOf(result.pdfPath));
   expect(existsSync(dest)).toBe(true);
-  expect(JSON.parse(readFileSync(join(SCRATCH, "final", "ok.json"), "utf8"))).toEqual(FIXTURE);
+  expect(JSON.parse(readFileSync(join(SCRATCH, "final", "ok.json"), "utf8"))).toEqual({ ...FIXTURE, builtAt: expect.any(String) });
 }, 60_000);
 
 needsTectonic("compile leaves only the Draft's PDF, text and JSON in outDir, beside other Drafts", () => {
@@ -221,7 +232,7 @@ needsTectonic("finalize discards the Draft and replaces the Resume already at th
   const pdf = readFileSync(result.pdfPath);
   finalize(result, dest, pressOf(result.pdfPath));
   expect(readFileSync(dest)).toEqual(pdf);
-  expect(JSON.parse(readFileSync(dest.replace(/\.pdf$/, ".json"), "utf8"))).toEqual(FIXTURE);
+  expect(JSON.parse(readFileSync(dest.replace(/\.pdf$/, ".json"), "utf8"))).toEqual({ ...FIXTURE, builtAt: expect.any(String) });
   expect(readdirSync(join(SCRATCH, "resumes", "current")).sort()).toEqual(["base-india.json", "base-india.pdf"]);
   expect(readdirSync(join(SCRATCH, "drafts-final"))).toEqual([]);
 }, 60_000);

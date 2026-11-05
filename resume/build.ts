@@ -94,6 +94,10 @@ export interface Person {
 export interface ResumeContent {
   person: Person;
   sections: Section[]; // in the order the Resume shows them
+  // ISO time of the Selection's first build, kept in its JSON. Tectonic gets it
+  // as SOURCE_DATE_EPOCH, so the same Selection builds the same PDF bytes and
+  // the Approve press's sha256 still matches after a rebuild (#798).
+  builtAt?: string;
 }
 
 // The template macro each Section type renders through.
@@ -312,7 +316,7 @@ export function findTectonic(which: (cmd: string) => string | null = Bun.which):
 // and deletes the working folder. Files already in outDir are left alone, so
 // Drafts for several targets sit side by side in resume/drafts/, and a rebuild
 // of the same name replaces its last Draft.
-function tectonicBuild(templateFile: string, contentTex: string, outDir: string, name: string): TexBuild {
+function tectonicBuild(templateFile: string, contentTex: string, outDir: string, name: string, builtAt?: string): TexBuild {
   const work = mkdtempSync(join(tmpdir(), "navigator-tex-"));
   try {
     mkdirSync(join(work, "fonts"));
@@ -327,7 +331,7 @@ function tectonicBuild(templateFile: string, contentTex: string, outDir: string,
     const t0 = Date.now();
     const r = Bun.spawnSync(
       [tectonic, "-X", "compile", templateFile, "--outdir", "out", "--bundle", TECTONIC_BUNDLE, "-C"],
-      { cwd: work }
+      { cwd: work, env: builtAt ? { ...process.env, SOURCE_DATE_EPOCH: String(Math.floor(Date.parse(builtAt) / 1000)) } : process.env }
     );
     const seconds = (Date.now() - t0) / 1000;
     console.log(`tectonic ${tectonicVersion} | bundle ${TECTONIC_BUNDLE} | ${seconds.toFixed(1)}s`);
@@ -361,17 +365,24 @@ function buildResult(b: TexBuild, jsonPath: string): BuildResult {
 
 // A Resume build of any length is returned so its overflow can be read;
 // finalize() is where the one-page rule is enforced.
+// A Selection with no builtAt gets the current time on this, its first build.
 export function compile(content: ResumeContent, outDir: string, name: string): BuildResult {
-  const b = tectonicBuild("template.tex", renderContentTex(content), outDir, name);
+  const stamped: ResumeContent = content.builtAt ? content : { ...content, builtAt: new Date().toISOString() };
+  const b = tectonicBuild("template.tex", renderContentTex(stamped), outDir, name, stamped.builtAt);
   const jsonPath = join(outDir, `${name}.json`);
-  writeFileSync(jsonPath, JSON.stringify(content, null, 2));
+  writeFileSync(jsonPath, JSON.stringify(stamped, null, 2));
   return buildResult(b, jsonPath);
 }
 
 // compile() for a Selection saved as JSON: the command line's way to build a
 // Resume version after editing its file.
 export function compileFile(jsonPath: string, outDir: string, name: string): BuildResult {
-  return compile(JSON.parse(readFileSync(jsonPath, "utf8")) as ResumeContent, outDir, name);
+  const content = JSON.parse(readFileSync(jsonPath, "utf8")) as ResumeContent;
+  const result = compile(content, outDir, name);
+  // The first build's time goes back into the file it came from, so a later
+  // build of that file gives the same PDF.
+  if (!content.builtAt) writeFileSync(jsonPath, readFileSync(result.jsonPath));
+  return result;
 }
 
 // A Cover letter as a PDF, for an upload (spec decision 4). Its links show
