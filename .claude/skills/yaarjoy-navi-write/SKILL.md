@@ -110,7 +110,11 @@ the Section its `experience.kind` maps to:
 
 Summary, Skills and Certifications sit outside this table.
 `builder_skill` lists each Skill (an ability: CRM data hygiene) and Tool (a
-named product: Pipedrive) with the confirmed Fact that shows it. Also read
+named product: Pipedrive) with the confirmed Fact that shows it;
+`builder_skill_profile` gives each one's profile skill and tier (Quality bar
+K1). For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
+a skill there is implied, so it is no Gap, and its line asks the job seeker
+for an episode that would show it. Also read
 `builder_attribute` in full, the learnings (`builder_context`,
 `section='learned'`), `builder_viewpoint`, `builder_goal` and
 `builder_linkable_artifact`.
@@ -341,5 +345,7 @@ as you write.
   own work. Source: `docs/research/resume-master-disclosures.md`,
   conflict 2, approved with v4o on 2026-10-06.
   A PDF shows `[URL]` inline. Plain text and markdown write the full URL.
-- **Skills and Tools**: an item prints only when `builder_skill` lists it,
-  with the `kind` its Skills group names when the group sets one.
+- **Skills and Tools**: an item prints only by Quality bar K1: a Skill on
+  own work (tier a) through `builder_skill_profile`, a Tool shown by a
+  Bullet on the page, each of the `kind` its Skills group names when the
+  group sets one.

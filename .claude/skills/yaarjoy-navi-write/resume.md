@@ -134,7 +134,9 @@ is no Links Section.
   (Quality bar K2, K3). Leave `kind` unset so the line can mix them; set it
   only for a line that must be all `skill` or all `tool`. Traits show inside
   Bullets (Quality bar S5), so no group lists them. A Languages group waits
-  for a recorded language beyond English. Every item passes Quality bar K1.
+  for a recorded language beyond English. Every item passes Quality bar K1:
+  `bun scripts/portfolio/profile.ts trace <content.json>` shows each one's
+  tier and evidence.
 
 Done when every Bullet passes the Honesty rules in `SKILL.md` and reads
 right by [wording.md](wording.md).

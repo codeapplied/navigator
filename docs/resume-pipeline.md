@@ -116,6 +116,7 @@ Each links to its issue; a closed issue means the problem is fixed.
 | Write skill | `.claude/skills/yaarjoy-navi-write/` | `SKILL.md` steps 1–9, `resume.md`, `quality-bar.md`, `wording.md` |
 | Survey | `resume/citation-checklist.ts` | Every confirmed Experience with its Facts |
 | Framings | `scripts/portfolio/framing.ts` | A role told for one discipline: lead and bullet order |
+| Skill profile | `scripts/portfolio/profile.ts`, `builder_skill_profile` | Each Skill's profile skill and tier: own work prints, a degree or role alone only implies (`profile.ts trace`, #756) |
 | Build | `resume/build.ts`, `resume/template.tex` | Selection JSON to a one-page PDF (Tectonic) |
 | Checks | `resume/verify.ts`, `resume/layout.ts`, `resume/parse-check.ts` | Claims vs Facts, numbers, Claim limits, layout, 5 parser readings |
 | Cold reviewer | `.claude/agents/yaarjoy-navi-resume-review.md` | Recruiter-style read of the PDF |

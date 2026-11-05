@@ -150,6 +150,14 @@ _Avoid_: Skill translation, transferable skills, keyword substitution
 A Requirement that no Fact supports, at its literal wording or a valid Requirement translation of it. It is reported to the job seeker in a Gap report and never written in a Sent Document.
 _Avoid_: Missing skill, weakness
 
+**Skill**:
+An ability the Resume names in its own words (CRM data hygiene), standing for one entry of ESCO, the shared skill list, in the job seeker's profile. It prints only when the job seeker's own work backs it: a work file, a graded course project with its file, or a confirmed Fact. A Skill that a degree or a role only implies counts for matching and the Gap report, never for print. A whole-person ability (empathy, street smarts) shows through Bullets, never as a Skill word.
+_Avoid_: Competency, keyword, soft skill
+
+**Tool**:
+A named product the job seeker used (Pipedrive, Clay, Claude Code). It prints only when a Bullet on the same page shows the work it did.
+_Avoid_: Software skill, platform
+
 **Derived figure**:
 A number on a Resume that the builder works out from the numbers stored in Facts (a share, multiple, rate or average), not one a Fact states. It is only ever what its inputs support.
 _Avoid_: Calculated number, metric
