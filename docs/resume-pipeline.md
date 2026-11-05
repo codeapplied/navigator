@@ -122,7 +122,7 @@ Each links to its issue; a closed issue means the problem is fixed.
 | Cold reviewer | `.claude/agents/yaarjoy-navi-resume-review.md` | Recruiter-style read of the PDF |
 | Review page | `scripts/documents/review-page.ts` | The Resume beside every Workstream, In or Out, built for Lavish |
 | Workstreams | `workstream`, `workstream_fact` in portfolio.db | Each Experience's Facts grouped by piece of work |
-| Drafts | `navigator-data/drafts/issue-<n>/` or `job-<id>/` (`scripts/data-dir.ts`) | Every Document kind's Draft and its outcomes file, outside the worktree; committed with the data history; emptied by finalize or send (#774, ADR 0010) |
+| Drafts | `navigator-data/drafts/issue-<n>/` or `job-<id>/` (`scripts/data-dir.ts`) | Every Document kind's Draft and its outcomes file, outside the worktree; committed with the data history; finalize or send removes that Draft's files (#774, ADR 0010) |
 | Current Resume | `data/resumes/current/` | The two PDFs to send, with their Selection JSON |
 | Logging | `scripts/documents/log.ts` | `logDocument`, `currentBase`, `sendBase`, the Fit check |
 | Fit check page | `scripts/documents/fit-page.ts` (shared parts in `page-parts.ts`) | builds one Job's page; `apply`, `skip`, `submit` act on the job seeker's choice |

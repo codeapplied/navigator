@@ -45,7 +45,7 @@ The live databases sit outside the repo, one shared copy for every session and w
 ├── navigator.db     SQLite: profile (applicant details), applications (every job reviewed or approached), accounts (site logins), sent_document (every Sent Document), build_log (frozen, pre-2026-09-23 Resumes)
 ├── portfolio.db     SQLite: raw stories, Facts, narrative context, capabilities, working style, traits
 ├── freelance.db     SQLite: Gigs, Proposals, the platform profile record (account state, versions, weekly stats)
-├── drafts/          issue-<n>/ and job-<application id>/: every Document kind's Draft and outcomes file; committed with history/, emptied by finalize or send (#774)
+├── drafts/          issue-<n>/ and job-<application id>/: every Document kind's Draft and outcomes file; committed with history/, a finalize or send removes that Draft's files (#774)
 ├── backups/         copies made before each write (newest 20 per database; not in git)
 └── history/         readable text copy of each database, committed and pushed at the end of each turn that changed one
 ```

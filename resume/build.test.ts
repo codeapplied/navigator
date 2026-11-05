@@ -374,17 +374,22 @@ needsTectonic("finalize refuses a press that names no JSON for the Draft", () =>
   expect(() => finalize(result, dest, { pdfs: [{ name, sha256 }] } as any)).toThrow(/nojson\.json is not among the files the Approve press named/);
 }, 60_000);
 
-needsTectonic("finalize empties the Drafts folder once no Draft PDF is left, outcomes file included (#774)", () => {
+needsTectonic("finalize removes only its own Draft; the folder goes once nothing but the outcomes file is left (#774)", () => {
   const folder = draftsFolder("issue-9001");
   rmSync(folder, { recursive: true, force: true });
   try {
     const i = compile(FIXTURE, folder, "r-I-draft");
     const g = compile(FIXTURE, folder, "r-G-draft");
     writeFileSync(join(folder, "r.outcomes.json"), "{}");
+    writeFileSync(join(folder, "form-answer-q1.json"), "{}");
     const dest = join(SCRATCH, "final-drafts");
     finalize(i, join(dest, "i.pdf"), pressOf(i.pdfPath));
-    expect(readdirSync(folder).sort()).toEqual(["r-G-draft.json", "r-G-draft.pdf", "r-G-draft.txt", "r.outcomes.json"]);
+    expect(readdirSync(folder).sort()).toEqual(["form-answer-q1.json", "r-G-draft.json", "r-G-draft.pdf", "r-G-draft.txt", "r.outcomes.json"]);
     finalize(g, join(dest, "g.pdf"), pressOf(g.pdfPath));
+    // Another unsent Draft beside the Resumes stays, outcomes file with it.
+    expect(readdirSync(folder).sort()).toEqual(["form-answer-q1.json", "r.outcomes.json"]);
+    rmSync(join(folder, "form-answer-q1.json"));
+    finalize(compile(FIXTURE, folder, "r-last"), join(dest, "l.pdf"), pressOf(join(folder, "r-last.pdf")));
     expect(existsSync(folder)).toBe(false);
   } finally {
     rmSync(folder, { recursive: true, force: true });

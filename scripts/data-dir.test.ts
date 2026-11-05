@@ -2,10 +2,10 @@
 // once, and the migrations-only-add check (ADR 0009).
 import { afterAll, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { assertNothingRemoved, draftTarget, draftTargetOfCwd, draftsFolder, emptyDraftsFolder, openDb, schemaSnapshot } from "./data-dir";
+import { assertNothingRemoved, draftTarget, draftTargetOfCwd, draftsFolder, openDb, removeDraft, removeSentDraft, schemaSnapshot } from "./data-dir";
 
 const dir = mkdtempSync(join(tmpdir(), "navigator-data-dir-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -78,16 +78,26 @@ test("a Drafts folder is issue-<n> or job-<id> under the Drafts root, and nothin
   expect(() => draftTarget("job", "../x")).toThrow(/issue-<n> or job-/);
 });
 
-test("emptyDraftsFolder removes one target's folder and leaves the others", () => {
+test("removeDraft takes one Draft's files and leaves the other unsent Drafts", () => {
   const root = join(dir, "drafts-root");
-  for (const t of ["job-1", "job-2"]) {
-    mkdirSync(join(root, t), { recursive: true });
-    writeFileSync(join(root, t, "a.json"), "{}");
-  }
-  emptyDraftsFolder("job-1", root);
-  expect(existsSync(join(root, "job-1"))).toBe(false);
-  expect(existsSync(join(root, "job-2", "a.json"))).toBe(true);
-  emptyDraftsFolder("job-1", root);
+  const folder = join(root, "job-1");
+  mkdirSync(folder, { recursive: true });
+  for (const f of ["q1.json", "q1.pdf", "q2.json", "r.outcomes.json"]) writeFileSync(join(folder, f), "{}");
+  removeDraft(folder, "q1.md");
+  expect(readdirSync(folder).sort()).toEqual(["q2.json", "r.outcomes.json"]);
+  removeDraft(folder, "q2.json");
+  expect(existsSync(folder)).toBe(false);
+  removeDraft(folder, "q2.json");
+});
+
+test("removeSentDraft names the target's folder, and does nothing for a Document with no file", () => {
+  const root = join(dir, "drafts-root-2");
+  mkdirSync(join(root, "job-3"), { recursive: true });
+  writeFileSync(join(root, "job-3", "a.json"), "{}");
+  removeSentDraft("job-3", null, root);
+  expect(existsSync(join(root, "job-3", "a.json"))).toBe(true);
+  removeSentDraft("job-3", "data/documents/a.md", root);
+  expect(existsSync(join(root, "job-3"))).toBe(false);
 });
 
 test("a chat in an issue's worktree reads its Drafts target from the folder name", () => {

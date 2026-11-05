@@ -15,12 +15,12 @@
 // unavailable, MiKTeX can compile template.tex with the same four fonts
 // copied into ./fonts/ (`xelatex` or `lualatex` -- \usepackage{fontspec}
 // needs one of them); that path is not automated here.
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { inflateSync } from "node:zlib";
 import type { DocumentContent } from "./document";
-import { DRAFTS_DIR, draftTarget, draftTargetOfCwd, draftsFolder } from "../scripts/data-dir";
+import { DRAFTS_DIR, draftTarget, draftTargetOfCwd, draftsFolder, tidyDraftsFolder } from "../scripts/data-dir";
 import { sha256File } from "../scripts/portfolio/inbox-status";
 
 const HERE = import.meta.dir;
@@ -424,9 +424,9 @@ export function keep(result: BuildResult, destPdf: string): void {
 // when it is one page. The page count is read again from the PDF itself, so
 // a stale or edited BuildResult can't carry a longer build through.
 //
-// Approval turns the Draft into a Resume, so the Draft's files are deleted;
-// once no Draft PDF is left in its Drafts folder, the folder goes too, outcomes
-// file included (the data repo's history keeps them, #774).
+// Approval turns the Draft into a Resume, so the Draft's files are deleted.
+// Other Drafts beside it stay; once nothing but the outcomes file is left, the
+// folder goes too (the data repo's history keeps them, #774).
 // destPdf is the Base Resume's one path per market
 // (baseResumePath() in base-resume.ts): the new Resume replaces
 // the last one there. What each earlier one said stays in its sent_document
@@ -469,7 +469,7 @@ export function finalize(result: BuildResult, destPdf: string, approved: Approva
   keep(result, destPdf);
   for (const f of [result.pdfPath, result.txtPath, result.jsonPath]) rmSync(f, { force: true });
   const folder = dirname(result.pdfPath);
-  if (dirname(folder) === DRAFTS_DIR && !readdirSync(folder).some((f) => f.endsWith(".pdf"))) rmSync(folder, { recursive: true, force: true });
+  if (dirname(folder) === DRAFTS_DIR) tidyDraftsFolder(folder);
 }
 
 // Every Section, in an order unlike the old fixed one, with links that need

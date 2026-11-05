@@ -12,7 +12,8 @@ Drafts of every Document kind, with a Resume's outcomes file, sit in `navigator-
 ## Consequences
 
 - `scripts/data-snapshot.ts` commits and pushes `drafts/` with `history/`, so a folder emptied after finalize or a send stays in the private repo's history.
-- `finalize` (once no Draft PDF is left in the folder) and `markSent`/`sendBase` empty the folder in code.
+- `finalize` and `markSent` remove only that Draft's own files in code; other unsent Drafts beside it stay. The Resume outcomes file and the folder go once nothing else is left. `markSent` names the Draft by its `draft` option, else by the sent Document's file name. A Base Resume send (`sendBase`) has no Draft and removes nothing.
+- The job seeker chose this over wiping the whole folder, which would lose unsent Drafts of other kinds (2026-11-06, PR #801 review).
 - A Selection builds the same PDF every time (#798), so the Selection is the only thing a Draft needs saved; the Approve press's hash still matches after a rebuild.
 - `bun test` points the Drafts root at a temp folder (`test-setup.ts`), so no test touches the live Drafts.
 - The saved Approve press itself is #799.

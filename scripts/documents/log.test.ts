@@ -3,7 +3,7 @@
 import { test, expect, afterAll } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
@@ -436,18 +436,14 @@ test("each kind belongs to exactly its own target, and a freelance target must e
   expect(() => logDocument(db, freelanceInput({ kind: "platform_profile", platformProfileId: 9, freelance: f }))).toThrow(/no platform profile #9 in freelance.db/);
 });
 
-test("a send empties the Job's Drafts folder and no other (#774)", () => {
+test("a send removes that Document's Draft from the Job's folder and leaves the others (#774)", () => {
   const root = join(TMP, "drafts-root");
-  for (const t of ["job-1", "job-2", "issue-5"]) {
-    mkdirSync(join(root, t), { recursive: true });
-    writeFileSync(join(root, t, "a.json"), "{}");
-  }
+  mkdirSync(join(root, "job-1"), { recursive: true });
+  mkdirSync(join(root, "job-2"), { recursive: true });
+  for (const f of ["q1.json", "q2.json"]) writeFileSync(join(root, "job-1", f), "{}");
+  writeFileSync(join(root, "job-2", "q1.json"), "{}");
   const db = navigator();
-  markSent(db, logDocument(db, input()), "2026-09-24T11:00:00Z", root);
-  expect(existsSync(join(root, "job-1"))).toBe(false);
-  expect(existsSync(join(root, "job-2", "a.json"))).toBe(true);
-  const { india } = withBase(db);
-  sendBase(db, { applicationId: 2, baseId: india, fitCheck: [...fitCheck], sentAt: "2026-10-07T09:00:00Z" }, root);
-  expect(existsSync(join(root, "job-2"))).toBe(false);
-  expect(existsSync(join(root, "issue-5", "a.json"))).toBe(true);
+  markSent(db, logDocument(db, input()), "2026-09-24T11:00:00Z", { draftsRoot: root, draft: "q1.json" });
+  expect(readdirSync(join(root, "job-1"))).toEqual(["q2.json"]);
+  expect(existsSync(join(root, "job-2", "q1.json"))).toBe(true);
 });

@@ -63,7 +63,7 @@ The Document built as a PDF from Facts, told through Framings. It is one page. T
 _Avoid_: CV, tailored resume
 
 **Draft**:
-A Document of any kind written but not yet approved or sent by the job seeker. It lives in the shared data folder (`navigator-data/drafts/issue-<n>/` or `job-<application id>/`), and that copy is the one that counts. Only the latest Draft per target is kept; approval comes from the review page's Approve button, and makes a Resume; sending a Document makes it Sent. Either empties the Draft's folder.
+A Document of any kind written but not yet approved or sent by the job seeker. It lives in the shared data folder (`navigator-data/drafts/issue-<n>/` or `job-<application id>/`), and that copy is the one that counts. Only the latest Draft per target is kept; approval comes from the review page's Approve button, and makes a Resume; sending a Document makes it Sent. Either removes that Draft's files; other Drafts beside it stay.
 _Avoid_: Version, build, v4o
 
 **Base Resume**:

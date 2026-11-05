@@ -212,8 +212,9 @@ Done when every part cites something and passes every Honesty rule.
   outcomes file, sits in the shared data folder, `/home/joy/navigator-data/drafts/issue-<n>/`
   for a chat on issue `n`, `job-<application id>/` for a Job's Documents. A chat
   ending or its worktree being removed cannot delete it, and that copy is the one
-  that counts. Finalize and a send empty the folder; the data repo's history keeps
-  the files.
+  that counts. Finalize and a send remove only that Draft's files (`markSent`'s `draft`
+  option names it when its name differs from the sent file's); other unsent
+  Drafts stay, and the data repo's history keeps what was removed.
 - **Anything else**: `renderText(doc)`. Save `doc` as
   `<drafts folder>/<name>.json`; a markdown kind's text becomes its
   file at step 9.

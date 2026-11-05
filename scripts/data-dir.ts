@@ -3,7 +3,8 @@
 // has to merge two copies of a database. NAVIGATOR_DATA overrides it; tests
 // point it at a temp folder.
 import { Database } from "bun:sqlite";
-import { rmSync } from "node:fs";
+import { existsSync, readdirSync, rmSync } from "node:fs";
+import { basename } from "node:path";
 import { join } from "node:path";
 
 export const DATA_DIR = process.env.NAVIGATOR_DATA ?? "/home/joy/navigator-data";
@@ -72,9 +73,27 @@ export function draftsFolder(target: string, root = DRAFTS_DIR): string {
   return join(root, target);
 }
 
-/** Empties a Draft's folder after finalize or send; the data repo's history keeps the files (data-snapshot.ts). */
-export function emptyDraftsFolder(target: string, root = DRAFTS_DIR): void {
-  rmSync(draftsFolder(target, root), { recursive: true, force: true });
+/**
+ * Removes one Draft after finalize or send: its own files (`<name>.*`), the
+ * Resume outcomes file once nothing else is left beside it, and the folder once
+ * it is empty. Other unsent Drafts in the folder stay. The data repo's history
+ * keeps what was removed (data-snapshot.ts).
+ */
+export function removeDraft(folder: string, name: string): void {
+  if (!existsSync(folder)) return;
+  const stem = name.replace(/\.[^.]+$/, "");
+  for (const f of readdirSync(folder)) if (f.replace(/\.[^.]+$/, "") === stem && !f.endsWith(".outcomes.json")) rmSync(`${folder}/${f}`, { force: true });
+  tidyDraftsFolder(folder);
+}
+
+/** Removes a Drafts folder holding nothing but outcomes files. */
+export function tidyDraftsFolder(folder: string): void {
+  if (existsSync(folder) && readdirSync(folder).every((f) => f.endsWith(".outcomes.json"))) rmSync(folder, { recursive: true, force: true });
+}
+
+/** removeDraft() for a send: the Draft is named by the Document's file, or by `draft` when its name differs. */
+export function removeSentDraft(target: string, name: string | null | undefined, root = DRAFTS_DIR): void {
+  if (name) removeDraft(draftsFolder(target, root), basename(name));
 }
 
 /** The target a chat works on, read from its worktree's folder name (`issue-<n>-<slug>`); null elsewhere. */
