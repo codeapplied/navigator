@@ -246,7 +246,7 @@ if (approveBtn) approveBtn.addEventListener('click', () => {
   approveArmed = null;
   approveBtn.textContent = 'Approve both versions';
   if (window.lavish) {
-    window.lavish.queuePrompt('Approve both versions (India and international) of this Draft.', { tag: 'approve', text: 'Approve both versions', data: { pdfs: APPROVE_PDFS } });
+    window.lavish.queuePrompt('Approve both versions (India and international) of this Draft.', { tag: 'approve', text: 'Approve both versions', data: { pdfs: APPROVE_PDFS, pressedAt: new Date().toISOString() } });
     window.lavish.sendQueuedPrompts && window.lavish.sendQueuedPrompts();
   }
   note.textContent = 'Approval sent.';

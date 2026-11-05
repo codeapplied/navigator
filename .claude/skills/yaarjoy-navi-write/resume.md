@@ -243,14 +243,15 @@ Your list holds items. The press reaches you as a prompt tagged `approve`,
 apart from the list's `tracked-batch`. Take it as the job seeker's yes for
 both versions: finalize, log, PR (Finalize, below), then report in chat. Word
 every write's approval as "approve (review page)". A chat reply of "approved"
-still counts.
+no longer finalizes: finalize needs the press's hashes (#783). Ask the job
+seeker to press Approve on a page rebuilt from the current Drafts, and never
+build a press from the files yourself.
 
 **No approval prompts while the job seeker is still working** (2026-11-01,
 issue #709: "after every small change and when i need to still work on the
 resume. you ask for approve. i want to change that"). Apply each edit, rebuild,
 verify and say what changed, without asking for approval or ending the reply
-on the Approve button. Finalize only on the Approve press, or when the job
-seeker says they are done.
+on the Approve button. Finalize only on the Approve press.
 
 Done when the job seeker approves on the page, with every list item
 accounted for.
@@ -293,7 +294,7 @@ internal label). `press` is the `data` of the review page's `approve` prompt:
 the sha256 of both PDFs on the page (#783). One press is the yes for finalize,
 log and merge, for the PDFs it names and no others: a Draft rebuilt after the
 press is refused, naming the file, and needs a new review and press. The PR body
-records the press time (IST) and both hashes. Finalize also refuses
+records the press's `pressedAt` (converted to IST) and both hashes. Finalize also refuses
 anything but one page, replaces the last Base Resume's PDF and Selection JSON at that
 path, then deletes the Draft. That path is the one file the job seeker
 opens to send it. Log it with that `path` and `body: readPdf(path).text`
