@@ -1,10 +1,11 @@
 # Network report (#789). Runs on the laptop, by hand: right-click the file in
 # File Explorer, Run with PowerShell. Reads the last few hours of the laptop's
 # own records of its network (Wi-Fi drops, sleep and wake, adapter and driver
-# events, VS Code's Remote-SSH log, VPN adapters, the Wi-Fi power setting), so
-# their times can be lined up with the VM's SSH log. Reads only, changes nothing
-# on the laptop. Writes one text file next to itself and copies it to the VM's
-# navigator/scratch/ over the bridge's ssh alias (docs/vm-setup.md, step 3).
+# events, VS Code's Remote-SSH log, the Navigator browser window's bridge.log,
+# VPN adapters, the Wi-Fi power setting), so their times can be lined up with
+# the VM's SSH log. Reads only, changes nothing on the laptop. Writes one text
+# file next to itself and copies it to the VM's navigator/scratch/ over the
+# bridge's ssh alias (docs/vm-setup.md, step 3).
 # Keep this file ASCII: Windows PowerShell 5.1 reads a file without a BOM as ANSI.
 # Tests: `bun test scripts/laptop` (pester.test.ts).
 param(
@@ -67,6 +68,9 @@ function New-NetworkReport {
       Get-EventLines 'Microsoft-Windows-NetworkProfile/Operational'
     }
     Get-Section "VS Code's Remote-SSH log" { Get-RemoteSshLines "$env:APPDATA\Code\logs" }
+    Get-Section "Navigator browser window's log, last 300 lines (bridge.log, #794)" {
+      Get-Content -LiteralPath (Join-Path $PSScriptRoot 'bridge.log') -Tail 300 -ErrorAction Stop
+    }
     Get-Section 'ssh and VS Code processes running now' {
       Get-Process -Name ssh, Code -ErrorAction SilentlyContinue | Sort-Object StartTime |
         Select-Object Name, Id, StartTime | Format-Table -AutoSize

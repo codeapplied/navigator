@@ -1,0 +1,9 @@
+Navigator browser                              updated 00:49
+
+  Chrome      OK  Chrome is open.
+  Link to VM  !!  Lost the connection at 00:49. Trying again.
+                  Nothing to do: it is usually back within 2 min.
+  Pages       OK  No problems.
+
+Keep this window open. Closing it stops Claude using Chrome; Chrome stays
+open.

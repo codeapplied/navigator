@@ -11,3 +11,6 @@ node_modules/
 
 # Laid by Claude Code when it loads a mod from its folder (claude --plugin-dir), for the editor (#413)
 plugins/*/tsconfig.json
+
+# The Navigator browser window's log, if a test or a run on the VM writes one beside the script (#794)
+scripts/laptop/bridge.log

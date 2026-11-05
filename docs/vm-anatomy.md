@@ -281,7 +281,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/disk-space.ts` | Warns before the VM's disk fills (#214): free space under 10 GB, or the trash over 5 GB, with the biggest trash items. | #214 #195 #547 | 4: ~/.claude/settings.json, .claude/agents/whats-waiting.md |
 | `scripts/documents/applications-waiting.ts` | Applications waiting on the job seeker's next move: a prospect left 3+ days (apply or skip), and an applied one silent 7+ days (follow up) or 28+ day… | — | 1: .claude/agents/whats-waiting.md |
 | `scripts/documents/fit-page.ts` | The Fit check page (#237): one Job's needs against the Base Resume, on a Lavish page instead of in chat. | #237 | 2: .claude/skills/yaarjoy-navi-write/resume.md, docs/resume-pipeline.md |
-| `scripts/documents/log.ts` | The Sent-Document log (spec decision 3): one sent_document row per Sent Document the job seeker approved, tied to its Application, recording what it … | — | 14: ~/.claude/hooks/work-guard.ts, .claude/skills/yaarjoy-navi-ingest/SKILL.md |
+| `scripts/documents/log.ts` | The Sent-Document log (spec decision 3): one sent_document row per Sent Document the job seeker approved, tied to its Application, recording what it … | — | 15: ~/.claude/hooks/work-guard.ts, .claude/skills/yaarjoy-navi-ingest/SKILL.md |
 | `scripts/documents/market-batch.ts` | A batch of market-sample jobs for the job seeker to judge (#714, target-role map step 3). | #714 #234 | nothing found |
 | `scripts/documents/market-check.ts` | The Resume check on a market batch card (#714): each line a market-sample posting asks for, sorted into On your Resume / Silently ignored (in the Por… | #714 | 1: scripts/documents/market-batch.ts |
 | `scripts/documents/market-tags.ts` | Tags for the market codes (#715, target-role map step 4). | #715 | nothing found |
@@ -298,8 +298,8 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/job-needs/job-needs.ts` | The job-needs tally (#234, #717): the Base Resume's Requirement list. | #234 #717 | 4: .claude/skills/yaarjoy-navi-write/SKILL.md, docs/agents/job-needs.md |
 | `scripts/job-needs/liveness.ts` | Still-open check on a Job posting, before its Fit check (#688). | #688 | 2: .claude/skills/yaarjoy-navi-write/resume.md, docs/agents/job-needs.md |
 | `scripts/keys-expiring.ts` | VM keys that run out within 30 days, read from docs/vm-setup.md: each key's line there holds its date as **expires YYYY-MM-DD**, the one place the re… | — | 3: .claude/agents/whats-waiting.md, docs/vm-setup.md |
-| `scripts/laptop/browser-bridge.ps1` | Browser bridge launcher (#98). | #98 #693 #141 | 2: docs/vm-setup.md, scripts/browser-doctor.ts |
-| `scripts/laptop/network-report.ps1` | Network report (#789). | #789 | 1: docs/vm-setup.md |
+| `scripts/laptop/browser-bridge.ps1` | Browser bridge launcher (#98). | #98 #693 #141 #794 | 2: docs/vm-setup.md, scripts/browser-doctor.ts |
+| `scripts/laptop/network-report.ps1` | Network report (#789). | #789 | 2: docs/vm-setup.md, scripts/laptop/browser-bridge.ps1 |
 | `scripts/leftovers.ts` | Leftovers the Check button reports (#553): worktrees ready to remove (#547's 🧹 test, read from the worktree refresh's saved rows), the tmux panes st… | #553 #547 | 2: .claude/agents/whats-waiting.md, docs/vm-setup.md |
 | `scripts/mail/gmail.ts` | Gmail access for the job account (#739): Google's own OAuth and Gmail REST endpoints through fetch, no packages. | #739 #740 | 6: ~/.claude/skills/.trash/1792405237904-3281638-w2lb3T/morning/SKILL.md, ~/.claude/skills/.trash/1792405238338-3281638-D9NeTX/morning/SKILL.md |
 | `scripts/mail/outlook.ts` | Outlook access for the job account (#739): Microsoft's own sign-in and Graph endpoints through fetch, no packages. | #739 #740 | 2: .claude/rules/mail.md, docs/vm-setup.md |
