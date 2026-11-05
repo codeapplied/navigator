@@ -102,8 +102,11 @@ refuses a `pattern` that doesn't compile and writes nothing.
 **`claim_limit_source`** to its quotes. It binds every Sent Document.
 
 **`skill`** / **`skill_fact`**: `kind` is `skill` (an ability: CRM data
-hygiene) or `tool` (a named product: Pipedrive). One prints only once linked
-to a confirmed Fact via `skill_fact`; `proficiency` is never printed.
+hygiene) or `tool` (a named product: Pipedrive). `profile_skill_id` names
+the one profile skill a Skill stands for (#756). A Skill prints on own work
+through the profile; a Tool once a Bullet on the page cites a confirmed Fact
+it is linked to via `skill_fact` (Quality bar K1). `proficiency` is never
+printed.
 
 **`tag`** / **`experience_tag`**: domain tags (EV, e-commerce, procurement).
 The agent's own labels, no confirm step.
@@ -140,7 +143,9 @@ told under.
 **`evidence`** (#754): what others already checked, read by the agent: a
 course's published outcomes (`kind='programme'`, `fact_id`), an O*NET
 occupation match (`'role'`, `experience_id`), a work file read for what got
-done (`'outcome'`, `source` = its path). Each row carries `source`, `read_on`
+done (`'outcome'`, `source` = its path), or a confirmed Fact read for a
+skill (`'outcome'`, `fact_id`, `source` = `fact <id>`: own stories count as
+work, #756; write-ups and drill answers still don't). Each row carries `source`, `read_on`
 (system clock), `shows`, `skill` (the name #755 joins the kinds on),
 `level_note`, and `made_by_job_seeker` (yes/no/unknown). A target that shows
 nothing keeps a row with `shows_nothing_reason`. Rows are the agent's
@@ -151,7 +156,8 @@ Company details (figures, client names, contents) stay out of `shows`.
 
 Each Skill read three ways, kept apart: can do (its readings), the level
 done at, and working style. All of it is the agent's reading of `evidence`:
-no confirm step, no Read-back, no `builder_*` view (printing is #756).
+no confirm step, no Read-back. Its one builder view is
+`builder_skill_profile` (#756, below).
 
 - **`esco_entry`** / **`esco_parent`**: ESCO, the shared skill list, each
   entry with every parent up to the top, saved by
@@ -172,9 +178,24 @@ no confirm step, no Read-back, no `builder_*` view (printing is #756).
   above is a `gap`. Every move is saved with its reason.
 - **`skill_style`**: a confirmed `attribute` first; the agent's own
   `reading` (`by='agent'`) only where none fits.
+- **`esco_entry.transversal_group`**: the top group of ESCO's transversal
+  list an entry sits in, set by `esco.ts transversal "<words>"`. Thinking,
+  social interaction, and attitudes and values hold whole-person abilities;
+  application of knowledge holds digital and number skills.
+  **`profile_skill.trade_skill`**: why a skill under a whole-person group
+  still prints (prospect new customers), set only on the job seeker's yes.
+
+**Printing (#756)**: `builder_skill_profile` gives each Skill or Tool its
+profile skill, `whole_person` (its group, unless a trade skill) and
+`own_work` (an outcome reading backs it). Quality bar K1 holds the three
+tiers: own work prints, an episode shows in a Bullet, a degree or role alone
+only implies (`docs/research/resume-implied-skills.md`).
 
 `profile.ts gaps` lists the readings waiting on strike or keep, `single`
-the one-kind Skills, `check` that every level has two kinds and cited rows.
+the one-kind Skills, `check` that every level has two kinds and cited rows,
+`implied` the skills a degree or role alone backs (ask for an episode), and
+`trace <content.json>` each Skills item of a Resume with its tier and
+evidence.
 
 **`row_history`**: one row per change, written by the history triggers
 (`scripts/portfolio/history.ts`): `action` insert/update/delete,
@@ -199,6 +220,7 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_linkable_artifact`: what a Sent Document may link (confirmed, `public=1`, `own_work=1`)
 - `builder_party`: confirmed roles, with the party's `kind` and `name`
 - `builder_skill`: one row per (Skill or Tool, confirmed Fact that shows it)
+- `builder_skill_profile`: each Skill or Tool with its profile skill, whole-person group and own-work flag (#756)
 - `builder_experience_tag`: an Experience's domain tags
 - `builder_framing`: a saved Framing's Bullets, confirmed Facts only
 - `builder_workstream`: a Workstream's confirmed Facts

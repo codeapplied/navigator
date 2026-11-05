@@ -15,6 +15,9 @@
 //   bun scripts/portfolio/profile.ts gaps      readings waiting on strike or keep
 //   bun scripts/portfolio/profile.ts single    skills with one kind, no level
 //   bun scripts/portfolio/profile.ts check     every level has two kinds and cited rows
+//   bun scripts/portfolio/profile.ts candidates   own-work skills no Resume Skill names yet: propose one (#756)
+//   bun scripts/portfolio/profile.ts implied   skills a degree or role implies with no own work: ask for an episode (#756)
+//   bun scripts/portfolio/profile.ts trace <content.json>   each Skills item of a Resume, traced to its evidence (#756)
 import type { Database } from "bun:sqlite";
 import { withWrite, dbPath } from "./write";
 import { openDb } from "../data-dir";
@@ -131,6 +134,55 @@ export function gaps(db: Database) {
   ).all();
 }
 
+// The profile drives the Skills line (#756): every profile skill own work backs
+// that no Resume Skill stands for yet, with its work readings, so the writer
+// proposes a Resume Skill for it, or shows it through Bullets if whole-person.
+export function candidates(db: Database) {
+  return db.query(
+    `WITH RECURSIVE up(pid, uri) AS (SELECT id, esco_uri FROM profile_skill UNION SELECT up.pid, p.parent_uri FROM up JOIN esco_parent p ON p.uri = up.uri)
+     SELECT p.name, l.level, l.kinds,
+       (SELECT count(*) FROM skill_reading r JOIN evidence e ON e.id = r.evidence_id WHERE r.profile_skill_id = p.id AND e.kind = 'outcome' AND r.verdict IS NOT 'struck') AS work_rows,
+       CASE WHEN p.trade_skill IS NULL THEN (SELECT group_concat(DISTINCT x.transversal_group) FROM up JOIN esco_entry x ON x.uri = up.uri
+         WHERE up.pid = p.id AND x.transversal_group IN ('thinking','social interaction','attitudes and values')) END AS whole_person
+     FROM profile_skill p JOIN skill_level l ON l.profile_skill_id = p.id
+     WHERE l.kinds LIKE '%outcome%' AND NOT EXISTS (SELECT 1 FROM skill s WHERE s.profile_skill_id = p.id)
+     ORDER BY whole_person IS NOT NULL, l.level IS NULL, l.level DESC, p.name`,
+  ).all() as { name: string; level: number | null; kinds: string; work_rows: number; whole_person: string | null }[];
+}
+
+// Tier c (#756): a skill only a degree or role implies. It counts for matching
+// and the Gap report, never prints; an episode on file (a Fact) lifts it.
+export function implied(db: Database) {
+  return db.query(
+    `SELECT p.name, l.status, l.level, l.kinds FROM skill_level l JOIN profile_skill p ON p.id = l.profile_skill_id
+     WHERE l.kinds NOT LIKE '%outcome%' ORDER BY l.level IS NULL, l.level DESC, p.name`,
+  ).all() as { name: string; status: string; level: number | null; kinds: string }[];
+}
+
+type SkillsContent = { sections: { type: string; groups?: { label: string; items: string[] }[] }[] };
+// Each Skills item of a Resume with its tier and the evidence behind it: own
+// work (outcome rows) for a Skill, the cited Facts for a Tool.
+export function trace(db: Database, content: SkillsContent) {
+  const out: { item: string; kind: string; profile: string | null; tier: string; evidence: string[] }[] = [];
+  for (const s of content.sections) for (const g of s.groups ?? []) for (const item of g.items) {
+    const p = db.query("SELECT kind, profile_skill_id, profile_name, whole_person, own_work FROM builder_skill_profile WHERE name = ?").get(item) as
+      { kind: string; profile_skill_id: number | null; profile_name: string | null; whole_person: string | null; own_work: number } | null;
+    if (!p) { out.push({ item, kind: "?", profile: null, tier: "not in the Portfolio", evidence: [] }); continue; }
+    if (p.kind === "tool") {
+      const facts = db.query("SELECT f.id, f.statement FROM skill s JOIN skill_fact sf ON sf.skill_id = s.id JOIN fact f ON f.id = sf.fact_id WHERE s.name = ? AND f.status = 'confirmed'").all(item) as { id: number; statement: string }[];
+      out.push({ item, kind: "tool", profile: null, tier: "Bullet on the page", evidence: facts.map((f) => `fact ${f.id}: ${f.statement}`) });
+      continue;
+    }
+    const tier = !p.profile_skill_id ? "no profile skill" : p.whole_person ? `whole-person (${p.whole_person})` : p.own_work ? "a: own work" : "c: implied";
+    const rows = p.profile_skill_id ? db.query(
+      `SELECT e.source, r.level, r.reason FROM skill_reading r JOIN evidence e ON e.id = r.evidence_id
+       WHERE r.profile_skill_id = ? AND e.kind = 'outcome' AND r.verdict IS NOT 'struck' ORDER BY r.level DESC`,
+    ).all(p.profile_skill_id) as { source: string; level: number; reason: string }[] : [];
+    out.push({ item, kind: "skill", profile: p.profile_name, tier, evidence: rows.map((r) => `${r.level} ${r.reason} (${r.source})`) });
+  }
+  return out;
+}
+
 if (import.meta.main) {
   const [cmd, words] = process.argv.slice(2);
   const today = new Date().toISOString().slice(0, 10);
@@ -142,7 +194,16 @@ if (import.meta.main) {
     const db = openDb(dbPath(), { readonly: true });
     if (cmd === "gaps") console.log(JSON.stringify(gaps(db), null, 1));
     else if (cmd === "single") console.log(JSON.stringify(db.query("SELECT p.name, l.kinds, l.evidence_ids FROM skill_level l JOIN profile_skill p ON p.id = l.profile_skill_id WHERE l.status = 'single_source' ORDER BY p.name").all(), null, 1));
+    else if (cmd === "candidates") for (const x of candidates(db)) console.log(`${x.name}\t${x.level ?? "-"}\t${x.work_rows} work rows\t${x.whole_person ? "whole-person: " + x.whole_person : "propose a Resume Skill"}`);
+    else if (cmd === "implied") for (const x of implied(db)) console.log(`${x.name}\t${x.level ?? "-"}\t${x.kinds}`);
+    else if (cmd === "trace") {
+      const { readFileSync } = await import("node:fs");
+      for (const t of trace(db, JSON.parse(readFileSync(words, "utf8")))) {
+        console.log(`${t.item} [${t.kind}] ${t.profile ?? ""} -> ${t.tier}`);
+        for (const e of t.evidence) console.log(`    ${e}`);
+      }
+    }
     else if (cmd === "check") { const p = check(db); console.log(p.length ? p.join("\n") : "check passed"); if (p.length) process.exit(1); }
-    else throw new Error("usage: profile.ts reread \"<words>\" | gaps | single | check");
+    else throw new Error("usage: profile.ts reread \"<words>\" | gaps | single | check | candidates | implied | trace <content.json>");
   }
 }

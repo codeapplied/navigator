@@ -183,7 +183,8 @@ CREATE TABLE claim_limit_source (
   quote TEXT NOT NULL
 );
 
-CREATE TABLE skill (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, proficiency TEXT, kind TEXT NOT NULL DEFAULT 'skill' CHECK (kind IN ('skill','tool')));
+-- profile_skill_id: the one profile skill (ESCO entry) a Resume Skill stands for (#756)
+CREATE TABLE skill (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, proficiency TEXT, kind TEXT NOT NULL DEFAULT 'skill' CHECK (kind IN ('skill','tool')), profile_skill_id INTEGER REFERENCES profile_skill(id));
 CREATE TABLE skill_fact (skill_id INTEGER REFERENCES skill(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (skill_id, fact_id));
 
 CREATE TABLE framing (id INTEGER PRIMARY KEY AUTOINCREMENT, experience_id INTEGER NOT NULL REFERENCES experience(id), discipline TEXT NOT NULL, lead TEXT);
@@ -271,15 +272,17 @@ CREATE TABLE evidence (
   CHECK ((kind = 'programme' AND fact_id IS NOT NULL) OR (kind = 'role' AND experience_id IS NOT NULL) OR kind = 'outcome')
 );
 
--- the profile (#755): the agent's reading of the evidence rows, no confirm step,
--- never in a builder_* view. ESCO is the shared skill list; O*NET's 0-7 level
+-- the profile (#755): the agent's reading of the evidence rows, no confirm step;
+-- builder_skill_profile (#756) is its one builder view. ESCO is the shared skill list; O*NET's 0-7 level
 -- scale and its example tasks measure each skill. scripts/portfolio/profile.ts
 -- computes skill_level and skill_level_move from skill_reading; nothing else writes them.
 CREATE TABLE esco_entry (
   uri TEXT PRIMARY KEY,                  -- http://data.europa.eu/esco/skill/...
   label TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('skill','group')),  -- group = a hierarchy concept (S2.7.0)
-  read_on TEXT NOT NULL
+  read_on TEXT NOT NULL,
+  -- the top group of ESCO's transversal list this entry sits in, set by esco.ts transversal (#756)
+  transversal_group TEXT CHECK (transversal_group IS NULL OR transversal_group IN ('thinking','social interaction','attitudes and values','application of knowledge'))
 );
 CREATE TABLE esco_parent (
   uri TEXT NOT NULL REFERENCES esco_entry(uri),
@@ -299,7 +302,10 @@ CREATE TABLE profile_skill (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,             -- the ESCO entry's label
   esco_uri TEXT NOT NULL UNIQUE REFERENCES esco_entry(uri),
-  onet_id TEXT NOT NULL                  -- the O*NET skill whose scale measures it
+  onet_id TEXT NOT NULL,                 -- the O*NET skill whose scale measures it
+  -- why this prints though ESCO files it under a whole-person group (prospect new
+  -- customers sits under thinking); set only on the job seeker's yes (#756)
+  trade_skill TEXT
 );
 -- one reading of one evidence row for one skill. A struck reading stays, ignored.
 CREATE TABLE skill_reading (
@@ -496,6 +502,25 @@ CREATE VIEW builder_party AS
 CREATE VIEW builder_skill AS
   SELECT s.id, s.name, s.kind, sf.fact_id
   FROM skill s JOIN skill_fact sf ON sf.skill_id = s.id JOIN fact f ON f.id = sf.fact_id WHERE f.status='confirmed';
+-- one row per Skill or Tool with the profile skill it stands for (#756).
+-- whole_person: the transversal group (thinking, social interaction, attitudes
+-- and values) the entry or a parent sits in; such a Skill never prints as a word,
+-- unless the job seeker named it a trade skill (profile_skill.trade_skill).
+-- own_work: an outcome reading backs it (a work file, a graded course project
+-- with its file, or a confirmed Fact), so it may print (tier a). A degree or a
+-- role alone only implies it (tier c): matching and the Gap report, never
+-- printed (docs/research/resume-implied-skills.md). The evidence rows stay out (#754).
+CREATE VIEW builder_skill_profile AS
+  WITH RECURSIVE up(skill_id, uri) AS (
+    SELECT s.id, ps.esco_uri FROM skill s JOIN profile_skill ps ON ps.id = s.profile_skill_id
+    UNION SELECT up.skill_id, p.parent_uri FROM up JOIN esco_parent p ON p.uri = up.uri
+  )
+  SELECT s.id, s.name, s.kind, ps.id AS profile_skill_id, ps.name AS profile_name, sl.status, sl.level, sl.kinds,
+    (SELECT group_concat(DISTINCT e.transversal_group) FROM up JOIN esco_entry e ON e.uri = up.uri
+      WHERE up.skill_id = s.id AND ps.trade_skill IS NULL AND e.transversal_group IN ('thinking','social interaction','attitudes and values')) AS whole_person,
+    coalesce(sl.kinds LIKE '%outcome%', 0) AS own_work
+  FROM skill s LEFT JOIN profile_skill ps ON ps.id = s.profile_skill_id
+  LEFT JOIN skill_level sl ON sl.profile_skill_id = ps.id;
 CREATE VIEW builder_experience_tag AS
   SELECT et.experience_id, t.name FROM experience_tag et JOIN tag t ON t.id = et.tag_id;
 -- a saved Framing's Bullets, confirmed Facts only (spec decision 15): one row

@@ -26,6 +26,9 @@ const COLUMN_ADDITIONS = [
   { table: "fact_number", column: "basis_note", definition: "TEXT" },
   { table: "skill", column: "kind", definition: "TEXT NOT NULL DEFAULT 'skill' CHECK (kind IN ('skill','tool'))" },
   { table: "artifact", column: "sha256", definition: "TEXT" },
+  { table: "skill", column: "profile_skill_id", definition: "INTEGER REFERENCES profile_skill(id)" },
+  { table: "profile_skill", column: "trade_skill", definition: "TEXT" },
+  { table: "esco_entry", column: "transversal_group", definition: "TEXT CHECK (transversal_group IS NULL OR transversal_group IN ('thinking','social interaction','attitudes and values','application of knowledge'))" },
 ];
 
 const path = dbPath();

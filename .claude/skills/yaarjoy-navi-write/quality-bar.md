@@ -221,18 +221,37 @@ Requirement translation.
 
 ## Skills
 
-**K1. A Skills item prints only when a Bullet on the same page shows it.**
-The Bullet cites a Fact the item is linked to in `builder_skill`. A Skill is
-also named in that Bullet's words, in use. A Tool need not be: the Bullet
-shows the work it did (RocketReach and HubSpot under a lead-enrichment
-Bullet that names Clay and Hunter). The Summary doesn't count: it restates
-what the Bullets show. An item no Bullet shows is cut from Skills.
-- Checked by: `verify` (`skill-not-shown`: no Bullet cites a linked Fact;
-  `skill-not-worded`: no Bullet citing one names a Skill, by one distinctive
-  word in any form), writer (the Bullet shows the Skill in use, or the work
-  the Tool did)
-- Source: `docs/research/resume-summary-skills-sections.md` §2.4, confirmed
-  by the job seeker on 2026-09-29 (issue #68, S3). The Tool exception: the
+**K1. A Skill prints when own work backs it; a Tool when a Bullet on the
+same page shows it.** Each Skill links to one profile skill
+(`builder_skill_profile`), and its evidence sits in one of three tiers:
+
+| Tier | Evidence | Where it shows |
+|---|---|---|
+| a, own work | an outcome reading: a work file, a graded course project with its file, or a confirmed Fact | the Skills line, and any Bullet |
+| b, an episode | a confirmed Fact of one checkable moment (what, where, audience, result) | a Bullet or the Summary, through the episode |
+| c, implied | a degree, a programme or a role alone | matching and the Gap report only, marked *implied* |
+
+A whole-person ability (ESCO's thinking, social interaction, or attitudes
+and values groups: empathy, street smarts, persuasion, leading a team) shows
+through Bullets and the Summary, never as a Skills word. A profile skill the
+job seeker named a trade skill (`profile_skill.trade_skill`, such as
+prospect new customers) prints as tier a. A Tool needs a Bullet on the page
+citing a Fact it is linked to in `builder_skill`; the Bullet need not name it
+(RocketReach and HubSpot under a lead-enrichment Bullet that names Clay and
+Hunter). The Summary doesn't count for a Tool. Put a Job's must-have Skills
+into a Bullet too, since screening reads Bullets first.
+- Checked by: `verify` (`skill-not-backed`: no profile skill, or tier c;
+  `skill-whole-person`; `skill-not-shown`: no Bullet cites a Tool's Fact),
+  writer (each Skill's tier and evidence:
+  `bun scripts/portfolio/profile.ts trace <content.json>`)
+- Source: issue #756, the job seeker: "Proven (implied) Skills print
+  without a Read-back; the job seeker can strike any" (#748, 2026-11-04),
+  then "B", "B+, Facts" and "three tiers, course projects yes"
+  (2026-11-05). Tiers: `docs/research/resume-implied-skills.md`. A Tool
+  only in the Skills line ranks lower, and about 65% of keyword matches come
+  from Bullets (HireFlow 2026-08-13, resumer.help 2026-06-13, cited in
+  #756). Reverses #68 S3 for Skills, where a Skill needed a Bullet on the
+  same page. The Tool rule: the
   job seeker, 2026-10-07: "a skill which is actually mentioned in the resume
   may or may not be part of the bullet points, but it needs to be there
   because [of] the bucket which I'm using as a lead enrichment tool. So

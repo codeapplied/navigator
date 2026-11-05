@@ -26,7 +26,7 @@ The builder produced one output (a Resume PDF), captured career context through 
 ### Resume
 5. Every Resume is one page — job-targeted and standalone alike.
 6. The Selection chooses which Sections appear and their order. Section types: Summary, Experience, Projects and Papers, Academic Qualifications, Positions of Responsibility, Extra-Curricular Achievements, Skills, Tools, Certifications. No Links Section.
-7. Skill vs Tool: a Tool is a named product used (Pipedrive, Seller Central, Claude Code); a Skill is an ability (CRM data hygiene, pricing analysis). Either prints only when linked to a confirmed Fact.
+7. Skill vs Tool: a Tool is a named product used (Pipedrive, Seller Central, Claude Code); a Skill is an ability (CRM data hygiene, pricing analysis). Either prints only when linked to a confirmed Fact. (Superseded for Skills by #756: a Skill prints on own work through the profile; see Quality bar K1.)
 8. Artifact links: in PDF Documents, a hyperlinked `[URL]` sits inline next to the Entry or Bullet the Artifact proves. In plain-text Documents, the full URL is written out. LinkedIn and GitHub profile links go in the Resume's contact line.
 9. A Sent Document links only a public Artifact of the job seeker's own work — never a company file, a fork, or a research source. Public rebuilds (tender-tracking-system, data-enrichment-system, crm-dedup-hygiene-toolkit) are linked and described as rebuilds, not the company's original code.
 

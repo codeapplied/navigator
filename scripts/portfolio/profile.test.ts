@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
-import { levelOf, reread, check, gaps } from "./profile";
+import { levelOf, reread, check, gaps, implied, trace, candidates } from "./profile";
 
 const r = (kind: string, level: number, evidence_id = 1, verdict: string | null = null) => ({ kind, level, evidence_id, verdict });
 
@@ -45,7 +45,7 @@ function fixture(): Database {
     INSERT INTO evidence (kind, fact_id, source, read_on, shows, made_by_job_seeker) VALUES ('programme', 1, 'u', '2026-11-04', 'x', 'unknown');
     INSERT INTO evidence (kind, experience_id, source, read_on, shows, made_by_job_seeker) VALUES ('role', 1, 'u', '2026-11-04', 'x', 'unknown');
     INSERT INTO evidence (kind, source, read_on, shows, made_by_job_seeker) VALUES ('outcome', 'p', '2026-11-04', 'x', 'yes');
-    INSERT INTO esco_entry VALUES ('esco:w', 'write reports', 'skill', '2026-11-04');
+    INSERT INTO esco_entry (uri, label, kind, read_on) VALUES ('esco:w', 'write reports', 'skill', '2026-11-04');
     INSERT INTO onet_anchor VALUES ('2.A.1.c', 'Writing', 2, 'Write down an order', 's'), ('2.A.1.c', 'Writing', 4, 'Write an email to staff', 's'), ('2.A.1.c', 'Writing', 6, 'Write a novel', 's');
     INSERT INTO profile_skill (name, esco_uri, onet_id) VALUES ('write reports', 'esco:w', '2.A.1.c');
     INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (1, 1, 5, 'course', '2026-11-04'), (2, 1, 4.12, 'role', '2026-11-04');
@@ -93,4 +93,28 @@ test("check flags a skill with no working-style record", () => {
   expect(check(db)).toEqual([]);
   db.exec("DELETE FROM skill_style");
   expect(check(db)).toEqual(["write reports: no working-style record"]);
+});
+
+test("a degree and a role only imply a skill; an outcome reading lifts it to own work, and trace shows it (#756)", () => {
+  const db = fixture();
+  reread(db, "2026-11-05");
+  expect(implied(db).map((x) => x.name)).toEqual(["write reports"]);
+  db.exec(`INSERT INTO skill (name, kind, profile_skill_id) VALUES ('Report writing', 'skill', 1);
+    INSERT INTO skill (name, kind) VALUES ('Pipedrive', 'tool');
+    INSERT INTO skill_fact VALUES (2, 1);`);
+  const content = { sections: [{ type: "skills", groups: [{ label: "Ops", items: ["Report writing", "Pipedrive", "Excel"] }] }] };
+  expect(trace(db, content).map((t) => t.tier)).toEqual(["c: implied", "Bullet on the page", "not in the Portfolio"]);
+  db.exec("INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (3, 1, 4, 'own report', '2026-11-05')");
+  reread(db, "2026-11-05");
+  expect(implied(db)).toEqual([]);
+  expect(trace(db, content)[0]).toMatchObject({ tier: "a: own work", evidence: ["4 own report (p)"] });
+});
+
+test("candidates lists an own-work skill no Resume Skill names, until one does (#756)", () => {
+  const db = fixture();
+  db.exec("INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (3, 1, 4.5, 'own report', '2026-11-05')");
+  reread(db, "2026-11-05");
+  expect(candidates(db)).toEqual([{ name: "write reports", level: 4.5, kinds: "programme 5, outcome 4.5, role 4.12", work_rows: 1, whole_person: null }]);
+  db.exec("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('Business writing', 'skill', 1)");
+  expect(candidates(db)).toEqual([]);
 });
