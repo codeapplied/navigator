@@ -311,7 +311,12 @@ test("an Entry's about line prints under its header, before the Bullets", () => 
 
 // #783: the Approve press names the PDFs it approved by sha256; finalize
 // refuses a Draft that changed after the press.
-const pressOf = (...pdfs: string[]) => ({ pdfs: pdfs.map((p) => ({ name: basename(p), sha256: sha256File(p) })) });
+const pressOf = (...pdfs: string[]) => ({
+  pdfs: pdfs.map((p) => {
+    const json = p.replace(/\.pdf$/, ".json");
+    return { name: basename(p), sha256: sha256File(p), json: { name: basename(json), sha256: sha256File(json) } };
+  }),
+});
 
 needsTectonic("finalize refuses a Draft rebuilt after the Approve press, naming the file", () => {
   const result = compile(FIXTURE, join(SCRATCH, "rebuilt"), "rebuilt");
@@ -338,4 +343,21 @@ needsTectonic("assertApproved passes untouched Drafts and refuses if either chan
   expect(() => assertApproved(press, a, b)).not.toThrow();
   writeFileSync(b.pdfPath, "edited after the press");
   expect(() => assertApproved(press, a, b)).toThrow(/pair-g\.pdf changed after the Approve press/);
+}, 60_000);
+
+// #786: the press also names each Draft's Selection JSON, which finalize copies.
+needsTectonic("finalize refuses a Draft whose Selection JSON changed after the press, naming the file", () => {
+  const result = compile(FIXTURE, join(SCRATCH, "jsonedit"), "jsonedit");
+  const press = pressOf(result.pdfPath);
+  writeFileSync(result.jsonPath, JSON.stringify({ ...FIXTURE, person: { ...FIXTURE.person, name: "Someone Else" } }, null, 2));
+  const dest = join(SCRATCH, "final", "jsonedit.pdf");
+  expect(() => finalize(result, dest, press)).toThrow(/jsonedit\.json changed after the Approve press/);
+  expect(existsSync(dest)).toBe(false);
+}, 60_000);
+
+needsTectonic("finalize refuses a press that names no JSON for the Draft", () => {
+  const result = compile(FIXTURE, join(SCRATCH, "nojson"), "nojson");
+  const [{ name, sha256 }] = pressOf(result.pdfPath).pdfs;
+  const dest = join(SCRATCH, "final", "nojson.pdf");
+  expect(() => finalize(result, dest, { pdfs: [{ name, sha256 }] } as any)).toThrow(/nojson\.json is not among the files the Approve press named/);
 }, 60_000);
