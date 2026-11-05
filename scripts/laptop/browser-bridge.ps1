@@ -164,7 +164,7 @@ function Start-Tunnel($Listener) {
       Wait-Tunnel $ssh $Listener
       Write-Status tunnel "dropped (sleep or network); reconnecting in 10 s"
     } else {
-      Write-Status tunnel "FAIL (ssh exit $($ssh.ExitCode)): the VM is off, the network is down, laptop port $($LavishPorts -join ', ') or $LlmPort is taken, or VM port $Port or $WakePort is still held by an old connection (after sleep, up to 6 min). Retrying in 10 s."
+      Write-Status tunnel "FAIL (ssh exit $($ssh.ExitCode)): the VM is off, the network is down, laptop port $($LavishPorts -join ', ') or $LlmPort is taken, or VM port $Port or $WakePort is still held by an old connection (after sleep or a network drop, about 2 min). Retrying in 10 s."
     }
     Start-Sleep -Seconds 10
   }

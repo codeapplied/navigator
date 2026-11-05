@@ -157,7 +157,7 @@ Checked 2026-10-13 05:56 IST (#141): with the launcher running and Chrome closed
 
 Gotchas:
 - The forward target must be `127.0.0.1`: `localhost` on Windows resolved to `::1`, where Chrome doesn't listen, and every request got an empty reply.
-- After the laptop sleeps, the old connection holds VM ports 9222 and 4902 until sshd drops it (`ClientAliveInterval 120`, `ClientAliveCountMax 3`: up to 6 min); the launcher retries every 10 s meanwhile.
+- After the laptop sleeps or a connection is reset, the old connection holds VM ports 9222 and 4902 until the VM's TCP gives up on it (`tcp_retries2 = 8`: about 2 min; `ClientAliveInterval 120` did not drop these, #789); the launcher retries every 10 s meanwhile.
 - Chrome opens the debug port only when it starts. A navigator-chrome window already open without it makes a new launch join that window, port still closed: close every navigator-chrome window first.
 
 ## 4. Claude settings
