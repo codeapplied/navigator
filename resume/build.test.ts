@@ -3,10 +3,11 @@
 import { test, expect, afterAll } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { findTectonic, compile, compileFile, finalize, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
+import { basename, dirname, join } from "node:path";
+import { findTectonic, compile, compileFile, finalize, assertApproved, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
 import type { DocumentContent } from "./document";
 import { needsTectonic } from "./needs-tectonic";
+import { sha256File } from "../scripts/portfolio/inbox-status";
 
 const SCRATCH = join(tmpdir(), "navigator-build-test");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -191,7 +192,7 @@ needsTectonic("a build that runs onto page 2 reports its overflow, and finalize 
   expect(result.pages).toBeGreaterThan(1);
   expect(result.overflowLines).toBeGreaterThan(0);
   const dest = join(SCRATCH, "final", "overflow.pdf");
-  expect(() => finalize(result, dest)).toThrow(/a Resume is one page/);
+  expect(() => finalize(result, dest, pressOf(result.pdfPath))).toThrow(/a Resume is one page/);
   expect(existsSync(dest)).toBe(false);
 }, 60_000);
 
@@ -199,7 +200,7 @@ needsTectonic("finalize copies a one-page build's PDF and Selection JSON to the 
   const result = compile(FIXTURE, join(SCRATCH, "ok"), "ok");
   expect(result.overflowLines).toBe(0);
   const dest = join(SCRATCH, "final", "ok.pdf");
-  finalize(result, dest);
+  finalize(result, dest, pressOf(result.pdfPath));
   expect(existsSync(dest)).toBe(true);
   expect(JSON.parse(readFileSync(join(SCRATCH, "final", "ok.json"), "utf8"))).toEqual(FIXTURE);
 }, 60_000);
@@ -218,7 +219,7 @@ needsTectonic("finalize discards the Draft and replaces the Resume already at th
   writeFileSync(dest.replace(/\.pdf$/, ".json"), "{}");
   const result = compile(FIXTURE, join(SCRATCH, "drafts-final"), "base-india");
   const pdf = readFileSync(result.pdfPath);
-  finalize(result, dest);
+  finalize(result, dest, pressOf(result.pdfPath));
   expect(readFileSync(dest)).toEqual(pdf);
   expect(JSON.parse(readFileSync(dest.replace(/\.pdf$/, ".json"), "utf8"))).toEqual(FIXTURE);
   expect(readdirSync(join(SCRATCH, "resumes", "current")).sort()).toEqual(["base-india.json", "base-india.pdf"]);
@@ -231,14 +232,14 @@ needsTectonic("finalize re-reads the PDF: a two-page build is refused even if it
   );
   const result = compile({ ...FIXTURE, sections }, join(SCRATCH, "tampered"), "tampered");
   const dest = join(SCRATCH, "final", "tampered.pdf");
-  expect(() => finalize({ ...result, pages: 1, overflowLines: 0 }, dest)).toThrow(/a Resume is one page/);
+  expect(() => finalize({ ...result, pages: 1, overflowLines: 0 }, dest, pressOf(result.pdfPath))).toThrow(/a Resume is one page/);
   expect(existsSync(dest)).toBe(false);
 }, 60_000);
 
 needsTectonic("finalize refuses a destination that isn't a .pdf, so the JSON can't overwrite it", () => {
   const result = compile(FIXTURE, join(SCRATCH, "badname"), "badname");
   const dest = join(SCRATCH, "final", "badname");
-  expect(() => finalize(result, dest)).toThrow(/\.pdf/);
+  expect(() => finalize(result, dest, pressOf(result.pdfPath))).toThrow(/\.pdf/);
   expect(existsSync(dest)).toBe(false);
 }, 60_000);
 
@@ -307,3 +308,34 @@ test("an Entry's about line prints under its header, before the Bullets", () => 
   expect(about).toBeGreaterThan(header);
   expect(about).toBeLessThan(out.indexOf("\\TBul", header));
 });
+
+// #783: the Approve press names the PDFs it approved by sha256; finalize
+// refuses a Draft that changed after the press.
+const pressOf = (...pdfs: string[]) => ({ pdfs: pdfs.map((p) => ({ name: basename(p), sha256: sha256File(p) })) });
+
+needsTectonic("finalize refuses a Draft rebuilt after the Approve press, naming the file", () => {
+  const result = compile(FIXTURE, join(SCRATCH, "rebuilt"), "rebuilt");
+  const press = pressOf(result.pdfPath);
+  const sections = FIXTURE.sections.map((s) => (s.type === "summary" ? { ...s, claim: { ...s.claim, text: "A different summary." } } : s));
+  const again = compile({ ...FIXTURE, sections }, join(SCRATCH, "rebuilt"), "rebuilt");
+  const dest = join(SCRATCH, "final", "rebuilt.pdf");
+  expect(() => finalize(again, dest, press)).toThrow(/rebuilt\.pdf changed after the Approve press/);
+  expect(existsSync(dest)).toBe(false);
+  expect(existsSync(again.pdfPath)).toBe(true);
+}, 60_000);
+
+needsTectonic("finalize refuses a press that doesn't name the Draft's PDF", () => {
+  const result = compile(FIXTURE, join(SCRATCH, "unnamed"), "unnamed");
+  const dest = join(SCRATCH, "final", "unnamed.pdf");
+  expect(() => finalize(result, dest, { pdfs: [] })).toThrow(/unnamed\.pdf is not among the PDFs the Approve press named/);
+  expect(existsSync(dest)).toBe(false);
+}, 60_000);
+
+needsTectonic("assertApproved passes untouched Drafts and refuses if either changed", () => {
+  const a = compile(FIXTURE, join(SCRATCH, "pair"), "pair-i");
+  const b = compile(FIXTURE, join(SCRATCH, "pair"), "pair-g");
+  const press = pressOf(a.pdfPath, b.pdfPath);
+  expect(() => assertApproved(press, a, b)).not.toThrow();
+  writeFileSync(b.pdfPath, "edited after the press");
+  expect(() => assertApproved(press, a, b)).toThrow(/pair-g\.pdf changed after the Approve press/);
+}, 60_000);

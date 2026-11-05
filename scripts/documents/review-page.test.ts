@@ -221,3 +221,17 @@ test("the page carries the This annoys me button", () => {
 test("a closed drop-down's content is hidden, so Lavish measures no spill from folded panels (#695)", () => {
   expect(renderReviewPage(data())).toContain("details:not([open])>:not(summary){display:none}");
 });
+
+test("the Approve press sends the sha256 of both PDFs on the page (#783)", () => {
+  const pages = {
+    india: { pages: ["data:image/png;base64,AAA"], file: { name: "Resume-I.pdf", data: "data:application/pdf;base64,PDF", sha256: "aa11" } },
+    international: { pages: ["data:image/png;base64,BBB"], file: { name: "Resume-G.pdf", data: "data:application/pdf;base64,PDF", sha256: "bb22" } },
+  };
+  const html = renderReviewPage({ ...data(), draft: true }, pages);
+  expect(html).toContain('"name":"Resume-I.pdf","sha256":"aa11"');
+  expect(html).toContain('"name":"Resume-G.pdf","sha256":"bb22"');
+  const start = html.indexOf("getElementById('approve')");
+  const handler = html.slice(start, html.indexOf("\n});", start));
+  expect(handler).toContain("data: { pdfs: APPROVE_PDFS");
+  expect(handler).not.toContain("data: {}");
+});
