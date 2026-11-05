@@ -181,24 +181,26 @@ test("a Skills item is checked as its group's kind, and must be in the Portfolio
   ]);
 });
 
-test("a Skill prints when the profile backs it by work, anywhere in the Portfolio; never on courses alone or as a whole-person ability (Quality bar K1)", () => {
+test("a Skill prints when own work backs it, anywhere in the Portfolio; never when a degree or role only implies it, or as a whole-person ability (Quality bar K1)", () => {
   const db = seeded();
   const hygiene = addProfileSkill(db, "implement data quality processes", "outcome 5");
   const analysis = addProfileSkill(db, "perform data analysis", "programme 5, outcome 5");
   const cad = addProfileSkill(db, "use CAD software", "programme 5");
+  const present = addProfileSkill(db, "give live presentation", "programme 5, role 4");
   const empathy = addProfileSkill(db, "show empathy", "programme 4.5, role 3.12", { uri: "esco:consider", group: "attitudes and values" });
   const python = addProfileSkill(db, "Python", "outcome 4.5", { uri: "esco:programming", group: "application of knowledge" });
-  db.query("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('CRM data hygiene', 'skill', ?), ('Funnel analytics', 'skill', ?), ('CAD', 'skill', ?), ('Customer empathy', 'skill', ?), ('Python', 'skill', ?), ('SQL', 'skill', NULL)")
-    .run(hygiene, analysis, cad, empathy, python);
+  db.query("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('CRM data hygiene', 'skill', ?), ('Funnel analytics', 'skill', ?), ('CAD', 'skill', ?), ('Customer empathy', 'skill', ?), ('Python', 'skill', ?), ('SQL', 'skill', NULL), ('Presentations', 'skill', ?)")
+    .run(hygiene, analysis, cad, empathy, python, present);
   const content: ResumeContent = {
     person: PERSON,
     // no Bullet names or cites any of them: the profile is what backs a Skill
-    sections: [{ type: "skills", groups: [{ label: "Data", items: ["CRM data hygiene", "Funnel analytics", "CAD", "Customer empathy", "Python", "SQL"] }] }],
+    sections: [{ type: "skills", groups: [{ label: "Data", items: ["CRM data hygiene", "Funnel analytics", "CAD", "Customer empathy", "Python", "SQL", "Presentations"] }] }],
   };
   expect(verifySkills(db, content).map((f) => [f.check, f.message])).toEqual([
-    ["skill-not-backed", '"CAD" (use CAD software) rests on courses alone: it counts for matching, not for print'],
+    ["skill-not-backed", '"CAD" (use CAD software) is implied by a degree or role alone: it counts for matching, not for print'],
     ["skill-whole-person", '"Customer empathy" is a whole-person ability (show empathy, ESCO attitudes and values): show it in a Bullet or the Summary, not the Skills line'],
     ["skill-not-backed", '"SQL" is linked to no profile skill'],
+    ["skill-not-backed", '"Presentations" (give live presentation) is implied by a degree or role alone: it counts for matching, not for print'],
   ]);
 });
 

@@ -506,8 +506,10 @@ CREATE VIEW builder_skill AS
 -- whole_person: the transversal group (thinking, social interaction, attitudes
 -- and values) the entry or a parent sits in; such a Skill never prints as a word,
 -- unless the job seeker named it a trade skill (profile_skill.trade_skill).
--- work_backed: its level rests on a role or outcome reading, so it may print;
--- courses alone never do. The evidence rows themselves stay out (#754).
+-- own_work: an outcome reading backs it (a work file, a graded course project
+-- with its file, or a confirmed Fact), so it may print (tier a). A degree or a
+-- role alone only implies it (tier c): matching and the Gap report, never
+-- printed (docs/research/resume-implied-skills.md). The evidence rows stay out (#754).
 CREATE VIEW builder_skill_profile AS
   WITH RECURSIVE up(skill_id, uri) AS (
     SELECT s.id, ps.esco_uri FROM skill s JOIN profile_skill ps ON ps.id = s.profile_skill_id
@@ -516,7 +518,7 @@ CREATE VIEW builder_skill_profile AS
   SELECT s.id, s.name, s.kind, ps.id AS profile_skill_id, ps.name AS profile_name, sl.status, sl.level, sl.kinds,
     (SELECT group_concat(DISTINCT e.transversal_group) FROM up JOIN esco_entry e ON e.uri = up.uri
       WHERE up.skill_id = s.id AND ps.trade_skill IS NULL AND e.transversal_group IN ('thinking','social interaction','attitudes and values')) AS whole_person,
-    coalesce(sl.kinds LIKE '%role%' OR sl.kinds LIKE '%outcome%', 0) AS work_backed
+    coalesce(sl.kinds LIKE '%outcome%', 0) AS own_work
   FROM skill s LEFT JOIN profile_skill ps ON ps.id = s.profile_skill_id
   LEFT JOIN skill_level sl ON sl.profile_skill_id = ps.id;
 CREATE VIEW builder_experience_tag AS

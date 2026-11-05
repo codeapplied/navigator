@@ -271,9 +271,10 @@ export function verifyLinks(db: Database, links: { where: string; url: string }[
   return findings;
 }
 
-// Quality bar K1 (#756). A Skill prints when the profile backs it by work: its
-// profile skill's level rests on a role or outcome reading. Courses alone
-// count for matching, never for print. A whole-person ability (under ESCO's
+// Quality bar K1 (#756). A Skill prints when the profile backs it by own work:
+// an outcome reading (a work file, a graded course project with its file, a
+// confirmed Fact). A degree or a role alone only implies it: it counts for
+// matching and the Gap report, never for print. A whole-person ability (under ESCO's
 // thinking, social interaction, or attitudes and values) never prints as a
 // word. A Tool prints only when a Bullet on the page cites a confirmed Fact it
 // is linked to; the Bullet shows the work it did, so its name need not appear.
@@ -287,13 +288,13 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
       const where = `skills: ${g.label}`;
       const add = (check: Check, message: string) => findings.push({ check, where, message });
       for (const item of g.items) {
-        const p = db.query("SELECT kind, profile_name, whole_person, work_backed FROM builder_skill_profile WHERE name = ?1 AND (?2 IS NULL OR kind = ?2)").get(item, g.kind ?? null) as
-          { kind: "skill" | "tool"; profile_name: string | null; whole_person: string | null; work_backed: number } | null;
+        const p = db.query("SELECT kind, profile_name, whole_person, own_work FROM builder_skill_profile WHERE name = ?1 AND (?2 IS NULL OR kind = ?2)").get(item, g.kind ?? null) as
+          { kind: "skill" | "tool"; profile_name: string | null; whole_person: string | null; own_work: number } | null;
         if (!p) add("skill-not-linked", `"${item}" is not a ${g.kind ?? "skill or tool"} in the Portfolio`);
         else if (p.kind === "skill") {
           if (!p.profile_name) add("skill-not-backed", `"${item}" is linked to no profile skill`);
           else if (p.whole_person) add("skill-whole-person", `"${item}" is a whole-person ability (${p.profile_name}, ESCO ${p.whole_person}): show it in a Bullet or the Summary, not the Skills line`);
-          else if (!p.work_backed) add("skill-not-backed", `"${item}" (${p.profile_name}) rests on courses alone: it counts for matching, not for print`);
+          else if (!p.own_work) add("skill-not-backed", `"${item}" (${p.profile_name}) is implied by a degree or role alone: it counts for matching, not for print`);
         } else {
           const facts = (db.query("SELECT fact_id FROM builder_skill WHERE name = ? AND kind = 'tool'").all(item) as { fact_id: number }[]).map((r) => r.fact_id);
           if (!facts.length) add("skill-not-linked", `"${item}" is not a tool linked to a confirmed Fact`);
