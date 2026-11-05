@@ -116,7 +116,7 @@ K1). The profile drives the Skills line: `bun scripts/portfolio/profile.ts
 candidates` lists each skill own work backs that no Skill names yet; propose
 a Skill for each (in the target postings' words), or show a whole-person one
 through Bullets. For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
-a skill there is implied, so it is no Gap, and its line asks the job seeker
+a skill there is background only (tier c), so it is no Gap, and its line asks the job seeker
 for an episode that would show it. Also read
 `builder_attribute` in full, the learnings (`builder_context`,
 `section='learned'`), `builder_viewpoint`, `builder_goal` and

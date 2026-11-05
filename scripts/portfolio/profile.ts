@@ -150,7 +150,7 @@ export function candidates(db: Database) {
   ).all() as { name: string; level: number | null; kinds: string; work_rows: number; whole_person: string | null }[];
 }
 
-// Tier c (#756): a skill only a degree or role implies. It counts for matching
+// Tier c, background only (#756): a skill only a degree or role backs. It counts for matching
 // and the Gap report, never prints; an episode on file (a Fact) lifts it.
 export function implied(db: Database) {
   return db.query(
@@ -173,7 +173,7 @@ export function trace(db: Database, content: SkillsContent) {
       out.push({ item, kind: "tool", profile: null, tier: "Bullet on the page", evidence: facts.map((f) => `fact ${f.id}: ${f.statement}`) });
       continue;
     }
-    const tier = !p.profile_skill_id ? "no profile skill" : p.whole_person ? `whole-person (${p.whole_person})` : p.own_work ? "a: own work" : "c: implied";
+    const tier = !p.profile_skill_id ? "no profile skill" : p.whole_person ? `whole-person (${p.whole_person})` : p.own_work ? "a: own work" : "c: background only";
     const rows = p.profile_skill_id ? db.query(
       `SELECT e.source, r.level, r.reason FROM skill_reading r JOIN evidence e ON e.id = r.evidence_id
        WHERE r.profile_skill_id = ? AND e.kind = 'outcome' AND r.verdict IS NOT 'struck' ORDER BY r.level DESC`,

@@ -197,10 +197,10 @@ test("a Skill prints when own work backs it, anywhere in the Portfolio; never wh
     sections: [{ type: "skills", groups: [{ label: "Data", items: ["CRM data hygiene", "Funnel analytics", "CAD", "Customer empathy", "Python", "SQL", "Presentations"] }] }],
   };
   expect(verifySkills(db, content).map((f) => [f.check, f.message])).toEqual([
-    ["skill-not-backed", '"CAD" (use CAD software) is implied by a degree or role alone: it counts for matching, not for print'],
+    ["skill-not-backed", '"CAD" (use CAD software) is background only (a degree or role alone): it counts for matching, not for print'],
     ["skill-whole-person", '"Customer empathy" is a whole-person ability (show empathy, ESCO attitudes and values): show it in a Bullet or the Summary, not the Skills line'],
     ["skill-not-backed", '"SQL" is linked to no profile skill'],
-    ["skill-not-backed", '"Presentations" (give live presentation) is implied by a degree or role alone: it counts for matching, not for print'],
+    ["skill-not-backed", '"Presentations" (give live presentation) is background only (a degree or role alone): it counts for matching, not for print'],
   ]);
 });
 
@@ -422,4 +422,25 @@ test("a part may rest on an applicant detail (the profile table's languages); an
     ],
   };
   expect(verifyDocument(db, doc).map((f) => [f.check, f.where])).toEqual([["applicant-field-unknown", "platform_profile: part 2"]]);
+});
+
+test("Claim limits 39 and 40 skip a platform profile's Title line only; they hold beside an employer entry and elsewhere", () => {
+  const db = seeded();
+  const a = addFact(db, 1, "Built a tender tracker.");
+  db.exec(`INSERT INTO claim_limit (experience_id, subject, must_not_say, pattern, status, readback_id) VALUES
+    (1, 'GTM engineer title', 'GTM Engineer as a job title', '\\bGTM\\s+engineer\\b', 'confirmed', 1)`);
+  const doc: DocumentContent = {
+    kind: "platform_profile",
+    parts: [
+      { field: "Title", text: "GTM Engineer", facts: [a] },
+      { field: "Overview", text: "I work as a GTM Engineer.", facts: [a] },
+      { field: "Employment: Elocity", text: "GTM Engineer", facts: [a] },
+    ],
+  };
+  expect(verifyDocument(db, doc).map((f) => [f.check, f.where])).toEqual([
+    ["claim-limit-pattern", "platform_profile: part 2"],
+    ["claim-limit-pattern", "platform_profile: part 3"],
+  ]);
+  // The same words under a Title field of any other kind of Document still trip it.
+  expect(verifyDocument(db, { kind: "cover_letter", parts: [{ field: "Title", text: "GTM Engineer", facts: [a] }] }).map((f) => f.check)).toEqual(["claim-limit-pattern"]);
 });

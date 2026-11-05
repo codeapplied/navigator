@@ -60,8 +60,9 @@ export function loadFactViews(
        LEFT JOIN artifact a ON a.id = c.artifact_id WHERE fs.fact_id = ? ORDER BY fs.id`,
     ),
     limits: portfolio.query(
-      `SELECT cl.subject, cl.may_say AS maySay, cl.must_not_say AS mustNotSay FROM builder_claim_limit_fact clf
-       JOIN builder_claim_limit cl ON cl.id = clf.claim_limit_id WHERE clf.fact_id = ?`,
+      `SELECT DISTINCT cl.subject, cl.may_say AS maySay, cl.must_not_say AS mustNotSay FROM builder_claim_limit cl
+       WHERE cl.experience_id IN (SELECT experience_id FROM builder_fact_experience WHERE fact_id = ?1)
+          OR cl.id IN (SELECT claim_limit_id FROM builder_claim_limit_fact WHERE fact_id = ?1) ORDER BY cl.id`,
     ),
     questions: portfolio.query(
       `SELECT DISTINCT oq.question FROM open_question oq JOIN fact_source fs ON fs.chunk_id = oq.chunk_id
