@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { rmSync } from "node:fs";
 
 // exit-picker.sh on a private tmux server, never the job seeker's (#781). A client attached from
-// a second tmux server (its terminal) is wired like tmux.conf wires the hook is wired as tmux.conf wires it.
+// a second tmux server (its terminal) is the client's terminal; the hooks are wired as tmux.conf wires them.
 const PICKER = join(import.meta.dir, "exit-picker.sh");
 const sock = `t781-${process.pid}`;
 const env: Record<string, string | undefined> = { ...process.env };
