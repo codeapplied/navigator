@@ -19,14 +19,14 @@ Describe 'Get-Section' {
 Describe 'Get-EventLines' {
   It 'keeps the matching providers, oldest first, one line each' {
     Mock Get-WinEvent {
-      [pscustomobject]@{ TimeCreated = [datetime]'2026-11-05 23:20:00'; Id = 8003; ProviderName = 'Microsoft-Windows-WLAN-AutoConfig'; Message = "WLAN AutoConfig service has successfully disconnected`r`nReason: x" }
+      [pscustomobject]@{ TimeCreated = [datetime]'2026-11-05 23:20:00'; Id = 8003; ProviderName = 'Microsoft-Windows-WLAN-AutoConfig'; Message = "WLAN AutoConfig service has successfully disconnected`r`nNetwork Adapter: Wi-Fi`r`n`tReason: The network is disconnected by the driver." }
       [pscustomobject]@{ TimeCreated = [datetime]'2026-11-05 23:19:00'; Id = 107; ProviderName = 'Microsoft-Windows-Kernel-Power'; Message = 'The system has resumed from sleep.' }
       [pscustomobject]@{ TimeCreated = [datetime]'2026-11-05 23:21:00'; Id = 7036; ProviderName = 'Service Control Manager'; Message = 'unrelated' }
     }
     $lines = @(Get-EventLines 'System' 'WLAN|Kernel-Power')
     $lines.Count | Should -Be 2
     $lines[0] | Should -Be '2026-11-05 23:19:00 | 107 | Microsoft-Windows-Kernel-Power | The system has resumed from sleep.'
-    $lines[1] | Should -BeLike '*| 8003 |*successfully disconnected'
+    $lines[1] | Should -BeLike '*| 8003 |*successfully disconnected / Reason: The network is disconnected by the driver.'
   }
 }
 
@@ -48,7 +48,7 @@ Describe 'Get-RemoteSshLines' {
 Describe 'New-NetworkReport' {
   It 'writes every section even when no Windows source exists' {
     $report = New-NetworkReport
-    ([regex]::Matches($report, '(?m)^== ')).Count | Should -Be 10
+    ([regex]::Matches($report, '(?m)^== ')).Count | Should -Be 11
     $report | Should -BeLike 'Network report from *'
   }
 }

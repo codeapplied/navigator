@@ -8,7 +8,7 @@
 # Keep this file ASCII: Windows PowerShell 5.1 reads a file without a BOM as ANSI.
 # Tests: `bun test scripts/laptop` (pester.test.ts).
 param(
-  [int]$Hours = 3,
+  [int]$Hours = 12,
   [string]$SshHost = 'navigator-bridge',
   [string]$RemoteDir = 'navigator/scratch'
 )
@@ -23,7 +23,8 @@ function Get-Section([string]$Title, [scriptblock]$Block) {
   "== $Title ==`r`n$body`r`n"
 }
 
-# Events from one log since $Since, oldest first, as time | id | provider | first line.
+# Events from one log since $Since, oldest first, as time | id | provider | first
+# line, plus any Reason line (a Wi-Fi drop's 8003 names its cause there).
 # Providers are matched here, not in the filter: a provider the laptop doesn't
 # have makes Get-WinEvent fail the whole query.
 function Get-EventLines([string]$LogName, [string]$ProviderPattern = '.') {
@@ -33,8 +34,9 @@ function Get-EventLines([string]$LogName, [string]$ProviderPattern = '.') {
     if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { @() } else { throw }
   }
   $events | Where-Object { $_.ProviderName -match $ProviderPattern } | Sort-Object TimeCreated | ForEach-Object {
-    $first = ("$($_.Message)" -split "`r?`n")[0]
-    '{0:yyyy-MM-dd HH:mm:ss} | {1} | {2} | {3}' -f $_.TimeCreated, $_.Id, $_.ProviderName, $first
+    $lines = "$($_.Message)" -split "`r?`n"
+    $text = (@($lines[0]) + @($lines | Where-Object { $_ -match '^\s*(Failure )?Reason\s*:' } | ForEach-Object { $_.Trim() })) -join ' / '
+    '{0:yyyy-MM-dd HH:mm:ss} | {1} | {2} | {3}' -f $_.TimeCreated, $_.Id, $_.ProviderName, $text
   }
 }
 
@@ -75,6 +77,9 @@ function New-NetworkReport {
     }
     Get-Section 'Adapter power saving' {
       Get-NetAdapterPowerManagement -ErrorAction Stop | Select-Object Name, AllowComputerToTurnOffDevice | Format-Table -AutoSize
+    }
+    Get-Section 'Power source now (BatteryStatus 1 = on battery, 2 = on the charger)' {
+      Get-CimInstance -ClassName Win32_Battery -ErrorAction Stop | Select-Object Name, BatteryStatus, EstimatedChargeRemaining | Format-Table -AutoSize
     }
     Get-Section 'Wireless power saving in the power plan' {
       powercfg /query SCHEME_CURRENT 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1
