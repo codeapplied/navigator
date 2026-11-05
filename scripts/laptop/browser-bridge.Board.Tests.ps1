@@ -12,6 +12,8 @@ BeforeAll {
   Mock Write-Host {}
   Mock Clear-Host {}
   Mock Start-NavigatorChrome {}
+  # The VM has a real Chrome on 9222 through the bridge: never ask it for tabs.
+  Mock Get-ForwardedTabs { @() }
   Mock Get-Date { $d = [datetime]'2026-11-06 00:49:00'; if ($Format) { $d.ToString($Format) } else { $d } }
 
   # Fresh rows, footer and log for each state.
@@ -25,7 +27,6 @@ BeforeAll {
     $script:LastBoard = ''
     $script:NoWake = $false
     $script:UseLogFile = $null
-    $script:LogSeen = 0
     Set-Content -LiteralPath $LogPath -Value @() -Encoding ASCII
     Set-Content -LiteralPath $SshLogPath -Value @() -Encoding ASCII
   }
@@ -76,7 +77,6 @@ Describe 'Chrome row' {
   It 'working: Chrome open, connected, no page problems' {
     Mock Get-ChromeVersion { 'Chrome/156.0.8078.80' }
     Mock Start-Process { New-FakeSsh @($false, $false, $true) }
-    Mock Get-NewOpenFailed { 0 }
     [void](Initialize-Chrome)
     Invoke-OneTunnelPass
     $boards = Get-Boards
@@ -116,7 +116,6 @@ Describe 'Link to VM row' {
 
   It 'lost: says nothing to do, it comes back' {
     Mock Start-Process { New-FakeSsh @($false, $true) }
-    Mock Get-NewOpenFailed { 0 }
     Invoke-OneTunnelPass
     Assert-Screen 'link-lost' (@(Get-Boards)[-1])
   }
@@ -192,37 +191,37 @@ Describe 'Pages row' {
   }
 
   It 'stale tab: one row naming the tab' {
-    Add-Content -LiteralPath $SshLogPath -Value 'channel 10: open failed: connect failed: Connection refused'
     Mock Get-ForwardedTabs { @([pscustomobject]@{ title = 'Resume review - Lavish'; url = 'http://127.0.0.1:4900/session/9f56' }) }
     Mock Test-PageAnswers { $false }
     Update-Pages
     Assert-Screen 'stale-tab' (@(Get-Boards)[-1])
   }
-  It 'repeated refusals draw the board once' {
+  It 'a tab whose page answers raises nothing' {
     Mock Get-ForwardedTabs { @([pscustomobject]@{ title = 'Resume review - Lavish'; url = 'http://127.0.0.1:4900/session/9f56' }) }
-    Mock Test-PageAnswers { $false }
-    1..3 | ForEach-Object {
-      Add-Content -LiteralPath $SshLogPath -Value 'channel 10: open failed: connect failed: Connection refused'
-      Update-Pages
-    }
-    @(Get-Boards | Where-Object { $_ -like '*Pages*!!*' }).Count | Should -Be 1
-  }
-  It 'a new connection raises no warning from the last one''s refusals' {
-    Add-Content -LiteralPath $SshLogPath -Value 'channel 10: open failed: connect failed: Connection refused'
-    [void](Get-NewOpenFailed)
-    Reset-SshLog
-    Mock Get-ForwardedTabs { @() }
+    Mock Test-PageAnswers { $true }
     Update-Pages
     $script:Rows['Pages'].Mark | Should -Be 'OK'
   }
-  It 'clears 30 s after the last refusal' {
-    Add-Content -LiteralPath $SshLogPath -Value 'channel 10: open failed: connect failed: Connection refused'
+  It 'repeated checks draw the board once' {
+    Mock Get-ForwardedTabs { @([pscustomobject]@{ title = 'Resume review - Lavish'; url = 'http://127.0.0.1:4900/session/9f56' }) }
+    Mock Test-PageAnswers { $false }
+    1..3 | ForEach-Object { Update-Pages }
+    @(Get-Boards | Where-Object { $_ -like '*Pages*!!*' }).Count | Should -Be 1
+  }
+  It 'clears once the tab is closed' {
+    Mock Get-ForwardedTabs { @([pscustomobject]@{ title = 'Resume review - Lavish'; url = 'http://127.0.0.1:4900/session/9f56' }) }
+    Mock Test-PageAnswers { $false }
+    Update-Pages
     Mock Get-ForwardedTabs { @() }
     Update-Pages
-    (@(Get-Boards)[-1]) | Should -BeLike '*keeps asking for something*'
-    $script:LastOpenFailed = (Get-Date).AddSeconds(-31)
-    Update-Pages
     (@(Get-Boards)[-1]) | Should -BeLike '*Pages       OK  No problems.*'
+  }
+  It 'is checked right after connecting' {
+    Mock Get-ForwardedTabs { @([pscustomobject]@{ title = 'Resume review - Lavish'; url = 'http://127.0.0.1:4900/session/9f56' }) }
+    Mock Test-PageAnswers { $false }
+    Mock Start-Process { New-FakeSsh @($false, $true) }
+    Invoke-OneTunnelPass
+    @(Get-Boards | Where-Object { $_ -like '*Connected since*' -and $_ -like '*Pages*!!*' }).Count | Should -Be 1
   }
 }
 
