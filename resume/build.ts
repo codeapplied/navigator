@@ -15,9 +15,10 @@
 // needs one of them); that path is not automated here.
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { inflateSync } from "node:zlib";
 import type { DocumentContent } from "./document";
+import { sha256File } from "../scripts/portfolio/inbox-status";
 
 const HERE = import.meta.dir;
 const TECTONIC_BUNDLE = "https://relay.fullyjustified.net/default_bundle_v33.tar";
@@ -414,8 +415,31 @@ export function keep(result: BuildResult, destPdf: string): void {
 // (baseResumePath() in base-resume.ts): the new Resume replaces
 // the last one there. What each earlier one said stays in its sent_document
 // row, and its file in git history.
-export function finalize(result: BuildResult, destPdf: string): void {
+//
+// The Approve press (#783) is the yes for finalize, log and merge, for the PDFs
+// it names: `approved` is the press's data, the sha256 of each PDF on the page.
+// A Draft rebuilt after the press no longer matches and is refused.
+export interface Approval {
+  pdfs: { name: string; sha256: string }[];
+}
+
+// Refuses a Draft whose PDF isn't one the press named, or changed since. Run it
+// on both Drafts before finalizing either, so a change to the second leaves the
+// first untouched.
+export function assertApproved(approved: Approval, ...drafts: BuildResult[]): void {
+  for (const d of drafts) {
+    const name = basename(d.pdfPath);
+    const pressed = approved.pdfs.find((p) => p.name === name);
+    if (!pressed) throw new Error(`${name} is not among the PDFs the Approve press named; review and approve it again.`);
+    if (sha256File(d.pdfPath) !== pressed.sha256) {
+      throw new Error(`${name} changed after the Approve press; review and approve it again.`);
+    }
+  }
+}
+
+export function finalize(result: BuildResult, destPdf: string, approved: Approval): void {
   if (!/\.pdf$/.test(destPdf)) throw new Error(`finalize writes a .pdf; got ${destPdf}`);
+  assertApproved(approved, result);
   const { pages, overflowLines } = readPdf(result.pdfPath);
   if (pages !== 1) {
     throw new Error(`a Resume is one page; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
