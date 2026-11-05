@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
-import { levelOf, reread, check, gaps, implied, trace, candidates } from "./profile";
+import { levelOf, reread, check, gaps, implied, trace, candidates, traits, abilityLevels, checkAbilities } from "./profile";
 
 const r = (kind: string, level: number, evidence_id = 1, verdict: string | null = null) => ({ kind, level, evidence_id, verdict });
 
@@ -138,4 +138,63 @@ test("an outcome the job seeker did not make counts for nothing; unknown and yes
   reread(db, "2026-11-05");
   expect((db.query("SELECT kinds FROM skill_level").get() as any).kinds).toMatch(/outcome 7/);
   expect(check(db)).toEqual([]);
+});
+
+// Traits and abilities (#778)
+function traitDb(): Database {
+  const db = new Database(":memory:");
+  createSchema(db);
+  db.exec(COMPETENCY_SEED_SQL);
+  db.exec(`
+    INSERT INTO experience (kind, org, title, start_date) VALUES ('job','A','x','2026-01'), ('job','B','y','2026-01'), ('job','C','z','2026-01');
+    INSERT INTO chunk (experience_id, raw_text) VALUES (1,'w'), (2,'w'), (3,'w');
+    INSERT INTO attribute (experience_id, kind, competency, statement, status) VALUES
+      (1,'trait','leadership','led a','confirmed'), (2,'trait','leadership','led b','confirmed'), (3,'trait','leadership','led c','inferred'),
+      (1,'trait','communication','pitched','confirmed');
+  `);
+  return db;
+}
+const ev = (db: Database, attr: number, chunk: number, quote: string, ability: string | null, level: number | null, approved = 0) =>
+  db.query("INSERT INTO attribute_evidence (attribute_id, chunk_id, quote, ability, level, level_reason, approved) VALUES (?,?,?,?,?,?,?)")
+    .run(attr, chunk, quote, ability, level, level === null ? null : "r", approved);
+
+test("trait view counts distinct episodes and settings, yours apart from my reading", () => {
+  const db = traitDb();
+  ev(db, 1, 1, "q1", null, null); ev(db, 1, 1, "q1", null, null); ev(db, 2, 2, "q2", null, null); ev(db, 3, 3, "q3", null, null);
+  const lead = traits(db).find((t) => t.competency === "leadership")!;
+  expect(lead).toEqual({ competency: "leadership", yours_episodes: 2, reading_episodes: 1, settings: 3 });
+});
+
+test("an ability stands at the second-highest rating with 3 episodes in 2 settings", () => {
+  const db = traitDb();
+  ev(db, 1, 1, "q1", "leading", 3); ev(db, 2, 2, "q2", "leading", 5); ev(db, 3, 3, "q3", "leading", 4);
+  const a = abilityLevels(db).find((x) => x.ability === "leading")!;
+  expect(a.level).toBe(4);
+});
+
+test("too few episodes or one setting gives no level", () => {
+  const db = traitDb();
+  ev(db, 1, 1, "q1", "persuasion", 5); ev(db, 1, 1, "q2", "persuasion", 4); ev(db, 1, 1, "q3", "persuasion", 6);
+  expect(abilityLevels(db).find((x) => x.ability === "persuasion")!.level).toBeNull();
+  ev(db, 2, 2, "q4", "leading", 5); ev(db, 2, 2, "q5", "leading", 5);
+  expect(abilityLevels(db).find((x) => x.ability === "leading")!.level).toBeNull();
+});
+
+test("learning from experience counts only approved descriptions", () => {
+  const db = traitDb();
+  ev(db, 1, 1, "q1", "learning_from_experience", 3, 1); ev(db, 2, 2, "q2", "learning_from_experience", 5, 1); ev(db, 3, 3, "q3", "learning_from_experience", 4);
+  let a = abilityLevels(db).find((x) => x.ability === "learning_from_experience")!;
+  expect(a.level).toBeNull();
+  expect(a.pending).toBe(1);
+  db.exec("UPDATE attribute_evidence SET approved = 1");
+  a = abilityLevels(db).find((x) => x.ability === "learning_from_experience")!;
+  expect(a.level).toBe(4);
+});
+
+test("a rating needs ability, level and reason together", () => {
+  const db = traitDb();
+  ev(db, 1, 1, "q1", "leading", 3);
+  expect(checkAbilities(db)).toEqual([]);
+  db.exec("INSERT INTO attribute_evidence (attribute_id, chunk_id, quote, level) VALUES (1, 1, 'bad', 3)");
+  expect(checkAbilities(db)).toHaveLength(1);
 });

@@ -158,7 +158,13 @@ CREATE TABLE attribute_evidence (
   attribute_id INTEGER NOT NULL REFERENCES attribute(id),
   chunk_id INTEGER NOT NULL REFERENCES chunk(id),
   quote TEXT NOT NULL,
-  fact_id INTEGER REFERENCES fact(id)
+  fact_id INTEGER REFERENCES fact(id),
+  -- #778: an episode rated for one of three abilities on O*NET's 0-7 scale. learning_from_experience
+  -- counts only once the job seeker approved the description (approved = 1).
+  ability TEXT CHECK (ability IS NULL OR ability IN ('persuasion','leading','learning_from_experience')),
+  level REAL CHECK (level IS NULL OR level BETWEEN 0 AND 7),
+  level_reason TEXT,
+  approved INTEGER NOT NULL DEFAULT 0 CHECK (approved IN (0,1))
 );
 
 -- layer 4: claim limits. Rules the user set on how an experience may be told; the builder must obey them.
