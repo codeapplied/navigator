@@ -149,6 +149,8 @@ Playwright MCP is `claude mcp add playwright --scope user -- bunx @playwright/mc
 
 Checked 2026-10-10 (#98): Chrome closed, tunnel down, VM port taken, laptop port taken and VS Code forwarding each get a named diagnosis; the launcher reconnects on its own once the VM port frees; a short laptop sleep keeps the tunnel. Not yet checked: a sleep long enough to drop the connection, and a cold start after a laptop reboot.
 
+When the laptop's connections to the VM drop (#789): copy `scripts/laptop/network-report.ps1` beside the bridge script the same way and run it (right-click, Run with PowerShell). It reads the laptop's last 3 h of Wi-Fi, sleep, driver and Remote-SSH log records, changes nothing, and copies a text report to the VM's `navigator/scratch/` over the `navigator-bridge` alias, to line up with the VM's `journalctl -u ssh`.
+
 Checked 2026-10-13 05:56 IST (#141): with the launcher running and Chrome closed, the doctor sent the wake request, the launcher opened Chrome, and the doctor reported `bridge ok`.
 
 Gotchas:
