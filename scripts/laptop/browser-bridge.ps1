@@ -18,10 +18,11 @@
 # ssh alias: docs/vm-setup.md, step 3. The VM-side check: scripts/browser-doctor.ts.
 #
 # The window shows a board of three rows, Chrome, Link to VM and Pages, in plain
-# words, redrawn only when it changes (#794). ssh's own lines and the hop-by-hop
-# status lines go to bridge.log beside this file, with each board drawn, so the
-# window stays calm and the detail stays for diagnosis (network-report.ps1
-# copies the log's tail to the VM). The wake listener's reply to the VM keeps
+# words, redrawn only when it changes (#794). The hop-by-hop status lines and
+# each board drawn go to bridge.log beside this file; ssh's own lines go to
+# ssh.log (-E), which ssh holds locked while connected, and move into bridge.log
+# before the next connection. So the window stays calm and the detail stays
+# for diagnosis (network-report.ps1 copies both logs' tails to the VM). The wake listener's reply to the VM keeps
 # the hop-by-hop wording, which scripts/browser-doctor.ts shows.
 # Tests: pwsh -c 'Invoke-Pester scripts/laptop'
 param(
@@ -32,7 +33,8 @@ param(
   [string]$SshHost = 'navigator-bridge',
   [string]$ChromePath = 'C:\Program Files\Google\Chrome\Application\chrome.exe',
   [string]$ProfileDir = "$env:LOCALAPPDATA\navigator-chrome",
-  [string]$LogPath = (Join-Path $PSScriptRoot 'bridge.log')
+  [string]$LogPath = (Join-Path $PSScriptRoot 'bridge.log'),
+  [string]$SshLogPath = (Join-Path $PSScriptRoot 'ssh.log')
 )
 
 # The hop-by-hop record, for the log only; the window shows the board.
@@ -40,20 +42,44 @@ function Write-Status([string]$Hop, [string]$Message) {
   Write-Log ('{0} {1,-7}{2}' -f (Get-Date -Format 'HH:mm:ss'), $Hop, $Message)
 }
 
+# Never writes to the window: a failed write is dropped (Add-Content's errors
+# don't stop it, so try alone would let them through).
 function Write-Log([string]$Text) {
-  try { Add-Content -LiteralPath $LogPath -Value $Text -Encoding ASCII } catch {}
+  try { Add-Content -LiteralPath $LogPath -Value $Text -Encoding ASCII -ErrorAction Stop } catch {}
 }
 
-# Keeps the log to its last 500 lines once it passes 1 MB. Runs only while ssh
-# is not running, since ssh holds the file open to append to it.
+# Keeps bridge.log to its last 500 lines once it passes 1 MB. Only this window
+# writes bridge.log; ssh writes its own lines to ssh.log, which it holds open
+# while connected (on Windows other programs can't write it then).
 function Limit-Log {
   try {
     if ((Test-Path -LiteralPath $LogPath) -and (Get-Item -LiteralPath $LogPath).Length -gt 1MB) {
-      $tail = Get-Content -LiteralPath $LogPath -Tail 500
-      Set-Content -LiteralPath $LogPath -Value $tail -Encoding ASCII
-      $script:LogSeen = @($tail).Count
+      $tail = Get-Content -LiteralPath $LogPath -Tail 500 -ErrorAction Stop
+      Set-Content -LiteralPath $LogPath -Value $tail -Encoding ASCII -ErrorAction Stop
     }
   } catch {}
+}
+
+# The lines of a file another program may hold open, or none when it can't be
+# read. Opens it to read while sharing it, as Get-Content can't.
+function Read-SharedLines([string]$Path) {
+  try {
+    $stream = [System.IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
+    try { $reader = [System.IO.StreamReader]::new($stream); @($reader.ReadToEnd() -split "\r?\n" | Where-Object { $_ }) }
+    finally { $stream.Dispose() }
+  } catch { @() }
+}
+
+# Before each connection: the last connection's ssh lines move into bridge.log
+# (so the network report carries them), and ssh.log starts empty.
+function Reset-SshLog {
+  $lines = @(Read-SharedLines $SshLogPath)
+  if ($lines.Count -gt 0) {
+    Write-Log "--- ssh's own lines from the last connection ($($lines.Count), last 200 kept)"
+    Write-Log (($lines | Select-Object -Last 200) -join "`r`n")
+  }
+  try { Set-Content -LiteralPath $SshLogPath -Value @() -Encoding ASCII -ErrorAction Stop } catch {}
+  $script:LogSeen = 0
 }
 
 # --- The board (#794) ---
@@ -134,16 +160,14 @@ function Get-ConnectReason([string[]]$LogLines) {
 $script:LogSeen = 0
 $script:LastOpenFailed = [datetime]::MinValue
 
+# New "open failed" lines in ssh.log since the last look. ssh.log starts empty
+# at each connection (Reset-SshLog); one that can't be read counts none.
 function Get-NewOpenFailed {
-  try {
-    if (-not (Test-Path -LiteralPath $LogPath)) { return 0 }
-    $lines = @(Get-Content -LiteralPath $LogPath)
-    # A trimmed log keeps only lines already looked at.
-    if ($lines.Count -lt $script:LogSeen) { $script:LogSeen = $lines.Count }
-    $new = @($lines | Select-Object -Skip $script:LogSeen | Where-Object { $_ -match 'open failed' })
-    $script:LogSeen = $lines.Count
-    $new.Count
-  } catch { 0 }
+  $lines = @(Read-SharedLines $SshLogPath)
+  if ($lines.Count -lt $script:LogSeen) { $script:LogSeen = $lines.Count }
+  $new = @($lines | Select-Object -Skip $script:LogSeen | Where-Object { $_ -match 'open failed' })
+  $script:LogSeen = $lines.Count
+  $new.Count
 }
 
 function Get-ForwardedTabs {
@@ -320,7 +344,7 @@ function Get-SshArgs {
   $a = @('-N')
   # Quoted: Windows PowerShell 5.1's Start-Process joins arguments with spaces,
   # so a folder name with a space would split the path.
-  if ($script:UseLogFile -ne $false) { $a += '-E', "`"$LogPath`"" }
+  if ($script:UseLogFile -ne $false) { $a += '-E', "`"$SshLogPath`"" }
   $a += @('-R', "${Port}:127.0.0.1:${Port}", '-R', "${WakePort}:127.0.0.1:${WakePort}")
   foreach ($p in $LavishPorts) { $a += '-L', "${p}:127.0.0.1:${p}" }
   $a += '-L', "${LlmPort}:127.0.0.1:${LlmPort}",
@@ -329,16 +353,16 @@ function Get-SshArgs {
   $a
 }
 
-# ssh writes its own lines to the log (-E). A build that rejects -E exits at
-# once without writing the log; the next try then runs without it.
+# ssh writes its own lines to ssh.log (-E). A build that rejects -E exits at
+# once without writing it; the next try then runs without it.
 function Start-Tunnel($Listener) {
   $failingSince = $null
   while ($true) {
     if (-not (Get-ChromeVersion $Port)) { [void](Initialize-Chrome) }
     Limit-Log
+    Reset-SshLog
     Write-Status tunnel "connecting to $SshHost"
     if (-not $failingSince) { Set-Row 'Link to VM' '..' 'Connecting to the VM.' }
-    $logBefore = Get-LogLength
     $ssh = Start-Process ssh -ArgumentList (Get-SshArgs) -NoNewWindow -PassThru
     [void]$ssh.Handle  # Windows PowerShell 5.1 reports no ExitCode unless the handle is read first
     if (-not $ssh.WaitForExit(5000)) {
@@ -349,27 +373,18 @@ function Start-Tunnel($Listener) {
       Write-Status tunnel "dropped (sleep or network); reconnecting in 10 s"
       Set-Row 'Link to VM' '!!' "Lost the connection at $(Get-Date -Format 'HH:mm'). Trying again." 'Nothing to do: it is usually back within 2 min.'
     } else {
-      # The status line Write-Status adds itself, so compare before it.
-      $sshWrote = (Get-LogLength) -gt $logBefore
+      $sshLines = @(Read-SharedLines $SshLogPath)
       Write-Status tunnel "FAIL (ssh exit $($ssh.ExitCode)): the VM is off, the network is down, laptop port $($LavishPorts -join ', ') or $LlmPort is taken, or VM port $Port or $WakePort is still held by an old connection (after sleep or a network drop, about 2 min). Retrying in 10 s."
-      if ($script:UseLogFile -ne $false -and -not $sshWrote) {
+      if ($script:UseLogFile -ne $false -and $sshLines.Count -eq 0) {
         $script:UseLogFile = $false
-        Write-Status tunnel 'ssh wrote nothing to the log; trying without -E'
+        Write-Status tunnel 'ssh wrote nothing to ssh.log; trying without -E'
       }
       if (-not $failingSince) { $failingSince = Get-Date }
-      $reason = Get-ConnectReason @(Get-LogTail 15)
+      $reason = Get-ConnectReason @($sshLines | Select-Object -Last 15)
       Set-Row 'Link to VM' '!!' "Can't connect since $($failingSince.ToString('HH:mm')), trying every 10 s. $($reason[0])" $reason[1]
     }
     Start-Sleep -Seconds 10
   }
-}
-
-function Get-LogLength {
-  if (Test-Path -LiteralPath $LogPath) { (Get-Item -LiteralPath $LogPath).Length } else { 0 }
-}
-
-function Get-LogTail([int]$Lines) {
-  if (Test-Path -LiteralPath $LogPath) { Get-Content -LiteralPath $LogPath -Tail $Lines }
 }
 
 # $true when this window may own the tunnel. A launcher window closed with its
