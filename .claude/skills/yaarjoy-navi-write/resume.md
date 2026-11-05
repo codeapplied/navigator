@@ -147,9 +147,11 @@ Save the Selection as `resume/drafts/<name>.json` and run
 `bun resume/build.ts resume/drafts/<name>.json <name>` rather than
 estimating length. It prints `pages`, and on a build over one page, the
 lines over. It writes the Draft as `resume/drafts/<name>.pdf`, `.txt` and
-`.json`. Each cut below is an Edit to that JSON and a rerun. Name it for
-its market alone (`gtm-engineering-india`), so each rebuild replaces the
-last Draft for that market. When the build runs over one
+`.json`. Each cut below is an Edit to that JSON and a rerun. Name it as the
+final file plus `-draft` (`Navaneeth-Joypal-Resume-I-draft` for India,
+`Navaneeth-Joypal-Resume-G-draft` for international), so each rebuild
+replaces the last Draft for that market and the name carries no target
+label (#768; a Draft's name reaches any service it is uploaded to). When the build runs over one
 page, or something new needs room, make it in this order:
 
 1. **Tighten spills.** Reword each Bullet whose last line holds a word or
@@ -205,8 +207,8 @@ Portfolio, so it shows everything the data holds.
 
 1. **Build it**: `bun scripts/documents/review-page.ts
    .lavish/resume-review-<first 8 of $CLAUDE_CODE_SESSION_ID>.html --india
-   resume/drafts/gtm-engineering-india.json --international
-   resume/drafts/gtm-engineering-international.json` (without the two flags
+   resume/drafts/Navaneeth-Joypal-Resume-I-draft.json --international
+   resume/drafts/Navaneeth-Joypal-Resume-G-draft.json` (without the two flags
    it shows the current Base Resume). A confirmed Fact in no Workstream
    means new material: draft its Workstream first (`portfolio/portfolio.md`,
    `workstream`) and show it on the page for the job seeker to correct.

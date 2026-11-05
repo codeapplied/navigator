@@ -161,6 +161,7 @@ test("given Change outcomes, each card shows its outcome and Claude's reply, Rev
 
 test("a Draft's outcomes file sits beside it, and a missing file means no outcomes (#700)", () => {
   expect(outcomesPath("resume/drafts/gtm-engineering-india.json")).toBe("resume/drafts/gtm-engineering.outcomes.json");
+  expect(outcomesPath("resume/drafts/Navaneeth-Joypal-Resume-I-draft.json")).toBe("resume/drafts/Navaneeth-Joypal-Resume.outcomes.json");
   expect(loadOutcomes("/nonexistent/x.outcomes.json")).toBeUndefined();
 });
 
