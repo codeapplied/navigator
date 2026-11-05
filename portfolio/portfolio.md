@@ -189,11 +189,11 @@ no confirm step, no Read-back. Its one builder view is
 profile skill, `whole_person` (its group, unless a trade skill) and
 `own_work` (an outcome reading backs it). Quality bar K1 holds the three
 tiers: own work prints, an episode shows in a Bullet, a degree or role alone
-only implies (`docs/research/resume-implied-skills.md`).
+is background only (`docs/research/resume-implied-skills.md`).
 
 `profile.ts gaps` lists the readings waiting on strike or keep, `single`
 the one-kind Skills, `check` that every level has two kinds and cited rows,
-`implied` the skills a degree or role alone backs (ask for an episode), and
+`implied` (the tier-c command) the skills a degree or role alone backs (ask for an episode), and
 `trace <content.json>` each Skills item of a Resume with its tier and
 evidence.
 

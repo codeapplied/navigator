@@ -151,7 +151,7 @@ A Requirement that no Fact supports, at its literal wording or a valid Requireme
 _Avoid_: Missing skill, weakness
 
 **Skill**:
-An ability the Resume names in its own words (CRM data hygiene), standing for one entry of ESCO, the shared skill list, in the job seeker's profile. It prints only when the job seeker's own work backs it: a work file, a graded course project with its file, or a confirmed Fact. A Skill that a degree or a role only implies counts for matching and the Gap report, never for print. A whole-person ability (empathy, street smarts) shows through Bullets, never as a Skill word.
+An ability the Resume names in its own words (CRM data hygiene), standing for one entry of ESCO, the shared skill list, in the job seeker's profile. It prints only when the job seeker's own work backs it: a work file, a graded course project with its file, or a confirmed Fact. A Skill that a degree or a role alone backs is "background only" (tier c): it counts for matching and the Gap report, never for print. The three tiers are a, own work (prints in the Skills line), b, an episode (shows in a Bullet or the Summary), and c, background only. A whole-person ability (empathy, street smarts) shows through Bullets, never as a Skill word.
 _Avoid_: Competency, keyword, soft skill
 
 **Tool**:

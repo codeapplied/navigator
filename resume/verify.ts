@@ -51,6 +51,7 @@ export interface Finding {
 export interface CitedClaim extends Claim {
   where: string; // e.g. "experience: Elocity Technologies, bullet 2"
   link?: string;
+  titleLine?: boolean; // a platform profile's Title field: the one place the freelance title may read "GTM Engineer"
 }
 
 export interface TextNumber {
@@ -165,6 +166,11 @@ export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLi
   return opts.claimLimits === false ? findings : [...findings, ...claimLimitFindings(db, claims)];
 }
 
+// Claim limits 39 and 40 forbid "GTM Engineer" as an employer's title. On a
+// platform profile's own Title line it is the job seeker's freelance title
+// (limits 45 and 46), so these limits skip that line and hold everywhere else.
+const TITLE_LINE_EXEMPT_SUBJECT = "GTM engineer title";
+
 type Limit = { id: number; subject: string; must_not_say: string; pattern: string | null };
 
 // The Claim limits binding a claim: those on an Experience one of its Facts
@@ -186,6 +192,7 @@ function claimLimitFindings(db: Database, claims: CitedClaim[]): Finding[] {
     ).all(...c.facts, ...c.facts) as Limit[];
     for (const l of limits) {
       if (l.pattern) {
+        if (c.titleLine && l.subject === TITLE_LINE_EXEMPT_SUBJECT) continue;
         let re: RegExp;
         try {
           re = claimLimitRegex(l.pattern);
@@ -294,7 +301,7 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
         else if (p.kind === "skill") {
           if (!p.profile_name) add("skill-not-backed", `"${item}" is linked to no profile skill`);
           else if (p.whole_person) add("skill-whole-person", `"${item}" is a whole-person ability (${p.profile_name}, ESCO ${p.whole_person}): show it in a Bullet or the Summary, not the Skills line`);
-          else if (!p.own_work) add("skill-not-backed", `"${item}" (${p.profile_name}) is implied by a degree or role alone: it counts for matching, not for print`);
+          else if (!p.own_work) add("skill-not-backed", `"${item}" (${p.profile_name}) is background only (a degree or role alone): it counts for matching, not for print`);
         } else {
           const facts = (db.query("SELECT fact_id FROM builder_skill WHERE name = ? AND kind = 'tool'").all(item) as { fact_id: number }[]).map((r) => r.fact_id);
           if (!facts.length) add("skill-not-linked", `"${item}" is not a tool linked to a confirmed Fact`);
@@ -338,7 +345,7 @@ export function verifyDocument(db: Database, doc: DocumentContent, pdf?: { links
     for (const field of applicant.filter((a) => !APPLICANT_FIELDS.includes(a))) {
       add("applicant-field-unknown", `"${field}" isn't an applicant detail; those are: ${APPLICANT_FIELDS.join(", ")}`);
     }
-    if (p.facts.length) claims.push({ text: p.text, facts: p.facts, link: p.link, where });
+    if (p.facts.length) claims.push({ text: p.text, facts: p.facts, link: p.link, where, titleLine: doc.kind === "platform_profile" && /^title$/i.test(p.field?.trim() ?? "") });
     for (const id of learned) {
       if (!db.query("SELECT 1 FROM builder_context WHERE id = ? AND section = 'learned'").get(id)) add("learning-not-confirmed", `context ${id} is not a confirmed learning`);
     }

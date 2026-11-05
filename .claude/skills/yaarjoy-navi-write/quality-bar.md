@@ -229,7 +229,7 @@ same page shows it.** Each Skill links to one profile skill
 |---|---|---|
 | a, own work | an outcome reading: a work file, a graded course project with its file, or a confirmed Fact | the Skills line, and any Bullet |
 | b, an episode | a confirmed Fact of one checkable moment (what, where, audience, result) | a Bullet or the Summary, through the episode |
-| c, implied | a degree, a programme or a role alone | matching and the Gap report only, marked *implied* |
+| c, background only | a degree, a programme or a role alone | matching and the Gap report only, marked *background only* |
 
 A whole-person ability (ESCO's thinking, social interaction, or attitudes
 and values groups: empathy, street smarts, persuasion, leading a team) shows
@@ -247,7 +247,9 @@ into a Bullet too, since screening reads Bullets first.
 - Source: issue #756, the job seeker: "Proven (implied) Skills print
   without a Read-back; the job seeker can strike any" (#748, 2026-11-04),
   then "B", "B+, Facts" and "three tiers, course projects yes"
-  (2026-11-05). Tiers: `docs/research/resume-implied-skills.md`. A Tool
+  (2026-11-05). "Proven (implied) Skills print" reads as tiers a and b;
+  tier c, background only, never prints (#773, "yes to all", 2026-11-05).
+  Tiers: `docs/research/resume-implied-skills.md`. A Tool
   only in the Skills line ranks lower, and about 65% of keyword matches come
   from Bullets (HireFlow 2026-08-13, resumer.help 2026-06-13, cited in
   #756). Reverses #68 S3 for Skills, where a Skill needed a Bullet on the

@@ -103,7 +103,7 @@ test("a degree and a role only imply a skill; an outcome reading lifts it to own
     INSERT INTO skill (name, kind) VALUES ('Pipedrive', 'tool');
     INSERT INTO skill_fact VALUES (2, 1);`);
   const content = { sections: [{ type: "skills", groups: [{ label: "Ops", items: ["Report writing", "Pipedrive", "Excel"] }] }] };
-  expect(trace(db, content).map((t) => t.tier)).toEqual(["c: implied", "Bullet on the page", "not in the Portfolio"]);
+  expect(trace(db, content).map((t) => t.tier)).toEqual(["c: background only", "Bullet on the page", "not in the Portfolio"]);
   db.exec("INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (3, 1, 4, 'own report', '2026-11-05')");
   reread(db, "2026-11-05");
   expect(implied(db)).toEqual([]);
