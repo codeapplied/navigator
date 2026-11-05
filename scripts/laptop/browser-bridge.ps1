@@ -78,8 +78,10 @@ function Reset-SshLog {
     Write-Log "--- ssh's own lines from the last connection ($($lines.Count), last 200 kept)"
     Write-Log (($lines | Select-Object -Last 200) -join "`r`n")
   }
-  try { Set-Content -LiteralPath $SshLogPath -Value @() -Encoding ASCII -ErrorAction Stop } catch {}
+  # An ssh left from an earlier window may still hold it: then its lines count
+  # as already seen, so they raise no Pages warning.
   $script:LogSeen = 0
+  try { Set-Content -LiteralPath $SshLogPath -Value @() -Encoding ASCII -ErrorAction Stop } catch { $script:LogSeen = $lines.Count }
 }
 
 # --- The board (#794) ---
