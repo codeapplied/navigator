@@ -105,7 +105,7 @@ export function makeWhyOut(base: { review_choices: { label: string; status: stri
     const req = base.requirement_map.find((r) => r.facts.includes(id));
     if (req) why.push(`backs "${req.requirement}" in the Resume's Requirement list, but another Fact was printed for it (one page)`);
     if (!choice && !req) why.push(`no line in the Resume's Requirement list asked for it (that list had ${base.requirement_map.length} needs), so the build never pulled it in`);
-    const lim = pdb.query("SELECT cl.subject, cl.must_not_say FROM claim_limit_fact clf JOIN claim_limit cl ON cl.id = clf.claim_limit_id WHERE clf.fact_id = ? AND cl.status = 'confirmed'").get(id) as { subject: string; must_not_say: string } | null;
+    const lim = pdb.query("SELECT cl.subject, cl.must_not_say FROM builder_claim_limit cl WHERE cl.experience_id IN (SELECT experience_id FROM builder_fact_experience WHERE fact_id = ?1) OR cl.id IN (SELECT claim_limit_id FROM builder_claim_limit_fact WHERE fact_id = ?1) ORDER BY cl.id").get(id) as { subject: string; must_not_say: string } | null;
     if (lim) why.push(`claim limit "${lim.subject}": must not say ${lim.must_not_say.slice(0, 110)}`);
     const own = (pdb.query("SELECT ownership FROM fact WHERE id = ?").get(id) as { ownership: string } | null)?.ownership ?? "";
     if (own === "contributed" || own === "collaborated") why.push(`shared work (${own}): it can't use words like "led" or "owned"`);
