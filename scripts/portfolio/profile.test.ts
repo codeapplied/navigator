@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createSchema, COMPETENCY_SEED_SQL } from "./schema";
-import { levelOf, reread, check, gaps, implied, trace } from "./profile";
+import { levelOf, reread, check, gaps, implied, trace, candidates } from "./profile";
 
 const r = (kind: string, level: number, evidence_id = 1, verdict: string | null = null) => ({ kind, level, evidence_id, verdict });
 
@@ -108,4 +108,13 @@ test("a degree and a role only imply a skill; an outcome reading lifts it to own
   reread(db, "2026-11-05");
   expect(implied(db)).toEqual([]);
   expect(trace(db, content)[0]).toMatchObject({ tier: "a: own work", evidence: ["4 own report (p)"] });
+});
+
+test("candidates lists an own-work skill no Resume Skill names, until one does (#756)", () => {
+  const db = fixture();
+  db.exec("INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (3, 1, 4.5, 'own report', '2026-11-05')");
+  reread(db, "2026-11-05");
+  expect(candidates(db)).toEqual([{ name: "write reports", level: 4.5, kinds: "programme 5, outcome 4.5, role 4.12", work_rows: 1, whole_person: null }]);
+  db.exec("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('Business writing', 'skill', 1)");
+  expect(candidates(db)).toEqual([]);
 });
