@@ -232,6 +232,6 @@ test("the Approve press sends the sha256 of both PDFs on the page (#783)", () =>
   expect(html).toContain('"name":"Resume-G.pdf","sha256":"bb22"');
   const start = html.indexOf("getElementById('approve')");
   const handler = html.slice(start, html.indexOf("\n});", start));
-  expect(handler).toContain("data: { pdfs: APPROVE_PDFS");
+  expect(handler).toContain("data: { pdfs: APPROVE_PDFS, pressedAt: new Date().toISOString()");
   expect(handler).not.toContain("data: {}");
 });
