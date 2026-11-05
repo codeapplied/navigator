@@ -230,8 +230,8 @@ const BULLET_SCRIPT = `document.querySelectorAll('.bullet').forEach(b => b.addEv
 // one prompt tagged 'approve', apart from the list's 'tracked-batch'. The ask
 // is in the page (#703): Lavish's sandbox blocks browser pop-ups, so the first press
 // arms the button for 5 seconds and a second press inside that time sends. The
-// press carries the sha256 of both PDFs on the page (APPROVE_PDFS, #783), so
-// finalize refuses a Draft rebuilt after it.
+// press carries the sha256 of both PDFs on the page and of each one's Selection
+// JSON (APPROVE_PDFS, #783, #786), so finalize refuses a Draft changed after it.
 const approveBtn = document.getElementById('approve');
 let approveArmed = null;
 if (approveBtn) approveBtn.addEventListener('click', () => {
@@ -291,10 +291,11 @@ function entryBlock(e: EntryView, d: ReviewData): string {
 // for its Download button.
 export interface Printed {
   pages: string[];
-  file: { name: string; data: string; sha256: string };
+  file: { name: string; data: string; sha256: string; json: { name: string; sha256: string } };
 }
 export function printed(pdf: string): Printed {
-  return { pages: pdfPages(pdf), file: { name: basename(pdf), data: `data:application/pdf;base64,${readFileSync(pdf).toString("base64")}`, sha256: sha256File(pdf) } };
+  const json = pdf.replace(/\.pdf$/, ".json");
+  return { pages: pdfPages(pdf), file: { name: basename(pdf), data: `data:application/pdf;base64,${readFileSync(pdf).toString("base64")}`, sha256: sha256File(pdf), json: { name: basename(json), sha256: sha256File(json) } } };
 }
 function pdfPages(pdf: string): string[] {
   const dir = mkdtempSync(join(tmpdir(), "review-pdf-"));
@@ -383,7 +384,7 @@ export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>,
     title: "Resume review",
     tabs,
     css: ".ws.lit{outline:3px solid var(--color-primary)}.bullet.lit{background:var(--color-base-200)}del{background:#fecaca;text-decoration:line-through}ins{background:#bbf7d0;text-decoration:none}",
-    script: `const APPROVE_PDFS = ${JSON.stringify([pages?.india, pages?.international].filter(Boolean).map((p) => ({ name: p!.file.name, sha256: p!.file.sha256 }))).replace(/</g, "\\u003c")};\n${BULLET_SCRIPT}`,
+    script: `const APPROVE_PDFS = ${JSON.stringify([pages?.india, pages?.international].filter(Boolean).map((p) => ({ name: p!.file.name, sha256: p!.file.sha256, json: p!.file.json }))).replace(/</g, "\\u003c")};\n${BULLET_SCRIPT}`,
     listKey: "review-list",
     listLabel: "Review list:",
     listPrompt: "Act on every item in my review list and report each ID: apply its action at its reach, and route each idea, pain point and critique.",

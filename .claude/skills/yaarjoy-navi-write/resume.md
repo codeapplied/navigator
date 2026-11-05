@@ -291,8 +291,8 @@ then `finalize(result, baseResumePath(market), press)` for each market
 `data/resumes/current/Navaneeth-Joypal-Resume-I.pdf` for India, `-G.pdf` for
 international; the file name is what a recruiter sees, so it never carries an
 internal label). `press` is the `data` of the review page's `approve` prompt:
-the sha256 of both PDFs on the page (#783). One press is the yes for finalize,
-log and merge, for the PDFs it names and no others: a Draft rebuilt after the
+the sha256 of both PDFs on the page and of each one's Selection JSON (#783, #786). One press is the yes for finalize,
+log and merge, for the files it names and no others: a Draft rebuilt after the
 press is refused, naming the file, and needs a new review and press. The PR body
 records the press's `pressedAt` (converted to IST) and both hashes. Finalize also refuses
 anything but one page, replaces the last Base Resume's PDF and Selection JSON at that

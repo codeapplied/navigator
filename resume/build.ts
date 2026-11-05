@@ -420,12 +420,13 @@ export function keep(result: BuildResult, destPdf: string): void {
 // it names: `approved` is the press's data, the sha256 of each PDF on the page.
 // A Draft rebuilt after the press no longer matches and is refused.
 export interface Approval {
-  pdfs: { name: string; sha256: string }[];
+  pdfs: { name: string; sha256: string; json: { name: string; sha256: string } }[];
 }
 
-// Refuses a Draft whose PDF isn't one the press named, or changed since. Run it
-// on both Drafts before finalizing either, so a change to the second leaves the
-// first untouched.
+// Refuses a Draft whose PDF or Selection JSON isn't one the press named, or
+// changed since (#786: finalize copies the JSON beside the PDF). Run it on both
+// Drafts before finalizing either, so a change to the second leaves the first
+// untouched.
 export function assertApproved(approved: Approval, ...drafts: BuildResult[]): void {
   for (const d of drafts) {
     const name = basename(d.pdfPath);
@@ -433,6 +434,11 @@ export function assertApproved(approved: Approval, ...drafts: BuildResult[]): vo
     if (!pressed) throw new Error(`${name} is not among the PDFs the Approve press named; review and approve it again.`);
     if (sha256File(d.pdfPath) !== pressed.sha256) {
       throw new Error(`${name} changed after the Approve press; review and approve it again.`);
+    }
+    const jsonName = basename(d.jsonPath);
+    if (pressed.json?.name !== jsonName) throw new Error(`${jsonName} is not among the files the Approve press named; review and approve it again.`);
+    if (sha256File(d.jsonPath) !== pressed.json.sha256) {
+      throw new Error(`${jsonName} changed after the Approve press; review and approve it again.`);
     }
   }
 }

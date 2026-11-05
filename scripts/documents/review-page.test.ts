@@ -224,12 +224,14 @@ test("a closed drop-down's content is hidden, so Lavish measures no spill from f
 
 test("the Approve press sends the sha256 of both PDFs on the page (#783)", () => {
   const pages = {
-    india: { pages: ["data:image/png;base64,AAA"], file: { name: "Resume-I.pdf", data: "data:application/pdf;base64,PDF", sha256: "aa11" } },
-    international: { pages: ["data:image/png;base64,BBB"], file: { name: "Resume-G.pdf", data: "data:application/pdf;base64,PDF", sha256: "bb22" } },
+    india: { pages: ["data:image/png;base64,AAA"], file: { name: "Resume-I.pdf", data: "data:application/pdf;base64,PDF", sha256: "aa11", json: { name: "Resume-I.json", sha256: "cc33" } } },
+    international: { pages: ["data:image/png;base64,BBB"], file: { name: "Resume-G.pdf", data: "data:application/pdf;base64,PDF", sha256: "bb22", json: { name: "Resume-G.json", sha256: "dd44" } } },
   };
   const html = renderReviewPage({ ...data(), draft: true }, pages);
   expect(html).toContain('"name":"Resume-I.pdf","sha256":"aa11"');
   expect(html).toContain('"name":"Resume-G.pdf","sha256":"bb22"');
+  expect(html).toContain('"json":{"name":"Resume-I.json","sha256":"cc33"}');
+  expect(html).toContain('"json":{"name":"Resume-G.json","sha256":"dd44"}');
   const start = html.indexOf("getElementById('approve')");
   const handler = html.slice(start, html.indexOf("\n});", start));
   expect(handler).toContain("data: { pdfs: APPROVE_PDFS, pressedAt: new Date().toISOString()");
