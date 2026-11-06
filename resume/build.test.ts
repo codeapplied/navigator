@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { DRAFTS_DIR, draftsFolder } from "../scripts/data-dir";
-import { findTectonic, compile, compileFile, finalize, assertApproved, saveApproval, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
+import { findTectonic, compile, compileFile, finalize, assertApproved, saveApproval, approvalFromCodes, fingerprint, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
 import type { DocumentContent } from "./document";
 import { needsTectonic } from "./needs-tectonic";
 import { sha256File } from "../scripts/portfolio/inbox-status";
@@ -446,3 +446,30 @@ needsTectonic("a Draft survives its worktree being removed: rebuilt from the sav
     rmSync(folder, { recursive: true, force: true });
   }
 }, 120_000);
+
+// #775: with the tunnel down, `approve <code> <code>` in chat binds the Drafts.
+const draftAt = (name: string, body: string) => {
+  mkdirSync(SCRATCH, { recursive: true });
+  const pdfPath = join(SCRATCH, `${name}.pdf`);
+  const jsonPath = join(SCRATCH, `${name}.json`);
+  writeFileSync(pdfPath, body);
+  writeFileSync(jsonPath, `{"for":"${name}"}`);
+  return { pdfPath, jsonPath, txtPath: join(SCRATCH, `${name}.txt`) } as any;
+};
+
+test("a chat approval whose codes match the PDFs binds both Drafts", () => {
+  const i = draftAt("code-I", "india pdf");
+  const g = draftAt("code-G", "intl pdf");
+  const press = approvalFromCodes([fingerprint(g.pdfPath), fingerprint(i.pdfPath).toUpperCase()], i, g);
+  expect(() => assertApproved(press, i, g)).not.toThrow();
+  writeFileSync(g.pdfPath, "edited");
+  expect(() => assertApproved(press, i, g)).toThrow(/code-G\.pdf changed after the Approve press/);
+});
+
+test("a chat approval with a wrong or missing code refuses, naming the file", () => {
+  const i = draftAt("bad-I", "india pdf");
+  const g = draftAt("bad-G", "intl pdf");
+  expect(() => approvalFromCodes([fingerprint(i.pdfPath), "deadbeef"], i, g)).toThrow(/no code matches bad-G\.pdf/);
+  expect(() => approvalFromCodes([fingerprint(i.pdfPath)], i, g)).toThrow(/expected 2 code/);
+  expect(() => approvalFromCodes([], i, g)).toThrow(/expected 2 code/);
+});

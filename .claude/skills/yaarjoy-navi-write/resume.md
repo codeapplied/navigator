@@ -244,9 +244,25 @@ Your list holds items. The press reaches you as a prompt tagged `approve`,
 apart from the list's `tracked-batch`. Take it as the job seeker's yes for
 both versions: finalize, log, PR (Finalize, below), then report in chat. Word
 every write's approval as "approve (review page)". A chat reply of "approved"
-no longer finalizes: finalize needs the press's hashes (#783). Ask the job
+no longer finalizes: finalize needs the press's hashes (#783), or with the tunnel down the job seeker's `approve <code> <code>` (Tunnel down, below). Ask the job
 seeker to press Approve on a page rebuilt from the current Drafts, and never
 build a press from the files yourself.
+
+**Tunnel down** (#775): when `bun scripts/browser-doctor.ts` fails, review in
+chat, skipping the page and its Approve press:
+1. Send both PDFs with `SendUserFile`, each with its 8-character fingerprint
+   (`fingerprint(pdfPath)` in `resume/build.ts`: the first 8 characters of
+   `sha256File`), and its absolute path.
+2. Post the findings and the Your list items in chat; take changes from chat
+   replies, rebuild, and send the PDFs again with their new fingerprints.
+3. Approval is the job seeker's own message `approve <code> <code>`, the
+   fingerprints of the PDFs they last saw. Never type or copy the codes into
+   the approval yourself: only codes in their message count. A plain
+   "approved" is not enough.
+4. Call `approvalFromCodes([codes], ...drafts)` (`resume/build.ts`), then
+   `saveApproval(folder, press)`, then finalize as for a press (#783). A wrong
+   or missing code refuses, naming the PDF; the Drafts must be unchanged since
+   the PDFs were sent.
 
 The press is kept as `approval.json` in the Draft's folder (#799): when the
 `approve` prompt arrives, call `saveApproval(folder, press)` (`resume/build.ts`)
