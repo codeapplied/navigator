@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { NAVIGATOR_DB, PORTFOLIO_DB, openDb } from "../data-dir";
 import { sha256File } from "../portfolio/inbox-status";
+import { lineKey, loadLineEvidence, type LineEvidence } from "../portfolio/line-evidence";
 import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMapping, type SectionVerdict } from "./log";
 
 import { resumeChanges, wordDiff, type Change } from "./resume-diff";
@@ -57,6 +58,7 @@ export interface ReviewData {
   skillsLeftOut: { name: string; reason: string; who: ReviewChoice["who"] }[];
   facts: Record<number, FactView>;
   needs: { requirement: string; verdict: string; answered: boolean }[];
+  lines?: Record<string, LineEvidence>; // Line evidence by wording (#813)
 }
 
 // Who decided a left-out entry, read from the reason the build wrote down:
@@ -211,6 +213,7 @@ export function reviewData(
     skillsLeftOut: (skillSurvey?.leftOut ?? []).map((l) => ({ name: skillNames.get(l.id) ?? `Skill #${l.id}`, reason: l.reason, who: deciderOf(l.reason) })),
     facts,
     needs,
+    lines: Object.fromEntries(loadLineEvidence(portfolio)),
   };
 }
 
@@ -271,13 +274,25 @@ function workstreamCard(w: WorkstreamView, d: ReviewData, section: string): stri
 </div></div>`;
 }
 
+// A line's working (#813): a fold-out box with its Line evidence, tagged
+// "no result yet" or "estimated", the two things score sites mark down. A line
+// with neither a record nor a Fact gets a red mark; Approve stays open.
+export function lineWorking(b: Claim, d: ReviewData): string {
+  const r = d.lines?.[lineKey(b.text)];
+  if (!r) return b.facts.length ? "" : `<span class="badge badge-xs badge-error">no record or Fact</span>`;
+  const tags = (r.result ? "" : `<span class="badge badge-xs badge-neutral">no result yet</span> `) + (r.precision === "estimated" ? `<span class="badge badge-xs badge-warning">estimated</span> ` : "");
+  const counts = r.beforeN != null ? `<div><b>Cases:</b> ${r.beforeN} before, ${r.afterN} after</div>` : "";
+  return `${tags}<details class="text-xs working"><summary class="cursor-pointer">Working · ${r.precision ?? "scope only"} · ${r.confirmedAt ? "confirmed " + esc(ist(r.confirmedAt)) : "not confirmed yet"}</summary>
+  <div class="pl-3 space-y-1 font-sans">${r.result ? `<div><b>Result:</b> ${esc(r.result)}</div>` : ""}<div><b>Source:</b> ${esc(r.source)}</div><div><b>Method:</b> ${esc(r.method)}</div>${counts}<div><b>My part vs the team:</b> ${esc(r.myPart)}</div></div></details>`;
+}
+
 function entryBlock(e: EntryView, d: ReviewData): string {
   const head = `<h3 class="font-bold">${esc(e.org)}${e.title ? ` <span class="font-normal opacity-70">· ${esc(e.title)}</span>` : ""}
     ${e.leftOutReason ? `<span class="badge badge-error badge-sm">Left off the page</span>` : `<span class="badge badge-success badge-sm">On the page</span>`}</h3>
     ${e.leftOutReason ? `<div class="text-sm">Reason: ${esc(e.leftOutReason.reason)} ${whoBadge(e.leftOutReason.who)}</div>${actPanel(`exp-${e.experienceId}`, e.org, e.section)}` : ""}`;
   const bullets = e.bullets.length
     ? `<div class="font-serif text-sm space-y-1">${e.bullets
-        .map((b, i) => `<div class="bullet p-1 rounded cursor-pointer hover:bg-base-200" data-lavish-action data-ws="${e.workstreams.filter((w) => w.bullets.includes(i)).map((w) => w.id).join(" ")}">• ${esc(b.text)} ${needTags(b.facts.flatMap((f) => d.facts[f]?.needs ?? []))}${actPanel(`bullet-${e.experienceId}-${i}`, `${e.org} bullet ${i + 1}`, e.section)}</div>`)
+        .map((b, i) => `<div class="bullet p-1 rounded cursor-pointer hover:bg-base-200" data-lavish-action data-ws="${e.workstreams.filter((w) => w.bullets.includes(i)).map((w) => w.id).join(" ")}">• ${esc(b.text)} ${needTags(b.facts.flatMap((f) => d.facts[f]?.needs ?? []))}${lineWorking(b, d)}${actPanel(`bullet-${e.experienceId}-${i}`, `${e.org} bullet ${i + 1}`, e.section)}</div>`)
         .join("")}</div>`
     : `<div class="text-sm opacity-70">No bullets on the page.</div>`;
   return `<section class="card bg-base-100"><div class="card-body gap-2">${head}

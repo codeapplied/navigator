@@ -9,6 +9,9 @@ import { findTectonic, compile, compileFile, finalize, assertApproved, saveAppro
 import type { DocumentContent } from "./document";
 import { needsTectonic } from "./needs-tectonic";
 import { sha256File } from "../scripts/portfolio/inbox-status";
+import { Database } from "bun:sqlite";
+import { createSchema } from "../scripts/portfolio/schema";
+import { loadLineEvidence } from "../scripts/portfolio/line-evidence";
 
 const SCRATCH = join(tmpdir(), "navigator-build-test");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -484,3 +487,19 @@ needsTectonic("a chat approval saved with saveApproval is accepted by finalize",
   expect(existsSync(join(dest, "i.pdf"))).toBe(true);
   expect(existsSync(join(folder, "approval.json"))).toBe(false);
 }, 120_000);
+
+needsTectonic("finalize with the portfolio confirms the Line evidence of the approved lines, at the press time (#813)", () => {
+  const portfolio = new Database(":memory:");
+  createSchema(portfolio);
+  portfolio.run("INSERT INTO experience (id, kind, org, title) VALUES (1, 'job', 'Fixture Corp', 'Engineer')");
+  const line = (FIXTURE.sections[1] as any).entries[0].bullets[1].text;
+  for (const w of [line, "A line not on this Resume"]) {
+    portfolio.query("INSERT INTO line_evidence (wording, experience_id, source, method, my_part, made_on) VALUES (?, 1, 's', 'm', 'p', '2026-11-06')").run(w);
+  }
+  const result = compile(FIXTURE, join(SCRATCH, "line-evidence"), "line-evidence");
+  const press = { ...pressOf(result.pdfPath), pressedAt: "2026-11-06T10:00:00Z" };
+  finalize(result, join(SCRATCH, "final", "line-evidence.pdf"), press, portfolio);
+  const all = loadLineEvidence(portfolio);
+  expect(all.get(line)?.confirmedAt).toBe("2026-11-06T10:00:00Z");
+  expect(all.get("A line not on this Resume")?.confirmedAt).toBeNull();
+}, 60_000);

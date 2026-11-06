@@ -152,6 +152,18 @@ nothing keeps a row with `shows_nothing_reason`. Rows are the agent's
 reading, not claims: no confirm step, no Read-back, no `builder_*` view.
 Company details (figures, client names, contents) stay out of `shows`.
 
+**`line_evidence`** (#813): the working behind one Resume line, so the
+line may rest on it instead of a confirmed Fact (#812). One row per exact
+`wording`, whitespace tidied (`lineKey` in `scripts/portfolio/line-evidence.ts`),
+shared by both markets: a changed wording needs a new row. Each row carries
+`experience_id`, `source` (the raw data: file and table or query), `method`
+(the working, step by step), `result` (NULL = no result yet: scope only),
+`precision` (exact/estimated), `my_part` (the job seeker's part vs the
+team's), and `before_n`/`after_n` for a before/after number: under 10 on
+either side is refused (`min_10_cases`). `confirmed_at` is set only by the
+Approve press, through `finalize(..., portfolio)`; nothing else confirms a row.
+The review page shows each row under its line.
+
 ### The profile (#755)
 
 Each Skill read three ways, kept apart: can do (its readings), the level

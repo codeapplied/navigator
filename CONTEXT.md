@@ -170,6 +170,10 @@ _Avoid_: Competency, keyword, soft skill
 A named product the job seeker used (Pipedrive, Clay, Claude Code). It prints only when a Bullet on the same page shows the work it did.
 _Avoid_: Software skill, platform
 
+**Line evidence**:
+The working behind one Bullet's exact wording: the raw data it came from, how the result was worked out, whether it is exact or estimated, and the job seeker's part against the team's. It lets a Bullet rest on the work itself instead of a confirmed Fact (#812); the Approve press confirms it. A changed wording needs new Line evidence.
+_Avoid_: Evidence (that is the agent's reading of outside checks, #754), proof, citation
+
 **Derived figure**:
 A number on a Resume that the builder works out from the numbers stored in Facts (a share, multiple, rate or average), not one a Fact states. It is only ever what its inputs support.
 _Avoid_: Calculated number, metric
