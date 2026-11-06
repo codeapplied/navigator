@@ -13,7 +13,7 @@
     {
       "type": "summary",
       "claim": {
-        "text": "Sales operations and GTM engineering builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. Built the CRM, lead-enrichment and sales-reporting systems a 4-person B2B sales team ran its pipeline and outbound on.",
+        "text": "Revenue operations and GTM engineering builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. Built the CRM and lead-enrichment systems a 4-person B2B sales team ran its pipeline and outbound on.",
         "facts": [
           3,
           233,
@@ -42,7 +42,7 @@
               ]
             },
             {
-              "text": "Built BI dashboards and funnel reports in Pipedrive Insights (conversion by stage, lead-to-deal rate, deals added) for the reps and CEO in biweekly and monthly sales reviews, and used them to find stuck deal stages",
+              "text": "Built BI dashboards and funnel reports in Pipedrive Insights (conversion by stage and lead-to-deal rate) for the reps and CEO in biweekly and monthly sales reviews, and used them to find stuck deal stages",
               "facts": [
                 351,
                 352,
@@ -58,16 +58,15 @@
               ]
             },
             {
-              "text": "Turned the CEO’s sales-coverage, account-ownership and proposal-review structure into a Pipedrive process; wrote a 28-field CRM data dictionary and a 32-page operations reference, and gave reps pre-call research briefs",
+              "text": "Turned the CEO’s sales-coverage, account-ownership and proposal-review structure into a Pipedrive process, with a 28-field CRM data dictionary and a 32-page operations reference",
               "facts": [
                 327,
                 348,
-                320,
-                259
+                320
               ]
             },
             {
-              "text": "Owned a tender-discovery system the CEO assigned for the Canadian market, choosing per-portal Python scrapers over AI-assisted scraping after a benchmark: 5 portals feed a relevance filter, SQLite and an Excel tracker, then Pipedrive deals; roughly 3-4 of the tenders it found reached a bid submission",
+              "text": "Owned a tender-discovery system the CEO assigned: Python scrapers on 5 Canadian portals, chosen over AI scraping in a benchmark, a relevance filter and an Excel tracker; 9 of 22 tracked tenders became Pipedrive deals and an estimated 3-4 reached a bid submission",
               "facts": [
                 363,
                 10,
@@ -76,6 +75,7 @@
                 339,
                 29,
                 14,
+                25,
                 354,
                 23
               ]
@@ -93,13 +93,12 @@
               ]
             },
             {
-              "text": "Ran most outbound for the reps from their own mailboxes through the Pipedrive and Azure APIs, with sequences timed to buying signals and automated call follow-ups; drew external replies on 61 of 132 outreach and partnership threads, which led to 3 demo sessions and an estimated 3 deal-stage opportunities",
+              "text": "Ran most outbound for the reps from their own mailboxes through the Pipedrive and Azure APIs, timed to buying signals; drew external replies on 61 of 132 outreach and partnership threads, which led to 3 demo sessions and an estimated 3 deal-stage opportunities",
               "facts": [
                 254,
                 290,
                 255,
                 252,
-                243,
                 284,
                 288,
                 292,
@@ -161,15 +160,6 @@
                 49,
                 195,
                 369
-              ]
-            },
-            {
-              "text": "Ran a 480-respondent conjoint survey on willingness to pay; certification carried 31% of attribute weight, price 25%",
-              "facts": [
-                51,
-                238,
-                52,
-                60
               ]
             }
           ]
