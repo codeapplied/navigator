@@ -1,6 +1,7 @@
 // Tests for scripts/documents/review-page.ts: the Resume review page (#230).
 import { test, expect } from "bun:test";
-import { claimsOf, deciderOf, loadOutcomes, outcomesPath, renderReviewPage, type FactView, type ReviewData } from "./review-page";
+import { claimsOf, deciderOf, loadOutcomes, outcomesPath, ownerOf, renderReviewPage, shownLines, type FactView, type ReviewData } from "./review-page";
+import { workingHash, type LineEvidence } from "../portfolio/line-evidence";
 
 test("deciderOf reads who left an entry out from the reason the build wrote", () => {
   expect(deciderOf("Claim limit 48: the job seeker keeps Subject Representative off every Resume")).toBe("job seeker");
@@ -234,7 +235,8 @@ test("the Approve press sends the sha256 of both PDFs on the page (#783)", () =>
   expect(html).toContain('"json":{"name":"Resume-G.json","sha256":"dd44"}');
   const start = html.indexOf("getElementById('approve')");
   const handler = html.slice(start, html.indexOf("\n});", start));
-  expect(handler).toContain("data: { pdfs: APPROVE_PDFS, pressedAt: new Date().toISOString()");
+  expect(handler).toContain("data: { pdfs: APPROVE_PDFS, lines: APPROVE_LINES, pressedAt: new Date().toISOString()");
+  expect(html).toContain("const APPROVE_LINES = [];");
   expect(handler).not.toContain("data: {}");
 });
 
@@ -259,4 +261,19 @@ test("each line shows its working, tagged no result yet or estimated; a line wit
   expect(html).toContain("Working · scope only · confirmed 2026-11-06 15:30 IST");
   expect(html).toMatch(/badge-neutral">no result yet<\/span>/);
   expect(html.match(/no record or Fact/g)?.length).toBe(1);
+});
+
+test("an entry whose lines rest only on Line evidence still finds its Experience (#813)", () => {
+  const rec = { id: 1, wording: "Cut days in stage", experienceId: 4, source: "s", method: "m", result: null, precision: null, myPart: "p", beforeN: null, afterN: null, madeOn: "2026-11-06", confirmedAt: null } as LineEvidence;
+  expect(ownerOf([{ text: "Cut  days in stage", facts: [] }], new Map(), new Map([["Cut days in stage", rec]]))).toBe(4);
+  expect(ownerOf([{ text: "No record", facts: [] }], new Map(), new Map())).toBeUndefined();
+});
+
+test("the press carries only the records drawn under their own Experience; another Experience's record counts as none (#813)", () => {
+  const d = data();
+  d.entries[0].bullets = [{ text: "Mine", facts: [] }, { text: "Theirs", facts: [] }];
+  const rec = { source: "s", method: "m", result: null, precision: null, myPart: "p", beforeN: null, afterN: null, madeOn: "2026-11-06", confirmedAt: null } as const;
+  d.lines = { Mine: { ...rec, id: 1, wording: "Mine", experienceId: 1 }, Theirs: { ...rec, id: 2, wording: "Theirs", experienceId: 9 } };
+  expect(shownLines(d)).toEqual([{ id: 1, sha256: workingHash(d.lines.Mine) }]);
+  expect(renderReviewPage(d).match(/no record or Fact/g)?.length).toBe(1);
 });

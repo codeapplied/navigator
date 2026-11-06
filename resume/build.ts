@@ -23,7 +23,7 @@ import type { DocumentContent } from "./document";
 import { DRAFTS_DIR, draftTarget, draftTargetOfCwd, draftsFolder, tidyDraftsFolder } from "../scripts/data-dir";
 import type { Database } from "bun:sqlite";
 import { sha256File } from "../scripts/portfolio/inbox-status";
-import { confirmLineEvidence } from "../scripts/portfolio/line-evidence";
+import { confirmLineEvidence, type ShownLine } from "../scripts/portfolio/line-evidence";
 
 const HERE = import.meta.dir;
 const TECTONIC_BUNDLE = "https://relay.fullyjustified.net/default_bundle_v33.tar";
@@ -440,6 +440,7 @@ export function keep(result: BuildResult, destPdf: string): void {
 export interface Approval {
   pdfs: { name: string; sha256: string; json: { name: string; sha256: string } }[];
   pressedAt?: string;
+  lines?: ShownLine[]; // the Line evidence the page showed (#813); none from approve codes
 }
 
 // The press is kept beside the Draft (#799), so a later chat can finalize
@@ -448,8 +449,8 @@ const APPROVAL_FILE = "approval.json";
 
 export function saveApproval(folder: string, press: Approval): void {
   mkdirSync(folder, { recursive: true });
-  const { pdfs, pressedAt } = press;
-  writeFileSync(join(folder, APPROVAL_FILE), JSON.stringify({ pdfs, pressedAt }, null, 2));
+  const { pdfs, pressedAt, lines } = press;
+  writeFileSync(join(folder, APPROVAL_FILE), JSON.stringify({ pdfs, pressedAt, lines }, null, 2));
 }
 
 function readApproval(folder: string): Approval {
@@ -507,8 +508,9 @@ export function assertApproved(approved: Approval, ...drafts: BuildResult[]): vo
   }
 }
 
-// Given portfolio (opened with openForWrite), the press also confirms the Line
-// evidence of every line in the approved Selection (#813).
+// Given portfolio (inside withWrite), the press also confirms the Line evidence
+// the page showed, each record only while it still hashes as shown (#813).
+// Approve codes carry no lines, so they confirm none.
 export function finalize(result: BuildResult, destPdf: string, press?: Approval, portfolio?: Database): void {
   if (!/\.pdf$/.test(destPdf)) throw new Error(`finalize writes a .pdf; got ${destPdf}`);
   const approved = press ?? readApproval(dirname(result.pdfPath));
@@ -518,7 +520,7 @@ export function finalize(result: BuildResult, destPdf: string, press?: Approval,
   if (pages !== 1) {
     throw new Error(`a Resume is one page; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
   }
-  if (portfolio) confirmLineEvidence(portfolio, JSON.parse(readFileSync(result.jsonPath, "utf8")), approved.pressedAt ?? new Date().toISOString());
+  if (portfolio) confirmLineEvidence(portfolio, approved.lines ?? [], approved.pressedAt ?? new Date().toISOString());
   keep(result, destPdf);
   for (const f of [result.pdfPath, result.txtPath, result.jsonPath]) rmSync(f, { force: true });
   const folder = dirname(result.pdfPath);

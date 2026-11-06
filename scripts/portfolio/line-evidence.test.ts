@@ -2,7 +2,7 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createSchema } from "./schema";
-import { confirmLineEvidence, lineKey, loadLineEvidence } from "./line-evidence";
+import { confirmLineEvidence, lineKey, loadLineEvidence, workingHash } from "./line-evidence";
 
 function db(): Database {
   const d = new Database(":memory:");
@@ -41,20 +41,46 @@ test("wording is stored tidy, one record per wording, and lineKey tidies a print
   expect(lineKey("  Cut\n days   in stage ")).toBe("Cut days in stage");
 });
 
-test("the Approve press confirms the records of the approved lines only, once", () => {
+const shown = (d: Database, wording: string) => { const r = loadLineEvidence(d).get(wording)!; return { id: r.id, sha256: workingHash(r) }; };
+
+test("the Approve press confirms the records the page showed, once", () => {
   const d = db();
   add(d);
-  add(d, { wording: "Not on this Resume" });
-  const selection = { sections: [{ type: "experience", entries: [{ bullets: [{ text: "Cut  days in stage", facts: [] }, { text: "Fact-backed line", facts: [3] }] }] }] };
-  expect(confirmLineEvidence(d, selection, "2026-11-06T10:00:00Z")).toBe(1);
-  expect(confirmLineEvidence(d, selection, "2026-11-07T10:00:00Z")).toBe(0);
+  add(d, { wording: "Not shown on the page" });
+  const press = [shown(d, "Cut days in stage")];
+  expect(confirmLineEvidence(d, press, "2026-11-06T10:00:00Z")).toBe(1);
+  expect(confirmLineEvidence(d, press, "2026-11-07T10:00:00Z")).toBe(0);
   const all = loadLineEvidence(d);
   expect(all.get("Cut days in stage")?.confirmedAt).toBe("2026-11-06T10:00:00Z");
-  expect(all.get("Not on this Resume")?.confirmedAt).toBeNull();
+  expect(all.get("Not shown on the page")?.confirmedAt).toBeNull();
+});
+
+test("a record changed after the page showed it is not confirmed by the press", () => {
+  const d = db();
+  add(d);
+  const press = [shown(d, "Cut days in stage")];
+  d.run("UPDATE line_evidence SET result = '13 to 4 days'");
+  expect(confirmLineEvidence(d, press, "2026-11-06T10:00:00Z")).toBe(0);
+  expect(loadLineEvidence(d).get("Cut days in stage")?.confirmedAt).toBeNull();
+});
+
+test("a record is born unconfirmed, and editing a confirmed record's working unconfirms it", () => {
+  const d = db();
+  expect(() => d.run("INSERT INTO line_evidence (wording, experience_id, source, method, my_part, made_on, confirmed_at) VALUES ('x', 1, 's', 'm', 'p', '2026-11-06', '2026-11-06')")).toThrow(/only by the Approve press/);
+  add(d);
+  confirmLineEvidence(d, [shown(d, "Cut days in stage")], "2026-11-06T10:00:00Z");
+  d.run("UPDATE line_evidence SET precision = 'estimated'");
+  expect(loadLineEvidence(d).get("Cut days in stage")?.confirmedAt).toBeNull();
+});
+
+test("a stored wording with odd whitespace is still found by its tidied key", () => {
+  const d = db();
+  add(d, { wording: "Cut days in stage" });
+  expect(loadLineEvidence(d).get(lineKey("Cut days in stage"))?.wording).toBe("Cut days in stage");
 });
 
 test("a db made before the table existed reads as no records and confirms nothing", () => {
   const d = new Database(":memory:");
   expect(loadLineEvidence(d).size).toBe(0);
-  expect(confirmLineEvidence(d, { text: "a", facts: [] }, "2026-11-06T10:00:00Z")).toBe(0);
+  expect(confirmLineEvidence(d, [{ id: 1, sha256: "x" }], "2026-11-06T10:00:00Z")).toBe(0);
 });
