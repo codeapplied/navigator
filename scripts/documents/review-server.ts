@@ -158,6 +158,8 @@ export function sendState(r: Review) {
     ready: waiting.length === 0,
     waiting,
     files: r.drafts.map((d) => ({ market: d.market, label: LABEL[d.market], sendAs: d.sendAs, title: d.title, findings: d.findings.map((f) => `${f.where}: ${f.message}`) })),
+    // Findings Claude read by hand and accepted, each with why: shown at Send, never hidden.
+    accepted: (r.plan.accepted ?? []).map((a) => ({ what: `${a.check} · ${a.where}`, why: a.why })),
     sent: r.answers.sent ?? null,
   };
 }
@@ -341,7 +343,8 @@ function draw() {
   $('planted').innerHTML = (V.planted ? '<div class="note">One line was planted to keep the check honest: ' + esc(V.planted.truth) + ' You ' + (V.planted.caught ? '<b>caught it</b>.' : '<b>marked it true</b>.') + ' It is not on the Resume.</div>' : '') +
     (step === 3 ? '<div class="row"><button class="go" onclick="show(3)">Next: send</button></div>' : '');
   $('files').innerHTML = V.send.files.map((f) => '<div class="file"><b>' + esc(f.sendAs) + '</b><span>' + esc(f.label) + ' · PDF title "' + esc(f.title) + '" · <a href="/file/' + (f.market === 'india' ? 'I' : 'G') + '.pdf" target="_blank">open</a></span>' +
-    '<span></span><span class="' + (f.findings.length ? 'bad' : 'ok') + '">' + (f.findings.length ? 'Machine checks failed: ' + f.findings.map(esc).join('; ') : '✓ machine checks pass') + '</span></div>').join('');
+    '<span></span><span class="' + (f.findings.length ? 'bad' : 'ok') + '">' + (f.findings.length ? 'Machine checks failed: ' + f.findings.map(esc).join('; ') : '✓ machine checks pass') + '</span></div>').join('') +
+    (V.send.accepted.length ? '<details><summary>Claude checked ' + V.send.accepted.length + ' by hand</summary>' + V.send.accepted.map((a) => '<div class="src">' + esc(a.what) + '<br>' + esc(a.why) + '</div>').join('') + '</details>' : '');
   $('send').disabled = !V.send.ready || !!V.send.sent;
   $('sendNote').textContent = V.send.sent ? 'Sent ✓' : V.send.ready ? '' : 'Waiting on: ' + V.send.waiting.join(', ');
   return step;

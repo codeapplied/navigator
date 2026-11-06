@@ -182,3 +182,10 @@ describe("the page", () => {
     expect(html).not.toContain("window.lavish");
   });
 });
+
+test("findings Claude accepted show at Send, with why", () => {
+  findings = [{ check: "claim-limit-prose", where: "summary", message: "check by hand" }];
+  const r = setup({ ...PLAN, accepted: [{ check: "claim-limit-prose", where: "summary", why: "no time-saved figure" }] });
+  expect(view(r).send.accepted).toEqual([{ what: "claim-limit-prose · summary", why: "no time-saved figure" }]);
+  expect(view(r).send.waiting).not.toContain("machine checks");
+});
