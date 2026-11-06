@@ -19,4 +19,6 @@ export const ANNOYS_SERVER_BLOCK = ANNOYS_BLOCK.replace(
       msg.textContent = 'sent ✓'; txt.value = ''; sel = '';
     } catch { msg.textContent = 'not saved ✗'; }
   });`,
-).replace("for (const h of document.querySelectorAll('h1,h2,h3')) {", "for (const h of document.querySelectorAll('h1,h2,h3')) { if (!h.offsetParent) continue;");
+)
+  .replace("for (const h of document.querySelectorAll('h1,h2,h3')) {", "for (const h of document.querySelectorAll('h1,h2,h3')) { if (!h.offsetParent) continue;")
+  .replace('<div id="annoys" ', '<div id="annoys" role="complementary" aria-label="Feedback" ');

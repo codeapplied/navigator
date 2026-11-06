@@ -179,6 +179,8 @@ export async function handle(r: Review, req: Request): Promise<Response> {
   const path = url.pathname;
   if (req.method === "GET" && path === "/") return new Response(renderPage(r), { headers: { "content-type": "text/html; charset=utf-8" } });
   if (req.method === "GET" && path === "/api/view") return json(view(r));
+  // The accessibility scan's script (axe-core, a dev dependency), for Claude's checks only.
+  if (req.method === "GET" && path === "/axe.min.js") return new Response(Bun.file(join(import.meta.dir, "..", "..", "node_modules", "axe-core", "axe.min.js")), { headers: { "content-type": "text/javascript" } });
   const file = path.match(/^\/file\/(I|G)\.(pdf|png)$/);
   if (req.method === "GET" && file) {
     const d = r.drafts.find((x) => SUFFIX[x.market] === file[1])!;
@@ -255,14 +257,14 @@ export const cleanUp = () => rmSync(PNG_DIR, { recursive: true, force: true });
 // ---------- the page ----------
 
 const CSS = `
-:root{--ink:#1f2937;--soft:#6b7280;--line:#e5e7eb;--ok:#047857;--warn:#b45309;--bad:#b91c1c;--accent:#059669}
+:root{--ink:#1f2937;--soft:#6b7280;--line:#e5e7eb;--ok:#047857;--warn:#b45309;--bad:#b91c1c;--accent:#047857}
 *{box-sizing:border-box}html{font-size:90%}body{margin:0;font:1rem/1.5 system-ui,sans-serif;color:var(--ink);background:#f3f4f6}
 main{max-width:64rem;margin:0 auto;padding:1rem}h1{font-size:1.3rem;margin:.2rem 0 .8rem}h2{font-size:1.1rem;margin:0 0 .6rem}
 .steps{display:flex;gap:.5rem;margin-bottom:1rem}.steps span{padding:.2rem .7rem;border-radius:1rem;background:#fff;border:1px solid var(--line);color:var(--soft)}
 .steps span.on{background:var(--accent);color:#fff;border-color:var(--accent)}.steps span.done{color:var(--ok);border-color:var(--ok)}
 section{display:none;background:#fff;border:1px solid var(--line);border-radius:.6rem;padding:1rem}section.on{display:block}
-.glance{text-align:center}.glance img{max-width:100%;max-height:calc(100vh - 9rem);border:1px solid var(--line);box-shadow:0 1px 4px #0002}
-.timer{font-variant-numeric:tabular-nums;color:var(--soft)}label{display:block;font-weight:600;margin:.8rem 0 .3rem}
+.glance img{display:block;width:100%;border:1px solid var(--line);box-shadow:0 1px 4px #0002}
+.timer{position:sticky;top:0;background:#fffe;padding:.3rem;margin:0;text-align:center;font-variant-numeric:tabular-nums;color:var(--soft)}label{display:block;font-weight:600;margin:.8rem 0 .3rem}
 input[type=text],textarea{width:100%;font:inherit;padding:.45rem .6rem;border:1px solid #cbd5e1;border-radius:.4rem}
 button{font:inherit;padding:.45rem .9rem;border-radius:.4rem;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
 button.go{background:var(--accent);color:#fff;border-color:var(--accent)}button:disabled{opacity:.45;cursor:not-allowed}
@@ -285,7 +287,7 @@ export function renderPage(r: Review): string {
 
 <section id="step1" aria-labelledby="h1">
   <h2 id="h1">Step 1 · First look</h2>
-  <div id="before"><p>The Resume shows for ${GLANCE_SECONDS} seconds, the way a recruiter first sees it, then hides. Then two questions.</p>
+  <div id="before"><p>The Resume shows for ${GLANCE_SECONDS} seconds, full width, the way a recruiter first sees it; scroll if you like. Then it hides and asks two questions.</p>
   <div class="row"><button class="go" id="start">Show the Resume</button></div></div>
   <div id="glance" class="glance" hidden><p class="timer" id="timer" aria-live="polite"></p><img id="glanceImg" alt="The Resume, India version, as printed"></div>
   <form id="ask" hidden>
