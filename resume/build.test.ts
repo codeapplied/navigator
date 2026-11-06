@@ -473,3 +473,14 @@ test("a chat approval with a wrong or missing code refuses, naming the file", ()
   expect(() => approvalFromCodes([fingerprint(i.pdfPath)], i, g)).toThrow(/expected 2 code/);
   expect(() => approvalFromCodes([], i, g)).toThrow(/expected 2 code/);
 });
+
+// #775: the chat approval's saved press is what finalize reads back.
+needsTectonic("a chat approval saved with saveApproval is accepted by finalize", () => {
+  const folder = join(SCRATCH, "chat-press");
+  const r = compile(FIXTURE, folder, "cp-I");
+  saveApproval(folder, approvalFromCodes([fingerprint(r.pdfPath)], r));
+  const dest = join(SCRATCH, "final-chat");
+  finalize(r, join(dest, "i.pdf"));
+  expect(existsSync(join(dest, "i.pdf"))).toBe(true);
+  expect(existsSync(join(folder, "approval.json"))).toBe(false);
+}, 120_000);
