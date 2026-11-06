@@ -15,7 +15,7 @@
 // unavailable, MiKTeX can compile template.tex with the same four fonts
 // copied into ./fonts/ (`xelatex` or `lualatex` -- \usepackage{fontspec}
 // needs one of them); that path is not automated here.
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { inflateSync } from "node:zlib";
@@ -437,6 +437,32 @@ export function keep(result: BuildResult, destPdf: string): void {
 // A Draft rebuilt after the press no longer matches and is refused.
 export interface Approval {
   pdfs: { name: string; sha256: string; json: { name: string; sha256: string } }[];
+  pressedAt?: string;
+}
+
+// The press is kept beside the Draft (#799), so a later chat can finalize
+// without a fresh review. Written from the press data only, never from the files.
+const APPROVAL_FILE = "approval.json";
+
+export function saveApproval(folder: string, press: Approval): void {
+  mkdirSync(folder, { recursive: true });
+  const { pdfs, pressedAt } = press;
+  writeFileSync(join(folder, APPROVAL_FILE), JSON.stringify({ pdfs, pressedAt }, null, 2));
+}
+
+function readApproval(folder: string): Approval {
+  const file = join(folder, APPROVAL_FILE);
+  if (!existsSync(file)) throw new Error(`no Approve press saved in ${folder}; review and approve it first.`);
+  return JSON.parse(readFileSync(file, "utf8")) as Approval;
+}
+
+// Drops approval.json once no PDF it names is left, so the folder can empty.
+function clearApproval(folder: string, approved: Approval): void {
+  if (!approved.pdfs.some((p) => existsSync(join(folder, p.name)))) rmSync(join(folder, APPROVAL_FILE), { force: true });
+}
+
+function istOf(iso: string): string {
+  return new Date(Date.parse(iso) + 330 * 60_000).toISOString().slice(0, 16).replace("T", " ") + " IST";
 }
 
 // Refuses a Draft whose PDF or Selection JSON isn't one the press named, or
@@ -459,9 +485,11 @@ export function assertApproved(approved: Approval, ...drafts: BuildResult[]): vo
   }
 }
 
-export function finalize(result: BuildResult, destPdf: string, approved: Approval): void {
+export function finalize(result: BuildResult, destPdf: string, press?: Approval): void {
   if (!/\.pdf$/.test(destPdf)) throw new Error(`finalize writes a .pdf; got ${destPdf}`);
+  const approved = press ?? readApproval(dirname(result.pdfPath));
   assertApproved(approved, result);
+  if (approved.pressedAt) console.log(`Approve press made ${istOf(approved.pressedAt)}`);
   const { pages, overflowLines } = readPdf(result.pdfPath);
   if (pages !== 1) {
     throw new Error(`a Resume is one page; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
@@ -469,6 +497,7 @@ export function finalize(result: BuildResult, destPdf: string, approved: Approva
   keep(result, destPdf);
   for (const f of [result.pdfPath, result.txtPath, result.jsonPath]) rmSync(f, { force: true });
   const folder = dirname(result.pdfPath);
+  clearApproval(folder, approved);
   if (dirname(folder) === DRAFTS_DIR) tidyDraftsFolder(folder);
 }
 

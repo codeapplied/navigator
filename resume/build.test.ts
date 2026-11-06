@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { DRAFTS_DIR, draftsFolder } from "../scripts/data-dir";
-import { findTectonic, compile, compileFile, finalize, assertApproved, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
+import { findTectonic, compile, compileFile, finalize, assertApproved, saveApproval, renderContentTex, renderLetterTex, compileLetter, keep, tex, texUrl, displayUrl, fixHyphenToUnicode, FIXTURE, type ResumeContent, type Person } from "./build";
 import type { DocumentContent } from "./document";
 import { needsTectonic } from "./needs-tectonic";
 import { sha256File } from "../scripts/portfolio/inbox-status";
@@ -373,6 +373,28 @@ needsTectonic("finalize refuses a press that names no JSON for the Draft", () =>
   const dest = join(SCRATCH, "final", "nojson.pdf");
   expect(() => finalize(result, dest, { pdfs: [{ name, sha256 }] } as any)).toThrow(/nojson\.json is not among the files the Approve press named/);
 }, 60_000);
+
+// #799: the press is saved beside the Draft; a later chat finalizes from it.
+needsTectonic("finalize reads the saved press, refuses a changed PDF, and clears approval.json once no named PDF is left", () => {
+  const folder = join(SCRATCH, "saved-press");
+  const i = compile(FIXTURE, folder, "sp-I");
+  const g = compile(FIXTURE, folder, "sp-G");
+  saveApproval(folder, { ...pressOf(i.pdfPath, g.pdfPath), pressedAt: "2026-11-06T04:00:00.000Z" });
+  expect(existsSync(join(folder, "approval.json"))).toBe(true);
+  const dest = join(SCRATCH, "final-saved");
+  finalize(i, join(dest, "i.pdf"));
+  expect(existsSync(join(folder, "approval.json"))).toBe(true); // g is still named
+  finalize(g, join(dest, "g.pdf"));
+  expect(existsSync(join(folder, "approval.json"))).toBe(false);
+
+  const c = compile(FIXTURE, folder, "sp-C");
+  saveApproval(folder, pressOf(c.pdfPath));
+  writeFileSync(c.pdfPath, "edited after the press");
+  expect(() => finalize(c, join(dest, "c.pdf"))).toThrow(/sp-C\.pdf changed after the Approve press/);
+  expect(() => finalize(c, join(dest, "c.pdf"), undefined)).toThrow();
+  rmSync(join(folder, "approval.json"));
+  expect(() => finalize(c, join(dest, "c.pdf"))).toThrow(/no Approve press saved/);
+}, 120_000);
 
 needsTectonic("finalize removes only its own Draft; the folder goes once nothing but the outcomes file is left (#774)", () => {
   const folder = draftsFolder("issue-9001");
