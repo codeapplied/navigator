@@ -52,6 +52,7 @@ export interface Report {
   answers: Record<string, FixAnswer>;
   needs: Needs;
   now: () => string;
+  token: string; // new per launch, written into the page; every press must carry it
 }
 
 const draftPath = (folder: string, m: Market, ext: string) => join(folder, `Navaneeth-Joypal-Resume-${SUFFIX[m]}-draft.${ext}`);
@@ -69,7 +70,7 @@ export function loadReport(folder: string, needs: Needs, now = () => new Date().
   const fixes = existsSync(fixesFile) ? (JSON.parse(readFileSync(fixesFile, "utf8")) as Fix[]) : [];
   const answersFile = join(folder, ANSWERS_FILE);
   const answers = existsSync(answersFile) ? JSON.parse(readFileSync(answersFile, "utf8")) : {};
-  return { folder, runs, drafts, fixes, answers, needs, now };
+  return { folder, runs, drafts, fixes, answers, needs, now, token: crypto.randomUUID() };
 }
 
 // Everything the page shows, worked out from the files.
@@ -108,8 +109,25 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 400);
 const say = (event: string) => console.log(`review: ${oneLine(event)}`);
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
+// Only the page itself may use the server (security review, #811): the Host
+// must be the local one, so a rebinding DNS name can't reach it, and a press
+// must come from the same origin, as JSON (a form post from another site
+// can't send that without a preflight), with this launch's token.
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1):\d+$/;
+export function refused(r: Report, req: Request): string | null {
+  const host = req.headers.get("host") ?? "";
+  if (!LOCAL_HOST.test(host)) return "host";
+  if (req.method === "GET") return null;
+  if (req.headers.get("origin") !== `http://${host}`) return "origin";
+  if (!(req.headers.get("content-type") ?? "").startsWith("application/json")) return "content-type";
+  if (req.headers.get("x-review-token") !== r.token) return "token";
+  return null;
+}
+
 export async function handle(r: Report, req: Request): Promise<Response> {
   const path = new URL(req.url).pathname;
+  const why = refused(r, req);
+  if (why) return json({ error: `refused: ${why}` }, 403);
   if (req.method === "GET" && path === "/") return new Response(renderReport(r), { headers: { "content-type": "text/html; charset=utf-8" } });
   if (req.method === "GET" && path === "/api/view") return json(reportView(r));
   const file = path.match(/^\/file\/(I|G)\.pdf$/);
@@ -181,11 +199,12 @@ export function renderReport(r: Report): string {
 </main>
 <script>
 const PRESS = ${jsStr(JSON.stringify(pressOf(r)))};
+window.REVIEW_TOKEN = ${jsStr(r.token)};
 let V = null;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 async function call(path, body) {
-  const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-review-token': window.REVIEW_TOKEN }, body: JSON.stringify(body) } : {});
   const out = await res.json();
   if (!res.ok) throw new Error(out.error || res.statusText);
   return out;

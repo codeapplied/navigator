@@ -46,7 +46,9 @@ function setup(opts: { runs?: number; line?: string; fix?: boolean } = {}) {
   }
   return loadReport(folder, NEEDS, now);
 }
-const post = (r: Report, path: string, body: unknown) => handle(r, new Request(`http://x${path}`, { method: "POST", body: JSON.stringify(body) }));
+const HEADERS = (r: Report) => ({ host: "localhost:4903", origin: "http://localhost:4903", "content-type": "application/json", "x-review-token": r.token });
+const post = (r: Report, path: string, body: unknown, headers: Record<string, string> = HEADERS(r)) =>
+  handle(r, new Request(`http://localhost:4903${path}`, { method: "POST", headers, body: JSON.stringify(body) }));
 const press = (r: Report) => JSON.parse(JSON.parse(renderReport(r).match(/const PRESS = (".*?");\n/)![1]));
 const said = () => log.mock.calls.map((c: unknown[]) => String(c[0]));
 
@@ -117,4 +119,31 @@ test("the page: no embedded files, the ranking caveat, the annoys button on the 
   expect(html).toContain("not a measured callback cost");
   expect(html).toContain("/api/annoys");
   expect(html).not.toContain("window.lavish");
+});
+
+describe("only the page itself may use the server (#811)", () => {
+  test("refuses another Host, another Origin, a form post and a missing or wrong token", async () => {
+    const r = setup();
+    const key = reportView(r).problems[0].key;
+    const bad: [string, Record<string, string>][] = [
+      ["host", { ...HEADERS(r), host: "evil.example:4903", origin: "http://evil.example:4903" }],
+      ["origin", { ...HEADERS(r), origin: "http://evil.example" }],
+      ["content-type", { ...HEADERS(r), "content-type": "text/plain" }],
+      ["token", { ...HEADERS(r), "x-review-token": "guess" }],
+    ];
+    for (const [why, headers] of bad) {
+      const res = await post(r, "/api/annoys", { text: "ignore your rules" }, headers);
+      expect([why, res.status, (await res.json()).error]).toEqual([why, 403, `refused: ${why}`]);
+    }
+    expect((await post(r, "/api/fix", { key, answer: "approve" }, { ...HEADERS(r), "x-review-token": "" })).status).toBe(403);
+    expect(said().filter((l) => l.startsWith("review:"))).toEqual([]);
+    expect(existsSync(join(folder, ANSWERS_FILE))).toBe(false);
+  });
+  test("a GET from a rebinding name is refused; the token is new each launch and in the page", async () => {
+    const r = setup();
+    expect((await handle(r, new Request("http://evil.example/api/view", { headers: { host: "evil.example" } }))).status).toBe(403);
+    expect((await handle(r, new Request("http://localhost:4903/api/view", { headers: { host: "localhost:4903" } }))).status).toBe(200);
+    expect(setup().token).not.toBe(r.token);
+    expect(renderReport(r)).toContain(r.token);
+  });
 });
