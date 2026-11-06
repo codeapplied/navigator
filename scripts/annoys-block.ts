@@ -4,3 +4,19 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const ANNOYS_BLOCK = readFileSync(join(import.meta.dir, "annoys.html"), "utf8");
+
+// The same button for a page a navigator server draws outside Lavish (the
+// Resume review, #808): the press goes to the server's /api/annoys, which
+// prints it for Claude, and "sent ✓" shows only once the server answered.
+export const ANNOYS_SERVER_BLOCK = ANNOYS_BLOCK.replace(
+  /btn\.addEventListener\('click'[\s\S]*?\n  \}\);/,
+  `btn.addEventListener('click', async () => {
+    const note = txt.value.trim();
+    msg.textContent = 'sending…';
+    try {
+      const res = await fetch('/api/annoys', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: note || 'This annoys me', page: document.title, section: section(), selection: sel }) });
+      if (!res.ok) throw new Error(String(res.status));
+      msg.textContent = 'sent ✓'; txt.value = ''; sel = '';
+    } catch { msg.textContent = 'not saved ✗'; }
+  });`,
+).replace("for (const h of document.querySelectorAll('h1,h2,h3')) {", "for (const h of document.querySelectorAll('h1,h2,h3')) { if (!h.offsetParent) continue;");
