@@ -189,3 +189,13 @@ test("findings Claude accepted show at Send, with why", () => {
   expect(view(r).send.accepted).toEqual([{ what: "claim-limit-prose · summary", why: "no time-saved figure" }]);
   expect(view(r).send.waiting).not.toContain("machine checks");
 });
+
+test("the planted score is kept from the reveal: a later mark is refused and changes nothing", async () => {
+  const r = setup();
+  await post(r, "/api/first-look", { job: "x", remember: "y" });
+  await markAll(r);
+  expect(view(r).planted?.caught).toBe(false);
+  expect((await post(r, "/api/mark", { id: q(r, "p1"), mark: "no", note: "I led no team." })).status).toBe(409);
+  expect(view(loadReview(folder, deps)).planted?.caught).toBe(false);
+  expect(said().filter((l) => l.startsWith("review: planted"))).toHaveLength(1);
+});

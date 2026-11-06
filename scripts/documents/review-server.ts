@@ -48,6 +48,8 @@ export type Mark = "true" | "not quite" | "no";
 export interface Answers {
   firstLook?: { job: string; remember: string; at: string };
   marks: Record<string, { line: string; mark: Mark; note?: string; at: string }>;
+  // The planted line's score, kept from the moment it was told: a mark changed after that doesn't count.
+  planted?: { caught: boolean; falseAlarms: number; at: string };
   sent?: { at: string };
 }
 
@@ -142,7 +144,7 @@ export function view(r: Review) {
     aim: first ? { role: r.plan.aim.role, remember: r.plan.aim.remember } : null,
     lines,
     // The planted line and its truth, only once every line is marked.
-    planted: done && planted ? { id: askId(askedLines(r).findIndex((l) => l.id === planted.id)), truth: planted.truth, caught: currentMark(r, planted)!.mark !== "true" } : null,
+    planted: done && planted ? { id: askId(askedLines(r).findIndex((l) => l.id === planted.id)), truth: planted.truth, caught: r.answers.planted?.caught ?? currentMark(r, planted)!.mark !== "true" } : null,
     send: sendState(r),
   };
 }
@@ -205,6 +207,7 @@ export async function handle(r: Review, req: Request): Promise<Response> {
     if (!r.answers.firstLook) return json({ error: "answer step 1 first" }, 409);
     const line = byAsk(r, body.id);
     if (!line) return json({ error: "no such line" }, 404);
+    if (line.id === r.plan.planted?.id && r.answers.planted) return json({ error: "this line was planted and is already told" }, 409);
     const mark = body.mark as Mark;
     if (!["true", "not quite", "no"].includes(mark)) return json({ error: "mark is true, not quite or no" }, 400);
     const note = oneLine(String(body.note ?? ""));
@@ -213,7 +216,11 @@ export async function handle(r: Review, req: Request): Promise<Response> {
     save(r);
     say(`line ${line.id} ${mark}${note ? ` · ${note}` : ""} · ${line.where}`);
     const v = view(r);
-    if (v.planted) say(`planted line ${r.plan.planted!.id} (${v.planted.id}) ${v.planted.caught ? "caught" : "missed"} · false alarms ${falseAlarms(r)}`);
+    if (v.planted && !r.answers.planted) {
+      r.answers.planted = { caught: v.planted.caught, falseAlarms: falseAlarms(r), at: r.deps.now() };
+      save(r);
+      say(`planted line ${r.plan.planted!.id} (${v.planted.id}) ${v.planted.caught ? "caught" : "missed"} · false alarms ${falseAlarms(r)}`);
+    }
     return json(v);
   }
   if (path === "/api/send") {
