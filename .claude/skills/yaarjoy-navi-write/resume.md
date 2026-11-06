@@ -248,6 +248,12 @@ no longer finalizes: finalize needs the press's hashes (#783). Ask the job
 seeker to press Approve on a page rebuilt from the current Drafts, and never
 build a press from the files yourself.
 
+The press is kept as `approval.json` in the Draft's folder (#799): when the
+`approve` prompt arrives, call `saveApproval(folder, press)` (`resume/build.ts`)
+with its `data` before anything else, so a later chat can finalize without a
+fresh review. `finalize(result, path)` with no press reads that file, prints
+when the press was made (IST), and removes it once no PDF it names is left.
+
 **No approval prompts while the job seeker is still working** (2026-11-01,
 issue #709: "after every small change and when i need to still work on the
 resume. you ask for approve. i want to change that"). Apply each edit, rebuild,
