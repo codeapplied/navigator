@@ -83,7 +83,8 @@ export function reportView(r: Report) {
   // A fix's answer counts while its line still reads as it did; an approved fix whose old line is still on a Draft waits to be written in.
   const problems = topProblems(findings, r.fixes).map((p) => {
     const a = p.fix ? r.answers[p.key] : undefined;
-    const pending = a?.answer === "approve" && !!p.fix && lines.includes(p.fix.before);
+    // A fix whose after reads as its before keeps the line (no Fact backs a change): approving it writes nothing in.
+    const pending = a?.answer === "approve" && !!p.fix && p.fix.after !== p.fix.before && lines.includes(p.fix.before);
     return { ...p, answer: a ?? null, pending };
   });
   const unanswered = problems.filter((p) => p.fix && !p.answer).length;
@@ -218,8 +219,10 @@ function draw() {
       '<td><div class="bar" role="img" aria-label="' + p.score + ' of 100"><i style="width:' + p.score + '%"></i></div></td><td>' + esc(p.example) + '</td></tr>').join('') + '</tbody></table>';
   $('problems').innerHTML = V.problems.length ? V.problems.map((p) => '<div class="card"><div><span class="tag ' + p.tag + '">' + p.tag + '</span> <b>' + esc(p.rule) + '</b> ' + esc(p.rule_name) + ' <span class="soft">· ' + p.holds + ' of ' + p.runs + ' reviews</span></div>' +
     '<div class="quote">"' + esc(p.line) + '"</div><div class="soft">' + esc(p.what) + '</div>' +
-    (p.fix ? '<div class="row" style="display:block"><div class="soft">Claude\\'s fix</div><div class="quote before">' + esc(p.fix.before) + '</div><div class="quote after">' + (p.fix.after ? esc(p.fix.after) : '<i>cut the line</i>') + '</div><div class="soft">' + esc(p.fix.why) + '</div></div>' +
-      '<div class="row" data-key="' + esc(p.key) + '"><button type="button" data-answer="approve"' + (p.answer && p.answer.answer === 'approve' ? ' class="picked" aria-pressed="true"' : ' aria-pressed="false"') + '>Approve fix</button>' +
+    (p.fix ? (p.fix.after === p.fix.before
+      ? '<div class="row" style="display:block"><div class="soft">Claude\\'s fix: keep the line as it is</div><div class="soft">' + esc(p.fix.why) + '</div></div>'
+      : '<div class="row" style="display:block"><div class="soft">Claude\\'s fix</div><div class="quote before">' + esc(p.fix.before) + '</div><div class="quote after">' + (p.fix.after ? esc(p.fix.after) : '<i>cut the line</i>') + '</div><div class="soft">' + esc(p.fix.why) + '</div></div>') +
+      '<div class="row" data-key="' + esc(p.key) + '"><button type="button" data-answer="approve"' + (p.answer && p.answer.answer === 'approve' ? ' class="picked" aria-pressed="true"' : ' aria-pressed="false"') + '>' + (p.fix.after === p.fix.before ? 'Agree' : 'Approve fix') + '</button>' +
       '<button type="button" data-answer="reject"' + (p.answer && p.answer.answer === 'reject' ? ' class="picked" aria-pressed="true"' : ' aria-pressed="false"') + '>Reject</button>' +
       '<input type="text" aria-label="Why, or what to write instead (optional)" placeholder="why, or what to write instead (optional)" value="' + esc(p.answer && p.answer.note) + '">' +
       (p.pending ? '<span class="soft">approved: Claude writes it in and rebuilds</span>' : '') + '</div>'

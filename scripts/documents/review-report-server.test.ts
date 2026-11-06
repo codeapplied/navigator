@@ -147,3 +147,14 @@ describe("only the page itself may use the server (#811)", () => {
     expect(renderReport(r)).toContain(r.token);
   });
 });
+
+test("a keep-as-is fix: approving it writes nothing in, so Approve opens", async () => {
+  const r = setup({ fix: false });
+  const key = reportView(r).problems[0].key;
+  writeFileSync(join(folder, FIXES_FILE), JSON.stringify([{ key, before: LINE, after: LINE, why: "no confirmed Fact says what changed; asked in a recall session", facts: [] }]));
+  const again = loadReport(folder, NEEDS, now);
+  expect(renderReport(again)).toContain("Approve");
+  await post(again, "/api/fix", { key, answer: "approve" });
+  expect(reportView(again).problems[0].pending).toBe(false);
+  expect(reportView(again).approve.ready).toBe(true);
+});

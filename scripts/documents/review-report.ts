@@ -128,13 +128,19 @@ export interface Finding {
   steady: boolean; // flagged in at least 2 of 3 runs (#747's hold-count method)
 }
 
-// Lines match when one quote holds the other: runs quote the same bullet at
-// different lengths.
+// Lines match when one quote holds the other, or both open the same way:
+// runs quote the same bullet at different lengths, and shorten it with "...".
 const norm = (s: string) => s.toLowerCase().replace(/[“”"'’]/g, "").replace(/\s+/g, " ").trim();
-const sameLine = (a: string, b: string) => {
+const OPENING = 40;
+export const sameLine = (a: string, b: string) => {
   const x = norm(a), y = norm(b);
-  return x === y || (Math.min(x.length, y.length) >= 20 && (x.includes(y) || y.includes(x)));
+  if (x === y) return true;
+  const [xs, ys] = [x.split(/\s*(?:\.\.\.|…)\s*/), y.split(/\s*(?:\.\.\.|…)\s*/)];
+  const holds = (whole: string, parts: string[]) => parts.every((p) => p.length < 12 || whole.includes(p)) && parts.some((p) => p.length >= 20);
+  if (holds(y, xs) || holds(x, ys)) return true;
+  return xs[0].length >= OPENING && ys[0].length >= OPENING && xs[0].slice(0, OPENING) === ys[0].slice(0, OPENING);
 };
+const elided = (s: string) => /\.\.\.|…/.test(s);
 
 export function mergeRuns(runs: RunReport[]): Finding[] {
   const found: Finding[] = [];
@@ -149,7 +155,8 @@ export function mergeRuns(runs: RunReport[]): Finding[] {
         found.push(hit);
       }
       if (!seen.has(hit)) { hit.holds += 1; seen.add(hit); }
-      if (f.line.length > hit.line.length) hit.line = f.line; // keep the fullest quote
+      // Keep the fullest quote, preferring one not shortened with "...".
+      if ((elided(hit.line) && !elided(f.line)) || (elided(hit.line) === elided(f.line) && f.line.length > hit.line.length)) hit.line = f.line;
     }
   }
   for (const f of found) f.steady = f.holds * 3 >= f.runs * 2; // 2 of 3

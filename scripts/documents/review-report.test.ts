@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { COST, RULES, bandOf, keywordMatch, keywordScore, mergeRuns, parseReport, score, topProblems } from "./review-report";
+import { COST, RULES, bandOf, sameLine, keywordMatch, keywordScore, mergeRuns, parseReport, score, topProblems } from "./review-report";
 
 const REPORT = (extra = "") => `Six-second read: an early-career GTM engineer.
 
@@ -111,4 +111,13 @@ test("every rule id the Quality bar defines has a tag, and every tagged id is in
   const pageRules = [...defined].filter((id) => id !== "B7"); // B7 is a process rule, no page effect (#747)
   expect(pageRules.filter((id) => !RULES[id])).toEqual([]);
   expect(Object.keys(RULES).filter((id) => !defined.has(id))).toEqual([]);
+});
+
+test("sameLine: a quote shortened with ..., a fragment, and the same opening are one line; other bullets are not", () => {
+  const full = "Ran most outbound for the reps from their own mailboxes through the Pipedrive and Azure APIs, timed to buying signals; drew external replies on 61 of 132 threads";
+  expect(sameLine("Ran most outbound for the reps from their own mailboxes ... drew external replies on 61 of 132 threads", full)).toBe(true);
+  expect(sameLine("Ran most outbound for the reps from their own mailboxes through the Pipedrive and Azure APIs ... an estimated 3", "Ran most outbound for the reps from their own mailboxes through the Pipedrive and Azure APIs, timed ... threads")).toBe(true);
+  expect(sameLine("timed to buying signals; drew external replies", full)).toBe(true);
+  expect(sameLine("Built BI dashboards and funnel reports in Pipedrive Insights", "Built the Amazon catalogue end to end")).toBe(false);
+  expect(sameLine("Ran most outbound for the reps", "through the Pipedrive and Azure APIs")).toBe(false);
 });
