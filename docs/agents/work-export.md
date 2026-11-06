@@ -24,8 +24,8 @@ A CRM's API spends a daily budget the employer's own tools share, so the
 pull is metered (Pipedrive, #88):
 
 - Read the budget from each response's headers (Pipedrive:
-  `x-daily-ratelimit-token-remaining`, not in its docs), measured on about
-  20 calls before the first batch.
+  `x-daily-ratelimit-token-remaining`, not in its docs). Before the first
+  batch, measure what one call costs in tokens on about 20 calls.
 - Cap your own spend over a rolling 24 hours. The vendor's day resets at
   its server's midnight, not IST: a cap counted by date let two runs fall
   in one Pipedrive day at twice the cap.
