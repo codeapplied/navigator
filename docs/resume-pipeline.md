@@ -93,8 +93,8 @@ flowchart TD
 1. **Capture**: files dropped in `inbox/`, stories told in chat, answers to recall questions.
 2. **Read-back**: they confirm or fix each drafted Fact, as one list in chat. Only confirmed Facts can reach a Resume. #236 moves this to a page.
 3. **Job needs**: they share postings as they come across them (`docs/agents/job-needs.md`), and confirm or edit the Requirement list at 10 Shares and at each rebuild.
-4. **Review**: on the Resume review page in Lavish, the page as printed sits beside every Workstream, In or Out, with the reason and who decided; they act on any item there.
-5. **Approve**: their approval words are saved with every write.
+4. **Review**: on the Resume review page in Lavish, the page as printed sits beside every Workstream, In or Out, with the reason and who decided; each line shows its Line evidence (working, "no result yet" and "estimated" tags, a red mark when it has no record and no Fact, #813); they act on any item there.
+5. **Approve**: their approval words are saved with every write; the Approve press also confirms the Line evidence of every approved line, through `finalize` (#813).
 6. **Per Job**: they see the Fit check on its own page in Lavish (`scripts/documents/fit-page.ts`, #237), then decide Apply or Skip there.
 
 ## Known problems

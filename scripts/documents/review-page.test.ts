@@ -237,3 +237,26 @@ test("the Approve press sends the sha256 of both PDFs on the page (#783)", () =>
   expect(handler).toContain("data: { pdfs: APPROVE_PDFS, pressedAt: new Date().toISOString()");
   expect(handler).not.toContain("data: {}");
 });
+
+test("each line shows its working, tagged no result yet or estimated; a line with no record and no Fact gets a red mark (#813)", () => {
+  const d = data();
+  d.entries[0].bullets = [
+    { text: "Cut days in stage", facts: [] },
+    { text: "Built funnel reports", facts: [] },
+    { text: "Wrote an unbacked line", facts: [] },
+    { text: "Enriched 634 contacts", facts: [1] },
+  ];
+  const rec = { id: 1, experienceId: 1, source: "pipedrive.db <stage_id>", method: "median days", myPart: "built the report", beforeN: 12, afterN: 23, madeOn: "2026-11-06", confirmedAt: null };
+  d.lines = {
+    "Cut days in stage": { ...rec, wording: "Cut days in stage", result: "13 to 7 days", precision: "estimated" },
+    "Built funnel reports": { ...rec, id: 2, wording: "Built funnel reports", result: null, precision: null, beforeN: null, afterN: null, confirmedAt: "2026-11-06T10:00:00Z" },
+  };
+  const html = renderReviewPage(d);
+  expect(html).toContain("Working · estimated · not confirmed yet");
+  expect(html).toContain("<b>Cases:</b> 12 before, 23 after");
+  expect(html).toContain("pipedrive.db &lt;stage_id&gt;");
+  expect(html).toMatch(/badge-warning">estimated<\/span>/);
+  expect(html).toContain("Working · scope only · confirmed 2026-11-06 15:30 IST");
+  expect(html).toMatch(/badge-neutral">no result yet<\/span>/);
+  expect(html.match(/no record or Fact/g)?.length).toBe(1);
+});

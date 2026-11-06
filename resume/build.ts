@@ -21,7 +21,9 @@ import { basename, dirname, join } from "node:path";
 import { inflateSync } from "node:zlib";
 import type { DocumentContent } from "./document";
 import { DRAFTS_DIR, draftTarget, draftTargetOfCwd, draftsFolder, tidyDraftsFolder } from "../scripts/data-dir";
+import type { Database } from "bun:sqlite";
 import { sha256File } from "../scripts/portfolio/inbox-status";
+import { confirmLineEvidence } from "../scripts/portfolio/line-evidence";
 
 const HERE = import.meta.dir;
 const TECTONIC_BUNDLE = "https://relay.fullyjustified.net/default_bundle_v33.tar";
@@ -505,7 +507,9 @@ export function assertApproved(approved: Approval, ...drafts: BuildResult[]): vo
   }
 }
 
-export function finalize(result: BuildResult, destPdf: string, press?: Approval): void {
+// Given portfolio (opened with openForWrite), the press also confirms the Line
+// evidence of every line in the approved Selection (#813).
+export function finalize(result: BuildResult, destPdf: string, press?: Approval, portfolio?: Database): void {
   if (!/\.pdf$/.test(destPdf)) throw new Error(`finalize writes a .pdf; got ${destPdf}`);
   const approved = press ?? readApproval(dirname(result.pdfPath));
   assertApproved(approved, result);
@@ -514,6 +518,7 @@ export function finalize(result: BuildResult, destPdf: string, press?: Approval)
   if (pages !== 1) {
     throw new Error(`a Resume is one page; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
   }
+  if (portfolio) confirmLineEvidence(portfolio, JSON.parse(readFileSync(result.jsonPath, "utf8")), approved.pressedAt ?? new Date().toISOString());
   keep(result, destPdf);
   for (const f of [result.pdfPath, result.txtPath, result.jsonPath]) rmSync(f, { force: true });
   const folder = dirname(result.pdfPath);

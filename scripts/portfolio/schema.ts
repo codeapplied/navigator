@@ -278,6 +278,33 @@ CREATE TABLE evidence (
   CHECK ((kind = 'programme' AND fact_id IS NOT NULL) OR (kind = 'role' AND experience_id IS NOT NULL) OR kind = 'outcome')
 );
 
+-- Line evidence (#812, #813): the working behind one Resume line, so the line
+-- may rest on it instead of a confirmed Fact. One row per exact wording, with
+-- whitespace tidied (lineKey in line-evidence.ts), shared by both markets: the
+-- drill (#814) and verify (#815) join on it, so changed wording needs a new row.
+-- result NULL = no result yet (the line states scope only). before_n and
+-- after_n are the case counts on each side of a before/after number; under 10
+-- on either side is refused (#812, Decision 5). confirmed_at is stamped only
+-- by the Approve press, through finalize (#783).
+CREATE TABLE line_evidence (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  wording TEXT NOT NULL UNIQUE CHECK (wording != '' AND wording = trim(wording) AND instr(wording, '  ') = 0 AND instr(wording, char(10)) = 0 AND instr(wording, char(9)) = 0),
+  experience_id INTEGER NOT NULL REFERENCES experience(id),
+  source TEXT NOT NULL,                  -- the raw data: file and table or query
+  method TEXT NOT NULL,                  -- how the result was worked out, step by step
+  result TEXT,                           -- the outcome the line states
+  precision TEXT CHECK (precision IS NULL OR precision IN ('exact','estimated')),
+  my_part TEXT NOT NULL,                 -- what the job seeker did, and what the team did
+  before_n INTEGER,
+  after_n INTEGER,
+  made_on TEXT NOT NULL,
+  confirmed_at TEXT,
+  CHECK ((result IS NULL) = (precision IS NULL)),
+  CHECK ((before_n IS NULL) = (after_n IS NULL)),
+  CHECK (before_n IS NULL OR result IS NOT NULL),
+  CONSTRAINT min_10_cases CHECK (before_n IS NULL OR (before_n >= 10 AND after_n >= 10))
+);
+
 -- the profile (#755): the agent's reading of the evidence rows, no confirm step;
 -- builder_skill_profile (#756) is its one builder view. ESCO is the shared skill list; O*NET's 0-7 level
 -- scale and its example tasks measure each skill. scripts/portfolio/profile.ts
