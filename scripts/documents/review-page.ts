@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { NAVIGATOR_DB, PORTFOLIO_DB, openDb } from "../data-dir";
 import { sha256File } from "../portfolio/inbox-status";
-import { lineKey, loadLineEvidence, type LineEvidence } from "../portfolio/line-evidence";
+import { lineKey, loadLineEvidence, workingHash, type LineEvidence, type ShownLine } from "../portfolio/line-evidence";
 import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMapping, type SectionVerdict } from "./log";
 
 import { resumeChanges, wordDiff, type Change } from "./resume-diff";
@@ -64,6 +64,15 @@ export interface ReviewData {
 // Who decided a left-out entry, read from the reason the build wrote down:
 // the job seeker's own call, a written rule (Quality bar ids, ADRs, Claim
 // limits), or else Claude's judgement.
+// The Experience a printed entry belongs to: each cited Fact votes for its
+// Experiences, each line resting on Line evidence for its record's (#813).
+export function ownerOf(bullets: Claim[], expOf: Map<number, number[]>, lines: Map<string, LineEvidence>): number | undefined {
+  const votes = new Map<number, number>();
+  for (const f of bullets.flatMap((b) => b.facts)) for (const x of expOf.get(f) ?? []) votes.set(x, (votes.get(x) ?? 0) + 1);
+  for (const b of bullets) { const x = lines.get(lineKey(b.text))?.experienceId; if (x != null) votes.set(x, (votes.get(x) ?? 0) + 1); }
+  return [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
 export function deciderOf(reason: string): ReviewChoice["who"] {
   if (/job seeker/i.test(reason)) return "job seeker";
   if (/\b([A-Z]\d{1,2}|ADR \d+|Claim limit \d+)\b/.test(reason)) return "rule";
@@ -138,14 +147,13 @@ export function reviewData(
   const sectionOf = new Map<number, string>();
   for (const v of survey) if (v.section !== "Skills and Tools") for (const id of [...v.used, ...v.leftOut.map((l) => l.id)]) sectionOf.set(id, v.section);
 
-  // A page entry belongs to the Experience most of its cited Facts come from:
+  // A page entry belongs to the Experience most of its lines point to (ownerOf):
   // the printed org name can differ from the Portfolio's.
+  const lines = loadLineEvidence(portfolio);
   const pageEntries = new Map<number, Claim[]>(); // experience id -> bullets on the page
   for (const s of sections) if (s.type !== "education") for (const e of s.entries ?? []) {
     const bullets = claimsOf(e.bullets ?? e);
-    const votes = new Map<number, number>();
-    for (const f of bullets.flatMap((b) => b.facts)) for (const x of expOf.get(f) ?? []) votes.set(x, (votes.get(x) ?? 0) + 1);
-    const owner = [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const owner = ownerOf(bullets, expOf, lines);
     if (owner != null) pageEntries.set(owner, [...(pageEntries.get(owner) ?? []), ...bullets]);
   }
   const wsRows = portfolio.query("SELECT workstream_id, experience_id, name, summary, fact_id FROM builder_workstream ORDER BY workstream_id, fact_id").all() as any[];
@@ -213,7 +221,7 @@ export function reviewData(
     skillsLeftOut: (skillSurvey?.leftOut ?? []).map((l) => ({ name: skillNames.get(l.id) ?? `Skill #${l.id}`, reason: l.reason, who: deciderOf(l.reason) })),
     facts,
     needs,
-    lines: Object.fromEntries(loadLineEvidence(portfolio)),
+    lines: Object.fromEntries(lines),
   };
 }
 
@@ -249,7 +257,7 @@ if (approveBtn) approveBtn.addEventListener('click', () => {
   approveArmed = null;
   approveBtn.textContent = 'Approve both versions';
   if (window.lavish) {
-    window.lavish.queuePrompt('Approve both versions (India and international) of this Draft.', { tag: 'approve', text: 'Approve both versions', data: { pdfs: APPROVE_PDFS, pressedAt: new Date().toISOString() } });
+    window.lavish.queuePrompt('Approve both versions (India and international) of this Draft.', { tag: 'approve', text: 'Approve both versions', data: { pdfs: APPROVE_PDFS, lines: APPROVE_LINES, pressedAt: new Date().toISOString() } });
     window.lavish.sendQueuedPrompts && window.lavish.sendQueuedPrompts();
   }
   note.textContent = 'Approval sent.';
@@ -277,8 +285,17 @@ function workstreamCard(w: WorkstreamView, d: ReviewData, section: string): stri
 // A line's working (#813): a fold-out box with its Line evidence, tagged
 // "no result yet" or "estimated", the two things score sites mark down. A line
 // with neither a record nor a Fact gets a red mark; Approve stays open.
-export function lineWorking(b: Claim, d: ReviewData): string {
+// A record from another Experience counts as none. The Approve press carries
+// only the records drawn here (shownLines).
+const recordOf = (b: Claim, experienceId: number, d: ReviewData) => {
   const r = d.lines?.[lineKey(b.text)];
+  return r && r.experienceId === experienceId ? r : undefined;
+};
+export function shownLines(d: ReviewData): ShownLine[] {
+  return d.entries.flatMap((e) => e.bullets.map((b) => recordOf(b, e.experienceId, d)).filter((r) => r != null).map((r) => ({ id: r.id, sha256: workingHash(r) })));
+}
+export function lineWorking(b: Claim, experienceId: number, d: ReviewData): string {
+  const r = recordOf(b, experienceId, d);
   if (!r) return b.facts.length ? "" : `<span class="badge badge-xs badge-error">no record or Fact</span>`;
   const tags = (r.result ? "" : `<span class="badge badge-xs badge-neutral">no result yet</span> `) + (r.precision === "estimated" ? `<span class="badge badge-xs badge-warning">estimated</span> ` : "");
   const counts = r.beforeN != null ? `<div><b>Cases:</b> ${r.beforeN} before, ${r.afterN} after</div>` : "";
@@ -292,7 +309,7 @@ function entryBlock(e: EntryView, d: ReviewData): string {
     ${e.leftOutReason ? `<div class="text-sm">Reason: ${esc(e.leftOutReason.reason)} ${whoBadge(e.leftOutReason.who)}</div>${actPanel(`exp-${e.experienceId}`, e.org, e.section)}` : ""}`;
   const bullets = e.bullets.length
     ? `<div class="font-serif text-sm space-y-1">${e.bullets
-        .map((b, i) => `<div class="bullet p-1 rounded cursor-pointer hover:bg-base-200" data-lavish-action data-ws="${e.workstreams.filter((w) => w.bullets.includes(i)).map((w) => w.id).join(" ")}">• ${esc(b.text)} ${needTags(b.facts.flatMap((f) => d.facts[f]?.needs ?? []))}${lineWorking(b, d)}${actPanel(`bullet-${e.experienceId}-${i}`, `${e.org} bullet ${i + 1}`, e.section)}</div>`)
+        .map((b, i) => `<div class="bullet p-1 rounded cursor-pointer hover:bg-base-200" data-lavish-action data-ws="${e.workstreams.filter((w) => w.bullets.includes(i)).map((w) => w.id).join(" ")}">• ${esc(b.text)} ${needTags(b.facts.flatMap((f) => d.facts[f]?.needs ?? []))}${lineWorking(b, e.experienceId, d)}${actPanel(`bullet-${e.experienceId}-${i}`, `${e.org} bullet ${i + 1}`, e.section)}</div>`)
         .join("")}</div>`
     : `<div class="text-sm opacity-70">No bullets on the page.</div>`;
   return `<section class="card bg-base-100"><div class="card-body gap-2">${head}
@@ -399,7 +416,7 @@ export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>,
     title: "Resume review",
     tabs,
     css: ".ws.lit{outline:3px solid var(--color-primary)}.bullet.lit{background:var(--color-base-200)}del{background:#fecaca;text-decoration:line-through}ins{background:#bbf7d0;text-decoration:none}",
-    script: `const APPROVE_PDFS = ${JSON.stringify([pages?.india, pages?.international].filter(Boolean).map((p) => ({ name: p!.file.name, sha256: p!.file.sha256, json: p!.file.json }))).replace(/</g, "\\u003c")};\n${BULLET_SCRIPT}`,
+    script: `const APPROVE_LINES = ${JSON.stringify(shownLines(d))};\nconst APPROVE_PDFS = ${JSON.stringify([pages?.india, pages?.international].filter(Boolean).map((p) => ({ name: p!.file.name, sha256: p!.file.sha256, json: p!.file.json }))).replace(/</g, "\\u003c")};\n${BULLET_SCRIPT}`,
     listKey: "review-list",
     listLabel: "Review list:",
     listPrompt: "Act on every item in my review list and report each ID: apply its action at its reach, and route each idea, pain point and critique.",

@@ -304,6 +304,17 @@ CREATE TABLE line_evidence (
   CHECK (before_n IS NULL OR result IS NOT NULL),
   CONSTRAINT min_10_cases CHECK (before_n IS NULL OR (before_n >= 10 AND after_n >= 10))
 );
+-- A record is born unconfirmed, and an edit to its working takes the
+-- confirmation away, so the press only ever confirms what the page showed.
+CREATE TRIGGER line_evidence_born_unconfirmed BEFORE INSERT ON line_evidence WHEN NEW.confirmed_at IS NOT NULL BEGIN
+  SELECT RAISE(ABORT, 'line evidence is confirmed only by the Approve press');
+END;
+CREATE TRIGGER line_evidence_edit_unconfirms AFTER UPDATE ON line_evidence WHEN OLD.confirmed_at IS NOT NULL AND NEW.confirmed_at IS NOT NULL
+  AND (NEW.wording IS NOT OLD.wording OR NEW.experience_id IS NOT OLD.experience_id OR NEW.source IS NOT OLD.source OR NEW.method IS NOT OLD.method
+    OR NEW.result IS NOT OLD.result OR NEW.precision IS NOT OLD.precision OR NEW.my_part IS NOT OLD.my_part
+    OR NEW.before_n IS NOT OLD.before_n OR NEW.after_n IS NOT OLD.after_n) BEGIN
+  UPDATE line_evidence SET confirmed_at = NULL WHERE id = NEW.id;
+END;
 
 -- the profile (#755): the agent's reading of the evidence rows, no confirm step;
 -- builder_skill_profile (#756) is its one builder view. ESCO is the shared skill list; O*NET's 0-7 level

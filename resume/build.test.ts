@@ -11,7 +11,7 @@ import { needsTectonic } from "./needs-tectonic";
 import { sha256File } from "../scripts/portfolio/inbox-status";
 import { Database } from "bun:sqlite";
 import { createSchema } from "../scripts/portfolio/schema";
-import { loadLineEvidence } from "../scripts/portfolio/line-evidence";
+import { loadLineEvidence, workingHash } from "../scripts/portfolio/line-evidence";
 
 const SCRATCH = join(tmpdir(), "navigator-build-test");
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
@@ -488,7 +488,7 @@ needsTectonic("a chat approval saved with saveApproval is accepted by finalize",
   expect(existsSync(join(folder, "approval.json"))).toBe(false);
 }, 120_000);
 
-needsTectonic("finalize with the portfolio confirms the Line evidence of the approved lines, at the press time (#813)", () => {
+needsTectonic("finalize with the portfolio confirms the Line evidence the press carries, at the press time (#813)", () => {
   const portfolio = new Database(":memory:");
   createSchema(portfolio);
   portfolio.run("INSERT INTO experience (id, kind, org, title) VALUES (1, 'job', 'Fixture Corp', 'Engineer')");
@@ -497,7 +497,8 @@ needsTectonic("finalize with the portfolio confirms the Line evidence of the app
     portfolio.query("INSERT INTO line_evidence (wording, experience_id, source, method, my_part, made_on) VALUES (?, 1, 's', 'm', 'p', '2026-11-06')").run(w);
   }
   const result = compile(FIXTURE, join(SCRATCH, "line-evidence"), "line-evidence");
-  const press = { ...pressOf(result.pdfPath), pressedAt: "2026-11-06T10:00:00Z" };
+  const r = loadLineEvidence(portfolio).get(line)!;
+  const press = { ...pressOf(result.pdfPath), pressedAt: "2026-11-06T10:00:00Z", lines: [{ id: r.id, sha256: workingHash(r) }] };
   finalize(result, join(SCRATCH, "final", "line-evidence.pdf"), press, portfolio);
   const all = loadLineEvidence(portfolio);
   expect(all.get(line)?.confirmedAt).toBe("2026-11-06T10:00:00Z");

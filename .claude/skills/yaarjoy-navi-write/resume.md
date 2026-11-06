@@ -309,7 +309,7 @@ seeker the last report's six-second read, and whatever is still open.
 ## Finalize
 
 On approval, run `assertApproved(press, indiaResult, internationalResult)`,
-then `finalize(result, baseResumePath(market), press, portfolio)` for each market, `portfolio` opened with `openForWrite("Approve press <pressedAt>")` (`scripts/portfolio/write.ts`), so the press also confirms each line's Line evidence (#813)
+then `finalize(result, baseResumePath(market), press, portfolio)` for each market, both calls inside one `withWrite("Approve press <pressedAt>", (portfolio) => ...)` (`scripts/portfolio/write.ts`, which always closes the session), so the press also confirms the Line evidence the page showed (#813)
 (`resume/build.ts`; `baseResumePath` in `resume/base-resume.ts`:
 `data/resumes/current/Navaneeth-Joypal-Resume-I.pdf` for India, `-G.pdf` for
 international; the file name is what a recruiter sees, so it never carries an

@@ -161,8 +161,11 @@ shared by both markets: a changed wording needs a new row. Each row carries
 `precision` (exact/estimated), `my_part` (the job seeker's part vs the
 team's), and `before_n`/`after_n` for a before/after number: under 10 on
 either side is refused (`min_10_cases`). `confirmed_at` is set only by the
-Approve press, through `finalize(..., portfolio)`; nothing else confirms a row.
-The review page shows each row under its line.
+Approve press, through `finalize(..., portfolio)`, for the rows the review page
+showed under their own Experience and only while each still hashes as shown
+(`workingHash`). A row is born unconfirmed, and an edit to its working clears
+`confirmed_at` (triggers `line_evidence_born_unconfirmed`, `line_evidence_edit_unconfirms`).
+Approve codes confirm no rows.
 
 ### The profile (#755)
 
