@@ -274,9 +274,9 @@ when the press was made (IST), and removes it once no PDF it names is left.
 issue #709: "after every small change and when i need to still work on the
 resume. you ask for approve. i want to change that"). Apply each edit, rebuild,
 verify and say what changed, without asking for approval or ending the reply
-on the Approve button. Finalize only on the Approve press.
+on the Approve button. Finalize only on the Approve press, or the job seeker's `approve <code> <code>` with the tunnel down.
 
-Done when the job seeker approves on the page, with every list item
+Done when the job seeker approves on the page (or in chat, tunnel down), with every list item
 accounted for.
 
 **Work in progress** (2026-10-14, "approved for now. i need you to adapt
