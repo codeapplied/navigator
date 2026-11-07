@@ -16,6 +16,8 @@ import { join } from "node:path";
 import { DATA_DIR } from "./data-dir";
 
 export const NAMES = ["navigator", "portfolio", "freelance"] as const;
+// What a snapshot commits: the text copies, the Drafts, and the decision log (#822).
+const TRACKED = ["history", "drafts", "decision-log.md"];
 
 function run(cmd: string[], cwd: string, stdin?: string): string {
   const r = Bun.spawnSync(cmd, { cwd, stdin: stdin === undefined ? undefined : Buffer.from(stdin) });
@@ -44,10 +46,11 @@ export function snapshot(dir = DATA_DIR, now = new Date(), push: Pusher = pushWi
     if (!existsSync(db)) continue;
     writeFileSync(join(dir, "history", `${name}.sql`), run(["sqlite3", "-readonly", db, ".dump"], dir));
   }
-  const changed = run(["git", "status", "--porcelain", "--untracked-files=all", "--", "history", "drafts"], dir).split("\n").filter(Boolean).map((l) => l.slice(3));
+  const changed = run(["git", "status", "--porcelain", "--untracked-files=all", "--", ...TRACKED], dir).split("\n").filter(Boolean).map((l) => l.slice(3));
   let commit: string | null = null;
   if (changed.length) {
-    run(["git", "add", "-A", "--", "history", "drafts"], dir);
+    // git add refuses a path that matches nothing: a log not yet written.
+    run(["git", "add", "-A", "--", ...TRACKED.filter((p) => existsSync(join(dir, p)) || changed.includes(p))], dir);
     const ist = new Date(now.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
     run(["git", "commit", "-q", "-m", `Snapshot ${ist} IST: ${[...new Set(changed.map((f) => (f.startsWith("drafts/") ? "drafts" : f.replace(/^history\//, ""))))].join(", ")}`], dir);
     commit = run(["git", "rev-parse", "--short", "HEAD"], dir).trim();

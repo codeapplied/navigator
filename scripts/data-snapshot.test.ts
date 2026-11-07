@@ -109,3 +109,10 @@ test("Drafts are committed and pushed, and a folder emptied after finalize stays
   expect(git(remote, "ls-tree", "-r", "--name-only", "HEAD")).not.toContain("drafts/");
   expect(git(remote, "show", "HEAD~1:drafts/issue-774/a.json")).toBe('{"x":1}');
 });
+
+test("the decision log is committed and pushed with the history (#822)", () => {
+  writeFileSync(join(dir, "decision-log.md"), "# Decision log\n\n- 2026-11-07 14:30 IST · chat abc · closed #12 · undo: reopen #12\n");
+  const r = snapshot(dir, new Date("2026-11-07T09:00:00Z"), push);
+  expect(r.changed).toContain("decision-log.md");
+  expect(git(remote, "show", "HEAD:decision-log.md")).toContain("closed #12");
+});
