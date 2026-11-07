@@ -1,6 +1,7 @@
 #!/usr/bin/env -S -i PATH=/usr/bin:/bin LANG=C.UTF-8 /bin/bash --noprofile --norc
 # GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed
-# on all repositories of the personal account codeapplied. Keys are made per run and never printed:
+# on 4 repositories of the personal account codeapplied: navigator, claude-config, navigator-data,
+# learn-vm (#837; a new repo is added by hand in the App's GitHub settings). Keys are made per run and never printed:
 #   gh-app gh [--only <perm>=<level>,...] <gh args>    gh with a 1-hour app key, optionally narrowed
 #   gh-app me gh <gh args>                             gh as the job seeker: the 8-hour user key, for
 #                                                      account work (new repos, gists, SSH/GPG keys)
