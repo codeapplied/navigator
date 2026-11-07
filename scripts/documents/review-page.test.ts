@@ -277,3 +277,17 @@ test("the press carries only the records drawn under their own Experience; anoth
   expect(shownLines(d)).toEqual([{ id: 1, sha256: workingHash(d.lines.Mine) }]);
   expect(renderReviewPage(d).match(/no record or Fact/g)?.length).toBe(1);
 });
+
+test("each line's working carries its drill and recompute badges (#814)", () => {
+  const d = data();
+  d.entries[0].bullets = [{ text: "Cut days", facts: [] }, { text: "Built reports", facts: [] }];
+  const rec = { source: "s", method: "m", myPart: "p", beforeN: null, afterN: null, madeOn: "2026-11-07", confirmedAt: null, experienceId: 1 } as const;
+  d.lines = { "Cut days": { ...rec, id: 1, wording: "Cut days", result: "13 to 7", precision: "exact" }, "Built reports": { ...rec, id: 2, wording: "Built reports", result: null, precision: null } };
+  const drill = { id: 1, lineEvidenceId: 1, wording: "Cut days", transcript: [], grade: "hold" as const, gradeReason: "r", softerWording: null, decision: "hold" as const, drilledAt: "2026-11-07T00:00:00Z" };
+  d.drills = { 1: { drill, recompute: { id: 1, lineEvidenceId: 1, workingSha: "x", measures: "m", value: "13 to 11", working: "w", matches: false, doneAt: "2026-11-07T00:00:00Z" }, numberMayPrint: false, ships: false } };
+  const html = renderReviewPage(d);
+  expect(html).toContain('badge-success">drilled: hold</span>');
+  expect(html).toContain('badge-error">recompute differs: no number</span>');
+  expect(html).toContain('badge-ghost">not drilled</span>');
+  expect(html.match(/not recomputed/g)).toBeNull();
+});

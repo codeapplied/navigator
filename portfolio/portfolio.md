@@ -167,6 +167,16 @@ showed under their own Experience and only while each still hashes as shown
 `confirmed_at` (triggers `line_evidence_born_unconfirmed`, `line_evidence_edit_unconfirms`).
 Approve codes confirm no rows.
 
+**`line_drill`** and **`line_recompute`** (#814): the Line drill
+(`docs/agents/line-drill.md`, code in `scripts/portfolio/line-drill.ts`). A
+`line_drill` row is one mock interview of a line as worded then: `transcript`,
+the interviewer's `grade` (hold/soften/cut, `softer_wording` on soften) and
+`grade_reason`, and the job seeker's `decision`. A `line_recompute` row is one
+blind recompute, bound to the record's `working_sha` (`workingHash`), with
+`measures`, `value`, the agent's `working` and `matches`. `lineStatus` reads
+both: a drill counts only for the record's current wording, a recompute only for
+its current working, and a number prints only after a matching recompute.
+
 ### The profile (#755)
 
 Each Skill read three ways, kept apart: can do (its readings), the level
