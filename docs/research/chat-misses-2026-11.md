@@ -6,7 +6,7 @@ Times are IST. **Measured** means read from the record; **modeled** means worked
 
 ## 1. Waits the watch reported as "working"
 
-`scripts/pane-replay.ts` rebuilt every build chat's states (97 chats) and compared them with what `issue-window.sh watch` reported from the launching chats. A wait counts when it lasts 5 min or more; a check catches it when it says "waiting" 5 min in.
+`scripts/pane-replay.ts` rebuilt every build chat's states (97 chats when measured; a rerun counts chats saved since) and compared them with what `issue-window.sh watch` reported from the launching chats. A wait counts when it lasts 5 min or more; a check catches it when it says "waiting" 5 min in.
 
 | Check | Source | Waits scored | Caught | Missed | False alarms (5 min+) | False-alarm minutes |
 |---|---|---|---|---|---|---|
@@ -97,7 +97,7 @@ What the caught rows share: a tool or a fixed step checked the shared record (th
 
 **Causes**, each a separate failure:
 
-1. **The read skipped where the news was.** `main-812` read #765 18 min after the blocker was set, but asked GitHub only for its title, state and body. The blocker and its comment were there. The skill steps say to read an issue's blockers before starting it, not before linking to it.
+1. **The read skipped where the news was.** `main-812` read #765 16 min after the blocker was set (14:45, its saved chat; the loop closed at 14:47), but asked GitHub only for its title, state and body. The blocker and its comment were there. The skill steps say to read an issue's blockers before starting it, not before linking to it.
 2. **The news went to one place only.** #808's chat put the blocker on #765, the issue it changed, and nothing on #812, the issue the other live chat was planning from that minute. It assumed #765's chat would see it; the chat that needed it was `main-812`.
 3. **No tool checks for a loop.** `gh-app gh issue edit --add-blocked-by` accepts any link. GitHub sees no cycle either: the loop runs through a parent and sub-issue (#812 can't close before #816), which blocked-by links don't count.
 4. **Nothing showed the stall as a loop.** The #765 pane read as an ordinary wait; the watch said "working" through part of it.
