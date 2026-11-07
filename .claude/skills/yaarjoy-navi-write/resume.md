@@ -201,6 +201,9 @@ Its resolution is that fix, never an acceptance.
 
 ## Review
 
+A line resting on Line evidence gets its blind recompute and mock interview
+before the review: `docs/agents/line-drill.md` (#814).
+
 The job seeker reviews on the **review page**, never in chat (#230): the
 Resume beside every Workstream of every Experience, In, Partly in or Out,
 with each Out's reason and who decided. It is their only window into the

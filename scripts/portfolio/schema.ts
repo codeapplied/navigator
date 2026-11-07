@@ -316,6 +316,36 @@ CREATE TRIGGER line_evidence_edit_unconfirms AFTER UPDATE ON line_evidence WHEN 
   UPDATE line_evidence SET confirmed_at = NULL WHERE id = NEW.id;
 END;
 
+-- Line drill (#814): one mock interview of one line, as worded when drilled.
+-- A drill counts only while its wording still matches the record's (drillStatus
+-- in line-drill.ts), so new wording needs a new drill. grade is the
+-- interviewer's, decision the job seeker's; NULL decision = not decided yet.
+CREATE TABLE line_drill (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  line_evidence_id INTEGER NOT NULL REFERENCES line_evidence(id),
+  wording TEXT NOT NULL,                 -- the line as asked about
+  transcript TEXT NOT NULL,              -- JSON [{q, a}]: the questions and the job seeker's answers
+  grade TEXT NOT NULL CHECK (grade IN ('hold','soften','cut')),
+  grade_reason TEXT NOT NULL,
+  softer_wording TEXT,                   -- the interviewer's suggestion, set on soften
+  decision TEXT CHECK (decision IS NULL OR decision IN ('hold','soften','cut')),
+  drilled_at TEXT NOT NULL,
+  CHECK ((grade = 'soften') = (softer_wording IS NOT NULL))
+);
+-- Line recompute (#814): a second agent's blind recompute of a record's number,
+-- from the raw data and what the number measures only. Bound to the working it
+-- checked (working_sha), so an edited record needs a new recompute.
+CREATE TABLE line_recompute (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  line_evidence_id INTEGER NOT NULL REFERENCES line_evidence(id),
+  working_sha TEXT NOT NULL,             -- workingHash of the record when checked
+  measures TEXT NOT NULL,                -- what the number measures, as the agent was told
+  value TEXT NOT NULL,                   -- what the agent got
+  working TEXT NOT NULL,                 -- the agent's own steps
+  matches INTEGER NOT NULL CHECK (matches IN (0,1)),
+  done_at TEXT NOT NULL
+);
+
 -- the profile (#755): the agent's reading of the evidence rows, no confirm step;
 -- builder_skill_profile (#756) is its one builder view. ESCO is the shared skill list; O*NET's 0-7 level
 -- scale and its example tasks measure each skill. scripts/portfolio/profile.ts

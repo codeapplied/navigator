@@ -17,6 +17,7 @@ import { basename, dirname, join } from "node:path";
 import { NAVIGATOR_DB, PORTFOLIO_DB, openDb } from "../data-dir";
 import { sha256File } from "../portfolio/inbox-status";
 import { lineKey, loadLineEvidence, workingHash, type LineEvidence, type ShownLine } from "../portfolio/line-evidence";
+import { lineStatus, type LineStatus } from "../portfolio/line-drill";
 import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMapping, type SectionVerdict } from "./log";
 
 import { resumeChanges, wordDiff, type Change } from "./resume-diff";
@@ -59,6 +60,7 @@ export interface ReviewData {
   facts: Record<number, FactView>;
   needs: { requirement: string; verdict: string; answered: boolean }[];
   lines?: Record<string, LineEvidence>; // Line evidence by wording (#813)
+  drills?: Record<number, LineStatus>; // each record's drill and recompute, by record id (#814)
 }
 
 // Who decided a left-out entry, read from the reason the build wrote down:
@@ -222,6 +224,7 @@ export function reviewData(
     facts,
     needs,
     lines: Object.fromEntries(lines),
+    drills: Object.fromEntries([...lines.values()].map((r) => [r.id, lineStatus(portfolio, r)])),
   };
 }
 
@@ -298,8 +301,15 @@ export function lineWorking(b: Claim, experienceId: number, d: ReviewData): stri
   const r = recordOf(b, experienceId, d);
   if (!r) return b.facts.length ? "" : `<span class="badge badge-xs badge-error">no record or Fact</span>`;
   const tags = (r.result ? "" : `<span class="badge badge-xs badge-neutral">no result yet</span> `) + (r.precision === "estimated" ? `<span class="badge badge-xs badge-warning">estimated</span> ` : "");
+  const st = d.drills?.[r.id];
+  const drill = st?.drill
+    ? `<span class="badge badge-xs ${st.drill.decision === "hold" ? "badge-success" : st.drill.decision ? "badge-error" : "badge-info"}">drilled: ${st.drill.decision ?? st.drill.grade + ", your call"}</span> `
+    : `<span class="badge badge-xs badge-ghost">not drilled</span> `;
+  const recompute = r.result == null ? "" : st?.recompute
+    ? `<span class="badge badge-xs ${st.recompute.matches ? "badge-success" : "badge-error"}">recompute ${st.recompute.matches ? "matches" : "differs: no number"}</span> `
+    : `<span class="badge badge-xs badge-ghost">not recomputed</span> `;
   const counts = r.beforeN != null ? `<div><b>Cases:</b> ${r.beforeN} before, ${r.afterN} after</div>` : "";
-  return `${tags}<details class="text-xs working"><summary class="cursor-pointer">Working · ${r.precision ?? "scope only"} · ${r.confirmedAt ? "confirmed " + esc(ist(r.confirmedAt)) : "not confirmed yet"}</summary>
+  return `${tags}${drill}${recompute}<details class="text-xs working"><summary class="cursor-pointer">Working · ${r.precision ?? "scope only"} · ${r.confirmedAt ? "confirmed " + esc(ist(r.confirmedAt)) : "not confirmed yet"}</summary>
   <div class="pl-3 space-y-1 font-sans">${r.result ? `<div><b>Result:</b> ${esc(r.result)}</div>` : ""}<div><b>Source:</b> ${esc(r.source)}</div><div><b>Method:</b> ${esc(r.method)}</div>${counts}<div><b>My part vs the team:</b> ${esc(r.myPart)}</div></div></details>`;
 }
 
