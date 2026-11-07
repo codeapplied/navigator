@@ -8,7 +8,8 @@ Resumes only.
 Each rule is checked by the **reviewer** (the `yaarjoy-navi-resume-review`
 agent, which reads the PDF cold, as a recruiter would) or by the
 **writer** (you, holding the Portfolio). A rule the reviewer can't see from
-the page is the writer's.
+the page is the writer's. Where a rule says a Fact must say so, a line resting
+on Line evidence needs its record to say so instead (#815).
 
 ## Adding a rule
 

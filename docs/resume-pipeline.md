@@ -41,7 +41,7 @@ flowchart TD
     BT["resume/build.ts<br>+ template.tex + Tectonic + Carlito font"]
     PDF[/"navigator-data/drafts/issue-&lt;n&gt;/ .pdf .txt .json"/]
     CUT["Over 1 page? cut the weakest<br>bullets, rebuild"]
-    VF["verify.ts: every claim has a Fact,<br>numbers match, Claim limits,<br>layout, 5 parser readings"]
+    VF["verify.ts: every claim has a Fact<br>or drilled Line evidence, numbers match,<br>Claim limits, layout, 5 parser readings"]
     CR["Cold reviewer agent<br>reads PDF + Quality bar + job needs"]
     BT --> PDF --> CUT --> BT
     PDF --> VF
@@ -119,7 +119,7 @@ Each links to its issue; a closed issue means the problem is fixed.
 | Framings | `scripts/portfolio/framing.ts` | A role told for one discipline: lead and bullet order |
 | Skill profile | `scripts/portfolio/profile.ts`, `builder_skill_profile` | Each Skill's profile skill and tier: own work prints, a degree or role alone only implies (`profile.ts trace`, #756) |
 | Build | `resume/build.ts`, `resume/template.tex` | Selection JSON to a one-page PDF (Tectonic) |
-| Checks | `resume/verify.ts`, `resume/layout.ts`, `resume/parse-check.ts` | Claims vs Facts, numbers, Claim limits, layout, 5 parser readings |
+| Checks | `resume/verify.ts`, `resume/layout.ts`, `resume/parse-check.ts` | Claims vs Facts or drilled Line evidence (#815), numbers, Claim limits, layout, 5 parser readings |
 | Cold reviewer | `.claude/agents/yaarjoy-navi-resume-review.md` | Recruiter-style read of the PDF |
 | Review page | `scripts/documents/review-page.ts` | The Resume beside every Workstream, In or Out, built for Lavish |
 | Workstreams | `workstream`, `workstream_fact` in portfolio.db | Each Experience's Facts grouped by piece of work |

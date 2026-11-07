@@ -16,6 +16,7 @@ export interface LineEvidence {
   result: string | null;
   precision: "exact" | "estimated" | null;
   myPart: string;
+  ownership: "unknown" | "solo" | "collaborated" | "contributed";
   beforeN: number | null;
   afterN: number | null;
   madeOn: string;
@@ -26,7 +27,7 @@ export interface LineEvidence {
 // confirms the record only while it still hashes the same (#783's binding).
 export interface ShownLine { id: number; sha256: string }
 
-const COLUMNS = `id, wording, experience_id AS experienceId, source, method, result, precision, my_part AS myPart,
+const COLUMNS = `id, wording, experience_id AS experienceId, source, method, result, precision, my_part AS myPart, ownership,
   before_n AS beforeN, after_n AS afterN, made_on AS madeOn, confirmed_at AS confirmedAt`;
 
 // A db made before the table existed has no records, so the review page still
@@ -35,7 +36,7 @@ const hasTable = (db: Database) => db.query("SELECT 1 FROM sqlite_master WHERE t
 
 // The working the job seeker sees, hashed: every field but the dates.
 export function workingHash(r: LineEvidence): string {
-  const shown = [r.id, r.wording, r.experienceId, r.source, r.method, r.result, r.precision, r.myPart, r.beforeN, r.afterN];
+  const shown = [r.id, r.wording, r.experienceId, r.source, r.method, r.result, r.precision, r.myPart, r.ownership, r.beforeN, r.afterN];
   return createHash("sha256").update(JSON.stringify(shown)).digest("hex");
 }
 

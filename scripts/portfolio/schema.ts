@@ -295,6 +295,7 @@ CREATE TABLE line_evidence (
   result TEXT,                           -- the outcome the line states
   precision TEXT CHECK (precision IS NULL OR precision IN ('exact','estimated')),
   my_part TEXT NOT NULL,                 -- what the job seeker did, and what the team did
+  ownership TEXT NOT NULL DEFAULT 'unknown' CHECK (ownership IN ('unknown','solo','collaborated','contributed')),  -- as fact.ownership: shared bars sole-credit verbs (#815)
   before_n INTEGER,
   after_n INTEGER,
   made_on TEXT NOT NULL,
@@ -311,7 +312,7 @@ CREATE TRIGGER line_evidence_born_unconfirmed BEFORE INSERT ON line_evidence WHE
 END;
 CREATE TRIGGER line_evidence_edit_unconfirms AFTER UPDATE ON line_evidence WHEN OLD.confirmed_at IS NOT NULL AND NEW.confirmed_at IS NOT NULL
   AND (NEW.wording IS NOT OLD.wording OR NEW.experience_id IS NOT OLD.experience_id OR NEW.source IS NOT OLD.source OR NEW.method IS NOT OLD.method
-    OR NEW.result IS NOT OLD.result OR NEW.precision IS NOT OLD.precision OR NEW.my_part IS NOT OLD.my_part
+    OR NEW.result IS NOT OLD.result OR NEW.precision IS NOT OLD.precision OR NEW.my_part IS NOT OLD.my_part OR NEW.ownership IS NOT OLD.ownership
     OR NEW.before_n IS NOT OLD.before_n OR NEW.after_n IS NOT OLD.after_n) BEGIN
   UPDATE line_evidence SET confirmed_at = NULL WHERE id = NEW.id;
 END;
@@ -528,6 +529,13 @@ CREATE VIEW fact_dependents AS
 CREATE VIEW builder_fact AS SELECT * FROM fact WHERE status='confirmed';
 CREATE VIEW builder_context AS SELECT * FROM context WHERE status='confirmed';
 CREATE VIEW builder_claim_limit AS SELECT * FROM claim_limit WHERE status='confirmed';
+-- Line evidence and its drills and recomputes (#815), for verify. Every record,
+-- confirmed or not: a record is confirmed by the Approve press on the page
+-- that shows it, after verify runs, so verify checks the drill and recompute
+-- instead, and the press confirms what passed.
+CREATE VIEW builder_line_evidence AS SELECT * FROM line_evidence;
+CREATE VIEW builder_line_drill AS SELECT * FROM line_drill;
+CREATE VIEW builder_line_recompute AS SELECT * FROM line_recompute;
 CREATE VIEW builder_attribute AS
   SELECT a.*, EXISTS(SELECT 1 FROM attribute_evidence e WHERE e.attribute_id=a.id) AS evidenced
   FROM attribute a WHERE a.status='confirmed';

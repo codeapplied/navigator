@@ -310,7 +310,7 @@ export function lineWorking(b: Claim, experienceId: number, d: ReviewData): stri
     : `<span class="badge badge-xs badge-ghost">not recomputed</span> `;
   const counts = r.beforeN != null ? `<div><b>Cases:</b> ${r.beforeN} before, ${r.afterN} after</div>` : "";
   return `${tags}${drill}${recompute}<details class="text-xs working"><summary class="cursor-pointer">Working · ${r.precision ?? "scope only"} · ${r.confirmedAt ? "confirmed " + esc(ist(r.confirmedAt)) : "not confirmed yet"}</summary>
-  <div class="pl-3 space-y-1 font-sans">${r.result ? `<div><b>Result:</b> ${esc(r.result)}</div>` : ""}<div><b>Source:</b> ${esc(r.source)}</div><div><b>Method:</b> ${esc(r.method)}</div>${counts}<div><b>My part vs the team:</b> ${esc(r.myPart)}</div></div></details>`;
+  <div class="pl-3 space-y-1 font-sans">${r.result ? `<div><b>Result:</b> ${esc(r.result)}</div>` : ""}<div><b>Source:</b> ${esc(r.source)}</div><div><b>Method:</b> ${esc(r.method)}</div>${counts}<div><b>My part vs the team:</b> ${esc(r.myPart)} · ${esc(r.ownership)}</div></div></details>`;
 }
 
 function entryBlock(e: EntryView, d: ReviewData): string {

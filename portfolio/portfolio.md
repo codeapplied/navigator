@@ -159,7 +159,8 @@ shared by both markets: a changed wording needs a new row. Each row carries
 `experience_id`, `source` (the raw data: file and table or query), `method`
 (the working, step by step), `result` (NULL = no result yet: scope only),
 `precision` (exact/estimated), `my_part` (the job seeker's part vs the
-team's), and `before_n`/`after_n` for a before/after number: under 10 on
+team's), `ownership` (unknown/solo/collaborated/contributed, as on a Fact: only
+`solo` allows a sole-credit verb, #815), and `before_n`/`after_n` for a before/after number: under 10 on
 either side is refused (`min_10_cases`). `confirmed_at` is set only by the
 Approve press, through `finalize(..., portfolio)`, for the rows the review page
 showed under their own Experience and only while each still hashes as shown
@@ -275,6 +276,10 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_framing`: a saved Framing's Bullets, confirmed Facts only
 - `builder_workstream`: a Workstream's confirmed Facts
 - `builder_viewpoint`, `builder_goal`: confirmed viewpoints and goals
+- `builder_line_evidence`, `builder_line_drill`, `builder_line_recompute`: every
+  Line evidence record and its drills and recomputes, confirmed or not: the
+  Approve press confirms a record after `verify` runs, so `verify` checks the
+  drill and recompute instead (#815)
 
 `fact_dependents` lists everything that cites a Fact, for checking before a delete.
 

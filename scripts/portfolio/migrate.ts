@@ -33,6 +33,7 @@ const COLUMN_ADDITIONS = [
   { table: "attribute_evidence", column: "level", definition: "REAL CHECK (level IS NULL OR level BETWEEN 0 AND 7)" },
   { table: "attribute_evidence", column: "level_reason", definition: "TEXT" },
   { table: "attribute_evidence", column: "approved", definition: "INTEGER NOT NULL DEFAULT 0 CHECK (approved IN (0,1))" },
+  { table: "line_evidence", column: "ownership", definition: "TEXT NOT NULL DEFAULT 'unknown' CHECK (ownership IN ('unknown','solo','collaborated','contributed'))" },
 ];
 
 const path = dbPath();
