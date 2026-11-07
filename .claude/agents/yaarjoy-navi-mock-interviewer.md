@@ -1,7 +1,7 @@
 ---
 name: yaarjoy-navi-mock-interviewer
 description: Cross-examines one Resume line cold, as a hiring manager would, then grades it hold, soften or cut. Dispatched by the line drill (docs/agents/line-drill.md).
-tools: Read
+tools: SendMessage
 model: sonnet
 ---
 
