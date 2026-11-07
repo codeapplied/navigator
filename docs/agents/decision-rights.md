@@ -6,11 +6,11 @@ Which calls Claude makes alone, which it makes and then tells, and which wait fo
 
 | Right | What Claude does | Logged |
 |---|---|---|
-| **Alone** | Decides and goes on; names the pick in one line in the reply ("Picked: one PR, since the changes share a test"). | yes |
+| **Alone** | Decides and goes on; names the pick in one line in the reply ("Picked: one PR, since the changes share a test"). | when it changes something outside the chat |
 | **Act then tell** | Does it, then reports it in the same turn's reply: `Did: <what> · undo: <how>`. | yes |
 | **Waits** | Proposes and ends the turn; acts only on the job seeker's yes. | no |
 
-**Logged** means one line per call, right after it: `bun scripts/decision-log.ts add "<what was decided>" "<how to undo it>"`. The line lands in `~/navigator-data/decision-log.md` and is committed with the data history, so the job seeker (and #824's digest) can read every call made without them. A call with no undo step is not Claude's to make alone: it waits.
+**Logged** means one line per call that changes something outside the chat (a build started, a GitHub post, close or filing), right after it: `bun scripts/decision-log.ts add "<what was decided>" "<how to undo it>"`. The line lands in `~/navigator-data/decision-log.md` and is committed with the data history, so the job seeker (and #824's digest) can read every such call made without them. A how-pick (wording, order, method) is named in the reply only, the job seeker's choice (2026-11-07). A call with no undo step is not Claude's to make alone: it waits.
 
 ## The list
 
