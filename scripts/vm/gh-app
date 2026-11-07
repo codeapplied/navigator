@@ -154,7 +154,7 @@ check_gh() {
 }
 
 # A gh api call that changes something must say so, as 'gh api --write <args>': the ask rule on
-# 'gh-app * api --write*' then shows the job seeker a box, and reads stay free (#837; #187 and #320
+# 'gh-app * api*--write*' then shows the job seeker a box, and reads stay free (#837; #187 and #320
 # meant this). Returns 0 for a write: an -X/--method other than GET; with no method, any field
 # (gh then sends POST); a graphql call whose query holds 'mutation'. A call it can't read (an
 # unknown flag, a bundle such as -iX, a second endpoint) counts as a write.
@@ -349,7 +349,7 @@ if [ "$cmd" = gh ] && [ "${1:-}" = api ]; then
       retry+=("$a")
       if [ "$a" = api ] && [ -z "$put" ]; then retry+=(--write); put=1; fi
     done
-    refuse "this gh api call changes something, so it carries --write right after 'api' (the job seeker sees a box for it): /home/joy/.local/bin/gh-app ${retry[*]}"
+    refuse "this gh api call changes something, so it carries --write right after 'api' (the job seeker sees a box for it): /home/joy/.local/bin/gh-app $(printf %q\  "${retry[@]}")"
   fi
 fi
 

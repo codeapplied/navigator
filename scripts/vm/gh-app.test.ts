@@ -144,6 +144,11 @@ test("flags after the subcommand, and flag values that name no outside path, sti
   }
 });
 
+const retryWords = (err: string) => {
+  const hint = err.split("/home/joy/.local/bin/gh-app ")[1].trim();
+  return Bun.spawnSync(["bash", "-c", `printf '%s\\0' ${hint}`]).stdout.toString().split("\0").slice(0, -1);
+};
+
 test("a gh api write runs only with --write right after 'api', which never reaches gh; reads need none (#837)", () => {
   const writes = [["api", "-X", "DELETE", "repos/o/r/git/refs/heads/x"], ["api", "-Xdelete", "x"], ["api", "-X=put", "x"],
     ["api", "--method=post", "x"], ["api", "-X", "patch", "x"], ["api", "--method", "DELETE", "x"],
@@ -153,12 +158,14 @@ test("a gh api write runs only with --write right after 'api', which never reach
     ["api", "graphql", "-X", "DELETE", "-f", "query={ x }"],
     // Calls it can't read count as writes: a bundle hiding -X, an unknown flag, a second endpoint, a flag with no value.
     ["api", "-iX", "DELETE", "x"], ["api", "-iXdelete", "x"], ["api", "--bogus", "x"], ["api", "graphql", "x", "-f", "a=b"],
-    ["api", "x", "-X"]];
+    ["api", "x", "-X"], ["api", "-X", "POST", "x", "-f", "title=My goal $(touch pwned)"]];
   for (const w of writes) {
     rmSync(log, { force: true });
     const r = run(["gh", ...w]);
     expect(r).toMatchObject({ code: 2, log: "" });
-    expect(r.err).toContain(`gh-app gh api --write ${w.slice(1).join(" ")}`);
+    // The retry form, read back by the shell, is the same words with --write after 'api': a value with
+    // spaces or a $( stays one word.
+    expect(retryWords(r.err)).toEqual(["gh", "api", "--write", ...w.slice(1)]);
     rmSync(log, { force: true });
     const ok = run(["gh", "api", "--write", ...w.slice(1)]);
     expect(ok.code).toBe(0);
