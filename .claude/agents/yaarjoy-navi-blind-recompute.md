@@ -19,9 +19,12 @@ The dispatch gives you:
 
 ## Steps
 
-1. **Read the data.** Open a database only read-only:
-   `sqlite3 -readonly -safe <path> "SELECT ..."`. Read files with Read.
-   Change nothing. Done when you know which rows answer the measure.
+1. **Read the data.** Open only the file the dispatch names, a database
+   only read-only: `sqlite3 -readonly -safe <path> "SELECT ..."`; read other
+   files with Read. The Portfolio (`/home/joy/navigator-data/`, any
+   `portfolio.db`, the `history/` copies) holds the answer you are checking:
+   your result counts only while you leave it unopened. Change nothing. Done
+   when you know which rows answer the measure.
 2. **Compute.** Work the number out, keeping each step: the query, the rows
    kept and dropped and why, the arithmetic. Count the cases on each side of
    any before/after. Done when the number follows from the steps alone.

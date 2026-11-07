@@ -15,8 +15,9 @@ Code: `scripts/portfolio/line-drill.ts`. Every write runs inside
 2. **Blind recompute**, when the record has a `result`. Write what the number
    measures: the quantity, the population, the time window and any split,
    leaving out the record's `method` and `result`. Dispatch the Agent
-   `yaarjoy-navi-blind-recompute` on Sonnet with the record's `source` and
-   that measure. Compare its `value` with `result` at the precision the line
+   `yaarjoy-navi-blind-recompute` on Sonnet with the file path and the table
+   or folder from the record's `source` (any query left out: it carries the
+   method) and that measure. Compare its `value` with `result` at the precision the line
    prints, then `saveRecompute(db, record, { measures, value, working, matches })`.
    A mismatch: show the job seeker both workings side by side; they choose to
    fix the record's working (then recompute again) or keep the line as scope
