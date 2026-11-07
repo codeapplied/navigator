@@ -61,8 +61,8 @@ export function rewordLine(db: Database, lineEvidenceId: number, wording: string
   const keep = o.scopeOnly ? "NULL, NULL" : "result, precision";
   const counts = o.scopeOnly ? "NULL, NULL" : "before_n, after_n";
   return Number(db.query(
-    `INSERT INTO line_evidence (wording, experience_id, source, method, result, precision, my_part, before_n, after_n, made_on)
-     SELECT ?, experience_id, source, method, ${keep}, my_part, ${counts}, ? FROM line_evidence WHERE id = ?`,
+    `INSERT INTO line_evidence (wording, experience_id, source, method, result, precision, my_part, ownership, before_n, after_n, made_on)
+     SELECT ?, experience_id, source, method, ${keep}, my_part, ownership, ${counts}, ? FROM line_evidence WHERE id = ?`,
   ).run(lineKey(wording), NOW().slice(0, 10), lineEvidenceId).lastInsertRowid);
 }
 

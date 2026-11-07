@@ -304,12 +304,21 @@ Document has its file.
 ## Honesty rules
 
 Every rule binds every kind unless its line says otherwise (spec decision 16,
-ADR 0004). `verify` catches the mechanical ones. The rest are yours to check
+ADR 0004, both changed for Resume lines by #812). `verify` catches the mechanical ones. The rest are yours to check
 as you write.
 
 - **Fact citation**: every factual claim cites a Fact in `builder_fact`. No
   citation, no claim. Private Documents too: Private drops Claim limits, but
   it never invents.
+- **Line evidence (Resume only)**: a Resume line may cite no Fact and rest on
+  its Line evidence instead (#812): the `builder_line_evidence` record for its
+  exact wording, drilled and held for that wording, and any number recomputed
+  blind to match (`docs/agents/line-drill.md`). Every number in the line is
+  in the record's `result` or case counts; an `estimated` result takes a
+  hedge; the record's `ownership` sets the verb ceiling, and Claim limits on
+  its Experience apply. The Approve press confirms the record. Every other
+  kind cites a Fact, and may reuse a drilled Resume line as written only by
+  citing a Fact for it (#812, Decision 4).
 - **Number provenance**: every number resolves. It must be one of these:
   - a `builder_fact_number.value` of a cited Fact
   - written in that Fact's own `statement`

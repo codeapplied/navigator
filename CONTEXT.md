@@ -16,7 +16,7 @@ A permanent Application that Documents written for no particular Job are logged 
 _Avoid_: Placeholder application, dummy row
 
 **Fact**:
-A true statement about the job seeker's experience, project, position, skill or credential, as it happened. A credential's Facts include what an official body says about the institution that awarded it (a ranking or accreditation), named with its edition. No Document claims anything that no Fact supports.
+A true statement about the job seeker's experience, project, position, skill or credential, as it happened. A credential's Facts include what an official body says about the institution that awarded it (a ranking or accreditation), named with its edition. No Document claims anything that no Fact supports, except a Resume Bullet resting on Line evidence that passed its Line drill (#812).
 _Avoid_: Entry, record, achievement
 
 **Framing**:
@@ -35,7 +35,7 @@ What Claude did with the job seeker's comment on one change in a Draft: Kept, Re
 _Avoid_: Result, response
 
 **Bullet**:
-One rendered line-item under an Entry on a Resume, drawn from one or more cited Facts via a Framing. A Framing is the editorial choice of what to emphasise; a Bullet is that choice's specific wording in one build — the same Framing can render as different Bullet text across builds.
+One rendered line-item under an Entry on a Resume, drawn from one or more cited Facts via a Framing, or from its Line evidence (#812). A Framing is the editorial choice of what to emphasise; a Bullet is that choice's specific wording in one build — the same Framing can render as different Bullet text across builds.
 _Avoid_: Line, item, entry (Entry is the whole block a Bullet lives under, not the Bullet itself)
 
 **Selection**:

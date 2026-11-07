@@ -11,7 +11,10 @@ Code: `scripts/portfolio/line-drill.ts`. Every write runs inside
 ## Steps, per line
 
 1. **Find the record.** `loadLineEvidence(db).get(lineKey(<the line>))`. No
-   record: the line needs one first (#813), or a confirmed Fact instead.
+   record: the line needs one first (#813), or a confirmed Fact instead. Its
+   `ownership` (solo, collaborated, contributed) is set before step 2, from
+   the job seeker's answer: an edit later changes the working and needs a new
+   recompute. `verify` reads it for the verb ceiling.
 2. **Blind recompute**, when the record has a `result`. Write what the number
    measures: the quantity, the population, the time window and any split,
    leaving out the record's `method` and `result`. Dispatch the Agent

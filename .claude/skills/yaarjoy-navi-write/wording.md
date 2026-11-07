@@ -215,7 +215,8 @@ answer to the ownership ceiling in `SKILL.md`.
 - Quantified where a real metric exists, and never invented.
 - 1–2 lines.
 - Its verb and its point aren't repeated by another Bullet in the Entry.
-- Its ownership matches what the cited Fact's `ownership` says.
+- Its ownership matches what the cited Fact's `ownership` says, or, for a
+  line resting on Line evidence, the record's `ownership` (#815).
 
 ## Sources
 

@@ -444,3 +444,58 @@ test("Claim limits 39 and 40 skip a platform profile's Title line only; they hol
   // The same words under a Title field of any other kind of Document still trip it.
   expect(verifyDocument(db, { kind: "cover_letter", parts: [{ field: "Title", text: "GTM Engineer", facts: [a] }] }).map((f) => f.check)).toEqual(["claim-limit-pattern"]);
 });
+
+// ---- Line evidence (#815) ----
+import { loadLineEvidence } from "../scripts/portfolio/line-evidence";
+import { decideDrill, saveDrill, saveRecompute } from "../scripts/portfolio/line-drill";
+
+function withLine(db: Database, o: { wording: string; result?: string | null; precision?: string | null; ownership?: string; before?: number; after?: number }) {
+  db.query(`INSERT INTO line_evidence (wording, experience_id, source, method, result, precision, my_part, ownership, before_n, after_n, made_on)
+            VALUES (?, 1, 'pipedrive.db', 'median days', ?, ?, 'built the report', ?, ?, ?, '2026-11-07')`)
+    .run(o.wording, o.result ?? null, o.precision ?? null, o.ownership ?? "solo", o.before ?? null, o.after ?? null);
+  return loadLineEvidence(db).get(o.wording)!;
+}
+const drillHold = (db: Database, r: ReturnType<typeof withLine>) =>
+  decideDrill(db, saveDrill(db, { lineEvidenceId: r.id, wording: r.wording, transcript: [], grade: "hold", gradeReason: "held", softerWording: null }), "hold");
+const line = (text: string) => ({ text, facts: [] as number[], where: "experience: Elocity, bullet 1" });
+const checks = (db: Database, text: string) => verifyClaims(db, [line(text)], { lineEvidence: true }).map((f) => f.check);
+
+test("a Resume line resting on drilled, recomputed Line evidence passes; other kinds still need a Fact (#815)", () => {
+  const db = seeded();
+  const text = "Cut median days in stage from 13 to 7 across 23 deals";
+  const r = withLine(db, { wording: text, result: "13 to 7 days", precision: "exact", before: 12, after: 23 });
+  drillHold(db, r);
+  saveRecompute(db, r, { measures: "median days per stage", value: "13 to 7 days", working: "w", matches: true });
+  expect(checks(db, text)).toEqual([]);
+  expect(verifyClaims(db, [line(text)]).map((f) => f.check)).toEqual(["uncited"]);
+});
+
+test("a record-backed line fails when undrilled, unrecomputed, recomputed to differ, or its wording changed (#815)", () => {
+  const db = seeded();
+  const text = "Cut median days in stage from 13 to 7";
+  const r = withLine(db, { wording: text, result: "13 to 7 days", precision: "exact" });
+  expect(checks(db, text)).toEqual(["line-not-drilled", "line-not-recomputed"]);
+  drillHold(db, r);
+  saveRecompute(db, r, { measures: "m", value: "13 to 11 days", working: "w", matches: false });
+  expect(checks(db, text)).toEqual(["line-not-recomputed"]);
+  expect(checks(db, "Cut median days in stage from 13 to 6")).toEqual(["uncited"]);
+});
+
+test("a record-backed line's numbers come from its result, an estimate is hedged, and shared work bars sole-credit verbs (#815)", () => {
+  const db = seeded();
+  const r = withLine(db, { wording: "Led a cut in stage time to 7 days from 13 and 40 deals", result: "13 to 7 days", precision: "estimated", ownership: "collaborated" });
+  drillHold(db, r);
+  saveRecompute(db, r, { measures: "m", value: "13 to 7 days", working: "w", matches: true });
+  expect(checks(db, r.wording).sort()).toEqual(["missing-hedge", "missing-hedge", "ownership-verb", "unmatched-number"]);
+  const scope = withLine(db, { wording: "Built the stage report reps used in reviews" });
+  drillHold(db, scope);
+  expect(checks(db, scope.wording)).toEqual([]);
+});
+
+test("Claim limits on a record-backed line's Experience apply (#815)", () => {
+  const db = seeded();
+  db.exec("INSERT INTO claim_limit (experience_id, subject, must_not_say, pattern, status, readback_id) VALUES (1, 'title', 'GTM Engineer', 'GTM Engineer', 'confirmed', 1)");
+  const r = withLine(db, { wording: "Worked as GTM Engineer on the stage report" });
+  drillHold(db, r);
+  expect(checks(db, r.wording)).toEqual(["claim-limit-pattern"]);
+});

@@ -39,8 +39,8 @@ The builder produced one output (a Resume PDF), captured career context through 
 15. Framings are saved and reused per discipline; `/write` starts from the saved Framing, adjusts it, and saves the better version back.
 
 ### Honesty and checking
-16. Every honesty rule stays: Fact citation, number provenance and precision hedges, ownership verb ceiling, Claim limits (Sent Documents only).
-17. A report-only `verify` script checks a finished Sent Document against its cited Facts (numbers present, hedges present, pattern Claim limits) and never blocks.
+16. Every honesty rule stays: Fact citation, number provenance and precision hedges, ownership verb ceiling, Claim limits (Sent Documents only). *Changed by #812 (2026-11-06): a Resume line may rest on Line evidence instead of a Fact; the other rules bind it through the record.*
+17. A report-only `verify` script checks a finished Sent Document against its cited Facts (numbers present, hedges present, pattern Claim limits) and never blocks. *Changed by #812: on a Resume it also checks a line resting on Line evidence (drill, recompute, numbers, hedge, verb ceiling, Claim limits), still report-only.*
 18. `/write` reads `docs/fit-playbook.md`'s Learned section before choosing a Framing.
 
 ### Workflows
