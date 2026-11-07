@@ -221,6 +221,8 @@ export function answeredNote(s: Status): string {
 
 const REPO = process.env.GITHUB_REPOSITORY ?? "codeapplied/navigator";
 const GH = (process.env.CHOICES_GH ?? "gh").split(" ");
+// gh-app runs a gh api write only when it carries --write (#837); plain gh, in the workflow, takes none.
+const WRITE = GH.some((w) => w.endsWith("gh-app")) ? ["--write"] : [];
 
 function gh(args: string[]): string {
   const r = Bun.spawnSync([...GH, ...args]);
@@ -331,14 +333,14 @@ export function check(n: number, apply: boolean, extra: number[] = []): Status[]
     for (const s of all.filter((s) => s.met && !s.answered)) {
       // The REST issues endpoints take a PR's number too, where 'gh issue' refuses one: a PR review
       // is a choice (#535). -f, not a file: gh-app refuses file input.
-      gh(["api", "-X", "POST", `repos/${REPO}/issues/${n}/comments`, "-f", `body=${answeredNote(s)}`]);
+      gh(["api", ...WRITE, "-X", "POST", `repos/${REPO}/issues/${n}/comments`, "-f", `body=${answeredNote(s)}`]);
       s.answered = true;
     }
     const labels: string[] = api(`repos/${REPO}/issues/${n}`).labels.map((l: { name: string }) => l.name);
     if (all.every((s) => s.answered) && labels.includes("you-next")) {
-      gh(["api", "-X", "DELETE", `repos/${REPO}/issues/${n}/labels/you-next`]);
-      gh(["api", "-X", "POST", `repos/${REPO}/issues/${n}/labels`, "-f", "labels[]=claude-next"]);
-      gh(["api", "-X", "DELETE", `repos/${REPO}/issues/${n}/assignees`, "-f", `assignees[]=${JOB_SEEKER}`]);
+      gh(["api", ...WRITE, "-X", "DELETE", `repos/${REPO}/issues/${n}/labels/you-next`]);
+      gh(["api", ...WRITE, "-X", "POST", `repos/${REPO}/issues/${n}/labels`, "-f", "labels[]=claude-next"]);
+      gh(["api", ...WRITE, "-X", "DELETE", `repos/${REPO}/issues/${n}/assignees`, "-f", `assignees[]=${JOB_SEEKER}`]);
     }
   }
   return all;

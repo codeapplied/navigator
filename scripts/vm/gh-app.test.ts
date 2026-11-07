@@ -138,8 +138,50 @@ test("flags after the subcommand, and flag values that name no outside path, sti
   for (const args of [["gh", "issue", "list", "-R", "o/r"], ["gh", "issue", "list", "-Ro/r"], ["gh", "issue", "create", "--title=a/b"],
     ["gh", "api", "-X", "GET", "x", "-f", "ref=refs/heads/y"], ["gh", "api", "x", "--method=GET"], ["gh", "status", "-o", "codeapplied"],
     // gh api's typed values: a number or true/false, sent as JSON rather than a string (#170).
-    ["gh", "api", "x", "-F", "a=1"], ["gh", "api", "x", "--field", "a=true"], ["gh", "api", "x", "-F", "a[][b]=5", "-f", "c=d"]]) {
+    ["gh", "api", "--write", "x", "-F", "a=1"], ["gh", "api", "--write", "x", "--field", "a=true"],
+    ["gh", "api", "--write", "x", "-F", "a[][b]=5", "-f", "c=d"]]) {
     expect(run(args).code).toBe(0);
+  }
+});
+
+test("a gh api write runs only with --write right after 'api', which never reaches gh; reads need none (#837)", () => {
+  const writes = [["api", "-X", "DELETE", "repos/o/r/git/refs/heads/x"], ["api", "-Xdelete", "x"], ["api", "-X=put", "x"],
+    ["api", "--method=post", "x"], ["api", "-X", "patch", "x"], ["api", "--method", "DELETE", "x"],
+    ["api", "-X", "GET", "-X", "DELETE", "x"], ["api", "x", "-f", "a=b"], ["api", "x", "-fa=b"], ["api", "x", "--raw-field=a=b"],
+    ["api", "x", "--field", "a=1"], ["api", "x", "-F", "a=1"], ["api", "graphql", "-f", "query=mutation { x }"],
+    ["api", "-f", "query=mutation{x}", "graphql"], ["api", "graphql", "--raw-field=query=MUTATION { x }"],
+    ["api", "graphql", "-X", "DELETE", "-f", "query={ x }"],
+    // Calls it can't read count as writes: a bundle hiding -X, an unknown flag, a second endpoint, a flag with no value.
+    ["api", "-iX", "DELETE", "x"], ["api", "-iXdelete", "x"], ["api", "--bogus", "x"], ["api", "graphql", "x", "-f", "a=b"],
+    ["api", "x", "-X"]];
+  for (const w of writes) {
+    rmSync(log, { force: true });
+    const r = run(["gh", ...w]);
+    expect(r).toMatchObject({ code: 2, log: "" });
+    expect(r.err).toContain(`gh-app gh api --write ${w.slice(1).join(" ")}`);
+    rmSync(log, { force: true });
+    const ok = run(["gh", "api", "--write", ...w.slice(1)]);
+    expect(ok.code).toBe(0);
+    expect(ok.log).toContain(`gh ${w.join(" ")}\n`);
+    expect(ok.log).not.toContain("--write");
+  }
+  // The retry form keeps --only and 'me' where they were typed.
+  expect(run(["gh", "--only", "issues=write", "api", "-X", "POST", "x"]).err).toContain("gh-app gh --only issues=write api --write -X POST x");
+  writeUser({ access_token: "ghu_OK", refresh_token: "r", expires_at: now() + 3600, refresh_expires_at: now() + 99999 });
+  expect(run(["me", "gh", "api", "-X", "DELETE", "x"]).err).toContain("gh-app me gh api --write -X DELETE x");
+  expect(run(["me", "gh", "api", "--write", "-X", "DELETE", "x"]).code).toBe(0);
+  // --write anywhere else is refused, so the ask rule's 'api --write' prefix always matches a write.
+  for (const w of [["api", "-X", "DELETE", "x", "--write"], ["api", "x", "--write", "-f", "a=b"], ["api", "--write", "--write", "x"]]) {
+    rmSync(log, { force: true });
+    expect(run(["gh", ...w])).toMatchObject({ code: 2, log: "" });
+  }
+  for (const r of [["api", "repos/o/r"], ["api", "user", "--jq", ".login"], ["api", "-X", "GET", "x", "-f", "per_page=100"],
+    ["api", "x", "--method=get"], ["api", "graphql", "-f", "query={ viewer { login } }"], ["api", "graphql", "-F", "n=1", "-f", "query=query($n: Int) { x }"],
+    ["api", "--paginate", "--slurp", "-i", "x", "-H", "Accept: a", "-q", ".x"], ["api", "x", "--cache=1h", "-p", "y"]]) {
+    rmSync(log, { force: true });
+    const ok = run(["gh", ...r]);
+    expect(ok.code).toBe(0);
+    expect(ok.log).toContain(`gh ${r.join(" ")}\n`);
   }
 });
 
