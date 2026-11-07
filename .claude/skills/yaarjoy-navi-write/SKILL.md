@@ -308,8 +308,9 @@ ADR 0004, both changed for Resume lines by #812). `verify` catches the mechanica
 as you write.
 
 - **Fact citation**: every factual claim cites a Fact in `builder_fact`. No
-  citation, no claim. Private Documents too: Private drops Claim limits, but
-  it never invents.
+  citation, no claim, except a Resume line resting on Line evidence (next
+  rule). Private Documents too: Private drops Claim limits, but it never
+  invents.
 - **Line evidence (Resume only)**: a Resume line may cite no Fact and rest on
   its Line evidence instead (#812): the `builder_line_evidence` record for its
   exact wording, drilled and held for that wording, and any number recomputed
@@ -319,7 +320,8 @@ as you write.
   its Experience apply. The Approve press confirms the record. Every other
   kind cites a Fact, and may reuse a drilled Resume line as written only by
   citing a Fact for it (#812, Decision 4).
-- **Number provenance**: every number resolves. It must be one of these:
+- **Number provenance**: every number resolves. It must be one of these (a
+  line resting on Line evidence: its record's `result` or case counts instead):
   - a `builder_fact_number.value` of a cited Fact
   - written in that Fact's own `statement`
   - for a percentage only, the floor-rounded share of two of the Facts' own
