@@ -76,7 +76,7 @@ A chat whose pane sits in `issue-A-*`'s worktree is told `issue B` (a `/clear` k
 
 ## Choosing what's next
 
-When an issue is done, pick the next one, whose chat Closing it opens (step 5, #736), that fits the worktree: first its open, unblocked sub-issues and follow-ups, which can reuse the worktree while its branch is not merged (After a /clear). Then, among open, unblocked `claude-next` issues not In progress, the highest Priority (P0, then P1, then P2), then the one that unblocks the most others (the board view Next up, #459). Made when an issue is done, not on every `/clear` (#606).
+When an issue is done, pick the next one, whose chat Closing it opens (step 5, #736), that fits the worktree: first its open, unblocked sub-issues and follow-ups, which can reuse the worktree while its branch is not merged (After a /clear). Then its siblings: the open, unblocked sub-issues of its parent (`gh-app gh api repos/codeapplied/navigator/issues/<parent>/sub_issues`), so the parent's work carries on (the job seeker, 2026-11-08: "After 837 you need to pick the one which will continue the work on the same parent issue"). Then, among open, unblocked `claude-next` issues not In progress, the highest Priority (P0, then P1, then P2), then the one that unblocks the most others (the board view Next up, #459); the same order picks within the first two steps. Made when an issue is done, not on every `/clear` (#606).
 
 ## Its milestone
 
