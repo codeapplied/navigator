@@ -10,13 +10,16 @@ export interface ClosedIssue {
   title: string;
   body: string;
   closedAt: string;
-  comments: { createdAt: string }[];
+  comments: { createdAt: string; body?: string }[];
 }
 
 const DAY = 86_400_000;
 // A comment this close to the close (either side) is taken as the reason for any open box. The issue said 24 h,
 // but the replay on 24 Oct-7 Nov showed reasons posted 1.4-4 days before the close (#236, #418, #434): 7 days.
 const WINDOW = 7 * DAY;
+
+// The change map is posted at every close (AGENTS.md, Closing an issue), so it says nothing about an open box (#847 review).
+export const isChangeMap = (c: { body?: string }) => /^\s*## Change map/.test(c.body ?? "");
 
 // Remove fenced blocks and inline code, so a `- [ ]` shown as an example is not counted.
 export function stripCode(body: string): string {
@@ -41,7 +44,7 @@ export function scan(issues: ClosedIssue[]): Hit[] {
     const boxes = openBoxes(i.body ?? "");
     if (!boxes.length) continue;
     const closed = Date.parse(i.closedAt);
-    const recorded = i.comments.some((c) => Math.abs(Date.parse(c.createdAt) - closed) <= WINDOW);
+    const recorded = i.comments.some((c) => !isChangeMap(c) && Math.abs(Date.parse(c.createdAt) - closed) <= WINDOW);
     if (!recorded) hits.push({ number: i.number, title: i.title, closedAt: i.closedAt, boxes });
   }
   return hits.sort((a, b) => a.number - b.number);

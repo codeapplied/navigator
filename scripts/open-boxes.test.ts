@@ -31,3 +31,10 @@ test("an issue with all boxes settled is not listed, and the line names its next
   expect(scan([issue({ body: "- [x] a" })])).toEqual([]);
   expect(line(scan([issue({ number: 245, title: "web" })])[0]!)).toContain("#245 web: 1 unticked");
 });
+
+test("a change-map comment alone does not clear a close; another comment beside it does", () => {
+  const map = { createdAt: "2026-11-01T11:00:00Z", body: "## Change map (1 Nov)\n| a | b |" };
+  const why = { createdAt: "2026-11-01T09:00:00Z", body: "box 1 dropped: folded into #9" };
+  expect(scan([issue({ comments: [map] })])).toHaveLength(1);
+  expect(scan([issue({ comments: [map, why] })])).toEqual([]);
+});
