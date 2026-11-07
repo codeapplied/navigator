@@ -11,7 +11,7 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 - Pass a body as one quoted `--body "..."`, line breaks included; `--body-file` and other file-reading flags are refused.
 - Write `gh api` endpoints without a leading `/` (`repos/...`).
 - A number or true/false goes with `-F key=value`; `-f` sends it as text, which some endpoints refuse ("is not of type integer").
-- A list of objects that each hold their own settings (a ruleset's `rules`) can't be built from fields: `gh` starts a new list item at each `rules[][parameters][...]`. Send it through `gh api graphql -f query='mutation { ... }'` with every value written in the query; the `main` ruleset was made with `createRepositoryRuleset` this way (#170).
+- A list of objects that each hold their own settings (a ruleset's `rules`) can't be built from fields: `gh` starts a new list item at each `rules[][parameters][...]`. Send it through `gh api --write graphql -f query='mutation { ... }'` with every value written in the query; the `main` ruleset was made with `createRepositoryRuleset` this way (#170).
 - Every PR to `main` must pass the `test` check (the `main` ruleset): wait for it with `gh pr checks <n> --watch` before `gh pr merge`.
 
 ## Conventions
@@ -115,9 +115,9 @@ A milestone is a finish line over one or more issues: a deadline goal (10 applic
 Commands:
 
 - **List open**: `gh api "repos/codeapplied/navigator/milestones?state=open" --jq '.[] | {number, title, description, due_on, open_issues, closed_issues}'`
-- **Create**, once the job seeker agrees: `gh api --method POST repos/codeapplied/navigator/milestones -f title="..." -f description="..." -f due_on=YYYY-MM-DDT18:29:00Z` (the IST end of the due day). GitHub keeps only a day and reads it in a timezone behind UTC: `2026-10-23T00:00:00Z` was stored as 22 Oct, `2026-10-23T18:29:00Z` as 23 Oct (2026-10-13). Read the stored `due_on` back after every create or change: it comes back as the stored day at `T00:00:00Z`, so the due day itself is right (`2026-10-23T00:00:00Z` for 23 Oct) and the day before means it was sent too early in UTC. The deadline's time goes in the title or description.
+- **Create**, once the job seeker agrees: `gh api --write --method POST repos/codeapplied/navigator/milestones -f title="..." -f description="..." -f due_on=YYYY-MM-DDT18:29:00Z` (the IST end of the due day). GitHub keeps only a day and reads it in a timezone behind UTC: `2026-10-23T00:00:00Z` was stored as 22 Oct, `2026-10-23T18:29:00Z` as 23 Oct (2026-10-13). Read the stored `due_on` back after every create or change: it comes back as the stored day at `T00:00:00Z`, so the due day itself is right (`2026-10-23T00:00:00Z` for 23 Oct) and the day before means it was sent too early in UTC. The deadline's time goes in the title or description.
 - **Add an issue**: `gh issue edit <number> --milestone "<title>"`; remove it with `--remove-milestone`.
-- **Change or close**: `gh api --method PATCH repos/codeapplied/navigator/milestones/<m> -f title="..." -f description="..." -f due_on=...` or `-f state=closed`.
+- **Change or close**: `gh api --write --method PATCH repos/codeapplied/navigator/milestones/<m> -f title="..." -f description="..." -f due_on=...` or `-f state=closed`.
 
 ## Size and Priority
 

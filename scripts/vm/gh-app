@@ -71,6 +71,7 @@ MIRRORS="$HOME/mirrors"
 refuse() { echo "gh-app: $*" >&2; exit 2; }
 private() { [ -s "$1" ] || refuse "no $1 ($2)"; [ "$(stat -c %a "$1")" = 600 ] || refuse "$1 must be mode 600: chmod 600 $1"; }
 
+typed=("$@")
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 only=
@@ -150,6 +151,41 @@ check_gh() {
     # For secret and variable, -f is --env-file.
     case "$sub $a" in "secret set -f"*|"variable set -f"*) refuse "'$a': file input is not allowed; pass the value with --body" ;; esac
   done
+}
+
+# A gh api call that changes something must say so, as 'gh api --write <args>': the ask rule on
+# 'gh-app * api*--write*' then shows the job seeker a box, and reads stay free (#837; #187 and #320
+# meant this). Returns 0 for a write: an -X/--method other than GET; with no method, any field
+# (gh then sends POST); a graphql call whose query holds 'mutation'. A call it can't read (an
+# unknown flag, a bundle such as -iX, a second endpoint) counts as a write.
+api_write() { # <args after 'api'>
+  local a next= method= set= fields= endpoint= mutation=
+  for a in "$@"; do
+    [[ ${a,,} != *mutation* ]] || mutation=1
+    if [ -n "$next" ]; then
+      [ "$next" != method ] || method=$a
+      next=; continue
+    fi
+    case "$a" in
+      -X|--method) next=method set=1 ;;
+      -X?*) method=${a#-X} method=${method#=} set=1 ;;
+      --method=*) method=${a#*=} set=1 ;;
+      -f|-F|--field|--raw-field) next=value fields=1 ;;
+      -f?*|-F?*|--field=*|--raw-field=*) fields=1 ;;
+      -H|--header|-q|--jq|-t|--template|-p|--preview|--cache|--hostname|--input) next=value ;;
+      -H?*|-q?*|-t?*|-p?*|--header=*|--jq=*|--template=*|--preview=*|--cache=*|--hostname=*|--input=*) ;;
+      -i|--include|--paginate|--silent|--slurp|--verbose|--allow-escape-sequences) ;;
+      -*) return 0 ;;
+      *) [ -z "$endpoint" ] || return 0; endpoint=$a ;;
+    esac
+  done
+  [ -z "$next" ] || return 0
+  method=${method^^}
+  if [ "$endpoint" = graphql ]; then
+    [ -n "$mutation" ] || { [ -n "$set" ] && [ "$method" != GET ] && [ "$method" != POST ]; }
+  else
+    { [ -n "$set" ] && [ "$method" != GET ]; } || { [ -z "$set" ] && [ -n "$fields" ]; }
+  fi
 }
 
 # The reviewer reads PRs and posts a comment on one, nothing else: no edits, closes, reviews, merges,
@@ -302,6 +338,20 @@ mirror_fetch() { # <key> <name> <url>
   head=$(git_with_key "$1" ls-remote --symref "$3" HEAD | sed -n 's/^ref: \(refs\/heads\/[A-Za-z0-9._/-]*\)\tHEAD$/\1/p')
   [ -z "$head" ] || git --git-dir="$MIRRORS/$2.git" symbolic-ref HEAD "$head"
 }
+
+if [ "$cmd" = gh ] && [ "${1:-}" = api ]; then
+  write=
+  if [ "${2:-}" = --write ]; then write=1; set -- api "${@:3}"; fi
+  for a in "$@"; do [ "$a" != --write ] || refuse "--write goes right after 'api': gh-app gh api --write <args>"; done
+  if [ -z "$write" ] && api_write "${@:2}"; then
+    retry=() put=
+    for a in "${typed[@]}"; do
+      retry+=("$a")
+      if [ "$a" = api ] && [ -z "$put" ]; then retry+=(--write); put=1; fi
+    done
+    refuse "this gh api call changes something, so it carries --write right after 'api' (the job seeker sees a box for it): /home/joy/.local/bin/gh-app $(printf %q\  "${retry[@]}")"
+  fi
+fi
 
 name_re='^[A-Za-z0-9_][A-Za-z0-9_.-]*$'
 branch_re='^[A-Za-z0-9_][A-Za-z0-9._/-]*$'
