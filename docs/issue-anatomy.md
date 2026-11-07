@@ -127,7 +127,7 @@ The rules: `docs/agents/issue-tracker.md` (Conventions, Formatting code) and the
 | Colored boxes | 🟦 NOTE facts · 🟩 TIP Claude's pick · 🟪 IMPORTANT job seeker's turn · 🟨 WARNING risk · 🟥 CAUTION can't undo (#241) |
 | Line tables | solid: checks · double: decisions · dotted: before/after; ≤ 40 chars wide for a phone |
 | Folds, diagrams | `<details>` for logs; Mermaid only when order or flow matters |
-| Ticking | tick each box the moment its step finishes; a dropped step struck through with its reason; all settled before close or merge (#313, #316) |
+| Ticking | tick each box the moment its step finishes; a dropped step struck through with its reason; all settled before close or merge; `scripts/open-boxes.ts` scans closed issues for a box left open with no comment (#313, #316, #838) |
 | Labels | one move (`claude-next`, `you-next`, `waiting`, `dropped`) + one area (`resume`, `applying`, `portfolio`, `freelance`, `setup`); Claude applies and lists each with a reason (`triage-labels.md`) |
 | Assignee | `codeapplied` only while `you-next`, kept by an Action; Claude never sets it (#168) |
 
