@@ -107,3 +107,8 @@ test("the summary has a row per topic and per IST day", () => {
   expect(s).toContain(`| ${istDay(T0)} | 2 |`);
   expect(istDay(Date.parse("2026-11-06T19:00:00Z"))).toBe("2026-11-07");
 });
+
+test("a second message before Claude's next text (after an interrupt) is no second wait", () => {
+  const w = waitsIn([say(0, startCheck), human(2, "go"), human(3, "also add a test")].join("\n"), "c");
+  expect(w).toHaveLength(1);
+});

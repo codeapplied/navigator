@@ -38,9 +38,9 @@ A call that fits two rows takes the one lower in the table. When the job seeker 
 
 `bun scripts/waits.ts` lists every time a chat waited on the job seeker in the saved chats (`~/.claude/projects/`): replies that asked something, AskUserQuestion boxes and permission prompts. It gives how long each waited and whether the answer was Claude's suggestion (a Reply with box, an accepted prompt suggestion, a "(Recommended)" option). `--list` prints each wait, `--days N` changes the 14-day window, and the per-day table is #821's before/after measure. Topics come from keywords in the asking part of the reply, so read `--list` before trusting a single row.
 
-Run of 2026-11-07, 14:30 IST, over 2026-10-24 to 2026-11-07: 880 waits in 162 chats, 478 h in all. 18 overnight waits (over 8 h) make up 255 h of that, so medians (2-7 min) say more than totals. What it showed:
+Run of 2026-11-07, 14:30 IST, over 2026-10-24 to 2026-11-07: 876 waits in 162 chats, 477 h in all. 18 overnight waits (over 8 h) make up 255 h of that, so medians (2-7 min) say more than totals. What it showed:
 
 - **Short replies mostly took Claude's box**: 351 of 499 answers of four words or fewer. Bare "go" on a start check: 72 times, median 1 min. This is the load the Alone rows remove.
-- **Long answers mostly didn't**: across all waits, 432 of 859 took the suggestion. The rest added facts, mixed answers, or changed the pick. Picks and question rounds stay with the job seeker for this reason.
+- **Long answers mostly didn't**: across all waits, 432 of 855 took the suggestion. The rest added facts, mixed answers, or changed the pick. Picks and question rounds stay with the job seeker for this reason.
 - **132 waits (84 h) were the job seeker asking back** ("unclear", "why…?"). No decision right fixes these; a plainer ask does (`~/.claude/rules/plain-language.md`).
 - Permission prompts were rare (6): auto mode answers almost all of them.

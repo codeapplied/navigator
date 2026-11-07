@@ -169,6 +169,9 @@ export function waitsIn(jsonl: string, chat: string): Wait[] {
           : boxes.length ? boxes.some((b) => matchesBox(b, answer)) : null,
       });
     }
+    // An answered ask is spent: a second message before Claude's next text
+    // (after an interrupt, say) is no new wait.
+    if (answer) lastText = "";
   }
   return out;
 }
