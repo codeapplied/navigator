@@ -89,7 +89,7 @@ export const optionsOf = (a: Ask) => (a.options?.length ? a.options : ["yes, " +
 // per answer, each label starting with the ID. A superseding question links the old one and mentions nobody.
 export function compose(issue: number, n: number, a: Ask, now: number, replaces?: { id: string; url: string }): { id: string; body: string; fp: string; expires: string } {
   const id = `Q-${issue}-${n}`;
-  const expires = new Date(now + (a.minutes ?? 24 * 60) * 60_000).toISOString().replace(".000", "");
+  const expires = new Date(now + (a.minutes ?? 24 * 60) * 60_000).toISOString().replace(/\.\d{3}Z$/, "Z");
   const lead = replaces ? `${id} replaces [${replaces.id}](${replaces.url}), which is withdrawn:` : `@${JOB_SEEKER.login} ${id}:`;
   const body = (fp: string) => [
     `<!-- choice id=${id.toLowerCase()} way=A rule=any q=${id} fp=${fp} expires=${expires} -->`,
