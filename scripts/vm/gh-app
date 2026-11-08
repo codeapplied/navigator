@@ -3,20 +3,17 @@
 # on 4 repositories of the personal account codeapplied: navigator, claude-config, navigator-data,
 # learn-vm (#837; a new repo is added by hand in the App's GitHub settings). Keys are made per run and never printed:
 #   gh-app gh [--only <perm>=<level>,...] <gh args>    gh with a 1-hour app key, optionally narrowed
-#   gh-app me gh <gh args>                             gh as the job seeker: the 8-hour user key, for
-#                                                      account work (new repos, gists, SSH/GPG keys)
 #   gh-app git clone <owner>/<repo>[.wiki]             fetch its branches into the mirror
 #                                                      /var/lib/navi-keys/mirrors/<repo>[.wiki].git; then
 #                                                      clone that into ~/forks with the git lines it prints
 #   gh-app git push <clone> <remote> [+]<branch>[:<branch>]... [--dry-run]
 #                                                      push a clone in ~/forks, 'navigator' for the
-#                                                      project checkout ~/navigator, or 'navigator-data'
-#                                                      for the data folder ~/navigator-data, with an app key
+#                                                      project checkout ~/navigator, 'navigator-data' for
+#                                                      the data folder ~/navigator-data, 'claude-config' for
+#                                                      ~/.claude, or 'learn-vm' for ~/learn-vm, with an app key
 #   gh-app git fetch <clone> <remote>                  fetch that remote's branches into the mirror
 #                                                      /var/lib/navi-keys/mirrors/<clone>.git; then, in the
 #                                                      clone, the git fetch line it prints
-#   gh-app login                                       one-time device sign-in for 'me'; the user key
-#                                                      renews itself until 6 months go unused
 #   gh-app review gh pr view|diff|checks|list|comment <args>
 #                                                      gh as the second app, codeapplied-reviewer, so a PR
 #                                                      review shows as its own bot (#531): only reads a PR
@@ -43,10 +40,8 @@ export PATH HOME
 # account writes can be moved aside and faked (#337).
 JOY=/home/joy
 API=https://api.github.com
-WEB=https://github.com
 
 APP_ID=5267191
-CLIENT_ID=Iv23liiOMZCKr6l2IXPe
 # An app key works only inside the install it came from: the personal account's. The app can't reach
 # the Projects board (GitHub keeps personal-account boards out of an app's reach); gh-project does.
 OWNER=codeapplied
@@ -60,13 +55,14 @@ REVIEWER_INSTALLATION=173638213
 REVIEWER_KEY_FILE="$STATE/reviewer.pem"
 REVIEWER_REPOS=(navigator claude-config)
 repos=
-USER_FILE="$STATE/user.json"
 FORKS="$JOY/forks"
 # 'navigator' as a clone name means the project checkout, 'navigator-data' the data folder, whose
 # history backup pushes here instead of with a key of its own (#353). Fetches land in a mirror only
 # navi-keys writes; Claude's account can read it, so git in the checkout fetches from there without a key.
 PROJECT="$JOY/navigator"
 DATA="$JOY/navigator-data"
+CONFIG="$JOY/.claude"
+LEARN="$JOY/learn-vm"
 MIRRORS="$HOME/mirrors"
 
 refuse() { echo "gh-app: $*" >&2; exit 2; }
@@ -86,11 +82,7 @@ if [ "$cmd" = gh ] || [ "$cmd" = git ]; then
   fi
 fi
 mode=app
-if [ "$cmd" = me ]; then
-  [ "${1:-}" = gh ] || refuse "'me' runs only gh: gh-app me gh <args>"
-  mode=user cmd=gh
-  shift
-fi
+# No 'me' mode: nothing run from a chat acts as the job seeker (#856, reverses #104).
 if [ "$cmd" = review ]; then
   [ "${1:-}" = gh ] || refuse "'review' runs only gh: gh-app review gh pr <view|diff|checks|list|comment> <args>"
   mode=review cmd=gh
@@ -252,34 +244,6 @@ app_token() {
   r=$(api_post "$API/app/installations/$installation/access_tokens" "$body" 3< <(printf 'header = "Authorization: Bearer %s"\n' "$(jwt)"))
   jq -er '.token // empty' <<<"$r" || refuse "GitHub gave no app key: $(jq -r '.message // "no answer"' <<<"$r" 2>/dev/null || echo "unreadable answer")"
 }
-# Posts a form to GitHub's sign-in endpoint on stdin, without the newline a here-string adds: GitHub
-# answers a trailing newline with "incorrect_client_credentials" (checked 2026-10-11).
-form() { printf '%s' "$1" | curl -sS -X POST "$WEB/login/oauth/access_token" -H "Accept: application/json" --data-binary @-; }
-# Saves a sign-in answer as user.json in one rename, so a refresh never leaves half a file.
-save_user() {
-  local now t
-  now=$(date +%s)
-  t=$(mktemp "$STATE/user.XXXXXX")
-  # An error answer has no keys; 'null' makes jq -e fail, so the saved sign-in stays as it was.
-  jq -e --argjson now "$now" 'if (.access_token | type) == "string" and (.refresh_token | type) == "string"
-    and (.expires_in | type) == "number" and (.refresh_token_expires_in | type) == "number"
-    then {access_token, refresh_token, expires_at: ($now + .expires_in), refresh_expires_at: ($now + .refresh_token_expires_in)}
-    else null end' <<<"$1" >"$t" || { rm -f "$t"; return 1; }
-  chmod 600 "$t"
-  mv -f "$t" "$USER_FILE"
-}
-user_token() {
-  private "$USER_FILE" "sign in once with 'gh-app login'"
-  local now r
-  now=$(date +%s)
-  if [ "$(jq -r .expires_at "$USER_FILE")" -gt $((now + 300)) ]; then jq -r .access_token "$USER_FILE"; return; fi
-  [ "$(jq -r .refresh_expires_at "$USER_FILE")" -gt "$now" ] || refuse "the sign-in has lapsed; run 'gh-app login' again"
-  # GitHub rotates the refresh key on every use; the new one must be saved or the next refresh fails.
-  r=$(form "client_id=$CLIENT_ID&grant_type=refresh_token&refresh_token=$(jq -r .refresh_token "$USER_FILE")")
-  save_user "$r" 2>/dev/null || refuse "renewing the sign-in failed ($(jq -r '.error // "no answer"' <<<"$r" 2>/dev/null)); run 'gh-app login' again"
-  jq -r .access_token "$USER_FILE"
-}
-
 # Nothing gh or git might launch (browser, pager, editor, prompts, hooks, fsmonitor, a non-HTTPS
 # transport) comes from config Claude could edit; same pins as gh-public.
 export GH_BROWSER=false BROWSER=false GH_PAGER=cat PAGER=cat GH_EDITOR=false EDITOR=false VISUAL=false
@@ -360,7 +324,7 @@ case "$cmd" in
   gh)
     [ "$mode" != review ] || check_review "$@"
     check_gh "$@"
-    if [ "$mode" = user ]; then key=$(user_token); else key=$(app_token); fi
+    key=$(app_token)
     start
     # Commands that need a repo get navigator unless they name one; the working folder holds no clone.
     # stdin is closed: a redirect on the caller's command line runs outside the sandbox and could feed
@@ -389,13 +353,15 @@ case "$cmd" in
       push|fetch)
         shift
         clone=${1:-}
-        [[ "$clone" =~ $name_re ]] || refuse "$sub needs a clone name in $FORKS, 'navigator' or 'navigator-data', e.g. 'gh-app git $sub navigator origin'"
+        [[ "$clone" =~ $name_re ]] || refuse "$sub needs a clone name in $FORKS, 'navigator', 'navigator-data', 'claude-config' or 'learn-vm', e.g. 'gh-app git $sub navigator origin'"
         remote=${2:-}
         [[ "$remote" =~ ^[A-Za-z0-9_-]+$ ]] || refuse "$sub's second argument must be a remote name, not '$remote'"
         shift 2
         case "$clone" in
           navigator) src_dir=$PROJECT ;;
           navigator-data) src_dir=$DATA ;;
+          claude-config) src_dir=$CONFIG ;;
+          learn-vm) src_dir=$LEARN ;;
           *) src_dir="$FORKS/$clone" ;;
         esac
         # The destination is read from the clone's config as plain data and must be one of the job
@@ -446,31 +412,8 @@ case "$cmd" in
       *) refuse "git allows only 'clone', 'push' and 'fetch'" ;;
     esac ;;
 
-  login)
-    [ $# -eq 0 ] || refuse "login takes no arguments"
-    mkdir -p -m 700 "$STATE"
-    r=$(curl -sS -X POST "$WEB/login/device/code" -H "Accept: application/json" --data-binary "client_id=$CLIENT_ID")
-    device=$(jq -er .device_code <<<"$r") || refuse "GitHub refused the sign-in: $(jq -r '.error_description // .error // "no answer"' <<<"$r")"
-    interval=$(jq -r '.interval // 5' <<<"$r")
-    deadline=$(($(date +%s) + $(jq -r '.expires_in // 900' <<<"$r")))
-    echo "Open $(jq -r .verification_uri <<<"$r") and enter the code $(jq -r .user_code <<<"$r")"
-    while [ "$(date +%s)" -lt "$deadline" ]; do
-      sleep "$interval"
-      r=$(form "client_id=$CLIENT_ID&device_code=$device&grant_type=urn:ietf:params:oauth:grant-type:device_code")
-      case "$(jq -r '.error // "ok"' <<<"$r")" in
-        ok) save_user "$r" >/dev/null || refuse "GitHub's answer had no key"
-            login=$(curl -sS --config - "$API/user" <<<"header = \"Authorization: Bearer $(jq -r .access_token "$USER_FILE")\"" | jq -r '.login // "unknown"')
-            echo "signed in as $login"
-            exit ;;
-        authorization_pending) ;;
-        slow_down) interval=$((interval + 5)) ;;
-        *) refuse "sign-in stopped: $(jq -r '.error_description // .error' <<<"$r")" ;;
-      esac
-    done
-    refuse "the code expired; run 'gh-app login' again" ;;
-
   # A gh subcommand with the 'gh' left out: name the command that was meant (#221).
   issue|pr|api|repo|label|release|run|workflow|search|project|status|browse|cache|ruleset|variable|secret|gist)
     refuse "did you mean: /home/joy/.local/bin/gh-app gh $cmd $*" ;;
-  *) refuse "allowed: gh, me gh, review gh, git clone, git push, git fetch, login" ;;
+  *) refuse "allowed: gh, review gh, git clone, git push, git fetch" ;;
 esac

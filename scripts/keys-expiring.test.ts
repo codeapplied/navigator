@@ -33,9 +33,10 @@ test("a key with no expiry and the renew step's placeholder are never listed", (
   expect(names).toHaveLength(2);
 });
 
-test("the real doc holds the dates checked on GitHub 2026-10-14, and the Gmail sign-in", async () => {
+// The GitHub key (2027-04-10) is gone: #856 deleted it, and a date left in the doc would tell the job seeker to renew it.
+test("the real doc holds the board key's date checked on GitHub 2026-10-14, and the Gmail sign-in", async () => {
   const keys = keysExpiring(await Bun.file(VM_SETUP).text(), at("2030-01-01T00:00:00Z"));
-  expect(keys.map((k) => k.expires).sort()).toEqual(["2026-11-09", "2027-04-10", "2027-10-04"]);
+  expect(keys.map((k) => k.expires).sort()).toEqual(["2026-11-09", "2027-10-04"]);
 });
 
 test("the Gmail sign-in warns 2 days ahead, other keys keep 30 (#741)", () => {
