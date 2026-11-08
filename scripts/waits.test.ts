@@ -1,5 +1,6 @@
 import { test, expect } from "bun:test";
-import { waitsIn, matchesBox, suggestedReplies, topicOf, askPart, askedBack, summary, istDay } from "./waits";
+import { waitsIn, scanChat, matchesBox, suggestedReplies, topicOf, askPart, askedBack, summary, istDay, rightOf, measure, startedSummary, relayRows } from "./waits";
+import { chatInfo, startedBy, relaysIn, typedIn } from "./chats";
 
 const T0 = Date.parse("2026-11-06T10:00:00Z");
 const at = (min: number) => new Date(T0 + min * 60_000).toISOString();
@@ -111,4 +112,78 @@ test("the summary has a row per topic and per IST day", () => {
 test("a second message before Claude's next text (after an interrupt) is no second wait", () => {
   const w = waitsIn([say(0, startCheck), human(2, "go"), human(3, "also add a test")].join("\n"), "c");
   expect(w).toHaveLength(1);
+});
+
+const relayLine = (min: number, fromName: string, body: string) =>
+  JSON.stringify({
+    type: "user", isMeta: true, timestamp: at(min), promptSource: "system",
+    message: { content: `Another Claude session sent a message:\n<cross-session-message from="uds:/s/4242.sock" from-name="${fromName}">\n${body}\n</cross-session-message>` },
+    origin: { kind: "peer", from: "uds:/s/4242.sock", verifiedPeerPid: 4242, name: fromName, body },
+  });
+
+test("a relay that arrives while an ask stands and is followed by Claude's work is a wait answered by relay", () => {
+  const w = waitsIn([say(0, startCheck), relayLine(4, "main-9", 'The job seeker said "go".'), say(5, "Starting.")].join("\n"), "c");
+  expect(w).toHaveLength(1);
+  expect(w[0]).toMatchObject({ answeredIn: "relay", answer: "go", waitedMs: 4 * 60_000, tookSuggestion: true, relay: { fromName: "main-9", verifiedPeerPid: 4242 } });
+});
+
+test("a relayed answer that the chat refused and asked again about makes a second wait, typed this time", () => {
+  const w = waitsIn([
+    say(0, startCheck), relayLine(1, "main-9", 'The job seeker said "go".'),
+    say(2, "I can't take a relay as your go. Please answer here.\n\n**Reply with:**\n```\ngo\n```"), human(3, "go"),
+  ].join("\n"), "c");
+  expect(w.map((x) => x.answeredIn)).toEqual(["relay", "this pane"]);
+});
+
+test("a typed answer after a relay stays a typed wait and carries the relay", () => {
+  const w = waitsIn([say(0, startCheck), relayLine(1, "main-9", 'said "go"'), human(3, "go")].join("\n"), "c");
+  expect(w).toHaveLength(1);
+  expect(w[0]).toMatchObject({ answeredIn: "this pane", waitedMs: 3 * 60_000, relay: { fromName: "main-9" } });
+});
+
+test("a relay when no ask stands, and a subagent hand-back, are no wait", () => {
+  const handBack = JSON.stringify({ type: "user", isMeta: true, timestamp: at(2), message: { content: "<agent-message from=\"a\">report</agent-message>" }, origin: { kind: "peer", from: "a", name: "a", body: "report" } });
+  const w = waitsIn([say(0, "Done: merged."), relayLine(1, "main-9", "fyi"), handBack, say(3, startCheck), handBack].join("\n"), "c");
+  expect(w).toHaveLength(0);
+});
+
+test("an ask with no answer before the file ends is listed as unanswered, not as a wait", () => {
+  const s = scanChat([say(0, startCheck), human(2, "go"), say(5, "Which one?")].join("\n"), "c");
+  expect(s.waits).toHaveLength(1);
+  expect(s.unanswered).toMatchObject([{ chat: "c", topic: "pick among options" }]);
+});
+
+test("the topic sets whose call it was; a start check is Claude's only when the box was taken as it stood", () => {
+  const w = (topic: string, tookSuggestion: boolean | null) => ({ topic, tookSuggestion }) as any;
+  expect(rightOf(w("start check", true))).toBe("Alone");
+  expect(rightOf(w("start check", false))).toBe("Waits");
+  expect(rightOf(w("merge", true))).toBe("Alone");
+  expect(rightOf(w("GitHub post or close", null))).toBe("Act then tell");
+  expect(rightOf(w("install", true))).toBe("Waits");
+  expect(rightOf(w("something new", true))).toBe("Waits");
+});
+
+test("waits in a chat another chat started are counted apart, with the starter and where the answer came from", () => {
+  const parent = chatInfo(JSON.stringify({ type: "custom-title", customTitle: "main-1" }) + "\n" + JSON.stringify({ type: "assistant", timestamp: at(-5), message: { content: [{ type: "tool_use", id: "t", name: "Bash", input: { command: "issue-window.sh open 7 abc" } }] } }), "P", "/p/P.jsonl");
+  const childText = [JSON.stringify({ type: "custom-title", customTitle: "7-abc" }), human(0, "issue 7"), say(1, startCheck), human(4, "go"), say(5, "Next?"), relayLine(6, "main-1", 'said "B"'), say(7, "ok")].join("\n");
+  const child = chatInfo(childText, "C", "/p/C.jsonl");
+  const index = { chats: [parent, child], links: startedBy([parent, child]) };
+  const ms = measure([...scanChat(childText, "C").waits, ...waitsIn([say(0, startCheck), human(1, "go")].join("\n"), "Z")], index);
+  expect(ms.map((m) => [m.chat, m.startedBy?.name ?? null, m.right, m.answeredIn])).toEqual([["C", "main-1", "Alone", "this pane"], ["C", "main-1", "Waits", "relay"], ["Z", null, "Alone", "this pane"]]);
+  const s = startedSummary(ms, 0).join("\n");
+  expect(s).toContain("| all chats | 3 |");
+  expect(s).toContain("| in a chat another chat started | 2 | 0.1 | 2 | 1 | 1 | 1 |");
+});
+
+test("the default summary counts typed waits only, so #822's numbers hold", () => {
+  const w = waitsIn([say(0, startCheck), relayLine(1, "x", 'said "go"'), say(2, "ok")].join("\n"), "c");
+  expect(summary(w.filter((x) => x.answeredIn === "this pane")).join("\n")).not.toContain("start check");
+});
+
+test("relayRows ties a relay to the sender's typed line and says so when none matches", () => {
+  const sender = chatInfo([JSON.stringify({ type: "custom-title", customTitle: "main-9" }), human(0, "1")].join("\n") + "\n" + say(9, "x"), "S", "/p/S.jsonl");
+  const rel = relaysIn([relayLine(3, "main-9", 'answer is "1"'), relayLine(4, "main-9", 'answer is "2"')].join("\n"), "R");
+  const text = new Map([["S", [human(0, "1"), say(9, "x")].join("\n")]]);
+  const rows = relayRows(rel, { chats: [sender], links: new Map() }, (c) => typedIn(text.get(c) ?? ""));
+  expect(rows.map((r) => [r.sender, r.typedLine?.text ?? null])).toEqual([["S", "1"], ["S", null]]);
 });
