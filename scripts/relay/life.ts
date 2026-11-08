@@ -35,7 +35,7 @@ export const EVENT_MEANS: Record<Event, string> = {
   withdraw: "`ask.ts withdraw`: the bot's withdraw marker",
   supersede: "`ask.ts supersede`: the bot's supersede marker, linking the new question",
   end: "its expires= time, or 24 h after GitHub's createdAt, whichever is earlier",
-  nudge: "a reminder comment linking the question, mentioning nobody (#865 posts it)",
+  nudge: "a reminder comment by the bot holding relay-nudge and linking the question, mentioning nobody (#865 builds what posts it)",
   act: "the build acts: useAnswer on the ticked yes box, or spend() on an answer it has read",
   "second chat acting": "another chat spends it too",
   "nobody watching": "time passes with no chat reading; the next look (build watch, build waking, what's-waiting) catches up",

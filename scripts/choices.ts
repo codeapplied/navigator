@@ -204,6 +204,13 @@ const inTime = (c: Choice, at: string | undefined) => !c.question || (at !== und
 
 // life: a Question's state from relay/life.ts (the table every reader runs on, #864). Given, a Question is met
 // only when the table says answered or spent, and ended when the table says it can no longer be answered.
+// A Question's state for status(): the table's state, or "asked" when GitHub's record can't be read in full, so an
+// unreadable record leaves the question open (counting nothing) and never ends it or moves the label.
+export function questionState(raw: unknown, q: string, now: Date): { state: State; unreadable?: string } {
+  const l = lifeOf(raw, q, now);
+  return l.unreadable ? { state: "asked", unreadable: l.unreadable } : { state: l.state };
+}
+
 export function status(choice: Choice, posts: Post[], answers: AnswerIssue[], answered: Set<string>, life?: State): Status {
   let given: string[] = [];
   let total = 1;
@@ -374,7 +381,12 @@ export function check(n: number, apply: boolean, extra: number[] = []): Status[]
   const answered = answeredIds(posts);
   const answers = loadAnswers(n, choices, extra);
   const now = new Date();
-  const all = choices.map((c) => status(c, posts, answers, answered, c.question ? lifeOf(raw, c.question.q, now).state : undefined));
+  const all = choices.map((c) => {
+    if (!c.question) return status(c, posts, answers, answered);
+    const q = questionState(raw, c.question.q, now);
+    if (q.unreadable) console.log(`#${n} WARNING: ${c.question.q}'s record could not be read (${q.unreadable}), so it stays open and counts nothing.`);
+    return status(c, posts, answers, answered, q.state);
+  });
   if (apply) {
     for (const s of all.filter((s) => s.met && !s.answered && !s.ended)) {
       // The REST issues endpoints take a PR's number too, where 'gh issue' refuses one: a PR review

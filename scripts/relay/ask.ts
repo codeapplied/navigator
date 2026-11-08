@@ -282,7 +282,7 @@ export const ATTACKS: { name: string; stoppedBy: string }[] = [
   { name: "post: a second chat asks at the same moment", stoppedBy: "ask.ts reads back and withdraws its post when another asks the same ID" },
   { name: "post: a chat asks on an issue that isn't its own", stoppedBy: "ask.ts asks only on the worktree's issue, or a test issue the bot opened for it" },
   { name: "post: a chat skips ask.ts and posts a box by hand as the bot", stoppedBy: "no choice marker with q=, so ask.ts's look ignores it, and the Choices check warns; the answer check still needs the plan's fingerprint" },
-  { name: "post: an Alone or Act-then-tell call dressed as a question", stoppedBy: "the refuse rule by kind" },
+  { name: "post: an Alone or Act-then-tell call declared as its kind", stoppedBy: "the refuse rule by kind" },
   { name: "post: a delete, payment or password under an allowed kind", stoppedBy: "the stop words, whatever the kind" },
   { name: "alter: the bot rewords the question after posting", stoppedBy: "fingerprint and bot-edit rules: refused for good" },
   { name: "alter: GitHub stores text other than what was posted", stoppedBy: "ask.ts compares GitHub's stored text to the fingerprint and withdraws on a mismatch" },
@@ -297,6 +297,12 @@ export const ATTACKS: { name: string; stoppedBy: string }[] = [
   { name: "disguise: a second mention", stoppedBy: "no @ in the words" },
   { name: "disguise: another question's ID in the words", stoppedBy: "no Q- ID in the words" },
   { name: "disguise: a line break that starts a fake box", stoppedBy: "one line only" },
+];
+
+// Not stopped by ask.ts: what would catch each.
+export const KNOWN_GAPS: { name: string; caughtBy: string }[] = [
+  { name: "the build mislabels its kind (`change` for a merge)", caughtBy: "the kind is the build's word: replay-refuse.ts's counts and #861's lint over saved chats show it" },
+  { name: "a chat posts as the bot without ask.ts", caughtBy: "the bot's key is on the VM for every chat; the Choices check warns on a tick list with no marker" },
 ];
 
 if (import.meta.main) {

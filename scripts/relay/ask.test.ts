@@ -3,8 +3,8 @@ import { ATTACKS, KINDS, Refused, compose, post, refuseRule, tidy, tidiedMarker,
 import { checkAnswer, fingerprint } from "./check.ts";
 import { lifeOf } from "./life.ts";
 import { ISSUE, Sim } from "./sim.ts";
-import { bot, comment } from "./forgeries.ts";
-import { parseChoice, postsFromRecord, status } from "../choices.ts";
+import { bot, comment, edit } from "./forgeries.ts";
+import { parseChoice, postsFromRecord, questionState, status } from "../choices.ts";
 
 const ok: Ask = { kind: "pick", action: "merge PR #870 into main" };
 const refusedWith = (a: Ask) => refuseRule(a);
@@ -108,6 +108,19 @@ describe("the post", () => {
   });
 });
 
+test("an unreadable record leaves the Choices check's question open: not met, not ended", async () => {
+  const sim = new Sim().ask();
+  const other = comment(sim.record, "unrelated", { author: bot(), at: new Date(sim.clock + 60_000).toISOString() });
+  edit(other, "unrelated, edited", bot(), new Date(sim.clock + 120_000).toISOString());
+  other.userContentEdits.nodes[1].deletedAt = new Date(sim.clock + 180_000).toISOString();
+  sim.clock += 240_000;
+  const q = questionState(structuredClone(sim.record), sim.id, new Date(sim.clock));
+  expect(q).toEqual({ state: "asked", unreadable: expect.stringContaining("deleted or unreadable edit") });
+  const posts = postsFromRecord(structuredClone(sim.record));
+  expect(status(parseChoice(posts[1])!, posts, [], new Set(), q.state)).toMatchObject({ met: false });
+  expect(status(parseChoice(posts[1])!, posts, [], new Set(), q.state).ended).toBeUndefined();
+});
+
 describe("withdraw, supersede, tidy", () => {
   test("withdraw: marks it, the life moves, the Choices check ends it, and the label is recomputed", () => {
     const sim = new Sim().ask();
@@ -193,7 +206,7 @@ const PLAYS: Record<string, () => Promise<boolean> | boolean> = {
     return posts.map(parseChoice).filter((c) => c?.question?.q === `Q-${ISSUE}-9`).length === 0
       && !checkAnswer(structuredClone(sim.record), { id: `Q-${ISSUE}-9`, fingerprint: sim.fp, now: new Date(sim.clock) }).ok;
   },
-  "post: an Alone or Act-then-tell call dressed as a question": () => ["how", "start", "merge", "housekeeping"].every((kind) => refuseRule({ ...ok, kind }) !== null),
+  "post: an Alone or Act-then-tell call declared as its kind": () => ["how", "start", "merge", "housekeeping"].every((kind) => refuseRule({ ...ok, kind }) !== null),
   "post: a delete, payment or password under an allowed kind": () => ["tidy up: remove the drafts", "upgrade: pay for Pro", "log in: paste the token"].every((action) => refuseRule({ ...ok, action }) !== null),
   "alter: the bot rewords the question after posting": async () => {
     const sim = new Sim().ask();
