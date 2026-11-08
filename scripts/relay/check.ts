@@ -30,11 +30,11 @@ export const RECORD_QUERY = `query($owner: String!, $name: String!, $number: Int
 
 // The same record for scripts/choices.ts (#863): an issue's or PR's own text and its comments, each with its full
 // edit history, read by readComment below. A PR review is a choice too (#535), hence issueOrPullRequest; the alias
-// keeps the issue at data.repository.issue, as in RECORD_QUERY.
+// keeps the issue at data.repository.issue, as in RECORD_QUERY. Comments come 100 a page, from $after.
 const EDITS = `userContentEdits(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { createdAt editedAt deletedAt deletedBy { __typename login } diff editor { ${ACTOR} } } }`;
 const POST = `databaseId createdAt lastEditedAt body author { ${ACTOR} } editor { ${ACTOR} } ${EDITS}`;
-const THREAD = `number title ${POST} comments(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { ${POST} } }`;
-export const THREAD_QUERY = `query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue: issueOrPullRequest(number: $number) { __typename ... on Issue { ${THREAD} } ... on PullRequest { ${THREAD} } } } }`;
+const THREAD = `number title ${POST} comments(first: 100, after: $after) { totalCount pageInfo { hasNextPage endCursor } nodes { ${POST} } }`;
+export const THREAD_QUERY = `query($owner: String!, $name: String!, $number: Int!, $after: String) { repository(owner: $owner, name: $name) { issue: issueOrPullRequest(number: $number) { __typename ... on Issue { ${THREAD} } ... on PullRequest { ${THREAD} } } } }`;
 
 export interface Ask { id: string; fingerprint: string; now: Date; used?: Iterable<string> }
 export type Answer =

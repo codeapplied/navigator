@@ -264,7 +264,7 @@ test("a Question refuses a tick after it expires, at its marker's time or 24 h, 
 test("a Question whose wording does not match its fingerprint counts nothing (#863)", () => {
   const stale = qBody(undefined, "A", "f".repeat(64));
   const s = status(parseChoice(asked([[NAVI, stale, T0], [SEEKER, tick(stale), T1]]))!, [], [], new Set());
-  expect(s).toMatchObject({ met: false, why: "Q-863-1's wording does not match its fingerprint" });
+  expect(s).toMatchObject({ met: false, given: [], why: "Q-863-1's wording does not match its fingerprint" });
   const b = qBody();
   const reworded = tick(b).replace("wait", "never");
   expect(status(parseChoice(asked([[NAVI, b, T0], [SEEKER, tick(b), T1], [SEEKER, reworded, T2]]))!, [], [], new Set()).met).toBe(false);

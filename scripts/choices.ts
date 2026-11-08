@@ -233,6 +233,7 @@ export function status(choice: Choice, posts: Post[], answers: AnswerIssue[], an
         .map((a) => `#${a.number} ${a.title}`);
       break;
   }
+  if (why) given = [];
   const met = !why && (boxMet ?? ruleMet(choice.rule, given, total));
   return { choice, given, total, met, answered: answered.has(choice.id), why };
 }
@@ -276,8 +277,25 @@ function gh(args: string[]): string {
 const api = (path: string) => JSON.parse(gh(["api", path]));
 
 // GitHub's record of an issue or PR, read through check.ts's query: every post with its full edit history.
-const record = (n: number) =>
-  JSON.parse(gh(["api", "graphql", "-F", `owner=${OWNER}`, "-F", `name=${NAME}`, "-F", `number=${n}`, "-f", `query=${THREAD_QUERY}`]));
+// Comments come a page at a time; the pages are joined into one record holding them all.
+function record(n: number): any {
+  const nodes: unknown[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < 50; page++) {
+    const args = ["api", "graphql", "-F", `owner=${OWNER}`, "-F", `name=${NAME}`, "-F", `number=${n}`, "-f", `query=${THREAD_QUERY}`];
+    if (after) args.push("-f", `after=${after}`);
+    const r = JSON.parse(gh(args));
+    const c = r?.data?.repository?.issue?.comments;
+    if (!Array.isArray(c?.nodes)) return r;
+    nodes.push(...c.nodes);
+    if (!c.pageInfo?.hasNextPage) {
+      r.data.repository.issue.comments = { totalCount: c.totalCount, pageInfo: { hasNextPage: false, endCursor: null }, nodes };
+      return r;
+    }
+    after = c.pageInfo.endCursor;
+  }
+  throw new Error(`#${n}'s comments run past 5000`);
+}
 
 const warnUnreadable = (n: number, what: string, h: History) =>
   h.unreadable && console.log(`#${n} WARNING: the edit history of ${what} could not be read in full, so it counts nothing (#538).`);
@@ -298,10 +316,16 @@ function loadAnswers(n: number, choices: Choice[], extra: number[]): AnswerIssue
   // Search lags behind a new issue, so the form's own issue is read directly too. Search only finds the
   // forms; each is then read, author and history, from GitHub's record.
   return [...new Set([...found, ...extra])]
-    .map((m) => {
-      const r = record(m);
-      const { id, ...form } = postsFromRecord(r)[0];
-      return { ...form, number: m, title: String(r.data.repository.issue.title ?? "") };
+    .flatMap((m) => {
+      // A hit that can't be read is skipped, so one unrelated issue never stops this check.
+      try {
+        const r = record(m);
+        const { id, ...form } = postsFromRecord(r)[0];
+        return [{ ...form, number: m, title: String(r.data.repository.issue.title ?? "") }];
+      } catch (e) {
+        console.log(`#${n} WARNING: #${m} could not be read (${(e as Error).message}), so it answers nothing.`);
+        return [];
+      }
     })
     .filter((a) => formTarget(a.body)?.issue === n)
     .map((a) => {
