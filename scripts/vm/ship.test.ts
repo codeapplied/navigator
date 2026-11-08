@@ -83,13 +83,14 @@ test("open: pushes through gh-app, opens the PR with a Closes line per issue, pr
   expect(create).not.toContain(" -R ");
 });
 
-test("open: claude-config pushes with plain git and adds -R to the gh call", () => {
+test("open: claude-config pushes through gh-app and adds -R to the gh call", () => {
   writeFileSync(f("origin"), "https://github.com/codeapplied/claude-config.git\n");
   const r = run(["open", "382"]);
   expect(r.code).toBe(0);
   const c = calls();
-  expect(c).toContain("git push -u origin issue-382-ship-command");
-  expect(c.some((l) => l.startsWith("gh-app git push"))).toBe(false);
+  expect(c).toContain("gh-app git push claude-config origin issue-382-ship-command");
+  expect(c.some((l) => l.startsWith("git push"))).toBe(false);
+  expect(c).toContain("git branch --set-upstream-to=origin/issue-382-ship-command issue-382-ship-command");
   const create = c.find((l) => l.includes("pr create"))!;
   expect(create).toContain("-R codeapplied/claude-config");
   // claude-config's #382 is another issue: never `Closes #382` there.
@@ -198,7 +199,7 @@ test("land: a branch checked out in this worktree is kept, not a failure", () =>
   expect(r.out).toContain("kept");
 });
 
-test("land: claude-config adds -R to every gh call, --delete-branch, plain fetch, no main-ff", () => {
+test("land: claude-config adds -R to every gh call, --delete-branch, fetches through gh-app, no main-ff", () => {
   writeFileSync(f("origin"), "git@github.com:codeapplied/claude-config.git\n");
   const r = run(["land", "77"], { SHIP_TIMEOUT: "100" });
   expect(r.code).toBe(0);
@@ -207,8 +208,9 @@ test("land: claude-config adds -R to every gh call, --delete-branch, plain fetch
   expect(ghCalls.length).toBeGreaterThan(3);
   for (const l of ghCalls) expect(l).toContain("-R codeapplied/claude-config");
   expect(c.find((l) => l.includes("pr merge"))).toContain("--delete-branch");
-  expect(c).toContain("git fetch origin");
-  expect(c.some((l) => l.includes("main-ff") || l.startsWith("gh-app git"))).toBe(false);
+  expect(c).toContain("gh-app git fetch claude-config origin");
+  expect(c.some((l) => l.startsWith("git fetch origin"))).toBe(false);
+  expect(c.some((l) => l.includes("main-ff"))).toBe(false);
 });
 
 test("land: a failing auto-merge names the step", () => {
