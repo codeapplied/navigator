@@ -20,10 +20,21 @@ import { createHash } from "node:crypto";
 // a look-alike account.
 export const JOB_SEEKER = { type: "User", login: "codeapplied", databaseId: 108729460 };
 export const ASKER = { type: "Bot", login: "codeapplied-navigator", databaseId: 340750152 };
+// The other two accounts the Choices check trusts (#538): the reviewer bot asks, the workflow writes answered notes.
+export const REVIEWER = { type: "Bot", login: "codeapplied-reviewer", databaseId: 345660606 };
+export const NOTE_BOT = { type: "Bot", login: "github-actions", databaseId: 41898282 };
 export const LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 const ACTOR = "__typename login ... on User { databaseId } ... on Bot { databaseId }";
 export const RECORD_QUERY = `query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { number comments(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { id databaseId url createdAt lastEditedAt body author { ${ACTOR} } editor { ${ACTOR} } userContentEdits(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { createdAt editedAt deletedAt deletedBy { __typename login } diff editor { ${ACTOR} } } } } } } } }`;
+
+// The same record for scripts/choices.ts (#863): an issue's or PR's own text and its comments, each with its full
+// edit history, read by readComment below. A PR review is a choice too (#535), hence issueOrPullRequest; the alias
+// keeps the issue at data.repository.issue, as in RECORD_QUERY.
+const EDITS = `userContentEdits(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { createdAt editedAt deletedAt deletedBy { __typename login } diff editor { ${ACTOR} } } }`;
+const POST = `databaseId createdAt lastEditedAt body author { ${ACTOR} } editor { ${ACTOR} } ${EDITS}`;
+const THREAD = `number title ${POST} comments(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { ${POST} } }`;
+export const THREAD_QUERY = `query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue: issueOrPullRequest(number: $number) { __typename ... on Issue { ${THREAD} } ... on PullRequest { ${THREAD} } } } }`;
 
 export interface Ask { id: string; fingerprint: string; now: Date; used?: Iterable<string> }
 export type Answer =
@@ -31,7 +42,7 @@ export type Answer =
   | { kind: "reply"; text: string; at: string; commentId: number };
 export type Verdict = { ok: true; id: string; answer: Answer } | { ok: false; id: string; reason: string };
 
-class Refusal extends Error {}
+export class Refusal extends Error {}
 const refuse = (why: string): never => { throw new Refusal(why); };
 
 const lf = (s: string) => s.replace(/\r\n/g, "\n");
@@ -58,11 +69,13 @@ function unticked(body: string): string {
   return lines.join("\n");
 }
 // The plan fingerprint: covers the question's exact words, boxes unticked. The build computes it from the
-// text it posts, and again from its plan right before acting; a mismatch means the plan moved on.
-export const fingerprint = (body: string) => createHash("sha256").update(unticked(body)).digest("hex");
+// text it posts, and again from its plan right before acting; a mismatch means the plan moved on. A choice
+// marker carries the fingerprint of its own post (#863), so its fp= value is blanked before hashing.
+export const fingerprint = (body: string) =>
+  createHash("sha256").update(unticked(body).replace(/(<!--\s*choice\s[^>]*?\bfp=)[0-9a-f]*/g, "$1")).digest("hex");
 
-interface Actor { __typename?: string; login?: string; databaseId?: number }
-const is = (a: Actor | null | undefined, who: typeof JOB_SEEKER) =>
+export interface Actor { __typename?: string; login?: string; databaseId?: number }
+export const is = (a: Actor | null | undefined, who: typeof JOB_SEEKER) =>
   !!a && a.__typename === who.type && a.login === who.login && a.databaseId === who.databaseId;
 const actorKey = (a: Actor | null | undefined) => (a ? `${a.__typename}/${a.login}/${a.databaseId}` : "none");
 
@@ -71,18 +84,18 @@ const time = (s: unknown): number => {
   return Number.isFinite(t) ? t : refuse(`unreadable time ${JSON.stringify(s)}`);
 };
 // GitHub's lists come with a total and a next-page flag; anything short of the whole list is unreadable.
-function whole<T>(list: any, what: string): T[] {
+export function whole<T>(list: any, what: string): T[] {
   const nodes = list?.nodes;
   if (!Array.isArray(nodes) || list.pageInfo?.hasNextPage !== false || list.totalCount !== nodes.length) refuse(`${what} not read in full`);
   return nodes;
 }
 
-interface Version { editor: Actor; at: number; body: string }
-interface Comment { databaseId: number; createdAt: number; author: Actor; body: string; versions: Version[] }
+export interface Version { editor: Actor; at: number; body: string }
+export interface Comment { databaseId: number; createdAt: number; author: Actor; body: string; versions: Version[] }
 
 // Every saved version of a comment, oldest first, checked against the comment's own fields: the oldest is the
 // author's post, the newest is the live text, and no edit is missing or deleted.
-function readComment(raw: any): Comment {
+export function readComment(raw: any): Comment {
   const id = raw?.databaseId;
   if (!Number.isInteger(id) || typeof raw.body !== "string" || !raw.author) refuse("a comment is missing its id, text or author");
   const createdAt = time(raw.createdAt);
