@@ -172,7 +172,7 @@ test("waits in a chat another chat started are counted apart, with the starter a
   expect(ms.map((m) => [m.chat, m.startedBy?.name ?? null, m.right, m.answeredIn])).toEqual([["C", "main-1", "Alone", "this pane"], ["C", "main-1", "Waits", "relay"], ["Z", null, "Alone", "this pane"]]);
   const s = startedSummary(ms, 0).join("\n");
   expect(s).toContain("| all chats | 3 |");
-  expect(s).toContain("| in a chat another chat started | 2 | 0.1 | 2 | 1 | 1 | 1 |");
+  expect(s).toContain("| in a chat another chat started | 2 | 0.1 | 2 | 1 | 1 | 0 | 1 |");
 });
 
 test("the default summary counts typed waits only, so #822's numbers hold", () => {
@@ -186,4 +186,9 @@ test("relayRows ties a relay to the sender's typed line and says so when none ma
   const text = new Map([["S", [human(0, "1"), say(9, "x")].join("\n")]]);
   const rows = relayRows(rel, { chats: [sender], links: new Map() }, (c) => typedIn(text.get(c) ?? ""));
   expect(rows.map((r) => [r.sender, r.typedLine?.text ?? null])).toEqual([["S", "1"], ["S", null]]);
+});
+
+test("a relay that quotes no words is an other relay, not an answer", () => {
+  const w = waitsIn([say(0, startCheck), relayLine(2, "main-9", "FYI #765 is unblocked"), say(3, "ok")].join("\n"), "c");
+  expect(w[0]).toMatchObject({ answeredIn: "other relay", relay: { fromName: "main-9" } });
 });
