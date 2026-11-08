@@ -13,10 +13,16 @@
 // was Claude's suggestion), then per IST day, for #821's before/after check.
 // --list prints each wait, --json the raw list.
 //
-// Run: bun scripts/waits.ts [--days N] [--list | --json]
+// --started lists the waits in chats another chat started (#850): who started it, whose call
+// it was under decision-rights.md, where it was answered. --relays lists every message
+// another chat relayed in, with its sender, verified process id and the typed line it repeats.
+//
+// Run: bun scripts/waits.ts [--days N] [--list | --json | --started | --relays [--json]]
 
-import { readFileSync } from "node:fs";
-import { chatFiles, PROJECTS } from "./slips.ts";
+import { PROJECTS } from "./slips.ts";
+import { matchTyped, readChats, relayOf, relaysIn, sendersOf, textOf, typedIn, norm, type ChatIndex, type Relay, type Typed } from "./chats.ts";
+
+export { norm };
 
 const DAY = 86_400_000;
 export const WINDOW_DAYS = 14;
@@ -34,7 +40,16 @@ export interface Wait {
   // true: the answer was Claude's suggestion (a Reply with box, an accepted
   // prompt suggestion, a "(Recommended)" option, a yes to a prompt); null: none was offered.
   tookSuggestion: boolean | null;
+  // "this pane": the job seeker typed or picked the answer in this chat. "relay":
+  // another chat's message arrived while the ask stood and the chat went on
+  // without a typed answer (#850).
+  answeredIn: "this pane" | "relay";
+  // A message another chat relayed in while the ask stood, typed answer or not.
+  relay?: { at: number; fromName: string | null; verifiedPeerPid: number | null; words: string };
 }
+
+// An ask that no answer followed before the chat's file ends.
+export interface Unanswered { chat: string; topic: string; asked: string; at: number }
 
 // Topics, first match wins: the ones that stay the job seeker's come first, so
 // a Submit question isn't counted as a plain pick.
@@ -74,8 +89,6 @@ export function suggestedReplies(text: string): string[] {
   return [...text.slice(at).matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1].trim());
 }
 
-export const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-
 // The answer took the box when, case, spaces and punctuation aside, it is the
 // box, the box with words added ("A, go" for `A`), or the box's opening words
 // ("yes" for `yes, close it`). A box holding a placeholder (<…>) or a list of
@@ -93,17 +106,36 @@ export function asks(text: string): boolean {
   return suggestedReplies(text).length > 0 || /\?/.test(text.trim().slice(-300));
 }
 
-const textOf = (c: unknown): string =>
-  typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => x?.type === "text").map((x) => x.text).join("\n") : "";
-
 const HUMAN_SOURCES = new Set(["typed", "suggestion_accepted", undefined]);
 const REFUSED = /^The user doesn't want to proceed|^User rejected/;
 
-export function waitsIn(jsonl: string, chat: string): Wait[] {
+const relayNote = (r: Relay) => ({ at: r.at, fromName: r.fromName, verifiedPeerPid: r.verifiedPeerPid, words: r.quoted.join(" | ") || r.body.slice(0, 200) });
+
+export const waitsIn = (jsonl: string, chat: string): Wait[] => scanChat(jsonl, chat).waits;
+
+export function scanChat(jsonl: string, chat: string): { waits: Wait[]; unanswered: Unanswered[] } {
   const out: Wait[] = [];
   const uses = new Map<string, { at: number; name: string; input: any }>();
   let lastAt: number | null = null;
   let lastText = "";
+  let askedAt = 0; // when the standing ask was put
+  // A chat's message that arrived while an ask stood (#850). The next thing Claude
+  // does without a typed answer in between means it took the relay as the answer.
+  let relay: Relay | null = null;
+  const settleRelay = () => {
+    if (!relay || !lastText || !asks(lastText)) { relay = null; return; }
+    const boxes = suggestedReplies(lastText);
+    out.push({
+      chat, kind: "reply", at: relay.at, waitedMs: relay.at - (lastAt ?? askedAt),
+      topic: topicOf(askPart(lastText)),
+      asked: askPart(lastText).trim().slice(0, 300),
+      answer: relay.quoted.join(" | ") || relay.body.slice(0, 200),
+      tookSuggestion: boxes.length ? boxes.some((b) => relay!.quoted.some((q) => matchesBox(b, q))) : null,
+      answeredIn: "relay", relay: relayNote(relay),
+    });
+    lastText = "";
+    relay = null;
+  };
   for (const line of jsonl.split("\n")) {
     if (!line.trim()) continue;
     let j: any;
@@ -112,10 +144,16 @@ export function waitsIn(jsonl: string, chat: string): Wait[] {
     const at = Date.parse(j.timestamp);
     if (Number.isNaN(at)) continue;
     const content = j.message?.content;
+    if (j.type === "user" && j.origin?.kind === "peer") {
+      const r = relayOf(j, chat);
+      if (r?.kind === "session" && lastText && asks(lastText)) relay = r;
+      continue;
+    }
     if (j.type === "assistant") {
+      settleRelay();
       lastAt = at;
       const t = textOf(content);
-      if (t.trim()) lastText = t;
+      if (t.trim()) { lastText = t; askedAt = at; }
       if (Array.isArray(content)) for (const p of content)
         if (p?.type === "tool_use") uses.set(p.id, { at, name: p.name, input: p.input });
       continue;
@@ -138,6 +176,7 @@ export function waitsIn(jsonl: string, chat: string): Wait[] {
             asked,
             answer: picked.join(" | ") || textOf(p.content).slice(0, 200),
             tookSuggestion: picked.length === 0 ? null : picked.every((a) => /\(Recommended\)/.test(a)),
+            answeredIn: "this pane",
           });
           continue;
         }
@@ -152,6 +191,7 @@ export function waitsIn(jsonl: string, chat: string): Wait[] {
           asked: `${use.name}: ${what}`.slice(0, 200),
           answer: refused || d?.decision === "reject" ? "no" : "yes",
           tookSuggestion: !(refused || d?.decision === "reject"),
+          answeredIn: "this pane",
         });
       }
       continue;
@@ -167,13 +207,19 @@ export function waitsIn(jsonl: string, chat: string): Wait[] {
         answer,
         tookSuggestion: j.promptSource === "suggestion_accepted" ? true
           : boxes.length ? boxes.some((b) => matchesBox(b, answer)) : null,
+        answeredIn: "this pane",
+        ...(relay ? { relay: relayNote(relay) } : {}),
       });
     }
     // An answered ask is spent: a second message before Claude's next text
     // (after an interrupt, say) is no new wait.
-    if (answer) lastText = "";
+    if (answer) { lastText = ""; relay = null; }
   }
-  return out;
+  settleRelay();
+  const unanswered: Unanswered[] = lastText && asks(lastText)
+    ? [{ chat, topic: topicOf(askPart(lastText)), asked: askPart(lastText).trim().slice(0, 300), at: askedAt }]
+    : [];
+  return { waits: out, unanswered };
 }
 
 const median = (xs: number[]) => {
@@ -212,17 +258,86 @@ const one = (s: string, n: number) => s.replace(/\s+/g, " ").slice(0, n);
 export const listLine = (w: Wait) =>
   `${istTime(w.at)} ${w.chat.slice(0, 8)} ${w.kind} · ${w.topic} · ${mins(w.waitedMs)} min · ${w.tookSuggestion === null ? "-" : w.tookSuggestion ? "took" : "own"} · asked: ${one(w.asked, 80)} · answer: ${one(w.answer, 60)}`;
 
+// Whose call the wait was under docs/agents/decision-rights.md (#822), read off the
+// topic, which is a keyword guess: a count of "Claude's call" is as sure as the
+// sorter. A start check Claude's call only when the box was taken as it stood
+// (no open question). Topics the list leaves out keep the old rule: Waits.
+const RIGHTS: Record<string, string> = {
+  "merge": "Alone",
+  "GitHub post or close": "Act then tell",
+};
+export function rightOf(w: Wait): string {
+  if (w.topic === "start check") return w.tookSuggestion ? "Alone" : "Waits";
+  return RIGHTS[w.topic] ?? "Waits";
+}
+export const claudesCall = (w: Wait) => rightOf(w) !== "Waits";
+
+export interface Measured extends Wait {
+  chatName: string | null;
+  startedBy: { chat: string; name: string | null; via: string } | null;
+  right: string;
+}
+export function measure(waits: Wait[], index: ChatIndex): Measured[] {
+  const names = new Map(index.chats.map((c) => [c.chat, c.names[0] ?? null]));
+  return waits.map((w) => ({ ...w, chatName: names.get(w.chat) ?? null, startedBy: index.links.get(w.chat) ?? null, right: rightOf(w) }));
+}
+
+export interface RelayRow {
+  relay: Relay;
+  sender: string | null; // the chat that sent it, found by name and time
+  typedLine: Typed | null; // the line the job seeker typed there that the relay repeats
+}
+export function relayRows(relays: Relay[], index: ChatIndex, typedOf: (chat: string) => Typed[]): RelayRow[] {
+  return relays.map((relay) => {
+    const cands = sendersOf(relay, index.chats);
+    for (const s of cands) {
+      const typedLine = matchTyped(relay, typedOf(s.chat));
+      if (typedLine) return { relay, sender: s.chat, typedLine };
+    }
+    return { relay, sender: cands.length === 1 ? cands[0].chat : null, typedLine: null };
+  });
+}
+
+export const startedLine = (w: Measured) =>
+  `${listLine(w)} · started by ${w.startedBy ? `${w.startedBy.name ?? w.startedBy.chat.slice(0, 8)} (${w.startedBy.via})` : "the job seeker"} · ${w.right} · answered in ${w.answeredIn}${w.relay ? ` · relay from ${w.relay.fromName}` : ""}`;
+
+export const relayLine = (r: RelayRow) =>
+  `${istTime(r.relay.at)} ${r.relay.kind} → ${r.relay.chat.slice(0, 8)} from ${r.relay.fromName ?? "?"} pid ${r.relay.verifiedPeerPid ?? "-"} · ${r.typedLine ? `typed there ${istTime(r.typedLine.at)}: "${one(r.typedLine.text, 60)}"` : r.sender ? "sender chat found, no matching typed line" : "sender chat not found"} · ${one(r.relay.body, 100)}`;
+
+// The counts #848 posts: waits in chats another chat started, and how many
+// never needed the job seeker (the right was Claude's).
+export function startedSummary(ws: Measured[], unanswered: number): string[] {
+  const started = ws.filter((w) => w.startedBy);
+  const row = (label: string, xs: Measured[]) =>
+    `| ${label} | ${xs.length} | ${hours(xs.reduce((s, w) => s + w.waitedMs, 0))} | ${mins(median(xs.map((w) => w.waitedMs)))} | ${xs.filter((w) => w.answeredIn === "this pane").length} | ${xs.filter((w) => w.answeredIn === "relay").length} | ${xs.filter(claudesCall).length} |`;
+  return [
+    "| Waits | Count | Total h | Median min | Answered in that pane | A relay arrived, chat went on | Claude's call (#822) |", "|---|---|---|---|---|---|---|",
+    row("all chats", ws), row("in a chat another chat started", started),
+    ...(["launch", "subagent"] as const).map((v) => row(`  started by ${v}`, started.filter((w) => w.startedBy!.via === v))),
+    "", `Asks with no answer before the chat's file ends: ${unanswered}`,
+  ];
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const di = args.indexOf("--days");
   const days = di >= 0 ? Number(args[di + 1]) : WINDOW_DAYS;
   const since = Date.now() - days * DAY;
-  const waits = chatFiles(PROJECTS, since)
-    .filter((f) => !f.path.includes("/subagents/"))
-    .flatMap((f) => waitsIn(readFileSync(f.path, "utf8"), f.chat))
-    .filter((w) => w.at >= since)
-    .sort((a, b) => a.at - b.at);
-  if (args.includes("--json")) console.log(JSON.stringify(waits, null, 1));
-  else if (args.includes("--list")) for (const w of waits) console.log(listLine(w));
-  else for (const l of summary(waits)) console.log(l);
+  // Read wider than the window, so a chat that began before it still links to its children.
+  const { index, text } = readChats(PROJECTS, since - 30 * DAY);
+  const scans = index.chats.filter((c) => !c.subagentOf).map((c) => scanChat(text.get(c.chat)!, c.chat));
+  const waits = measure(scans.flatMap((s) => s.waits), index).filter((w) => w.at >= since).sort((a, b) => a.at - b.at);
+  const unanswered = scans.flatMap((s) => s.unanswered).filter((u) => u.at >= since);
+  const relays = index.chats.flatMap((c) => (c.subagentOf ? [] : relaysIn(text.get(c.chat)!, c.chat))).filter((r) => r.at >= since && r.kind === "session").sort((a, b) => a.at - b.at);
+  const rows = relayRows(relays, index, (chat) => typedIn(text.get(chat) ?? ""));
+  if (args.includes("--relays")) {
+    if (args.includes("--json")) console.log(JSON.stringify(rows, null, 1));
+    else for (const r of rows) console.log(relayLine(r));
+  } else if (args.includes("--json")) console.log(JSON.stringify(waits, null, 1));
+  else if (args.includes("--started")) {
+    for (const l of startedSummary(waits, unanswered.filter((u) => index.links.has(u.chat)).length)) console.log(l);
+    console.log("");
+    for (const w of waits.filter((w) => w.startedBy)) console.log(startedLine(w));
+  } else if (args.includes("--list")) for (const w of waits) console.log(listLine(w));
+  else for (const l of summary(waits.filter((w) => w.answeredIn === "this pane"))) console.log(l);
 }
