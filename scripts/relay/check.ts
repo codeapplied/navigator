@@ -116,6 +116,20 @@ export function readComment(raw: any): Comment {
   return { databaseId: id, createdAt, author: raw.author, body: raw.body, versions };
 }
 
+// A Question's choice marker (#863, posted by ask.ts, #864) may end it before its 24 h: its expires= then
+// counts. A question with no q= marker has only the 24 h. A marker naming another ID, or with no readable
+// end, refuses: the choice check would read that post differently.
+const CHOICE = /<!--\s*choice\s+([^>]*?)\s*-->/g;
+function markedEnd(body: string, id: string): number | undefined {
+  const marked = [...body.matchAll(CHOICE)].map((m) => m[1]).filter((a) => /(^|\s)q=/.test(a));
+  if (!marked.length) return undefined;
+  if (marked.length > 1) refuse(`${id}'s post holds ${marked.length} question markers`);
+  const q = marked[0].match(/(?:^|\s)q=(\S+)/)?.[1];
+  if (q !== id) refuse(`${id}'s post is marked as question ${q}`);
+  const t = Date.parse(marked[0].match(/(?:^|\s)expires=(\S+)/)?.[1] ?? "");
+  return Number.isFinite(t) ? t : refuse(`${id}'s marker has no readable expires`);
+}
+
 const idBoxes = (body: string, id: string) => boxLines(body).filter((b) => new RegExp(`^${escape(id)}(?![\\w-])`).test(b.label));
 
 function decide(record: any, ask: Ask): Answer {
@@ -143,8 +157,9 @@ function decide(record: any, ask: Ask): Answer {
   if (q.versions.some((v) => unticked(v.body) !== unticked(q.versions[0].body))) refuse(`${id}'s wording changed after it was asked`);
   if (q.versions.slice(1).some((v) => !is(v.editor, JOB_SEEKER))) refuse(`${id} was edited by someone other than the job seeker`);
   if (idBoxes(q.versions[0].body, id).some((b) => b.ticked)) refuse(`${id} was posted already ticked`);
-  const deadline = q.createdAt + LIFETIME_MS;
-  if (now > deadline) refuse(`${id} expired 24 h after it was asked`);
+  const ends = markedEnd(q.versions[0].body, id);
+  const deadline = Math.min(q.createdAt + LIFETIME_MS, ends ?? Infinity);
+  if (now > deadline) refuse(ends !== undefined && ends < q.createdAt + LIFETIME_MS ? `${id} expired at its marker's end` : `${id} expired 24 h after it was asked`);
   if (now < q.createdAt) refuse("now is before the question was asked");
 
   const answers: Answer[] = [];

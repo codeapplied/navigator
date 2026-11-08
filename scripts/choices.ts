@@ -27,6 +27,7 @@
 // In a chat: CHOICES_GH="/home/joy/.local/bin/gh-app gh" bun scripts/choices.ts ...
 
 import { ASKER, JOB_SEEKER as SEEKER, LIFETIME_MS, NOTE_BOT, REVIEWER, Refusal, THREAD_QUERY, fingerprint, is, readComment, whole, type Actor } from "./relay/check.ts";
+import { WAITING, lifeOf, type State } from "./relay/life.ts";
 
 export const JOB_SEEKER = "codeapplied";
 // Who may post a choice marker, and who may post the answered note (#538): the job seeker and Claude's
@@ -47,7 +48,9 @@ export interface Post extends History { id: number; body: string; author: string
 export interface Question { q: string; fp: string; expires: string }
 export interface Choice { id: string; way: Way; rule: Rule; post: Post; question?: Question }
 export interface AnswerIssue extends History { number: number; title: string; body: string; author: string }
-export interface Status { choice: Choice; given: string[]; total: number; met: boolean; answered: boolean; why?: string }
+// ended: a Question that can no longer be answered (expired, withdrawn, superseded or refused, relay/life.ts, #864);
+// it no longer keeps the issue you-next.
+export interface Status { choice: Choice; given: string[]; total: number; met: boolean; answered: boolean; ended?: boolean; why?: string }
 
 const MARKER = /<!--\s*choice\s+([^>]*?)\s*-->/;
 const OPTION = /<!--\s*choice-option\s+of=([\w-]+)\s*-->/;
@@ -199,7 +202,9 @@ const keepsWording = (p: Post, fp: string) => !p.unreadable && versionsOf(p).eve
 const deadline = (c: Choice) => Math.min(Date.parse(c.question!.expires), Date.parse(c.post.createdAt) + LIFETIME_MS);
 const inTime = (c: Choice, at: string | undefined) => !c.question || (at !== undefined && Date.parse(at) <= deadline(c));
 
-export function status(choice: Choice, posts: Post[], answers: AnswerIssue[], answered: Set<string>): Status {
+// life: a Question's state from relay/life.ts (the table every reader runs on, #864). Given, a Question is met
+// only when the table says answered or spent, and ended when the table says it can no longer be answered.
+export function status(choice: Choice, posts: Post[], answers: AnswerIssue[], answered: Set<string>, life?: State): Status {
   let given: string[] = [];
   let total = 1;
   let why: string | undefined;
@@ -232,6 +237,13 @@ export function status(choice: Choice, posts: Post[], answers: AnswerIssue[], an
         .filter((a) => a.author === JOB_SEEKER && editedOnlyByJobSeeker(a) && formTarget(a.body)?.id === choice.id)
         .map((a) => `#${a.number} ${a.title}`);
       break;
+  }
+  if (choice.question && life !== undefined) {
+    // The table decides: a spent question stays met though a later edit moved its words.
+    const lived = life === "answered" || life === "spent";
+    if (!lived && !WAITING.includes(life)) return { choice, given: [], total, met: false, answered: answered.has(choice.id), ended: true, why: why ?? `${choice.question.q} is ${life}` };
+    if (!lived) return { choice, given: [], total, met: false, answered: answered.has(choice.id), why };
+    return { choice, given: given.length ? given : ["answered by reply"], total, met: true, answered: answered.has(choice.id) };
   }
   if (why) given = [];
   const met = !why && (boxMet ?? ruleMet(choice.rule, given, total));
@@ -335,7 +347,8 @@ function loadAnswers(n: number, choices: Choice[], extra: number[]): AnswerIssue
 }
 
 export function check(n: number, apply: boolean, extra: number[] = []): Status[] {
-  const posts = postsFromRecord(record(n));
+  const raw = record(n);
+  const posts = postsFromRecord(raw);
   // A marker with an id is meant as one; prose that only names "<!-- choice ... -->" is not.
   for (const p of posts.filter((p) => attrs(p.body.match(MARKER)?.[1] ?? "").id && MARKER_AUTHORS.includes(p.author) && !parseChoice(p))) {
     console.log(`#${n} WARNING: ${p.id ? `comment ${p.id}` : "the issue body"} holds a choice marker that cannot be read (a way, rule, or q, fp and expires together), so it is ignored.`);
@@ -360,16 +373,17 @@ export function check(n: number, apply: boolean, extra: number[] = []): Status[]
   }
   const answered = answeredIds(posts);
   const answers = loadAnswers(n, choices, extra);
-  const all = choices.map((c) => status(c, posts, answers, answered));
+  const now = new Date();
+  const all = choices.map((c) => status(c, posts, answers, answered, c.question ? lifeOf(raw, c.question.q, now).state : undefined));
   if (apply) {
-    for (const s of all.filter((s) => s.met && !s.answered)) {
+    for (const s of all.filter((s) => s.met && !s.answered && !s.ended)) {
       // The REST issues endpoints take a PR's number too, where 'gh issue' refuses one: a PR review
       // is a choice (#535). -f, not a file: gh-app refuses file input.
       gh(["api", ...WRITE, "-X", "POST", `repos/${REPO}/issues/${n}/comments`, "-f", `body=${answeredNote(s)}`]);
       s.answered = true;
     }
     const labels: string[] = api(`repos/${REPO}/issues/${n}`).labels.map((l: { name: string }) => l.name);
-    if (all.every((s) => s.answered) && labels.includes("you-next")) {
+    if (all.every((s) => s.answered || s.ended) && labels.includes("you-next")) {
       gh(["api", ...WRITE, "-X", "DELETE", `repos/${REPO}/issues/${n}/labels/you-next`]);
       gh(["api", ...WRITE, "-X", "POST", `repos/${REPO}/issues/${n}/labels`, "-f", "labels[]=claude-next"]);
       gh(["api", ...WRITE, "-X", "DELETE", `repos/${REPO}/issues/${n}/assignees`, "-f", `assignees[]=${JOB_SEEKER}`]);
@@ -380,7 +394,7 @@ export function check(n: number, apply: boolean, extra: number[] = []): Status[]
 
 function report(n: number, all: Status[]) {
   for (const s of all) {
-    const state = s.answered ? "answered" : s.met ? "met" : "open";
+    const state = s.answered ? "answered" : s.ended ? "ended" : s.met ? "met" : "open";
     console.log(`#${n} ${s.choice.id} (way ${s.choice.way}, rule ${ruleText(s.choice.rule)}): ${state}, ${s.given.length}/${s.total} given${s.why ? `; ${s.why}` : ""}`);
     for (const g of s.given) console.log(`  - ${g}`);
   }

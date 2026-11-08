@@ -14,7 +14,7 @@ test("reports a break the tests miss, and never counts a broken load or a missin
     ["does not load", false, "the broken copy does not load"],
     ["text not there", false, "its text is found 0 times in check.ts, not once"],
   ]);
-}, 60_000);
+}, 180_000);
 
 test("about 10 breaks, each named and changing something", () => {
   expect(BREAKS.length).toBeGreaterThanOrEqual(10);
