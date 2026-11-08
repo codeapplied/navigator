@@ -41,9 +41,10 @@ export interface Wait {
   // prompt suggestion, a "(Recommended)" option, a yes to a prompt); null: none was offered.
   tookSuggestion: boolean | null;
   // "this pane": the job seeker typed or picked the answer in this chat. "relay":
-  // another chat's message arrived while the ask stood and the chat went on
-  // without a typed answer (#850).
-  answeredIn: "this pane" | "relay";
+  // another chat's message that quotes words arrived while the ask stood and the chat
+  // went on without a typed answer. "other relay": the same, but the message quotes
+  // nothing, so it may be news or a new task, not an answer (#850).
+  answeredIn: "this pane" | "relay" | "other relay";
   // A message another chat relayed in while the ask stood, typed answer or not.
   relay?: { at: number; fromName: string | null; verifiedPeerPid: number | null; words: string };
 }
@@ -131,7 +132,7 @@ export function scanChat(jsonl: string, chat: string): { waits: Wait[]; unanswer
       asked: askPart(lastText).trim().slice(0, 300),
       answer: relay.quoted.join(" | ") || relay.body.slice(0, 200),
       tookSuggestion: boxes.length ? boxes.some((b) => relay!.quoted.some((q) => matchesBox(b, q))) : null,
-      answeredIn: "relay", relay: relayNote(relay),
+      answeredIn: relay.quoted.length ? "relay" : "other relay", relay: relayNote(relay),
     });
     lastText = "";
     relay = null;
@@ -309,9 +310,9 @@ export const relayLine = (r: RelayRow) =>
 export function startedSummary(ws: Measured[], unanswered: number): string[] {
   const started = ws.filter((w) => w.startedBy);
   const row = (label: string, xs: Measured[]) =>
-    `| ${label} | ${xs.length} | ${hours(xs.reduce((s, w) => s + w.waitedMs, 0))} | ${mins(median(xs.map((w) => w.waitedMs)))} | ${xs.filter((w) => w.answeredIn === "this pane").length} | ${xs.filter((w) => w.answeredIn === "relay").length} | ${xs.filter(claudesCall).length} |`;
+    `| ${label} | ${xs.length} | ${hours(xs.reduce((s, w) => s + w.waitedMs, 0))} | ${mins(median(xs.map((w) => w.waitedMs)))} | ${xs.filter((w) => w.answeredIn === "this pane").length} | ${xs.filter((w) => w.answeredIn === "relay").length} | ${xs.filter((w) => w.answeredIn === "other relay").length} | ${xs.filter(claudesCall).length} |`;
   return [
-    "| Waits | Count | Total h | Median min | Answered in that pane | A relay arrived, chat went on | Claude's call (#822) |", "|---|---|---|---|---|---|---|",
+    "| Waits | Count | Total h | Median min | Answered in that pane | Answered by relay (quotes words) | Other relay, no answer quoted | Claude's call (#822) |", "|---|---|---|---|---|---|---|---|",
     row("all chats", ws), row("in a chat another chat started", started),
     ...(["launch", "subagent"] as const).map((v) => row(`  started by ${v}`, started.filter((w) => w.startedBy!.via === v))),
     "", `Asks with no answer before the chat's file ends: ${unanswered}`,
