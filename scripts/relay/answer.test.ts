@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readAnswer, useAnswer, type Deps } from "./answer.ts";
 import { usedMarker } from "./check.ts";
-import { FP, ID, NOW, bot, comment, edit, live, q, untick } from "./forgeries.ts";
+import { FP, ID, NOW, ORIGINAL, bot, comment, edit, jobSeeker, live, q, untick } from "./forgeries.ts";
 
 const YES = `${ID}: ticked by the job seeker`;
 
@@ -82,7 +82,30 @@ describe("useAnswer spends the question, then acts once", () => {
     gh.deps.edit = (commentId, body) => { own(commentId, `${q(gh.record).body}\n\n${usedMarker(ID, "the-other-chat")}`); own(commentId, body); };
     let acted = false;
     const out = await useAnswer(852, ID, FP, YES, () => { acted = true; }, gh.deps);
-    expect(out.verdict).toMatchObject({ ok: false, reason: `${ID} was spent by another chat first, or its spend could not be read back` });
+    expect(out.verdict).toMatchObject({ ok: false, reason: `${ID} was spent by another chat first, changed while it was spent, or its spend could not be read back` });
+    expect(acted).toBe(false);
+  });
+
+  test("two spends saved in the same second can not be ordered: neither acts", async () => {
+    const gh = fakeGitHub();
+    gh.deps.edit = (_, body) => {
+      const c = q(gh.record);
+      edit(c, `${c.body}\n\n${usedMarker(ID, "the-other-chat")}`, bot(), "2026-11-08T11:20:00Z");
+      edit(c, body, bot(), "2026-11-08T11:20:00Z");
+    };
+    let acted = false;
+    const out = await useAnswer(852, ID, FP, YES, () => { acted = true; }, gh.deps);
+    expect(out.verdict.ok).toBe(false);
+    expect(acted).toBe(false);
+  });
+
+  test("the job seeker unticks between the check and the spend: nothing acts", async () => {
+    const gh = fakeGitHub();
+    const own = gh.deps.edit;
+    gh.deps.edit = (commentId, body) => { edit(q(gh.record), ORIGINAL, jobSeeker(), "2026-11-08T11:05:00Z"); own(commentId, body); };
+    let acted = false;
+    const out = await useAnswer(852, ID, FP, YES, () => { acted = true; }, gh.deps);
+    expect(out.verdict).toMatchObject({ ok: false, reason: `${ID} was spent by another chat first, changed while it was spent, or its spend could not be read back` });
     expect(acted).toBe(false);
   });
 

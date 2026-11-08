@@ -26,7 +26,9 @@ export const BREAKS: { name: string; find: string; replace: string; file?: strin
   { name: "an ID from another issue is read on this one", find: "issue.number !== Number(m![1])", replace: "false" },
   { name: "anyone may ask", find: "if (!is(q.author, ASKER))", replace: "if (false)" },
   { name: "the caller acts without spending the question", file: "answer.ts", find: "deps.edit(verdict.answer.commentId, `${body}\\n\\n${usedMarker(id, nonce)}`);", replace: "" },
-  { name: "the caller acts without reading its spend back", file: "answer.ts", find: "!firstSpend(again.record, verdict.answer.commentId, id)?.includes(nonce)", replace: "false" },
+  { name: "the caller acts without reading its spend back", file: "answer.ts", find: "!spentFirst(again.record, verdict.answer.commentId, id, nonce, body)", replace: "false" },
+  { name: "two spends in one second read as ordered", file: "answer.ts", find: "if (versions.some((v) => v !== spend && v.editedAt === spend.editedAt)) return false;", replace: "" },
+  { name: "a spend on top of an untick still acts", file: "answer.ts", find: "return i > 0 && typeof versions[i - 1].diff", replace: "return true || typeof versions[i - 1].diff" },
   { name: "the caller acts on a reply or another box", file: "answer.ts", find: "verdict.answer.kind !== \"tick\" || verdict.answer.label !== yes", replace: "false" },
   { name: "the caller reads a cached record", file: "answer.ts", find: "const again = read(issue, deps);", replace: "const again = { record, failed: undefined };" },
 ];

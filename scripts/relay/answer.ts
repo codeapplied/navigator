@@ -1,7 +1,8 @@
 // The caller of the answer check (#859): reads GitHub's record fresh on every call, never a cached answer,
 // and spends a question before acting on it. check.ts holds the rules.
 //
-// Run: bun scripts/relay/answer.ts check <issue> <Q-id> <fingerprint>   prints the verdict; exit 0 on accept
+// Run: bun scripts/relay/answer.ts check <issue> <Q-id> <fingerprint>   prints the verdict; exit 0 on a proven
+//      tick, 3 on a proven reply (its text printed, to be read), 1 on a refusal
 // A build acts through useAnswer(), which re-reads, checks, spends the question, reads once more to make sure
 // its spend came first, and only then runs the action.
 
@@ -45,16 +46,23 @@ export function readAnswer(issue: number, id: string, fp: string, deps: Deps = g
 const question = (record: any, commentId: number) =>
   (record?.data?.repository?.issue?.comments?.nodes ?? []).find((c: any) => c.databaseId === commentId);
 
-// The first saved version of the question holding a spend marker for the ID: the one that spent it.
-function firstSpend(record: unknown, commentId: number, id: string): string | undefined {
-  const versions: any[] = question(record, commentId)?.userContentEdits?.nodes ?? [];
-  return versions
-    .filter((v) => typeof v.diff === "string" && v.diff.includes(`relay-used id=${id} `) && v.editor?.__typename === ASKER.type && v.editor?.databaseId === ASKER.databaseId)
-    .sort((a, b) => Date.parse(a.editedAt) - Date.parse(b.editedAt))[0]?.diff;
+// Whether this chat's spend is the question's first, and was saved on top of the very text it checked. GitHub
+// keeps times to the second, so a spend sharing its second with any other version can't be ordered: not ours.
+// A version between the checked text and the spend (the job seeker unticking) means the spend put back a tick
+// they had just removed: not ours either.
+function spentFirst(record: unknown, commentId: number, id: string, nonce: string, checked: string): boolean {
+  const versions: any[] = [...(question(record, commentId)?.userContentEdits?.nodes ?? [])].sort((a, b) => Date.parse(a.editedAt) - Date.parse(b.editedAt));
+  const isSpend = (v: any) => typeof v.diff === "string" && v.diff.includes(`relay-used id=${id} `);
+  const i = versions.findIndex(isSpend);
+  const spend = versions[i];
+  if (!spend?.diff.includes(nonce) || spend.editor?.__typename !== ASKER.type || spend.editor?.databaseId !== ASKER.databaseId) return false;
+  if (versions.some((v) => v !== spend && v.editedAt === spend.editedAt)) return false;
+  return i > 0 && typeof versions[i - 1].diff === "string" && versions[i - 1].diff.replace(/\r\n/g, "\n") === checked.replace(/\r\n/g, "\n");
 }
 
 // Acts once, and only on the job seeker's tick of the named yes box. A reply is returned unspent for the chat to
-// read: "Q-859-1 no" is a proven answer, never a go.
+// read: "Q-859-1 no" is a proven answer, never a go. Anything that ever acts on a reply must spend it first, the
+// same way, or it stays readable for its 24 h.
 // The spend is the bot's own edit of the question, so it sits in GitHub's edit history: the check refuses any
 // bot edit after posting, and deleting that edit leaves a deleted version, which it refuses too. Two chats
 // racing both edit; the history keeps both, and only the one whose edit came first acts.
@@ -74,8 +82,8 @@ export async function useAnswer<T>(issue: number, id: string, fp: string, yes: s
     return { verdict: { ok: false, id, reason: `${id} could not be spent: ${(e as Error).message}` } };
   }
   const again = read(issue, deps);
-  if (again.failed || !firstSpend(again.record, verdict.answer.commentId, id)?.includes(nonce)) {
-    return { verdict: { ok: false, id, reason: `${id} was spent by another chat first, or its spend could not be read back` } };
+  if (again.failed || !spentFirst(again.record, verdict.answer.commentId, id, nonce, body)) {
+    return { verdict: { ok: false, id, reason: `${id} was spent by another chat first, changed while it was spent, or its spend could not be read back` } };
   }
   return { verdict, result: await act(verdict) };
 }
@@ -89,5 +97,6 @@ if (import.meta.main) {
   const v = readAnswer(Number(issue), id, fp);
   console.log(v.ok ? `accept ${id}: ${v.answer.kind} by the job seeker at ${v.answer.at}` : `refuse ${id}: ${v.reason}`);
   if (v.ok && v.answer.kind === "reply") console.log(v.answer.text);
-  process.exit(v.ok ? 0 : 1);
+  // 0 only for a tick: a reply may say no, so a caller reading the exit code alone never takes one as a go.
+  process.exit(!v.ok ? 1 : v.answer.kind === "tick" ? 0 : 3);
 }
