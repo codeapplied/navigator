@@ -26,6 +26,7 @@ export const KINDS: Record<string, { row: string; right: "Alone" | "Act then tel
   round: { row: "question rounds on what the job seeker gets, pays or risks", right: "Waits", ask: true },
   portfolio: { row: "A write to the Portfolio or a Read-back", right: "Waits", ask: true },
   send: { row: "Submit or Send", right: "Waits", ask: true },
+  change: { row: "Everything not listed below keeps its old rule", right: "Waits", ask: true },
   how: { row: "How-questions", right: "Alone", ask: false, why: "a how-question is Claude's to decide: name the pick in one line" },
   start: { row: "A start check with no open question left", right: "Alone", ask: false, why: "a start with no open question is Claude's go: say \"starting now, say stop to halt\"" },
   merge: { row: "Merging Claude's own reviewed PR", right: "Alone", ask: false, why: "merging Claude's own reviewed PR is Claude's call" },
@@ -50,7 +51,7 @@ const PLAIN = /^[\x20-\x7E]+$/;
 export function textProblem(s: string, what: string): string | null {
   if (typeof s !== "string" || !s.trim()) return `no ${what} given`;
   if (s.length > 200) return `the ${what} is over 200 characters: say it shorter`;
-  if (/[​-‏‪-‮⁠-⁩﻿]/.test(s)) return `the ${what} holds hidden or direction-changing characters`;
+  if (/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/.test(s)) return `the ${what} holds hidden or direction-changing characters`;
   if (!PLAIN.test(s)) return `the ${what} holds characters outside plain ASCII (a look-alike letter, a line break or a tab)`;
   if (/[<>`*_\[\]|\\~]/.test(s)) return `the ${what} holds markup (< > \` * _ [ ] | \\ ~), which GitHub would show differently from its text`;
   if (/@/.test(s)) return `the ${what} mentions someone: only the post's own @${JOB_SEEKER.login} may, once`;

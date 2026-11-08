@@ -1,0 +1,280 @@
+{
+ "number": 536,
+ "saved": "2026-11-08T15:01:05.529Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "PullRequest",
+     "number": 536,
+     "title": "PR review readable at a glance, decided by a choice",
+     "databaseId": 4948869251,
+     "createdAt": "2026-10-21T08:45:06Z",
+     "lastEditedAt": "2026-10-21T08:49:18Z",
+     "body": "Closes #537\nPart of #535 (the live check on PR #534 and the `yaarjoy-git` step follow once this is on main, since GitHub runs the choices workflow from main)\n\n## What\n- `docs/research/pr-review-reporting.md`: sources (Anthropic Code Review, Claude Code best practices, Bosu et al., Turzo & Bosu, Conventional Comments) and what each changed here; a 5-second test log.\n- `yaarjoy-navi-pr-review`: each finding in plain words: 🔴/🟡/🟣 mark, blocks merge, why it matters, where, checked by, before → after diff, options, \"New to this?\".\n- `scripts/review-comment.ts` (+ tests): builds the comment from the report by the Formatting code (🟪 banner, solid results box, Mermaid path, table, a choice with fix/keep boxes per finding), refuses one missing a part, and stamps the decision in a double box.\n- `scripts/choices.ts`: answer note and label move through the REST issues endpoints, which take a PR's number; `choices.yml` and `assignee-follows-you-next.yml` get `pull-requests: write` and the assignee follows `you-next` on PRs.\n- `whats-waiting`: lists PRs held for a review decision in navigator and claude-config. `you-next` / `claude-next` labels made in claude-config.\n\n`bun test`: see the check.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01B7ew2wFZqyRYV1VZ6dYzRW",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "userContentEdits": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAAQ4uUmY="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-10-21T08:49:18Z",
+        "editedAt": "2026-10-21T08:49:18Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "Closes #537\nPart of #535 (the live check on PR #534 and the `yaarjoy-git` step follow once this is on main, since GitHub runs the choices workflow from main)\n\n## What\n- `docs/research/pr-review-reporting.md`: sources (Anthropic Code Review, Claude Code best practices, Bosu et al., Turzo & Bosu, Conventional Comments) and what each changed here; a 5-second test log.\n- `yaarjoy-navi-pr-review`: each finding in plain words: 🔴/🟡/🟣 mark, blocks merge, why it matters, where, checked by, before → after diff, options, \"New to this?\".\n- `scripts/review-comment.ts` (+ tests): builds the comment from the report by the Formatting code (🟪 banner, solid results box, Mermaid path, table, a choice with fix/keep boxes per finding), refuses one missing a part, and stamps the decision in a double box.\n- `scripts/choices.ts`: answer note and label move through the REST issues endpoints, which take a PR's number; `choices.yml` and `assignee-follows-you-next.yml` get `pull-requests: write` and the assignee follows `you-next` on PRs.\n- `whats-waiting`: lists PRs held for a review decision in navigator and claude-config. `you-next` / `claude-next` labels made in claude-config.\n\n`bun test`: see the check.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01B7ew2wFZqyRYV1VZ6dYzRW",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-10-21T08:49:18Z",
+        "editedAt": "2026-10-21T08:45:06Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "Part of #535 (the live check on PR #534 and the `yaarjoy-git` step follow once this is on main, since GitHub runs the choices workflow from main)\n\n## What\n- `docs/research/pr-review-reporting.md`: sources (Anthropic Code Review, Claude Code best practices, Bosu et al., Turzo & Bosu, Conventional Comments) and what each changed here; a 5-second test log.\n- `yaarjoy-navi-pr-review`: each finding in plain words: 🔴/🟡/🟣 mark, blocks merge, why it matters, where, checked by, before → after diff, options, \"New to this?\".\n- `scripts/review-comment.ts` (+ tests): builds the comment from the report by the Formatting code (🟪 banner, solid results box, Mermaid path, table, a choice with fix/keep boxes per finding), refuses one missing a part, and stamps the decision in a double box.\n- `scripts/choices.ts`: answer note and label move through the REST issues endpoints, which take a PR's number; `choices.yml` and `assignee-follows-you-next.yml` get `pull-requests: write` and the assignee follows `you-next` on PRs.\n- `whats-waiting`: lists PRs held for a review decision in navigator and claude-config. `you-next` / `claude-next` labels made in claude-config.\n\n`bun test`: see the check.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01B7ew2wFZqyRYV1VZ6dYzRW",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6311963762,
+        "createdAt": "2026-10-21T08:50:38Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=review-536 way=A rule=count:2 -->\n## 🟪 Your decision needed: 2 findings\n\n**Review of PR #536** by codeapplied-reviewer · 2026-10-21 IST\n**What this PR does:** PR reviews become readable at a glance, and each review is a choice you can tick on GitHub.\n**Checked:** the 9 changed files against #535 and #537, and the choices code the review relies on\n\n```\n┌───────────────────────┐\n│ PR #536 review        │\n│ Findings: 2           │\n│   fix before merge: 1 │\n│   minor: 1            │\n│   there before: 0     │\n│ Blocks merge: yes     │\n└───────────────────────┘\n```\n\n```mermaid\nflowchart LR\n  A[\"📝 PR #536\"] --> B[\"🔍 Reviewed\"] --> C[\"⚠️ 2 findings\"] --> D[\"🧑 Your decision\"] --> E[\"🔧 Fix or keep\"] --> F[\"✅ Merge\"]\n  classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n  classDef now fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:3px\n  classDef later fill:#f3f4f6,stroke:#9ca3af,color:#6b7280\n  class A,B,C done\n  class D now\n  class E,F later\n```\n\n| # | | Problem in plain words | Blocks merge? | Needs you? |\n|---|---|---|---|---|\n| 1 | 🔴 | Two ticks on one finding mark the whole review as answered | **Yes** | **Yes** |\n| 2 | 🟡 | A long \"keep\" reason is cut off in the decision stamp | No | **Yes** |\n\n### 1. 🔴 Two ticks on one finding mark the whole review as answered\n🔴 fix before merge · blocks the merge\n\n**Plain words:** The review counts any two ticked boxes as a full answer. It doesn't check that each finding got its own tick. Ticking both \"fix\" and \"keep\" on finding 1 finishes the review while finding 2 has no decision.\n\n**Why it matters:** The tool then posts \"answered\" and moves the PR from your turn to Claude's turn. Claude would act with a finding undecided, or with a fix and a keep both ticked on the same finding.\n\n**Where:** `scripts/review-comment.ts:128` · **Checked by:** read status and ruleMet in scripts/choices.ts: the count rule is met once enough boxes are ticked, with no grouping by finding; the test ticks only one box per finding, so it passes either way\n\n**The fix would change:**\n```diff\n- <!-- choice id=review-534 way=A rule=count:2 -->\n+ <!-- choice id=review-534 way=A rule=per-finding -->   (a new rule: exactly one ticked box per finding, plus a test that ticks fix 1 and keep 1 and expects \"not answered\")\n```\n\n**Options:** A. add a per-finding rule and a test for the double tick (recommended) · B. keep as is: one careless pair of ticks ends the review early\n\n<details><summary>New to this?</summary>\n\ncount rule: the checker counts ticked boxes and nothing else, so it can't tell which finding a tick belongs to. · choice marker: the hidden first line of the comment that tells the checker how to read it.\n</details>\n\n### 2. 🟡 A long \"keep\" reason is cut off in the decision stamp\n🟡 minor, worth fixing · does not block the merge\n\n**Plain words:** The decision box cuts each line at 36 characters and ends it with \"…\". A keep reason longer than that is lost from the record.\n\n**Why it matters:** The stamp exists so you can see months later why a finding was kept. A cut reason defeats that.\n\n**Where:** `scripts/review-comment.ts:66` · **Checked by:** read box and stamp: the fit helper cuts any line longer than 36 characters, and stamp passes the full reason straight in; the stamp test uses only short reasons\n\n**The fix would change:**\n```diff\n- ║ 2 kept: the reason is longer than…   ║\n+ ║ 2 kept: the reason is longer than    ║\n+ ║   the box, so it carries on here     ║\n```\n\n**Options:** A. wrap long lines onto extra rows (recommended) · B. keep as is: long reasons are lost from the stamp\n\n<details><summary>New to this?</summary>\n\nnone\n</details>\n\n> [!IMPORTANT]\n> @codeapplied tick one box per finding here, or answer in chat: `fix 1` · `keep 1 because …`. A keep needs your reason in a reply.\n>\n> - [ ] 1 · fix 🟩\n> - [ ] 1 · keep (reply with your reason)\n> - [ ] 2 · fix 🟩\n> - [ ] 2 · keep (reply with your reason)",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6312167661,
+        "createdAt": "2026-10-21T09:02:00Z",
+        "lastEditedAt": null,
+        "body": "✅ **Review: found 2 mistakes in the code; Claude is fixing them.** Nothing for you to decide.\n\n<sub>PR #536 · checked by codeapplied-reviewer · 2026-10-21 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** PR reviews become readable at a glance; bugs go to Claude, only choices ask the job seeker.\n\n### 1. 🔴 Two ticks on one finding mark the whole review as answered\n🔴 fix before merge · bug · blocks the merge\n\n**Plain words:** The review counts any two ticked boxes as a full answer. It doesn't check that each finding got its own tick. Ticking both \"fix\" and \"keep\" on finding 1 finishes the review while finding 2 has no decision.\n\n**Why it matters:** The tool then posts \"answered\" and moves the PR from your turn to Claude's turn. Claude would act with a finding undecided, or with a fix and a keep both ticked on the same finding.\n\n**Where:** `scripts/review-comment.ts:128` · **Checked by:** read status and ruleMet in scripts/choices.ts: the count rule is met once enough boxes are ticked, with no grouping by finding; the test ticks only one box per finding, so it passes either way\n\n```diff\n- <!-- choice id=review-534 way=A rule=count:2 -->\n+ <!-- choice id=review-534 way=A rule=per-finding -->   (a new rule: exactly one ticked box per finding, plus a test that ticks fix 1 and keep 1 and expects \"not answered\")\n```\n\n**Options:** A. add a per-finding rule and a test for the double tick (recommended) · B. keep as is: one careless pair of ticks ends the review early\n\n**New to this?** count rule: the checker counts ticked boxes and nothing else, so it can't tell which finding a tick belongs to. · choice marker: the hidden first line of the comment that tells the checker how to read it.\n\n### 2. 🟡 A long \"keep\" reason is cut off in the decision stamp\n🟡 minor, worth fixing · bug · does not block the merge\n\n**Plain words:** The decision box cuts each line at 36 characters and ends it with \"…\". A keep reason longer than that is lost from the record.\n\n**Why it matters:** The stamp exists so you can see months later why a finding was kept. A cut reason defeats that.\n\n**Where:** `scripts/review-comment.ts:66` · **Checked by:** read box and stamp: the fit helper cuts any line longer than 36 characters, and stamp passes the full reason straight in; the stamp test uses only short reasons\n\n```diff\n- ║ 2 kept: the reason is longer than…   ║\n+ ║ 2 kept: the reason is longer than    ║\n+ ║   the box, so it carries on here     ║\n```\n\n**Options:** A. wrap long lines onto extra rows (recommended) · B. keep as is: long reasons are lost from the stamp\n\n**New to this?** none\n\n</details>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6312168466,
+        "createdAt": "2026-10-21T09:02:03Z",
+        "lastEditedAt": null,
+        "body": "**Decision on PR #536** · 2026-10-21 IST\n\n```\n╔════════════════════╗\n║ PR #536 decided    ║\n║ 1 fixed in ae5b6b6 ║\n║ 2 fixed in ae5b6b6 ║\n╚════════════════════╝\n```",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "committed",
+   "created_at": "2026-10-21T08:41:24Z",
+   "actor": null,
+   "sha": "7f52c100f5f8ff22c2b1a57064c4ad8ae0b74ab9"
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-21T08:44:44Z",
+   "actor": null,
+   "sha": "2ea188fd7505ea06224af48e227c5b520f65cef1"
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-21T08:47:49Z",
+   "actor": null,
+   "sha": "8fac980a732ef9f8837cb57be2f7cd06f32ee181"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-21T08:50:39Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-21T08:50:39Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-21T08:50:42Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-21T08:50:52Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-21T09:01:42Z",
+   "actor": null,
+   "sha": "ae5b6b631b373b40a6eeae6442902df1b3f08562"
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-21T09:02:07Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-21T09:02:16Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-21T09:02:38Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 535,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-21T09:03:01Z",
+   "actor": null,
+   "sha": "88c6546f4d181c4a654c3bf62a58abeec40cf920"
+  },
+  {
+   "event": "auto_merge_enabled",
+   "created_at": "2026-10-21T09:03:08Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "merged",
+   "created_at": "2026-10-21T09:04:07Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "commit_id": "08d4224cffc15b0bb8cad36752c2e85421787d6f"
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-21T09:04:07Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "head_ref_deleted",
+   "created_at": "2026-10-21T09:04:09Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  }
+ ]
+}

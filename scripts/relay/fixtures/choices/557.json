@@ -1,0 +1,240 @@
+{
+ "number": 557,
+ "saved": "2026-11-08T15:01:10.238Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "PullRequest",
+     "number": 557,
+     "title": "vm-setup: three layers before an Azure delete (#555)",
+     "databaseId": 4978488461,
+     "createdAt": "2026-10-23T05:53:35Z",
+     "lastEditedAt": null,
+     "body": "Closes #555\n\n`docs/vm-setup.md`: the 20 `az` ask rules, the job seeker's No for an unannounced box, and the `no-delete` lock on `navigator-rg`; ask-rule count 6 → 26. Rules: codeapplied/claude-config#23.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_011hDa1pamg771y6bU6nk3ba",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": null,
+     "userContentEdits": {
+      "totalCount": 0,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": []
+     },
+     "comments": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6358495344,
+        "createdAt": "2026-10-23T05:57:17Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=review-557 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #557. Tick one box per question, or answer in chat.\n>\n> **1. When Claude only looks at who has access to your Azure account, or at past setups, should it do that without a box, or with a box each time?**\n> - [ ] 1 · Keep the box on these rare lookups, as the issue lists them 🟩\n> - [ ] 1 · Narrow the rules so only changes box and lookups stay free\n\nAlso: found 2 mistakes in the code; Claude is fixing them.\n\n<sub>PR #557 · checked by codeapplied-reviewer · 2026-10-23 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** Ask boxes before Azure deletes (claude-config #23) and their setup doc\n\n### 1. 🟡 Doc says list and show are box-free, but six rule groups box them\n🟡 minor, worth fixing · bug · does not block the merge\n\n**Plain words:** The new doc line says looking things up (`list`, `show`) never raises a box. Six of the ten rules match their whole command group, so lookups there do box: `az role assignment list`, `az ad sp show`, `az deployment group list`, `az vm extension list`, `az vm run-command list`, `az rest --method get`. The doc's own #103 check now raises a box.\n\n**Why it matters:** Claude, and the job seeker following the doc, expect no box on the #103 check. Layer 2 teaches a No for an unannounced box, so a harmless read gets refused.\n\n**Where:** `docs/vm-setup.md:32 (and the Check on line 29)` · **Checked by:** read the diff hunk and line 29. `Bash(az role*)` is a prefix rule, so it matches `az role assignment list …`.\n\n```diff\n- Free, no box: `list`, `show`, `account`, `create`, `start`, `stop`, `deallocate`, `update`, all undoable,\n+ Free, no box: `list`, `show`, `account`, `create`, `start`, `stop`, `deallocate`, `update`, all undoable, except under `az role`, `az ad`, `az deployment`, `az rest`, `az vm extension` and `az vm run-command`, where reads box too (the #103 check above is named in chat before it runs),\n```\n\n**Options:** A. Name the six groups in the doc, and say the #103 check is announced before it runs (recommended) · B. Keep as is\n\n**New to this?** **ask rule**: a line that makes Claude Code show a Yes/No box before a command; **prefix rule**: a rule that matches every command starting with the given words, reads included\n\n### 2. 🟡 Should lookups of who has access stay box-free?\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** The issue says lookups are free (Decision 2) but also boxes everything under `az role`, `az ad`, `az deployment`, `az rest`, `az vm extension` and `az vm run-command`. The rules could be narrowed to only the change forms (create, delete, invoke, set), so lookups stay free; or the box on those rare lookups stays.\n\n**Why it matters:** Each extra box is one more the job seeker may approve without reading; #320 recorded about 500 boxes in 3 days from read-matching rules.\n\n**Where:** `claude-config navi-claude/managed-settings.json:51-56 and 61-66` · **Checked by:** read the diff and the installed file; read Decision 2 against the Done-when list.\n\n```diff\n- \"Bash(az role*)\",\n+ \"Bash(az role * create*)\", \"Bash(az role * delete*)\", \"Bash(az role * update*)\"\n```\n\n**Options:** A. Keep the box on these rare lookups, as the issue lists them (recommended) · B. Narrow the rules so only changes box and lookups stay free\n\n**New to this?** **role**: who is allowed to do what in Azure; **lookup**: a command that only reads and changes nothing\n\n### 3. 🔴 Install test and box check have no record before \"Closes #555\"\n🔴 fix before merge · bug · blocks the merge\n\n**Plain words:** Done-when boxes 1 and 2 were unticked and no comment recorded the install test or the box check, while PR #557 says \"Closes #555\".\n\n**Why it matters:** Merging would close the issue without proof that a delete raises a box.\n\n**Where:** `issue #555 Done when, boxes 1 and 2` · **Checked by:** `gh-app gh issue view 555 --comments`; `grep -n -i 'ask\\|az' navi-claude/run.test.sh` (no matches)\n\n```diff\n- - [ ] Check: `az vm list` runs with no box; `az group delete --help` shows the box\n+ - [x] Check: `az vm list` runs with no box; `az group delete --help` shows the box\n```\n\n**Options:** A. Record both checks on the issue and tick boxes 1 and 2 before merging (recommended) · B. Merge as is\n\n**New to this?** **Done-when box**: a checklist item on the issue that must be finished before it closes\n\n</details>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6358497706,
+        "createdAt": "2026-10-23T05:57:27Z",
+        "lastEditedAt": null,
+        "body": "**Decision on PR #557** · 2026-10-23 IST\n\n```\n╔═════════════════════════════════════╗\n║ PR #557 decided                     ║\n║ 1 fixed in aa155f8                  ║\n║ 3 fixed in issuecomment-6358485310, ║\n║   boxes ticked                      ║\n╚═════════════════════════════════════╝\n```",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6358625224,
+        "createdAt": "2026-10-23T06:07:01Z",
+        "lastEditedAt": null,
+        "body": "**Decision on PR #557** · 2026-10-23 IST\n\n```\n╔═════════════════╗\n║ PR #557 decided ║\n║ 2 chose: B      ║\n╚═════════════════╝\n```",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "committed",
+   "created_at": "2026-10-23T05:22:59Z",
+   "actor": null,
+   "sha": "ef46d90b73a9874bd4af3e1b2ef4e6b0fd6dbcde"
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-23T05:56:27Z",
+   "actor": null,
+   "sha": "aa155f873602a248c3a7afdcbb6073e878a84361"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-23T05:57:18Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-23T05:57:18Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-23T05:57:30Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-23T05:57:39Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-23T06:07:25Z",
+   "actor": null,
+   "sha": "84b3f0175af2d036e7052e2c9ba6e574beb4c077"
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-23T06:07:47Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 555,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-23T06:12:04Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-23T06:12:04Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "merged",
+   "created_at": "2026-10-23T06:12:11Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "commit_id": "1a45b2fee68cefc70a79cd9b9525ce4a4288662c"
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-23T06:12:11Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-23T06:12:12Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "head_ref_deleted",
+   "created_at": "2026-10-23T06:12:13Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  }
+ ]
+}

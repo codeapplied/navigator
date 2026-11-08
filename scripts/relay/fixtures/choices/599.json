@@ -1,0 +1,260 @@
+{
+ "number": 599,
+ "saved": "2026-11-08T15:01:14.778Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "PullRequest",
+     "number": 599,
+     "title": "TEST, do not merge: tick a PR choice (#535)",
+     "databaseId": 4995204350,
+     "createdAt": "2026-10-24T12:01:11Z",
+     "lastEditedAt": null,
+     "body": "Part of #535. A throwaway PR to try one thing: when the job seeker ticks a box in the review's question, the Choices workflow reads it and hands the PR back to Claude. It closes unmerged once tried.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_011unYcV9ny3DncN9anxrex1",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": null,
+     "userContentEdits": {
+      "totalCount": 0,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": []
+     },
+     "comments": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6383951896,
+        "createdAt": "2026-10-24T12:01:26Z",
+        "lastEditedAt": "2026-10-24T12:04:54Z",
+        "body": "<!-- choice id=review-599 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #599. Tick one box per question, or answer in chat.\n>\n> **1. Practice run: tick either box, so we see GitHub hand the PR back to Claude.**\n> - [x] 1 · this one 🟩\n> - [ ] 1 · or this one\n\n<sub>PR #599 · checked by codeapplied-reviewer · 2026-10-24 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** a throwaway test of ticking a PR choice\n\n### 1. 🟡 Test question: which answer do you pick?\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** this is a practice question; nothing changes whichever box you tick.\n\n**Why it matters:** it proves your ticks on a PR reach Claude without a chat.\n\n**Where:** `.github/workflows/choices.yml:1` · **Checked by:** test only, no code read\n\n```diff\n- no PR choice ever ticked\n+ one PR choice ticked and read\n```\n\n**Options:** A. this one (recommended) · B. or this one\n\n**New to this?** workflow: a job GitHub runs on its own when something happens on the PR\n\n</details>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        },
+        "userContentEdits": {
+         "totalCount": 2,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAAT4YqJM="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-24T12:04:54Z",
+           "editedAt": "2026-10-24T12:04:54Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=review-599 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #599. Tick one box per question, or answer in chat.\n>\n> **1. Practice run: tick either box, so we see GitHub hand the PR back to Claude.**\n> - [x] 1 · this one 🟩\n> - [ ] 1 · or this one\n\n<sub>PR #599 · checked by codeapplied-reviewer · 2026-10-24 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** a throwaway test of ticking a PR choice\n\n### 1. 🟡 Test question: which answer do you pick?\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** this is a practice question; nothing changes whichever box you tick.\n\n**Why it matters:** it proves your ticks on a PR reach Claude without a chat.\n\n**Where:** `.github/workflows/choices.yml:1` · **Checked by:** test only, no code read\n\n```diff\n- no PR choice ever ticked\n+ one PR choice ticked and read\n```\n\n**Options:** A. this one (recommended) · B. or this one\n\n**New to this?** workflow: a job GitHub runs on its own when something happens on the PR\n\n</details>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-24T12:04:54Z",
+           "editedAt": "2026-10-24T12:01:26Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=review-599 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #599. Tick one box per question, or answer in chat.\n>\n> **1. Practice run: tick either box, so we see GitHub hand the PR back to Claude.**\n> - [ ] 1 · this one 🟩\n> - [ ] 1 · or this one\n\n<sub>PR #599 · checked by codeapplied-reviewer · 2026-10-24 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** a throwaway test of ticking a PR choice\n\n### 1. 🟡 Test question: which answer do you pick?\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** this is a practice question; nothing changes whichever box you tick.\n\n**Why it matters:** it proves your ticks on a PR reach Claude without a chat.\n\n**Where:** `.github/workflows/choices.yml:1` · **Checked by:** test only, no code read\n\n```diff\n- no PR choice ever ticked\n+ one PR choice ticked and read\n```\n\n**Options:** A. this one (recommended) · B. or this one\n\n**New to this?** workflow: a job GitHub runs on its own when something happens on the PR\n\n</details>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-reviewer",
+            "databaseId": 345660606
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6383986965,
+        "createdAt": "2026-10-24T12:05:07Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=review-599 -->\n✅ **review-599** answered (way A, rule `each:1`):\n\n- 1 · this one 🟩",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6384108783,
+        "createdAt": "2026-10-24T12:17:35Z",
+        "lastEditedAt": null,
+        "body": "Test done: the tick was read by the Choices workflow (#535). Closed unmerged.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "committed",
+   "created_at": "2026-10-24T12:01:01Z",
+   "actor": null,
+   "sha": "061ceb0f577f3d982f05972b454ce197569c5165"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-24T12:01:28Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-24T12:01:28Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-24T12:01:31Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-24T12:01:38Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-24T12:05:09Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-24T12:05:10Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-24T12:05:11Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-24T12:17:36Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "head_ref_deleted",
+   "created_at": "2026-10-24T12:17:37Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-24T12:18:26Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 601,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-24T12:20:17Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 535,
+    "type": "issue"
+   }
+  }
+ ]
+}

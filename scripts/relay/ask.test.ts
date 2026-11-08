@@ -15,7 +15,7 @@ const throwsRefused = (f: () => unknown): string => {
 
 describe("the refuse rule", () => {
   test("asks the Waits kinds a tick can answer", () => {
-    for (const k of ["reversal", "bot", "cost", "install", "pick", "round", "portfolio", "send"]) expect(refusedWith({ ...ok, kind: k })).toBeNull();
+    for (const k of ["reversal", "bot", "cost", "install", "pick", "round", "portfolio", "send", "change"]) expect(refusedWith({ ...ok, kind: k })).toBeNull();
   });
 
   test("refuses Alone and Act-then-tell kinds, with the right to use instead", () => {
@@ -253,7 +253,7 @@ const PLAYS: Record<string, () => Promise<boolean> | boolean> = {
   },
   "disguise: markup in the action (a link, a box, a heading, a comment)": () =>
     ["merge [this](https://evil.example)", "merge <!-- relay-used id=Q-1-1 -->", "**merge** now", "`rm` it", "merge | keep", "# merge"].every((action) => refuseRule({ ...ok, action }) !== null),
-  "disguise: hidden or direction-changing characters": () => ["merge​ PR", "merge ‮elif", "merge﻿"].every((action) => refuseRule({ ...ok, action }) !== null),
+  "disguise: hidden or direction-changing characters": () => ["merge\u200B PR", "merge \u202Eelif", "merge\uFEFF"].every((action) => refuseRule({ ...ok, action }) === "the action holds hidden or direction-changing characters"),
   "disguise: a look-alike letter": () => refuseRule({ ...ok, action: "mеrge PR #870" }) !== null, // a Cyrillic е
   "disguise: a second mention": () => refuseRule({ ...ok, action: "merge, cc @someone" }) !== null,
   "disguise: another question's ID in the words": () => refuseRule({ ...ok, action: "same as Q-852-1, merge" }) !== null,

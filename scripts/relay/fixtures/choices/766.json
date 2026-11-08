@@ -1,0 +1,265 @@
+{
+ "number": 766,
+ "saved": "2026-11-08T15:01:22.194Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "PullRequest",
+     "number": 766,
+     "title": "Fit playbook: baseline and 3-in-20 claim, logged before any result (#757)",
+     "databaseId": 5166382337,
+     "createdAt": "2026-11-05T04:57:07Z",
+     "lastEditedAt": "2026-11-05T05:11:59Z",
+     "body": "Part of #757. Adds two Observations to docs/fit-playbook.md: the baseline counts (0 invites from 3 Resume-based Applications) and the claim to be tested, both logged before any result. Issue #757 stays open: its count box waits on #765.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01LkA2C8FXTMbcJyrCPQCkML\n\n## Review\n\n1. JumpCloud's Resume is unknown: chose B. A new Observation says the baseline is 2 confirmed old-Resume Applications plus 1 unknown (job seeker, 2026-11-05).",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "userContentEdits": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAAR-CCl4="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-11-05T05:11:59Z",
+        "editedAt": "2026-11-05T05:11:59Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "Part of #757. Adds two Observations to docs/fit-playbook.md: the baseline counts (0 invites from 3 Resume-based Applications) and the claim to be tested, both logged before any result. Issue #757 stays open: its count box waits on #765.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01LkA2C8FXTMbcJyrCPQCkML\n\n## Review\n\n1. JumpCloud's Resume is unknown: chose B. A new Observation says the baseline is 2 confirmed old-Resume Applications plus 1 unknown (job seeker, 2026-11-05).",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-11-05T05:11:59Z",
+        "editedAt": "2026-11-05T04:57:07Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "Part of #757. Adds two Observations to docs/fit-playbook.md: the baseline counts (0 invites from 3 Resume-based Applications) and the claim to be tested, both logged before any result. Issue #757 stays open: its count box waits on #765.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01LkA2C8FXTMbcJyrCPQCkML",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6650125812,
+        "createdAt": "2026-11-05T05:00:36Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=review-766 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #766. Tick one box per question, or answer in chat.\n>\n> **1. JumpCloud has no record of which Resume was sent. Should the baseline still count it as one of the 3 old-Resume applications, or say plainly that its Resume is unconfirmed?**\n> - [ ] 1 · Leave it as the issue specifies\n> - [ ] 1 · Append a short Observation saying #13 Resume is unconfirmed, so the base reads as 2 confirmed plus 1 unconfirmed 🟩\n\n<sub>PR #766 · checked by codeapplied-reviewer · 2026-11-05 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** Adds the baseline counts and the 3-in-20 claim to the fit playbook\n\n### 1. 🟡 Baseline calls JumpCloud Resume-based; its own entry says Resume unknown\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** The new baseline line counts JumpCloud (#13) as one of 3 applications sent with a Resume. The older JumpCloud line in the same file says no document was logged, so the Resume used is unknown. The two lines disagree on whether #13 belongs in the baseline.\n\n**Why it matters:** The baseline is the only \"before\" the later check will point to. If the base is really 2 confirmed applications plus 1 unconfirmed, someone reading it later could take it as firmer than it is. Issue #757 itself states \"3 Resume-based Applications\", so the PR matches the spec as written.\n\n**Where:** `docs/fit-playbook.md:18 (the #13 entry) against line 19 (the new baseline)` · **Checked by:** read both lines. The #13 entry says \"No Sent Document is logged, so the Resume used is unknown\". Existing entries are append-only, so any fix is a new Observation, not an edit.\n\n```diff\n- 0 invites from 3 Resume-based Applications (... #13 JumpCloud `rejected`).\n+ (as is; optionally append a later Observation saying #13 Resume is unconfirmed)\n```\n\n**Options:** A. Leave it as the issue specifies · B. Append a short Observation saying #13 Resume is unconfirmed, so the base reads as 2 confirmed plus 1 unconfirmed (recommended)\n\n**New to this?** Observation: a raw log line in the fit playbook that is never edited once written.\n\n</details>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6650289237,
+        "createdAt": "2026-11-05T05:11:48Z",
+        "lastEditedAt": null,
+        "body": "**Decision on PR #766** · 2026-11-05 IST\n\n```\n╔═════════════════╗\n║ PR #766 decided ║\n║ 1 chose: B      ║\n╚═════════════════╝\n```",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "committed",
+   "created_at": "2026-11-05T04:55:45Z",
+   "actor": null,
+   "sha": "bdabf867e02ffc2691eb01ce82cf7709b8fb9e91"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-11-05T05:00:37Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-11-05T05:00:38Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-05T05:00:39Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-11-05T05:00:47Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-11-05T05:11:32Z",
+   "actor": null,
+   "sha": "7eca8ff3d353205c4cb1a60dc51a70357d183595"
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-11-05T05:11:51Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-05T05:11:51Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-11-05T05:11:59Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "auto_merge_enabled",
+   "created_at": "2026-11-05T05:12:12Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "merged",
+   "created_at": "2026-11-05T05:13:05Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "commit_id": "bc701e0dc3d1d1fd092deb76156ba8bceb986a7c"
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-11-05T05:13:05Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "head_ref_deleted",
+   "created_at": "2026-11-05T05:13:07Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-05T05:13:34Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 757,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T10:26:45Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 830,
+    "type": "issue"
+   }
+  }
+ ]
+}

@@ -1,0 +1,265 @@
+{
+ "number": 847,
+ "saved": "2026-11-08T15:01:31.354Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "PullRequest",
+     "number": 847,
+     "title": "Open-box scan: lists closes with an unticked box and no reason comment (#838)",
+     "databaseId": 5206283957,
+     "createdAt": "2026-11-07T22:09:50Z",
+     "lastEditedAt": "2026-11-07T23:37:41Z",
+     "body": "Closes #838\n\n## Review\n\n1. Should a change-map comment count as the reason for an open box? Answer (job seeker, 2026-11-08): A, ignore it. Fixed in 51f2c7e.",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "userContentEdits": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAASKtKrk="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-11-07T23:37:41Z",
+        "editedAt": "2026-11-07T23:37:41Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "Closes #838\n\n## Review\n\n1. Should a change-map comment count as the reason for an open box? Answer (job seeker, 2026-11-08): A, ignore it. Fixed in 51f2c7e.",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-11-07T23:37:41Z",
+        "editedAt": "2026-11-07T22:09:50Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "Closes #838\n",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6713684750,
+        "createdAt": "2026-11-07T22:11:03Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=review-847 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #847. Tick one box per question, or answer in chat.\n>\n> **1. Should the scan still list an issue whose only nearby comment is the usual closing summary (change map) and doesn't say what happened to the open box? That would catch more but could show some false alarms.**\n> - [ ] 1 · Ignore the change-map comment when deciding \"recorded\" 🟩\n> - [ ] 1 · Keep it as is: matches the 7-day rule, but a close with a change map and a forgotten box is never flagged\n\n<sub>PR #847 · checked by codeapplied-reviewer · 2026-11-08 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** adds scripts/open-boxes.ts, which lists closed issues with an unticked box and no reason comment, and wires it into what's-waiting and the slips review\n\n### 1. 🟡 A routine close comment hides open boxes\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** Any comment within 7 days of the close counts as the reason for an open box. Closing an issue already means posting a change-map comment, so an issue closed the normal way with a box still open is never listed. The scan only catches issues with no comments near the close.\n\n**Why it matters:** The scan is meant to catch closes that left no record, like #245. With the wide window, a close that has a summary but never explains an open box slips through.\n\n**Where:** `scripts/open-boxes.ts:19 and :43` · **Checked by:** reading the scan logic against AGENTS.md \"Closing an issue\"; ran the replay on 24 Oct-7 Nov, which prints #245 only.\n\n```diff\n- const recorded = i.comments.some((c) => Math.abs(Date.parse(c.createdAt) - closed) <= WINDOW);\n+ const recorded = i.comments.some((c) => inWindow(c) && !isChangeMap(c));\n```\n\n**Options:** A. Ignore the change-map comment when deciding \"recorded\" (recommended) · B. Keep it as is: matches the 7-day rule, but a close with a change map and a forgotten box is never flagged\n\n**New to this?** change map = the summary comment posted when an issue closes; scan = a script that lists matches and changes nothing\n\n</details>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6714550212,
+        "createdAt": "2026-11-07T23:37:30Z",
+        "lastEditedAt": null,
+        "body": "**Decision on PR #847** · 2026-11-08 IST\n\n```\n╔═══════════════════════════════════╗\n║ PR #847 decided                   ║\n║ 1 chose: A: ignore the change-map ║\n║   comment (fixed 51f2c7e)         ║\n╚═══════════════════════════════════╝\n```",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "committed",
+   "created_at": "2026-11-07T22:09:22Z",
+   "actor": null,
+   "sha": "0dddc6fa97b8e0e6be6dd5619bf3f1635b67203a"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-11-07T22:11:04Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-11-07T22:11:05Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-07T22:11:09Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-11-07T22:11:16Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-11-07T23:37:15Z",
+   "actor": null,
+   "sha": "51f2c7e96eac76a39ece7f280c9cd39ad7032c56"
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-11-07T23:37:33Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-07T23:37:33Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-11-07T23:37:40Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "auto_merge_enabled",
+   "created_at": "2026-11-07T23:37:57Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "merged",
+   "created_at": "2026-11-07T23:40:09Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "commit_id": "b898547d61b1999ab29511019c89b1424fe15728"
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-11-07T23:40:09Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "head_ref_deleted",
+   "created_at": "2026-11-07T23:40:11Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T23:40:42Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 838,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T00:19:31Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 848,
+    "type": "issue"
+   }
+  }
+ ]
+}
