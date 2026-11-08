@@ -11,7 +11,8 @@
 //   reply: a comment by the job seeker naming the ID. The checker proves who wrote it, not what it says:
 //          a reply is returned as text for the caller to read ("Q-859-1 no" is a proven answer, not a yes).
 // Either one only within 24 h of the question (GitHub's createdAt), with the question's wording unchanged
-// since it was posted (the fingerprint), and once: a relay-used marker on the issue spends the question.
+// since it was posted (the fingerprint), and once: answer.ts spends a question by the bot's own edit of it,
+// which the bot-edit rule then refuses; a relay-used marker anywhere on the issue refuses as well.
 
 import { createHash } from "node:crypto";
 
@@ -37,8 +38,8 @@ const lf = (s: string) => s.replace(/\r\n/g, "\n");
 const ID = /^Q-(\d+)-([A-Za-z0-9]+)$/;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const names = (text: string, id: string) => new RegExp(`(?<![\\w-])${escape(id)}(?![\\w-])`).test(text);
-export const usedMarker = (id: string) => `<!-- relay-used id=${id} -->`;
-const USED = /<!--\s*relay-used\s+id=(\S+)\s*-->/g;
+export const usedMarker = (id: string, by = "") => `<!-- relay-used id=${id} ${by ? `by=${by} ` : ""}-->`;
+const USED = /<!--\s*relay-used\s+id=(\S+)[^>]*-->/g;
 
 // A box line, also inside a GitHub alert box ("> - [ ] ..."). Lines inside a fenced code block are text.
 const BOX = /^([\s>]*[-*] \[)( |x|X)(\] )(.*)$/;
