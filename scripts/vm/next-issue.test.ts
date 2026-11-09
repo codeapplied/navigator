@@ -28,3 +28,13 @@ test("the cap of 5 In progress opens nothing; the done issue no longer counts", 
   expect(pick([n(9)], [1, 2, 3, 4, 5], null)).toBe("none: 5 issues In progress (#1 #2 #3 #4 #5), the cap is 5");
   expect(pick([n(9)], [1, 2, 3, 4, 5], 5)).toStartWith("next: #9");
 });
+
+test("a done issue whose next was opened already gets none before any GitHub call", () => {
+  const { mkdtempSync, writeFileSync, mkdirSync } = require("node:fs");
+  const d = mkdtempSync("/tmp/next-issue-test-");
+  mkdirSync(`${d}/state`);
+  writeFileSync(`${d}/state/after-6`, "7\n");
+  const p = Bun.spawnSync([process.execPath, `${import.meta.dir}/next-issue.ts`, "5", "--after", "6"],
+    { env: { PATH: "/usr/bin:/bin", HOME: d, ISSUE_WINDOW_STATE: `${d}/state` }, stdout: "pipe" });
+  expect(p.stdout.toString()).toBe("none: #7 was already opened after #6\n");
+});

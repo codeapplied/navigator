@@ -36,9 +36,10 @@
 #                                     waits), or the ends "done: change map on #<n>; ..." once a
 #                                     "## Change map" comment is on the issue, "pane closed" after
 #                                     the merge and "pane closed, no merge" before it (#559); and the
-#                                     failures (#873): "crashed: ..." when Claude ended any way but /exit
-#                                     (run's marker), "stuck: ..." when the build's chat saved no line
-#                                     for ISSUE_STUCK_MIN (30) minutes while working. Reads only.
+#                                     failures (#873), states like the others: "crashed: ..." when Claude
+#                                     ended any way but /exit (run's marker), "stuck: ..." when the
+#                                     build's chat saved no line for ISSUE_STUCK_MIN (30) minutes while
+#                                     working. Reads only.
 #
 # open also fast-forwards the main folder to origin/main first (main-ff.sh, #480).
 #
@@ -163,8 +164,9 @@ sweep_merged() {
 }
 
 # Minutes since the build chat last saved a line (its newest file under ~/.claude/projects); fails
-# when there is no saved chat yet. 30 min: in 14 days of build chats one gap inside a turn passed it
-# (52 min, #706), and 99.9% were under 4 min (#873).
+# when there is no saved chat yet. 30 min: in 14 days of build chats two silences passed it, one
+# inside a turn (52 min, #706) and one while a background helper ran (44 min, #157); 99.9% of gaps
+# inside a turn were under 4 min (#873).
 idle_min() {
   local d f
   d="$HOME/.claude/projects/$(printf %s "$wt" | sed 's/[^A-Za-z0-9]/-/g')"
@@ -262,6 +264,8 @@ case "$cmd" in
       echo "issue-$n opened in pane $(named "$p"), in tab $tabname (line of work #$line), on ${model^}"
       echo "slug: $slug"
     fi
+    # The record the post-rollout check reads (#873): when, after which done issue, opened by which pane.
+    [ -z "$after" ] || echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) after=#$after opened=#$n parent=${TMUX_PANE:-none}" >> "$STATE/opens.log"
     trap - EXIT
     ;;
   run)
@@ -358,12 +362,12 @@ case "$cmd" in
         fi
         now="merged #$pr${waiting:+, waiting on you}"
       elif [ -z "$pane" ]; then echo "pane closed, no merge"; exit 0
-      elif [ -s "$STATE/crashed-$n" ]; then
-        echo "crashed: Claude ended with exit code $(cat "$STATE/crashed-$n"); r in the issue-$n pane resumes it"; exit 0
+      elif [ -s "$STATE/crashed-$n" ]; then now="crashed: Claude ended with exit code $(cat "$STATE/crashed-$n"); r in the issue-$n pane resumes it"
       elif [ "${pr_checks:-}" = red ]; then now="check red on #$pr"
       elif [ -n "$waiting" ]; then now="waiting on you"
       elif idle=$(idle_min) && [ "$idle" -ge "${ISSUE_STUCK_MIN:-30}" ]; then
-        echo "stuck: no saved line in the issue-$n chat for $idle min, not waiting on you"; exit 0
+        # The same words while it lasts, so a re-armed watch tells it once.
+        now="stuck: no saved line in the issue-$n chat for ${ISSUE_STUCK_MIN:-30}+ min, not waiting on you"
       else now=working
       fi
       [ "$now" = "$last" ] || { echo "$now"; exit 0; }

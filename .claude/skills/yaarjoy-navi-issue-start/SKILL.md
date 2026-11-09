@@ -57,11 +57,11 @@ The chat the job seeker asked to work on an issue is the parent of every pane it
 | `check red on #<pr>` (retryable, 4 in 14 days) | report; the build fixes its own check | nothing |
 | `waiting on you` (209 in 14 days) | name what the build waits on | nothing |
 | `crashed: ...` (Claude ended any way but `/exit`; `r` in the pane resumes) or `pane closed, no merge` (6 in 14 days) | tell the job seeker, with the pane and `r`, or the `Stopped at` comment; nothing opens past a crashed sibling | nothing |
-| `stuck: ...` (no saved line for 30 min while working; 1 gap that long in 14 days) | tell the job seeker which pane to look at | nothing |
-| a second `done` for the same issue | `issue-window.sh open ... --after <done>` refuses: `#C was already opened after #<done>` | nothing |
+| `stuck: ...` (no saved line for 30 min while working; 2 silences that long in 14 days, one a background helper's) | tell the job seeker which pane to look at | nothing |
+| a second `done` for the same issue | `next-issue.ts --after <done>` prints `none: #C was already opened after #<done>` before any claim, and `open ... --after <done>` refuses the same way | nothing |
 | the parent's chat closed mid-build | the build carries on unwatched; its change map names the next issue (Closing it, step 5); the next chat on the parent issue reads it and opens that one | nothing, until that chat |
 
-Kinds and counts come from 14 days of watch reports, Stopped at comments and saved chats (#873's evidence comment). `bun /home/joy/navigator/scripts/pane-tree.ts --tmux` shows which pane opened which (`NAVI_PARENT`, `CLAUDE_FROM`); `--lint --since <ISO>` lists any build chat that opened a pane.
+Kinds and counts come from 14 days of watch reports, Stopped at comments and saved chats (#873's evidence comment). Each `open --after` adds a line to `~/.cache/issue-window/opens.log` (when, after which issue, which issue, the parent's pane). `bun /home/joy/navigator/scripts/pane-tree.ts --tmux` shows which pane opened which (`NAVI_PARENT`, `CLAUDE_FROM`); `--lint --since <ISO>` lists any build chat that opened a pane.
 
 **A sub-issue or follow-up filed in the chat that built its parent**, while that chat is open: build it right there, no new pane. That chat already holds the rules, the issue and the code; a new pane would read them all again (#429). In its worktree, `git switch -c issue-<n>-<slug> origin/main`; the start check and the body rewrite stay. When the chat ends, the work guard frees the parent's number (the folder's name) and every issue the chat started with `gh-project start` (#448).
 

@@ -401,7 +401,20 @@ describe("watch", () => {
     expect(run("watch", "7", "demo").out).toBe("working\n");
     const old = new Date(Date.now() - 31 * 60_000);
     utimesSync(f, old, old);
-    expect(run("watch", "7", "demo", "working").out).toBe("stuck: no saved line in the issue-7 chat for 31 min, not waiting on you\n");
+    const stuck = "stuck: no saved line in the issue-7 chat for 30+ min, not waiting on you";
+    expect(run("watch", "7", "demo", "working").out).toBe(stuck + "\n");
+    // Re-armed with it, the watch keeps watching and tells it once: the next change is a merge.
+    writeFileSync(join(dir, "pr"), "OPEN 12 ok\nOPEN 12 ok\nMERGED 12 ok\n");
+    expect(run("watch", "7", "demo", stuck).out).toBe("merged #12\n");
+  });
+
+  test("re-armed with crashed, the watch tells it once and waits for the next change", () => {
+    buildPane();
+    mkdirSync(join(dir, ".cache/issue-window"), { recursive: true });
+    writeFileSync(join(dir, ".cache/issue-window/crashed-7"), "143\n");
+    const crashed = "crashed: Claude ended with exit code 143; r in the issue-7 pane resumes it";
+    writeFileSync(join(dir, "pr"), "OPEN 12 ok\nOPEN 12 ok\nMERGED 12 ok\n");
+    expect(run("watch", "7", "demo", crashed).out).toBe("merged #12\n");
   });
 
   test("an idle chat that waits on the job seeker is waiting, not stuck", () => {
@@ -439,6 +452,9 @@ describe("open --after", () => {
     expect(again.err).toContain("#7 was already opened after #6: nothing opened");
     expect(calls().match(/new-session|split-window/g)?.length).toBe(1);
     expect(existsSync(join(root, ".claude/worktrees/issue-8-other"))).toBe(false);
+    const logged = readFileSync(join(dir, ".cache/issue-window/opens.log"), "utf8").trim().split("\n");
+    expect(logged.length).toBe(1);
+    expect(logged[0]).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ after=#6 opened=#7 parent=none$/);
   });
 
   test("an open that fails gives the lock back", () => {

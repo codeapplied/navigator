@@ -194,7 +194,7 @@ if (import.meta.main) {
   if (a.includes("--replay")) {
     const sib = es.filter((e) => e.sibling && e.open.kind === "chat");
     const fams = new Map<number, Hist[]>();
-    console.log("| When (IST) | Done | Build opened | Rule picks (parent's family) | Built next |\n|---|---|---|---|---|");
+    console.log("| When (IST) | Done | Build opened | Rule picks (parent's family) | Built next in the family |\n|---|---|---|---|---|");
     for (const e of sib) {
       const b = e.parentBuild!;
       const parent = gh(`${API}/${b}/parent`)?.number as number | undefined;
@@ -203,7 +203,9 @@ if (import.meta.main) {
         if (!fams.has(parent)) fams.set(parent, history(parent));
         rule = `#${parent}: ` + pick(familyAt(fams.get(parent)!, e.at), [], b).replace(/ · .*/, "");
       }
-      const next = es.find((x) => x.at > e.at && x.open.kind === "build" && x.open.issue !== b);
+      // Built next: the next build opened from the same family, so parallel lines don't count against the rule.
+      const fam = parent ? fams.get(parent)!.map((h) => h.number) : [];
+      const next = es.find((x) => x.at > e.at && x.open.kind === "build" && x.open.issue !== b && fam.includes(x.open.issue));
       console.log(`| ${ist(e.at)} | #${b} | #${e.open.issue} | ${rule} | ${next ? `#${next.open.issue} (${ist(next.at)})` : "—"} |`);
     }
     process.exit(0);

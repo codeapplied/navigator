@@ -7,9 +7,12 @@
 // outside the family.
 //
 // Run: bun scripts/vm/next-issue.ts <parent issue> [--after <done issue>]
+//   a done issue whose next was opened already (issue-window.sh's after-<done> lock) gets none at once;
 //   prints "next: #<n> <title> · <reason>" or "none: <reason>"; exit 0 either way, 2 on bad input.
 // Reads only: gh-app for the tree and links, gh-project items for the board.
 // Tests: bun test scripts/vm/next-issue.test.ts
+
+import { existsSync, readFileSync } from "node:fs";
 
 export interface Node {
   number: number;
@@ -101,6 +104,12 @@ if (import.meta.main) {
   if (!Number.isInteger(parent) || parent < 1 || (after !== null && (!Number.isInteger(after) || after < 1))) {
     console.error("usage: bun scripts/vm/next-issue.ts <parent issue> [--after <done issue>]");
     process.exit(2);
+  }
+  // One open per done (#873): a done issue whose next was opened already gets none, before any claim.
+  const lock = `${process.env.ISSUE_WINDOW_STATE ?? `${process.env.HOME}/.cache/issue-window`}/after-${after}`;
+  if (after !== null && existsSync(lock)) {
+    console.log(`none: #${readFileSync(lock, "utf8").trim()} was already opened after #${after}`);
+    process.exit(0);
   }
   try {
     console.log(pick(family(parent), inProgress(), after));
