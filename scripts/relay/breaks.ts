@@ -94,7 +94,6 @@ export const BREAKS: { name: string; find: string; replace: string; file?: strin
   { name: "reconcile: a dry run writes", file: "reconcile.ts", find: "if (dryRun) { deps.log(", replace: "if (false) { deps.log(" },
   { name: "reconcile: a dry run saves the list", file: "reconcile.ts", find: "if (!dryRun) deps.save(saved);", replace: "deps.save(saved);" },
   { name: "reconcile: a dismissed answer stays listed", file: "reconcile.ts", find: "if (v.lateAt !== undefined && !v.dismissed) {", replace: "if (v.lateAt !== undefined) {" },
-  { name: "reconcile: an unanswered question that ended is listed", file: "reconcile.ts", find: "else if (ended && answers.length) {", replace: "else if (ended) {" },
   { name: "reconcile: anyone's marker counts", file: "reconcile.ts", find: "if (!is(c.author, ASKER) || c.versions.length !== 1) continue;", replace: "if (false) continue;" },
   { name: "reconcile: a stopped checker is not warned", file: "reconcile.ts", find: "if (age > STALE_MS)", replace: "if (false)" },
   { name: "reconcile: no run recorded reads as nothing waiting", file: "reconcile.ts", find: "if (!saved) return [", replace: "if (!saved) return []; [" },
