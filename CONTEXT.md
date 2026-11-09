@@ -270,7 +270,7 @@ The chat the job seeker asked to work on an issue: it opens the build panes for 
 _Avoid_: Commander (its old name, #848, #851, #860), launcher, orchestrator
 
 **Orphaned answer**:
-A Question answered by the job seeker that no chat spent within 10 min, on an open issue with no live chat in its worktree. The reconciler posts a `relay-reopened` marker, claims the issue and opens one fresh chat for it, once per Question; one it may not open (unsaved work, a live chat, a closed issue, a full cap) stays on what's-waiting's list with why (#870).
+A Question answered by the job seeker that no chat spent within 10 min, on an open issue with no live chat in its worktree. The reconciler claims the issue, opens one fresh chat for it and posts a `relay-reopened` marker, once per Question; one it may not open (unsaved work, a live chat, a closed issue, a full cap) stays on what's-waiting's list with why (#870).
 _Avoid_: Lost answer, missed answer
 
 **Ping**:

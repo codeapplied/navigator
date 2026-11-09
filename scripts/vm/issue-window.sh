@@ -279,7 +279,7 @@ case "$cmd" in
     chats="$HOME/.claude/projects/$(printf %s "$wt" | sed 's/[^A-Za-z0-9]/-/g')"
     code=0
     began=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    rm -f "$STATE/crashed-$n"
+    rm -f "$STATE/crashed-$n" "$STATE/shell-$n"
     claude --name "$n-$slug" --model "$model" "issue $n" || code=$?
     while [ "$code" -ne 0 ]; do
       mkdir -p "$STATE" && echo "$code" > "$STATE/crashed-$n"
@@ -288,7 +288,9 @@ case "$cmd" in
       echo "Press r to resume this chat, any other key for a shell here."
       key=
       read -rsn1 key || true
-      [ "$key" = r ] || exec bash -l
+      # A shell here is the job seeker's: shell-<n> tells the reconciler never to restart this pane (#870);
+      # crashed-<n> stays for the watch (#873).
+      [ "$key" = r ] || { touch "$STATE/shell-$n"; exec bash -l; }
       rm -f "$STATE/crashed-$n"
       code=0
       if compgen -G "$chats/*.jsonl" >/dev/null; then

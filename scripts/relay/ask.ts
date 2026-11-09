@@ -263,7 +263,7 @@ export function tidy(issue: number, deps: Deps = github) {
   }
   const waiting = lives.filter((l) => WAITING.includes(l.state as State));
   const lastEnd = Math.max(0, ...lives.flatMap((l) => l.history.filter((h) => h.event === "end").map((h) => h.at)));
-  const botSince = comments.some((c) => is(c.author, ASKER) && c.createdAt > lastEnd && !c.body.includes("<!-- relay-tidied"));
+  const botSince = comments.some((c) => is(c.author, ASKER) && c.createdAt > lastEnd && !/<!-- relay-(tidied|dismissed|reopened) /.test(c.body));
   let released = false;
   // Every tidy with an expired question retries the release and the label, so one that failed is not left stuck.
   const expired = lives.some((l) => l.state === "expired");

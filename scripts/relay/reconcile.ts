@@ -4,9 +4,10 @@
 //
 //   answered    answered, under 10 min ago: the asking chat's wake-up (wait.ts) has that long to act
 //   orphaned    answered, unspent 10 min, issue open, no live chat in issue-<n>'s worktree, worktree saved:
-//               the reconciler posts a relay-reopened marker, claims the issue (gh-project start, cap of 5 kept;
-//               a dead chat's claim is released first) and opens a fresh chat (issue-window.sh open, or a
-//               restart of the crashed build pane that waits for r). Once per Question: the marker is on GitHub
+//               the reconciler claims the issue (gh-project start, cap of 5 kept; a dead chat's claim is released
+//               first), opens a fresh chat (issue-window.sh open, or a restart of the crashed build pane that waits
+//               for r), then posts a relay-reopened marker. Once per Question: the marker is on GitHub; a refused
+//               claim or failed open posts none and is tried again next run
 //   listed      answered and unspent, but not opened, with why: a live chat holds the issue, the worktree holds
 //               unsaved work, the issue is closed, it was already reopened, the cap of 5 is full, the open failed
 //   too late    ticked or replied after its end, or answered and left until its end
@@ -111,14 +112,17 @@ export type Kind = "answered" | "orphaned" | "listed" | "too late" | "refused" |
 export interface Item { issue: number; q: string; kind: Kind; since: number; why: string }
 export interface Open { issue: number; q: string; reclaim: boolean; respawn?: string }
 
-export function decide(v: QView, f: Facts, now: number): { item?: Item; open?: Open } {
+// The facts (tmux, worktrees, the board) are read only for an answer past its 10 min on an open issue.
+export function decide(v: QView, facts: Facts | (() => Facts), now: number): { item?: Item; open?: Open } {
   const base = { issue: v.issue, q: v.q };
+  const fx = () => (typeof facts === "function" ? facts() : facts);
   if (v.unreadable) return { item: { ...base, kind: "unreadable", since: now, why: `record unreadable: ${v.unreadable}` } };
   if (v.state === "answered" && v.answeredAt !== undefined) {
     const since = v.answeredAt;
     const listed = (why: string): { item: Item } => ({ item: { ...base, kind: "listed", since, why } });
     if (now - since < ORPHAN_MS) return { item: { ...base, kind: "answered", since, why: "answered; the asking chat has 10 min to act" } };
     if (v.reopenedAt !== undefined) return listed(`reopened ${ist(v.reopenedAt)}, not spent yet`);
+    const f = fx();
     if (!f.issueOpen) return listed("the issue is closed: nothing reopens it");
     if (f.chat === "alive") return listed("a live chat sits in the issue's worktree and has not spent it: ping it");
     if (f.worktree === "unsaved") return listed(`the worktree holds unsaved work (${f.unsavedWhy ?? "uncommitted"}): look before opening`);
@@ -139,7 +143,13 @@ export function plan(views: QView[], facts: (issue: number) => Facts, now: numbe
   const opens: Open[] = [];
   const seen = new Set<number>();
   for (const v of views) {
-    const d = decide(v, facts(v.issue), now);
+    let d: ReturnType<typeof decide>;
+    try {
+      d = decide(v, () => facts(v.issue), now);
+    } catch (e) {
+      // A failed read of the board or tmux costs this Question one run, never the whole run.
+      d = { item: { issue: v.issue, q: v.q, kind: "unreadable", since: v.answeredAt ?? now, why: `facts unreadable: ${(e as Error).message.slice(0, 160)}` } };
+    }
     if (d.item) items.push(d.item);
     // One fresh chat per issue per run, however many of its Questions are orphaned.
     if (d.open && !seen.has(v.issue)) { opens.push(d.open); seen.add(v.issue); }
@@ -204,22 +214,24 @@ export function run(deps: Deps, dryRun = false): Saved {
     const item = p.items.find((i) => i.q === o.q)!;
     const fail = (why: string) => { item.kind = "listed"; item.why = why; };
     if (dryRun) { deps.log(`would reopen #${o.issue} for ${o.q}${o.respawn ? ` by restarting pane ${o.respawn}` : ""}`); continue; }
-    // Marker first: at most one fresh chat per Question even when a step below fails; a failure stays listed.
-    try { deps.post(o.issue, reopenNote(o, views.find((v) => v.q === o.q)?.answeredAt)); } catch (e) { fail(`the reopened marker failed to post: ${(e as Error).message.slice(0, 160)}`); continue; }
+    // The marker goes on GitHub only once a chat has opened: a refused claim or a failed open posts none, so the
+    // next run tries again. A second open is stopped by the live chat the first one left (the next run lists it)
+    // and by issue-window.sh open, which reuses a build pane already open.
     if (o.reclaim) {
       try { deps.release(o.issue); } catch (e) { fail(`release of a dead chat's claim failed: ${(e as Error).message.slice(0, 160)}`); continue; }
     }
     const s = deps.start(o.issue);
-    if (!s.ok) { fail(`reopened marker posted, but the claim was refused: ${s.why}`); continue; }
+    if (!s.ok) { fail(`the claim was refused; the next run tries again: ${s.why}`); continue; }
     const r = o.respawn ? deps.respawn(o.respawn) : deps.open(o.issue);
     if (!r.ok) {
       // No chat holds the claim: free the slot so the cap of 5 doesn't carry an empty one.
       try { deps.release(o.issue); } catch { /* listed below either way */ }
-      fail(`reopened marker posted, but the chat did not open (claim released): ${r.why}`);
+      fail(`the chat did not open (claim released); the next run tries again: ${r.why}`);
       continue;
     }
     item.why = `reopened: ${r.why}`;
     deps.reopened(o, r.why);
+    try { deps.post(o.issue, reopenNote(o, views.find((v) => v.q === o.q)?.answeredAt)); } catch (e) { item.why += `; the Reopened marker failed to post (${(e as Error).message.slice(0, 120)}): the open log holds it`; }
     deps.log(`reopened #${o.issue} for ${o.q}: ${r.why}`);
   }
   if (!dryRun) {
@@ -305,7 +317,8 @@ const boardStatus = () => {
 };
 // The build pane of issue n waiting for r after a crash (issue-window.sh run's crashed-<n> marker).
 const crashedPane = (n: number): string | undefined => {
-  if (!existsSync(`${WINDOW_STATE}/crashed-${n}`)) return undefined;
+  // shell-<n>: the job seeker took the pane as a shell; restarting it would kill their work.
+  if (!existsSync(`${WINDOW_STATE}/crashed-${n}`) || existsSync(`${WINDOW_STATE}/shell-${n}`)) return undefined;
   const r = sh(["tmux", "list-panes", "-a", "-F", "#{pane_id} #{pane_start_command}"]);
   return r.out.split("\n").find((l) => new RegExp(`issue-window\\.sh run ${n} `).test(l))?.split(" ")[0];
 };

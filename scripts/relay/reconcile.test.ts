@@ -178,27 +178,43 @@ function world(over: Partial<Deps> = {}) {
   return { deps, calls, saved: () => saved };
 }
 
-test("run: marker first, then the dead chat's claim released, claimed, opened; labelled; heartbeat saved", () => {
+test("run: the dead chat's claim released, claimed, opened, then the marker; labelled; heartbeat saved", () => {
   const w = world();
   const s = run(w.deps);
-  expect(w.calls).toEqual([`post #867 ${reopenedMarker("Q-867-4")}`, "release #867", "start #867", "open #867", "reopened Q-867-4 issue-867-x opened", "label #867 true"]);
+  expect(w.calls).toEqual(["release #867", "start #867", "open #867", "reopened Q-867-4 issue-867-x opened", `post #867 ${reopenedMarker("Q-867-4")}`, "label #867 true"]);
   expect(s.items.find((i) => i.q === "Q-867-4")?.why).toBe("reopened: issue-867-x opened");
   expect(w.saved()?.ranAt).toBe(new Date(TICK + 11 * 60_000).toISOString());
 });
 
-test("run: the cap of 5 refuses the claim: nothing opens, the answer stays listed with why", () => {
-  const w = world({ start: () => ({ ok: false, why: "5 issues are In progress" }) });
+test("run: the cap of 5 refuses the claim: nothing opens, no marker, and the next run tries again", () => {
+  let full = true;
+  const w = world({ facts: () => quiet, start: () => (full ? { ok: false, why: "5 issues are In progress" } : { ok: true, why: "ok" }) });
   const s = run(w.deps);
-  expect(w.calls.some((c) => c.startsWith("open"))).toBe(false);
+  expect(w.calls.some((c) => /^(open|post)/.test(c))).toBe(false);
   const i = s.items.find((i) => i.q === "Q-867-4")!;
   expect(i.kind).toBe("listed");
   expect(i.why).toContain("5 issues are In progress");
+  full = false;
+  w.calls.length = 0;
+  run(w.deps);
+  expect(w.calls.slice(0, 2)).toEqual(["open #867", "reopened Q-867-4 issue-867-x opened"]);
 });
 
-test("run: a failed marker post opens nothing; a crashed pane is restarted, not doubled", () => {
+test("run: a failed board or tmux read costs that answer one run, never the whole run", () => {
+  const w = world({ facts: () => { throw new Error("gh-project items: rate limit"); }, now: () => new Date(TICK + 11 * 60_000) });
+  const s = run(w.deps);
+  const i = s.items.find((i) => i.q === "Q-867-4")!;
+  expect(i.kind).toBe("unreadable");
+  expect(i.why).toContain("rate limit");
+  expect(s.items.map((i) => i.q)).toContain("Q-867-2");
+  expect(w.saved()).not.toBeNull();
+  expect(w.calls).toEqual(["label #867 true"]);
+});
+
+test("run: a marker that fails to post after the open is named, the open log holds it; a crashed pane is restarted", () => {
   const w = world({ post: () => { throw new Error("403"); } });
   const s = run(w.deps);
-  expect(w.calls.filter((c) => /^(start|open|respawn)/.test(c))).toEqual([]);
+  expect(w.calls.filter((c) => /^(start|open|reopened)/.test(c))).toEqual(["start #867", "open #867", "reopened Q-867-4 issue-867-x opened"]);
   expect(s.items.find((i) => i.q === "Q-867-4")!.why).toContain("403");
 
   const c = world({ facts: () => ({ ...quiet, chat: "crashed", crashedPane: "%42" }) });
