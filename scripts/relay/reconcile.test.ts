@@ -170,6 +170,7 @@ function world(over: Partial<Deps> = {}) {
     open: (n) => { calls.push(`open #${n}`); return { ok: true, why: "issue-867-x opened" }; },
     respawn: (p) => { calls.push(`respawn ${p}`); return { ok: true, why: "restarted" }; },
     save: (s) => { saved = s; },
+    reopened: (o, how) => { calls.push(`reopened ${o.q} ${how}`); },
     now: () => now,
     log: () => {},
     ...over,
@@ -180,7 +181,7 @@ function world(over: Partial<Deps> = {}) {
 test("run: marker first, then the dead chat's claim released, claimed, opened; labelled; heartbeat saved", () => {
   const w = world();
   const s = run(w.deps);
-  expect(w.calls).toEqual([`post #867 ${reopenedMarker("Q-867-4")}`, "release #867", "start #867", "open #867", "label #867 true"]);
+  expect(w.calls).toEqual([`post #867 ${reopenedMarker("Q-867-4")}`, "release #867", "start #867", "open #867", "reopened Q-867-4 issue-867-x opened", "label #867 true"]);
   expect(s.items.find((i) => i.q === "Q-867-4")?.why).toBe("reopened: issue-867-x opened");
   expect(w.saved()?.ranAt).toBe(new Date(TICK + 11 * 60_000).toISOString());
 });
@@ -217,10 +218,21 @@ test("run: the label comes off once nothing waits; a dry run writes nothing", ()
   expect(d.saved()).toBeNull();
 });
 
-test("run: an unreadable issue is an error in the heartbeat, not a silent skip", () => {
-  const w = world({ record: () => { throw new Error("gh down"); } });
+test("run: an unreadable issue is an error in the heartbeat and keeps its label", () => {
+  const w = world({ record: () => { throw new Error("gh down"); }, issue: () => ({ open: true, title: "t", labels: [LABEL] }) });
   const s = run(w.deps);
   expect(s.errors).toEqual(["#867: gh down"]);
+  expect(w.calls).toEqual([]);
+});
+
+test("run: a chat that fails to open frees its claim; the answer stays listed", () => {
+  const w = world({ facts: () => quiet, open: () => ({ ok: false, why: "tmux: no server" }) });
+  const s = run(w.deps);
+  expect(w.calls.filter((c) => /^(start|open|release)/.test(c))).toEqual(["start #867", "release #867"]);
+  const i = s.items.find((i) => i.q === "Q-867-4")!;
+  expect(i.kind).toBe("listed");
+  expect(i.why).toContain("tmux: no server");
+  expect(w.calls.some((c) => c.startsWith("reopened"))).toBe(false);
 });
 
 // --- What's-waiting's view ------------------------------------------------------------------------------------------

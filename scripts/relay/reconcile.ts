@@ -26,7 +26,7 @@
 //
 // Tests: bun test scripts/relay/reconcile.test.ts
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { ASKER, is, readComment } from "./check.ts";
 import { record } from "./record-choices.ts";
 import { lifeOf, type State } from "./life.ts";
@@ -173,6 +173,7 @@ export interface Deps {
   open: (n: number) => { ok: boolean; why: string };
   respawn: (pane: string) => { ok: boolean; why: string };
   save: (state: Saved) => void;
+  reopened: (o: Open, how: string) => void; // one line in REOPENS per fresh chat, counted against the markers
   now: () => Date;
   log: (s: string) => void;
 }
@@ -184,9 +185,11 @@ export function run(deps: Deps, dryRun = false): Saved {
   const views: QView[] = [];
   const info = new Map<number, { open: boolean; title: string; labels: string[] }>();
   for (const n of deps.candidates(new Date(now.getTime() - LOOKBACK_MS))) {
+    // An issue whose record can't be read keeps its label as it is: a failed read is never "nothing waits".
     try {
-      info.set(n, deps.issue(n));
+      const i = deps.issue(n);
       views.push(...viewsOf(deps.record(n), n, now));
+      info.set(n, i);
     } catch (e) {
       errors.push(`#${n}: ${(e as Error).message.slice(0, 200)}`);
     }
@@ -209,8 +212,14 @@ export function run(deps: Deps, dryRun = false): Saved {
     const s = deps.start(o.issue);
     if (!s.ok) { fail(`reopened marker posted, but the claim was refused: ${s.why}`); continue; }
     const r = o.respawn ? deps.respawn(o.respawn) : deps.open(o.issue);
-    if (!r.ok) { fail(`reopened marker posted and claimed, but the chat did not open: ${r.why}`); continue; }
+    if (!r.ok) {
+      // No chat holds the claim: free the slot so the cap of 5 doesn't carry an empty one.
+      try { deps.release(o.issue); } catch { /* listed below either way */ }
+      fail(`reopened marker posted, but the chat did not open (claim released): ${r.why}`);
+      continue;
+    }
     item.why = `reopened: ${r.why}`;
+    deps.reopened(o, r.why);
     deps.log(`reopened #${o.issue} for ${o.q}: ${r.why}`);
   }
   if (!dryRun) {
@@ -250,6 +259,7 @@ export function show(saved: Saved | null, now: Date): string[] {
 
 const ROOT = process.env.RELAY_ROOT ?? "/home/joy/navigator";
 const STATE = process.env.RELAY_STATE ?? `${process.env.HOME}/.cache/relay/reconcile.json`;
+const REOPENS = STATE.replace(/[^/]+$/, "reopens.log");
 const GH = (process.env.RELAY_GH ?? "/home/joy/.local/bin/gh-app gh").split(" ");
 const GH_PROJECT = process.env.RELAY_GH_PROJECT ?? "/home/joy/.local/bin/gh-project";
 const ISSUE_WINDOW = `${ROOT}/scripts/vm/issue-window.sh`;
@@ -365,6 +375,10 @@ export const vm: Deps = {
     mkdirSync(STATE.replace(/\/[^/]+$/, ""), { recursive: true });
     writeFileSync(`${STATE}.tmp`, JSON.stringify(s, null, 1) + "\n");
     renameSync(`${STATE}.tmp`, STATE);
+  },
+  reopened: (o, how) => {
+    mkdirSync(STATE.replace(/\/[^/]+$/, ""), { recursive: true });
+    appendFileSync(REOPENS, `${new Date().toISOString()} issue=#${o.issue} q=${o.q} ${o.respawn ? `respawn=${o.respawn}` : "open"} ${how}\n`);
   },
   now: () => new Date(),
   log: (s) => console.log(s),
