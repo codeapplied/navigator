@@ -5,6 +5,7 @@
 //
 // Run: bun scripts/relay/record-choices.ts            writes fixtures/choices/<n>.json, one per hit
 //      bun scripts/relay/record-choices.ts --list     prints the hits only
+//      bun scripts/relay/record-choices.ts --issue <n> <dir>   saves one issue's record to <dir>/<n>.json (a live run)
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { THREAD_QUERY } from "./check.ts";
@@ -59,7 +60,17 @@ function record(n: number): any {
   }
 }
 
-if (import.meta.main) {
+function save(n: number, dir: string) {
+  mkdirSync(dir, { recursive: true });
+  const timeline = pages(`repos/${REPO}/issues/${n}/timeline?per_page=100`).filter((e) => e.event !== "commented").map(slim);
+  writeFileSync(`${dir}/${n}.json`, JSON.stringify({ number: n, saved: new Date().toISOString(), record: record(n), timeline }, null, 1) + "\n");
+}
+
+if (import.meta.main && Bun.argv.includes("--issue")) {
+  const i = Bun.argv.indexOf("--issue");
+  save(Number(Bun.argv[i + 1]), Bun.argv[i + 2]);
+  console.log(`saved #${Bun.argv[i + 1]} to ${Bun.argv[i + 2]}`);
+} else if (import.meta.main) {
   const issues = pages(`repos/${REPO}/issues?state=all&per_page=100`);
   const comments = pages(`repos/${REPO}/issues/comments?per_page=100`);
   const found = hits(issues, comments);
@@ -67,11 +78,7 @@ if (import.meta.main) {
   console.log(found.map((n) => `#${n}`).join(" "));
   if (!Bun.argv.includes("--list")) {
     const dir = `${import.meta.dir}/fixtures/choices`;
-    mkdirSync(dir, { recursive: true });
-    for (const n of found) {
-      const timeline = pages(`repos/${REPO}/issues/${n}/timeline?per_page=100`).filter((e) => e.event !== "commented").map(slim);
-      writeFileSync(`${dir}/${n}.json`, JSON.stringify({ number: n, saved: new Date().toISOString(), record: record(n), timeline }, null, 1) + "\n");
-    }
+    for (const n of found) save(n, dir);
     console.log(`saved ${found.length} records to ${dir}`);
   }
 }

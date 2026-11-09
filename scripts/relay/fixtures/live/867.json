@@ -1,0 +1,528 @@
+{
+ "number": 867,
+ "saved": "2026-11-09T00:25:26.554Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "Issue",
+     "number": 867,
+     "title": "Question tool live test",
+     "databaseId": 6272321530,
+     "createdAt": "2026-11-08T15:11:31Z",
+     "lastEditedAt": null,
+     "body": "<!-- relay-test-of=864 -->\n**Why**\n\nThe live run for #864 (decision 3): one question the job seeker ticks on their phone, then spent by `useAnswer`; one 10-minute question left to expire and tidied up. GitHub's timeline here is the proof. Closed after.\n\n**Links**\n\nFor: #864",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": null,
+     "userContentEdits": {
+      "totalCount": 0,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": []
+     },
+     "comments": {
+      "totalCount": 8,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6723174891,
+        "createdAt": "2026-11-08T15:11:42Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=q-867-1 way=A rule=any q=Q-867-1 fp=ec8ca59c462181069a119d4156a196b87cc264b2f3dbdc528e329422748b01bb expires=2026-11-08T17:11:41.822Z -->\n> [!IMPORTANT]\n> @codeapplied Q-867-1: tick yes to test the question tool; nothing else changes\n> Tick one box by 2026-11-08 22:41 IST. After that it expires and the build asks again.\n\n- [ ] Q-867-1: yes, tick yes to test the question tool; nothing else changes\n- [ ] Q-867-1: no",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6723178984,
+        "createdAt": "2026-11-08T15:12:05Z",
+        "lastEditedAt": "2026-11-08T21:03:25Z",
+        "body": "<!-- choice id=q-867-2 way=A rule=any q=Q-867-2 fp=c2f13547da71642f730568b149e7d30cb06a2c63bf1a15f82d4fd7b634827fcf expires=2026-11-08T15:22:04.954Z -->\n> [!IMPORTANT]\n> @codeapplied Q-867-2: leave this one unticked; it should expire in 10 minutes\n> Tick one box by 2026-11-08 20:52 IST. After that it expires and the build asks again.\n\n- [ ] Q-867-2: yes, leave this one unticked; it should expire in 10 minutes\n- [x] Q-867-2: no",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        },
+        "userContentEdits": {
+         "totalCount": 2,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAAVUc96I="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-11-08T21:03:25Z",
+           "editedAt": "2026-11-08T21:03:25Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=q-867-2 way=A rule=any q=Q-867-2 fp=c2f13547da71642f730568b149e7d30cb06a2c63bf1a15f82d4fd7b634827fcf expires=2026-11-08T15:22:04.954Z -->\n> [!IMPORTANT]\n> @codeapplied Q-867-2: leave this one unticked; it should expire in 10 minutes\n> Tick one box by 2026-11-08 20:52 IST. After that it expires and the build asks again.\n\n- [ ] Q-867-2: yes, leave this one unticked; it should expire in 10 minutes\n- [x] Q-867-2: no",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-11-08T21:03:25Z",
+           "editedAt": "2026-11-08T15:12:05Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=q-867-2 way=A rule=any q=Q-867-2 fp=c2f13547da71642f730568b149e7d30cb06a2c63bf1a15f82d4fd7b634827fcf expires=2026-11-08T15:22:04.954Z -->\n> [!IMPORTANT]\n> @codeapplied Q-867-2: leave this one unticked; it should expire in 10 minutes\n> Tick one box by 2026-11-08 20:52 IST. After that it expires and the build asks again.\n\n- [ ] Q-867-2: yes, leave this one unticked; it should expire in 10 minutes\n- [ ] Q-867-2: no",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6727101513,
+        "createdAt": "2026-11-08T21:04:35Z",
+        "lastEditedAt": null,
+        "body": "<!-- relay-tidied id=Q-867-1 -->\n**Stopped at** (2026-11-09 02:34 IST): Q-867-1 expired unanswered at 2026-11-08 22:41 IST, so the build stops here. Asking again needs a new question (`bun scripts/relay/ask.ts post`).",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6727101748,
+        "createdAt": "2026-11-08T21:04:36Z",
+        "lastEditedAt": null,
+        "body": "<!-- relay-tidied id=Q-867-2 -->\n**Stopped at** (2026-11-09 02:34 IST): Q-867-2 expired unanswered at 2026-11-08 20:52 IST, so the build stops here. Asking again needs a new question (`bun scripts/relay/ask.ts post`).",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6727106696,
+        "createdAt": "2026-11-08T21:05:02Z",
+        "lastEditedAt": "2026-11-09T00:14:30Z",
+        "body": "<!-- choice id=q-867-3 way=A rule=any q=Q-867-3 fp=f671bc0eed8c12dac30fe010db9a12da6db11e8ef87683f7c0f4932e0562187c expires=2026-11-08T22:05:01Z -->\n> [!IMPORTANT]\n> @codeapplied Q-867-3: tick yes within the hour to test the question tool; nothing else changes\n> Tick one box by 2026-11-09 03:35 IST. After that it expires and the build asks again.\n\n- [x] Q-867-3: yes, tick yes within the hour to test the question tool; nothing else changes\n- [ ] Q-867-3: no",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        },
+        "userContentEdits": {
+         "totalCount": 2,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAAVU_5jE="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-11-09T00:14:30Z",
+           "editedAt": "2026-11-09T00:14:30Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=q-867-3 way=A rule=any q=Q-867-3 fp=f671bc0eed8c12dac30fe010db9a12da6db11e8ef87683f7c0f4932e0562187c expires=2026-11-08T22:05:01Z -->\n> [!IMPORTANT]\n> @codeapplied Q-867-3: tick yes within the hour to test the question tool; nothing else changes\n> Tick one box by 2026-11-09 03:35 IST. After that it expires and the build asks again.\n\n- [x] Q-867-3: yes, tick yes within the hour to test the question tool; nothing else changes\n- [ ] Q-867-3: no",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-11-09T00:14:30Z",
+           "editedAt": "2026-11-08T21:05:02Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=q-867-3 way=A rule=any q=Q-867-3 fp=f671bc0eed8c12dac30fe010db9a12da6db11e8ef87683f7c0f4932e0562187c expires=2026-11-08T22:05:01Z -->\n> [!IMPORTANT]\n> @codeapplied Q-867-3: tick yes within the hour to test the question tool; nothing else changes\n> Tick one box by 2026-11-09 03:35 IST. After that it expires and the build asks again.\n\n- [ ] Q-867-3: yes, tick yes within the hour to test the question tool; nothing else changes\n- [ ] Q-867-3: no",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6729216427,
+        "createdAt": "2026-11-09T00:17:32Z",
+        "lastEditedAt": null,
+        "body": "<!-- relay-tidied id=Q-867-3 -->\n**Stopped at** (2026-11-09 05:47 IST): Q-867-3 expired unanswered at 2026-11-09 03:35 IST, so the build stops here. Asking again needs a new question (`bun scripts/relay/ask.ts post`).",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6729219970,
+        "createdAt": "2026-11-09T00:17:48Z",
+        "lastEditedAt": "2026-11-09T00:22:10Z",
+        "body": "<!-- choice id=q-867-4 way=A rule=any q=Q-867-4 fp=1bf424aacd4107ba4b5f02b0905d18897c1dc35a9bebca56bbc7b76362e9c157 expires=2026-11-10T00:17:47Z -->\n> [!IMPORTANT]\n> @codeapplied Q-867-4: tick yes any time today to test the question tool; nothing else changes\n> Tick one box by 2026-11-10 05:47 IST. After that it expires and the build asks again.\n\n- [x] Q-867-4: yes, tick yes any time today to test the question tool; nothing else changes\n- [ ] Q-867-4: no\n\n<!-- relay-used id=Q-867-4 by=64f987c8-4c0f-4bb1-ade1-bb27a350ac22 -->",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "userContentEdits": {
+         "totalCount": 3,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAAVVAyEQ="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-11-09T00:22:10Z",
+           "editedAt": "2026-11-09T00:22:10Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=q-867-4 way=A rule=any q=Q-867-4 fp=1bf424aacd4107ba4b5f02b0905d18897c1dc35a9bebca56bbc7b76362e9c157 expires=2026-11-10T00:17:47Z -->\n> [!IMPORTANT]\n> @codeapplied Q-867-4: tick yes any time today to test the question tool; nothing else changes\n> Tick one box by 2026-11-10 05:47 IST. After that it expires and the build asks again.\n\n- [x] Q-867-4: yes, tick yes any time today to test the question tool; nothing else changes\n- [ ] Q-867-4: no\n\n<!-- relay-used id=Q-867-4 by=64f987c8-4c0f-4bb1-ade1-bb27a350ac22 -->",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-11-09T00:18:48Z",
+           "editedAt": "2026-11-09T00:18:48Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=q-867-4 way=A rule=any q=Q-867-4 fp=1bf424aacd4107ba4b5f02b0905d18897c1dc35a9bebca56bbc7b76362e9c157 expires=2026-11-10T00:17:47Z -->\n> [!IMPORTANT]\n> @codeapplied Q-867-4: tick yes any time today to test the question tool; nothing else changes\n> Tick one box by 2026-11-10 05:47 IST. After that it expires and the build asks again.\n\n- [x] Q-867-4: yes, tick yes any time today to test the question tool; nothing else changes\n- [ ] Q-867-4: no",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-11-09T00:18:48Z",
+           "editedAt": "2026-11-09T00:17:48Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=q-867-4 way=A rule=any q=Q-867-4 fp=1bf424aacd4107ba4b5f02b0905d18897c1dc35a9bebca56bbc7b76362e9c157 expires=2026-11-10T00:17:47Z -->\n> [!IMPORTANT]\n> @codeapplied Q-867-4: tick yes any time today to test the question tool; nothing else changes\n> Tick one box by 2026-11-10 05:47 IST. After that it expires and the build asks again.\n\n- [ ] Q-867-4: yes, tick yes any time today to test the question tool; nothing else changes\n- [ ] Q-867-4: no",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6729236203,
+        "createdAt": "2026-11-09T00:19:01Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=q-867-4 -->\n✅ **q-867-4** answered (way A, rule `any`):\n\n- Q-867-4: yes, tick yes any time today to test the question tool; nothing else changes",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "labeled",
+   "created_at": "2026-11-08T15:11:33Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "setup"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-11-08T15:11:44Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-11-08T15:11:44Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-08T15:11:44Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-11-08T15:11:47Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-11-08T15:12:07Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-11-08T15:12:07Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-11-08T21:04:45Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-08T21:04:46Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-11-08T21:04:48Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-11-08T21:05:03Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-11-08T21:05:04Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-08T21:05:05Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-11-08T21:05:13Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-11-09T00:17:40Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-11-09T00:17:44Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-11-09T00:17:49Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-11-09T00:17:50Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-09T00:17:50Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-11-09T00:17:58Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-09T00:25:13Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 865,
+    "type": "issue"
+   }
+  }
+ ]
+}
