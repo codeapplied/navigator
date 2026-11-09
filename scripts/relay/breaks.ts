@@ -71,9 +71,36 @@ export const BREAKS: { name: string; find: string; replace: string; file?: strin
   { name: "choices: an unreadable record ends the question", file: "../choices.ts", find: "return l.unreadable ? { state: \"asked\", unreadable: l.unreadable } : { state: l.state };", replace: "return { state: l.state, unreadable: l.unreadable };" },
   { name: "choices: an ended question is not ended", file: "../choices.ts", find: "met: false, answered: answered.has(choice.id), ended: true,", replace: "met: false, answered: answered.has(choice.id), ended: false," },
   { name: "choices: a later edit un-meets a spent question", file: "../choices.ts", find: "total, met: true, answered: answered.has(choice.id) };", replace: "total, met: !why, answered: answered.has(choice.id) };" },
+  // #871: the wake path (wait.ts) and the reconciler (reconcile.ts).
+  { name: "wake: an answer the Action has not noted wakes the chat", file: "wait.ts", find: "const hit = pool.find((s) => !s.unreadable && s.state === \"answered\" && s.noted);", replace: "const hit = pool.find((s) => !s.unreadable && s.state === \"answered\");" },
+  { name: "wake: an unreadable question ends the wait", file: "wait.ts", find: "if (pool.some((s) => s.unreadable || WAITING.includes(s.state))) return null;", replace: "if (pool.some((s) => WAITING.includes(s.state))) return null;" },
+  { name: "wake: a wait for one question ends on another", file: "wait.ts", find: "const pool = want ? seen.filter((s) => s.q === want) : seen;", replace: "const pool = seen;" },
+  { name: "wake: another issue's question is read as this one's", file: "wait.ts", find: "c.question.q.startsWith(`Q-${n}-`)", replace: "true" },
+  { name: "wake: five failed reads never end the wait", file: "wait.ts", find: "if (++fails >= 5) return", replace: "if (++fails >= 5000) return" },
+  { name: "wake: a good read does not clear the failed reads", file: "wait.ts", find: "if (line) return line;\n      fails = 0;", replace: "if (line) return line;" },
+  { name: "wake: the wait never times out", file: "wait.ts", find: "if (deps.now().getTime() - start + everyMs > maxMs) return \"timeout\";", replace: "" },
+  { name: "reconcile: an answer is acted on at once, not after 10 min", file: "reconcile.ts", find: "if (now - since < ORPHAN_MS) return", replace: "if (false) return" },
+  { name: "reconcile: a reopened question is reopened again", file: "reconcile.ts", find: "if (v.reopenedAt !== undefined) return listed(", replace: "if (false) return listed(" },
+  { name: "reconcile: a live chat is opened over", file: "reconcile.ts", find: "if (f.chat === \"alive\") return listed(", replace: "if (false) return listed(" },
+  { name: "reconcile: a worktree with unsaved work is opened over", file: "reconcile.ts", find: "if (f.worktree === \"unsaved\") return listed(", replace: "if (false) return listed(" },
+  { name: "reconcile: a closed issue is reopened", file: "reconcile.ts", find: "if (!f.issueOpen) return listed(", replace: "if (false) return listed(" },
+  { name: "reconcile: a refused claim still opens a chat", file: "reconcile.ts", find: "if (!s.ok) { fail(", replace: "if (false) { fail(" },
+  { name: "reconcile: a failed open keeps the claim", file: "reconcile.ts", find: "try { deps.release(o.issue); } catch { /* listed below either way */ }", replace: "" },
+  { name: "reconcile: a dead chat's claim is not released first", file: "reconcile.ts", find: "if (o.reclaim) {", replace: "if (false) {" },
+  { name: "reconcile: a crashed pane is not restarted", file: "reconcile.ts", find: "const r = o.respawn ? deps.respawn(o.respawn) : deps.open(o.issue);", replace: "const r = deps.open(o.issue);" },
+  { name: "reconcile: two orphaned questions open two chats", file: "reconcile.ts", find: "if (d.open && !seen.has(v.issue))", replace: "if (d.open)" },
+  { name: "reconcile: an unreadable record loses the label", file: "reconcile.ts", find: "views.push(...viewsOf(deps.record(n), n, now));\n      info.set(n, i);", replace: "info.set(n, i);\n      views.push(...viewsOf(deps.record(n), n, now));" },
+  { name: "reconcile: the label is never set", file: "reconcile.ts", find: "labelled: new Set(items.map((i) => i.issue))", replace: "labelled: new Set<number>()" },
+  { name: "reconcile: a dry run writes", file: "reconcile.ts", find: "if (dryRun) { deps.log(", replace: "if (false) { deps.log(" },
+  { name: "reconcile: a dry run saves the list", file: "reconcile.ts", find: "if (!dryRun) deps.save(saved);", replace: "deps.save(saved);" },
+  { name: "reconcile: a dismissed answer stays listed", file: "reconcile.ts", find: "if (v.lateAt !== undefined && !v.dismissed) {", replace: "if (v.lateAt !== undefined) {" },
+  { name: "reconcile: an unanswered question that ended is listed", file: "reconcile.ts", find: "else if (ended && answers.length) {", replace: "else if (ended) {" },
+  { name: "reconcile: anyone's marker counts", file: "reconcile.ts", find: "if (!is(c.author, ASKER) || c.versions.length !== 1) continue;", replace: "if (false) continue;" },
+  { name: "reconcile: a stopped checker is not warned", file: "reconcile.ts", find: "if (age > STALE_MS)", replace: "if (false)" },
+  { name: "reconcile: no run recorded reads as nothing waiting", file: "reconcile.ts", find: "if (!saved) return [", replace: "if (!saved) return []; [" },
 ];
 
-const run = (cmd: string[], cwd: string) => Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
+const run =(cmd: string[], cwd: string) => Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
 
 export function runBreaks(source = import.meta.dir, breaks = BREAKS): { name: string; caught: boolean; why?: string }[] {
   const tmp = mkdtempSync(join(tmpdir(), "relay-breaks-"));
