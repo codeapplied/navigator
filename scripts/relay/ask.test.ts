@@ -178,6 +178,16 @@ describe("withdraw, supersede, tidy", () => {
     other.clock += 120_000;
     expect(tidy(ISSUE, { ...other.askDeps(), release: () => { throw new Error("released"); } })).toMatchObject({ released: false });
   });
+
+  test("tidy: the reconciler's dismissed and reopened markers are not the build working (#870)", async () => {
+    const sim = new Sim().ask();
+    await sim.play("end");
+    for (const kind of ["dismissed", "reopened"]) comment(sim.record, `<!-- relay-${kind} id=${sim.id} -->\n\n**${kind}** (#870)`, { author: bot(), at: new Date(sim.clock + 60_000).toISOString() });
+    sim.clock += 120_000;
+    const calls: string[] = [];
+    expect(tidy(ISSUE, { ...sim.askDeps(), release: () => calls.push("release"), relabel: () => {} })).toMatchObject({ released: true });
+    expect(calls).toEqual(["release"]);
+  });
 });
 
 // Each attack in ask.ts's ATTACKS list, played: true when it was stopped.

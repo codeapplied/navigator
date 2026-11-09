@@ -508,6 +508,8 @@ test("run marks a crash for the watch, and clears it on resume", () => {
   run("open", "7", "demo");
   runWith("x", "run", "7", "demo");
   expect(readFileSync(join(dir, ".cache/issue-window/crashed-7"), "utf8")).toBe("143\n");
+  // A shell taken in the crashed pane is the job seeker's: the reconciler must not restart it (#870).
+  expect(existsSync(join(dir, ".cache/issue-window/shell-7"))).toBe(true);
   writeFileSync(join(dir, "claude-codes"), "143\n0\n");
   runWith("r", "run", "7", "demo");
   expect(existsSync(join(dir, ".cache/issue-window/crashed-7"))).toBe(false);

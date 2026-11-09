@@ -261,6 +261,18 @@ _Avoid_: Track (for the tab)
 A build chat's ask to the job seeker, posted on its own issue by `scripts/relay/ask.ts` as a 🟪 choice with an ID `Q-<issue>-<n>`, a fingerprint and an end at most 24 h away. It is acted on once, through `useAnswer`, and its life (asked, answered, spent and the ends) is `scripts/relay/life.ts`'s table (#864). The asking chat waits for its answer with `scripts/relay/wait.ts` (#869).
 _Avoid_: Prompt, choice (a choice is any 🟪 box; a Question is the build's kind)
 
+**Plan fingerprint**:
+The SHA-256 a Question's choice marker carries as `fp=`: `fingerprint()` in `scripts/relay/check.ts`, over the Question's posted text with its boxes unticked and `fp=` blanked. An answer counts only while the Question's words still match it, so a plan changed after the job seeker's yes asks again instead of riding on the old answer (#851, #863).
+_Avoid_: Hash, checksum, plan ID
+
+**Parent chat**:
+The chat the job seeker asked to work on an issue: it opens the build panes for that issue's family, watches each to its end, pings a build on an answered Question, and opens the next issue's pane, up to the cap of 5 (#873, #869). When it is gone, the reconciler (`scripts/relay/reconcile.ts`, every 5 min) reopens an answered Question no chat spent in 10 min (#870).
+_Avoid_: Commander (its old name, #848, #851, #860), launcher, orchestrator
+
+**Orphaned answer**:
+A Question answered by the job seeker that no chat spent within 10 min, on an open issue with no live chat in its worktree. The reconciler claims the issue, opens one fresh chat for it and posts a `relay-reopened` marker, once per Question; one it may not open (unsaved work, a live chat, a closed issue, a full cap) stays on what's-waiting's list with why (#870).
+_Avoid_: Lost answer, missed answer
+
 **Ping**:
 One SendMessage from the chat that launched a build to the build chat, carrying only the link to an answered Question, sent when the build watch prints `answered Q-<issue>-<n>`. The build re-reads GitHub before acting, so a ping is never the answer itself (#869, #823). Distinct from a nudge, the bot's one reminder comment to the job seeker on an unanswered Question (#864).
 _Avoid_: Nudge (for chat to chat), wake, notify

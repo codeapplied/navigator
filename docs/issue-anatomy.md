@@ -95,6 +95,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/relay/ask.ts` | a build's one way to ask: posts, refuses, withdraws, supersedes, tidies expired questions | #864 |
 | `scripts/relay/wait.ts` | the asking chat's background wait: ends `answered Q-…` once the answered note is on GitHub, `ended Q-… <state>` once it can't be answered; `--once` feeds the build watch | #869 |
 | `scripts/relay/life.ts` | a Question's life as a state table every reader runs on | #864 |
+| `scripts/relay/reconcile.ts` | every 5 min (`scripts/vm/systemd/relay-reconcile.*`): lists answers no chat spent, keeps `answer-waiting` in step, reopens an orphaned answer once | #870 |
 | `scripts/change-map.ts` | the facts for the closing change map, and open issues naming a changed file | #446, #669 |
 | `scripts/review-comment.ts` | builds and checks the PR review comment: one line, or a choice of everyday questions; code details folded; the decision stamp | #535 |
 | `scripts/review-model.ts` | picks the PR review's model: Opus for a protected place, Sonnet otherwise, skip for notes only | #528 |
@@ -133,7 +134,7 @@ The rules: `docs/agents/issue-tracker.md` (Conventions, Formatting code) and the
 | Line tables | solid: checks · double: decisions · dotted: before/after; ≤ 40 chars wide for a phone |
 | Folds, diagrams | `<details>` for logs; Mermaid only when order or flow matters |
 | Ticking | tick each box the moment its step finishes; a dropped step struck through with its reason; all settled before close or merge; `scripts/open-boxes.ts` scans closed issues for a box left open with no comment (#313, #316, #838) |
-| Labels | one move (`claude-next`, `you-next`, `waiting`, `dropped`) + one area (`resume`, `applying`, `portfolio`, `freelance`, `setup`); Claude applies and lists each with a reason (`triage-labels.md`) |
+| Labels | one move (`claude-next`, `you-next`, `waiting`, `dropped`) + one area (`resume`, `applying`, `portfolio`, `freelance`, `setup`); Claude applies and lists each with a reason (`triage-labels.md`); `answer-waiting` is kept by `relay/reconcile.ts` alone (#870) |
 | Assignee | `codeapplied` only while `you-next`, kept by an Action; Claude never sets it (#168) |
 
 ## Board
