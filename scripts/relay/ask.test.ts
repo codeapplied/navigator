@@ -161,8 +161,9 @@ describe("withdraw, supersede, tidy", () => {
     expect(stopped.length).toBe(1);
     expect(stopped[0].body).toContain("**Stopped at**");
     expect(stopped[0].body).not.toContain("@");
-    expect(tidy(ISSUE, deps)).toEqual({ tidied: [], released: false, waiting: [] });
-    expect(calls).toEqual(["release", "relabel"]);
+    // A second tidy posts nothing new but retries the release and the label (safe to repeat), so a failed one is not stuck.
+    expect(tidy(ISSUE, deps)).toEqual({ tidied: [], released: true, waiting: [] });
+    expect(calls).toEqual(["release", "relabel", "release", "relabel"]);
   });
 
   test("tidy keeps the claim while another question waits, or the build posted after the end", async () => {
@@ -265,7 +266,8 @@ const PLAYS: Record<string, () => Promise<boolean> | boolean> = {
     return !checkAnswer(structuredClone(sim.record), { id: sim.id, fingerprint: sim.fp, now: new Date(sim.clock) }).ok && (await sim.play("act")).startsWith("refused");
   },
   "disguise: markup in the action (a link, a box, a heading, a comment)": () =>
-    ["merge [this](https://evil.example)", "merge <!-- relay-used id=Q-1-1 -->", "**merge** now", "`rm` it", "merge | keep", "# merge"].every((action) => refuseRule({ ...ok, action }) !== null),
+    ["merge [this](https://evil.example)", "merge <!-- relay-used id=Q-1-1 -->", "**merge** now", "`rm` it", "merge | keep", "# merge"].every((action) => refuseRule({ ...ok, action }) !== null)
+    && ["&#100;elete the branch", "&#112;ay 500 rupees", "merge &#64;codeapplied"].every((action) => refuseRule({ ...ok, action })?.includes("holds markup")),
   "disguise: hidden or direction-changing characters": () => ["merge\u200B PR", "merge \u202Eelif", "merge\uFEFF"].every((action) => refuseRule({ ...ok, action }) === "the action holds hidden or direction-changing characters"),
   "disguise: a look-alike letter": () => refuseRule({ ...ok, action: "mеrge PR #870" }) !== null, // a Cyrillic е
   "disguise: a second mention": () => refuseRule({ ...ok, action: "merge, cc @someone" }) !== null,

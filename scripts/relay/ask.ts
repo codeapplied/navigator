@@ -53,7 +53,7 @@ export function textProblem(s: string, what: string): string | null {
   if (s.length > 200) return `the ${what} is over 200 characters: say it shorter`;
   if (/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/.test(s)) return `the ${what} holds hidden or direction-changing characters`;
   if (!PLAIN.test(s)) return `the ${what} holds characters outside plain ASCII (a look-alike letter, a line break or a tab)`;
-  if (/[<>`*_\[\]|\\~]/.test(s)) return `the ${what} holds markup (< > \` * _ [ ] | \\ ~), which GitHub would show differently from its text`;
+  if (/[<>`*_\[\]|\\~&]/.test(s)) return `the ${what} holds markup (< > \` * _ [ ] | \\ ~ &), which GitHub would show differently from its text`;
   if (/@/.test(s)) return `the ${what} mentions someone: only the post's own @${JOB_SEEKER.login} may, once`;
   if (/\bQ-\d+-\w+/i.test(s)) return `the ${what} names a question ID: only the post's own ID may appear`;
   if (/^\s*[-+]\s|^\s*\d+[.)]\s|^\s*#/.test(s)) return `the ${what} starts like a list or heading`;
@@ -265,8 +265,10 @@ export function tidy(issue: number, deps: Deps = github) {
   const lastEnd = Math.max(0, ...lives.flatMap((l) => l.history.filter((h) => h.event === "end").map((h) => h.at)));
   const botSince = comments.some((c) => is(c.author, ASKER) && c.createdAt > lastEnd && !c.body.includes("<!-- relay-tidied"));
   let released = false;
-  if (done.length && !waiting.length && !botSince) { deps.release(issue); released = true; }
-  if (done.length) deps.relabel(issue);
+  // Every tidy with an expired question retries the release and the label, so one that failed is not left stuck.
+  const expired = lives.some((l) => l.state === "expired");
+  if (expired && !waiting.length && !botSince) { deps.release(issue); released = true; }
+  if (expired) deps.relabel(issue);
   return { tidied: done, released, waiting: waiting.map((l) => l.id) };
 }
 
