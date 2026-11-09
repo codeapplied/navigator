@@ -356,6 +356,17 @@ describe("watch", () => {
     expect(calls().match(/answers 7 --once/g)?.length).toBe(4);
   });
 
+  test("by default the answer check runs relay/wait.ts --once through bun, every word its own (#869 review)", () => {
+    buildPane();
+    const stub = join(dir, "stub-bun");
+    mkdirSync(stub, { recursive: true });
+    writeFileSync(join(stub, "bun"), fake(`echo "bun $*" >> "${log}"; echo "answered Q-7-4"`));
+    chmodSync(join(stub, "bun"), 0o755);
+    extraEnv = { ISSUE_WATCH_ANSWERS: "", PATH: `${stub}:${bin}:/usr/bin:/bin` };
+    expect(run("watch", "7", "demo", "working").out).toBe("answered Q-7-4\n");
+    expect(calls()).toMatch(/^bun \S+\/scripts\/vm\/\.\.\/relay\/wait\.ts 7 --once$/m);
+  });
+
   test("keeps watching while the state matches the last one, and prints the next change", () => {
     buildPane();
     writeFileSync(join(dir, "pr"), "OPEN 12 ok\nOPEN 12 ok\nOPEN 12 red\n");

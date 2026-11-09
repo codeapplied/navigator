@@ -300,7 +300,8 @@ case "$cmd" in
   watch)
     last=${4:-}
     # Answered questions on the issue, one "answered Q-<n>-<k>" line each (relay/wait.ts --once). ISSUE_WATCH_ANSWERS overrides it (tests).
-    ANSWERS=${ISSUE_WATCH_ANSWERS:-env RELAY_GH="gh-app gh" bun $(dirname "$SELF")/../relay/wait.ts}
+    # No quoted words in it: $ANSWERS runs unquoted, split on spaces. wait.ts reads GitHub through gh-app by itself.
+    ANSWERS=${ISSUE_WATCH_ANSWERS:-bun $(dirname "$SELF")/../relay/wait.ts}
     # Any check that failed or never finished counts as red; no PR yet, or gh failing, is "working".
     jq='.[0] | if . == null then "none" else "\(.state) \(.number) \([.statusCheckRollup[]? | (.conclusion // .state // "") | select(test("FAILURE|ERROR|TIMED_OUT|CANCELLED|ACTION_REQUIRED"))] | if length > 0 then "red" else "ok" end)" end'
     while :; do
