@@ -27,7 +27,9 @@
 #                                     the launching chat's follow-through (#510), run as a background
 #                                     job: every 2 min reads the build's state and prints it and exits
 #                                     once it differs from <last>: "working", "waiting on you" (the
-#                                     claude-waiting.sh marker, #253), "check red on #<pr>", after
+#                                     claude-waiting.sh marker, #253), "answered Q-<n>-<k>" (a Question
+#                                     the build asked is answered on GitHub, not yet spent: ping
+#                                     the build, #869), "check red on #<pr>", after
 #                                     the merge "merged #<pr>" (", waiting on you" added when it
 #                                     waits), or the ends "done: change map on #<n>; ..." once a
 #                                     "## Change map" comment is on the issue, "pane closed" after
@@ -297,6 +299,9 @@ case "$cmd" in
     ;;
   watch)
     last=${4:-}
+    # Answered questions on the issue, one "answered Q-<n>-<k>" line each (relay/wait.ts --once). ISSUE_WATCH_ANSWERS overrides it (tests).
+    # No quoted words in it: $ANSWERS runs unquoted, split on spaces. wait.ts reads GitHub through gh-app by itself.
+    ANSWERS=${ISSUE_WATCH_ANSWERS:-bun $(dirname "$SELF")/../relay/wait.ts}
     # Any check that failed or never finished counts as red; no PR yet, or gh failing, is "working".
     jq='.[0] | if . == null then "none" else "\(.state) \(.number) \([.statusCheckRollup[]? | (.conclusion // .state // "") | select(test("FAILURE|ERROR|TIMED_OUT|CANCELLED|ACTION_REQUIRED"))] | if length > 0 then "red" else "ok" end)" end'
     while :; do
@@ -315,6 +320,9 @@ case "$cmd" in
         fi
         now="merged #$pr${waiting:+, waiting on you}"
       elif [ -z "$pane" ]; then echo "pane closed, no merge"; exit 0
+      # A Question the build asked, answered and noted on GitHub but not yet spent (#869): the launching
+      # chat pings the build. Ahead of red and waiting: it is the one the build can act on at once.
+      elif answered=$($ANSWERS "$n" --once 2>/dev/null | head -1) && [ -n "$answered" ]; then now=$answered
       elif [ "${pr_checks:-}" = red ]; then now="check red on #$pr"
       elif [ -n "$waiting" ]; then now="waiting on you"
       else now=working

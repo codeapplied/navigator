@@ -49,6 +49,13 @@ exit 0`));
 chmodSync(join(bin, "tmux"), 0o755);
 chmodSync(join(bin, "claude"), 0o755);
 chmodSync(join(bin, "gh-app"), 0o755);
+// Fake relay/wait.ts --once: each call prints the next line of $dir/answered (the last one stays), else nothing.
+writeFileSync(join(bin, "answers"), fake(`echo "answers $*" >> "${log}"
+[ -s "${dir}/answered" ] || exit 0
+head -1 "${dir}/answered"
+[ "$(wc -l < "${dir}/answered")" -gt 1 ] && sed -i 1d "${dir}/answered"
+exit 0`));
+chmodSync(join(bin, "answers"), 0o755);
 const waitingDir = join(dir, "waiting");
 
 let extraEnv: Record<string, string> = {};
@@ -59,7 +66,7 @@ function run(...args: string[]) { return runWith(undefined, ...args); }
 function runWith(keys: string | undefined, ...args: string[]) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], {
     env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
-      ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", ...extraEnv, NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
+      ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", ISSUE_WATCH_ANSWERS: join(bin, "answers"), ...extraEnv, NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
       GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
       GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
     stdin: keys === undefined ? "ignore" : Buffer.from(keys), stdout: "pipe", stderr: "pipe",
@@ -333,6 +340,31 @@ describe("watch", () => {
     writeFileSync(join(waitingDir, "9"), "1760000000\n");
     writeFileSync(join(dir, "pr"), "OPEN 12 red\n");
     expect(run("watch", "7", "demo").out).toBe("check red on #12\n");
+  });
+
+  test("an answered Question prints answered, ahead of red and waiting, once (#869)", () => {
+    buildPane();
+    mkdirSync(waitingDir, { recursive: true });
+    writeFileSync(join(waitingDir, "9"), "1760000000\n");
+    writeFileSync(join(dir, "pr"), "OPEN 12 red\n");
+    writeFileSync(join(dir, "answered"), "answered Q-7-2\n");
+    expect(run("watch", "7", "demo", "working").out).toBe("answered Q-7-2\n");
+    expect(calls()).toContain("answers 7 --once");
+    // Re-armed with it as last: silent until the build spends it, then the next state.
+    writeFileSync(join(dir, "answered"), "answered Q-7-2\nanswered Q-7-2\n\n");
+    expect(run("watch", "7", "demo", "answered Q-7-2").out).toBe("check red on #12\n");
+    expect(calls().match(/answers 7 --once/g)?.length).toBe(4);
+  });
+
+  test("by default the answer check runs relay/wait.ts --once through bun, every word its own (#869 review)", () => {
+    buildPane();
+    const stub = join(dir, "stub-bun");
+    mkdirSync(stub, { recursive: true });
+    writeFileSync(join(stub, "bun"), fake(`echo "bun $*" >> "${log}"; echo "answered Q-7-4"`));
+    chmodSync(join(stub, "bun"), 0o755);
+    extraEnv = { ISSUE_WATCH_ANSWERS: "", PATH: `${stub}:${bin}:/usr/bin:/bin` };
+    expect(run("watch", "7", "demo", "working").out).toBe("answered Q-7-4\n");
+    expect(calls()).toMatch(/^bun \S+\/scripts\/vm\/\.\.\/relay\/wait\.ts 7 --once$/m);
   });
 
   test("keeps watching while the state matches the last one, and prints the next change", () => {

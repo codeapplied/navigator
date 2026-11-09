@@ -25,7 +25,7 @@ flowchart TD
   Choice --> Grill
   Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when, last box the Check line · Decisions · Not included · Links),<br/>comments 'body updated'"]
   Body --> Pane["🤖 issue-window.sh open:<br/>worktree issue-n-slug from origin/main,<br/>new chat in a split pane, on Sonnet or Opus,<br/>told 'issue n'"]
-  Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports waiting, check red, merged,<br/>ends at the change map or pane closed"]
+  Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports answered, waiting, check red, merged,<br/>ends at the change map or pane closed"]
   Pane --> Build["🤖 builds in the pane: commit per step,<br/>ticks each box as it finishes"]
   Build --> Review["🤖 bun test, then review-model.ts picks<br/>skip · Sonnet · Opus; yaarjoy-navi-pr-review reads the diff"]
   Review -- "bugs" --> Fixes["🤖 ✅ one-line comment as codeapplied-reviewer[bot],<br/>Claude fixes, stamps the decision"]
@@ -80,7 +80,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | **Scripts** | | |
 | `scripts/vm/gh-app` | runs `gh` and `git` with the GitHub App key, as `navi-keys`; a `gh api` write runs only tagged `--write`, which an ask rule boxes | #104, #337, #837 |
 | `scripts/vm/gh-project` | the board: `start`, `release`, `set` Track, `size`, `priority`, `items`, `fields` (one issue's Track, Size, Priority, read by the catch tray), `views` | #104, #459, #481 |
-| `scripts/vm/issue-window.sh` | `open`: worktree + split pane (in the line's tab; a main chat's tab joins the line when it has no `@line` tag or its tagged line has no build pane left in it, #595, #614); `run`: Claude in it; on `/exit` saves leftovers as a WIP commit (key/password shapes skipped), pushes, opens a draft PR if unmerged, removes worktree and local branch, deletes other merged branches; `watch`: the launching chat's background job, printing each change of the build (waiting, check red, merged) until it ends at the change map or the pane closing | #340, #453, #510, #519, #559, #595, #614 |
+| `scripts/vm/issue-window.sh` | `open`: worktree + split pane (in the line's tab; a main chat's tab joins the line when it has no `@line` tag or its tagged line has no build pane left in it, #595, #614); `run`: Claude in it; on `/exit` saves leftovers as a WIP commit (key/password shapes skipped), pushes, opens a draft PR if unmerged, removes worktree and local branch, deletes other merged branches; `watch`: the launching chat's background job, printing each change of the build (a Question answered, waiting, check red, merged) until it ends at the change map or the pane closing; on `answered` it pings the build | #340, #453, #510, #519, #559, #595, #614, #869 |
 | `scripts/vm/ship` | `open <issue>…`: push the branch (navigator through `gh-app`, claude-config plain git) and open its PR with a `Closes #n` line per issue; `land <pr>`: auto-merge, wait for checks and `MERGED`, refresh and fast-forward main, wait out `config.lock`, delete the branch; stops at the first failing step, a re-run continues (the review stays with Claude between the two) | #382 |
 | `scripts/vm/claude-pane-place.sh` | places the new pane: in its line of work's tab (`line-<n>`, with a bar notice), or beside the job seeker's pane for a plain Claude window | #335, #520 |
 | `scripts/vm/tab-name.ts` | renames the tab (`<n>-<slug>`, `main·<topic>`), window (`chat`) and VS Code title (`#<n> <slug>`, `⏳`) as the work changes; tabs are found by `@line` | #583 |
@@ -91,6 +91,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/trace.ts` | commits and issues behind a file's lines | #248 |
 | `scripts/choices.ts` | reads choices through `scripts/relay/check.ts`, notes answers, flips the label; a Question's state comes from `relay/life.ts` | #256, #863, #864 |
 | `scripts/relay/ask.ts` | a build's one way to ask: posts, refuses, withdraws, supersedes, tidies expired questions | #864 |
+| `scripts/relay/wait.ts` | the asking chat's background wait: ends `answered Q-…` once the answered note is on GitHub, `ended Q-… <state>` once it can't be answered; `--once` feeds the build watch | #869 |
 | `scripts/relay/life.ts` | a Question's life as a state table every reader runs on | #864 |
 | `scripts/change-map.ts` | the facts for the closing change map, and open issues naming a changed file | #446, #669 |
 | `scripts/review-comment.ts` | builds and checks the PR review comment: one line, or a choice of everyday questions; code details folded; the decision stamp | #535 |

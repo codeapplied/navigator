@@ -42,8 +42,8 @@ export function slim(e: any) {
   };
 }
 
-// GitHub's record of one issue or PR, every page of comments joined (as choices.ts reads it).
-function record(n: number): any {
+// GitHub's record of one issue or PR, every page of comments joined (as choices.ts reads it). wait.ts reads it too.
+export function record(n: number): any {
   const nodes: unknown[] = [];
   let after: string | null = null;
   for (;;) {

@@ -256,3 +256,11 @@ _Avoid_: Summary, progress file, `/tmp` note
 **Work tab**:
 A tmux tab (shown as a VS Code tab) for one top issue and its sub-issues, named `<n>-<slug>` while a build pane of that line is open in it, and `main·<topic>` otherwise. Not a Track, which is a line of work on the board (#583, #658).
 _Avoid_: Track (for the tab)
+
+**Question**:
+A build chat's ask to the job seeker, posted on its own issue by `scripts/relay/ask.ts` as a 🟪 choice with an ID `Q-<issue>-<n>`, a fingerprint and an end at most 24 h away. It is acted on once, through `useAnswer`, and its life (asked, answered, spent and the ends) is `scripts/relay/life.ts`'s table (#864). The asking chat waits for its answer with `scripts/relay/wait.ts` (#869).
+_Avoid_: Prompt, choice (a choice is any 🟪 box; a Question is the build's kind)
+
+**Ping**:
+One SendMessage from the chat that launched a build to the build chat, carrying only the link to an answered Question, sent when the build watch prints `answered Q-<issue>-<n>`. The build re-reads GitHub before acting, so a ping is never the answer itself (#869, #823). Distinct from a nudge, the bot's one reminder comment to the job seeker on an unanswered Question (#864).
+_Avoid_: Nudge (for chat to chat), wake, notify
