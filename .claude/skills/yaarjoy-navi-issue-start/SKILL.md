@@ -52,6 +52,7 @@ The chat the job seeker asked to work on an issue is the parent of every pane it
 | The child | The parent does | Opens |
 |---|---|---|
 | `done: ...` | `bun /home/joy/navigator/scripts/vm/next-issue.ts <this chat's issue> --after <done>` prints `next: #C ... · <reason>` or `none: <reason>`. On `next`: name it and its reason in one line, `gh-project start C`, run C's start check here, then `issue-window.sh open C <slug> [opus] --after <done>` and watch C | C, once |
+| `pane closed` (merged, then the pane closed before a change map; 12 in 14 days) | as `done`: the work is on `main`; also tell the job seeker the change map is missing | C, once |
 | `none: ...` after a done | tell the job seeker the reason (nothing ready in the family, every issue closed, or 5 In progress); never an issue outside the family | nothing |
 | `merged #<pr>` | report; the build still posts its change map | nothing |
 | `check red on #<pr>` (retryable, 4 in 14 days) | report; the build fixes its own check | nothing |
