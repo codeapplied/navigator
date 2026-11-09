@@ -1,0 +1,676 @@
+{
+ "number": 259,
+ "saved": "2026-11-08T15:00:53.614Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "Issue",
+     "number": 259,
+     "title": "Test: choices on the issue (#256)",
+     "databaseId": 5860755794,
+     "createdAt": "2026-10-15T05:37:06Z",
+     "lastEditedAt": null,
+     "body": "Test bed for #256: each way to answer (A tick list, B reactions, C reply, D form) tried once here, a partial answer (no flip) and a full answer (flip to claude-next). Closed once the tries are recorded on #256.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": null,
+     "userContentEdits": {
+      "totalCount": 0,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": []
+     },
+     "comments": {
+      "totalCount": 12,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6185269934,
+        "createdAt": "2026-10-15T05:37:23Z",
+        "lastEditedAt": "2026-10-15T05:41:02Z",
+        "body": "<!-- choice id=test-a way=A rule=count:2 -->\n> [!IMPORTANT]\n> @codeapplied test of way A, rule count:2 (Claude ticks these itself):\n> - [x] first\n> - [ ] second\n> - [x] third",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "userContentEdits": {
+         "totalCount": 3,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATB9iuA="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-15T05:41:02Z",
+           "editedAt": "2026-10-15T05:41:02Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=test-a way=A rule=count:2 -->\n> [!IMPORTANT]\n> @codeapplied test of way A, rule count:2 (Claude ticks these itself):\n> - [x] first\n> - [ ] second\n> - [x] third",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-10-15T05:37:30Z",
+           "editedAt": "2026-10-15T05:37:30Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=test-a way=A rule=count:2 -->\n> [!IMPORTANT]\n> @codeapplied test of way A, rule count:2 (Claude ticks these itself):\n> - [x] first\n> - [ ] second\n> - [ ] third",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-10-15T05:37:30Z",
+           "editedAt": "2026-10-15T05:37:23Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=test-a way=A rule=count:2 -->\n> [!IMPORTANT]\n> @codeapplied test of way A, rule count:2 (Claude ticks these itself):\n> - [ ] first\n> - [ ] second\n> - [ ] third",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6185319722,
+        "createdAt": "2026-10-15T05:41:14Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=test-a -->\n✅ **test-a** answered (way A, rule `count:2`):\n\n- first\n- third\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185326860,
+        "createdAt": "2026-10-15T05:41:46Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=test-c way=C rule=reply -->\n> [!IMPORTANT]\n> @codeapplied test of way C (reply): write any comment below this one, e.g. \"test reply\".",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185327418,
+        "createdAt": "2026-10-15T05:41:48Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=test-b way=B rule=any -->\n> [!IMPORTANT]\n> @codeapplied test of way B (reactions): put a 👍 on one of the two option comments below. Read hourly, so the flip can take up to an hour.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185328071,
+        "createdAt": "2026-10-15T05:41:51Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-option of=test-b -->\n**Option 1**: keep",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185328675,
+        "createdAt": "2026-10-15T05:41:54Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-option of=test-b -->\n**Option 2**: drop",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185473376,
+        "createdAt": "2026-10-15T05:52:34Z",
+        "lastEditedAt": null,
+        "body": "checkcheck\n",
+        "author": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185476270,
+        "createdAt": "2026-10-15T05:52:47Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=test-c -->\n✅ **test-c** answered (way C, rule `reply`):\n\n- checkcheck\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185476454,
+        "createdAt": "2026-10-15T05:52:48Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=test-b -->\n✅ **test-b** answered (way B, rule `any`):\n\n- Option 1: keep\n- Option 2: drop\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185527022,
+        "createdAt": "2026-10-15T05:56:21Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=test-d way=D rule=any -->\n> [!IMPORTANT]\n> @codeapplied test of way D (issue form): open the form, pick an option, press **Create**. It files a new issue holding your answer.\n>\n> [Open the form](https://github.com/codeapplied/navigator/issues/new?template=choice-259-test-d.yml&choice=259/test-d)",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185614870,
+        "createdAt": "2026-10-15T06:02:16Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=test-d -->\n✅ **test-d** answered (way D, rule `any`):\n\n- #263 Answer: #259 test-d\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185632449,
+        "createdAt": "2026-10-15T06:03:38Z",
+        "lastEditedAt": null,
+        "body": "All four ways tested live 2026-10-15 (#256): A tick list (partial kept you-next, count:2 flipped), B reactions, C reply, D form (#263). Each flip moved the issue to claude-next and unassigned the job seeker. Closed.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T05:37:07Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T05:37:08Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "setup"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-15T05:37:16Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-15T05:37:25Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-15T05:37:25Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T05:41:15Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T05:41:15Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-15T05:41:15Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-15T05:41:47Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-15T05:41:47Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-15T05:41:50Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-15T05:41:50Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T05:41:57Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T05:41:57Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-15T05:42:05Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T05:42:33Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 256,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T05:50:12Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 260,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T05:52:50Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T05:52:50Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-15T05:52:50Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T05:54:56Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 262,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-15T05:56:23Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-15T05:56:23Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T05:56:23Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T05:56:24Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-15T05:56:32Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T06:02:17Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T06:02:18Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-15T06:02:19Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T06:03:29Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 264,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T06:03:36Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 263,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-15T06:03:40Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  }
+ ]
+}

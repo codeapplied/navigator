@@ -1,6 +1,7 @@
-// Hand-written breaks of the answer check (#859, #852 Q4: no installs, so in place of a mutation tool). Each
-// break changes one rule in a copy of check.ts; the relay tests, run on that copy, must fail. The copy lives
-// in a temp folder, removed at the end, so the live file is never touched.
+// Hand-written breaks of the answer check (#859, #852 Q4: no installs, so in place of a mutation tool), and of the
+// question tool and its life (#864). Each break changes one rule in a copy of the relay folder, choices.ts and
+// the doc holding the life table; the relay and Choices tests, run on that copy, must fail. The copy lives in a
+// temp folder, removed at the end, so the live files are never touched.
 //
 // Run: bun scripts/relay/breaks.ts      exit 0 when every break is caught
 
@@ -8,7 +9,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// Each break changes one rule in check.ts, or in answer.ts where it says so.
+// Each break changes one rule in check.ts, or in the file it names (relative to scripts/relay).
 export const BREAKS: { name: string; find: string; replace: string; file?: string }[] = [
   { name: "a look-alike account number passes as the job seeker", find: "a.databaseId === who.databaseId", replace: "true" },
   { name: "an app named codeapplied passes as the job seeker", find: "a.__typename === who.type && ", replace: "" },
@@ -25,12 +26,51 @@ export const BREAKS: { name: string; find: string; replace: string; file?: strin
   { name: "a box posted ticked counts", find: ".some((b) => b.ticked)) refuse(", replace: ".some(() => false)) refuse(" },
   { name: "an ID from another issue is read on this one", find: "issue.number !== Number(m![1])", replace: "false" },
   { name: "anyone may ask", find: "if (!is(q.author, ASKER))", replace: "if (false)" },
-  { name: "the caller acts without spending the question", file: "answer.ts", find: "deps.edit(verdict.answer.commentId, `${body}\\n\\n${usedMarker(id, nonce)}`);", replace: "" },
-  { name: "the caller acts without reading its spend back", file: "answer.ts", find: "!spentFirst(again.record, verdict.answer.commentId, id, nonce, body)", replace: "false" },
+  { name: "the caller acts without spending the question", file: "answer.ts", find: "deps.edit(qid, `${body}\\n\\n${usedMarker(id, nonce)}`);", replace: "" },
+  { name: "the caller acts without reading its spend back", file: "answer.ts", find: "!spentFirst(again.record, qid, id, nonce, body)", replace: "false" },
   { name: "two spends in one second read as ordered", file: "answer.ts", find: "if (versions.some((v) => v !== spend && v.editedAt === spend.editedAt)) return false;", replace: "" },
   { name: "a spend on top of an untick still acts", file: "answer.ts", find: "return i > 0 && typeof versions[i - 1].diff", replace: "return true || typeof versions[i - 1].diff" },
-  { name: "the caller acts on a reply or another box", file: "answer.ts", find: "verdict.answer.kind !== \"tick\" || verdict.answer.label !== yes", replace: "false" },
+  { name: "the caller acts on a reply or another box", file: "answer.ts", find: "a.kind !== \"tick\" || a.label !== yes ?", replace: "false ?" },
   { name: "the caller reads a cached record", file: "answer.ts", find: "const again = read(issue, deps);", replace: "const again = { record, failed: undefined };" },
+  // #864: the question's own end, the life table and its reader, the question tool, the Choices check.
+  { name: "a question's marked end is ignored", file: "check.ts", find: "Math.min(q.createdAt + LIFETIME_MS, ends ?? Infinity)", replace: "q.createdAt + LIFETIME_MS" },
+  { name: "a marker naming another question passes", file: "check.ts", find: "if (q !== id) refuse(", replace: "if (false) refuse(" },
+  { name: "life: a spend leaves the question answered", file: "life.ts", find: "act: ok(\"spent\", \"the first spend", replace: "act: ok(\"answered\", \"the first spend" },
+  { name: "life: a second ticked box stands as the answer", file: "life.ts", find: "tick: ok(\"refused\", \"a second box ticked", replace: "tick: ok(\"answered\", \"a second box ticked" },
+  { name: "life: an answer outlives its end", file: "life.ts", find: "end: ok(\"expired\", \"answered but not acted on", replace: "end: ok(\"answered\", \"answered but not acted on" },
+  { name: "life: an untick keeps the answer", file: "life.ts", find: "untick: ok(\"asked\", \"the job seeker took", replace: "untick: no(\"answered\", \"the job seeker took" },
+  { name: "life: a withdrawn question can be acted on", file: "life.ts", find: "act: no(s, s === \"spent\"", replace: "act: s === \"withdrawn\" ? ok(\"spent\", \"planted\") : no(s, s === \"spent\"" },
+  { name: "life: a second reminder is allowed", file: "life.ts", find: ": no(s, \"one reminder only: a second would be noise\")", replace: ": ok(\"nudged\", \"one reminder only: a second would be noise\")" },
+  { name: "life: the job seeker's rewording reads as a tick", file: "life.ts", find: "is(v.editor, JOB_SEEKER) && words(v.body) === words(prev.body)", replace: "is(v.editor, JOB_SEEKER)" },
+  { name: "life: the end is never read", file: "life.ts", find: "if (now.getTime() > end) out.push", replace: "if (false) out.push" },
+  { name: "life: a second post asking the ID is ignored", file: "life.ts", find: "for (const other of askers.filter((c) => c !== q)) out.push", replace: "for (const other of [] as Comment[]) out.push" },
+  { name: "life: a marker's end is ignored", file: "life.ts", find: "Math.min(q.createdAt + LIFETIME_MS, Number.isFinite(marked) ? marked : Infinity)", replace: "q.createdAt + LIFETIME_MS" },
+  { name: "life: a reply's later edit by someone else is ignored", file: "life.ts", find: "for (const v of c.versions.slice(1)) if (!is(v.editor, JOB_SEEKER)) out.push({ at: v.at, event: \"bot edit\" });", replace: "" },
+  { name: "the caller acts whatever the life says", file: "answer.ts", find: "if (cell.verdict !== \"allowed\") return { verdict:", replace: "if (false) return { verdict:" },
+  { name: "a reply is spent on the reply, not the question", file: "answer.ts", find: "deps.edit(qid,", replace: "deps.edit(verdict.answer.commentId," },
+  { name: "ask: Alone and Act-then-tell kinds may be asked", file: "ask.ts", find: "if (!k.ask) return", replace: "if (false) return" },
+  { name: "ask: the stop words are not read", file: "ask.ts", find: "for (const w of STOP_WORDS) if (w.re.test(s)) return", replace: "for (const w of [] as typeof STOP_WORDS) if (w.re.test(s)) return" },
+  { name: "ask: delete words are not stop words", file: "ask.ts", find: "{ what: \"delete\", re: /\\b(delet", replace: "{ what: \"delete\", re: /\\b(xdelet" },
+  { name: "ask: markup may be posted", file: "ask.ts", find: ".test(s)) return `the ${what} holds markup", replace: ".test(s) && false) return `the ${what} holds markup" },
+  { name: "ask: hidden characters may be posted", file: "ask.ts", find: ".test(s)) return `the ${what} holds hidden", replace: ".test(s) && false) return `the ${what} holds hidden" },
+  { name: "ask: look-alike letters may be posted", file: "ask.ts", find: "if (!PLAIN.test(s)) return", replace: "if (false) return" },
+  { name: "ask: a mention may be posted", file: "ask.ts", find: "if (/@/.test(s)) return", replace: "if (false) return" },
+  { name: "ask: another question's ID may be posted", file: "ask.ts", find: ".test(s)) return `the ${what} names a question ID", replace: ".test(s) && false) return `the ${what} names a question ID" },
+  { name: "ask: a question longer than 24 h", file: "ask.ts", find: "a.minutes <= 24 * 60", replace: "a.minutes <= 1e9" },
+  { name: "ask: any issue may be asked on", file: "ask.ts", find: "if (issue !== own && deps.testOf(issue) !== own) stop(", replace: "if (false) stop(" },
+  { name: "ask: GitHub's stored text is not checked", file: "ask.ts", find: ": fingerprint(mine.body) !== q.fp ?", replace: ": false ?" },
+  { name: "ask: a racing second post is not checked", file: "ask.ts", find: ": askers.length !== 1 ?", replace: ": false ?" },
+  { name: "ask: IDs restart at 1", file: "ask.ts", find: "Math.max(0, ...idsOn(record, issue)) + 1", replace: "1" },
+  { name: "ask: the post mentions twice", file: "ask.ts", find: "`@${JOB_SEEKER.login} ${id}:`", replace: "`@${JOB_SEEKER.login} @${JOB_SEEKER.login} ${id}:`" },
+  { name: "ask: a superseding question mentions", file: "ask.ts", find: "const lead = replaces ? `${id} replaces", replace: "const lead = replaces ? `@codeapplied ${id} replaces" },
+  { name: "ask: withdraw ignores the life", file: "ask.ts", find: "if (cell.verdict !== \"allowed\") stop(`${id} is ${life.state}: ${cell.why}`);\n  const c = questionPost", replace: "if (false) stop(`${id} is ${life.state}: ${cell.why}`);\n  const c = questionPost" },
+  { name: "ask: tidy frees the claim while a question waits", file: "ask.ts", find: "if (expired && !waiting.length && !botSince)", replace: "if (expired)" },
+  { name: "ask: an HTML entity may spell a stop word", file: "ask.ts", find: "|\\\\~&]/.test(s)", replace: "|\\\\~]/.test(s)" },
+  { name: "ask: a failed release is not retried", file: "ask.ts", find: "if (expired && !waiting.length && !botSince) { deps.release(issue)", replace: "if (done.length && !waiting.length && !botSince) { deps.release(issue)" },
+  { name: "ask: tidy posts Stopped at twice", file: "ask.ts", find: "if (comments.some((c) => is(c.author, ASKER) && c.body.includes(tidiedMarker(l.id)))) continue;", replace: "" },
+  { name: "choices: an unreadable record ends the question", file: "../choices.ts", find: "return l.unreadable ? { state: \"asked\", unreadable: l.unreadable } : { state: l.state };", replace: "return { state: l.state, unreadable: l.unreadable };" },
+  { name: "choices: an ended question is not ended", file: "../choices.ts", find: "met: false, answered: answered.has(choice.id), ended: true,", replace: "met: false, answered: answered.has(choice.id), ended: false," },
+  { name: "choices: a later edit un-meets a spent question", file: "../choices.ts", find: "total, met: true, answered: answered.has(choice.id) };", replace: "total, met: !why, answered: answered.has(choice.id) };" },
 ];
 
 const run = (cmd: string[], cwd: string) => Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
@@ -38,10 +78,15 @@ const run = (cmd: string[], cwd: string) => Bun.spawnSync(cmd, { cwd, stdout: "p
 export function runBreaks(source = import.meta.dir, breaks = BREAKS): { name: string; caught: boolean; why?: string }[] {
   const tmp = mkdtempSync(join(tmpdir(), "relay-breaks-"));
   try {
-    const dir = join(tmp, "relay");
+    // The same layout as the repo: scripts/relay, scripts/choices.ts and its test, the docs the tests read.
+    const dir = join(tmp, "scripts", "relay");
     cpSync(source, dir, { recursive: true, filter: (p) => !p.endsWith("breaks.ts") && !p.endsWith("breaks.test.ts") });
+    // choices.ts and its test; the saved-chat readers replay-refuse.ts uses.
+    for (const f of ["choices.ts", "choices.test.ts", "waits.ts", "chats.ts", "slips.ts"]) cpSync(join(source, "..", f), join(tmp, "scripts", f));
+    for (const f of ["issue-tracker.md", "decision-rights.md"]) cpSync(join(source, "..", "..", "docs", "agents", f), join(tmp, "docs", "agents", f));
+    const tests = ["bun", "test", "scripts/relay", "scripts/choices.test.ts"];
     // The unbroken copy must pass, or every break would look caught.
-    if (run(["bun", "test", dir], tmp).exitCode !== 0) throw new Error("the relay tests fail on the unbroken checker");
+    if (run(tests, tmp).exitCode !== 0) throw new Error("the relay tests fail on the unbroken checker");
     return breaks.map((b) => {
       const name = b.file ?? "check.ts";
       const path = join(dir, name);
@@ -53,7 +98,7 @@ export function runBreaks(source = import.meta.dir, breaks = BREAKS): { name: st
         // A broken copy that no longer loads would fail every test without testing anything.
         const loads = run(["bun", "-e", `await import(${JSON.stringify(path)})`], tmp);
         if (loads.exitCode !== 0) return { name: b.name, caught: false, why: `the broken copy does not load: ${loads.stderr.toString().trim().split("\n")[0]}` };
-        const caught = run(["bun", "test", dir], tmp).exitCode !== 0;
+        const caught = run(tests, tmp).exitCode !== 0;
         return { name: b.name, caught, why: caught ? undefined : "every test still passes" };
       } finally {
         writeFileSync(path, original);

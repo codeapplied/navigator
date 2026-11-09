@@ -1,0 +1,233 @@
+{
+ "number": 801,
+ "saved": "2026-11-08T15:01:24.229Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "PullRequest",
+     "number": 801,
+     "title": "Drafts live in the shared data folder, one folder per issue or Job; snapshot commits them; finalize and send empty them (#774)",
+     "databaseId": 5178826221,
+     "createdAt": "2026-11-05T21:14:43Z",
+     "lastEditedAt": "2026-11-05T21:49:17Z",
+     "body": "Closes #774\n\n\n## Review\n- Finding 1 (finalize and a send wiped sibling unsent Drafts): the job seeker chose A, remove only that Draft's files (2026-11-06).",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "userContentEdits": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAASCEnmw="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-11-05T21:49:17Z",
+        "editedAt": "2026-11-05T21:49:17Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "Closes #774\n\n\n## Review\n- Finding 1 (finalize and a send wiped sibling unsent Drafts): the job seeker chose A, remove only that Draft's files (2026-11-06).",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-11-05T21:49:17Z",
+        "editedAt": "2026-11-05T21:14:43Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "Closes #774\n",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6670438949,
+        "createdAt": "2026-11-05T21:48:52Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=review-801 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #801. Tick one box per question, or answer in chat.\n>\n> **1. When one Document is approved or sent, should the other unsent drafts for the same issue or Job be deleted too, or only the one just approved or sent?**\n> - [ ] 1 · Delete only the approved or sent Document's own files, and remove the folder when nothing is left 🟩\n> - [ ] 1 · Keep wiping the whole folder, as the issue's \"empty the folder\" wording says.\n\n<sub>PR #801 · checked by codeapplied-reviewer · 2026-11-06 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** Drafts of every Document kind live in the shared data folder, one folder per issue or Job, and survive a chat ending\n\n### 1. 🟡 Finalizing a Resume can delete other unsent Drafts\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** Approving the last Resume PDF in a folder deletes the whole folder, including unsent drafts of other kinds beside it. A send does the same: sending one Atlan answer would delete the other three.\n\n**Why it matters:** Unsent drafts, which are the job seeker's work, are removed before they are sent. A draft written and wiped in the same turn is gone for good.\n\n**Where:** `resume/build.ts:471-472 and scripts/documents/log.ts:314` · **Checked by:** Read the diff. finalize removes the folder when no .pdf is left, and emptyDraftsFolder does rmSync recursive.\n\n```diff\n- if (dirname(folder) === DRAFTS_DIR && !readdirSync(folder).some((f) => f.endsWith(\".pdf\"))) rmSync(folder, { recursive: true, force: true });\n+ remove only this Draft's own files and its outcomes file; remove the folder once it is empty\n```\n\n**Options:** A. Delete only the approved or sent Document's own files, and remove the folder when nothing is left (recommended) · B. Keep wiping the whole folder, as the issue's \"empty the folder\" wording says.\n\n**New to this?** Draft (a Document written but not yet approved or sent); finalize (the approval step that turns a Draft into a Resume); snapshot (the end-of-turn copy of the data folder into its private git repo)\n\n</details>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6670439735,
+        "createdAt": "2026-11-05T21:48:54Z",
+        "lastEditedAt": null,
+        "body": "**Decision on PR #801** · 2026-11-06 IST\n\n```\n╔═════════════════╗\n║ PR #801 decided ║\n║ 1 chose: A      ║\n╚═════════════════╝\n```",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "committed",
+   "created_at": "2026-11-05T21:14:22Z",
+   "actor": null,
+   "sha": "58ddc5fe7a8a65d84153c42abb9241789309c4a6"
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-11-05T21:48:24Z",
+   "actor": null,
+   "sha": "f62fc8091ee9359d3f40eab312f859bde1f760b8"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-11-05T21:48:54Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-11-05T21:48:54Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "auto_merge_enabled",
+   "created_at": "2026-11-05T21:49:30Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "merged",
+   "created_at": "2026-11-05T21:50:13Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "commit_id": "ffb4e98aa4ad2d84008ac2bfefa5f50a16a23606"
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-11-05T21:50:13Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "head_ref_deleted",
+   "created_at": "2026-11-05T21:50:15Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-05T21:50:50Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 774,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-06T03:13:34Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 799,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-06T03:44:47Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 771,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T10:26:45Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 830,
+    "type": "issue"
+   }
+  }
+ ]
+}

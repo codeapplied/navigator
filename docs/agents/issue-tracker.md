@@ -97,6 +97,131 @@ A **choice** is a question to the job seeker that outlives the chat asking it: a
 
 **Reading choices**: before working on an issue, run `CHOICES_GH="/home/joy/.local/bin/gh-app gh" bun scripts/choices.ts check <n>` and work from the answers it lists, never from the label alone. A choice whose rule is met is the answer: a later note reopens it only when it says in words that the choice is reopened. Act on the answers before the issue's next step (file the picks, then post the next round). A `WARNING` line names a tick list with no marker: add its marker before reading on (#298). Claude's own boxes: `AGENTS.md`, Ticking.
 
+### A build's question (#864)
+
+A build chat asks the job seeker through one tool, on its own issue, and acts only through `useAnswer` (`scripts/relay/answer.ts`, #859):
+
+```
+bun scripts/relay/ask.ts post <issue> --kind <kind> --action "<plain words>" [--option "<words>"]... [--minutes N]
+```
+
+It posts a way-A Question in the format above (`Q-<issue>-<n>` numbered above every ID the issue has ever named, one `@codeapplied` mention, a yes and a no box unless `--option`s are given, ending at the earlier of `--minutes` and 24 h), checks GitHub's stored text against the fingerprint (a mismatch, or a second post asking the same ID, withdraws it) and sets `you-next`. It prints the ID, fingerprint and yes box that `useAnswer` needs.
+
+- **Refused**: a missing or unknown `--kind`; the kinds `docs/agents/decision-rights.md` gives Claude (`how`, `start`, `merge`: Alone; `housekeeping`: Act then tell); `step`, `delete`, `secret`, `payment`; any password, payment or delete word in the action or an option, whatever the kind (#860 Q6: those are typed in the pane that needs them); words that are not one plain ASCII line (markup, hidden characters, a mention, a question ID). Asked kinds: `reversal`, `bot`, `cost`, `install`, `pick`, `round`, `portfolio`, `send`, and `change` (a call the list doesn't name: propose, wait for a yes).
+- **Own issue only**: the chat's `issue-<n>` worktree or branch, or a test issue the bot opened with `<!-- relay-test-of=<n> -->` first in its body.
+- **Its life**: `look <issue>` shows each question's state and the events that moved it; `withdraw <issue> <Q-id>`; `supersede <issue> <Q-id> --kind ... --action ...` posts the new question (a link to the old, no mention) and marks the old one superseded; `tidy <issue>` is the expiry tidy-up, run on the next look (the build watch, the build waking, what's-waiting; no timed Action): a **Stopped at** comment for each expired question, and the claim freed once nothing waits and the build has posted nothing since. Each moves the label through the Choices check: an ended question no longer keeps the issue `you-next`.
+- **Asking-side attacks** (who could post, alter, replay or disguise a question) are listed in `ATTACKS` in `ask.ts`, each one a test.
+
+The life is `scripts/relay/life.ts`'s table: `stateOf()` replays GitHub's record of a question through it, `useAnswer` acts only where it allows `act`, and the Choices check reads a Question's state from it. A test plays every sequence of up to 4 events on a fake GitHub through the real code and hits every cell; this table is rendered from the same data, and a test keeps the two the same. A reply the job seeker deletes leaves no trace in GitHub's record, so the check reads what is left.
+
+✅ allowed · ⛔ refused, stays · — impossible
+
+| state \ event | tick | untick | reply | bot edit | withdraw | supersede | end | nudge | act | second chat acting | nobody watching |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **asked** | ✅ → answered | — | ✅ → answered | ✅ → refused | ✅ → withdrawn | ✅ → superseded | ✅ → expired | ✅ → nudged | ⛔ | ⛔ | ✅ stays |
+| **nudged** | ✅ → answered | — | ✅ → answered | ✅ → refused | ✅ → withdrawn | ✅ → superseded | ✅ → expired | ⛔ | ⛔ | ⛔ | ✅ stays |
+| **answered** | ✅ → refused | ✅ → asked | ✅ → refused | ✅ → refused | ✅ → withdrawn | ✅ → superseded | ✅ → expired | ⛔ | ✅ → spent | ✅ → spent | ✅ stays |
+| **refused** | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ stays | ⛔ | ⛔ | ⛔ | ✅ stays |
+| **expired** | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | — | ⛔ | ⛔ | ⛔ | ✅ stays |
+| **withdrawn** | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ stays | ⛔ | ⛔ | ⛔ | ✅ stays |
+| **superseded** | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ stays | ⛔ | ⛔ | ⛔ | ✅ stays |
+| **spent** | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ stays | ⛔ | ⛔ | ⛔ | ✅ stays |
+
+<details><summary>Every cell, with why</summary>
+
+| state | event | cell | why |
+|---|---|---|---|
+| asked | tick | allowed → answered | the job seeker's own tick, proven by GitHub's edit history, is the answer |
+| asked | untick | impossible | no box is ticked |
+| asked | reply | allowed → answered | a reply naming the ID is an answer, returned as text to read |
+| asked | bot edit | allowed → refused | the words moved or someone else touched the question: the answer check refuses it for good |
+| asked | withdraw | allowed → withdrawn | the build no longer needs the answer |
+| asked | supersede | allowed → superseded | the plan moved on; the new question carries the new words |
+| asked | end | allowed → expired | unanswered by its end; the next look posts Stopped at and frees the claim |
+| asked | nudge | allowed → nudged | one reminder, mentioning nobody: the first post was the one notification |
+| asked | act | refused | there is no answer to act on |
+| asked | second chat acting | refused | there is no answer to act on, for any chat |
+| asked | nobody watching | allowed | it waits for its end; nothing acts on it |
+| nudged | tick | allowed → answered | the job seeker's own tick, proven by GitHub's edit history, is the answer |
+| nudged | untick | impossible | no box is ticked |
+| nudged | reply | allowed → answered | a reply naming the ID is an answer, returned as text to read |
+| nudged | bot edit | allowed → refused | the words moved or someone else touched the question: the answer check refuses it for good |
+| nudged | withdraw | allowed → withdrawn | the build no longer needs the answer |
+| nudged | supersede | allowed → superseded | the plan moved on; the new question carries the new words |
+| nudged | end | allowed → expired | unanswered by its end; the next look posts Stopped at and frees the claim |
+| nudged | nudge | refused | one reminder only: a second would be noise |
+| nudged | act | refused | there is no answer to act on |
+| nudged | second chat acting | refused | there is no answer to act on, for any chat |
+| nudged | nobody watching | allowed | it waits for its end; nothing acts on it |
+| answered | tick | allowed → refused | a second box ticked: two answers, the check can't tell which stands |
+| answered | untick | allowed → asked | the job seeker took their tick back before it was spent |
+| answered | reply | allowed → refused | a second answer: the check can't tell which stands |
+| answered | bot edit | allowed → refused | the words moved or someone else touched the question: the answer check refuses it for good |
+| answered | withdraw | allowed → withdrawn | the plan changed after the answer; the answer is set aside unused |
+| answered | supersede | allowed → superseded | the plan changed after the answer; the new question asks again |
+| answered | end | allowed → expired | answered but not acted on by its end: too old to act on |
+| answered | nudge | refused | a reminder only goes to an unanswered question |
+| answered | act | allowed → spent | the first spend: the bot's edit of the question, read back as first |
+| answered | second chat acting | allowed → spent | another chat's spend came first; this chat's act is then a replay |
+| answered | nobody watching | allowed | the answer waits for the build until its end |
+| refused | tick | refused | refused: a tick now counts for nothing |
+| refused | untick | refused | refused: an untick now changes nothing |
+| refused | reply | refused | refused: a reply now answers nothing |
+| refused | bot edit | refused | refused: an edit now changes nothing |
+| refused | withdraw | refused | already refused |
+| refused | supersede | refused | already refused |
+| refused | end | allowed | its end passes; it was already dead |
+| refused | nudge | refused | refused: nothing to remind about |
+| refused | act | refused | refused: nothing may act on it |
+| refused | second chat acting | refused | refused: nothing may act on it |
+| refused | nobody watching | allowed | nothing is waiting |
+| expired | tick | refused | expired: a tick now counts for nothing |
+| expired | untick | refused | expired: an untick now changes nothing |
+| expired | reply | refused | expired: a reply now answers nothing |
+| expired | bot edit | refused | expired: an edit now changes nothing |
+| expired | withdraw | refused | already expired |
+| expired | supersede | refused | already expired |
+| expired | end | impossible | it has already ended |
+| expired | nudge | refused | expired: nothing to remind about |
+| expired | act | refused | expired: nothing may act on it |
+| expired | second chat acting | refused | expired: nothing may act on it |
+| expired | nobody watching | allowed | nothing is waiting |
+| withdrawn | tick | refused | withdrawn: a tick now counts for nothing |
+| withdrawn | untick | refused | withdrawn: an untick now changes nothing |
+| withdrawn | reply | refused | withdrawn: a reply now answers nothing |
+| withdrawn | bot edit | refused | withdrawn: an edit now changes nothing |
+| withdrawn | withdraw | refused | already withdrawn |
+| withdrawn | supersede | refused | already withdrawn |
+| withdrawn | end | allowed | its end passes; nothing waits on it |
+| withdrawn | nudge | refused | withdrawn: nothing to remind about |
+| withdrawn | act | refused | withdrawn: nothing may act on it |
+| withdrawn | second chat acting | refused | withdrawn: nothing may act on it |
+| withdrawn | nobody watching | allowed | nothing is waiting |
+| superseded | tick | refused | superseded: a tick now counts for nothing |
+| superseded | untick | refused | superseded: an untick now changes nothing |
+| superseded | reply | refused | superseded: a reply now answers nothing |
+| superseded | bot edit | refused | superseded: an edit now changes nothing |
+| superseded | withdraw | refused | already superseded |
+| superseded | supersede | refused | already superseded |
+| superseded | end | allowed | its end passes; the new question has its own |
+| superseded | nudge | refused | superseded: nothing to remind about |
+| superseded | act | refused | superseded: nothing may act on it |
+| superseded | second chat acting | refused | superseded: nothing may act on it |
+| superseded | nobody watching | allowed | nothing is waiting |
+| spent | tick | refused | spent: a tick now counts for nothing |
+| spent | untick | refused | spent: an untick now changes nothing |
+| spent | reply | refused | spent: a reply now answers nothing |
+| spent | bot edit | refused | spent: an edit now changes nothing |
+| spent | withdraw | refused | already acted on: undo the action itself, not the question |
+| spent | supersede | refused | already acted on: ask a new question for the next step |
+| spent | end | allowed | its end passes after it was used |
+| spent | nudge | refused | spent: nothing to remind about |
+| spent | act | refused | used once: a second act is a replay |
+| spent | second chat acting | refused | the first spend wins; GitHub's history shows the second came later |
+| spent | nobody watching | allowed | nothing is waiting |
+
+</details>
+
 B has no GitHub event (reactions: community discussion #7168; checked 2026-10-15). If GitHub adds one, swap the timer for it.
 
 ## Milestones

@@ -1,0 +1,290 @@
+{
+ "number": 273,
+ "saved": "2026-11-08T15:00:55.928Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "Issue",
+     "number": 273,
+     "title": "Instructions cover one machine, the VM: drop the Windows laptop lines",
+     "databaseId": 5862491940,
+     "createdAt": "2026-10-15T08:07:11Z",
+     "lastEditedAt": "2026-10-15T08:44:16Z",
+     "body": "<!-- choice id=truth way=A rule=count:1 -->\n## What you asked\nTicked on #257 (2026-10-15): finding 12 of the `/doctor prompt-audit` report.\n\n## Problem\n`~/.claude/CLAUDE.md`, Machine gotchas: \"Two machines share this file: the Windows laptop and the Linux VM\". ADR 0007: \"The VM has its own `~/.claude`, edited for Linux, backed up to the private repo `codeapplied/claude-config` and not synced with the laptop's. The two drift apart by design.\" One of them is wrong, and Claude reading either acts on it. Claude can't see the laptop's copy.\n\n## Done when\n- [ ] The job seeker picks which is true (below)\n- [ ] The wrong file corrected\n\n## Not included\n- Setting up sync between the machines\n\n> [!IMPORTANT]\n> @codeapplied **Which is true?** Tick one.\n>\n> | | Means | Fix |\n> |---|---|---|\n> | Each machine has its own 🟩 | ADR 0007 is right; the laptop's file may differ | CLAUDE.md's line becomes \"each machine keeps its own copy; this one lists both machines' gotchas\" |\n> | Both share one file | the laptop pulls `claude-config` too | ADR 0007 gets a correction |\n> | Not sure | | Claude checks the laptop's copy next time you're on it |\n>\n> - [ ] Each machine has its own 🟩\n> - [x] Both share one file\n> - [ ] Not sure\n\nRelated: #257, #91.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "User",
+      "login": "codeapplied",
+      "databaseId": 108729460
+     },
+     "userContentEdits": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAAQe6DqI="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-10-15T08:44:16Z",
+        "editedAt": "2026-10-15T08:44:16Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "<!-- choice id=truth way=A rule=count:1 -->\n## What you asked\nTicked on #257 (2026-10-15): finding 12 of the `/doctor prompt-audit` report.\n\n## Problem\n`~/.claude/CLAUDE.md`, Machine gotchas: \"Two machines share this file: the Windows laptop and the Linux VM\". ADR 0007: \"The VM has its own `~/.claude`, edited for Linux, backed up to the private repo `codeapplied/claude-config` and not synced with the laptop's. The two drift apart by design.\" One of them is wrong, and Claude reading either acts on it. Claude can't see the laptop's copy.\n\n## Done when\n- [ ] The job seeker picks which is true (below)\n- [ ] The wrong file corrected\n\n## Not included\n- Setting up sync between the machines\n\n> [!IMPORTANT]\n> @codeapplied **Which is true?** Tick one.\n>\n> | | Means | Fix |\n> |---|---|---|\n> | Each machine has its own 🟩 | ADR 0007 is right; the laptop's file may differ | CLAUDE.md's line becomes \"each machine keeps its own copy; this one lists both machines' gotchas\" |\n> | Both share one file | the laptop pulls `claude-config` too | ADR 0007 gets a correction |\n> | Not sure | | Claude checks the laptop's copy next time you're on it |\n>\n> - [ ] Each machine has its own 🟩\n> - [x] Both share one file\n> - [ ] Not sure\n\nRelated: #257, #91.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "editor": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        }
+       },
+       {
+        "createdAt": "2026-10-15T08:44:16Z",
+        "editedAt": "2026-10-15T08:07:11Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "<!-- choice id=truth way=A rule=count:1 -->\n## What you asked\nTicked on #257 (2026-10-15): finding 12 of the `/doctor prompt-audit` report.\n\n## Problem\n`~/.claude/CLAUDE.md`, Machine gotchas: \"Two machines share this file: the Windows laptop and the Linux VM\". ADR 0007: \"The VM has its own `~/.claude`, edited for Linux, backed up to the private repo `codeapplied/claude-config` and not synced with the laptop's. The two drift apart by design.\" One of them is wrong, and Claude reading either acts on it. Claude can't see the laptop's copy.\n\n## Done when\n- [ ] The job seeker picks which is true (below)\n- [ ] The wrong file corrected\n\n## Not included\n- Setting up sync between the machines\n\n> [!IMPORTANT]\n> @codeapplied **Which is true?** Tick one.\n>\n> | | Means | Fix |\n> |---|---|---|\n> | Each machine has its own 🟩 | ADR 0007 is right; the laptop's file may differ | CLAUDE.md's line becomes \"each machine keeps its own copy; this one lists both machines' gotchas\" |\n> | Both share one file | the laptop pulls `claude-config` too | ADR 0007 gets a correction |\n> | Not sure | | Claude checks the laptop's copy next time you're on it |\n>\n> - [ ] Each machine has its own 🟩\n> - [ ] Both share one file\n> - [ ] Not sure\n\nRelated: #257, #91.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6188133613,
+        "createdAt": "2026-10-15T08:44:29Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=truth -->\n✅ **truth** answered (way A, rule `count:1`):\n\n- Both share one file\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6188470475,
+        "createdAt": "2026-10-15T09:03:59Z",
+        "lastEditedAt": "2026-10-15T09:05:59Z",
+        "body": "Rewrite of the issue above, agreed 2026-10-15\n\n## What you asked\n\"no more both machines. just one\": the instructions cover the VM only.\n\n## Problem\n`~/.claude/CLAUDE.md` said two machines share it and kept a Windows laptop list; ADR 0007 said each machine keeps its own copy. Claude runs only on `navigator-vm`, so the laptop lines are dead weight in every chat.\n\n## Done when\n- [x] `~/.claude/CLAUDE.md`: Machine gotchas name the VM alone; the 3 Windows items gone; the `lavish.md` line and the line-3 example no longer assume two machines\n- [x] `~/.claude/rules/safe-execution.md`: Windows admin, registry, `-WhatIf` and Recycle Bin gone, Linux forms kept\n- [x] ADR 0007 amended: the laptop's `~/.claude` is no longer kept up (PR)\n\n## Not included\n- The laptop as screen and Chrome (browser bridge, Lavish pages): unchanged\n- The Learning/Know list entries that mention the laptop: they describe what you learned, still true\n\n## Decisions\n```\n╔══════════════════════════════════════╗\n║ Machine   navigator-vm only          ║\n║ Old lines deleted; git history keeps ║\n║ Scope     CLAUDE.md + safe-execution ║\n║           + ADR 0007 note, one issue ║\n╚══════════════════════════════════════╝\n```\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "userContentEdits": {
+         "totalCount": 2,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATC0a-o="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-15T09:05:59Z",
+           "editedAt": "2026-10-15T09:05:59Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "Rewrite of the issue above, agreed 2026-10-15\n\n## What you asked\n\"no more both machines. just one\": the instructions cover the VM only.\n\n## Problem\n`~/.claude/CLAUDE.md` said two machines share it and kept a Windows laptop list; ADR 0007 said each machine keeps its own copy. Claude runs only on `navigator-vm`, so the laptop lines are dead weight in every chat.\n\n## Done when\n- [x] `~/.claude/CLAUDE.md`: Machine gotchas name the VM alone; the 3 Windows items gone; the `lavish.md` line and the line-3 example no longer assume two machines\n- [x] `~/.claude/rules/safe-execution.md`: Windows admin, registry, `-WhatIf` and Recycle Bin gone, Linux forms kept\n- [x] ADR 0007 amended: the laptop's `~/.claude` is no longer kept up (PR)\n\n## Not included\n- The laptop as screen and Chrome (browser bridge, Lavish pages): unchanged\n- The Learning/Know list entries that mention the laptop: they describe what you learned, still true\n\n## Decisions\n```\n╔══════════════════════════════════════╗\n║ Machine   navigator-vm only          ║\n║ Old lines deleted; git history keeps ║\n║ Scope     CLAUDE.md + safe-execution ║\n║           + ADR 0007 note, one issue ║\n╚══════════════════════════════════════╝\n```\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-10-15T09:05:59Z",
+           "editedAt": "2026-10-15T09:03:59Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "Rewrite of the issue above, agreed 2026-10-15\n\n## What you asked\n\"no more both machines. just one\": the instructions cover the VM only.\n\n## Problem\n`~/.claude/CLAUDE.md` said two machines share it and kept a Windows laptop list; ADR 0007 said each machine keeps its own copy. Claude runs only on `navigator-vm`, so the laptop lines are dead weight in every chat.\n\n## Done when\n- [x] `~/.claude/CLAUDE.md`: Machine gotchas name the VM alone; the 3 Windows items gone; the `lavish.md` line and the line-3 example no longer assume two machines\n- [x] `~/.claude/rules/safe-execution.md`: Windows admin, registry, `-WhatIf` and Recycle Bin gone, Linux forms kept\n- [ ] ADR 0007 amended: the laptop's `~/.claude` is no longer kept up (PR)\n\n## Not included\n- The laptop as screen and Chrome (browser bridge, Lavish pages): unchanged\n- The Learning/Know list entries that mention the laptop: they describe what you learned, still true\n\n## Decisions\n```\n╔══════════════════════════════════════╗\n║ Machine   navigator-vm only          ║\n║ Old lines deleted; git history keeps ║\n║ Scope     CLAUDE.md + safe-execution ║\n║           + ADR 0007 note, one issue ║\n╚══════════════════════════════════════╝\n```\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T08:07:13Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-15T08:07:13Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T08:07:13Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "setup"
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-15T08:07:13Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-15T08:07:23Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-15T08:44:31Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T08:44:31Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T08:44:31Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "renamed",
+   "created_at": "2026-10-15T09:02:56Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "rename": {
+    "from": "Global CLAUDE.md says two machines share it; ADR 0007 says each has its own",
+    "to": "Instructions cover one machine, the VM: drop the Windows laptop lines"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T09:04:15Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 278,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-15T09:05:18Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T09:26:49Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 270,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T11:07:08Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 272,
+    "type": "issue"
+   }
+  }
+ ]
+}

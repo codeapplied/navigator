@@ -123,7 +123,7 @@ describe("useAnswer spends the question, then acts once", () => {
     comment(gh.record, `no to ${ID}`);
     let acted = false;
     const out = await useAnswer(852, ID, FP, YES, () => { acted = true; }, gh.deps);
-    expect(out.verdict).toMatchObject({ ok: false, reason: `${ID} was answered by reply: read it, then ask again with a box` });
+    expect(out.verdict).toMatchObject({ ok: false, reason: `${ID} was answered by reply: read it, then spendAnswer() it or ask again with a box` });
     expect(acted).toBe(false);
     expect(gh.calls).toEqual(["read"]);
   });

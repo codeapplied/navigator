@@ -1,0 +1,242 @@
+{
+ "number": 572,
+ "saved": "2026-11-08T15:01:12.567Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "PullRequest",
+     "number": 572,
+     "title": "Catch tray: read 🔔 side notes, not 🪤 catch lines (#570)",
+     "databaseId": 4991646825,
+     "createdAt": "2026-10-24T02:05:31Z",
+     "lastEditedAt": null,
+     "body": "Part of #570. The tray makes a row from each 🔔 side note (topic, sentence, 💡 tip); 🪤 catch lines make none; from is gone. The claude-config wording and band-update.sh come after the merge.\n\nCloses nothing yet: #570 stays open for the claude-config sub-issue.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01LoooL1PqcnBBZwke4vftmH",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": null,
+     "userContentEdits": {
+      "totalCount": 0,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": []
+     },
+     "comments": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6378541064,
+        "createdAt": "2026-10-24T02:05:36Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=review-572 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #572. Tick one box per question, or answer in chat.\n>\n> **1. When two different problems get the same short label, should the tray keep them as separate items, or is one combined item fine?**\n> - [ ] 1 · Keep each different problem as its own item 🟩\n> - [ ] 1 · One item per label, as built\n\nAlso: found 4 mistakes in the code; Claude is fixing them.\n\n<sub>PR #572 · checked by codeapplied-reviewer · 2026-10-24 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** Catch tray reads 🔔 side notes instead of 🪤 catch lines; from is dropped\n\n### 1. 🟡 Glossary says only notes with a tip become rows\n🟡 minor, worth fixing · bug · does not block the merge\n\n**Plain words:** The glossary said a side note becomes a Catch only with a 💡 tip. The code makes every 🔔 note a row.\n\n**Why it matters:** A later chat would write tip-less notes expecting them to stay out of the tray.\n\n**Where:** `CONTEXT.md:201` · **Checked by:** read CONTEXT.md against tray.ts and the issue's Decisions.\n\n```diff\n- One that ends `· 💡 <suggestion>` also becomes a Catch (#570).\n+ Each one also becomes a Catch, its `· 💡 <suggestion>` ending as the tip (#570).\n```\n\n**Options:** A. Reword the entry to match the code (recommended) · B. Keep it\n\n**New to this?** glossary (CONTEXT.md, the project's word list)\n\n### 2. 🟡 Issue map still says the tray reads 🪤 catch lines\n🟡 minor, worth fixing · bug · does not block the merge\n\n**Plain words:** The issue map's diagram still said Claude writes a 🪤 catch line.\n\n**Why it matters:** A chat following the map would write lines the tray ignores.\n\n**Where:** `docs/issue-anatomy.md:15` · **Checked by:** grep \"catch\" docs/issue-anatomy.md\n\n```diff\n- writes a 🪤 catch line\n+ writes a 🔔 side note\n```\n\n**Options:** A. Update the diagram line in this PR (recommended) · B. Keep it\n\n**New to this?** issue map (a page that draws how issues move)\n\n### 3. 🟡 Tray tells Claude to hide dropped side notes\n🟡 minor, worth fixing · bug · does not block the merge\n\n**Plain words:** The chat-start note said \"never catch these\", which could read as \"hide this side note\".\n\n**Why it matters:** A dropped topic like \"Hook warning\" could stop being shown at all.\n\n**Where:** `plugins/catch-tray/hooks/tray.ts:296` · **Checked by:** read contextNote and apply.\n\n```diff\n- never catch these\n+ the tray skips them; still show the side note\n```\n\n**Options:** A. Say the tray skips them but the side note still shows (recommended) · B. Keep it\n\n**New to this?** context note (text the tray adds to each message)\n\n### 4. 🟡 Some side note topics keep their \"needs a yes\" ending\n🟡 minor, worth fixing · bug · does not block the merge\n\n**Plain words:** Only two endings were stripped from topics; saved chats use others.\n\n**Why it matters:** Counts split across look-alike rows.\n\n**Where:** `plugins/catch-tray/hooks/tray.ts:39` · **Checked by:** counted endings in saved chats.\n\n```diff\n- replace(/,\\s*(no reply needed|needs your reply)\\s*$/i, '')\n+ replace(/,\\s*(no reply needed|needs (your|a) \\w+|needs you)\\b[^,]*$/i, '')\n```\n\n**Options:** A. Strip any \"no reply / needs ...\" ending (recommended) · B. Keep it\n\n**New to this?** none\n\n### 5. 🟡 Different problems with the same topic merge into one row\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** The topic is the row's name, so two unrelated problems with one topic share a row; File files only the latest sentence, and a Drop for good silences the topic everywhere.\n\n**Why it matters:** A real problem can hide behind an earlier one that was dropped or filed.\n\n**Where:** `plugins/catch-tray/hooks/tray.ts:39` · **Checked by:** read apply and drop; topic counts from saved chats (about 400 each for \"Hook warning\" and \"Worktree step-out\").\n\n```diff\n- const name = <topic>\n+ const name = <topic>, plus the sentence's first words when the topic is generic\n```\n\n**Options:** A. Keep each different problem as its own item (recommended) · B. One item per label, as built\n\n**New to this?** Across chats (the tab that follows an item into every chat)\n\n</details>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6378605722,
+        "createdAt": "2026-10-24T02:12:19Z",
+        "lastEditedAt": null,
+        "body": "**Decision on PR #572** · 2026-10-24 IST\n\n```\n╔═══════════════════════════╗\n║ PR #572 decided           ║\n║ 1 fixed in 9287354        ║\n║ 2 fixed in 9287354        ║\n║ 3 fixed in 9287354        ║\n║ 4 fixed in 9287354        ║\n║ 5 chose: A, fixed 0031fcb ║\n╚═══════════════════════════╝\n```",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "committed",
+   "created_at": "2026-10-24T02:00:50Z",
+   "actor": null,
+   "sha": "af9e80d9f70e4c70ccb280c5c516aa424c6e925d"
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-24T02:05:10Z",
+   "actor": null,
+   "sha": "92873546f41e360cf3570c42e7d73eeeb5d895a0"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-24T02:05:38Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-24T02:05:38Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-24T02:05:39Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-24T02:05:48Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-24T02:12:08Z",
+   "actor": null,
+   "sha": "0031fcbbb55f445afb1827ef14c20722f03f402a"
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-24T02:12:23Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-24T02:12:23Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "auto_merge_enabled",
+   "created_at": "2026-10-24T02:12:26Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-24T02:12:30Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "merged",
+   "created_at": "2026-10-24T02:13:18Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "commit_id": "dbf01c22d1b234f3352f8870e7ca7809abbac56e"
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-24T02:13:18Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "head_ref_deleted",
+   "created_at": "2026-10-24T02:13:20Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-24T02:25:46Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 573,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-24T02:30:58Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 570,
+    "type": "issue"
+   }
+  }
+ ]
+}

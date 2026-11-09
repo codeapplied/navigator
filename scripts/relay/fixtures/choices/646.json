@@ -1,0 +1,263 @@
+{
+ "number": 646,
+ "saved": "2026-11-08T15:01:16.991Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "PullRequest",
+     "number": 646,
+     "title": "Fit check page per Job on Lavish (#237)",
+     "databaseId": 5015646381,
+     "createdAt": "2026-10-26T10:10:21Z",
+     "lastEditedAt": null,
+     "body": "Part of #237. Closes #645.\n\nThe Fit check page for one Job: `scripts/documents/fit-page.ts` builds it from a Fit check file and the Share's posting; Apply, Skip and submit act on the job seeker's choice. The pieces it shares with the Resume review page moved to `page-parts.ts`. Not auto-merging: one choice waits for the job seeker (the test run used a sample, as no Share is saved yet).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01HkhUhHsm3s9ALXu8Hvop5z",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": null,
+     "userContentEdits": {
+      "totalCount": 0,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": []
+     },
+     "comments": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6413454605,
+        "createdAt": "2026-10-26T10:10:42Z",
+        "lastEditedAt": "2026-10-26T10:11:43Z",
+        "body": "<!-- choice id=review-646 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #646. Tick one box per question, or answer in chat.\n>\n> **1. Do you want to close this issue now on the sample page, or keep it open until you share your next real job posting and see the page on that?**\n> - [x] 1 · Strike the box with that reason and close, if you agree the sample is enough 🟩\n> - [ ] 1 · Leave the issue open until the first real Share is saved, then run the page on it\n\n<sub>PR #646 · checked by codeapplied-reviewer · 2026-10-26 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** Adds the Fit check page for one Job on Lavish, with Apply, Skip and submit\n\n### 1. 🟡 The \"test run on a saved Share\" box is not met\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** The issue says to test the page on a real saved Share's posting. There is no saved Share in the live data, so a made-up sample page was opened instead. The page has not been seen with real posting text.\n\n**Why it matters:** The issue says it closes after the test run and that the next real Job uses the page. A sample may not show problems in real posting text, such as very long or oddly formatted text.\n\n**Where:** `issue #237, Done-when box 5 (`.lavish/fit-sample.html` is the sample; it is git-ignored)` · **Checked by:** `gh-app gh issue view 237`; `posting_share` is empty in the live data; `ls .lavish` shows only `fit-sample.html`.\n\n```diff\n- [ ] Test run on one saved Share's posting opens in Lavish on the job seeker's screen.\n+ [ ] ~~Test run on one saved Share~~ dropped: no Share saved; a sample page on a scratch copy was opened\n```\n\n**Options:** A. Strike the box with that reason and close, if you agree the sample is enough (recommended) · B. Leave the issue open until the first real Share is saved, then run the page on it\n\n**New to this?** Share = a job posting you saved so Claude can read its text. Lavish = the browser page tool that shows these review pages.\n\n</details>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        },
+        "userContentEdits": {
+         "totalCount": 2,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAAT_pWDY="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-26T10:11:43Z",
+           "editedAt": "2026-10-26T10:11:43Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=review-646 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #646. Tick one box per question, or answer in chat.\n>\n> **1. Do you want to close this issue now on the sample page, or keep it open until you share your next real job posting and see the page on that?**\n> - [x] 1 · Strike the box with that reason and close, if you agree the sample is enough 🟩\n> - [ ] 1 · Leave the issue open until the first real Share is saved, then run the page on it\n\n<sub>PR #646 · checked by codeapplied-reviewer · 2026-10-26 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** Adds the Fit check page for one Job on Lavish, with Apply, Skip and submit\n\n### 1. 🟡 The \"test run on a saved Share\" box is not met\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** The issue says to test the page on a real saved Share's posting. There is no saved Share in the live data, so a made-up sample page was opened instead. The page has not been seen with real posting text.\n\n**Why it matters:** The issue says it closes after the test run and that the next real Job uses the page. A sample may not show problems in real posting text, such as very long or oddly formatted text.\n\n**Where:** `issue #237, Done-when box 5 (`.lavish/fit-sample.html` is the sample; it is git-ignored)` · **Checked by:** `gh-app gh issue view 237`; `posting_share` is empty in the live data; `ls .lavish` shows only `fit-sample.html`.\n\n```diff\n- [ ] Test run on one saved Share's posting opens in Lavish on the job seeker's screen.\n+ [ ] ~~Test run on one saved Share~~ dropped: no Share saved; a sample page on a scratch copy was opened\n```\n\n**Options:** A. Strike the box with that reason and close, if you agree the sample is enough (recommended) · B. Leave the issue open until the first real Share is saved, then run the page on it\n\n**New to this?** Share = a job posting you saved so Claude can read its text. Lavish = the browser page tool that shows these review pages.\n\n</details>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-26T10:11:43Z",
+           "editedAt": "2026-10-26T10:10:42Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=review-646 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #646. Tick one box per question, or answer in chat.\n>\n> **1. Do you want to close this issue now on the sample page, or keep it open until you share your next real job posting and see the page on that?**\n> - [ ] 1 · Strike the box with that reason and close, if you agree the sample is enough 🟩\n> - [ ] 1 · Leave the issue open until the first real Share is saved, then run the page on it\n\n<sub>PR #646 · checked by codeapplied-reviewer · 2026-10-26 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** Adds the Fit check page for one Job on Lavish, with Apply, Skip and submit\n\n### 1. 🟡 The \"test run on a saved Share\" box is not met\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** The issue says to test the page on a real saved Share's posting. There is no saved Share in the live data, so a made-up sample page was opened instead. The page has not been seen with real posting text.\n\n**Why it matters:** The issue says it closes after the test run and that the next real Job uses the page. A sample may not show problems in real posting text, such as very long or oddly formatted text.\n\n**Where:** `issue #237, Done-when box 5 (`.lavish/fit-sample.html` is the sample; it is git-ignored)` · **Checked by:** `gh-app gh issue view 237`; `posting_share` is empty in the live data; `ls .lavish` shows only `fit-sample.html`.\n\n```diff\n- [ ] Test run on one saved Share's posting opens in Lavish on the job seeker's screen.\n+ [ ] ~~Test run on one saved Share~~ dropped: no Share saved; a sample page on a scratch copy was opened\n```\n\n**Options:** A. Strike the box with that reason and close, if you agree the sample is enough (recommended) · B. Leave the issue open until the first real Share is saved, then run the page on it\n\n**New to this?** Share = a job posting you saved so Claude can read its text. Lavish = the browser page tool that shows these review pages.\n\n</details>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-reviewer",
+            "databaseId": 345660606
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6413479649,
+        "createdAt": "2026-10-26T10:11:59Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=review-646 -->\n✅ **review-646** answered (way A, rule `each:1`):\n\n- 1 · Strike the box with that reason and close, if you agree the sample is enough 🟩",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6416517684,
+        "createdAt": "2026-10-26T12:55:33Z",
+        "lastEditedAt": null,
+        "body": "**Decision on PR #646** · 2026-10-26 IST\n\n```\n╔═══════════════════════════════════╗\n║ PR #646 decided                   ║\n║ 1 chose: A: strike the Share box, ║\n║   close on the sample page        ║\n╚═══════════════════════════════════╝\n```",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "committed",
+   "created_at": "2026-10-26T10:05:30Z",
+   "actor": null,
+   "sha": "0a0931d5eed6bdb29799b4729dc377f83454c695"
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-26T10:09:07Z",
+   "actor": null,
+   "sha": "c8e3f82a135dee36f121e313750522fa3ff16854"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-26T10:10:37Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-26T10:10:43Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-26T10:10:43Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-26T10:10:46Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-26T10:12:01Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-26T10:12:02Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-26T10:12:03Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "merged",
+   "created_at": "2026-10-26T12:55:40Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "commit_id": "1a4263120db060a98271354011d655381382088a"
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-26T12:55:41Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "head_ref_deleted",
+   "created_at": "2026-10-26T12:55:43Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-26T12:56:21Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 237,
+    "type": "issue"
+   }
+  }
+ ]
+}
