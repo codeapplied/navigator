@@ -53,6 +53,17 @@ Claude opens its own terminal panes beside its session, started as `CLAUDE_PANE=
 
 `az vm start` can fail with `ZonalAllocationFailed` when zone 3 has no free `B2as_v2`; on 2026-10-09 the next try, minutes later, worked.
 
+### Relay reconciler
+
+A systemd user timer (#870) runs `scripts/relay/reconcile.ts run` from the main folder every 5 min: it lists the job seeker's answers to Questions no chat has spent, keeps the `answer-waiting` label in step, and opens a fresh chat for an Orphaned answer (`CONTEXT.md`). Its unit files live in the repo, `scripts/vm/systemd/relay-reconcile.service` and `.timer`; `systemctl --user link` points systemd at them, so a merged change to them needs only `systemctl --user daemon-reload`.
+
+- **Linger**: a user timer runs only while the user manager does, which without linger stops when the last login ends. `loginctl enable-linger joy` keeps it running with nobody logged in (no sudo needed: polkit allows it for oneself); undo with `loginctl disable-linger joy`.
+- **Install**, from the main folder once the PR is merged:
+  `systemctl --user link /home/joy/navigator/scripts/vm/systemd/relay-reconcile.service /home/joy/navigator/scripts/vm/systemd/relay-reconcile.timer`, then `systemctl --user enable --now relay-reconcile.timer`.
+- **Check**: `systemctl --user list-timers relay-reconcile.timer` shows the next run; `journalctl --user -u relay-reconcile -n 20` shows the last runs' lines; `bun scripts/relay/reconcile.ts show` warns once the last run is over 15 min old (what's-waiting runs it).
+- **Remove**: `systemctl --user disable --now relay-reconcile.timer`, then `systemctl --user disable relay-reconcile.service` to drop the links; the state file is `~/.cache/relay/reconcile.json`.
+- **A dry run** that writes nothing anywhere: `bun scripts/relay/reconcile.ts run --dry-run`.
+
 ## 2. Updates and tools
 
 Each install is logged in `~/.claude/installs.md` on the VM, with how to remove it. Already on the image: git 2.43, tmux 3.4, Python 3.12, curl, tar, xz.

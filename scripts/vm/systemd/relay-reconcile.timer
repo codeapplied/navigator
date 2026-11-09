@@ -1,0 +1,10 @@
+# Every 5 min (#870, decision Q2), the first 2 min after the user manager starts (boot, with linger on).
+[Unit]
+Description=navigator relay reconciler every 5 min (#870)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

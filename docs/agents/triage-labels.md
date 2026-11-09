@@ -28,6 +28,12 @@ Every later change follows the same steps: work starting, a blocker closing, an 
 
 When a skill names a role ("apply the AFK-ready triage label"), apply the label in its row.
 
+## Kept by a script
+
+| Label | Meaning | Set by |
+| --- | --- | --- |
+| `answer-waiting` | a Question on the issue is answered and not yet spent, or its answer came too late or was refused and is not dismissed: Claude's turn, never the job seeker's (#870, reverses #860 Q2 for answered Questions) | `scripts/relay/reconcile.ts`, every 5 min; nobody sets it by hand |
+
 ## Area labels
 
 | Label | Covers |
