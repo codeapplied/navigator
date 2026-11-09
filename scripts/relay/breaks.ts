@@ -66,7 +66,7 @@ export const BREAKS: { name: string; find: string; replace: string; file?: strin
   { name: "ask: withdraw ignores the life", file: "ask.ts", find: "if (cell.verdict !== \"allowed\") stop(`${id} is ${life.state}: ${cell.why}`);\n  const c = questionPost", replace: "if (false) stop(`${id} is ${life.state}: ${cell.why}`);\n  const c = questionPost" },
   { name: "ask: tidy frees the claim while a question waits", file: "ask.ts", find: "if (expired && !waiting.length && !botSince)", replace: "if (expired)" },
   { name: "ask: an HTML entity may spell a stop word", file: "ask.ts", find: "|\\\\~&]/.test(s)", replace: "|\\\\~]/.test(s)" },
-  { name: "ask: a failed release is not retried", file: "ask.ts", find: "if (expired) deps.relabel(issue);", replace: "if (expired && released) deps.relabel(issue);" },
+  { name: "ask: a failed release is not retried", file: "ask.ts", find: "if (expired && !waiting.length && !botSince) { deps.release(issue)", replace: "if (done.length && !waiting.length && !botSince) { deps.release(issue)" },
   { name: "ask: tidy posts Stopped at twice", file: "ask.ts", find: "if (comments.some((c) => is(c.author, ASKER) && c.body.includes(tidiedMarker(l.id)))) continue;", replace: "" },
   { name: "choices: an unreadable record ends the question", file: "../choices.ts", find: "return l.unreadable ? { state: \"asked\", unreadable: l.unreadable } : { state: l.state };", replace: "return { state: l.state, unreadable: l.unreadable };" },
   { name: "choices: an ended question is not ended", file: "../choices.ts", find: "met: false, answered: answered.has(choice.id), ended: true,", replace: "met: false, answered: answered.has(choice.id), ended: false," },
