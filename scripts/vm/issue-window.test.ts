@@ -1,5 +1,5 @@
 import { test, expect, afterAll, beforeEach, describe } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -83,6 +83,7 @@ beforeEach(() => {
   rmSync(join(dir, "claude-writes"), { force: true });
   rmSync(join(dir, "claude-codes"), { force: true });
   rmSync(join(dir, ".claude"), { recursive: true, force: true });
+  rmSync(join(dir, ".cache"), { recursive: true, force: true });
   rmSync(join(dir, "pr"), { force: true });
   rmSync(join(dir, "rewrite-target"), { force: true });
   rmSync(join(dir, "map"), { force: true });
@@ -105,7 +106,7 @@ test("open makes the worktree from origin/main with no upstream and a background
   expect(git("-C", wt, "rev-parse", "--abbrev-ref", "HEAD").stdout.toString().trim()).toBe("issue-7-demo");
   expect(git("rev-parse", "--abbrev-ref", "issue-7-demo@{upstream}").exitCode).not.toBe(0);
   const c = calls();
-  expect(c).toContain(`tmux new-session -d -P -F #{pane_id} -s line-514 -n chat -c ${wt} CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo sonnet'`);
+  expect(c).toContain(`tmux new-session -d -P -F #{pane_id} -s line-514 -n chat -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=none bash -lc '${SCRIPT} run 7 demo sonnet'`);
   expect(c).not.toContain("split-window");
   expect(c).not.toContain("select-");
   expect(r.out).toContain("issue-7 opened in pane %9 (u:0.9), in tab line-514 (line of work #514), on Sonnet");
@@ -116,7 +117,7 @@ test("open adds a build of a line already in its tab as a pane there, not beside
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
   const c = calls();
-  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $3: -c ${wt} CLAUDE_PANE=1 bash -lc`);
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $3: -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=none bash -lc`);
   expect(c).not.toContain("-t %4");
   expect(c).not.toContain("new-session");
 });
@@ -415,10 +416,101 @@ describe("watch", () => {
     expect(run("run", "7", "demo", "opus", "x").code).toBe(2);
   });
 
+  // The failure kinds (#873), each planted: a crash, an idle chat, beside the killed pane and red check above.
+  test("a build chat that ended any way but /exit is crashed, ahead of red and waiting", () => {
+    buildPane();
+    mkdirSync(join(dir, ".cache/issue-window"), { recursive: true });
+    writeFileSync(join(dir, ".cache/issue-window/crashed-7"), "143\n");
+    writeFileSync(join(dir, "pr"), "OPEN 12 red\n");
+    expect(run("watch", "7", "demo", "working").out).toBe("crashed: Claude ended with exit code 143; r in the issue-7 pane resumes it\n");
+  });
+
+  test("a working chat that saved no line for 30 min is stuck; a fresh line is working", () => {
+    buildPane();
+    mkdirSync(chats, { recursive: true });
+    const f = join(chats, "a.jsonl");
+    writeFileSync(f, "{}\n");
+    expect(run("watch", "7", "demo").out).toBe("working\n");
+    const old = new Date(Date.now() - 31 * 60_000);
+    utimesSync(f, old, old);
+    const stuck = "stuck: no saved line in the issue-7 chat for 30+ min, not waiting on you";
+    expect(run("watch", "7", "demo", "working").out).toBe(stuck + "\n");
+    // Re-armed with it, the watch keeps watching and tells it once: the next change is a merge.
+    writeFileSync(join(dir, "pr"), "OPEN 12 ok\nOPEN 12 ok\nMERGED 12 ok\n");
+    expect(run("watch", "7", "demo", stuck).out).toBe("merged #12\n");
+  });
+
+  test("re-armed with crashed, the watch tells it once and waits for the next change", () => {
+    buildPane();
+    mkdirSync(join(dir, ".cache/issue-window"), { recursive: true });
+    writeFileSync(join(dir, ".cache/issue-window/crashed-7"), "143\n");
+    const crashed = "crashed: Claude ended with exit code 143; r in the issue-7 pane resumes it";
+    writeFileSync(join(dir, "pr"), "OPEN 12 ok\nOPEN 12 ok\nMERGED 12 ok\n");
+    expect(run("watch", "7", "demo", crashed).out).toBe("merged #12\n");
+  });
+
+  test("an idle chat that waits on the job seeker is waiting, not stuck", () => {
+    buildPane();
+    mkdirSync(chats, { recursive: true });
+    const f = join(chats, "a.jsonl");
+    writeFileSync(f, "{}\n");
+    const old = new Date(Date.now() - 90 * 60_000);
+    utimesSync(f, old, old);
+    mkdirSync(waitingDir, { recursive: true });
+    writeFileSync(join(waitingDir, "9"), "1\n");
+    expect(run("watch", "7", "demo").out).toBe("waiting on you\n");
+  });
+
   test("finds a build pane started before #551, with no model in its command", () => {
     writeFileSync(join(dir, "panes"), `%4 \n%9 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 7 demo'\n`);
     expect(run("watch", "7", "demo").out).toBe("working\n");
   });
+});
+
+// The parent opens the next issue (#873).
+describe("open --after", () => {
+  test("stamps the opening chat's pane as NAVI_PARENT, leaving placement to the line's tab", () => {
+    extraEnv = { TMUX_PANE: "%5" };
+    writeFileSync(join(dir, "opener"), "$1|514|chat\n");
+    writeFileSync(join(dir, "tab-exists"), "");
+    expect(run("open", "7", "demo", "--after", "6").code).toBe(0);
+    expect(calls()).toContain("-t $3: -c " + wt + " CLAUDE_PANE=1 NAVI_PARENT=%5 bash -lc");
+  });
+
+  test("a second done report opens nothing: the next open after the same issue refuses and names the first", () => {
+    expect(run("open", "7", "demo", "--after", "6").code).toBe(0);
+    const again = run("open", "8", "other", "opus", "--after", "6");
+    expect(again.code).toBe(2);
+    expect(again.err).toContain("#7 was already opened after #6: nothing opened");
+    expect(calls().match(/new-session|split-window/g)?.length).toBe(1);
+    expect(existsSync(join(root, ".claude/worktrees/issue-8-other"))).toBe(false);
+    const logged = readFileSync(join(dir, ".cache/issue-window/opens.log"), "utf8").trim().split("\n");
+    expect(logged.length).toBe(1);
+    expect(logged[0]).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ after=#6 opened=#7 parent=none$/);
+  });
+
+  test("an open that fails gives the lock back", () => {
+    git("update-ref", "refs/remotes/origin/issue-7-one", "HEAD");
+    git("update-ref", "refs/remotes/origin/issue-7-two", "HEAD");
+    expect(run("open", "7", "demo", "--after", "6").code).toBe(2);
+    expect(existsSync(join(dir, ".cache/issue-window/after-6"))).toBe(false);
+    expect(run("open", "7", "one", "--after", "6").code).toBe(0);
+  });
+
+  test("refuses --after with no number, and on watch", () => {
+    expect(run("open", "7", "demo", "--after", "x").code).toBe(2);
+    expect(run("watch", "7", "demo", "--after", "6").code).toBe(2);
+  });
+});
+
+test("run marks a crash for the watch, and clears it on resume", () => {
+  writeFileSync(join(dir, "claude-codes"), "143\n");
+  run("open", "7", "demo");
+  runWith("x", "run", "7", "demo");
+  expect(readFileSync(join(dir, ".cache/issue-window/crashed-7"), "utf8")).toBe("143\n");
+  writeFileSync(join(dir, "claude-codes"), "143\n0\n");
+  runWith("r", "run", "7", "demo");
+  expect(existsSync(join(dir, ".cache/issue-window/crashed-7"))).toBe(false);
 });
 
 test("a sub-issue opening a new line names the tab <top n>-<top slug> from the top issue's title (#593)", () => {
@@ -437,7 +529,7 @@ test("a main chat's tab (no @line) becomes the line's tab, and the build opens b
   expect(r.code).toBe(0);
   const c = calls();
   expect(c).toContain("tmux set-option -t $5 @line 514");
-  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $5: -c ${wt} CLAUDE_PANE=1 bash -lc`);
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $5: -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=%4 bash -lc`);
   expect(c).not.toContain("new-session");
   expect(r.out).toContain("in tab main-chat (line of work #514)");
 });
@@ -461,7 +553,7 @@ test("a tab whose tagged line has no build pane left is stale: it joins the new 
   expect(r.code).toBe(0);
   const c = calls();
   expect(c).toContain("tmux set-option -t $5 @line 514");
-  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $5: -c ${wt} CLAUDE_PANE=1 bash -lc`);
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $5: -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=%4 bash -lc`);
   expect(c).not.toContain("new-session");
   expect(r.out).toContain("in tab tabs-panes-band (line of work #514)");
 });

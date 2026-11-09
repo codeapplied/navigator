@@ -3,7 +3,7 @@
 # line of work's tab (#340, #520, #595; before that, beside the pane the job seeker was looking at, #335). A chat started inside a worktree gets
 # none of Claude Code's worktree refusals; one moved in with EnterWorktree does (#334, #330).
 #
-#   issue-window.sh open <n> <slug> [opus|sonnet]
+#   issue-window.sh open <n> <slug> [opus|sonnet] [--after <done issue>]
 #                                     make .claude/worktrees/issue-<n>-<slug> on branch issue-<n>-<slug>
 #                                     from origin/main (refresh origin first: yaarjoy-git, Repo access),
 #                                     or from the pushed branch origin/issue-<n>-* when one exists,
@@ -12,7 +12,11 @@
 #                                     new line opens a background tab with a "press +" notice in the
 #                                     bar, claude-pane-place.sh), the job seeker's tab never moving. The build chat's
 #                                     model, Sonnet unless the start check picked Opus, is set at launch:
-#                                     a switch mid-chat re-reads it uncached (#551)
+#                                     a switch mid-chat re-reads it uncached (#551). The pane's command
+#                                     carries NAVI_PARENT=<the opening chat's pane> (#873), the record of
+#                                     who opened it; placement ignores it. --after <B>: the parent opens
+#                                     this as the next issue after #B was done, once: a second open after
+#                                     #B, of any issue, refuses and names the one opened (#873)
 #   issue-window.sh run <n> <slug> [opus|sonnet]
 #                                     the pane's command: Claude in the worktree on that model, told "issue <n>";
 #                                     when it ends with /exit (#519): fetch with prune; save leftovers
@@ -33,7 +37,11 @@
 #                                     the merge "merged #<pr>" (", waiting on you" added when it
 #                                     waits), or the ends "done: change map on #<n>; ..." once a
 #                                     "## Change map" comment is on the issue, "pane closed" after
-#                                     the merge and "pane closed, no merge" before it (#559). Reads only.
+#                                     the merge and "pane closed, no merge" before it (#559); and the
+#                                     failures (#873), states like the others: "crashed: ..." when Claude
+#                                     ended any way but /exit (run's marker), "stuck: ..." when the
+#                                     build's chat saved no line for ISSUE_STUCK_MIN (30) minutes while
+#                                     working. Reads only.
 #
 # open also fast-forwards the main folder to origin/main first (main-ff.sh, #480).
 #
@@ -51,6 +59,13 @@ PLACE=$(dirname "$SELF")/claude-pane-place.sh
 refuse() { echo "issue-window: $*" >&2; exit 2; }
 
 cmd=${1:-}
+# --after <B> comes last, on open only (#873).
+after=
+if [ "$cmd" = open ] && [ $# -ge 5 ] && [ "${*: -2:1}" = --after ]; then
+  after=${*: -1}
+  [[ "$after" =~ ^[1-9][0-9]*$ ]] || refuse "'$after': --after takes the done issue's number"
+  set -- "${@:1:$#-2}"
+fi
 [ $# -eq 3 ] || [ $# -eq 4 ] || refuse "usage: issue-window.sh open|run <issue number> <slug> [opus|sonnet], or watch <issue number> <slug> [<last>]"
 n=$2 slug=$3
 [[ "$n" =~ ^[1-9][0-9]*$ ]] || refuse "'$n' is not an issue number"
@@ -62,6 +77,9 @@ if [ "$cmd" != watch ] && [ $# -eq 4 ]; then
 fi
 name="issue-$n-$slug"
 wt="$ROOT/.claude/worktrees/$name"
+# Markers that outlive a pane (#873): after-<B> holds the issue opened after #B was done; crashed-<n>
+# holds the exit code of a build chat that ended any way but /exit, until it is resumed or exits.
+STATE=${ISSUE_WINDOW_STATE:-$HOME/.cache/issue-window}
 
 # The pane running this issue's build chat, by its exact slug: started with a model (#551) or before.
 build_pane() {
@@ -147,8 +165,30 @@ sweep_merged() {
   done < <(git -C "$ROOT" for-each-ref --format='%(refname:short)' refs/heads)
 }
 
+# Minutes since the build chat last saved a line (its newest file under ~/.claude/projects); fails
+# when there is no saved chat yet. 30 min: in 14 days of build chats two silences passed it, one
+# inside a turn (52 min, #706) and one while a background helper ran (44 min, #157); 99.9% of gaps
+# inside a turn were under 4 min (#873).
+idle_min() {
+  local d f
+  d="$HOME/.claude/projects/$(printf %s "$wt" | sed 's/[^A-Za-z0-9]/-/g')"
+  f=$(ls -t "$d"/*.jsonl 2>/dev/null | head -1)
+  [ -n "$f" ] || return 1
+  echo $(( ( $(date +%s) - $(stat -c %Y "$f") ) / 60 ))
+}
+
 case "$cmd" in
   open)
+    if [ -n "$after" ]; then
+      # One open per done (#873): the lock is taken before anything else, so a second report of
+      # #B's done, from any chat, opens nothing.
+      mkdir -p "$STATE"
+      if ! (set -C; echo "$n" > "$STATE/after-$after") 2>/dev/null; then
+        refuse "#$(cat "$STATE/after-$after" 2>/dev/null || echo '?') was already opened after #$after: nothing opened"
+      fi
+      # An open that fails gives the lock back, so the parent can try again.
+      trap 'rm -f "$STATE/after-$after"' EXIT
+    fi
     fetch_origin
     MAIN_FF_ROOT="$ROOT" bash "$(dirname "$SELF")/main-ff.sh" || true
     # A branch for this issue already on GitHub is the hand-off from an earlier chat (#579): the
@@ -215,7 +255,7 @@ case "$cmd" in
         lslug=$(bun "$(dirname "$SELF")/tab-name.ts" slug "$(gh-app gh issue view "$line" --json title --jq .title 2>/dev/null || true)" 2>/dev/null || true)
         [ -z "$lslug" ] || newname="$line-$lslug"
       fi
-      cmd_run="CLAUDE_PANE=1 bash -lc '$SELF run $n $slug $model'"
+      cmd_run="CLAUDE_PANE=1 NAVI_PARENT=${TMUX_PANE:-none} bash -lc '$SELF run $n $slug $model'"
       if [ -n "$tab" ]; then
         p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$tab:" -c "$wt" "$cmd_run")
       else
@@ -226,6 +266,9 @@ case "$cmd" in
       echo "issue-$n opened in pane $(named "$p"), in tab $tabname (line of work #$line), on ${model^}"
       echo "slug: $slug"
     fi
+    # The record the post-rollout check reads (#873): when, after which done issue, opened by which pane.
+    [ -z "$after" ] || echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) after=#$after opened=#$n parent=${TMUX_PANE:-none}" >> "$STATE/opens.log"
+    trap - EXIT
     ;;
   run)
     [ -d "$wt" ] || refuse "no worktree $wt: run 'open' first"
@@ -236,14 +279,17 @@ case "$cmd" in
     chats="$HOME/.claude/projects/$(printf %s "$wt" | sed 's/[^A-Za-z0-9]/-/g')"
     code=0
     began=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    rm -f "$STATE/crashed-$n"
     claude --name "$n-$slug" --model "$model" "issue $n" || code=$?
     while [ "$code" -ne 0 ]; do
+      mkdir -p "$STATE" && echo "$code" > "$STATE/crashed-$n"
       echo
       echo "issue-window: Claude ended unexpectedly (exit code $code); the pane and worktree stay."
       echo "Press r to resume this chat, any other key for a shell here."
       key=
       read -rsn1 key || true
       [ "$key" = r ] || exec bash -l
+      rm -f "$STATE/crashed-$n"
       code=0
       if compgen -G "$chats/*.jsonl" >/dev/null; then
         claude --model "$model" -c || code=$?
@@ -251,6 +297,7 @@ case "$cmd" in
         claude --name "$n-$slug" --model "$model" "issue $n" || code=$?
       fi
     done
+    rm -f "$STATE/crashed-$n"
     cd "$ROOT"
     # /exit: GitHub is the only home for work (#519). Refresh, save leftovers as a work-in-progress
     # commit, push, open a draft PR when the branch isn't merged, then drop the worktree and branch.
@@ -320,11 +367,15 @@ case "$cmd" in
         fi
         now="merged #$pr${waiting:+, waiting on you}"
       elif [ -z "$pane" ]; then echo "pane closed, no merge"; exit 0
+      elif [ -s "$STATE/crashed-$n" ]; then now="crashed: Claude ended with exit code $(cat "$STATE/crashed-$n"); r in the issue-$n pane resumes it"
       # A Question the build asked, answered and noted on GitHub but not yet spent (#869): the launching
       # chat pings the build. Ahead of red and waiting: it is the one the build can act on at once.
       elif answered=$($ANSWERS "$n" --once 2>/dev/null | head -1) && [ -n "$answered" ]; then now=$answered
       elif [ "${pr_checks:-}" = red ]; then now="check red on #$pr"
       elif [ -n "$waiting" ]; then now="waiting on you"
+      elif idle=$(idle_min) && [ "$idle" -ge "${ISSUE_STUCK_MIN:-30}" ]; then
+        # The same words while it lasts, so a re-armed watch tells it once.
+        now="stuck: no saved line in the issue-$n chat for ${ISSUE_STUCK_MIN:-30}+ min, not waiting on you"
       else now=working
       fi
       [ "$now" = "$last" ] || { echo "$now"; exit 0; }
