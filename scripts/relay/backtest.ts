@@ -10,7 +10,7 @@
 //
 // Tests: bun test scripts/relay/backtest.test.ts
 
-import { decide, viewsOf, type Facts } from "./reconcile.ts";
+import { decide, viewsOf, type Facts, type Item } from "./reconcile.ts";
 import { lifeOf } from "./life.ts";
 
 // GitHub's record as it stood at time t: later comments gone, each comment back to its newest edit by t.
@@ -37,7 +37,7 @@ export interface Row {
   tickAt?: number;
   noteAt: number;
   spentAt?: number;
-  at11?: "spent before 10 min" | "open a fresh chat" | "listed" | "not seen";
+  at11?: "spent before 10 min" | "open a fresh chat" | "listed" | "not seen" | Item["kind"];
 }
 
 const ASKING_ENDED: Facts = { issueOpen: true, chat: "ended", inProgress: false, worktree: "clean" };
@@ -66,7 +66,7 @@ export function replay(note: Note, record: any): Row {
   const v = viewsOf(cutAt(record, t), note.issue, new Date(t)).find((x) => x.q === q);
   if (!v) { row.at11 = "not seen"; return row; }
   const d = decide(v, ASKING_ENDED, t);
-  row.at11 = d.open ? "open a fresh chat" : d.item?.kind === "listed" ? "listed" : "spent before 10 min";
+  row.at11 = d.open ? "open a fresh chat" : !d.item ? "spent before 10 min" : d.item.kind;
   return row;
 }
 
