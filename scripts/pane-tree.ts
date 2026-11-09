@@ -1,0 +1,217 @@
+// Who opened which chat pane, from the saved chats and tmux's own launch records (#873).
+// Free: no Claude usage. Only records count, nothing a chat wrote about itself:
+//   saved chats  a Bash command in the opener's file: `issue-window.sh open <n> <slug>` (a build
+//                pane) or `claude --name <name> "issue <n>"` (a chat pane); the child is the chat
+//                whose first line typed into it is `issue <n>`, starting within 10 min after (the tab
+//                hook renames a `main-<n>` chat at once, so its name can't link it), else by name
+//                (chats.ts, startedBy)
+//   tmux         a live pane's start command: NAVI_PARENT=<pane> (issue-window.sh open, #873) or
+//                CLAUDE_FROM=<pane> (a chat pane, #615)
+// A build chat is one whose folder is an issue-<n>-* worktree. Since #873 only the parent opens
+// the next pane: an open by a build chat of any other issue is a sibling open, marked here and
+// flagged by --lint.
+//
+// Run: bun scripts/pane-tree.ts [--days N]           the graph as Mermaid, then one row per open
+//      bun scripts/pane-tree.ts --lint [--since ISO]  build chats that opened a pane since then; exit 1 if any
+//      bun scripts/pane-tree.ts --tmux                live panes and the pane that opened each
+//      bun scripts/pane-tree.ts --replay [--days N]   each sibling open against the next-pick rule
+//                                                     (scripts/vm/next-issue.ts) and what was built next
+// Tests: bun test scripts/pane-tree.test.ts
+
+import { readChats, typedIn, type ChatInfo } from "./chats.ts";
+import { PROJECTS } from "./slips.ts";
+import { pick, type Node } from "./vm/next-issue.ts";
+
+const DAY = 86_400_000;
+const IST = 5.5 * 3_600_000;
+export const WINDOW_DAYS = 14;
+const LINK_MS = 10 * 60_000;
+
+export interface Open { at: number; issue: number; kind: "build" | "chat"; name: string }
+
+// A read-only look at a launch command starts nothing (as chats.ts).
+const READS = /^\s*(grep|ugrep|rg|cat|head|tail|echo|printf|less|sed|awk|bun -e|git\b)/;
+export function opensIn(command: string, at: number): Open[] {
+  if (READS.test(command)) return [];
+  const out: Open[] = [];
+  for (const m of command.matchAll(/issue-window\.sh\s+open\s+(\d+)\s+([\w.-]+)/g))
+    out.push({ at, issue: Number(m[1]), kind: "build", name: `${m[1]}-${m[2]}` });
+  for (const m of command.matchAll(/claude\s+--name\s+\\?["']?([^\s"'\\]+)\\?["']?\s+\\*["']issue (\d+)\\*["']/g))
+    out.push({ at, issue: Number(m[2]), kind: "chat", name: m[1] });
+  return out;
+}
+
+export const buildIssue = (cwd: string | null): number | null => {
+  const m = cwd?.match(/\/worktrees\/issue-(\d+)-/);
+  return m ? Number(m[1]) : null;
+};
+
+export interface Edge {
+  at: number;
+  parent: string; parentName: string; parentBuild: number | null;
+  open: Open;
+  child: string | null; childName: string | null;
+  sibling: boolean; // a build chat opened a pane for another issue
+}
+
+export function edges(chats: ChatInfo[], text: Map<string, string>): Edge[] {
+  const firstTyped = new Map<string, string>();
+  for (const c of chats) {
+    if (c.subagentOf) continue;
+    const t = typedIn(text.get(c.chat) ?? "")[0];
+    if (t) firstTyped.set(c.chat, t.text.trim());
+  }
+  const out: Edge[] = [];
+  const taken = new Set<string>();
+  for (const p of chats) {
+    if (p.subagentOf) continue;
+    const pb = buildIssue(p.cwd);
+    const seen = new Set<string>();
+    for (const line of (text.get(p.chat) ?? "").split("\n")) {
+      if (!line.includes('"tool_use"') || !line.includes("Bash")) continue;
+      let j: any;
+      try { j = JSON.parse(line); } catch { continue; }
+      if (j.type !== "assistant") continue;
+      const at = Date.parse(j.timestamp);
+      for (const part of j.message?.content ?? []) {
+        if (part?.type !== "tool_use" || part.name !== "Bash" || typeof part.input?.command !== "string") continue;
+        for (const o of opensIn(part.input.command, at)) {
+          const key = `${o.kind}:${o.issue}:${Math.floor(o.at / 60_000)}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const cands = chats.filter((c) => !c.subagentOf && c.chat !== p.chat && !taken.has(c.chat)
+            && c.first >= o.at - 60_000 && c.first <= o.at + LINK_MS
+            && (firstTyped.get(c.chat) === `issue ${o.issue}` || c.names.includes(o.name)));
+          cands.sort((a, b) => a.first - b.first);
+          const child = cands[0] ?? null;
+          if (child) taken.add(child.chat);
+          out.push({
+            at: o.at, parent: p.chat, parentName: p.names[0] ?? p.chat.slice(0, 8), parentBuild: pb, open: o,
+            child: child?.chat ?? null, childName: child?.names[0] ?? null,
+            sibling: pb !== null && o.issue !== pb,
+          });
+        }
+      }
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+export const ist = (t: number) => new Date(t + IST).toISOString().slice(0, 16).replace("T", " ");
+
+export function mermaid(es: Edge[]): string {
+  const id = (s: string) => "c" + s.replace(/[^A-Za-z0-9]/g, "").slice(0, 8);
+  const label = (name: string, build: number | null) => `${build ? `build #${build}` : "main"}<br/>${name.replace(/"/g, "'")}`;
+  const lines = ["flowchart LR"];
+  const nodes = new Map<string, string>();
+  for (const e of es) {
+    nodes.set(id(e.parent), label(e.parentName, e.parentBuild));
+    const cid = e.child ? id(e.child) : `x${e.open.issue}_${e.at}`;
+    if (!nodes.has(cid)) nodes.set(cid, e.child ? label(e.childName ?? "?", e.open.kind === "build" ? e.open.issue : null) : `${e.open.kind} #${e.open.issue}<br/>(no saved chat)`);
+    lines.push(`  ${id(e.parent)} ${e.sibling ? "==>|⚠ sibling #" + e.open.issue + "|" : "-->|#" + e.open.issue + "|"} ${cid}`);
+  }
+  for (const [k, v] of nodes) lines.splice(1, 0, `  ${k}["${v}"]`);
+  return lines.join("\n");
+}
+
+export function lint(es: Edge[], since: number): Edge[] {
+  return es.filter((e) => e.sibling && e.at >= since);
+}
+
+// --- tmux's launch records ---------------------------------------------------
+export interface PaneRec { pane: string; parent: string | null; via: "NAVI_PARENT" | "CLAUDE_FROM" | null; what: string }
+export function paneRecs(listing: string): PaneRec[] {
+  return listing.split("\n").filter(Boolean).map((l) => {
+    const [pane, ...rest] = l.split(" ");
+    const cmd = rest.join(" ");
+    const np = cmd.match(/NAVI_PARENT=(%\d+)/)?.[1];
+    const cf = cmd.match(/CLAUDE_FROM=(%\d+)/)?.[1];
+    const what = cmd.match(/issue-window\.sh run (\d+ \S+?)(?: \w+)?'/)?.[1]?.replace(" ", "-") ?? cmd.match(/--name (\S+)/)?.[1] ?? cmd.slice(0, 40);
+    return { pane, parent: np ?? cf ?? null, via: np ? "NAVI_PARENT" : cf ? "CLAUDE_FROM" : null, what };
+  });
+}
+
+// --- the replay ----------------------------------------------------------------
+// The family as it stood at time t, rebuilt from GitHub's created_at and closed_at times (an issue
+// filed later is left out); In progress at t is not on record, so it is left out. Sub-issue links
+// are today's: GitHub keeps no history of them.
+export interface Hist { number: number; title: string; createdAt: number; closedAt: number | null; blockedBy: { number: number; closedAt: number | null }[]; children: number[] }
+export function familyAt(h: Hist[], t: number): Node[] {
+  const openAt = (c: number | null) => c === null || c > t;
+  return h.filter((x) => x.createdAt <= t).map((x) => ({
+    number: x.number, title: x.title, open: openAt(x.closedAt), children: x.children,
+    blockedBy: x.blockedBy.map((b) => ({ number: b.number, open: openAt(b.closedAt) })),
+  }));
+}
+
+function gh(path: string): any {
+  const p = Bun.spawnSync(["gh-app", "gh", "api", path], { stdout: "pipe", stderr: "pipe" });
+  if (p.exitCode !== 0) return null;
+  return JSON.parse(p.stdout.toString());
+}
+const API = "repos/codeapplied/navigator/issues";
+const ts = (s: string | null) => (s ? Date.parse(s) : null);
+function history(parent: number): Hist[] {
+  const out: Hist[] = [];
+  const walk = (n: number, depth: number) => {
+    for (const s of gh(`${API}/${n}/sub_issues?per_page=100`) ?? []) {
+      if (out.some((x) => x.number === s.number)) continue;
+      const bb = (gh(`${API}/${s.number}/dependencies/blocked_by?per_page=100`) ?? []).map((b: any) => ({ number: b.number, closedAt: ts(b.closed_at) }));
+      const h: Hist = { number: s.number, title: s.title, createdAt: Date.parse(s.created_at), closedAt: ts(s.closed_at), blockedBy: bb, children: [] };
+      out.push(h);
+      if (depth < 4 && (s.sub_issues_summary?.total ?? 0) > 0) {
+        const before = out.length;
+        walk(s.number, depth + 1);
+        h.children = out.slice(before).map((x) => x.number);
+      }
+    }
+  };
+  walk(parent, 1);
+  return out;
+}
+
+if (import.meta.main) {
+  const a = process.argv.slice(2);
+  const days = a.includes("--days") ? Number(a[a.indexOf("--days") + 1]) : WINDOW_DAYS;
+  if (a.includes("--tmux")) {
+    const p = Bun.spawnSync(["tmux", "list-panes", "-a", "-F", "#{pane_id} #{pane_start_command}"], { stdout: "pipe" });
+    const recs = paneRecs(p.stdout.toString());
+    const byPane = new Map(recs.map((r) => [r.pane, r]));
+    console.log("| Pane | Runs | Opened by | Record |\n|---|---|---|---|");
+    for (const r of recs) console.log(`| ${r.pane} | ${r.what} | ${r.parent ? `${r.parent} (${byPane.get(r.parent)?.what ?? "gone"})` : "the job seeker"} | ${r.via ?? "none"} |`);
+    process.exit(0);
+  }
+  const sinceArg = a.includes("--since") ? Date.parse(a[a.indexOf("--since") + 1]) : null;
+  const from = sinceArg ?? Date.now() - days * DAY;
+  const { index, text } = readChats(PROJECTS, from - 3 * DAY);
+  const es = edges(index.chats, text).filter((e) => e.at >= from);
+  if (a.includes("--lint")) {
+    const bad = lint(es, from);
+    if (!bad.length) { console.log(`ok: no build chat opened a pane since ${ist(from)} IST (${es.length} opens read)`); process.exit(0); }
+    for (const e of bad) console.log(`${ist(e.at)} IST  build #${e.parentBuild} (${e.parentName}) opened a ${e.open.kind} pane for #${e.open.issue}`);
+    process.exit(1);
+  }
+  if (a.includes("--replay")) {
+    const sib = es.filter((e) => e.sibling && e.open.kind === "chat");
+    const fams = new Map<number, Hist[]>();
+    console.log("| When (IST) | Done | Build opened | Rule picks (parent's family) | Built next |\n|---|---|---|---|---|");
+    for (const e of sib) {
+      const b = e.parentBuild!;
+      const parent = gh(`${API}/${b}/parent`)?.number as number | undefined;
+      let rule = "none: no parent issue (the rule opens nothing outside a family)";
+      if (parent) {
+        if (!fams.has(parent)) fams.set(parent, history(parent));
+        rule = `#${parent}: ` + pick(familyAt(fams.get(parent)!, e.at), [], b).replace(/ · .*/, "");
+      }
+      const next = es.find((x) => x.at > e.at && x.open.kind === "build" && x.open.issue !== b);
+      console.log(`| ${ist(e.at)} | #${b} | #${e.open.issue} | ${rule} | ${next ? `#${next.open.issue} (${ist(next.at)})` : "—"} |`);
+    }
+    process.exit(0);
+  }
+  console.log("```mermaid\n" + mermaid(es) + "\n```\n");
+  console.log("| When (IST) | Opener | Opened | Child chat | Sibling |\n|---|---|---|---|---|");
+  for (const e of es)
+    console.log(`| ${ist(e.at)} | ${e.parentBuild ? `build #${e.parentBuild}` : "main"} ${e.parentName} | ${e.open.kind} #${e.open.issue} | ${e.childName ?? "not found"} | ${e.sibling ? "⚠ yes" : ""} |`);
+  const s = es.filter((e) => e.sibling).length;
+  console.log(`\n${es.length} opens, ${s} by a build chat for another issue, ${es.filter((e) => !e.child).length} with no saved child chat found`);
+}
