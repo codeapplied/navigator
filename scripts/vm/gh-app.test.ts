@@ -520,3 +520,28 @@ test("the loop check can't be skipped with gh api writes to the link endpoints; 
   const read = run(["gh", "api", "repos/o/r/issues/1/dependencies/blocked_by"]);
   expect(read.code).toBe(0);
 });
+
+test("--add-sub-issue is checked like --parent; one issue and one link per edit; a failed read stops the run; graphql and create routes are refused (#827)", () => {
+  // #812 has sub-issue #816 would close: #816 is blocked by #765, #765 by #812.
+  graph({ "816.blocked_by": ["765 blocked-by"], "765.blocked_by": ["812 blocked-by"] });
+  for (const args of [["--add-sub-issue", "816"], ["--add-sub-issue=816"]]) {
+    const r = run(["gh", "issue", "edit", "812", ...args]);
+    expect([r.code, r.err.includes("would close a loop"), r.log.includes("issue edit")]).toEqual([2, true, false]);
+  }
+  graph({});
+  for (const args of [["edit", "1", "--add-blocked-by", "2", "--add-blocking", "2"], ["edit", "1", "5", "--add-blocked-by", "2"],
+    ["edit", "1", "--add-blocked-by", "2,3"], ["create", "--title", "t", "--blocking", "2"], ["create", "--title", "t", "--blocked-by=2"]]) {
+    rmSync(log, { force: true });
+    const r = run(["gh", "issue", ...args]);
+    expect([r.code, r.log.includes("gh issue ")]).toEqual([2, false]);
+  }
+  for (const q of ["mutation { addSubIssue(input: {}) { x } }", "mutation { addBlockedBy(input: {}) { x } }"]) {
+    expect(run(["gh", "api", "--write", "graphql", "-f", `query=${q}`]).code).toBe(2);
+  }
+  // A read GitHub fails stops the edit, with a non-zero exit.
+  const fail = join(bin, "gh");
+  writeFileSync(fail, readFileSync(fail, "utf8").replace('if [ "$1" = api ]; then', 'if [ "$1" = api ]; then\n  echo "gh $*" >> "' + log + '"; exit 1'));
+  rmSync(log, { force: true });
+  const r = run(["gh", "issue", "edit", "1", "--add-blocked-by", "2"]);
+  expect([r.code, r.err.includes("couldn't read"), r.log.includes("gh issue edit")]).toEqual([2, true, false]);
+});

@@ -276,13 +276,15 @@ waits_on() { # <repo> <n>: the open issues <n> waits on, one 'number kind' line 
 # Refuses when <to> already waits on <from>, directly or through other issues, as the new link is
 # '<from> waits on <to>'; <kind> is blocked-by or sub-issue.
 refuse_loop() { # <repo> <from> <to> <kind>
-  local r=$1 from=$2 to=$3 kind=$4 cur num k line path= step
+  local r=$1 from=$2 to=$3 kind=$4 cur num k line path= step edges
   [ "$from" != "$to" ] || refuse "#$from can't be linked to itself"
   local -A prev=() how=() seen=([$to]=1)
   local queue=("$to") i=0
   while [ "$i" -lt "${#queue[@]}" ]; do
     cur=${queue[$i]}; i=$((i + 1))
     [ "$i" -le 200 ] || refuse "the loop check passed 200 issues and stopped; check #$from and #$to by hand"
+    # Read first, so a failed read stops the run: a refusal inside <(...) would only end that helper.
+    edges=$(waits_on "$r" "$cur") || exit 2
     while read -r num k; do
       [ -n "$num" ] || continue
       [ -z "${seen[$num]:-}" ] || continue
@@ -300,7 +302,7 @@ $(printf '%s' "$path" | sed 's/^/  /')
   and the new link: #$from $([ "$kind" = blocked-by ] && echo "is blocked by" || echo "has sub-issue") #$to"
       fi
       queue+=("$num")
-    done < <(waits_on "$r" "$cur")
+    done <<<"$edges"
   done
 }
 # Reads the link flags of 'gh issue edit <n> ...' and checks each new link.
@@ -317,13 +319,18 @@ check_loops() { # <gh args after 'issue edit'>
       -R|--repo) next=repo ;;
       --repo=*) r=${a#*=} ;;
       -R?*) r=${a#-R} ;;
-      --add-blocked-by|--add-blocking|--parent) next=$a ;;
-      --add-blocked-by=*|--add-blocking=*|--parent=*) links+=("${a%%=*} ${a#*=}") ;;
+      --add-blocked-by|--add-blocking|--parent|--add-sub-issue) next=$a ;;
+      --add-blocked-by=*|--add-blocking=*|--parent=*|--add-sub-issue=*) links+=("${a%%=*} ${a#*=}") ;;
       -*) ;;
-      *) [ -n "$n" ] || n=$a ;;
+      # Only a number or issue URL is an issue; other words are flag values (--title x). A flag value that
+      # looks like a number counts as a second issue: refused, the safe side.
+      *) [[ "$a" =~ ^#?[0-9]+$ || "$a" == https://*/issues/* ]] || continue
+         [ -z "$n" ] || refuse "link one issue at a time: 'gh issue edit' with a link flag takes a single issue number"; n=$a ;;
     esac
   done
   [ ${#links[@]} -gt 0 ] || return 0
+  # Each link is walked against GitHub as it is now, so two new links in one command could close a loop together.
+  [ ${#links[@]} -eq 1 ] && [[ "${links[0]#* }" != *,* ]] || refuse "add one link per command, so each is checked against the links before it"
   [[ "$r" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || refuse "'$r' is not <owner>/<repo>"
   [[ "$n" =~ ^#?([0-9]+)$ ]] || refuse "name the issue by its number to link it, not '$n'"
   n=${BASH_REMATCH[1]}
@@ -339,6 +346,7 @@ check_loops() { # <gh args after 'issue edit'>
         --add-blocked-by) refuse_loop "$r" "$n" "$v" blocked-by ;;
         --add-blocking) refuse_loop "$r" "$v" "$n" blocked-by ;;
         --parent) refuse_loop "$r" "$v" "$n" sub-issue ;;
+        --add-sub-issue) refuse_loop "$r" "$n" "$v" sub-issue ;;
       esac
     done
   done
@@ -396,7 +404,7 @@ if [ "$cmd" = gh ] && [ "${1:-}" = api ]; then
   if [ "${2:-}" = --write ]; then write=1; set -- api "${@:3}"; fi
   for a in "$@"; do [ "$a" != --write ] || refuse "--write goes right after 'api': gh-app gh api --write <args>"; done
   # A write to the link endpoints skips the loop check in 'gh issue edit' (#827).
-  [ -z "$write" ] || [[ "$*" != *dependencies/blocked_by* && "$*" != *sub_issue* ]] || refuse "link issues with 'gh issue edit --add-blocked-by' or '--parent', which refuse a loop (#827); gh api doesn't"
+  [ -z "$write" ] || [[ "$*" != *dependencies/blocked_by* && "$*" != *sub_issue* && "${*,,}" != *addsubissue* && "${*,,}" != *addblockedby* ]] || refuse "link issues with 'gh issue edit --add-blocked-by' or '--parent', which refuse a loop (#827); gh api doesn't"
   if [ -z "$write" ] && api_write "${@:2}"; then
     retry=() put=
     for a in "${typed[@]}"; do
@@ -416,6 +424,11 @@ case "$cmd" in
     key=$(app_token)
     start
     [ "$1 ${2:-}" != "issue edit" ] || check_loops "${@:3}"
+    if [ "$1 ${2:-}" = "issue create" ]; then
+      for a in "${@:3}"; do
+        case "$a" in --blocked-by|--blocking|--blocked-by=*|--blocking=*) refuse "link a new issue with 'gh issue edit --add-blocked-by' after creating it, which checks for a loop (#827)" ;; esac
+      done
+    fi
     # Commands that need a repo get navigator unless they name one; the working folder holds no clone.
     # stdin is closed: a redirect on the caller's command line runs outside the sandbox and could feed
     # gh a file the sandbox can't read ('--body-file -', 'secret set' with no --body).
