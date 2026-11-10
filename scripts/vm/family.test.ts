@@ -40,7 +40,7 @@ function process_(pid: number, comm: string, start: number, ppid = 1) {
 // A chat: Claude running in a pane, with Claude Code's session file and the pane's start command.
 function chat(pane: string, pid: number, start: number, cmd: string, status = "idle", name = `chat-${pane.slice(1)}`) {
   process_(pid, "claude", start);
-  writeFileSync(join(sess, `${pid}.json`), JSON.stringify({ pid, procStart: String(start), tmux: `main:@1.${pane}`, status, name }));
+  writeFileSync(join(sess, `${pid}.json`), JSON.stringify({ pid, procStart: String(start), tmux: `main:@1.${pane}`, status, name, sessionId: `s-${pid}` }));
   writeFileSync(join(panes, pane), cmd);
 }
 const gone = (pid: number) => { rmSync(join(proc, String(pid)), { recursive: true, force: true }); rmSync(join(sess, `${pid}.json`), { force: true }); };
@@ -48,7 +48,7 @@ const gone = (pid: number) => { rmSync(join(proc, String(pid)), { recursive: tru
 function fam(selfPid: number, args: string[], extra: Record<string, string> = {}) {
   const p = Bun.spawnSync(["bun", SCRIPT, ...args], {
     env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, FAMILY_DIR: recs, FAMILY_SESSIONS: sess,
-      FAMILY_PROC: proc, FAMILY_SELF_PID: String(selfPid), ...extra },
+      FAMILY_PROC: proc, FAMILY_SELF_PID: String(selfPid), FAMILY_POLL_TRIES: "0", ...extra },
     stdout: "pipe", stderr: "pipe",
   });
   return { code: p.exitCode, out: p.stdout.toString().trim(), err: p.stderr.toString().trim() };
@@ -63,6 +63,8 @@ function opens(parentPid: number, parentPane: string, childPane: string, childPi
     : `CLAUDE_PANE=1 NAVI_PARENT=${parentPane} NAVI_LAUNCH=${id} bash -lc '/x/issue-window.sh run ${issue} demo opus'`;
   chat(childPane, childPid, childPid * 10, cmd, status);
   fam(childPid, ["child", id, String(childPid)], { TMUX_PANE: childPane });
+  // The detached recorder, run in the foreground here: one try, the session file is already there.
+  fam(childPid, ["child-session", id], { FAMILY_POLL_TRIES: "1" });
   return id;
 }
 const sent = () => (existsSync(log) ? readFileSync(log, "utf8").split("\n").filter((l) => l.startsWith("tmux send-keys")) : []);
@@ -125,6 +127,23 @@ describe("identity checked live", () => {
     expect(r.code).toBe(2);
     expect(r.out).toContain("the chat in %2 (claude 222) is not the one its parent started (claude 200)");
     expect(sent()).toEqual([]);
+  });
+
+  test("the same process switched to another conversation (/resume) is not the chat its parent started", () => {
+    abcd();
+    const f = join(sess, "200.json");
+    writeFileSync(f, readFileSync(f, "utf8").replace('"s-200"', '"s-other"'));
+    expect(fam(100, ["exit", "%2"]).out).toContain("the chat in %2 switched to another conversation");
+    expect(sent()).toEqual([]);
+  });
+
+  test("a chat whose conversation was never recorded is refused", () => {
+    chat("%1", 100, 1000, "bash -l");
+    const id = fam(100, ["launch"]).out;
+    chat("%2", 200, 2000, `CLAUDE_PANE=1 NAVI_PARENT=%1 NAVI_LAUNCH=${id} bash -lc '/x/issue-window.sh run 12 demo opus'`);
+    fam(200, ["child", id, "200"], { TMUX_PANE: "%2" });
+    writeFileSync(join(maps, "12"), "1");
+    expect(fam(100, ["exit", "%2"]).out).toContain("%2's chat never had its conversation recorded");
   });
 
   test("a restart writes no new child record: the launch keeps its first chat", () => {
@@ -229,7 +248,7 @@ test("family-launch.sh records the child under its own pid, then becomes the pro
   chmodSync(wrap, 0o755);
   const p = Bun.spawnSync(["bash", wrap, "bash", "-c", "echo pid=$$"], {
     env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, FAMILY_DIR: recs, FAMILY_SESSIONS: sess, FAMILY_PROC: proc,
-      NAVI_LAUNCH: id, TMUX_PANE: "%2" }, stdout: "pipe" });
+      NAVI_LAUNCH: id, TMUX_PANE: "%2", FAMILY_POLL_TRIES: "0" }, stdout: "pipe" });
   const pid = Number(p.stdout.toString().match(/pid=(\d+)/)![1]);
   const rec = JSON.parse(readFileSync(join(recs, `${id}.json`), "utf8"));
   expect(rec.child).toMatchObject({ pane: "%2", pid, start: "4242" });

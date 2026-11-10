@@ -18,7 +18,8 @@
 //
 // Run: bun scripts/vm/family.ts launch                   in the parent's tool call: write the
 //                                                        parent half, print the launch id
-//      bun scripts/vm/family.ts child <id> <pid>         family-launch.sh: write the child half, once
+//      bun scripts/vm/family.ts child <id> <pid>         family-launch.sh: write the child half, once; a detached
+//                                                        child-session <id> then records its conversation id
 //      bun scripts/vm/family.ts check <pane|name> exit|message
 //                                                        the verdict for this chat; exit 0 allowed, 2 refused
 //      bun scripts/vm/family.ts exit <pane>              check, then type /exit into that pane
@@ -90,7 +91,7 @@ export function myClaude(from = Number(process.env.FAMILY_SELF_PID ?? process.pi
   return null;
 }
 
-export interface Session { pid: number; pane: string; status: string; name: string; start: string }
+export interface Session { pid: number; pane: string; status: string; name: string; start: string; session: string }
 // Claude Code's own records of running chats, kept only while their process runs.
 export function sessions(): Session[] {
   let files: string[] = [];
@@ -101,7 +102,7 @@ export function sessions(): Session[] {
       const j = JSON.parse(readFileSync(join(SESSIONS, f), "utf8"));
       const pane = String(j.tmux ?? "").match(/(%\d+)$/)?.[1];
       if (!pane) continue;
-      const s = { pid: Number(j.pid), pane, status: String(j.status ?? ""), name: String(j.name ?? ""), start: String(j.procStart ?? "") };
+      const s = { pid: Number(j.pid), pane, status: String(j.status ?? ""), name: String(j.name ?? ""), start: String(j.procStart ?? ""), session: String(j.sessionId ?? "") };
       if (alive(s)) out.push(s);
     } catch { /* a half-written file: skip */ }
   }
@@ -117,7 +118,7 @@ export const parentIn = (cmd: string) => cmd.match(/(?:NAVI_PARENT|CLAUDE_FROM)=
 export const launchIn = (cmd: string) => cmd.match(/NAVI_LAUNCH=([a-z0-9]+)/)?.[1] ?? null;
 export const issueIn = (cmd: string) => { const m = cmd.match(/issue-window\.sh run (\d+) /); return m ? Number(m[1]) : null; };
 
-export interface Launch { id: string; at: string; parent: { pane: string } & Proc; child?: { pane: string; at: string } & Proc }
+export interface Launch { id: string; at: string; parent: { pane: string } & Proc; child?: { pane: string; at: string; session?: string } & Proc }
 const recPath = (id: string) => join(DIR, `${id}.json`);
 export function readLaunch(id: string | null): Launch | null {
   if (!id || !/^[a-z0-9]+$/.test(id)) return null;
@@ -138,6 +139,9 @@ function holds(pane: string, cmd: string, parent: Proc, live: Session[]): string
   const now = live.find((s) => s.pane === pane);
   if (!now) return `no Claude runs in ${pane} now (a bare shell or a closed chat)`;
   if (now.pid !== rec.child.pid || now.start !== rec.child.start) return `the chat in ${pane} (claude ${now.pid}) is not the one its parent started (claude ${rec.child.pid}): the pane was restarted or resumed`;
+  // The same process may hold another conversation (/resume, /clear): the one recorded at its start must still run.
+  if (!rec.child.session) return `${pane}'s chat never had its conversation recorded`;
+  if (now.session !== rec.child.session) return `the chat in ${pane} switched to another conversation since its parent started it`;
   return null;
 }
 
@@ -239,6 +243,18 @@ if (import.meta.main) {
     if (!rec || rec.child || !st || !pane) process.exit(0);
     rec.child = { pane, pid, start: st.start, at: new Date().toISOString() };
     writeFileSync(recPath(rec.id), JSON.stringify(rec) + "\n");
+    // Claude writes its session file only once started: a detached helper waits for it and records the conversation.
+    Bun.spawn(["setsid", "bun", import.meta.path, "child-session", rec.id], { stdio: ["ignore", "ignore", "ignore"] }).unref();
+  } else if (cmd === "child-session") {
+    // Once: the first conversation seen in the child's process, within FAMILY_POLL_TRIES seconds (120).
+    const tries = Number(process.env.FAMILY_POLL_TRIES ?? 120);
+    for (let i = 0; i < tries; i++) {
+      const rec = readLaunch(a ?? null);
+      if (!rec?.child || rec.child.session) break;
+      const s = sessions().find((x) => x.pid === rec.child!.pid && x.start === rec.child!.start && x.session);
+      if (s) { rec.child.session = s.session; writeFileSync(recPath(rec.id), JSON.stringify(rec) + "\n"); break; }
+      await Bun.sleep(Number(process.env.FAMILY_POLL_MS ?? 1000));
+    }
   } else if ((cmd === "check" && a && (b === "exit" || b === "message")) || (cmd === "exit" && a)) {
     const v = check(a!, cmd === "exit" ? "exit" : (b as Kind));
     console.log(v.line);
