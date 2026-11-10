@@ -4,12 +4,12 @@
 //
 //   answered    answered, under 10 min ago: the asking chat's wake-up (wait.ts) has that long to act
 //   orphaned    answered, unspent 10 min, issue open, no live chat in issue-<n>'s worktree, worktree saved:
-//               the reconciler claims the issue (gh-project start, cap of 5 kept; a dead chat's claim is released
+//               the reconciler claims the issue (gh-project start; a dead chat's claim is released
 //               first), opens a fresh chat (issue-window.sh open, or a restart of the crashed build pane that waits
 //               for r), then posts a relay-reopened marker. Once per Question: the marker is on GitHub; a refused
 //               claim or failed open posts none and is tried again next run
 //   listed      answered and unspent, but not opened, with why: a live chat holds the issue, the worktree holds
-//               unsaved work, the issue is closed, it was already reopened, the cap of 5 is full, the open failed
+//               unsaved work, the issue is closed, it was already reopened, the claim was refused, the open failed
 //   too late    ticked or replied after its end, or answered and left until its end
 //   refused     answered, then refused for good (a second answer, a changed question); ask again
 //
@@ -224,7 +224,7 @@ export function run(deps: Deps, dryRun = false): Saved {
     if (!s.ok) { fail(`the claim was refused; the next run tries again: ${s.why}`); continue; }
     const r = o.respawn ? deps.respawn(o.respawn) : deps.open(o.issue);
     if (!r.ok) {
-      // No chat holds the claim: free the slot so the cap of 5 doesn't carry an empty one.
+      // No chat holds the claim: free the claim so no empty one stays.
       try { deps.release(o.issue); } catch { /* listed below either way */ }
       fail(`the chat did not open (claim released); the next run tries again: ${r.why}`);
       continue;

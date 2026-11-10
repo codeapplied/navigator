@@ -14,7 +14,7 @@ From `docs/issue-anatomy.md`, `.github/workflows/`, and the repo settings read 2
 
 | Part | What it does |
 |---|---|
-| Navigator board (GitHub Project) | Status, Track, Size, Priority fields; WIP cap of 5 In progress (`gh-project`) |
+| Navigator board (GitHub Project) | Status, Track, Size, Priority fields; no WIP cap since #899 (`gh-project`) |
 | Blocked-by links + sub-issues | order within and across Tracks; `--add-blocked-by` |
 | 4 workflows | `assignee-follows-you-next`, `choices-timer`, `choices` (flip to `claude-next` when a choice is met), `test` |
 | 1 ruleset `main` | active; rules: `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks`; no bypass actors `[Read]` via `gh api repos/codeapplied/navigator/rulesets` |
@@ -108,7 +108,7 @@ Source for the descriptions: web search 2026-10-26 (snippets, not the repos' fil
 
 ## What the setup does that the tools don't
 
-- Work guard, WIP cap of 5, issue panes and worktrees per issue, and the start check before the first change: none of the plugins above offers these.
+- Work guard, issue panes and worktrees per issue, and the start check before the first change: none of the plugins above offers these.
 - Bot identities per role (builder, reviewer): `github` and `gitkraken` would add a second identity path.
 - Choices flow (`choices.yml`, `you-next` / `claude-next`): no marketplace tool read does this.
 
