@@ -255,7 +255,10 @@ case "$cmd" in
         lslug=$(bun "$(dirname "$SELF")/tab-name.ts" slug "$(gh-app gh issue view "$line" --json title --jq .title 2>/dev/null || true)" 2>/dev/null || true)
         [ -z "$lslug" ] || newname="$line-$lslug"
       fi
-      cmd_run="CLAUDE_PANE=1 NAVI_PARENT=${TMUX_PANE:-none} bash -lc '$SELF run $n $slug $model'"
+      # The launch record (#883): this chat's Claude, by process id and start time, as the parent; run
+      # adds the child once its Claude starts (family-launch.sh). None when no Claude runs this.
+      launch=$(bun "$(dirname "$SELF")/family.ts" launch 2>/dev/null || true)
+      cmd_run="CLAUDE_PANE=1 NAVI_PARENT=${TMUX_PANE:-none}${launch:+ NAVI_LAUNCH=$launch} bash -lc '$SELF run $n $slug $model'"
       if [ -n "$tab" ]; then
         p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$tab:" -c "$wt" "$cmd_run")
       else
@@ -280,7 +283,11 @@ case "$cmd" in
     code=0
     began=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     rm -f "$STATE/crashed-$n" "$STATE/shell-$n"
-    claude --name "$n-$slug" --model "$model" "issue $n" || code=$?
+    # Only the first start goes through family-launch.sh: a resume or a respawn is not the chat the parent started (#883).
+    # A copy of this script with no launcher beside it starts Claude plainly, unrecorded.
+    fl=$(dirname "$SELF")/family-launch.sh
+    [ -x "$fl" ] || fl=
+    ${fl:+"$fl"} claude --name "$n-$slug" --model "$model" "issue $n" || code=$?
     while [ "$code" -ne 0 ]; do
       mkdir -p "$STATE" && echo "$code" > "$STATE/crashed-$n"
       echo
