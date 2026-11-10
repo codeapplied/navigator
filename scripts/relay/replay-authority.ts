@@ -115,13 +115,21 @@ export function byKind(qs: ChildQ[]): string[] {
 }
 
 // Hand labels (#896): a reader's sort of the rows the keyword sort put in the parent buckets or in no kind,
-// keyed by chat id (8 characters) and IST minute, no chat text. The keyword sort beside it shows how far a
+// keyed by chat id (8 characters) and IST minute, no chat text. The job seeker's bucket wasn't read. The keyword sort beside it shows how far a
 // parent could trust it; rows with no label weren't read.
 export interface HandLabel { chat: string; at: string; label: Exclude<Bucket, "no kind"> }
 const istMinute = (at: number) => new Date(at + 5.5 * 3_600_000).toISOString().slice(0, 16);
 export function handSort(qs: ChildQ[], labels: HandLabel[]): string[] {
+  // Only the buckets that were read take a label, and each label once: a chat can ask twice in one minute.
   const by = new Map(labels.map((l) => [`${l.chat} ${l.at}`, l.label]));
-  const read = qs.map((q) => ({ q, hand: by.get(`${q.chat.slice(0, 8)} ${istMinute(q.askedAt)}`) })).filter((r) => r.hand);
+  const read = qs.flatMap((q) => {
+    if (q.bucket === "ask the job seeker") return [];
+    const k = `${q.chat.slice(0, 8)} ${istMinute(q.askedAt)}`;
+    const hand = by.get(k);
+    if (!hand) return [];
+    by.delete(k);
+    return [{ q, hand }];
+  });
   const out = ["| Keyword sort → hand sort | parent alone | parent then tell | ask the job seeker |", "|---|---|---|---|"];
   for (const b of BUCKETS) {
     const xs = read.filter((r) => r.q.bucket === b);

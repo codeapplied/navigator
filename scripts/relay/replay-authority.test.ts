@@ -65,6 +65,13 @@ describe("the hand sort beside the keyword sort", () => {
     expect(out).toContain("Read by hand: 2 of 3");
     expect(out.find((l) => l.startsWith("| parent alone | 1 | 1 "))).toBeDefined();
   });
+  test("one label is used once, and never on the job seeker's bucket, which wasn't read", () => {
+    const at = Date.parse("2026-11-05T16:20:10Z");
+    const base: ChildQ = { chat: "cccccccc-x", askedAt: at, topic: "merge", asked: "a", answer: "A", bucket: "parent alone", by: "kind merge", how: "agree" };
+    const qs: ChildQ[] = [{ ...base, bucket: "ask the job seeker" }, base, { ...base, askedAt: at + 20_000, asked: "b" }];
+    const out = handSort(qs, [{ chat: "cccccccc", at: "2026-11-05T21:50", label: "parent alone" }]);
+    expect(out).toContain("Read by hand: 1 of 3");
+  });
 });
 
 describe("the table", () => {
