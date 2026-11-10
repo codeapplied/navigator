@@ -326,11 +326,21 @@ if (import.meta.main) {
   const since = Date.now() - days * DAY;
   // Read wider than the window, so a chat that began before it still links to its children.
   const { index, text } = readChats(PROJECTS, since - 30 * DAY);
-  const scans = index.chats.filter((c) => !c.subagentOf).map((c) => scanChat(text.get(c.chat)!, c.chat));
+  // One chat's text at a time: keep what it yields, drop the text (#896).
+  const scans: ReturnType<typeof scanChat>[] = [];
+  const all: Relay[] = [];
+  const typed = new Map<string, Typed[]>();
+  for (const c of index.chats) {
+    if (c.subagentOf) continue;
+    const t = text.get(c.chat) ?? "";
+    scans.push(scanChat(t, c.chat));
+    all.push(...relaysIn(t, c.chat));
+    typed.set(c.chat, typedIn(t));
+  }
   const waits = measure(scans.flatMap((s) => s.waits), index).filter((w) => w.at >= since).sort((a, b) => a.at - b.at);
   const unanswered = scans.flatMap((s) => s.unanswered).filter((u) => u.at >= since);
-  const relays = index.chats.flatMap((c) => (c.subagentOf ? [] : relaysIn(text.get(c.chat)!, c.chat))).filter((r) => r.at >= since && r.kind === "session").sort((a, b) => a.at - b.at);
-  const rows = relayRows(relays, index, (chat) => typedIn(text.get(chat) ?? ""));
+  const relays = all.filter((r) => r.at >= since && r.kind === "session").sort((a, b) => a.at - b.at);
+  const rows = relayRows(relays, index, (chat) => typed.get(chat) ?? []);
   if (args.includes("--relays")) {
     if (args.includes("--json")) console.log(JSON.stringify(rows, null, 1));
     else for (const r of rows) console.log(relayLine(r));

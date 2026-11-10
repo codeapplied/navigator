@@ -18,7 +18,7 @@
 //                                                     (scripts/vm/next-issue.ts) and what was built next
 // Tests: bun test scripts/pane-tree.test.ts
 
-import { readChats, typedIn, type ChatInfo } from "./chats.ts";
+import { readChats, typedIn, type ChatInfo, type ChatText } from "./chats.ts";
 import { PROJECTS } from "./slips.ts";
 import { pick, type Node } from "./vm/next-issue.ts";
 
@@ -54,7 +54,7 @@ export interface Edge {
   sibling: boolean; // a build chat opened a pane for another issue
 }
 
-export function edges(chats: ChatInfo[], text: Map<string, string>): Edge[] {
+export function edges(chats: ChatInfo[], text: ChatText): Edge[] {
   const firstTyped = new Map<string, string>();
   for (const c of chats) {
     if (c.subagentOf) continue;
