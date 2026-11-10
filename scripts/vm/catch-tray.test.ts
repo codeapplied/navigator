@@ -57,6 +57,14 @@ test("the helper gets the excerpt quoted as data, told to write what it shows an
   expect(helperPrompt({ name: 'x' }, '')).not.toContain('Found so far fold')
 })
 
+test('the helper writes a short Scene from the catch, naming the chat that caught it (#891)', () => {
+  const p = helperPrompt({ name: 'x', text: 'it broke' }, 'it keeps happening', chatOf('/w/issue-873-parent'))
+  expect(p).toContain('short Scene right after Why')
+  expect(p).toContain('the chat working on #873')
+  expect(p).toContain('What bugged them row')
+  expect(p).toContain('A comment on an open issue needs no Scene')
+})
+
 test('a watched catch keeps its excerpt (#670)', () => {
   const t = watch(applyText(EMPTY, `saw 3 files\n${CATCH}`, 'c1'), G, 'c1')
   expect(t.watched[0]!.context).toContain('saw 3 files')

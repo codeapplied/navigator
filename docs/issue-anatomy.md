@@ -72,9 +72,9 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `~/.claude/rules/catch-tray.md` | when and how to write a 🔔 side note so the tray shows it | #413, #570, #573 |
 | `~/.claude/rules/parking-band.md` | when and how to write a 📍 line | #397, #407 |
 | **Skills** | | |
-| `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, Track, Size, Priority, links; filing a catch; a security finding's sub-issue | #293, #251, #507 |
+| `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, Track, Size, Priority, links; filing a catch; the Scene block; a security finding's sub-issue | #293, #251, #507, #891 |
 | `.claude/skills/yaarjoy-navi-handoff` | where a chat's state goes (Stopped at, touched issue, new issue, tray, repo file) and the Stopped at template | #668 |
-| `.claude/skills/yaarjoy-navi-issue-start` | claim, start check (a new role on GitHub gets its own bot), body rewrite, own pane, worktree refusals, building, change map, next up | #293, #340, #446, #507, #531 |
+| `.claude/skills/yaarjoy-navi-issue-start` | claim, start check (a new role on GitHub gets its own bot), body rewrite, own pane, worktree refusals, building, change map, next up | #293, #340, #446, #507, #531, #891 |
 | `~/.claude/skills/yaarjoy-git` | branch, commit, push, review, PR, auto-merge, clean up | setup (2026-10-11), #528 |
 | `grilling`, `domain-modeling` (mattpocock-skills) | the start check's questioning and domain terms | plugin |
 | **Scripts** | | |
@@ -84,6 +84,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/vm/next-issue.ts` | the parent's next pick after a done child: the ready issue in its own sub-issue family that unblocks the most, with the reason; `none:` and why when nothing is ready or 5 are In progress | #873 |
 | `scripts/vm/family.ts` | the family access matrix: which chat may reach which, checked live right before each send (launch record, Claude's session file, process start time); `exit <pane>` types `/exit` into a done own child, the one key a chat types into another chat; `check <pane or name> message` before a SendMessage; `family-replay.ts` runs past sends through it | #883 |
 | `scripts/pane-tree.ts` | who opened which pane, from saved chats and tmux's `NAVI_PARENT`/`CLAUDE_FROM`: Mermaid graph, `--lint` for a build that opened a pane, `--replay` of the next-pick rule | #873 |
+| `scripts/scene.ts`, `scripts/scene-replay.ts`, `scripts/scene-live.ts` | the Scene block (#891): `scene.ts check` lists issues filed since the rollout with no `**Scene**` (or a `<!-- no-scene: reason -->` mark); `read <n>` prints the two-line read-back the start check opens with; `scene-replay.ts` counts, over saved chats, new chats whose first question asked what the filed body already said, rule printed with every row; `scene-live.ts` plants an issue with a Scene and checks a headless chat's first reply quotes it | #891 |
 | `scripts/vm/ship` | `open <issue>…`: push the branch (navigator through `gh-app`, claude-config plain git) and open its PR with a `Closes #n` line per issue; `land <pr>`: auto-merge, wait for checks and `MERGED`, refresh and fast-forward main, wait out `config.lock`, delete the branch; stops at the first failing step, a re-run continues (the review stays with Claude between the two) | #382 |
 | `scripts/vm/claude-pane-place.sh` | places the new pane: in its line of work's tab (`line-<n>`, with a bar notice), or beside the job seeker's pane for a plain Claude window | #335, #520 |
 | `scripts/vm/tab-name.ts` | renames the tab (`<n>-<slug>`, `main·<topic>`), window (`chat`) and VS Code title (`#<n> <slug>`, `⏳`) as the work changes; tabs are found by `@line` | #583 |
@@ -129,7 +130,7 @@ The rules: `docs/agents/issue-tracker.md` (Conventions, Formatting code) and the
 | Piece | Rule |
 |---|---|
 | Title | ≤ 60 characters, part name first (`Issue map:`), the task or problem only (#455) |
-| Body | bold labels, not headings: **Why** (the job seeker's words quoted word for word, then one line) · **Done when** (task list, last box the Check line, #527) · **Links**; **Not included**, **Decisions**, **Result** only when they carry something (#456) |
+| Body | bold labels, not headings: **Why** (the job seeker's words quoted word for word, then one line) · **Scene** (on an issue filed from a chat: the moment, what bugged them, the screen record; the start check reads it back, #891) · **Done when** (task list, last box the Check line, #527) · **Links**; **Not included**, **Decisions**, **Result** only when they carry something (#456) |
 | Start check | first a still-needed check on both paths (#669); then small (Size XS/S) or full (M+); moves up on new behaviour, a reversal, the job seeker's choice, a new bot, cost or risk (#425); both rewrite the body itself; a `body updated` comment notifies (#457) |
 | Colored boxes | 🟦 NOTE facts · 🟩 TIP Claude's pick · 🟪 IMPORTANT job seeker's turn · 🟨 WARNING risk · 🟥 CAUTION can't undo (#241) |
 | Line tables | solid: checks · double: decisions · dotted: before/after; ≤ 40 chars wide for a phone |

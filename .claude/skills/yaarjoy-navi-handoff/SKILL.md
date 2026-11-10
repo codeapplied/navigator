@@ -16,7 +16,7 @@ Take the first row that fits.
 | Work merged and the change map posted | nothing: the change map is the handoff | |
 | The chat's own issue, stopping before the merge | **Stopped at** comment on it (below) | automatic (#579) |
 | An issue the chat only touched, with news a later chat needs | comment on it, once per chat (a repeat edits it) | facts: free. A decision or a question: ask the job seeker first |
-| New topic, planned work, won't finish here | new issue by `yaarjoy-navi-issue-file` (its search-first branches pick comment, reopen or new); body by the Formatting code with **Found so far** | propose it in chat, post on the job seeker's yes |
+| New topic, planned work, won't finish here | new issue by `yaarjoy-navi-issue-file` (its search-first branches pick comment, reopen or new); body by the Formatting code with a **Scene** (`yaarjoy-navi-issue-file`, #891) and **Found so far** | propose it in chat, post on the job seeker's yes |
 | A problem seen along the way, nobody asked | no handoff: a 🔔 side note for the catch tray | the job seeker presses File |
 | A lasting decision or finding | a repo file (ADR, spec, `docs/research/`) by PR, plus a one-line pointer on the issue | |
 | Only how Claude runs the work (model, window) | the issue's rewrite comment | |

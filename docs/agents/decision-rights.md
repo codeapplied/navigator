@@ -19,7 +19,7 @@ Sorted by how easy the call is to undo, easiest first. Counts are from the waits
 | Decision | Right | Undo | Waits seen |
 |---|---|---|---|
 | **How-questions**: wording, order, method, file layout, which tool or skill | Alone | edit it back | inside "question round" and "other" |
-| **A start check with no open question left**: start the build, any Size ("starting now, say stop to halt") | Alone | "stop"; the branch is unmerged | 72 bare "go" answers |
+| **A start check with no open question left**: start the build, any Size ("starting now, say stop to halt"); an issue with a Scene waits for "go" after its read-back (#891) | Alone | "stop"; the branch is unmerged | 72 bare "go" answers |
 | Merging Claude's own reviewed PR | Alone (already: `yaarjoy-git`); not logged, the PR is its record | revert PR | 28, 21 took the box |
 | **GitHub housekeeping**: a comment the plan named, closing an issue settled by other work (with clear evidence; reverses #669's close-on-yes), filing an issue from an agreed plan | Act then tell | delete the comment, reopen, close | 59, 27 took the box |
 | Any call that reverses an earlier decision, or adds a bot, a cost or an install (a start check or a tool pick included) | Waits | none safe | |
