@@ -110,11 +110,15 @@ export function questionIn(record: any, qid: string, now: Date): Question | stri
 
 // --- the family line, from the launch records ----------------------------------------------------------------------
 
+// A chat named as the child in two records has a forged one: its line stops there, so nothing above it
+// counts (security review, #906). Records are joy's files: this stops a slip, not a forger (#906).
 export function ancestorsIn(launches: Launch[], me: Chat): Chat[] {
   const line: Chat[] = [me];
   for (let at = me, i = 0; i < 16; i++) {
-    const up = launches.find((l) => l.child && same(l.child, at));
-    if (!up) break;
+    const ups = launches.filter((l) => l.child && same(l.child, at));
+    if (ups.length !== 1) break;
+    const up = ups[0];
+    if (line.some((c) => same(c, up.parent))) break;
     at = { pid: up.parent.pid, start: up.parent.start };
     line.push(at);
   }

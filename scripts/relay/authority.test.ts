@@ -168,4 +168,15 @@ describe("the family line", () => {
     expect(ancestorsIn(LAUNCHES, grand)).toEqual([grand, child, top]);
     expect(ancestorsIn(LAUNCHES, top)).toEqual([top]);
   });
+
+  test("a chat named as child in a second, forged record has no line above it (#906)", () => {
+    const forged = [...LAUNCHES, launch({ pid: 999, start: "9" }, child)];
+    expect(ancestorsIn(forged, grand)).toEqual([grand, child]);
+    const r = typedYes();
+    expect(judge({ message: signed(r.id), kind: "pick", issue: ISSUE, me: grand }, { ...deps(), ancestors: (me) => ancestorsIn(forged, me) })).toMatchObject({ ok: false, reason: expect.stringContaining("family line") });
+  });
+
+  test("a loop of records ends", () => {
+    expect(ancestorsIn([launch(child, grand), launch(grand, child)], grand)).toEqual([grand, child]);
+  });
 });
