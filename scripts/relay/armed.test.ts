@@ -31,3 +31,16 @@ test("a second post is refused while the first Question has no wait, and allowed
   arm(first.id);
   expect(post(ISSUE, { kind: "pick", action: "merge the other PR" }, unarmed).id).not.toBe(first.id);
 });
+
+test("unarmed lists a waiting Question with no wait, and none once it has one or is spent", async () => {
+  const { unarmed } = await import("./ask.ts");
+  const sim = new Sim();
+  const deps = { ...sim.askDeps(), armed: isArmed };
+  const q = post(ISSUE, { kind: "pick", action: "merge the test PR" }, deps);
+  expect(unarmed(ISSUE, deps)).toEqual([q.id]);
+  arm(q.id);
+  expect(unarmed(ISSUE, deps)).toEqual([]);
+  disarm(q.id);
+  sim.clock = q.expires ? Date.parse(q.expires) + 60_000 : sim.clock;
+  expect(unarmed(ISSUE, { ...sim.askDeps(), armed: isArmed })).toEqual([]);
+});

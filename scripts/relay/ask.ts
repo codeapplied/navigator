@@ -9,6 +9,7 @@
 //      bun scripts/relay/ask.ts withdraw <issue> <Q-id>
 //      bun scripts/relay/ask.ts supersede <issue> <Q-id> --kind <kind> --action "<plain words>" [--option ...] [--minutes N]
 //      bun scripts/relay/ask.ts tidy <issue>
+//      bun scripts/relay/ask.ts unarmed <issue>     the waiting Questions with no wait.ts running (the Stop check, #881)
 // Exit 0 done, 1 refused, 2 usage.
 
 import { ASKER, JOB_SEEKER, LIFETIME_MS, Refusal, fingerprint, is, readComment, whole } from "./check.ts";
@@ -283,6 +284,12 @@ export function look(issue: number, deps: Deps = github) {
   return questionsOn(record, issue).map((id) => lifeOf(record, id, deps.now()));
 }
 
+// Questions still waiting on the job seeker with no wait.ts running: the Stop check's notice (#881).
+export function unarmed(issue: number, deps: Deps = github): string[] {
+  const record = deps.read(issue);
+  return questionsOn(record, issue).filter((id) => WAITING.includes(lifeOf(record, id, deps.now()).state as State) && !deps.armed(id));
+}
+
 // --- Asking-side attacks (#864): who could post, alter, replay or disguise a question, and what stops each.
 // Every one is a test in ask.test.ts, by its name.
 export const ATTACKS: { name: string; stoppedBy: string }[] = [
@@ -326,6 +333,8 @@ if (import.meta.main) {
       console.log(`asked ${q.id}: ${q.url}\nfingerprint ${q.fp}\nexpires ${q.expires} (${ist(Date.parse(q.expires))})\nyes box: ${q.id}: ${optionsOf(askOf())[0]}\nnow run this as a background job (run_in_background), so the answer wakes this chat:\n${waitCommand(issue, q.id)}`);
     } else if (cmd === "look" && issue) {
       for (const l of look(issue)) console.log(`${l.id}: ${l.state}${l.unreadable ? ` (${l.unreadable})` : ""}${l.history.map((h) => `\n  ${ist(h.at)} ${h.event}: ${h.cell.verdict}${h.cell.to !== h.from ? ` → ${h.cell.to}` : ""}`).join("")}`);
+    } else if (cmd === "unarmed" && issue) {
+      for (const id of unarmed(issue)) console.log(id);
     } else if (cmd === "withdraw" && issue && idArg) {
       const r = withdraw(issue, idArg);
       console.log(`${r.id}: ${r.from} → ${r.to}`);
