@@ -266,7 +266,7 @@ The SHA-256 a Question's choice marker carries as `fp=`: `fingerprint()` in `scr
 _Avoid_: Hash, checksum, plan ID
 
 **Parent chat**:
-The chat the job seeker asked to work on an issue: it opens the build panes for that issue's family, watches each to its end, pings a build on an answered Question, and opens the next issue's pane, up to the cap of 5 (#873, #869). When it is gone, the reconciler (`scripts/relay/reconcile.ts`, every 5 min) reopens an answered Question no chat spent in 10 min (#870).
+The chat the job seeker asked to work on an issue: it opens the build panes for that issue's family, watches each to its end, pings a build on an answered Question, and opens the next issue's pane (#873, #869). When it is gone, the reconciler (`scripts/relay/reconcile.ts`, every 5 min) reopens an answered Question no chat spent in 10 min (#870).
 _Avoid_: Commander (its old name, #848, #851, #860), launcher, orchestrator
 
 **Orphaned answer**:
