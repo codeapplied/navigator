@@ -66,7 +66,7 @@ function run(...args: string[]) { return runWith(undefined, ...args); }
 function runWith(keys: string | undefined, ...args: string[]) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], {
     env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
-      ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", ISSUE_WATCH_ANSWERS: join(bin, "answers"), ...extraEnv, NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
+      FAMILY_PROC: join(dir, "no-proc"), ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", ISSUE_WATCH_ANSWERS: join(bin, "answers"), ...extraEnv, NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
       GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
       GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
     stdin: keys === undefined ? "ignore" : Buffer.from(keys), stdout: "pipe", stderr: "pipe",
@@ -475,6 +475,24 @@ describe("open --after", () => {
     writeFileSync(join(dir, "tab-exists"), "");
     expect(run("open", "7", "demo", "--after", "6").code).toBe(0);
     expect(calls()).toContain("-t $3: -c " + wt + " CLAUDE_PANE=1 NAVI_PARENT=%5 bash -lc");
+  });
+
+  test("run under a Claude chat, open writes the launch record and the pane carries its id (#883)", () => {
+    // A fake /proc holding one Claude process (pid 4000, started at tick 77) that open runs under.
+    const proc = join(dir, "proc"), sess = join(dir, "sessions");
+    mkdirSync(join(proc, "4000"), { recursive: true });
+    mkdirSync(sess, { recursive: true });
+    writeFileSync(join(proc, "4000", "comm"), "claude\n");
+    writeFileSync(join(proc, "4000", "stat"), ["4000 (claude) S 1", ...Array(17).fill(0), 77, 0].join(" ") + "\n");
+    extraEnv = { TMUX_PANE: "%5", FAMILY_PROC: proc, FAMILY_SESSIONS: sess, FAMILY_SELF_PID: "4000" };
+    writeFileSync(join(dir, "opener"), "$1|514|chat\n");
+    writeFileSync(join(dir, "tab-exists"), "");
+    expect(run("open", "7", "demo").code).toBe(0);
+    const id = calls().match(/NAVI_PARENT=%5 NAVI_LAUNCH=([a-f0-9]{12}) bash -lc/)?.[1];
+    expect(id).toBeDefined();
+    const rec = JSON.parse(readFileSync(join(dir, ".cache/claude-family", `${id}.json`), "utf8"));
+    expect(rec.parent).toEqual({ pane: "%5", pid: 4000, start: "77" });
+    rmSync(proc, { recursive: true, force: true });
   });
 
   test("a second done report opens nothing: the next open after the same issue refuses and names the first", () => {
