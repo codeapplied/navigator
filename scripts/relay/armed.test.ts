@@ -44,3 +44,12 @@ test("unarmed lists a waiting Question with no wait, and none once it has one or
   sim.clock = q.expires ? Date.parse(q.expires) + 60_000 : sim.clock;
   expect(unarmed(ISSUE, { ...sim.askDeps(), armed: isArmed })).toEqual([]);
 });
+
+test("wait.ts marks its Question while it runs and clears the mark on SIGTERM", async () => {
+  const p = Bun.spawn(["bun", `${import.meta.dir}/wait.ts`, String(ISSUE), `Q-${ISSUE}-1`], { env: { ...process.env, RELAY_ARMED_DIR: dir, RELAY_GH: "false", ANSWER_WAIT_EVERY: "0.2" }, stdout: "pipe", stderr: "pipe" });
+  for (let i = 0; i < 50 && !isArmed(`Q-${ISSUE}-1`); i++) await Bun.sleep(100);
+  expect(isArmed(`Q-${ISSUE}-1`)).toBe(true);
+  p.kill("SIGTERM");
+  await p.exited;
+  expect(isArmed(`Q-${ISSUE}-1`)).toBe(false);
+});
