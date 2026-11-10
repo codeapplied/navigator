@@ -193,16 +193,27 @@ export interface ChatIndex {
   links: Map<string, Link>;
 }
 
-// Reads every saved chat modified since `since`; callers pass a wider start than
-// their window, so a parent that began before it still links to a child inside it.
-export function readChats(root: string, since: number): { index: ChatIndex; text: Map<string, string> } {
-  const text = new Map<string, string>();
+// A chat's saved text, read from its file each time it is asked for. Holding every
+// chat's text at once took 2.5 GB over 14 days and the kernel killed the run (#896).
+export interface ChatText { get(chat: string): string | undefined }
+
+// Reads every saved chat modified since `since`, one file at a time; callers pass a
+// wider start than their window, so a parent that began before it still links to a
+// child inside it.
+export function readChats(root: string, since: number): { index: ChatIndex; text: ChatText } {
+  const paths = new Map<string, string>();
   const chats = chatFiles(root, since).map((f) => {
-    const t = readFileSync(f.path, "utf8");
     // chatFiles gives a subagent file its parent's id; its own id adds the file name.
     const id = f.path.includes("/subagents/") ? `${f.chat}/${basename(f.path, ".jsonl")}` : f.chat;
-    text.set(id, t);
-    return chatInfo(t, id, f.path);
+    paths.set(id, f.path);
+    return chatInfo(readFileSync(f.path, "utf8"), id, f.path);
   });
+  const text: ChatText = {
+    get: (chat) => {
+      const p = paths.get(chat);
+      if (!p) return undefined;
+      try { return readFileSync(p, "utf8"); } catch { return undefined; }
+    },
+  };
   return { index: { chats, links: startedBy(chats) }, text };
 }
