@@ -1,0 +1,12 @@
+# Every 5 min (#870, decision Q2), the first 2 min after the user manager starts (boot, with linger on).
+[Unit]
+Description=navigator relay reconciler every 5 min (#870)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+# systemd may otherwise fire a timer up to 1 min late (AccuracySec=1min by default): runs came 6 min apart.
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

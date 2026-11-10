@@ -1,0 +1,507 @@
+{
+ "number": 330,
+ "saved": "2026-11-08T15:01:00.502Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "Issue",
+     "number": 330,
+     "title": "Sandbox bottleneck: test moving the wall outward (A), a devcontainer (B) and the worktree fix, then pick one",
+     "databaseId": 5881135324,
+     "createdAt": "2026-10-16T08:45:08Z",
+     "lastEditedAt": "2026-10-25T11:14:42Z",
+     "body": "## What you asked\n\"lot of my blocks and issues come up and my works gets interrupted because of sandbox ... find a solution for once and all. even if that takes to replace sandbox, add something else to adjacent sandbox.\" Then: test the options before picking, and file sub-issues (2026-10-16).\n\n## Problem\n\n> [!NOTE]\n> Counted from saved chats, 2026-10-09 to 2026-10-16: 12,721 commands, 1,046 errors, and **3,952 commands (31%) run with the sandbox off**, each after its own permission check. Box log 2026-10-16: 26 boxes, 0 answered No.\n\n| Layer | Blocks | Chats | From the sandbox? |\n|---|---|---|---|\n| Worktree refusal | 180 | 51 | no: Claude Code's worktree isolation |\n| Fence hook | 90 | 37 | partly: a text check standing in for it |\n| tmux guard | 85 | 33 | no |\n| no key (hidden keys) | 66 | 47 | yes |\n| Auto mode classifier | 44 | 25 | no |\n| Read-only / not permitted | 31 | 25 | yes |\n| gh guard, other hooks | 56 | 40 | no |\n\nThe sandbox really guards two things: the keys (`~/.config/gh-*`) and Claude's own setup (`~/.claude`, `~/.local/bin`).\n\n## Options under test\n\n| | What | Source |\n|---|---|---|\n| A | keys move to their own system account, tools reach them by one sudo rule; that account owns hooks, settings, `~/.local/bin`; sandbox off | credential-broker practice: workos.com/blog/credentials-out-of-agent-context, ghbrk |\n| B | Claude runs in a devcontainer on the VM, keys outside it | code.claude.com/docs/en/devcontainer |\n| Worktree fix | issue chats start inside a worktree made by plain git, not EnterWorktree | anthropics/claude-code #84258 (claudeissues.com) |\n| Keep | tune the sandbox one block at a time | #327 |\n\nChecked without changes (2026-10-16): inside the sandbox `NoNewPrivs: 1`, so sudo can't run there; joy is in the sudo group; no Docker or Podman; Docker 134 MB (apt dry run); VM 2 CPUs, 7.7 GB memory, 41 GB disk free; Ubuntu 24.04 restricts rootless containers.\n\n## Done when\n- [x] T1, T2, T3, T4 run (sub-issues), each undone after: #334, #331, #332, #333\n- [x] One results table here: A vs B vs keep, each row measured\n- [x] The job seeker picks; the pick gets its own issues: A + worktree fix (2026-10-16), built in #337, #338, #339, #340\n- [x] #337, #338, #339, #340 closed\n\n## Not included\n- Changing the live setup before the pick\n\n## Decisions\n- Start check: the 2026-10-16 chat agreed the test plan, so it is the start check for this issue and all four sub-issues.\n- Sub-issues: T1 worktree, T2 sandbox off, T3 keys account, T4 devcontainer. Related: #327, #328 (sandbox symptoms), #329 closed into this.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "userContentEdits": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAAQkfsIA="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-10-25T11:14:42Z",
+        "editedAt": "2026-10-25T11:14:42Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "## What you asked\n\"lot of my blocks and issues come up and my works gets interrupted because of sandbox ... find a solution for once and all. even if that takes to replace sandbox, add something else to adjacent sandbox.\" Then: test the options before picking, and file sub-issues (2026-10-16).\n\n## Problem\n\n> [!NOTE]\n> Counted from saved chats, 2026-10-09 to 2026-10-16: 12,721 commands, 1,046 errors, and **3,952 commands (31%) run with the sandbox off**, each after its own permission check. Box log 2026-10-16: 26 boxes, 0 answered No.\n\n| Layer | Blocks | Chats | From the sandbox? |\n|---|---|---|---|\n| Worktree refusal | 180 | 51 | no: Claude Code's worktree isolation |\n| Fence hook | 90 | 37 | partly: a text check standing in for it |\n| tmux guard | 85 | 33 | no |\n| no key (hidden keys) | 66 | 47 | yes |\n| Auto mode classifier | 44 | 25 | no |\n| Read-only / not permitted | 31 | 25 | yes |\n| gh guard, other hooks | 56 | 40 | no |\n\nThe sandbox really guards two things: the keys (`~/.config/gh-*`) and Claude's own setup (`~/.claude`, `~/.local/bin`).\n\n## Options under test\n\n| | What | Source |\n|---|---|---|\n| A | keys move to their own system account, tools reach them by one sudo rule; that account owns hooks, settings, `~/.local/bin`; sandbox off | credential-broker practice: workos.com/blog/credentials-out-of-agent-context, ghbrk |\n| B | Claude runs in a devcontainer on the VM, keys outside it | code.claude.com/docs/en/devcontainer |\n| Worktree fix | issue chats start inside a worktree made by plain git, not EnterWorktree | anthropics/claude-code #84258 (claudeissues.com) |\n| Keep | tune the sandbox one block at a time | #327 |\n\nChecked without changes (2026-10-16): inside the sandbox `NoNewPrivs: 1`, so sudo can't run there; joy is in the sudo group; no Docker or Podman; Docker 134 MB (apt dry run); VM 2 CPUs, 7.7 GB memory, 41 GB disk free; Ubuntu 24.04 restricts rootless containers.\n\n## Done when\n- [x] T1, T2, T3, T4 run (sub-issues), each undone after: #334, #331, #332, #333\n- [x] One results table here: A vs B vs keep, each row measured\n- [x] The job seeker picks; the pick gets its own issues: A + worktree fix (2026-10-16), built in #337, #338, #339, #340\n- [x] #337, #338, #339, #340 closed\n\n## Not included\n- Changing the live setup before the pick\n\n## Decisions\n- Start check: the 2026-10-16 chat agreed the test plan, so it is the start check for this issue and all four sub-issues.\n- Sub-issues: T1 worktree, T2 sandbox off, T3 keys account, T4 devcontainer. Related: #327, #328 (sandbox symptoms), #329 closed into this.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-10-16T11:27:22Z",
+        "editedAt": "2026-10-16T11:27:22Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "## What you asked\n\"lot of my blocks and issues come up and my works gets interrupted because of sandbox ... find a solution for once and all. even if that takes to replace sandbox, add something else to adjacent sandbox.\" Then: test the options before picking, and file sub-issues (2026-10-16).\n\n## Problem\n\n> [!NOTE]\n> Counted from saved chats, 2026-10-09 to 2026-10-16: 12,721 commands, 1,046 errors, and **3,952 commands (31%) run with the sandbox off**, each after its own permission check. Box log 2026-10-16: 26 boxes, 0 answered No.\n\n| Layer | Blocks | Chats | From the sandbox? |\n|---|---|---|---|\n| Worktree refusal | 180 | 51 | no: Claude Code's worktree isolation |\n| Fence hook | 90 | 37 | partly: a text check standing in for it |\n| tmux guard | 85 | 33 | no |\n| no key (hidden keys) | 66 | 47 | yes |\n| Auto mode classifier | 44 | 25 | no |\n| Read-only / not permitted | 31 | 25 | yes |\n| gh guard, other hooks | 56 | 40 | no |\n\nThe sandbox really guards two things: the keys (`~/.config/gh-*`) and Claude's own setup (`~/.claude`, `~/.local/bin`).\n\n## Options under test\n\n| | What | Source |\n|---|---|---|\n| A | keys move to their own system account, tools reach them by one sudo rule; that account owns hooks, settings, `~/.local/bin`; sandbox off | credential-broker practice: workos.com/blog/credentials-out-of-agent-context, ghbrk |\n| B | Claude runs in a devcontainer on the VM, keys outside it | code.claude.com/docs/en/devcontainer |\n| Worktree fix | issue chats start inside a worktree made by plain git, not EnterWorktree | anthropics/claude-code #84258 (claudeissues.com) |\n| Keep | tune the sandbox one block at a time | #327 |\n\nChecked without changes (2026-10-16): inside the sandbox `NoNewPrivs: 1`, so sudo can't run there; joy is in the sudo group; no Docker or Podman; Docker 134 MB (apt dry run); VM 2 CPUs, 7.7 GB memory, 41 GB disk free; Ubuntu 24.04 restricts rootless containers.\n\n## Done when\n- [x] T1, T2, T3, T4 run (sub-issues), each undone after: #334, #331, #332, #333\n- [x] One results table here: A vs B vs keep, each row measured\n- [x] The job seeker picks; the pick gets its own issues: A + worktree fix (2026-10-16), built in #337, #338, #339, #340\n- [ ] #337, #338, #339, #340 closed\n\n## Not included\n- Changing the live setup before the pick\n\n## Decisions\n- Start check: the 2026-10-16 chat agreed the test plan, so it is the start check for this issue and all four sub-issues.\n- Sub-issues: T1 worktree, T2 sandbox off, T3 keys account, T4 devcontainer. Related: #327, #328 (sandbox symptoms), #329 closed into this.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-10-16T11:27:22Z",
+        "editedAt": "2026-10-16T08:45:08Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "## What you asked\n\"lot of my blocks and issues come up and my works gets interrupted because of sandbox ... find a solution for once and all. even if that takes to replace sandbox, add something else to adjacent sandbox.\" Then: test the options before picking, and file sub-issues (2026-10-16).\n\n## Problem\n\n> [!NOTE]\n> Counted from saved chats, 2026-10-09 to 2026-10-16: 12,721 commands, 1,046 errors, and **3,952 commands (31%) run with the sandbox off**, each after its own permission check. Box log 2026-10-16: 26 boxes, 0 answered No.\n\n| Layer | Blocks | Chats | From the sandbox? |\n|---|---|---|---|\n| Worktree refusal | 180 | 51 | no: Claude Code's worktree isolation |\n| Fence hook | 90 | 37 | partly: a text check standing in for it |\n| tmux guard | 85 | 33 | no |\n| no key (hidden keys) | 66 | 47 | yes |\n| Auto mode classifier | 44 | 25 | no |\n| Read-only / not permitted | 31 | 25 | yes |\n| gh guard, other hooks | 56 | 40 | no |\n\nThe sandbox really guards two things: the keys (`~/.config/gh-*`) and Claude's own setup (`~/.claude`, `~/.local/bin`).\n\n## Options under test\n\n| | What | Source |\n|---|---|---|\n| A | keys move to their own system account, tools reach them by one sudo rule; that account owns hooks, settings, `~/.local/bin`; sandbox off | credential-broker practice: workos.com/blog/credentials-out-of-agent-context, ghbrk |\n| B | Claude runs in a devcontainer on the VM, keys outside it | code.claude.com/docs/en/devcontainer |\n| Worktree fix | issue chats start inside a worktree made by plain git, not EnterWorktree | anthropics/claude-code #84258 (claudeissues.com) |\n| Keep | tune the sandbox one block at a time | #327 |\n\nChecked without changes (2026-10-16): inside the sandbox `NoNewPrivs: 1`, so sudo can't run there; joy is in the sudo group; no Docker or Podman; Docker 134 MB (apt dry run); VM 2 CPUs, 7.7 GB memory, 41 GB disk free; Ubuntu 24.04 restricts rootless containers.\n\n## Done when\n- [ ] T1, T2, T3, T4 run (sub-issues), each undone after\n- [ ] One results table here: A vs B vs keep, each row measured\n- [ ] The job seeker picks; the pick gets its own issues\n\n## Not included\n- Changing the live setup before the pick\n\n## Decisions\n- Start check: the 2026-10-16 chat agreed the test plan, so it is the start check for this issue and all four sub-issues.\n- Sub-issues: T1 worktree, T2 sandbox off, T3 keys account, T4 devcontainer. Related: #327, #328 (sandbox symptoms), #329 closed into this.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6214313162,
+        "createdAt": "2026-10-16T11:16:21Z",
+        "lastEditedAt": "2026-10-16T11:23:07Z",
+        "body": "<!-- choice id=pick way=A rule=count:1 -->\n## Result: all four tests run (2026-10-16)\n\n| Test | Issue | Answer |\n|---|---|---|\n| T1 worktree made by plain git | #334 | 0 of 5 worktree refusals; the 2 failures were the sandbox |\n| T2 sandbox off | #331 | 9 of 11 ran, every sandbox block gone; the 2 blocks left were protections meant to hold |\n| T3 keys in their own account | #332 | Claude can't read the key even with the sandbox off; can use it through one sudo rule |\n| T4 devcontainer | #333 | tmux, browser tunnel, Lavish, hooks all fail inside; each fix cuts a hole in the wall |\n\n```\n┌──────────────────────────────────────┐\n│ Blocks each option removes (of 1,046)│\n│ A + worktree fix   about 277 + checks│\n│ B devcontainer     unknown, big work │\n│ Keep, tune         one at a time     │\n└──────────────────────────────────────┘\n```\n\nA + worktree fix removes: worktree refusals 180, no key 66, read-only 31, and the 3,952 sandbox-off permission checks. It leaves: fence 90, tmux guard 85, classifier 44, gh guard 21 and the work guard (seen in T1 and T2): Claude's own hooks, a separate look.\n\n> [!IMPORTANT]\n> @codeapplied **Which way?** Tick one.\n>\n> | | Gains | Gives up | Undo |\n> |---|---|---|---|\n> | A + worktree fix 🟩 | the measured blocks above; keys guarded by the operating system | the sandbox's network filter (1 block in a week) | turn the sandbox back on: one setting |\n> | B devcontainer | Anthropic's reference wall | rebuild tmux, browser, Lavish, hooks, each loosening the wall; 2.45 GB per image on a 7.7 GB-memory VM | remove Docker |\n> | Keep, tune one block at a time | no big change | the pattern goes on: one block, one issue | none needed |\n>\n> - [x] A + worktree fix 🟩\n> - [ ] B devcontainer\n> - [ ] Keep, tune one block at a time\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "userContentEdits": {
+         "totalCount": 2,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATKNKtg="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-16T11:23:07Z",
+           "editedAt": "2026-10-16T11:23:07Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=pick way=A rule=count:1 -->\n## Result: all four tests run (2026-10-16)\n\n| Test | Issue | Answer |\n|---|---|---|\n| T1 worktree made by plain git | #334 | 0 of 5 worktree refusals; the 2 failures were the sandbox |\n| T2 sandbox off | #331 | 9 of 11 ran, every sandbox block gone; the 2 blocks left were protections meant to hold |\n| T3 keys in their own account | #332 | Claude can't read the key even with the sandbox off; can use it through one sudo rule |\n| T4 devcontainer | #333 | tmux, browser tunnel, Lavish, hooks all fail inside; each fix cuts a hole in the wall |\n\n```\n┌──────────────────────────────────────┐\n│ Blocks each option removes (of 1,046)│\n│ A + worktree fix   about 277 + checks│\n│ B devcontainer     unknown, big work │\n│ Keep, tune         one at a time     │\n└──────────────────────────────────────┘\n```\n\nA + worktree fix removes: worktree refusals 180, no key 66, read-only 31, and the 3,952 sandbox-off permission checks. It leaves: fence 90, tmux guard 85, classifier 44, gh guard 21 and the work guard (seen in T1 and T2): Claude's own hooks, a separate look.\n\n> [!IMPORTANT]\n> @codeapplied **Which way?** Tick one.\n>\n> | | Gains | Gives up | Undo |\n> |---|---|---|---|\n> | A + worktree fix 🟩 | the measured blocks above; keys guarded by the operating system | the sandbox's network filter (1 block in a week) | turn the sandbox back on: one setting |\n> | B devcontainer | Anthropic's reference wall | rebuild tmux, browser, Lavish, hooks, each loosening the wall; 2.45 GB per image on a 7.7 GB-memory VM | remove Docker |\n> | Keep, tune one block at a time | no big change | the pattern goes on: one block, one issue | none needed |\n>\n> - [x] A + worktree fix 🟩\n> - [ ] B devcontainer\n> - [ ] Keep, tune one block at a time\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-10-16T11:23:07Z",
+           "editedAt": "2026-10-16T11:16:21Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=pick way=A rule=count:1 -->\n## Result: all four tests run (2026-10-16)\n\n| Test | Issue | Answer |\n|---|---|---|\n| T1 worktree made by plain git | #334 | 0 of 5 worktree refusals; the 2 failures were the sandbox |\n| T2 sandbox off | #331 | 9 of 11 ran, every sandbox block gone; the 2 blocks left were protections meant to hold |\n| T3 keys in their own account | #332 | Claude can't read the key even with the sandbox off; can use it through one sudo rule |\n| T4 devcontainer | #333 | tmux, browser tunnel, Lavish, hooks all fail inside; each fix cuts a hole in the wall |\n\n```\n┌──────────────────────────────────────┐\n│ Blocks each option removes (of 1,046)│\n│ A + worktree fix   about 277 + checks│\n│ B devcontainer     unknown, big work │\n│ Keep, tune         one at a time     │\n└──────────────────────────────────────┘\n```\n\nA + worktree fix removes: worktree refusals 180, no key 66, read-only 31, and the 3,952 sandbox-off permission checks. It leaves: fence 90, tmux guard 85, classifier 44, gh guard 21 and the work guard (seen in T1 and T2): Claude's own hooks, a separate look.\n\n> [!IMPORTANT]\n> @codeapplied **Which way?** Tick one.\n>\n> | | Gains | Gives up | Undo |\n> |---|---|---|---|\n> | A + worktree fix 🟩 | the measured blocks above; keys guarded by the operating system | the sandbox's network filter (1 block in a week) | turn the sandbox back on: one setting |\n> | B devcontainer | Anthropic's reference wall | rebuild tmux, browser, Lavish, hooks, each loosening the wall; 2.45 GB per image on a 7.7 GB-memory VM | remove Docker |\n> | Keep, tune one block at a time | no big change | the pattern goes on: one block, one issue | none needed |\n>\n> - [ ] A + worktree fix 🟩\n> - [ ] B devcontainer\n> - [ ] Keep, tune one block at a time\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6215385433,
+        "createdAt": "2026-10-16T12:21:19Z",
+        "lastEditedAt": null,
+        "body": "2026-10-16 17:51 IST, chat on #340: updating the main folder to merged main (git merge --ff-only) inside the sandbox failed with Read-only file system on .claude/skills, leaving 4 files half-updated. Counts under the Read-only layer. Workaround: checked the files matched main, reset them, reran the update with the sandbox off. #339 removes this.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6396937829,
+        "createdAt": "2026-10-25T11:15:31Z",
+        "lastEditedAt": null,
+        "body": "## Change map (2026-10-25)\n\nWhat #330 changed, from \"find a solution for once and all\" to each part: four tests, then pick A + worktree fix, built in #337, #338, #339, #340.\n\n```mermaid\nflowchart TD\n  ask([\"You: the sandbox keeps blocking my work,<br/>fix it once and for all\"])\n  ask --> tests --> pick\n  pick[\"Pick: A + worktree fix (2026-10-16)\"] --> keys & own & off & wt\n\n  tests[\"Tests T1–T4<br/>#334 #331 #332 #333<br/>each undone after\"]\n  subgraph keys[\"🔑 #337 Keys in their own account\"]\n    k1[\"navi-keys account holds the 3 GitHub keys;<br/>gh-app, gh-project, gh-public reach them by sudo\"]\n  end\n  subgraph own[\"🔒 #338 Claude's setup by ownership\"]\n    o1[\"guards run from root-owned<br/>/usr/local/lib/navi-claude\"]\n  end\n  subgraph off[\"⚙️ #339 Sandbox off\"]\n    f1[\"settings: sandbox enabled false;<br/>docs and skills drop sandbox steps\"]\n  end\n  subgraph wt[\"🪟 #340 Worktree fix\"]\n    w1[\"issue chats start inside a<br/>plain-git worktree, own pane\"]\n  end\n\n  classDef m fill:#fff3c4,stroke:#c9a400\n  classDef r fill:#e3f0ff,stroke:#4a7fc1\n  classDef k fill:#e8f7e8,stroke:#3a9a3a\n  classDef s fill:#fde8e8,stroke:#c94a4a\n  class k1 s\n  class o1 r\n  class f1 m\n  class w1 k\n```\n\n## Every change\n\n| Kind | What it does, in plain words | Where | Record | Undo |\n|---|---|---|---|---|\n| 🔧 Script | gh-app, gh-project, gh-public become forwarders: the keys sit in the `navi-keys` account, reached by one sudo rule each; Claude can use them, never read them | `scripts/vm/gh-*`, `navi-keys-forward`, `navi-keys.sudoers` and tests | #345 (#337) | revert PR; `docs/vm-setup.md`, The keys account |\n| 🔧 Script | Local copies of GitHub fetch from navi-keys' mirror, not `~/.local/share/gh-app` | `~/.claude/hooks/navigator-refresh.sh` | 551a249 | `git -C ~/.claude revert` |\n| 🔧 Script | Fence lets the one-time key-folder move through, and (sandbox off) lets Claude list and clear the SSH and Azure folders, never read a key | `~/.claude/hooks/fence.ts`, `fence.test.ts` | 74ef018, 39320c9, 75d6f12, f631c05, 9dd3010, d7bc96c, d75e30a | revert |\n| 🔧 Script | Guard hooks (tmux, gh, fence, work) run from a root-owned copy Claude can't edit; changes install only as root, after a hidden-character check | `~/.claude/navi-claude/` (`navi-claude-install`, `run`, `managed-settings.json`, tests), `tmux-guard.sh`, `gh-guard.ts` | 17a0145, c5e8554, af6ee8b, 62f6c9e, 73210a0, f33ef1d (#338) | revert; root copy in `/usr/local/lib/navi-claude` |\n| 🔧 Script | Worktree guard reads the sandbox setting instead of assuming it is on | `~/.claude/hooks/worktree-guard.ts`, test | d75e30a | revert |\n| 🔧 Script | Issue chats open inside a worktree made by plain git, in a pane beside yours; last reply ends with `/exit` | `scripts/vm/issue-window.sh`, test | #341, #344 (#340), #357 | revert PRs |\n| ⚙️ Setting | Sandbox off; the auto-mode reviewer's note on how the VM is contained rewritten to match | `~/.claude/settings.json` | 53b5a91, 0282677, 9282d03 (#339) | set `sandbox.enabled` back to `true` |\n| ⚙️ Setting | Root guard files kept out of git; guards' bun gets an empty config | `~/.claude/.gitignore`, `navi-claude/bunfig.toml` | 17a0145 | revert |\n| 📜 Rule | A guard change installs as root in Claude's pane; sandbox steps dropped | `~/.claude/rules/safe-execution.md` | 992999b, d75e30a | revert |\n| 📜 Rule | Issue chats start in their own worktree pane; every security review finding is filed | `AGENTS.md`, `CLAUDE.md` | #341, #352 (#338) | revert PRs |\n| 🛠 Skill | Issue start opens the issue's pane, no EnterWorktree; browser skill drops sandbox steps | `yaarjoy-navi-issue-start`, `yaarjoy-navi-browser` | #341, #344, #357 | revert PRs |\n| 🛠 Skill | Git refresh and fork clone go through navi-keys' mirrors; guard installs in Claude's pane | `~/.claude/skills/yaarjoy-git`, `yaarjoy-upstream-contrib`, `yaarjoy-claude-pane` | 30da337, e093903, 992999b, d75e30a | revert |\n| 📄 Doc | How the keys account and the root guard folder are built and undone; sandbox steps dropped | `docs/vm-setup.md`, `docs/agents/issue-tracker.md`, `~/.claude/lavish.md` | #345, #346, #357, d75e30a | revert |\n| 📖 Log | navi-keys install and guard install recorded; sudo now asks for a password | `~/.claude/installs.md` | 7b7a356, 36c9962 | revert |\n| 📖 Words | New terms from #337 | `~/.claude/terms.md` | 053a0d8, 6059734 | revert |\n\n`~/.claude` commits live in the private repo `codeapplied/claude-config`.\n\n## What changed from the plan\n\n```\n╔══════════════════════════════════════════════╗\n║ B devcontainer dropped: tmux, browser,       ║\n║   Lavish, hooks all failed inside (T4)       ║\n║ sudo now asks for a password every time      ║\n║   (reverses #118's password-free sudo)       ║\n║ Guards moved to a root-owned copy (#338)     ║\n║ Worktree fix grew into its own pane (#335)   ║\n╚══════════════════════════════════════════════╝\n```\n\n## Filed along the way\n\n| # | What | State |\n|---|---|---|\n| #335 | Every Claude chat opens as a pane beside yours, never out of sight | done |\n| #350 | The `claude` program sits in Claude's own account: lock it, or see when it changes | open |\n| #358 | Count a week of blocks with the sandbox off, against #330's week | open, due since 2026-10-23 |\n| #360 | Blocking guards stop refusing Claude commands (from #335's chat) | done |\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "labeled",
+   "created_at": "2026-10-16T08:45:09Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-16T08:45:10Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "setup"
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T08:45:28Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 331,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T08:45:34Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 332,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T08:45:38Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 333,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T08:46:00Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 334,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-16T08:46:44Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-16T08:46:47Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-16T08:46:55Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-16T08:47:02Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-16T08:47:04Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-16T08:47:07Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T08:47:19Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 329,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T08:58:27Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 335,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-16T11:16:22Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-16T11:16:22Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T11:25:14Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 337,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T11:25:32Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 338,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T11:25:52Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 339,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T11:25:59Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 340,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-16T11:26:12Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-16T11:26:18Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-16T11:26:22Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-16T11:26:27Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T16:55:10Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 350,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-17T01:05:31Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 358,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-17T01:05:50Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 328,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-17T01:32:22Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 360,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-19T11:23:49Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 459,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-25T11:15:37Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  }
+ ]
+}

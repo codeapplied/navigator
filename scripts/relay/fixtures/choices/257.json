@@ -1,0 +1,1038 @@
+{
+ "number": 257,
+ "saved": "2026-11-08T15:00:50.855Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "Issue",
+     "number": 257,
+     "title": "Run /doctor prompt-audit on the instruction files and pick what to trim",
+     "databaseId": 5860057103,
+     "createdAt": "2026-10-15T04:25:34Z",
+     "lastEditedAt": null,
+     "body": "## What you asked\n\nPicked on #254 (2026-10-15), idea 1 of the ways-of-working comparison: run Claude Code's built-in instruction-file checker.\n\n## Problem\n\nThe 5 files loaded in every chat hold 377 lines and 7,685 words. Anthropic (code.claude.com/docs/en/claude-md, read 2026-10-15): \"target under 200 lines per CLAUDE.md file. Longer files consume more context and reduce adherence.\" Each file passes the line count, but the lines are long. No one outside this setup has checked them.\n\n`/doctor prompt-audit` is Anthropic's built-in audit of CLAUDE.md, AGENTS.md, rules, skills, commands, subagents and output styles under `.claude/` and `~/.claude/`. It needs Claude Code v2.1.283+; this VM has 2.1.292. Nothing to install.\n\n## Done when\n\n- [ ] `/doctor prompt-audit` run in a window the job seeker can see (like `/insights` in `docs/agents/slips.md`)\n- [ ] Its findings posted here in plain words, each with a tick box, ending with **Done choosing**\n- [ ] Each ticked finding filed as its own issue\n- [ ] #254's ideas 2, 3 and 6 (move procedures out, move the Learning list, output style) judged against its report\n\n## Not included\n\n- Making any change the audit suggests: each one is its own issue, on the job seeker's tick\n\nRelated: #254.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": null,
+     "userContentEdits": {
+      "totalCount": 0,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": []
+     },
+     "comments": {
+      "totalCount": 8,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6184443288,
+        "createdAt": "2026-10-15T04:30:25Z",
+        "lastEditedAt": null,
+        "body": "Blocked by #256: the job seeker's order (2026-10-15), so the audit's findings are asked the way #256 sets.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185707767,
+        "createdAt": "2026-10-15T06:09:18Z",
+        "lastEditedAt": "2026-10-15T06:12:28Z",
+        "body": "<!-- choice id=scope way=A rule=count:1 -->\n> [!IMPORTANT]\n> @codeapplied **Start check Q1: what should the audit cover?** Tick one.\n>\n> | | Covers | Gains | Gives up | Undo |\n> |---|---|---|---|---|\n> | Everything 🟩 | the default: all CLAUDE.md / AGENTS.md, the 2 rule files, 11 skills, subagents, output styles (`.claude/` and `~/.claude/`) | one run also feeds #254 area 2 (skills); finds contradictions *between* files | a longer report; more usage (amount not stated by Anthropic) | none needed: nothing changes until you tick a finding |\n> | Always-loaded only | the 5 files loaded in every chat (377 lines, 7,685 words) | a short report, focused on the #254 ideas 2, 3, 6 | skills left unchecked; a second run later for #254 | run again with a wider scope |\n>\n> - [x] Everything 🟩\n> - [ ] Always-loaded only\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        },
+        "userContentEdits": {
+         "totalCount": 2,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATCFUtQ="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-15T06:12:28Z",
+           "editedAt": "2026-10-15T06:12:28Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=scope way=A rule=count:1 -->\n> [!IMPORTANT]\n> @codeapplied **Start check Q1: what should the audit cover?** Tick one.\n>\n> | | Covers | Gains | Gives up | Undo |\n> |---|---|---|---|---|\n> | Everything 🟩 | the default: all CLAUDE.md / AGENTS.md, the 2 rule files, 11 skills, subagents, output styles (`.claude/` and `~/.claude/`) | one run also feeds #254 area 2 (skills); finds contradictions *between* files | a longer report; more usage (amount not stated by Anthropic) | none needed: nothing changes until you tick a finding |\n> | Always-loaded only | the 5 files loaded in every chat (377 lines, 7,685 words) | a short report, focused on the #254 ideas 2, 3, 6 | skills left unchecked; a second run later for #254 | run again with a wider scope |\n>\n> - [x] Everything 🟩\n> - [ ] Always-loaded only\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T06:12:28Z",
+           "editedAt": "2026-10-15T06:09:18Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=scope way=A rule=count:1 -->\n> [!IMPORTANT]\n> @codeapplied **Start check Q1: what should the audit cover?** Tick one.\n>\n> | | Covers | Gains | Gives up | Undo |\n> |---|---|---|---|---|\n> | Everything 🟩 | the default: all CLAUDE.md / AGENTS.md, the 2 rule files, 11 skills, subagents, output styles (`.claude/` and `~/.claude/`) | one run also feeds #254 area 2 (skills); finds contradictions *between* files | a longer report; more usage (amount not stated by Anthropic) | none needed: nothing changes until you tick a finding |\n> | Always-loaded only | the 5 files loaded in every chat (377 lines, 7,685 words) | a short report, focused on the #254 ideas 2, 3, 6 | skills left unchecked; a second run later for #254 | run again with a wider scope |\n>\n> - [ ] Everything 🟩\n> - [ ] Always-loaded only\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6185753479,
+        "createdAt": "2026-10-15T06:12:45Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=scope -->\n✅ **scope** answered (way A, rule `count:1`):\n\n- Everything 🟩\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6185817090,
+        "createdAt": "2026-10-15T06:17:23Z",
+        "lastEditedAt": "2026-10-15T06:36:36Z",
+        "body": "<!-- choice id=model way=A rule=count:1 -->\n> [!IMPORTANT]\n> @codeapplied **Start check Q2: which model runs the audit?** Tick one.\n>\n> The audit runs as a new Claude chat in a window you can see. I type `/doctor prompt-audit` into it and read its report. It changes no file until asked (code.claude.com/docs/en/claude-md, read 2026-10-15), and I won't ask: each finding comes back to you here as a tick box.\n>\n> | | Gains | Gives up | Undo |\n> |---|---|---|---|\n> | Opus 5.5 🟩 | same model as this chat; best at spotting contradictions across ~20 files | more usage (amount not stated by Anthropic) | run again on the other model |\n> | Sonnet 5.5 | less usage | may miss subtler conflicts | run again on Opus |\n>\n> - [x] Opus 5.5 🟩\n> - [ ] Sonnet 5.5\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "userContentEdits": {
+         "totalCount": 4,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATCH8W0="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-15T06:36:36Z",
+           "editedAt": "2026-10-15T06:36:36Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=model way=A rule=count:1 -->\n> [!IMPORTANT]\n> @codeapplied **Start check Q2: which model runs the audit?** Tick one.\n>\n> The audit runs as a new Claude chat in a window you can see. I type `/doctor prompt-audit` into it and read its report. It changes no file until asked (code.claude.com/docs/en/claude-md, read 2026-10-15), and I won't ask: each finding comes back to you here as a tick box.\n>\n> | | Gains | Gives up | Undo |\n> |---|---|---|---|\n> | Opus 5.5 🟩 | same model as this chat; best at spotting contradictions across ~20 files | more usage (amount not stated by Anthropic) | run again on the other model |\n> | Sonnet 5.5 | less usage | may miss subtler conflicts | run again on Opus |\n>\n> - [x] Opus 5.5 🟩\n> - [ ] Sonnet 5.5\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-10-15T06:33:06Z",
+           "editedAt": "2026-10-15T06:33:06Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=model way=A rule=count:1 -->\n> [!IMPORTANT]\n> @codeapplied **Start check Q2: which model runs the audit?** Tick one.\n>\n> The audit runs as a new Claude chat in a window you can see. I type `/doctor prompt-audit` into it and read its report. It changes no file until asked (code.claude.com/docs/en/claude-md, read 2026-10-15), and I won't ask: each finding comes back to you here as a tick box.\n>\n> | | Gains | Gives up | Undo |\n> |---|---|---|---|\n> | Opus 5.5 🟩 | same model as this chat; best at spotting contradictions across ~20 files | more usage (amount not stated by Anthropic) | run again on the other model |\n> | Sonnet 5.5 | less usage | may miss subtler conflicts | run again on Opus |\n>\n> - [ ] Opus 5.5 🟩\n> - [ ] Sonnet 5.5\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T06:23:39Z",
+           "editedAt": "2026-10-15T06:23:39Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=model way=A rule=count:1 -->\n> [!IMPORTANT]\n> @codeapplied **Start check Q2: which model runs the audit?** Tick one.\n>\n> The audit runs as a new Claude chat in a window you can see. I type `/doctor prompt-audit` into it and read its report. It changes no file until asked (code.claude.com/docs/en/claude-md, read 2026-10-15), and I won't ask: each finding comes back to you here as a tick box.\n>\n> | | Gains | Gives up | Undo |\n> |---|---|---|---|\n> | Opus 5.5 🟩 | same model as this chat; best at spotting contradictions across ~20 files | more usage (amount not stated by Anthropic) | run again on the other model |\n> | Sonnet 5.5 | less usage | may miss subtler conflicts | run again on Opus |\n>\n> - [ ] Opus 5.5 🟩\n> - [x] Sonnet 5.5\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T06:23:39Z",
+           "editedAt": "2026-10-15T06:17:23Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=model way=A rule=count:1 -->\n> [!IMPORTANT]\n> @codeapplied **Start check Q2: which model runs the audit?** Tick one.\n>\n> The audit runs as a new Claude chat in a window you can see. I type `/doctor prompt-audit` into it and read its report. It changes no file until asked (code.claude.com/docs/en/claude-md, read 2026-10-15), and I won't ask: each finding comes back to you here as a tick box.\n>\n> | | Gains | Gives up | Undo |\n> |---|---|---|---|\n> | Opus 5.5 🟩 | same model as this chat; best at spotting contradictions across ~20 files | more usage (amount not stated by Anthropic) | run again on the other model |\n> | Sonnet 5.5 | less usage | may miss subtler conflicts | run again on Opus |\n>\n> - [ ] Opus 5.5 🟩\n> - [ ] Sonnet 5.5\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6186184659,
+        "createdAt": "2026-10-15T06:43:37Z",
+        "lastEditedAt": "2026-10-15T08:09:03Z",
+        "body": "Rewrite of the issue above, agreed 2026-10-15\n\n## What you asked\nRun Anthropic's built-in `/doctor prompt-audit` on the instruction files and pick what to trim (idea 1 from #254).\n\n## Problem\nThe 5 files loaded in every chat hold 377 lines and 7,685 words; Anthropic advises under 200 lines per file, and no one outside this setup has checked them.\n\n## Done when\n- [x] `/doctor prompt-audit` run in a window the job seeker can see\n- [x] Its findings posted here in plain words, each with a tick box, ending with **Done choosing**\n- [x] Each ticked finding filed as its own issue: #266–#276\n- [x] #254's ideas 2, 3 and 6 judged against its report\n- [ ] `docs/agents/issue-tracker.md`: questions on how Claude runs the work (model, window, tool) stay in chat\n\n## Not included\n- Making any change the audit suggests: each is its own issue, on the job seeker's tick\n\n## Decisions\n```\n╔══════════════════════════════════════╗\n║ Scope   everything (default audit)   ║\n║ Model   Opus 5.5, own window, on view║\n║ Run in  /home/joy/navigator (main)   ║\n║ Edits   none applied by the audit    ║\n║ Title   kept: already says the work  ║\n╚══════════════════════════════════════╝\n```\n- The model question belonged in chat, not here: the job seeker's note, 2026-10-15. The rule fix above ships in this issue's PR.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "userContentEdits": {
+         "totalCount": 2,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATCjhys="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-15T08:09:03Z",
+           "editedAt": "2026-10-15T08:09:03Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "Rewrite of the issue above, agreed 2026-10-15\n\n## What you asked\nRun Anthropic's built-in `/doctor prompt-audit` on the instruction files and pick what to trim (idea 1 from #254).\n\n## Problem\nThe 5 files loaded in every chat hold 377 lines and 7,685 words; Anthropic advises under 200 lines per file, and no one outside this setup has checked them.\n\n## Done when\n- [x] `/doctor prompt-audit` run in a window the job seeker can see\n- [x] Its findings posted here in plain words, each with a tick box, ending with **Done choosing**\n- [x] Each ticked finding filed as its own issue: #266–#276\n- [x] #254's ideas 2, 3 and 6 judged against its report\n- [ ] `docs/agents/issue-tracker.md`: questions on how Claude runs the work (model, window, tool) stay in chat\n\n## Not included\n- Making any change the audit suggests: each is its own issue, on the job seeker's tick\n\n## Decisions\n```\n╔══════════════════════════════════════╗\n║ Scope   everything (default audit)   ║\n║ Model   Opus 5.5, own window, on view║\n║ Run in  /home/joy/navigator (main)   ║\n║ Edits   none applied by the audit    ║\n║ Title   kept: already says the work  ║\n╚══════════════════════════════════════╝\n```\n- The model question belonged in chat, not here: the job seeker's note, 2026-10-15. The rule fix above ships in this issue's PR.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:09:03Z",
+           "editedAt": "2026-10-15T06:43:37Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "Rewrite of the issue above, agreed 2026-10-15\n\n## What you asked\nRun Anthropic's built-in `/doctor prompt-audit` on the instruction files and pick what to trim (idea 1 from #254).\n\n## Problem\nThe 5 files loaded in every chat hold 377 lines and 7,685 words; Anthropic advises under 200 lines per file, and no one outside this setup has checked them.\n\n## Done when\n- [ ] `/doctor prompt-audit` run in a window the job seeker can see\n- [ ] Its findings posted here in plain words, each with a tick box, ending with **Done choosing**\n- [ ] Each ticked finding filed as its own issue\n- [ ] #254's ideas 2, 3 and 6 judged against its report\n- [ ] `docs/agents/issue-tracker.md`: questions on how Claude runs the work (model, window, tool) stay in chat\n\n## Not included\n- Making any change the audit suggests: each is its own issue, on the job seeker's tick\n\n## Decisions\n```\n╔══════════════════════════════════════╗\n║ Scope   everything (default audit)   ║\n║ Model   Opus 5.5, own window, on view║\n║ Run in  /home/joy/navigator (main)   ║\n║ Edits   none applied by the audit    ║\n║ Title   kept: already says the work  ║\n╚══════════════════════════════════════╝\n```\n- The model question belonged in chat, not here: the job seeker's note, 2026-10-15. The rule fix above ships in this issue's PR.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6186400251,
+        "createdAt": "2026-10-15T06:58:38Z",
+        "lastEditedAt": "2026-10-15T08:03:01Z",
+        "body": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [x] 7 pdftotext path 🟩\n> - [x] 8 recall-session pointer 🟩\n> - [x] 9 Lavish on the VM 🟩\n> - [x] 10 binance trigger list\n> - [x] 11 Oracle as main machine 🟩\n> - [x] 12 \"two machines share this file\" 🟩\n> - [x] 13 whats-waiting sample\n> - [x] 14 history notes\n> - [x] 15 omniroute coaching\n> - [x] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        },
+        "userContentEdits": {
+         "totalCount": 13,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATChLdc="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-15T08:03:01Z",
+           "editedAt": "2026-10-15T08:03:01Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [x] 7 pdftotext path 🟩\n> - [x] 8 recall-session pointer 🟩\n> - [x] 9 Lavish on the VM 🟩\n> - [x] 10 binance trigger list\n> - [x] 11 Oracle as main machine 🟩\n> - [x] 12 \"two machines share this file\" 🟩\n> - [x] 13 whats-waiting sample\n> - [x] 14 history notes\n> - [x] 15 omniroute coaching\n> - [x] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:02:58Z",
+           "editedAt": "2026-10-15T08:02:58Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [x] 7 pdftotext path 🟩\n> - [x] 8 recall-session pointer 🟩\n> - [x] 9 Lavish on the VM 🟩\n> - [x] 10 binance trigger list\n> - [x] 11 Oracle as main machine 🟩\n> - [x] 12 \"two machines share this file\" 🟩\n> - [x] 13 whats-waiting sample\n> - [x] 14 history notes\n> - [x] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:02:55Z",
+           "editedAt": "2026-10-15T08:02:55Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [x] 7 pdftotext path 🟩\n> - [x] 8 recall-session pointer 🟩\n> - [x] 9 Lavish on the VM 🟩\n> - [x] 10 binance trigger list\n> - [x] 11 Oracle as main machine 🟩\n> - [x] 12 \"two machines share this file\" 🟩\n> - [x] 13 whats-waiting sample\n> - [x] 14 history notes\n> - [ ] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:02:42Z",
+           "editedAt": "2026-10-15T08:02:42Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [x] 7 pdftotext path 🟩\n> - [x] 8 recall-session pointer 🟩\n> - [x] 9 Lavish on the VM 🟩\n> - [x] 10 binance trigger list\n> - [x] 11 Oracle as main machine 🟩\n> - [x] 12 \"two machines share this file\" 🟩\n> - [x] 13 whats-waiting sample\n> - [ ] 14 history notes\n> - [ ] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:02:04Z",
+           "editedAt": "2026-10-15T08:02:04Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [x] 7 pdftotext path 🟩\n> - [x] 8 recall-session pointer 🟩\n> - [x] 9 Lavish on the VM 🟩\n> - [x] 10 binance trigger list\n> - [x] 11 Oracle as main machine 🟩\n> - [x] 12 \"two machines share this file\" 🟩\n> - [ ] 13 whats-waiting sample\n> - [ ] 14 history notes\n> - [ ] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:01:12Z",
+           "editedAt": "2026-10-15T08:01:12Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [x] 7 pdftotext path 🟩\n> - [x] 8 recall-session pointer 🟩\n> - [x] 9 Lavish on the VM 🟩\n> - [ ] 10 binance trigger list\n> - [x] 11 Oracle as main machine 🟩\n> - [x] 12 \"two machines share this file\" 🟩\n> - [ ] 13 whats-waiting sample\n> - [ ] 14 history notes\n> - [ ] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:01:06Z",
+           "editedAt": "2026-10-15T08:01:06Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [x] 7 pdftotext path 🟩\n> - [x] 8 recall-session pointer 🟩\n> - [x] 9 Lavish on the VM 🟩\n> - [ ] 10 binance trigger list\n> - [x] 11 Oracle as main machine 🟩\n> - [ ] 12 \"two machines share this file\" 🟩\n> - [ ] 13 whats-waiting sample\n> - [ ] 14 history notes\n> - [ ] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:01:02Z",
+           "editedAt": "2026-10-15T08:01:02Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [x] 7 pdftotext path 🟩\n> - [x] 8 recall-session pointer 🟩\n> - [x] 9 Lavish on the VM 🟩\n> - [ ] 10 binance trigger list\n> - [ ] 11 Oracle as main machine 🟩\n> - [ ] 12 \"two machines share this file\" 🟩\n> - [ ] 13 whats-waiting sample\n> - [ ] 14 history notes\n> - [ ] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:00:58Z",
+           "editedAt": "2026-10-15T08:00:58Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [x] 7 pdftotext path 🟩\n> - [x] 8 recall-session pointer 🟩\n> - [ ] 9 Lavish on the VM 🟩\n> - [ ] 10 binance trigger list\n> - [ ] 11 Oracle as main machine 🟩\n> - [ ] 12 \"two machines share this file\" 🟩\n> - [ ] 13 whats-waiting sample\n> - [ ] 14 history notes\n> - [ ] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:00:55Z",
+           "editedAt": "2026-10-15T08:00:55Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [x] 7 pdftotext path 🟩\n> - [ ] 8 recall-session pointer 🟩\n> - [ ] 9 Lavish on the VM 🟩\n> - [ ] 10 binance trigger list\n> - [ ] 11 Oracle as main machine 🟩\n> - [ ] 12 \"two machines share this file\" 🟩\n> - [ ] 13 whats-waiting sample\n> - [ ] 14 history notes\n> - [ ] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:00:52Z",
+           "editedAt": "2026-10-15T08:00:52Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [x] 6 merge-conflict pointer 🟩\n> - [ ] 7 pdftotext path 🟩\n> - [ ] 8 recall-session pointer 🟩\n> - [ ] 9 Lavish on the VM 🟩\n> - [ ] 10 binance trigger list\n> - [ ] 11 Oracle as main machine 🟩\n> - [ ] 12 \"two machines share this file\" 🟩\n> - [ ] 13 whats-waiting sample\n> - [ ] 14 history notes\n> - [ ] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:00:49Z",
+           "editedAt": "2026-10-15T08:00:49Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [x] 1–5 apply-jobs skill 🟩\n> - [ ] 6 merge-conflict pointer 🟩\n> - [ ] 7 pdftotext path 🟩\n> - [ ] 8 recall-session pointer 🟩\n> - [ ] 9 Lavish on the VM 🟩\n> - [ ] 10 binance trigger list\n> - [ ] 11 Oracle as main machine 🟩\n> - [ ] 12 \"two machines share this file\" 🟩\n> - [ ] 13 whats-waiting sample\n> - [ ] 14 history notes\n> - [ ] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T08:00:49Z",
+           "editedAt": "2026-10-15T06:58:38Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=findings way=A rule=\"box:Done choosing\" -->\n## Result\n\n`/doctor prompt-audit` ran 2026-10-15, 12:14–12:18 IST, on Opus 5.5, from `/home/joy/navigator`, read-only: no file changed. It read the project's CLAUDE.md and AGENTS.md, 2 agents, 5 project skills, `~/.claude/CLAUDE.md`, the 2 rule files and 9 personal skills; plugin skills only scanned.\n\n```\n┌──────────────────────────────────────┐\n│ Old-model habits    0 (2 low flags)  │\n│ Stale facts/clashes 10 with a fix    │\n│ To check by you     2                │\n│ Low flags           3                │\n└──────────────────────────────────────┘\n```\n\nThe writing style itself is clean: no shouting, no \"think step by step\", no long strings of \"never\". Every finding is an out-of-date fact or two files that disagree. It did **not** judge length: nothing in the report says a file is too long.\n\n<details><summary>The audit's full report, as it printed it</summary>\n\nKept in the audit chat's transcript, session e56b66ed, `~/.claude/projects/-home-joy-navigator/`. Proposed edits are there word for word; each issue filed from a tick below quotes its own.\n\n</details>\n\n> [!IMPORTANT]\n> @codeapplied **Which findings should become issues?** Tick each one you want fixed; each tick becomes its own issue. Tick **Done choosing** last. Nothing changes until its issue is worked.\n>\n> | # | File | What's wrong | Fix it proposes | Sure? |\n> |---|---|---|---|---|\n> | 1–5 | `yaarjoy-navi-apply-jobs` skill | describes things nothing builds (auto-fill settings, job-board selectors, saved progress); says your details are in `portfolio.db` (they're in `navigator.db`); records `applied` the old way; judges fit by keyword matching; ends with advice to use other services | rewrite to match CLAUDE.md's Records and the Resume Fit check; drop the made-up parts | high |\n> | 6 | `yaarjoy-git` (all projects) | sends merge conflicts to a skill `resolving-merge-conflicts` that isn't installed | say \"keep both sides; a side that would be lost is your call\" | high |\n> | 7 | `yaarjoy-navi-ingest/pdf-sources.md` | gives the laptop's Windows path to `pdftotext`; on the VM it's `/usr/bin/pdftotext` | plain `pdftotext` command | high |\n> | 8 | `yaarjoy-navi-write` (3 files) | points to \"the recall session (#65)\"; #65 is closed, recall now lives in `/yaarjoy-navi-ingest` | point there instead | high |\n> | 9 | `yaarjoy-axi` (all projects) | says Lavish runs on the laptop only; it runs on the VM too (`~/.claude/lavish.md`) | point to `lavish.md` | high |\n> | 10 | `binance-agentic-wallet` (someone else's skill) | about 40 trigger phrases loaded in every chat | a 4-line summary. 🟨 a plugin update would overwrite it | medium |\n> | 11 | `yaarjoy-oracle-cloud` | calls the Oracle VM \"the main work machine\"; ADR 0007 says Oracle sign-up was blocked (#92) and the Azure VM is it | needs your answer: is Oracle still planned? | high |\n> | 12 | `~/.claude/CLAUDE.md` | says \"two machines share this file\"; ADR 0007 says each machine has its own copy, not synced, drifting by design | needs your answer: which is true? | high |\n> | 13 | `whats-waiting` agent | a sample report with real-looking data; a small model may copy it | try it, then decide | low |\n> | 14 | several rules and skills | many \"(navigator #NNN)\" and date notes cost words in every chat; but the Quality bar uses them on purpose | decide what to keep | low |\n> | 15 | `yaarjoy-omniroute` | \"suggest proactively\" may make it speak up unasked | trim the line | low |\n>\n> - [ ] 1–5 apply-jobs skill 🟩\n> - [ ] 6 merge-conflict pointer 🟩\n> - [ ] 7 pdftotext path 🟩\n> - [ ] 8 recall-session pointer 🟩\n> - [ ] 9 Lavish on the VM 🟩\n> - [ ] 10 binance trigger list\n> - [ ] 11 Oracle as main machine 🟩\n> - [ ] 12 \"two machines share this file\" 🟩\n> - [ ] 13 whats-waiting sample\n> - [ ] 14 history notes\n> - [ ] 15 omniroute coaching\n> - [ ] **Done choosing**\n\n### Not from the audit's scope, but it found\n- `docs/vm-setup.md:94` says poppler isn't on the VM; `pdftotext` 24.02.0 is installed. Goes with 7.\n\n### #254's ideas 2, 3 and 6, judged against the report\n```\n╔══════════════════════════════════════╗\n║ 2 move procedures out   no evidence  ║\n║ 3 move Learning list    no evidence  ║\n║ 6 output style          no evidence  ║\n╚══════════════════════════════════════╝\n```\nThe audit checks for stale facts and clashes, not for length or weight, so it says nothing for or against any of the three. They go back to #254 to be decided on their own trade-offs; the 377-line, 7,685-word count stands as the reason. Finding 14 is the only one touching size.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6187402960,
+        "createdAt": "2026-10-15T08:01:04Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=model -->\n✅ **model** answered (way A, rule `count:1`):\n\n- Opus 5.5 🟩\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6187436771,
+        "createdAt": "2026-10-15T08:03:09Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=findings -->\n✅ **findings** answered (way A, rule `box:Done choosing`):\n\n- 1–5 apply-jobs skill 🟩\n- 6 merge-conflict pointer 🟩\n- 7 pdftotext path 🟩\n- 8 recall-session pointer 🟩\n- 9 Lavish on the VM 🟩\n- 10 binance trigger list\n- 11 Oracle as main machine 🟩\n- 12 \"two machines share this file\" 🟩\n- 13 whats-waiting sample\n- 14 history notes\n- 15 omniroute coaching\n- Done choosing\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T04:25:35Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T04:25:35Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "setup"
+  },
+  {
+   "event": "blocked_by_added",
+   "created_at": "2026-10-15T04:30:19Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "blocking_added",
+   "created_at": "2026-10-15T04:30:22Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T04:30:28Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 254,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T06:08:11Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 256,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-15T06:09:20Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-15T06:09:20Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T06:09:21Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T06:09:21Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-15T06:09:29Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-15T06:12:46Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T06:12:46Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T06:12:46Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-15T06:17:25Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-15T06:17:25Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T06:17:28Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T06:17:28Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-15T06:17:29Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T06:23:52Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T06:23:52Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-15T06:23:52Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "comment_deleted",
+   "created_at": "2026-10-15T06:33:03Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T06:43:55Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 265,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-15T06:58:40Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-15T06:58:40Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T06:58:44Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T06:58:44Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-15T06:58:52Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T06:59:07Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 261,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-15T08:03:12Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T08:03:12Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T08:03:12Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:06:55Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 266,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:06:57Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 267,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:07:00Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 268,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:07:02Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 269,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:07:04Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 270,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:07:07Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 271,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:07:09Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 272,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:07:12Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 273,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:07:14Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 274,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:07:17Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 275,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:07:19Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 276,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:09:39Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 277,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-15T08:11:42Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T14:19:05Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 298,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T16:55:30Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 305,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-20T02:50:37Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 506,
+    "type": "issue"
+   }
+  }
+ ]
+}

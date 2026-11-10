@@ -152,6 +152,32 @@ nothing keeps a row with `shows_nothing_reason`. Rows are the agent's
 reading, not claims: no confirm step, no Read-back, no `builder_*` view.
 Company details (figures, client names, contents) stay out of `shows`.
 
+**`line_evidence`** (#813): the working behind one Resume line, so the
+line may rest on it instead of a confirmed Fact (#812). One row per exact
+`wording`, whitespace tidied (`lineKey` in `scripts/portfolio/line-evidence.ts`),
+shared by both markets: a changed wording needs a new row. Each row carries
+`experience_id`, `source` (the raw data: file and table or query), `method`
+(the working, step by step), `result` (NULL = no result yet: scope only),
+`precision` (exact/estimated), `my_part` (the job seeker's part vs the
+team's), `ownership` (unknown/solo/collaborated/contributed, as on a Fact: only
+`solo` allows a sole-credit verb, #815), and `before_n`/`after_n` for a before/after number: under 10 on
+either side is refused (`min_10_cases`). `confirmed_at` is set only by the
+Approve press, through `finalize(..., portfolio)`, for the rows the review page
+showed under their own Experience and only while each still hashes as shown
+(`workingHash`). A row is born unconfirmed, and an edit to its working clears
+`confirmed_at` (triggers `line_evidence_born_unconfirmed`, `line_evidence_edit_unconfirms`).
+Approve codes confirm no rows.
+
+**`line_drill`** and **`line_recompute`** (#814): the Line drill
+(`docs/agents/line-drill.md`, code in `scripts/portfolio/line-drill.ts`). A
+`line_drill` row is one mock interview of a line as worded then: `transcript`,
+the interviewer's `grade` (hold/soften/cut, `softer_wording` on soften) and
+`grade_reason`, and the job seeker's `decision`. A `line_recompute` row is one
+blind recompute, bound to the record's `working_sha` (`workingHash`), with
+`measures`, `value`, the agent's `working` and `matches`. `lineStatus` reads
+both: a drill counts only for the record's current wording, a recompute only for
+its current working, and a number prints only after a matching recompute.
+
 ### The profile (#755)
 
 Each Skill read three ways, kept apart: can do (its readings), the level
@@ -189,13 +215,38 @@ no confirm step, no Read-back. Its one builder view is
 profile skill, `whole_person` (its group, unless a trade skill) and
 `own_work` (an outcome reading backs it). Quality bar K1 holds the three
 tiers: own work prints, an episode shows in a Bullet, a degree or role alone
-only implies (`docs/research/resume-implied-skills.md`).
+is background only (`docs/research/resume-implied-skills.md`).
 
 `profile.ts gaps` lists the readings waiting on strike or keep, `single`
 the one-kind Skills, `check` that every level has two kinds and cited rows,
-`implied` the skills a degree or role alone backs (ask for an episode), and
+`implied` (the tier-c command) the skills a degree or role alone backs (ask for an episode), and
 `trace <content.json>` each Skills item of a Resume with its tier and
 evidence.
+
+### Traits and abilities (#778)
+
+Character and ability are not proved by one item, so they are not leveled
+like a Skill (`docs/research/measuring-character-and-ability.md`). The
+trait layer is the `attribute` table; its evidence rows are Episodes.
+
+- `profile.ts traits` lists each competency with its distinct Episodes
+  (cited quotes) and distinct Settings (experiences), "yours" (confirmed
+  attribute) apart from "my reading" (inferred). Counts only, no number
+  score. Intelligence, street smarts, tricks, grit, reliability and empathy
+  stay in words with counts.
+- Three abilities get a level: persuasion, leading and learning from
+  experience. An Episode is rated on `attribute_evidence`
+  (`ability`, `level` 0-7, `level_reason`). The level is the
+  second-highest rating once 3 Episodes in 2 Settings are rated; fewer
+  prints "no level" with the counts. Persuasion and leading are rated
+  against O*NET's example tasks (`onet_anchor` 2.B.1.c, 2.B.5.d).
+  Learning from experience is rated from a description Claude drafts and
+  counts only after the job seeker sets `approved = 1`.
+- The profile counts every Episode, including Claude's readings. A count or
+  claim in a sent Document needs the job seeker's OK, which promotes its
+  Episodes to confirmed Facts (ADR 0004 stands).
+- 3 Episodes in 2 Settings is a first guess, tuned later.
+- `profile.ts check` also fails a rating missing its ability, level or reason.
 
 **`row_history`**: one row per change, written by the history triggers
 (`scripts/portfolio/history.ts`): `action` insert/update/delete,
@@ -225,6 +276,10 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_framing`: a saved Framing's Bullets, confirmed Facts only
 - `builder_workstream`: a Workstream's confirmed Facts
 - `builder_viewpoint`, `builder_goal`: confirmed viewpoints and goals
+- `builder_line_evidence`, `builder_line_drill`, `builder_line_recompute`: every
+  Line evidence record and its drills and recomputes, confirmed or not: the
+  Approve press confirms a record after `verify` runs, so `verify` checks the
+  drill and recompute instead (#815)
 
 `fact_dependents` lists everything that cites a Fact, for checking before a delete.
 

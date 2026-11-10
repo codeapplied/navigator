@@ -1,8 +1,9 @@
 # Working through a Work export
 
 A Work export (`CONTEXT.md`) is pulled once, while access lasts, and worked
-from the local copy after that. Elocity (Microsoft 365, pulled 2026-09-29)
-is the only one so far: its copy and its own notes, `work-export.md`, sit in
+from the local copy after that. Elocity (Microsoft 365, pulled 2026-09-29;
+Pipedrive, 2026-10-09 to 2026-11-06, #88) is the only one so far: its
+copies and its own notes, `work-export.md`, sit in
 `inbox/elocity/workFiles/` (git-ignored). Its code was one-off and is gone;
 these steps are what carries over to the next one. Code for a step that
 needs several runs goes in `scratch/`.
@@ -15,7 +16,26 @@ that a request outside it is refused: Elocity's mail dry run logged another
 user's mailbox, the user list, every site and every group each as
 `Lock: <request> -> refused`. Where it can't (a CRM token carries its
 user's full rights), the pull's code sends GET requests only and logs each
-one in `call_log`, so the log shows nothing was changed.
+one in `call_log`, so the log shows nothing was changed: one request
+function, an allow-list of read paths, the token in a header and never
+logged.
+
+A CRM's API spends a daily budget the employer's own tools share, so the
+pull is metered (Pipedrive, #88):
+
+- Read the budget from each response's headers (Pipedrive:
+  `x-daily-ratelimit-token-remaining`, not in its docs). Before the first
+  batch, measure what one call costs in tokens on about 20 calls.
+- Cap your own spend over a rolling 24 hours. The vendor's day resets at
+  its server's midnight, not IST: a cap counted by date let two runs fall
+  in one Pipedrive day at twice the cap.
+- Pause below a company floor that leaves the employer room, on two low
+  readings in a row: the first call after a quiet day read 99,999 left,
+  the next 359,980.
+- One batch per run, ending on a REPORT line (done, refused, rows, the job
+  seeker's share, cost), so each run is one "resume" from the job seeker.
+- Store contact details (emails, phones, any value shaped like an email)
+  as a hash: equal codes still match, and the values never land.
 
 Store the copy verbatim: one SQLite file, `work-export.db`, beside an
 `export/` folder of downloaded files. One table per kind of record

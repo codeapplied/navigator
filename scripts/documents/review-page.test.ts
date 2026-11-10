@@ -1,6 +1,7 @@
 // Tests for scripts/documents/review-page.ts: the Resume review page (#230).
 import { test, expect } from "bun:test";
-import { claimsOf, deciderOf, loadOutcomes, outcomesPath, renderReviewPage, type FactView, type ReviewData } from "./review-page";
+import { claimsOf, deciderOf, loadOutcomes, outcomesPath, ownerOf, renderReviewPage, shownLines, type FactView, type ReviewData } from "./review-page";
+import { workingHash, type LineEvidence } from "../portfolio/line-evidence";
 
 test("deciderOf reads who left an entry out from the reason the build wrote", () => {
   expect(deciderOf("Claim limit 48: the job seeker keeps Subject Representative off every Resume")).toBe("job seeker");
@@ -160,8 +161,8 @@ test("given Change outcomes, each card shows its outcome and Claude's reply, Rev
 });
 
 test("a Draft's outcomes file sits beside it, and a missing file means no outcomes (#700)", () => {
-  expect(outcomesPath("resume/drafts/gtm-engineering-india.json")).toBe("resume/drafts/gtm-engineering.outcomes.json");
-  expect(outcomesPath("resume/drafts/Navaneeth-Joypal-Resume-I-draft.json")).toBe("resume/drafts/Navaneeth-Joypal-Resume.outcomes.json");
+  expect(outcomesPath("/d/issue-1/gtm-engineering-india.json")).toBe("/d/issue-1/gtm-engineering.outcomes.json");
+  expect(outcomesPath("/d/issue-1/Navaneeth-Joypal-Resume-I-draft.json")).toBe("/d/issue-1/Navaneeth-Joypal-Resume.outcomes.json");
   expect(loadOutcomes("/nonexistent/x.outcomes.json")).toBeUndefined();
 });
 
@@ -220,4 +221,73 @@ test("the page carries the This annoys me button", () => {
 
 test("a closed drop-down's content is hidden, so Lavish measures no spill from folded panels (#695)", () => {
   expect(renderReviewPage(data())).toContain("details:not([open])>:not(summary){display:none}");
+});
+
+test("the Approve press sends the sha256 of both PDFs on the page (#783)", () => {
+  const pages = {
+    india: { pages: ["data:image/png;base64,AAA"], file: { name: "Resume-I.pdf", data: "data:application/pdf;base64,PDF", sha256: "aa11", json: { name: "Resume-I.json", sha256: "cc33" } } },
+    international: { pages: ["data:image/png;base64,BBB"], file: { name: "Resume-G.pdf", data: "data:application/pdf;base64,PDF", sha256: "bb22", json: { name: "Resume-G.json", sha256: "dd44" } } },
+  };
+  const html = renderReviewPage({ ...data(), draft: true }, pages);
+  expect(html).toContain('"name":"Resume-I.pdf","sha256":"aa11"');
+  expect(html).toContain('"name":"Resume-G.pdf","sha256":"bb22"');
+  expect(html).toContain('"json":{"name":"Resume-I.json","sha256":"cc33"}');
+  expect(html).toContain('"json":{"name":"Resume-G.json","sha256":"dd44"}');
+  const start = html.indexOf("getElementById('approve')");
+  const handler = html.slice(start, html.indexOf("\n});", start));
+  expect(handler).toContain("data: { pdfs: APPROVE_PDFS, lines: APPROVE_LINES, pressedAt: new Date().toISOString()");
+  expect(html).toContain("const APPROVE_LINES = [];");
+  expect(handler).not.toContain("data: {}");
+});
+
+test("each line shows its working, tagged no result yet or estimated; a line with no record and no Fact gets a red mark (#813)", () => {
+  const d = data();
+  d.entries[0].bullets = [
+    { text: "Cut days in stage", facts: [] },
+    { text: "Built funnel reports", facts: [] },
+    { text: "Wrote an unbacked line", facts: [] },
+    { text: "Enriched 634 contacts", facts: [1] },
+  ];
+  const rec = { id: 1, experienceId: 1, source: "pipedrive.db <stage_id>", method: "median days", myPart: "built the report", beforeN: 12, afterN: 23, madeOn: "2026-11-06", confirmedAt: null };
+  d.lines = {
+    "Cut days in stage": { ...rec, wording: "Cut days in stage", result: "13 to 7 days", precision: "estimated" },
+    "Built funnel reports": { ...rec, id: 2, wording: "Built funnel reports", result: null, precision: null, beforeN: null, afterN: null, confirmedAt: "2026-11-06T10:00:00Z" },
+  };
+  const html = renderReviewPage(d);
+  expect(html).toContain("Working · estimated · not confirmed yet");
+  expect(html).toContain("<b>Cases:</b> 12 before, 23 after");
+  expect(html).toContain("pipedrive.db &lt;stage_id&gt;");
+  expect(html).toMatch(/badge-warning">estimated<\/span>/);
+  expect(html).toContain("Working · scope only · confirmed 2026-11-06 15:30 IST");
+  expect(html).toMatch(/badge-neutral">no result yet<\/span>/);
+  expect(html.match(/no record or Fact/g)?.length).toBe(1);
+});
+
+test("an entry whose lines rest only on Line evidence still finds its Experience (#813)", () => {
+  const rec = { id: 1, wording: "Cut days in stage", experienceId: 4, source: "s", method: "m", result: null, precision: null, myPart: "p", beforeN: null, afterN: null, madeOn: "2026-11-06", confirmedAt: null } as LineEvidence;
+  expect(ownerOf([{ text: "Cut  days in stage", facts: [] }], new Map(), new Map([["Cut days in stage", rec]]))).toBe(4);
+  expect(ownerOf([{ text: "No record", facts: [] }], new Map(), new Map())).toBeUndefined();
+});
+
+test("the press carries only the records drawn under their own Experience; another Experience's record counts as none (#813)", () => {
+  const d = data();
+  d.entries[0].bullets = [{ text: "Mine", facts: [] }, { text: "Theirs", facts: [] }];
+  const rec = { source: "s", method: "m", result: null, precision: null, myPart: "p", beforeN: null, afterN: null, madeOn: "2026-11-06", confirmedAt: null } as const;
+  d.lines = { Mine: { ...rec, id: 1, wording: "Mine", experienceId: 1 }, Theirs: { ...rec, id: 2, wording: "Theirs", experienceId: 9 } };
+  expect(shownLines(d)).toEqual([{ id: 1, sha256: workingHash(d.lines.Mine) }]);
+  expect(renderReviewPage(d).match(/no record or Fact/g)?.length).toBe(1);
+});
+
+test("each line's working carries its drill and recompute badges (#814)", () => {
+  const d = data();
+  d.entries[0].bullets = [{ text: "Cut days", facts: [] }, { text: "Built reports", facts: [] }];
+  const rec = { source: "s", method: "m", myPart: "p", beforeN: null, afterN: null, madeOn: "2026-11-07", confirmedAt: null, experienceId: 1 } as const;
+  d.lines = { "Cut days": { ...rec, id: 1, wording: "Cut days", result: "13 to 7", precision: "exact" }, "Built reports": { ...rec, id: 2, wording: "Built reports", result: null, precision: null } };
+  const drill = { id: 1, lineEvidenceId: 1, wording: "Cut days", transcript: [], grade: "hold" as const, gradeReason: "r", softerWording: null, decision: "hold" as const, drilledAt: "2026-11-07T00:00:00Z" };
+  d.drills = { 1: { drill, recompute: { id: 1, lineEvidenceId: 1, workingSha: "x", measures: "m", value: "13 to 11", working: "w", matches: false, doneAt: "2026-11-07T00:00:00Z" }, numberMayPrint: false, ships: false } };
+  const html = renderReviewPage(d);
+  expect(html).toContain('badge-success">drilled: hold</span>');
+  expect(html).toContain('badge-error">recompute differs: no number</span>');
+  expect(html).toContain('badge-ghost">not drilled</span>');
+  expect(html.match(/not recomputed/g)).toBeNull();
 });

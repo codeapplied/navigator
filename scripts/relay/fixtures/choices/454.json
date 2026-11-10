@@ -1,0 +1,526 @@
+{
+ "number": 454,
+ "saved": "2026-11-08T15:01:02.848Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "Issue",
+     "number": 454,
+     "title": "Issue writing: pick from 6 changes to keep issues compact",
+     "databaseId": 5918692313,
+     "createdAt": "2026-10-19T06:00:54Z",
+     "lastEditedAt": "2026-10-19T06:10:30Z",
+     "body": "## What you asked\n\n> the way issues are filed and written and handled. i want you to research on this. find out the best way to file an issue [...] keep it compact. low token usage. concise. easy to skim through without any confusion\n\n> before i pick, i need more details. [...] post the details of 1 to 6. and i can choose from there.\n\n(2026-10-19 IST)\n\n## Problem\n\nIssues read long. Measured 2026-10-19 on the latest 300 issues and the board:\n\n```\n┌──────────────────────────────┬────────┐\n│ title, average               │ 70 ch  │\n│ title, longest               │ 143 ch │\n│ body, typical                │ ~1200  │\n│ #413 comments                │ 15.5k  │\n│ #408 body + comments         │ 20k    │\n│ open items with Priority set │ 0 / 86 │\n│ open items with Size set     │ 0 / 86 │\n└──────────────────────────────┴────────┘\n```\n\nEach started issue also gets a separate rewrite comment, so a later chat reads the body and the rewrite. Every post ends with the same key line (#300).\n\n> [!NOTE]\n> Sources, full text kept in `references/2026-10-19-*` (PR #452): Linear Method, \"Write issues not user stories\" and \"Principles & Practices\"; GitHub Docs, \"Best practices for Projects\", \"Quickstart for GitHub Issues\", \"About issues\".\n\n## Done when\n\n- [x] The job seeker picks from changes 1-6 (choice in the comment below)\n- [x] Each picked change becomes a sub-issue of this one, with its reversal (if any) posted for a go\n- [x] Each reference folder `decisions.md` says what was taken and where\n\n## Not included\n\n- The sized start check: #425\n- The weekly bet: #426\n- `Closes #n` in PRs: #433\n- The map of the issue system: #421\n\nRelated: #421 (map; it leaves changing the system to its own issue: this one) · #425 · #426 · #433 · #254 (the \"you might already know a better way\" ask that started this line) · #241, #293, #300 (what changes 2-4 would reverse in part)\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "userContentEdits": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAAQtxgPg="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-10-19T06:10:30Z",
+        "editedAt": "2026-10-19T06:10:30Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "## What you asked\n\n> the way issues are filed and written and handled. i want you to research on this. find out the best way to file an issue [...] keep it compact. low token usage. concise. easy to skim through without any confusion\n\n> before i pick, i need more details. [...] post the details of 1 to 6. and i can choose from there.\n\n(2026-10-19 IST)\n\n## Problem\n\nIssues read long. Measured 2026-10-19 on the latest 300 issues and the board:\n\n```\n┌──────────────────────────────┬────────┐\n│ title, average               │ 70 ch  │\n│ title, longest               │ 143 ch │\n│ body, typical                │ ~1200  │\n│ #413 comments                │ 15.5k  │\n│ #408 body + comments         │ 20k    │\n│ open items with Priority set │ 0 / 86 │\n│ open items with Size set     │ 0 / 86 │\n└──────────────────────────────┴────────┘\n```\n\nEach started issue also gets a separate rewrite comment, so a later chat reads the body and the rewrite. Every post ends with the same key line (#300).\n\n> [!NOTE]\n> Sources, full text kept in `references/2026-10-19-*` (PR #452): Linear Method, \"Write issues not user stories\" and \"Principles & Practices\"; GitHub Docs, \"Best practices for Projects\", \"Quickstart for GitHub Issues\", \"About issues\".\n\n## Done when\n\n- [x] The job seeker picks from changes 1-6 (choice in the comment below)\n- [x] Each picked change becomes a sub-issue of this one, with its reversal (if any) posted for a go\n- [x] Each reference folder `decisions.md` says what was taken and where\n\n## Not included\n\n- The sized start check: #425\n- The weekly bet: #426\n- `Closes #n` in PRs: #433\n- The map of the issue system: #421\n\nRelated: #421 (map; it leaves changing the system to its own issue: this one) · #425 · #426 · #433 · #254 (the \"you might already know a better way\" ask that started this line) · #241, #293, #300 (what changes 2-4 would reverse in part)\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-10-19T06:09:25Z",
+        "editedAt": "2026-10-19T06:09:25Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "## What you asked\n\n> the way issues are filed and written and handled. i want you to research on this. find out the best way to file an issue [...] keep it compact. low token usage. concise. easy to skim through without any confusion\n\n> before i pick, i need more details. [...] post the details of 1 to 6. and i can choose from there.\n\n(2026-10-19 IST)\n\n## Problem\n\nIssues read long. Measured 2026-10-19 on the latest 300 issues and the board:\n\n```\n┌──────────────────────────────┬────────┐\n│ title, average               │ 70 ch  │\n│ title, longest               │ 143 ch │\n│ body, typical                │ ~1200  │\n│ #413 comments                │ 15.5k  │\n│ #408 body + comments         │ 20k    │\n│ open items with Priority set │ 0 / 86 │\n│ open items with Size set     │ 0 / 86 │\n└──────────────────────────────┴────────┘\n```\n\nEach started issue also gets a separate rewrite comment, so a later chat reads the body and the rewrite. Every post ends with the same key line (#300).\n\n> [!NOTE]\n> Sources, full text kept in `references/2026-10-19-*` (PR #452): Linear Method, \"Write issues not user stories\" and \"Principles & Practices\"; GitHub Docs, \"Best practices for Projects\", \"Quickstart for GitHub Issues\", \"About issues\".\n\n## Done when\n\n- [x] The job seeker picks from changes 1-6 (choice in the comment below)\n- [x] Each picked change becomes a sub-issue of this one, with its reversal (if any) posted for a go\n- [ ] Each reference folder `decisions.md` says what was taken and where\n\n## Not included\n\n- The sized start check: #425\n- The weekly bet: #426\n- `Closes #n` in PRs: #433\n- The map of the issue system: #421\n\nRelated: #421 (map; it leaves changing the system to its own issue: this one) · #425 · #426 · #433 · #254 (the \"you might already know a better way\" ask that started this line) · #241, #293, #300 (what changes 2-4 would reverse in part)\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-10-19T06:09:25Z",
+        "editedAt": "2026-10-19T06:00:54Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "## What you asked\n\n> the way issues are filed and written and handled. i want you to research on this. find out the best way to file an issue [...] keep it compact. low token usage. concise. easy to skim through without any confusion\n\n> before i pick, i need more details. [...] post the details of 1 to 6. and i can choose from there.\n\n(2026-10-19 IST)\n\n## Problem\n\nIssues read long. Measured 2026-10-19 on the latest 300 issues and the board:\n\n```\n┌──────────────────────────────┬────────┐\n│ title, average               │ 70 ch  │\n│ title, longest               │ 143 ch │\n│ body, typical                │ ~1200  │\n│ #413 comments                │ 15.5k  │\n│ #408 body + comments         │ 20k    │\n│ open items with Priority set │ 0 / 86 │\n│ open items with Size set     │ 0 / 86 │\n└──────────────────────────────┴────────┘\n```\n\nEach started issue also gets a separate rewrite comment, so a later chat reads the body and the rewrite. Every post ends with the same key line (#300).\n\n> [!NOTE]\n> Sources, full text kept in `references/2026-10-19-*` (PR #452): Linear Method, \"Write issues not user stories\" and \"Principles & Practices\"; GitHub Docs, \"Best practices for Projects\", \"Quickstart for GitHub Issues\", \"About issues\".\n\n## Done when\n\n- [ ] The job seeker picks from changes 1-6 (choice in the comment below)\n- [ ] Each picked change becomes a sub-issue of this one, with its reversal (if any) posted for a go\n- [ ] Each reference folder `decisions.md` says what was taken and where\n\n## Not included\n\n- The sized start check: #425\n- The weekly bet: #426\n- `Closes #n` in PRs: #433\n- The map of the issue system: #421\n\nRelated: #421 (map; it leaves changing the system to its own issue: this one) · #425 · #426 · #433 · #254 (the \"you might already know a better way\" ask that started this line) · #241, #293, #300 (what changes 2-4 would reverse in part)\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6260763913,
+        "createdAt": "2026-10-19T06:01:38Z",
+        "lastEditedAt": "2026-10-19T06:05:27Z",
+        "body": "<!-- choice id=pick-changes way=A rule=\"box:Done choosing\" -->\n## The 6 changes in detail\n\n### 1 Short titles\n\n```\n┄ before (88 ch)\nParking band: the usage line wraps onto\na second row in narrow panes (about 47\ncolumns)\n┄ after (32 ch)\nBand usage line wraps at 47 cols\n```\n\n| | |\n|---|---|\n| Rule | title at most 60 characters, the task or the problem only; detail goes in the body |\n| Gains | lists and the board scan at a glance; every issue list a chat reads costs fewer tokens (Linear: \"easy to scan, since most people will read it on a list or board\") |\n| Gives up | the title alone says less; a part name like `Parking band:` still fits |\n| Touches | `docs/agents/issue-tracker.md`, `yaarjoy-navi-issue-file` |\n| Reverses | nothing |\n| Undo | easy: one rule line |\n\n### 2 Lean body\n\n```\n┄ after\n**Why** 1-2 lines, your words quoted\n**Done when** boxes\n**Links** related issues\n(Not included / Decisions only when\n they carry something)\n```\n\n| | |\n|---|---|\n| Gains | about half of each body; Linear: \"write only as much as you need\" |\n| Gives up | the fixed heading order; a dropped Not included can let scope creep, so it stays whenever a close-by issue exists |\n| Reverses | #241 in part: the fixed heading order |\n| Undo | easy |\n\n### 3 Start check edits the body, no rewrite comment\n\n| | |\n|---|---|\n| Now | body = your first ask; a \"Rewrite of the issue above\" comment = what was agreed; a later chat reads both |\n| After | the start check rewrites the body itself; your original words stay quoted at the top; GitHub keeps every earlier version under \"edited\" |\n| Gains | one post is the truth; a later chat reads one post |\n| Gives up | editing a body sends you no notification (a comment does); so the start check ends with a one-line comment \"body updated\" |\n| Touches | `yaarjoy-navi-issue-start`, `~/.claude/rules/look-back.md` (it reads the rewrite comment), `AGENTS.md` |\n| Reverses | #293 in part: the rewrite comment |\n| Undo | easy |\n\n### 4 Key line once, not under every post\n\n| | |\n|---|---|\n| Now | every post ends with the colour key (#300), \"until the job seeker says they know the code\" |\n| After | the key sits in one pinned issue; posts drop it |\n| Gains | about 100 characters per post, less noise at the end of each |\n| Gives up | the legend is no longer on screen; only worth it if you know the code by now |\n| Touches | the #300 hook (root-owned: installs only with your password, `navi-claude-install`); which part of the post it checks is not yet verified |\n| Reverses | #300 in part |\n| Undo | easy, but again behind your password |\n\n### 5 Fill the board fields Size and Priority\n\n| | |\n|---|---|\n| Now | the board already has Size (XS-XL) and Priority (P0-P2); 0 of 86 open items have either |\n| After | Claude sets Size when filing; Priority at triage; you correct either; one pass fills the 86 open items |\n| Gains | \"what next\" becomes a sort, not a judgment; Size feeds #425 (small fix vs full start check) and #426 (weekly bet); GitHub Docs recommend exactly these fields |\n| Gives up | two more values to keep true; a stale one misleads |\n| Views | \"My turn\" and \"Next up\" views would help; whether Claude can create views, or you click them once in the browser, is not yet verified |\n| Reverses | nothing |\n| Undo | clear the fields |\n\n### 6 Big issues split into sub-issues\n\n| | |\n|---|---|\n| Rule | more than about 6 Done-when boxes, or more than one PR, splits into sub-issues under a parent |\n| Example | #413 had 16 boxes: about 4 sub-issues (pane, File/Drop/Watch, phone, tests) |\n| Gains | small PRs; the parent shows a progress bar; each chat reads only its piece (Linear: \"scope issues to be as small as possible\") |\n| Gives up | more issue numbers and links to follow |\n| Reverses | nothing |\n| Undo | easy |\n\n> [!IMPORTANT]\n> @codeapplied tick each change you want, then tick **Done choosing**. 🟩 = my pick. Questions or changes: reply here. Each picked change becomes a sub-issue; a reversal (2, 3, 4) gets its own go there.\n\n- [x] 1 Short titles 🟩\n- [x] 2 Lean body 🟩\n- [x] 3 Start check edits the body 🟩\n- [x] 4 Key line once (your call: do you know the code?)\n- [x] 5 Size and Priority on the board 🟩\n- [x] 6 Big issues split into sub-issues 🟩\n- [x] **Done choosing**\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        },
+        "userContentEdits": {
+         "totalCount": 8,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATVoSyk="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-19T06:05:27Z",
+           "editedAt": "2026-10-19T06:05:27Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=pick-changes way=A rule=\"box:Done choosing\" -->\n## The 6 changes in detail\n\n### 1 Short titles\n\n```\n┄ before (88 ch)\nParking band: the usage line wraps onto\na second row in narrow panes (about 47\ncolumns)\n┄ after (32 ch)\nBand usage line wraps at 47 cols\n```\n\n| | |\n|---|---|\n| Rule | title at most 60 characters, the task or the problem only; detail goes in the body |\n| Gains | lists and the board scan at a glance; every issue list a chat reads costs fewer tokens (Linear: \"easy to scan, since most people will read it on a list or board\") |\n| Gives up | the title alone says less; a part name like `Parking band:` still fits |\n| Touches | `docs/agents/issue-tracker.md`, `yaarjoy-navi-issue-file` |\n| Reverses | nothing |\n| Undo | easy: one rule line |\n\n### 2 Lean body\n\n```\n┄ after\n**Why** 1-2 lines, your words quoted\n**Done when** boxes\n**Links** related issues\n(Not included / Decisions only when\n they carry something)\n```\n\n| | |\n|---|---|\n| Gains | about half of each body; Linear: \"write only as much as you need\" |\n| Gives up | the fixed heading order; a dropped Not included can let scope creep, so it stays whenever a close-by issue exists |\n| Reverses | #241 in part: the fixed heading order |\n| Undo | easy |\n\n### 3 Start check edits the body, no rewrite comment\n\n| | |\n|---|---|\n| Now | body = your first ask; a \"Rewrite of the issue above\" comment = what was agreed; a later chat reads both |\n| After | the start check rewrites the body itself; your original words stay quoted at the top; GitHub keeps every earlier version under \"edited\" |\n| Gains | one post is the truth; a later chat reads one post |\n| Gives up | editing a body sends you no notification (a comment does); so the start check ends with a one-line comment \"body updated\" |\n| Touches | `yaarjoy-navi-issue-start`, `~/.claude/rules/look-back.md` (it reads the rewrite comment), `AGENTS.md` |\n| Reverses | #293 in part: the rewrite comment |\n| Undo | easy |\n\n### 4 Key line once, not under every post\n\n| | |\n|---|---|\n| Now | every post ends with the colour key (#300), \"until the job seeker says they know the code\" |\n| After | the key sits in one pinned issue; posts drop it |\n| Gains | about 100 characters per post, less noise at the end of each |\n| Gives up | the legend is no longer on screen; only worth it if you know the code by now |\n| Touches | the #300 hook (root-owned: installs only with your password, `navi-claude-install`); which part of the post it checks is not yet verified |\n| Reverses | #300 in part |\n| Undo | easy, but again behind your password |\n\n### 5 Fill the board fields Size and Priority\n\n| | |\n|---|---|\n| Now | the board already has Size (XS-XL) and Priority (P0-P2); 0 of 86 open items have either |\n| After | Claude sets Size when filing; Priority at triage; you correct either; one pass fills the 86 open items |\n| Gains | \"what next\" becomes a sort, not a judgment; Size feeds #425 (small fix vs full start check) and #426 (weekly bet); GitHub Docs recommend exactly these fields |\n| Gives up | two more values to keep true; a stale one misleads |\n| Views | \"My turn\" and \"Next up\" views would help; whether Claude can create views, or you click them once in the browser, is not yet verified |\n| Reverses | nothing |\n| Undo | clear the fields |\n\n### 6 Big issues split into sub-issues\n\n| | |\n|---|---|\n| Rule | more than about 6 Done-when boxes, or more than one PR, splits into sub-issues under a parent |\n| Example | #413 had 16 boxes: about 4 sub-issues (pane, File/Drop/Watch, phone, tests) |\n| Gains | small PRs; the parent shows a progress bar; each chat reads only its piece (Linear: \"scope issues to be as small as possible\") |\n| Gives up | more issue numbers and links to follow |\n| Reverses | nothing |\n| Undo | easy |\n\n> [!IMPORTANT]\n> @codeapplied tick each change you want, then tick **Done choosing**. 🟩 = my pick. Questions or changes: reply here. Each picked change becomes a sub-issue; a reversal (2, 3, 4) gets its own go there.\n\n- [x] 1 Short titles 🟩\n- [x] 2 Lean body 🟩\n- [x] 3 Start check edits the body 🟩\n- [x] 4 Key line once (your call: do you know the code?)\n- [x] 5 Size and Priority on the board 🟩\n- [x] 6 Big issues split into sub-issues 🟩\n- [x] **Done choosing**\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-19T06:05:19Z",
+           "editedAt": "2026-10-19T06:05:19Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=pick-changes way=A rule=\"box:Done choosing\" -->\n## The 6 changes in detail\n\n### 1 Short titles\n\n```\n┄ before (88 ch)\nParking band: the usage line wraps onto\na second row in narrow panes (about 47\ncolumns)\n┄ after (32 ch)\nBand usage line wraps at 47 cols\n```\n\n| | |\n|---|---|\n| Rule | title at most 60 characters, the task or the problem only; detail goes in the body |\n| Gains | lists and the board scan at a glance; every issue list a chat reads costs fewer tokens (Linear: \"easy to scan, since most people will read it on a list or board\") |\n| Gives up | the title alone says less; a part name like `Parking band:` still fits |\n| Touches | `docs/agents/issue-tracker.md`, `yaarjoy-navi-issue-file` |\n| Reverses | nothing |\n| Undo | easy: one rule line |\n\n### 2 Lean body\n\n```\n┄ after\n**Why** 1-2 lines, your words quoted\n**Done when** boxes\n**Links** related issues\n(Not included / Decisions only when\n they carry something)\n```\n\n| | |\n|---|---|\n| Gains | about half of each body; Linear: \"write only as much as you need\" |\n| Gives up | the fixed heading order; a dropped Not included can let scope creep, so it stays whenever a close-by issue exists |\n| Reverses | #241 in part: the fixed heading order |\n| Undo | easy |\n\n### 3 Start check edits the body, no rewrite comment\n\n| | |\n|---|---|\n| Now | body = your first ask; a \"Rewrite of the issue above\" comment = what was agreed; a later chat reads both |\n| After | the start check rewrites the body itself; your original words stay quoted at the top; GitHub keeps every earlier version under \"edited\" |\n| Gains | one post is the truth; a later chat reads one post |\n| Gives up | editing a body sends you no notification (a comment does); so the start check ends with a one-line comment \"body updated\" |\n| Touches | `yaarjoy-navi-issue-start`, `~/.claude/rules/look-back.md` (it reads the rewrite comment), `AGENTS.md` |\n| Reverses | #293 in part: the rewrite comment |\n| Undo | easy |\n\n### 4 Key line once, not under every post\n\n| | |\n|---|---|\n| Now | every post ends with the colour key (#300), \"until the job seeker says they know the code\" |\n| After | the key sits in one pinned issue; posts drop it |\n| Gains | about 100 characters per post, less noise at the end of each |\n| Gives up | the legend is no longer on screen; only worth it if you know the code by now |\n| Touches | the #300 hook (root-owned: installs only with your password, `navi-claude-install`); which part of the post it checks is not yet verified |\n| Reverses | #300 in part |\n| Undo | easy, but again behind your password |\n\n### 5 Fill the board fields Size and Priority\n\n| | |\n|---|---|\n| Now | the board already has Size (XS-XL) and Priority (P0-P2); 0 of 86 open items have either |\n| After | Claude sets Size when filing; Priority at triage; you correct either; one pass fills the 86 open items |\n| Gains | \"what next\" becomes a sort, not a judgment; Size feeds #425 (small fix vs full start check) and #426 (weekly bet); GitHub Docs recommend exactly these fields |\n| Gives up | two more values to keep true; a stale one misleads |\n| Views | \"My turn\" and \"Next up\" views would help; whether Claude can create views, or you click them once in the browser, is not yet verified |\n| Reverses | nothing |\n| Undo | clear the fields |\n\n### 6 Big issues split into sub-issues\n\n| | |\n|---|---|\n| Rule | more than about 6 Done-when boxes, or more than one PR, splits into sub-issues under a parent |\n| Example | #413 had 16 boxes: about 4 sub-issues (pane, File/Drop/Watch, phone, tests) |\n| Gains | small PRs; the parent shows a progress bar; each chat reads only its piece (Linear: \"scope issues to be as small as possible\") |\n| Gives up | more issue numbers and links to follow |\n| Reverses | nothing |\n| Undo | easy |\n\n> [!IMPORTANT]\n> @codeapplied tick each change you want, then tick **Done choosing**. 🟩 = my pick. Questions or changes: reply here. Each picked change becomes a sub-issue; a reversal (2, 3, 4) gets its own go there.\n\n- [x] 1 Short titles 🟩\n- [x] 2 Lean body 🟩\n- [x] 3 Start check edits the body 🟩\n- [x] 4 Key line once (your call: do you know the code?)\n- [x] 5 Size and Priority on the board 🟩\n- [x] 6 Big issues split into sub-issues 🟩\n- [ ] **Done choosing**\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-19T06:05:17Z",
+           "editedAt": "2026-10-19T06:05:17Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=pick-changes way=A rule=\"box:Done choosing\" -->\n## The 6 changes in detail\n\n### 1 Short titles\n\n```\n┄ before (88 ch)\nParking band: the usage line wraps onto\na second row in narrow panes (about 47\ncolumns)\n┄ after (32 ch)\nBand usage line wraps at 47 cols\n```\n\n| | |\n|---|---|\n| Rule | title at most 60 characters, the task or the problem only; detail goes in the body |\n| Gains | lists and the board scan at a glance; every issue list a chat reads costs fewer tokens (Linear: \"easy to scan, since most people will read it on a list or board\") |\n| Gives up | the title alone says less; a part name like `Parking band:` still fits |\n| Touches | `docs/agents/issue-tracker.md`, `yaarjoy-navi-issue-file` |\n| Reverses | nothing |\n| Undo | easy: one rule line |\n\n### 2 Lean body\n\n```\n┄ after\n**Why** 1-2 lines, your words quoted\n**Done when** boxes\n**Links** related issues\n(Not included / Decisions only when\n they carry something)\n```\n\n| | |\n|---|---|\n| Gains | about half of each body; Linear: \"write only as much as you need\" |\n| Gives up | the fixed heading order; a dropped Not included can let scope creep, so it stays whenever a close-by issue exists |\n| Reverses | #241 in part: the fixed heading order |\n| Undo | easy |\n\n### 3 Start check edits the body, no rewrite comment\n\n| | |\n|---|---|\n| Now | body = your first ask; a \"Rewrite of the issue above\" comment = what was agreed; a later chat reads both |\n| After | the start check rewrites the body itself; your original words stay quoted at the top; GitHub keeps every earlier version under \"edited\" |\n| Gains | one post is the truth; a later chat reads one post |\n| Gives up | editing a body sends you no notification (a comment does); so the start check ends with a one-line comment \"body updated\" |\n| Touches | `yaarjoy-navi-issue-start`, `~/.claude/rules/look-back.md` (it reads the rewrite comment), `AGENTS.md` |\n| Reverses | #293 in part: the rewrite comment |\n| Undo | easy |\n\n### 4 Key line once, not under every post\n\n| | |\n|---|---|\n| Now | every post ends with the colour key (#300), \"until the job seeker says they know the code\" |\n| After | the key sits in one pinned issue; posts drop it |\n| Gains | about 100 characters per post, less noise at the end of each |\n| Gives up | the legend is no longer on screen; only worth it if you know the code by now |\n| Touches | the #300 hook (root-owned: installs only with your password, `navi-claude-install`); which part of the post it checks is not yet verified |\n| Reverses | #300 in part |\n| Undo | easy, but again behind your password |\n\n### 5 Fill the board fields Size and Priority\n\n| | |\n|---|---|\n| Now | the board already has Size (XS-XL) and Priority (P0-P2); 0 of 86 open items have either |\n| After | Claude sets Size when filing; Priority at triage; you correct either; one pass fills the 86 open items |\n| Gains | \"what next\" becomes a sort, not a judgment; Size feeds #425 (small fix vs full start check) and #426 (weekly bet); GitHub Docs recommend exactly these fields |\n| Gives up | two more values to keep true; a stale one misleads |\n| Views | \"My turn\" and \"Next up\" views would help; whether Claude can create views, or you click them once in the browser, is not yet verified |\n| Reverses | nothing |\n| Undo | clear the fields |\n\n### 6 Big issues split into sub-issues\n\n| | |\n|---|---|\n| Rule | more than about 6 Done-when boxes, or more than one PR, splits into sub-issues under a parent |\n| Example | #413 had 16 boxes: about 4 sub-issues (pane, File/Drop/Watch, phone, tests) |\n| Gains | small PRs; the parent shows a progress bar; each chat reads only its piece (Linear: \"scope issues to be as small as possible\") |\n| Gives up | more issue numbers and links to follow |\n| Reverses | nothing |\n| Undo | easy |\n\n> [!IMPORTANT]\n> @codeapplied tick each change you want, then tick **Done choosing**. 🟩 = my pick. Questions or changes: reply here. Each picked change becomes a sub-issue; a reversal (2, 3, 4) gets its own go there.\n\n- [x] 1 Short titles 🟩\n- [x] 2 Lean body 🟩\n- [x] 3 Start check edits the body 🟩\n- [x] 4 Key line once (your call: do you know the code?)\n- [x] 5 Size and Priority on the board 🟩\n- [ ] 6 Big issues split into sub-issues 🟩\n- [ ] **Done choosing**\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-19T06:05:15Z",
+           "editedAt": "2026-10-19T06:05:15Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=pick-changes way=A rule=\"box:Done choosing\" -->\n## The 6 changes in detail\n\n### 1 Short titles\n\n```\n┄ before (88 ch)\nParking band: the usage line wraps onto\na second row in narrow panes (about 47\ncolumns)\n┄ after (32 ch)\nBand usage line wraps at 47 cols\n```\n\n| | |\n|---|---|\n| Rule | title at most 60 characters, the task or the problem only; detail goes in the body |\n| Gains | lists and the board scan at a glance; every issue list a chat reads costs fewer tokens (Linear: \"easy to scan, since most people will read it on a list or board\") |\n| Gives up | the title alone says less; a part name like `Parking band:` still fits |\n| Touches | `docs/agents/issue-tracker.md`, `yaarjoy-navi-issue-file` |\n| Reverses | nothing |\n| Undo | easy: one rule line |\n\n### 2 Lean body\n\n```\n┄ after\n**Why** 1-2 lines, your words quoted\n**Done when** boxes\n**Links** related issues\n(Not included / Decisions only when\n they carry something)\n```\n\n| | |\n|---|---|\n| Gains | about half of each body; Linear: \"write only as much as you need\" |\n| Gives up | the fixed heading order; a dropped Not included can let scope creep, so it stays whenever a close-by issue exists |\n| Reverses | #241 in part: the fixed heading order |\n| Undo | easy |\n\n### 3 Start check edits the body, no rewrite comment\n\n| | |\n|---|---|\n| Now | body = your first ask; a \"Rewrite of the issue above\" comment = what was agreed; a later chat reads both |\n| After | the start check rewrites the body itself; your original words stay quoted at the top; GitHub keeps every earlier version under \"edited\" |\n| Gains | one post is the truth; a later chat reads one post |\n| Gives up | editing a body sends you no notification (a comment does); so the start check ends with a one-line comment \"body updated\" |\n| Touches | `yaarjoy-navi-issue-start`, `~/.claude/rules/look-back.md` (it reads the rewrite comment), `AGENTS.md` |\n| Reverses | #293 in part: the rewrite comment |\n| Undo | easy |\n\n### 4 Key line once, not under every post\n\n| | |\n|---|---|\n| Now | every post ends with the colour key (#300), \"until the job seeker says they know the code\" |\n| After | the key sits in one pinned issue; posts drop it |\n| Gains | about 100 characters per post, less noise at the end of each |\n| Gives up | the legend is no longer on screen; only worth it if you know the code by now |\n| Touches | the #300 hook (root-owned: installs only with your password, `navi-claude-install`); which part of the post it checks is not yet verified |\n| Reverses | #300 in part |\n| Undo | easy, but again behind your password |\n\n### 5 Fill the board fields Size and Priority\n\n| | |\n|---|---|\n| Now | the board already has Size (XS-XL) and Priority (P0-P2); 0 of 86 open items have either |\n| After | Claude sets Size when filing; Priority at triage; you correct either; one pass fills the 86 open items |\n| Gains | \"what next\" becomes a sort, not a judgment; Size feeds #425 (small fix vs full start check) and #426 (weekly bet); GitHub Docs recommend exactly these fields |\n| Gives up | two more values to keep true; a stale one misleads |\n| Views | \"My turn\" and \"Next up\" views would help; whether Claude can create views, or you click them once in the browser, is not yet verified |\n| Reverses | nothing |\n| Undo | clear the fields |\n\n### 6 Big issues split into sub-issues\n\n| | |\n|---|---|\n| Rule | more than about 6 Done-when boxes, or more than one PR, splits into sub-issues under a parent |\n| Example | #413 had 16 boxes: about 4 sub-issues (pane, File/Drop/Watch, phone, tests) |\n| Gains | small PRs; the parent shows a progress bar; each chat reads only its piece (Linear: \"scope issues to be as small as possible\") |\n| Gives up | more issue numbers and links to follow |\n| Reverses | nothing |\n| Undo | easy |\n\n> [!IMPORTANT]\n> @codeapplied tick each change you want, then tick **Done choosing**. 🟩 = my pick. Questions or changes: reply here. Each picked change becomes a sub-issue; a reversal (2, 3, 4) gets its own go there.\n\n- [x] 1 Short titles 🟩\n- [x] 2 Lean body 🟩\n- [x] 3 Start check edits the body 🟩\n- [x] 4 Key line once (your call: do you know the code?)\n- [ ] 5 Size and Priority on the board 🟩\n- [ ] 6 Big issues split into sub-issues 🟩\n- [ ] **Done choosing**\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-19T06:05:13Z",
+           "editedAt": "2026-10-19T06:05:13Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=pick-changes way=A rule=\"box:Done choosing\" -->\n## The 6 changes in detail\n\n### 1 Short titles\n\n```\n┄ before (88 ch)\nParking band: the usage line wraps onto\na second row in narrow panes (about 47\ncolumns)\n┄ after (32 ch)\nBand usage line wraps at 47 cols\n```\n\n| | |\n|---|---|\n| Rule | title at most 60 characters, the task or the problem only; detail goes in the body |\n| Gains | lists and the board scan at a glance; every issue list a chat reads costs fewer tokens (Linear: \"easy to scan, since most people will read it on a list or board\") |\n| Gives up | the title alone says less; a part name like `Parking band:` still fits |\n| Touches | `docs/agents/issue-tracker.md`, `yaarjoy-navi-issue-file` |\n| Reverses | nothing |\n| Undo | easy: one rule line |\n\n### 2 Lean body\n\n```\n┄ after\n**Why** 1-2 lines, your words quoted\n**Done when** boxes\n**Links** related issues\n(Not included / Decisions only when\n they carry something)\n```\n\n| | |\n|---|---|\n| Gains | about half of each body; Linear: \"write only as much as you need\" |\n| Gives up | the fixed heading order; a dropped Not included can let scope creep, so it stays whenever a close-by issue exists |\n| Reverses | #241 in part: the fixed heading order |\n| Undo | easy |\n\n### 3 Start check edits the body, no rewrite comment\n\n| | |\n|---|---|\n| Now | body = your first ask; a \"Rewrite of the issue above\" comment = what was agreed; a later chat reads both |\n| After | the start check rewrites the body itself; your original words stay quoted at the top; GitHub keeps every earlier version under \"edited\" |\n| Gains | one post is the truth; a later chat reads one post |\n| Gives up | editing a body sends you no notification (a comment does); so the start check ends with a one-line comment \"body updated\" |\n| Touches | `yaarjoy-navi-issue-start`, `~/.claude/rules/look-back.md` (it reads the rewrite comment), `AGENTS.md` |\n| Reverses | #293 in part: the rewrite comment |\n| Undo | easy |\n\n### 4 Key line once, not under every post\n\n| | |\n|---|---|\n| Now | every post ends with the colour key (#300), \"until the job seeker says they know the code\" |\n| After | the key sits in one pinned issue; posts drop it |\n| Gains | about 100 characters per post, less noise at the end of each |\n| Gives up | the legend is no longer on screen; only worth it if you know the code by now |\n| Touches | the #300 hook (root-owned: installs only with your password, `navi-claude-install`); which part of the post it checks is not yet verified |\n| Reverses | #300 in part |\n| Undo | easy, but again behind your password |\n\n### 5 Fill the board fields Size and Priority\n\n| | |\n|---|---|\n| Now | the board already has Size (XS-XL) and Priority (P0-P2); 0 of 86 open items have either |\n| After | Claude sets Size when filing; Priority at triage; you correct either; one pass fills the 86 open items |\n| Gains | \"what next\" becomes a sort, not a judgment; Size feeds #425 (small fix vs full start check) and #426 (weekly bet); GitHub Docs recommend exactly these fields |\n| Gives up | two more values to keep true; a stale one misleads |\n| Views | \"My turn\" and \"Next up\" views would help; whether Claude can create views, or you click them once in the browser, is not yet verified |\n| Reverses | nothing |\n| Undo | clear the fields |\n\n### 6 Big issues split into sub-issues\n\n| | |\n|---|---|\n| Rule | more than about 6 Done-when boxes, or more than one PR, splits into sub-issues under a parent |\n| Example | #413 had 16 boxes: about 4 sub-issues (pane, File/Drop/Watch, phone, tests) |\n| Gains | small PRs; the parent shows a progress bar; each chat reads only its piece (Linear: \"scope issues to be as small as possible\") |\n| Gives up | more issue numbers and links to follow |\n| Reverses | nothing |\n| Undo | easy |\n\n> [!IMPORTANT]\n> @codeapplied tick each change you want, then tick **Done choosing**. 🟩 = my pick. Questions or changes: reply here. Each picked change becomes a sub-issue; a reversal (2, 3, 4) gets its own go there.\n\n- [x] 1 Short titles 🟩\n- [x] 2 Lean body 🟩\n- [x] 3 Start check edits the body 🟩\n- [ ] 4 Key line once (your call: do you know the code?)\n- [ ] 5 Size and Priority on the board 🟩\n- [ ] 6 Big issues split into sub-issues 🟩\n- [ ] **Done choosing**\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-19T06:05:10Z",
+           "editedAt": "2026-10-19T06:05:10Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=pick-changes way=A rule=\"box:Done choosing\" -->\n## The 6 changes in detail\n\n### 1 Short titles\n\n```\n┄ before (88 ch)\nParking band: the usage line wraps onto\na second row in narrow panes (about 47\ncolumns)\n┄ after (32 ch)\nBand usage line wraps at 47 cols\n```\n\n| | |\n|---|---|\n| Rule | title at most 60 characters, the task or the problem only; detail goes in the body |\n| Gains | lists and the board scan at a glance; every issue list a chat reads costs fewer tokens (Linear: \"easy to scan, since most people will read it on a list or board\") |\n| Gives up | the title alone says less; a part name like `Parking band:` still fits |\n| Touches | `docs/agents/issue-tracker.md`, `yaarjoy-navi-issue-file` |\n| Reverses | nothing |\n| Undo | easy: one rule line |\n\n### 2 Lean body\n\n```\n┄ after\n**Why** 1-2 lines, your words quoted\n**Done when** boxes\n**Links** related issues\n(Not included / Decisions only when\n they carry something)\n```\n\n| | |\n|---|---|\n| Gains | about half of each body; Linear: \"write only as much as you need\" |\n| Gives up | the fixed heading order; a dropped Not included can let scope creep, so it stays whenever a close-by issue exists |\n| Reverses | #241 in part: the fixed heading order |\n| Undo | easy |\n\n### 3 Start check edits the body, no rewrite comment\n\n| | |\n|---|---|\n| Now | body = your first ask; a \"Rewrite of the issue above\" comment = what was agreed; a later chat reads both |\n| After | the start check rewrites the body itself; your original words stay quoted at the top; GitHub keeps every earlier version under \"edited\" |\n| Gains | one post is the truth; a later chat reads one post |\n| Gives up | editing a body sends you no notification (a comment does); so the start check ends with a one-line comment \"body updated\" |\n| Touches | `yaarjoy-navi-issue-start`, `~/.claude/rules/look-back.md` (it reads the rewrite comment), `AGENTS.md` |\n| Reverses | #293 in part: the rewrite comment |\n| Undo | easy |\n\n### 4 Key line once, not under every post\n\n| | |\n|---|---|\n| Now | every post ends with the colour key (#300), \"until the job seeker says they know the code\" |\n| After | the key sits in one pinned issue; posts drop it |\n| Gains | about 100 characters per post, less noise at the end of each |\n| Gives up | the legend is no longer on screen; only worth it if you know the code by now |\n| Touches | the #300 hook (root-owned: installs only with your password, `navi-claude-install`); which part of the post it checks is not yet verified |\n| Reverses | #300 in part |\n| Undo | easy, but again behind your password |\n\n### 5 Fill the board fields Size and Priority\n\n| | |\n|---|---|\n| Now | the board already has Size (XS-XL) and Priority (P0-P2); 0 of 86 open items have either |\n| After | Claude sets Size when filing; Priority at triage; you correct either; one pass fills the 86 open items |\n| Gains | \"what next\" becomes a sort, not a judgment; Size feeds #425 (small fix vs full start check) and #426 (weekly bet); GitHub Docs recommend exactly these fields |\n| Gives up | two more values to keep true; a stale one misleads |\n| Views | \"My turn\" and \"Next up\" views would help; whether Claude can create views, or you click them once in the browser, is not yet verified |\n| Reverses | nothing |\n| Undo | clear the fields |\n\n### 6 Big issues split into sub-issues\n\n| | |\n|---|---|\n| Rule | more than about 6 Done-when boxes, or more than one PR, splits into sub-issues under a parent |\n| Example | #413 had 16 boxes: about 4 sub-issues (pane, File/Drop/Watch, phone, tests) |\n| Gains | small PRs; the parent shows a progress bar; each chat reads only its piece (Linear: \"scope issues to be as small as possible\") |\n| Gives up | more issue numbers and links to follow |\n| Reverses | nothing |\n| Undo | easy |\n\n> [!IMPORTANT]\n> @codeapplied tick each change you want, then tick **Done choosing**. 🟩 = my pick. Questions or changes: reply here. Each picked change becomes a sub-issue; a reversal (2, 3, 4) gets its own go there.\n\n- [x] 1 Short titles 🟩\n- [x] 2 Lean body 🟩\n- [ ] 3 Start check edits the body 🟩\n- [ ] 4 Key line once (your call: do you know the code?)\n- [ ] 5 Size and Priority on the board 🟩\n- [ ] 6 Big issues split into sub-issues 🟩\n- [ ] **Done choosing**\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-19T06:05:08Z",
+           "editedAt": "2026-10-19T06:05:08Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=pick-changes way=A rule=\"box:Done choosing\" -->\n## The 6 changes in detail\n\n### 1 Short titles\n\n```\n┄ before (88 ch)\nParking band: the usage line wraps onto\na second row in narrow panes (about 47\ncolumns)\n┄ after (32 ch)\nBand usage line wraps at 47 cols\n```\n\n| | |\n|---|---|\n| Rule | title at most 60 characters, the task or the problem only; detail goes in the body |\n| Gains | lists and the board scan at a glance; every issue list a chat reads costs fewer tokens (Linear: \"easy to scan, since most people will read it on a list or board\") |\n| Gives up | the title alone says less; a part name like `Parking band:` still fits |\n| Touches | `docs/agents/issue-tracker.md`, `yaarjoy-navi-issue-file` |\n| Reverses | nothing |\n| Undo | easy: one rule line |\n\n### 2 Lean body\n\n```\n┄ after\n**Why** 1-2 lines, your words quoted\n**Done when** boxes\n**Links** related issues\n(Not included / Decisions only when\n they carry something)\n```\n\n| | |\n|---|---|\n| Gains | about half of each body; Linear: \"write only as much as you need\" |\n| Gives up | the fixed heading order; a dropped Not included can let scope creep, so it stays whenever a close-by issue exists |\n| Reverses | #241 in part: the fixed heading order |\n| Undo | easy |\n\n### 3 Start check edits the body, no rewrite comment\n\n| | |\n|---|---|\n| Now | body = your first ask; a \"Rewrite of the issue above\" comment = what was agreed; a later chat reads both |\n| After | the start check rewrites the body itself; your original words stay quoted at the top; GitHub keeps every earlier version under \"edited\" |\n| Gains | one post is the truth; a later chat reads one post |\n| Gives up | editing a body sends you no notification (a comment does); so the start check ends with a one-line comment \"body updated\" |\n| Touches | `yaarjoy-navi-issue-start`, `~/.claude/rules/look-back.md` (it reads the rewrite comment), `AGENTS.md` |\n| Reverses | #293 in part: the rewrite comment |\n| Undo | easy |\n\n### 4 Key line once, not under every post\n\n| | |\n|---|---|\n| Now | every post ends with the colour key (#300), \"until the job seeker says they know the code\" |\n| After | the key sits in one pinned issue; posts drop it |\n| Gains | about 100 characters per post, less noise at the end of each |\n| Gives up | the legend is no longer on screen; only worth it if you know the code by now |\n| Touches | the #300 hook (root-owned: installs only with your password, `navi-claude-install`); which part of the post it checks is not yet verified |\n| Reverses | #300 in part |\n| Undo | easy, but again behind your password |\n\n### 5 Fill the board fields Size and Priority\n\n| | |\n|---|---|\n| Now | the board already has Size (XS-XL) and Priority (P0-P2); 0 of 86 open items have either |\n| After | Claude sets Size when filing; Priority at triage; you correct either; one pass fills the 86 open items |\n| Gains | \"what next\" becomes a sort, not a judgment; Size feeds #425 (small fix vs full start check) and #426 (weekly bet); GitHub Docs recommend exactly these fields |\n| Gives up | two more values to keep true; a stale one misleads |\n| Views | \"My turn\" and \"Next up\" views would help; whether Claude can create views, or you click them once in the browser, is not yet verified |\n| Reverses | nothing |\n| Undo | clear the fields |\n\n### 6 Big issues split into sub-issues\n\n| | |\n|---|---|\n| Rule | more than about 6 Done-when boxes, or more than one PR, splits into sub-issues under a parent |\n| Example | #413 had 16 boxes: about 4 sub-issues (pane, File/Drop/Watch, phone, tests) |\n| Gains | small PRs; the parent shows a progress bar; each chat reads only its piece (Linear: \"scope issues to be as small as possible\") |\n| Gives up | more issue numbers and links to follow |\n| Reverses | nothing |\n| Undo | easy |\n\n> [!IMPORTANT]\n> @codeapplied tick each change you want, then tick **Done choosing**. 🟩 = my pick. Questions or changes: reply here. Each picked change becomes a sub-issue; a reversal (2, 3, 4) gets its own go there.\n\n- [x] 1 Short titles 🟩\n- [ ] 2 Lean body 🟩\n- [ ] 3 Start check edits the body 🟩\n- [ ] 4 Key line once (your call: do you know the code?)\n- [ ] 5 Size and Priority on the board 🟩\n- [ ] 6 Big issues split into sub-issues 🟩\n- [ ] **Done choosing**\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-19T06:05:08Z",
+           "editedAt": "2026-10-19T06:01:38Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=pick-changes way=A rule=\"box:Done choosing\" -->\n## The 6 changes in detail\n\n### 1 Short titles\n\n```\n┄ before (88 ch)\nParking band: the usage line wraps onto\na second row in narrow panes (about 47\ncolumns)\n┄ after (32 ch)\nBand usage line wraps at 47 cols\n```\n\n| | |\n|---|---|\n| Rule | title at most 60 characters, the task or the problem only; detail goes in the body |\n| Gains | lists and the board scan at a glance; every issue list a chat reads costs fewer tokens (Linear: \"easy to scan, since most people will read it on a list or board\") |\n| Gives up | the title alone says less; a part name like `Parking band:` still fits |\n| Touches | `docs/agents/issue-tracker.md`, `yaarjoy-navi-issue-file` |\n| Reverses | nothing |\n| Undo | easy: one rule line |\n\n### 2 Lean body\n\n```\n┄ after\n**Why** 1-2 lines, your words quoted\n**Done when** boxes\n**Links** related issues\n(Not included / Decisions only when\n they carry something)\n```\n\n| | |\n|---|---|\n| Gains | about half of each body; Linear: \"write only as much as you need\" |\n| Gives up | the fixed heading order; a dropped Not included can let scope creep, so it stays whenever a close-by issue exists |\n| Reverses | #241 in part: the fixed heading order |\n| Undo | easy |\n\n### 3 Start check edits the body, no rewrite comment\n\n| | |\n|---|---|\n| Now | body = your first ask; a \"Rewrite of the issue above\" comment = what was agreed; a later chat reads both |\n| After | the start check rewrites the body itself; your original words stay quoted at the top; GitHub keeps every earlier version under \"edited\" |\n| Gains | one post is the truth; a later chat reads one post |\n| Gives up | editing a body sends you no notification (a comment does); so the start check ends with a one-line comment \"body updated\" |\n| Touches | `yaarjoy-navi-issue-start`, `~/.claude/rules/look-back.md` (it reads the rewrite comment), `AGENTS.md` |\n| Reverses | #293 in part: the rewrite comment |\n| Undo | easy |\n\n### 4 Key line once, not under every post\n\n| | |\n|---|---|\n| Now | every post ends with the colour key (#300), \"until the job seeker says they know the code\" |\n| After | the key sits in one pinned issue; posts drop it |\n| Gains | about 100 characters per post, less noise at the end of each |\n| Gives up | the legend is no longer on screen; only worth it if you know the code by now |\n| Touches | the #300 hook (root-owned: installs only with your password, `navi-claude-install`); which part of the post it checks is not yet verified |\n| Reverses | #300 in part |\n| Undo | easy, but again behind your password |\n\n### 5 Fill the board fields Size and Priority\n\n| | |\n|---|---|\n| Now | the board already has Size (XS-XL) and Priority (P0-P2); 0 of 86 open items have either |\n| After | Claude sets Size when filing; Priority at triage; you correct either; one pass fills the 86 open items |\n| Gains | \"what next\" becomes a sort, not a judgment; Size feeds #425 (small fix vs full start check) and #426 (weekly bet); GitHub Docs recommend exactly these fields |\n| Gives up | two more values to keep true; a stale one misleads |\n| Views | \"My turn\" and \"Next up\" views would help; whether Claude can create views, or you click them once in the browser, is not yet verified |\n| Reverses | nothing |\n| Undo | clear the fields |\n\n### 6 Big issues split into sub-issues\n\n| | |\n|---|---|\n| Rule | more than about 6 Done-when boxes, or more than one PR, splits into sub-issues under a parent |\n| Example | #413 had 16 boxes: about 4 sub-issues (pane, File/Drop/Watch, phone, tests) |\n| Gains | small PRs; the parent shows a progress bar; each chat reads only its piece (Linear: \"scope issues to be as small as possible\") |\n| Gives up | more issue numbers and links to follow |\n| Reverses | nothing |\n| Undo | easy |\n\n> [!IMPORTANT]\n> @codeapplied tick each change you want, then tick **Done choosing**. 🟩 = my pick. Questions or changes: reply here. Each picked change becomes a sub-issue; a reversal (2, 3, 4) gets its own go there.\n\n- [ ] 1 Short titles 🟩\n- [ ] 2 Lean body 🟩\n- [ ] 3 Start check edits the body 🟩\n- [ ] 4 Key line once (your call: do you know the code?)\n- [ ] 5 Size and Priority on the board 🟩\n- [ ] 6 Big issues split into sub-issues 🟩\n- [ ] **Done choosing**\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6260813600,
+        "createdAt": "2026-10-19T06:05:35Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=pick-changes -->\n✅ **pick-changes** answered (way A, rule `box:Done choosing`):\n\n- 1 Short titles 🟩\n- 2 Lean body 🟩\n- 3 Start check edits the body 🟩\n- 4 Key line once (your call: do you know the code?)\n- 5 Size and Priority on the board 🟩\n- 6 Big issues split into sub-issues 🟩\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6269985999,
+        "createdAt": "2026-10-19T14:44:42Z",
+        "lastEditedAt": null,
+        "body": "## Change map (2026-10-19 IST)\n\nWhat #454 and its 6 sub-issues changed, from the job seeker's ask (\"keep it compact. low token usage. concise. easy to skim\") to each part.\n\n```mermaid\nflowchart TD\n  ask([\"You: issues compact,<br/>low tokens, easy to skim\"])\n  ask --> rule & skill & script & doc\n\n  subgraph rule[\"📜 Rules (how Claude behaves)\"]\n    r1[\"AGENTS.md: start check rewrites the body (#457),<br/>key in pinned #469 (#458), Size + Priority (#459)\"]\n  end\n  subgraph skill[\"🛠 Skills (step lists)\"]\n    s1[\"issue-file: 60-char titles (#455), lean body (#456),<br/>Size at filing (#459), split big issues (#460)\"]\n    s2[\"issue-start: titles (#455), body rewrite +<br/>'body updated' comment (#457), split (#460)\"]\n  end\n  subgraph script[\"🔧 Scripts and hooks\"]\n    k1[\"gh-project: size, priority, views (#459)\"]\n    k2[\"choices.ts: no key line per post (#458)\"]\n    k3[\"trace.ts, change-map.ts: read the body (#457)\"]\n    k4[\"work-guard: cleared pane told body is agreed\"]\n  end\n  subgraph doc[\"📄 Docs\"]\n    d1[\"issue-tracker.md: titles, body,<br/>key, sub-issues\"]\n    d2[\"5 reference decisions.md\"]\n  end\n\n  classDef r fill:#e3f0ff,stroke:#4a7fc1\n  classDef k fill:#e8f7e8,stroke:#3a9a3a\n  classDef s fill:#fff3c4,stroke:#c9a400\n  classDef d fill:#f0f0f0,stroke:#888\n  class r1 r\n  class s1,s2 k\n  class k1,k2,k3,k4 s\n  class d1,d2 d\n```\n\n## Every change\n\n| Kind | What it does, in plain words | Where | Record | Undo |\n|---|---|---|---|---|\n| 📜 Rule | Start check rewrites the body, no rewrite comment; key lives in pinned #469; Size at filing, Priority at triage | `AGENTS.md` | #468, #470, #471 | revert the PRs |\n| 🛠 Skill | Filing: title ≤60 characters; body Why · Done when · Links (others only when they carry something); set Size; split past ~6 boxes or 1 PR | `.claude/skills/yaarjoy-navi-issue-file` | #462, #467, #471, #472 | revert |\n| 🛠 Skill | Starting: title fixed on \"go\"; body rewritten with your words quoted, then a `body updated` comment; big plans split before the go | `.claude/skills/yaarjoy-navi-issue-start` | #462, #468, #472 | revert |\n| 📄 Doc | The issue rules in one place: titles, body layout, Formatting key, sub-issues | `docs/agents/issue-tracker.md` | #462, #467, #470, #472 | revert |\n| 🔧 Script | Board helper sets Size and Priority and makes views; backfilled the open items (with tests) | `scripts/vm/gh-project`, `gh-project.test.ts` | #471 | revert |\n| 🔧 Script | Choice posts no longer carry the key line | `scripts/choices.ts` | #470 | revert |\n| 🔧 Script | History and change-map hints read the body (or an older issue's rewrite comment) | `scripts/trace.ts`, `scripts/change-map.ts` | #468, #470 | revert |\n| 🔧 Hook | A cleared issue pane is told the body holds what was agreed | `~/.claude/hooks/work-guard.ts` | 8027ad3 | `git -C ~/.claude revert 8027ad3` |\n| 📄 Doc | What was taken from each source, and where it went | `references/2026-10-19-{github-about-issues, github-issues-quickstart, github-projects-best-practices, linear-method-principles, linear-write-issues}/decisions.md` | #461 | revert |\n\n`~/.claude` commits live in the private repo `codeapplied/claude-config`.\n\n## What changed from the plan\n\n```\n╔═══════════════════════════════════════════╗\n║ Reverses #241 in part: fixed heading order║\n║ Reverses #242, #293: no rewrite comment   ║\n║ Reverses #300: key in pinned #469         ║\n║ Long-title check dropped: guard gone #360 ║\n║ gh-project extended, not set by hand      ║\n║ Size XS-XL; XL splits (#460)              ║\n╚═══════════════════════════════════════════╝\n```\n\n## Filed along the way\n\nNone.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "labeled",
+   "created_at": "2026-10-19T06:00:56Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-19T06:00:56Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "setup"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-19T06:01:04Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-19T06:01:39Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-19T06:01:39Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-19T06:05:37Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-19T06:05:37Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-19T06:05:37Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-19T06:06:57Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 455,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-19T06:07:00Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 456,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-19T06:07:02Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 457,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-19T06:07:05Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 458,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-19T06:07:07Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 459,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-19T06:07:10Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 460,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-19T06:07:19Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-19T06:07:27Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-19T06:07:35Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-19T06:07:43Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-19T06:07:51Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-10-19T06:07:59Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-19T06:08:39Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 461,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-19T07:01:53Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 446,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-19T14:44:51Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-20T00:07:27Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 421,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-20T00:07:43Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 497,
+    "type": "issue"
+   }
+  }
+ ]
+}

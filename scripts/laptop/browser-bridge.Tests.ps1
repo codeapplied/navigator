@@ -4,7 +4,9 @@
 # this runs on the VM; the real thing is checked by the acceptance run in #98.
 BeforeAll {
   . $PSScriptRoot/browser-bridge.ps1
+  $LogPath = Join-Path $TestDrive 'bridge.log'
   Mock Write-Host {}
+  Mock Clear-Host {}
   Mock Start-Sleep {}
 }
 
@@ -91,13 +93,13 @@ Describe 'Initialize-Chrome' {
     Mock Get-PortOwner { 'Code' }
     Initialize-Chrome | Should -BeFalse
     Should -Invoke Start-NavigatorChrome -Times 0
-    Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*held by Code*Stop Forwarding*' }
+    $script:chromeStatus | Should -BeLike '*held by Code*Stop Forwarding*'
   }
   It 'fails with the profile-in-use hint when Chrome never opens the port' {
     Mock Get-ChromeVersion { $null }
     Mock Get-PortOwner { $null }
     Initialize-Chrome | Should -BeFalse
-    Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*close every navigator-chrome window*' }
+    $script:chromeStatus | Should -BeLike '*close every navigator-chrome window*'
   }
 }
 
@@ -157,7 +159,8 @@ Describe 'wake listener' {
   }
   It 'reports a taken port and lets the tunnel run without wake' {
     Start-WakeListener $listener.LocalEndpoint.Port | Should -BeNullOrEmpty
-    Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*FAIL: laptop port*is taken*double-click Navigator browser*' }
+    Get-Content -LiteralPath $LogPath -Raw | Should -BeLike '*FAIL: laptop port*is taken*double-click Navigator browser*'
+    $script:NoWake = $false
   }
 }
 

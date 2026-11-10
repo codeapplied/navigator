@@ -25,7 +25,7 @@ flowchart TD
   Choice --> Grill
   Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when, last box the Check line · Decisions · Not included · Links),<br/>comments 'body updated'"]
   Body --> Pane["🤖 issue-window.sh open:<br/>worktree issue-n-slug from origin/main,<br/>new chat in a split pane, on Sonnet or Opus,<br/>told 'issue n'"]
-  Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports waiting, check red, merged,<br/>ends at the change map or pane closed"]
+  Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports answered, waiting, check red, merged,<br/>crashed or stuck (#873),<br/>ends at the change map or pane closed"]
   Pane --> Build["🤖 builds in the pane: commit per step,<br/>ticks each box as it finishes"]
   Build --> Review["🤖 bun test, then review-model.ts picks<br/>skip · Sonnet · Opus; yaarjoy-navi-pr-review reads the diff"]
   Review -- "bugs" --> Fixes["🤖 ✅ one-line comment as codeapplied-reviewer[bot],<br/>Claude fixes, stamps the decision"]
@@ -35,7 +35,7 @@ flowchart TD
   Review -- "no findings or skip" --> PR["🤖 ship open: push, PR 'Closes #n'<br/>🤖 ship land: auto-merge, checks, cleanup<br/>🐙 test check must pass"]
   PR --> Merge["🐙 merges, deletes the branch,<br/>closes the issue → board Done"]
   Merge --> Map["🤖 change map comment (change-map.ts, also flags open issues it may have settled),<br/>milestone check, names what it unblocked"]
-  Map --> Next["🤖 opens the next issue's chat beside this pane, told 'issue n'<br/>(none when nothing fits: says why)"]
+  Map --> Next["🤖 names the next issue in the change map (next-issue.ts); 🤖 the parent chat,<br/>told done by its watch, opens it once, from its own family (none: says why)"]
   Next --> Exit["🧑 /exit → 🪝 pane saves leftovers (WIP commit, push, draft PR), removes worktree and branch<br/>🪝 work guard drops the claim"]
 ```
 
@@ -51,7 +51,7 @@ Side paths:
 | The chat turns aside | a 📍 line; the parking band draws the trail | `~/.claude/rules/parking-band.md` (#397) |
 | Issue already In progress | `start` refuses: wait, take another, or take over on the job seeker's ok | `yaarjoy-navi-issue-start`, Claim it (#213) |
 | A 6th issue In progress | `start` refuses and names the 5 running: finish or release one, or `start <n> --over-limit` after the job seeker's ok in chat; a sub-issue in its parent's chat counts | `yaarjoy-navi-issue-start`, Claim it (#526) |
-| An issue is done | the build chat first opens the next issue's chat beside its own pane, told `issue <n>` (none when nothing fits, saying why); then its last reply ends with the `/exit` box; a sub-issue built in its parent's chat (#429) is the one exception | `yaarjoy-navi-issue-start`, Building and Closing it (#520, #526, #736) |
+| An issue is done | the build chat names the next one in its change map and opens no pane; its parent chat (the one that opened it), told `done` by its watch, picks the next ready issue in its own family (`scripts/vm/next-issue.ts`), claims it, runs its start check and opens it once (`issue-window.sh open ... --after <done>`); nothing ready or 5 In progress: it says why. A failed child (red check, waiting, crashed, stuck) is told once and opens nothing. Then the done chat's last reply ends with the `/exit` box; a sub-issue built in its parent's chat (#429) is the one exception | `yaarjoy-navi-issue-start`, The parent's moves and Closing it (#520, #526, #873) |
 | `/clear` in the pane | claim and catches stay; the cleared chat is told its issue | `work-guard.ts` (#435) |
 | `/clear` or not, then a new issue B in A's worktree | keeps the worktree when B is a follow-up of an unmerged A; else a new worktree and pane, A saved and released first; the choice named in one line | `yaarjoy-navi-issue-start`, After a /clear (#606) |
 | Change reverses an earlier issue | put to the job seeker; body says `Reverses #A: …`, `#A` gets a comment | `~/.claude/rules/look-back.md` (#248) |
@@ -72,15 +72,19 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `~/.claude/rules/catch-tray.md` | when and how to write a 🔔 side note so the tray shows it | #413, #570, #573 |
 | `~/.claude/rules/parking-band.md` | when and how to write a 📍 line | #397, #407 |
 | **Skills** | | |
-| `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, Track, Size, Priority, links; filing a catch; a security finding's sub-issue | #293, #251, #507 |
+| `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, Track, Size, Priority, links; filing a catch; the Scene block; a security finding's sub-issue | #293, #251, #507, #891 |
 | `.claude/skills/yaarjoy-navi-handoff` | where a chat's state goes (Stopped at, touched issue, new issue, tray, repo file) and the Stopped at template | #668 |
-| `.claude/skills/yaarjoy-navi-issue-start` | claim, start check (a new role on GitHub gets its own bot), body rewrite, own pane, worktree refusals, building, change map, next up | #293, #340, #446, #507, #531 |
+| `.claude/skills/yaarjoy-navi-issue-start` | claim, start check (a new role on GitHub gets its own bot), body rewrite, own pane, worktree refusals, building, change map, next up | #293, #340, #446, #507, #531, #891 |
 | `~/.claude/skills/yaarjoy-git` | branch, commit, push, review, PR, auto-merge, clean up | setup (2026-10-11), #528 |
 | `grilling`, `domain-modeling` (mattpocock-skills) | the start check's questioning and domain terms | plugin |
 | **Scripts** | | |
-| `scripts/vm/gh-app` | runs `gh` and `git` with the GitHub App key, as `navi-keys` | #104, #337 |
+| `scripts/vm/gh-app` | runs `gh` and `git` with the GitHub App key, as `navi-keys`; a `gh api` write runs only tagged `--write`, which an ask rule boxes | #104, #337, #837 |
 | `scripts/vm/gh-project` | the board: `start`, `release`, `set` Track, `size`, `priority`, `items`, `fields` (one issue's Track, Size, Priority, read by the catch tray), `views` | #104, #459, #481 |
-| `scripts/vm/issue-window.sh` | `open`: worktree + split pane (in the line's tab; a main chat's tab joins the line when it has no `@line` tag or its tagged line has no build pane left in it, #595, #614); `run`: Claude in it; on `/exit` saves leftovers as a WIP commit (key/password shapes skipped), pushes, opens a draft PR if unmerged, removes worktree and local branch, deletes other merged branches; `watch`: the launching chat's background job, printing each change of the build (waiting, check red, merged) until it ends at the change map or the pane closing | #340, #453, #510, #519, #559, #595, #614 |
+| `scripts/vm/issue-window.sh` | `open`: worktree + split pane (in the line's tab; a main chat's tab joins the line when it has no `@line` tag or its tagged line has no build pane left in it, #595, #614); `run`: Claude in it; on `/exit` saves leftovers as a WIP commit (key/password shapes skipped), pushes, opens a draft PR if unmerged, removes worktree and local branch, deletes other merged branches; `watch`: the launching chat's background job, printing each change of the build (a Question answered, waiting, check red, merged) until it ends at the change map, the pane closing, a crash or 30 min with no saved line; on `answered` it pings the build; `open --after <done>` opens the next issue once per done, and stamps the opener's pane as `NAVI_PARENT`; each open writes a launch record (`family.ts launch`) and the child's first Claude start completes it (`family-launch.sh`) | #340, #453, #510, #519, #559, #595, #614, #869, #873, #883 |
+| `scripts/vm/next-issue.ts` | the parent's next pick after a done child: the ready issue in its own sub-issue family that unblocks the most, with the reason; `none:` and why when nothing is ready or 5 are In progress | #873 |
+| `scripts/vm/family.ts` | the family access matrix: which chat may reach which, checked live right before each send (launch record, Claude's session file, process start time); `exit <pane>` types `/exit` into a done own child, the one key a chat types into another chat; `check <pane or name> message` before a SendMessage; `family-replay.ts` runs past sends through it | #883 |
+| `scripts/pane-tree.ts` | who opened which pane, from saved chats and tmux's `NAVI_PARENT`/`CLAUDE_FROM`: Mermaid graph, `--lint` for a build that opened a pane, `--replay` of the next-pick rule | #873 |
+| `scripts/scene.ts`, `scripts/scene-replay.ts`, `scripts/scene-live.ts` | the Scene block (#891): `scene.ts check` lists issues filed since the rollout with no `**Scene**` (or a `<!-- no-scene: reason -->` mark); `read <n>` prints the two-line read-back the start check opens with; `scene-replay.ts` counts, over saved chats, new chats whose first question asked what the filed body already said, rule printed with every row; `scene-live.ts` plants an issue with a Scene and checks a headless chat's first reply quotes it | #891 |
 | `scripts/vm/ship` | `open <issue>…`: push the branch (navigator through `gh-app`, claude-config plain git) and open its PR with a `Closes #n` line per issue; `land <pr>`: auto-merge, wait for checks and `MERGED`, refresh and fast-forward main, wait out `config.lock`, delete the branch; stops at the first failing step, a re-run continues (the review stays with Claude between the two) | #382 |
 | `scripts/vm/claude-pane-place.sh` | places the new pane: in its line of work's tab (`line-<n>`, with a bar notice), or beside the job seeker's pane for a plain Claude window | #335, #520 |
 | `scripts/vm/tab-name.ts` | renames the tab (`<n>-<slug>`, `main·<topic>`), window (`chat`) and VS Code title (`#<n> <slug>`, `⏳`) as the work changes; tabs are found by `@line` | #583 |
@@ -89,18 +93,23 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/vm/worktrees.ts` | every worktree's state (issue open or closed, PR and checks, pane, unsaved, claim, live chat, size, 🧹 removable), the bar's 🧹 segment, `list` for a chat | #547, #521 |
 | `scripts/vm/workmap.ts` | `Ctrl+b W` Work map pop-up, by tab: the tab on screen, then 🙈 hidden sessions, each pane by address and pane ID (`pane 6:0.1 %99`) with its worktree and chat (⏳ you, ✏️ working); worktrees with no chat; Enter jumps to the pane | #521 #563 |
 | `scripts/trace.ts` | commits and issues behind a file's lines | #248 |
-| `scripts/choices.ts` | reads choices, notes answers, flips the label | #256 |
+| `scripts/choices.ts` | reads choices through `scripts/relay/check.ts`, notes answers, flips the label; a Question's state comes from `relay/life.ts` | #256, #863, #864 |
+| `scripts/relay/ask.ts` | a build's one way to ask: posts, refuses, withdraws, supersedes, tidies expired questions | #864 |
+| `scripts/relay/wait.ts` | the asking chat's background wait: ends `answered Q-…` once the answered note is on GitHub, `ended Q-… <state>` once it can't be answered; `--once` feeds the build watch | #869 |
+| `scripts/relay/life.ts` | a Question's life as a state table every reader runs on | #864 |
+| `scripts/relay/reconcile.ts` | every 5 min (`scripts/vm/systemd/relay-reconcile.*`): lists answers no chat spent, keeps `answer-waiting` in step, reopens an orphaned answer once | #870 |
 | `scripts/change-map.ts` | the facts for the closing change map, and open issues naming a changed file | #446, #669 |
 | `scripts/review-comment.ts` | builds and checks the PR review comment: one line, or a choice of everyday questions; code details folded; the decision stamp | #535 |
 | `scripts/review-model.ts` | picks the PR review's model: Opus for a protected place, Sonnet otherwise, skip for notes only | #528 |
 | `scripts/vm/gh-app` review mode | posts the PR review comment as `codeapplied-reviewer[bot]`, a second GitHub App that can only read PRs and comment on them | #531 |
 | `scripts/issue-anatomy.ts` | checks this Parts table against the files on disk; `--write` adds and drops rows | #498 |
 | `scripts/slips.ts`, `docs/agents/slips.md` | Claude's own slips, from saved chats | #220 |
+| `scripts/waits.ts`, `docs/agents/decision-rights.md`, `scripts/decision-log.ts` | every wait on the job seeker from saved chats; which calls Claude makes alone, makes then tells, or leaves to the job seeker; the log of calls made alone (`~/navigator-data/decision-log.md`) | #822 |
 | **Hooks and mods** | | |
 | `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start (a claim whose chat no longer runs passes to the chat started there, or is dropped with its issues set back to Open; a claim under a minute old is never dead), lists other running chats' claims, releases the board claim at chat end, and every issue the chat started with `gh-project start` (main-folder chats too) | setup (2026-10-12), #142, #168, #340, #355, #360, #435, #448 |
 | `~/.claude/hooks/navigator-refresh.sh` | SessionStart: refreshes `origin/main` | setup (2026-10-12) |
 | `~/.claude/hooks/branch-report.sh` | SessionStart: branches with work not on `origin/main` | #118 |
-| `~/.claude/hooks/stop-check.sh` | Stop: uncommitted or unpushed work sends Claude back; the VM map behind shows a notice once per chat | setup (2026-10-12), #181, #501 |
+| `~/.claude/hooks/stop-check.sh` | Stop: uncommitted or unpushed work sends Claude back (unpushed = commits GitHub itself lacks; "couldn't check GitHub" when unreachable); the VM map behind shows a notice once per chat | setup (2026-10-12), #181, #501, #776 |
 | `~/.claude/hooks/workaround-check.ts` | Stop: names blocks Claude went around | #252 |
 | `plugins/catch-tray` | the tray in the band: File (a helper files it; ✓ #n once GitHub shows it, ⚠ beside it for any Track, Size, Priority or labels missing), Drop, Watch | #413, #438, #481 |
 | `plugins/parking-band` | the 📍 trail in the band | #397, #401 |
@@ -121,13 +130,13 @@ The rules: `docs/agents/issue-tracker.md` (Conventions, Formatting code) and the
 | Piece | Rule |
 |---|---|
 | Title | ≤ 60 characters, part name first (`Issue map:`), the task or problem only (#455) |
-| Body | bold labels, not headings: **Why** (the job seeker's words quoted word for word, then one line) · **Done when** (task list, last box the Check line, #527) · **Links**; **Not included**, **Decisions**, **Result** only when they carry something (#456) |
+| Body | bold labels, not headings: **Why** (the job seeker's words quoted word for word, then one line) · **Scene** (on an issue filed from a chat: the moment, what bugged them, the screen record; the start check reads it back, #891) · **Done when** (task list, last box the Check line, #527) · **Links**; **Not included**, **Decisions**, **Result** only when they carry something (#456) |
 | Start check | first a still-needed check on both paths (#669); then small (Size XS/S) or full (M+); moves up on new behaviour, a reversal, the job seeker's choice, a new bot, cost or risk (#425); both rewrite the body itself; a `body updated` comment notifies (#457) |
 | Colored boxes | 🟦 NOTE facts · 🟩 TIP Claude's pick · 🟪 IMPORTANT job seeker's turn · 🟨 WARNING risk · 🟥 CAUTION can't undo (#241) |
 | Line tables | solid: checks · double: decisions · dotted: before/after; ≤ 40 chars wide for a phone |
 | Folds, diagrams | `<details>` for logs; Mermaid only when order or flow matters |
-| Ticking | tick each box the moment its step finishes; a dropped step struck through with its reason; all settled before close or merge (#313, #316) |
-| Labels | one move (`claude-next`, `you-next`, `waiting`, `dropped`) + one area (`resume`, `applying`, `portfolio`, `freelance`, `setup`); Claude applies and lists each with a reason (`triage-labels.md`) |
+| Ticking | tick each box the moment its step finishes; a dropped step struck through with its reason; all settled before close or merge; `scripts/open-boxes.ts` scans closed issues for a box left open with no comment (#313, #316, #838) |
+| Labels | one move (`claude-next`, `you-next`, `waiting`, `dropped`) + one area (`resume`, `applying`, `portfolio`, `freelance`, `setup`); Claude applies and lists each with a reason (`triage-labels.md`); `answer-waiting` is kept by `relay/reconcile.ts` alone (#870) |
 | Assignee | `codeapplied` only while `you-next`, kept by an Action; Claude never sets it (#168) |
 
 ## Board

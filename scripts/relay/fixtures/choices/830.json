@@ -1,0 +1,1018 @@
+{
+ "number": 830,
+ "saved": "2026-11-08T15:01:26.502Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "Issue",
+     "number": 830,
+     "title": "GitHub use redesign: numbers, each part's job, picks",
+     "databaseId": 6257920228,
+     "createdAt": "2026-11-07T10:26:43Z",
+     "lastEditedAt": "2026-11-07T18:12:46Z",
+     "body": "**Why**\n\n> Redesign how navigator uses GitHub: issues, branches, worktrees, PRs, merges, the board, labels, milestones. Not what the work is about. … Deliver: one issue holding the numbers, the job of each part, and a list of keep / move into GitHub / cut that I pick from.\n\nThe way navigator uses GitHub is spread over 14,523 words of how-to text. The record shows the branching itself already works; most of the weight is the steps around it.\n\n**Found so far** (measured 2026-11-07, 15:00–16:00 IST)\n\n> [!NOTE]\n> Windows: **before** = 10 Oct 00:00 – 23 Oct 23:59 IST, **last 14 days** = 24 Oct 00:00 – 7 Nov 15:40 IST. Merged to `main` counts as deployed: the root-installed copies of `gh-app`, `gh-project`, `gh-public` and `work-guard.ts` matched their source (`cmp`, 2026-11-07).\n\n### The four DORA measures\n\n```\n┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐\n┆ measure          before   last 14d  ┆\n┆ merges to main   180      139       ┆\n┆  per day         12.9     9.9       ┆\n┆ commit→merge p50 2 min    4 min     ┆\n┆ commit→merge p90 35 min   36 min    ┆\n┆ claim→merge p50  36 min   44 min    ┆\n┆ claim→merge p90  3.3 h    14.0 h    ┆\n┆ filed→closed p50 2.2 h    14.5 h    ┆\n┆ change fail rate 1.7%     3.6%      ┆\n┆  (fails/merges)  3/180    5/139     ┆\n┆ restore p50      15 min   4 min     ┆\n┆ restore max      39.4 h   15 min    ┆\n┆ reverts          0        0         ┆\n└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘\n```\n\n| Measure | How it was counted |\n|---|---|\n| Deploy frequency | merge commits on `origin/main`, first parent |\n| Lead time, strict | branch's first commit → merge. Short, since chats commit just before `ship open`; the work sits uncommitted in the worktree |\n| Lead time, real | first `gh-project start <n>` in the saved chats → merge of the PR for that issue (116 and 127 PRs had a claim) |\n| Change failure | a merged PR followed within 72 h by a fix or review-fix PR on the same issue. A proxy: a break filed later as a new issue is not caught |\n| Time to restore | merge of the failing PR → merge of its fix |\n\nThe failed git and GitHub steps in the saved chats went from 873 to 278, or 4.9 to 2.0 per merge.\n\n```\n┌──────────────────────────────────────┐\n│ failed git/gh steps, last 14 days    │\n├──────────────────────────────────────┤\n│ gh-app refuses --body-file      95   │\n│ 403 on GitHub (other)           22   │\n│ plain git push/fetch 403        15   │\n│ gh-app pr comment flag refused   7   │\n│ gh-app missing its gh word       7   │\n│ sleep-then-poll blocked          6   │\n│ rest (paths, flags, prompts)   126   │\n└──────────────────────────────────────┘\n```\n\n### Ten issues, filing to close\n\n| Issue | Filed | Claimed | PR open → merged | Closed | Board now | What the record shows |\n|---|---|---|---|---|---|---|\n| #813 | 6 Nov 14:47 | 14:52 | #817 15:41 → 16:02 | 16:02 by PR | **Open** | #818 (review fixes) opened 11 min after close |\n| #822 | 7 Nov 14:09 | 14:14 | #825 14:42 → 15:06 | 15:08 by hand | Done | PR says \"Part of\", so it couldn't close the issue |\n| #794 | 6 Nov 00:53 | 01:02 | #795, #796, #797, 01:13 → 01:40 | 01:46 by hand | Done | 3 PRs from `worktree-issue-794-*` branches |\n| #775 | 5 Nov 15:22 | 22:58 | #803 09:10 → 09:12 | 09:12 by PR | **Open** | review found 2 bugs marked \"does not block\"; fixed in #804 two minutes later |\n| #741 | 2 Nov 18:56 | 3 Nov 02:51 | #746 03:06 → 03:08 | 03:08 by PR | Done | its worktree and branch are still on disk 4 days after merge |\n| #774 | 5 Nov 15:22 | 6 Nov 01:53 | #801 02:44 → 03:20 | 03:20 by PR | Done | split into 2 sub-issues mid-build |\n| #688 | 28 Oct 17:20 | 17:33 | #724 1 Nov 19:16 → 19:20 | 19:20 by PR | **Open** | 4 days from claim to PR; 2 non-blocking review bugs fixed in #725 |\n| #757 | 4 Nov 18:40 | 5 Nov 10:03 | #766 10:27 → 10:43 | **still open** | Open | its PR merged 2 days ago with no change map |\n| #382 | 17 Oct 12:24 | 26 Oct 20:05 | #653 21:18 → 21:22 | 21:22 by PR | **Open** | 3 more PRs (#654–#656) after the close |\n| #786 | 5 Nov 22:48 | 22:58 | #788 23:04 → 23:05 | 23:05 by PR | Done | claimed by the same chat as #775 |\n\n```\n┌──────────────────────────────────────┐\n│ across the 10                        │\n├──────────────────────────────────────┤\n│ body rewritten 3–6 times     10 / 10 │\n│ change map posted             9 / 10 │\n│ a PR after the close          4 / 10 │\n│ closed by hand / still open   3 / 10 │\n│ PR open → merge               1–36 m │\n│ board Open though closed      4 / 10 │\n└──────────────────────────────────────┘\n```\n\nThe 4 board misses have one cause. Each time, `gh-project release` ran after the close and moved the issue from In progress to Open (`~/.claude/state/board-release.log`, e.g. #775 closed 09:12, released 09:17). In all, 8 of the board's 138 closed issues show Open: #813, #783, #775, #733, #688, #669, #668 and #382.\n\n### Collisions between chats, last 14 days\n\n| What | Count | Detail |\n|---|---|---|\n| Claim refused, \"already In progress\" | 3 | #535 (24 Oct 17:27), #638 (26 Oct 00:06), #681 (28 Oct 13:07); the guard worked as built |\n| Branch or worktree held by another chat | 0 | `ship` hit \"branch kept, used by worktree\" 56 times, always in the chat's own worktree; in 25 more the path couldn't be read |\n| Merge conflicts | 0 | 5 merges of `main` into a branch, all clean |\n| git lock files | 0 failed | `ship` waits out `config.lock` as a step |\n| Leftover state, now | 3 | worktree `issue-808-review-three-questions` is on branch `issue-808-review-report`; `issue-823-chat-misses` is on `issue-826-misses-replay`; `issue-741-gmail-signin-reminder` is merged but still present. All held by live chats or unclaimed; left untouched |\n\n### What each part is for, and does the record show it working?\n\n| Part | Its job here | Doing it? | Evidence |\n|---|---|---|---|\n| Issue | plan, decisions and memory for the next chat; one change each | ✅ as a record · ⚠️ as one change | start check 10/10, change map 9/10; 4/10 needed a PR after close, 3/10 closed by hand or still open |\n| PR | gate: the `test` check and the review | ✅ test · ⚠️ review | `test` is required (~1 min); the review is a comment, not a gate, so 2 of the 18 traced PRs merged with known minor bugs; a PR lives 1–36 min |\n| Worktree | keeps parallel chats apart | ✅ | 0 cross-chat file collisions; costs 56 kept branches and 1 leftover |\n| Board | who is on what, a cap of 5 In progress, Tracks | ⚠️ | the cap refused 3 claims as built; 8 closed issues show Open; 8 items have no Track |\n| Labels | `claude-next` / `you-next` = whose move; area labels | ✅ move · ❌ area | `setup` is on 317 of 492 issues (64%) and repeats the Track; `dropped` (10 issues) repeats GitHub's \"not planned\" close (41) |\n| Milestones | dated goals | ❌ | 27 of 492 issues; 2 open milestones are past due (18 Oct, 23 Oct) |\n\n### Compared with trunk-based development\n\nTrunk-based development means short-lived branches, under a day, merged into one trunk behind an automated check. Navigator already works that way:\n\n- a median of 44 min from claim to merge\n- 10 merges a day\n- no merge conflicts\n\nWhat it adds on top of trunk-based development:\n\n- a body rewrite per step\n- a board claim and release\n- a separate review comment and stamp\n- `ship land` waiting on the merge\n- 14,523 words telling chats how to do all of it\n\nThe redesign therefore cuts steps and moves rules into GitHub, and leaves the branching model as it is.\n\n### What GitHub can enforce here (docs read 2026-11-07)\n\n| Rule | GitHub can enforce it? | Source |\n|---|---|---|\n| A required status check from one named App only | yes: \"select an app as the expected source\"; the App needs `statuses:write` | [Available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) |\n| Required reviewers by team | no: \"not available on user-owned repositories\" | same page |\n| WIP cap on a board column | no: a column limit \"does not restrict anyone from adding cards\" | [Customizing the board layout](https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/customizing-the-board-layout) |\n| A workflow started by another workflow's `GITHUB_TOKEN` | no, except dispatch events; an App token is needed | [GITHUB_TOKEN](https://docs.github.com/actions/concepts/security/github_token) |\n| Issue forms on issues made by `gh` or the API | **[Unverified]**: the docs describe forms in the web page only, and every issue here is filed by the bot through `gh` | [Syntax for issue forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms) |\n| Already on (ruleset `main`, read 2026-11-07) | yes: PR required, merge commit only, `test` check required, no force push, no deletion, no bypass; the repo deletes the branch on merge and allows auto-merge | `gh api repos/codeapplied/navigator/rulesets/24998894` |\n\n<details><summary>Limits, and how to re-run the numbers</summary>\n\n- Board status events don't show in the App token's issue timelines. Board state was read with `gh-project items` and `board-release.log`.\n- Reflog covers only the main folder. The reflogs of removed worktrees and deleted branches are gone.\n- The failed-step counts are `is_error` tool results from Bash commands that run `git`, `gh`, `gh-app`, `gh-project` or `ship`, in `~/.claude/projects/**/*.jsonl` excluding subagents. The pattern scan for collisions was noisy (it matched docs being read) and was checked by hand.\n- The first `git fetch origin` this session returned 403 (#391). `origin/main` was current at `b1cdd9f` when re-read.\n- How-to word baseline (`wc -w` on `origin/main`): `AGENTS.md` 1,008 · `docs/agents/issue-tracker.md` 3,010 · `docs/agents/triage-labels.md` 395 · `yaarjoy-navi-issue-start` 2,736 · `yaarjoy-navi-issue-file` 629 · `yaarjoy-navi-handoff` 804 · `docs/issue-anatomy.md` 3,354 · `yaarjoy-git` (claude-config) 2,587 = **14,523**.\n- The measuring code was one-off (`scratch/`). The first Done-when box turns it into a tested command, so the after run uses the same queries.\n\n</details>\n\n**Decisions**\n\n| # | Decision | Who, when |\n|---|---|---|\n| 1 | Picks: C1 and M4 yes; M1+M2, C6 and C7 no. Claude's calls: M3, C2, C3, C4 and C5 filed as sub-issues; M5 dropped; K1–K5 kept | job seeker ticked, 2026-11-07 19:34 IST |\n| 2 | **Standing yes for reversals inside this redesign**: when #830 or one of its sub-issues needs to reverse an earlier decision, or something the job seeker set up, Claude makes the change without asking. It still writes `Reverses #A: <what>` in the body, comments one line on `#A`, and names the reversal in chat. Still waits: installs, costs, `sudo` password steps, secrets | job seeker in chat, 2026-11-07: \"during the redesign if something needs reversing my descisions from past, something I setup in past. I want you to make changes where needed.\" |\n| 3 | Version 3 picks: Q1 B (board fed by GitHub only, #840), Q2 close (#131–#140 closed as not planned, milestone \"10 applications by 18 Oct\" closed), Q3 yes (tag only for lasting choices, #841). Order: #837, #834, #391, #838, #383, #839, #832, #840, #842 | job seeker in chat, 2026-11-07 |\n\n**Done when**\n\n- [ ] The job seeker ticks the picks in the comment below\n- [ ] `scripts/gh-dora.ts`, tested: prints this issue's measures, the failed-step table and the word count for any window; its before run matches the numbers above\n- [ ] Each pick is filed as its own sub-issue (one change, one PR). A reversal says `Reverses #A: <what>` and `#A` gets a one-line pointer\n- [ ] Proof 1, GitHub refuses a planted bad merge: a throwaway PR with a failing test, and one with a failing `review` status. GitHub's refusal text goes in a comment and both PRs close unmerged\n- [ ] Proof 2, a cold chat: a fresh chat given only the new docs takes an XS issue to merge. The `gh-dora.ts` failed-step scan of its saved chat shows 0 git/gh failures, and its PR has no follow-up PR\n- [ ] Proof 3, 14 days after the last pick merges: none of the four measures is worse than the last-14-days column above, and the how-to text is under 14,523 words\n- [ ] Check: `bun scripts/gh-dora.ts --since <last pick's merge date>` prints every measure no worse than this issue's last-14-days column, and words < 14523\n\n**Links**\n\n| | |\n|---|---|\n| Related | #391: gh-app and git forms that fail (picks C1, C2); #369: merged worktrees left behind (C3); #365 and `docs/research/github-project-management.md`: earlier GitHub feature picks; `docs/research/git-and-pm-with-claude.md`; #254: compare with standard practice; #823 and #826: chat-misses inventory, which overlaps the collision count; #474: gh-project's budget; #528: the review flow; #526: the WIP cap |",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "userContentEdits": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAASJhBgo="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-11-07T18:12:46Z",
+        "editedAt": "2026-11-07T18:12:46Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "**Why**\n\n> Redesign how navigator uses GitHub: issues, branches, worktrees, PRs, merges, the board, labels, milestones. Not what the work is about. … Deliver: one issue holding the numbers, the job of each part, and a list of keep / move into GitHub / cut that I pick from.\n\nThe way navigator uses GitHub is spread over 14,523 words of how-to text. The record shows the branching itself already works; most of the weight is the steps around it.\n\n**Found so far** (measured 2026-11-07, 15:00–16:00 IST)\n\n> [!NOTE]\n> Windows: **before** = 10 Oct 00:00 – 23 Oct 23:59 IST, **last 14 days** = 24 Oct 00:00 – 7 Nov 15:40 IST. Merged to `main` counts as deployed: the root-installed copies of `gh-app`, `gh-project`, `gh-public` and `work-guard.ts` matched their source (`cmp`, 2026-11-07).\n\n### The four DORA measures\n\n```\n┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐\n┆ measure          before   last 14d  ┆\n┆ merges to main   180      139       ┆\n┆  per day         12.9     9.9       ┆\n┆ commit→merge p50 2 min    4 min     ┆\n┆ commit→merge p90 35 min   36 min    ┆\n┆ claim→merge p50  36 min   44 min    ┆\n┆ claim→merge p90  3.3 h    14.0 h    ┆\n┆ filed→closed p50 2.2 h    14.5 h    ┆\n┆ change fail rate 1.7%     3.6%      ┆\n┆  (fails/merges)  3/180    5/139     ┆\n┆ restore p50      15 min   4 min     ┆\n┆ restore max      39.4 h   15 min    ┆\n┆ reverts          0        0         ┆\n└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘\n```\n\n| Measure | How it was counted |\n|---|---|\n| Deploy frequency | merge commits on `origin/main`, first parent |\n| Lead time, strict | branch's first commit → merge. Short, since chats commit just before `ship open`; the work sits uncommitted in the worktree |\n| Lead time, real | first `gh-project start <n>` in the saved chats → merge of the PR for that issue (116 and 127 PRs had a claim) |\n| Change failure | a merged PR followed within 72 h by a fix or review-fix PR on the same issue. A proxy: a break filed later as a new issue is not caught |\n| Time to restore | merge of the failing PR → merge of its fix |\n\nThe failed git and GitHub steps in the saved chats went from 873 to 278, or 4.9 to 2.0 per merge.\n\n```\n┌──────────────────────────────────────┐\n│ failed git/gh steps, last 14 days    │\n├──────────────────────────────────────┤\n│ gh-app refuses --body-file      95   │\n│ 403 on GitHub (other)           22   │\n│ plain git push/fetch 403        15   │\n│ gh-app pr comment flag refused   7   │\n│ gh-app missing its gh word       7   │\n│ sleep-then-poll blocked          6   │\n│ rest (paths, flags, prompts)   126   │\n└──────────────────────────────────────┘\n```\n\n### Ten issues, filing to close\n\n| Issue | Filed | Claimed | PR open → merged | Closed | Board now | What the record shows |\n|---|---|---|---|---|---|---|\n| #813 | 6 Nov 14:47 | 14:52 | #817 15:41 → 16:02 | 16:02 by PR | **Open** | #818 (review fixes) opened 11 min after close |\n| #822 | 7 Nov 14:09 | 14:14 | #825 14:42 → 15:06 | 15:08 by hand | Done | PR says \"Part of\", so it couldn't close the issue |\n| #794 | 6 Nov 00:53 | 01:02 | #795, #796, #797, 01:13 → 01:40 | 01:46 by hand | Done | 3 PRs from `worktree-issue-794-*` branches |\n| #775 | 5 Nov 15:22 | 22:58 | #803 09:10 → 09:12 | 09:12 by PR | **Open** | review found 2 bugs marked \"does not block\"; fixed in #804 two minutes later |\n| #741 | 2 Nov 18:56 | 3 Nov 02:51 | #746 03:06 → 03:08 | 03:08 by PR | Done | its worktree and branch are still on disk 4 days after merge |\n| #774 | 5 Nov 15:22 | 6 Nov 01:53 | #801 02:44 → 03:20 | 03:20 by PR | Done | split into 2 sub-issues mid-build |\n| #688 | 28 Oct 17:20 | 17:33 | #724 1 Nov 19:16 → 19:20 | 19:20 by PR | **Open** | 4 days from claim to PR; 2 non-blocking review bugs fixed in #725 |\n| #757 | 4 Nov 18:40 | 5 Nov 10:03 | #766 10:27 → 10:43 | **still open** | Open | its PR merged 2 days ago with no change map |\n| #382 | 17 Oct 12:24 | 26 Oct 20:05 | #653 21:18 → 21:22 | 21:22 by PR | **Open** | 3 more PRs (#654–#656) after the close |\n| #786 | 5 Nov 22:48 | 22:58 | #788 23:04 → 23:05 | 23:05 by PR | Done | claimed by the same chat as #775 |\n\n```\n┌──────────────────────────────────────┐\n│ across the 10                        │\n├──────────────────────────────────────┤\n│ body rewritten 3–6 times     10 / 10 │\n│ change map posted             9 / 10 │\n│ a PR after the close          4 / 10 │\n│ closed by hand / still open   3 / 10 │\n│ PR open → merge               1–36 m │\n│ board Open though closed      4 / 10 │\n└──────────────────────────────────────┘\n```\n\nThe 4 board misses have one cause. Each time, `gh-project release` ran after the close and moved the issue from In progress to Open (`~/.claude/state/board-release.log`, e.g. #775 closed 09:12, released 09:17). In all, 8 of the board's 138 closed issues show Open: #813, #783, #775, #733, #688, #669, #668 and #382.\n\n### Collisions between chats, last 14 days\n\n| What | Count | Detail |\n|---|---|---|\n| Claim refused, \"already In progress\" | 3 | #535 (24 Oct 17:27), #638 (26 Oct 00:06), #681 (28 Oct 13:07); the guard worked as built |\n| Branch or worktree held by another chat | 0 | `ship` hit \"branch kept, used by worktree\" 56 times, always in the chat's own worktree; in 25 more the path couldn't be read |\n| Merge conflicts | 0 | 5 merges of `main` into a branch, all clean |\n| git lock files | 0 failed | `ship` waits out `config.lock` as a step |\n| Leftover state, now | 3 | worktree `issue-808-review-three-questions` is on branch `issue-808-review-report`; `issue-823-chat-misses` is on `issue-826-misses-replay`; `issue-741-gmail-signin-reminder` is merged but still present. All held by live chats or unclaimed; left untouched |\n\n### What each part is for, and does the record show it working?\n\n| Part | Its job here | Doing it? | Evidence |\n|---|---|---|---|\n| Issue | plan, decisions and memory for the next chat; one change each | ✅ as a record · ⚠️ as one change | start check 10/10, change map 9/10; 4/10 needed a PR after close, 3/10 closed by hand or still open |\n| PR | gate: the `test` check and the review | ✅ test · ⚠️ review | `test` is required (~1 min); the review is a comment, not a gate, so 2 of the 18 traced PRs merged with known minor bugs; a PR lives 1–36 min |\n| Worktree | keeps parallel chats apart | ✅ | 0 cross-chat file collisions; costs 56 kept branches and 1 leftover |\n| Board | who is on what, a cap of 5 In progress, Tracks | ⚠️ | the cap refused 3 claims as built; 8 closed issues show Open; 8 items have no Track |\n| Labels | `claude-next` / `you-next` = whose move; area labels | ✅ move · ❌ area | `setup` is on 317 of 492 issues (64%) and repeats the Track; `dropped` (10 issues) repeats GitHub's \"not planned\" close (41) |\n| Milestones | dated goals | ❌ | 27 of 492 issues; 2 open milestones are past due (18 Oct, 23 Oct) |\n\n### Compared with trunk-based development\n\nTrunk-based development means short-lived branches, under a day, merged into one trunk behind an automated check. Navigator already works that way:\n\n- a median of 44 min from claim to merge\n- 10 merges a day\n- no merge conflicts\n\nWhat it adds on top of trunk-based development:\n\n- a body rewrite per step\n- a board claim and release\n- a separate review comment and stamp\n- `ship land` waiting on the merge\n- 14,523 words telling chats how to do all of it\n\nThe redesign therefore cuts steps and moves rules into GitHub, and leaves the branching model as it is.\n\n### What GitHub can enforce here (docs read 2026-11-07)\n\n| Rule | GitHub can enforce it? | Source |\n|---|---|---|\n| A required status check from one named App only | yes: \"select an app as the expected source\"; the App needs `statuses:write` | [Available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) |\n| Required reviewers by team | no: \"not available on user-owned repositories\" | same page |\n| WIP cap on a board column | no: a column limit \"does not restrict anyone from adding cards\" | [Customizing the board layout](https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/customizing-the-board-layout) |\n| A workflow started by another workflow's `GITHUB_TOKEN` | no, except dispatch events; an App token is needed | [GITHUB_TOKEN](https://docs.github.com/actions/concepts/security/github_token) |\n| Issue forms on issues made by `gh` or the API | **[Unverified]**: the docs describe forms in the web page only, and every issue here is filed by the bot through `gh` | [Syntax for issue forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms) |\n| Already on (ruleset `main`, read 2026-11-07) | yes: PR required, merge commit only, `test` check required, no force push, no deletion, no bypass; the repo deletes the branch on merge and allows auto-merge | `gh api repos/codeapplied/navigator/rulesets/24998894` |\n\n<details><summary>Limits, and how to re-run the numbers</summary>\n\n- Board status events don't show in the App token's issue timelines. Board state was read with `gh-project items` and `board-release.log`.\n- Reflog covers only the main folder. The reflogs of removed worktrees and deleted branches are gone.\n- The failed-step counts are `is_error` tool results from Bash commands that run `git`, `gh`, `gh-app`, `gh-project` or `ship`, in `~/.claude/projects/**/*.jsonl` excluding subagents. The pattern scan for collisions was noisy (it matched docs being read) and was checked by hand.\n- The first `git fetch origin` this session returned 403 (#391). `origin/main` was current at `b1cdd9f` when re-read.\n- How-to word baseline (`wc -w` on `origin/main`): `AGENTS.md` 1,008 · `docs/agents/issue-tracker.md` 3,010 · `docs/agents/triage-labels.md` 395 · `yaarjoy-navi-issue-start` 2,736 · `yaarjoy-navi-issue-file` 629 · `yaarjoy-navi-handoff` 804 · `docs/issue-anatomy.md` 3,354 · `yaarjoy-git` (claude-config) 2,587 = **14,523**.\n- The measuring code was one-off (`scratch/`). The first Done-when box turns it into a tested command, so the after run uses the same queries.\n\n</details>\n\n**Decisions**\n\n| # | Decision | Who, when |\n|---|---|---|\n| 1 | Picks: C1 and M4 yes; M1+M2, C6 and C7 no. Claude's calls: M3, C2, C3, C4 and C5 filed as sub-issues; M5 dropped; K1–K5 kept | job seeker ticked, 2026-11-07 19:34 IST |\n| 2 | **Standing yes for reversals inside this redesign**: when #830 or one of its sub-issues needs to reverse an earlier decision, or something the job seeker set up, Claude makes the change without asking. It still writes `Reverses #A: <what>` in the body, comments one line on `#A`, and names the reversal in chat. Still waits: installs, costs, `sudo` password steps, secrets | job seeker in chat, 2026-11-07: \"during the redesign if something needs reversing my descisions from past, something I setup in past. I want you to make changes where needed.\" |\n| 3 | Version 3 picks: Q1 B (board fed by GitHub only, #840), Q2 close (#131–#140 closed as not planned, milestone \"10 applications by 18 Oct\" closed), Q3 yes (tag only for lasting choices, #841). Order: #837, #834, #391, #838, #383, #839, #832, #840, #842 | job seeker in chat, 2026-11-07 |\n\n**Done when**\n\n- [ ] The job seeker ticks the picks in the comment below\n- [ ] `scripts/gh-dora.ts`, tested: prints this issue's measures, the failed-step table and the word count for any window; its before run matches the numbers above\n- [ ] Each pick is filed as its own sub-issue (one change, one PR). A reversal says `Reverses #A: <what>` and `#A` gets a one-line pointer\n- [ ] Proof 1, GitHub refuses a planted bad merge: a throwaway PR with a failing test, and one with a failing `review` status. GitHub's refusal text goes in a comment and both PRs close unmerged\n- [ ] Proof 2, a cold chat: a fresh chat given only the new docs takes an XS issue to merge. The `gh-dora.ts` failed-step scan of its saved chat shows 0 git/gh failures, and its PR has no follow-up PR\n- [ ] Proof 3, 14 days after the last pick merges: none of the four measures is worse than the last-14-days column above, and the how-to text is under 14,523 words\n- [ ] Check: `bun scripts/gh-dora.ts --since <last pick's merge date>` prints every measure no worse than this issue's last-14-days column, and words < 14523\n\n**Links**\n\n| | |\n|---|---|\n| Related | #391: gh-app and git forms that fail (picks C1, C2); #369: merged worktrees left behind (C3); #365 and `docs/research/github-project-management.md`: earlier GitHub feature picks; `docs/research/git-and-pm-with-claude.md`; #254: compare with standard practice; #823 and #826: chat-misses inventory, which overlaps the collision count; #474: gh-project's budget; #528: the review flow; #526: the WIP cap |",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-11-07T14:38:51Z",
+        "editedAt": "2026-11-07T14:38:51Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "**Why**\n\n> Redesign how navigator uses GitHub: issues, branches, worktrees, PRs, merges, the board, labels, milestones. Not what the work is about. … Deliver: one issue holding the numbers, the job of each part, and a list of keep / move into GitHub / cut that I pick from.\n\nThe way navigator uses GitHub is spread over 14,523 words of how-to text. The record shows the branching itself already works; most of the weight is the steps around it.\n\n**Found so far** (measured 2026-11-07, 15:00–16:00 IST)\n\n> [!NOTE]\n> Windows: **before** = 10 Oct 00:00 – 23 Oct 23:59 IST, **last 14 days** = 24 Oct 00:00 – 7 Nov 15:40 IST. Merged to `main` counts as deployed: the root-installed copies of `gh-app`, `gh-project`, `gh-public` and `work-guard.ts` matched their source (`cmp`, 2026-11-07).\n\n### The four DORA measures\n\n```\n┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐\n┆ measure          before   last 14d  ┆\n┆ merges to main   180      139       ┆\n┆  per day         12.9     9.9       ┆\n┆ commit→merge p50 2 min    4 min     ┆\n┆ commit→merge p90 35 min   36 min    ┆\n┆ claim→merge p50  36 min   44 min    ┆\n┆ claim→merge p90  3.3 h    14.0 h    ┆\n┆ filed→closed p50 2.2 h    14.5 h    ┆\n┆ change fail rate 1.7%     3.6%      ┆\n┆  (fails/merges)  3/180    5/139     ┆\n┆ restore p50      15 min   4 min     ┆\n┆ restore max      39.4 h   15 min    ┆\n┆ reverts          0        0         ┆\n└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘\n```\n\n| Measure | How it was counted |\n|---|---|\n| Deploy frequency | merge commits on `origin/main`, first parent |\n| Lead time, strict | branch's first commit → merge. Short, since chats commit just before `ship open`; the work sits uncommitted in the worktree |\n| Lead time, real | first `gh-project start <n>` in the saved chats → merge of the PR for that issue (116 and 127 PRs had a claim) |\n| Change failure | a merged PR followed within 72 h by a fix or review-fix PR on the same issue. A proxy: a break filed later as a new issue is not caught |\n| Time to restore | merge of the failing PR → merge of its fix |\n\nThe failed git and GitHub steps in the saved chats went from 873 to 278, or 4.9 to 2.0 per merge.\n\n```\n┌──────────────────────────────────────┐\n│ failed git/gh steps, last 14 days    │\n├──────────────────────────────────────┤\n│ gh-app refuses --body-file      95   │\n│ 403 on GitHub (other)           22   │\n│ plain git push/fetch 403        15   │\n│ gh-app pr comment flag refused   7   │\n│ gh-app missing its gh word       7   │\n│ sleep-then-poll blocked          6   │\n│ rest (paths, flags, prompts)   126   │\n└──────────────────────────────────────┘\n```\n\n### Ten issues, filing to close\n\n| Issue | Filed | Claimed | PR open → merged | Closed | Board now | What the record shows |\n|---|---|---|---|---|---|---|\n| #813 | 6 Nov 14:47 | 14:52 | #817 15:41 → 16:02 | 16:02 by PR | **Open** | #818 (review fixes) opened 11 min after close |\n| #822 | 7 Nov 14:09 | 14:14 | #825 14:42 → 15:06 | 15:08 by hand | Done | PR says \"Part of\", so it couldn't close the issue |\n| #794 | 6 Nov 00:53 | 01:02 | #795, #796, #797, 01:13 → 01:40 | 01:46 by hand | Done | 3 PRs from `worktree-issue-794-*` branches |\n| #775 | 5 Nov 15:22 | 22:58 | #803 09:10 → 09:12 | 09:12 by PR | **Open** | review found 2 bugs marked \"does not block\"; fixed in #804 two minutes later |\n| #741 | 2 Nov 18:56 | 3 Nov 02:51 | #746 03:06 → 03:08 | 03:08 by PR | Done | its worktree and branch are still on disk 4 days after merge |\n| #774 | 5 Nov 15:22 | 6 Nov 01:53 | #801 02:44 → 03:20 | 03:20 by PR | Done | split into 2 sub-issues mid-build |\n| #688 | 28 Oct 17:20 | 17:33 | #724 1 Nov 19:16 → 19:20 | 19:20 by PR | **Open** | 4 days from claim to PR; 2 non-blocking review bugs fixed in #725 |\n| #757 | 4 Nov 18:40 | 5 Nov 10:03 | #766 10:27 → 10:43 | **still open** | Open | its PR merged 2 days ago with no change map |\n| #382 | 17 Oct 12:24 | 26 Oct 20:05 | #653 21:18 → 21:22 | 21:22 by PR | **Open** | 3 more PRs (#654–#656) after the close |\n| #786 | 5 Nov 22:48 | 22:58 | #788 23:04 → 23:05 | 23:05 by PR | Done | claimed by the same chat as #775 |\n\n```\n┌──────────────────────────────────────┐\n│ across the 10                        │\n├──────────────────────────────────────┤\n│ body rewritten 3–6 times     10 / 10 │\n│ change map posted             9 / 10 │\n│ a PR after the close          4 / 10 │\n│ closed by hand / still open   3 / 10 │\n│ PR open → merge               1–36 m │\n│ board Open though closed      4 / 10 │\n└──────────────────────────────────────┘\n```\n\nThe 4 board misses have one cause. Each time, `gh-project release` ran after the close and moved the issue from In progress to Open (`~/.claude/state/board-release.log`, e.g. #775 closed 09:12, released 09:17). In all, 8 of the board's 138 closed issues show Open: #813, #783, #775, #733, #688, #669, #668 and #382.\n\n### Collisions between chats, last 14 days\n\n| What | Count | Detail |\n|---|---|---|\n| Claim refused, \"already In progress\" | 3 | #535 (24 Oct 17:27), #638 (26 Oct 00:06), #681 (28 Oct 13:07); the guard worked as built |\n| Branch or worktree held by another chat | 0 | `ship` hit \"branch kept, used by worktree\" 56 times, always in the chat's own worktree; in 25 more the path couldn't be read |\n| Merge conflicts | 0 | 5 merges of `main` into a branch, all clean |\n| git lock files | 0 failed | `ship` waits out `config.lock` as a step |\n| Leftover state, now | 3 | worktree `issue-808-review-three-questions` is on branch `issue-808-review-report`; `issue-823-chat-misses` is on `issue-826-misses-replay`; `issue-741-gmail-signin-reminder` is merged but still present. All held by live chats or unclaimed; left untouched |\n\n### What each part is for, and does the record show it working?\n\n| Part | Its job here | Doing it? | Evidence |\n|---|---|---|---|\n| Issue | plan, decisions and memory for the next chat; one change each | ✅ as a record · ⚠️ as one change | start check 10/10, change map 9/10; 4/10 needed a PR after close, 3/10 closed by hand or still open |\n| PR | gate: the `test` check and the review | ✅ test · ⚠️ review | `test` is required (~1 min); the review is a comment, not a gate, so 2 of the 18 traced PRs merged with known minor bugs; a PR lives 1–36 min |\n| Worktree | keeps parallel chats apart | ✅ | 0 cross-chat file collisions; costs 56 kept branches and 1 leftover |\n| Board | who is on what, a cap of 5 In progress, Tracks | ⚠️ | the cap refused 3 claims as built; 8 closed issues show Open; 8 items have no Track |\n| Labels | `claude-next` / `you-next` = whose move; area labels | ✅ move · ❌ area | `setup` is on 317 of 492 issues (64%) and repeats the Track; `dropped` (10 issues) repeats GitHub's \"not planned\" close (41) |\n| Milestones | dated goals | ❌ | 27 of 492 issues; 2 open milestones are past due (18 Oct, 23 Oct) |\n\n### Compared with trunk-based development\n\nTrunk-based development means short-lived branches, under a day, merged into one trunk behind an automated check. Navigator already works that way:\n\n- a median of 44 min from claim to merge\n- 10 merges a day\n- no merge conflicts\n\nWhat it adds on top of trunk-based development:\n\n- a body rewrite per step\n- a board claim and release\n- a separate review comment and stamp\n- `ship land` waiting on the merge\n- 14,523 words telling chats how to do all of it\n\nThe redesign therefore cuts steps and moves rules into GitHub, and leaves the branching model as it is.\n\n### What GitHub can enforce here (docs read 2026-11-07)\n\n| Rule | GitHub can enforce it? | Source |\n|---|---|---|\n| A required status check from one named App only | yes: \"select an app as the expected source\"; the App needs `statuses:write` | [Available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) |\n| Required reviewers by team | no: \"not available on user-owned repositories\" | same page |\n| WIP cap on a board column | no: a column limit \"does not restrict anyone from adding cards\" | [Customizing the board layout](https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/customizing-the-board-layout) |\n| A workflow started by another workflow's `GITHUB_TOKEN` | no, except dispatch events; an App token is needed | [GITHUB_TOKEN](https://docs.github.com/actions/concepts/security/github_token) |\n| Issue forms on issues made by `gh` or the API | **[Unverified]**: the docs describe forms in the web page only, and every issue here is filed by the bot through `gh` | [Syntax for issue forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms) |\n| Already on (ruleset `main`, read 2026-11-07) | yes: PR required, merge commit only, `test` check required, no force push, no deletion, no bypass; the repo deletes the branch on merge and allows auto-merge | `gh api repos/codeapplied/navigator/rulesets/24998894` |\n\n<details><summary>Limits, and how to re-run the numbers</summary>\n\n- Board status events don't show in the App token's issue timelines. Board state was read with `gh-project items` and `board-release.log`.\n- Reflog covers only the main folder. The reflogs of removed worktrees and deleted branches are gone.\n- The failed-step counts are `is_error` tool results from Bash commands that run `git`, `gh`, `gh-app`, `gh-project` or `ship`, in `~/.claude/projects/**/*.jsonl` excluding subagents. The pattern scan for collisions was noisy (it matched docs being read) and was checked by hand.\n- The first `git fetch origin` this session returned 403 (#391). `origin/main` was current at `b1cdd9f` when re-read.\n- How-to word baseline (`wc -w` on `origin/main`): `AGENTS.md` 1,008 · `docs/agents/issue-tracker.md` 3,010 · `docs/agents/triage-labels.md` 395 · `yaarjoy-navi-issue-start` 2,736 · `yaarjoy-navi-issue-file` 629 · `yaarjoy-navi-handoff` 804 · `docs/issue-anatomy.md` 3,354 · `yaarjoy-git` (claude-config) 2,587 = **14,523**.\n- The measuring code was one-off (`scratch/`). The first Done-when box turns it into a tested command, so the after run uses the same queries.\n\n</details>\n\n**Decisions**\n\n| # | Decision | Who, when |\n|---|---|---|\n| 1 | Picks: C1 and M4 yes; M1+M2, C6 and C7 no. Claude's calls: M3, C2, C3, C4 and C5 filed as sub-issues; M5 dropped; K1–K5 kept | job seeker ticked, 2026-11-07 19:34 IST |\n| 2 | **Standing yes for reversals inside this redesign**: when #830 or one of its sub-issues needs to reverse an earlier decision, or something the job seeker set up, Claude makes the change without asking. It still writes `Reverses #A: <what>` in the body, comments one line on `#A`, and names the reversal in chat. Still waits: installs, costs, `sudo` password steps, secrets | job seeker in chat, 2026-11-07: \"during the redesign if something needs reversing my descisions from past, something I setup in past. I want you to make changes where needed.\" |\n\n**Done when**\n\n- [ ] The job seeker ticks the picks in the comment below\n- [ ] `scripts/gh-dora.ts`, tested: prints this issue's measures, the failed-step table and the word count for any window; its before run matches the numbers above\n- [ ] Each pick is filed as its own sub-issue (one change, one PR). A reversal says `Reverses #A: <what>` and `#A` gets a one-line pointer\n- [ ] Proof 1, GitHub refuses a planted bad merge: a throwaway PR with a failing test, and one with a failing `review` status. GitHub's refusal text goes in a comment and both PRs close unmerged\n- [ ] Proof 2, a cold chat: a fresh chat given only the new docs takes an XS issue to merge. The `gh-dora.ts` failed-step scan of its saved chat shows 0 git/gh failures, and its PR has no follow-up PR\n- [ ] Proof 3, 14 days after the last pick merges: none of the four measures is worse than the last-14-days column above, and the how-to text is under 14,523 words\n- [ ] Check: `bun scripts/gh-dora.ts --since <last pick's merge date>` prints every measure no worse than this issue's last-14-days column, and words < 14523\n\n**Links**\n\n| | |\n|---|---|\n| Related | #391: gh-app and git forms that fail (picks C1, C2); #369: merged worktrees left behind (C3); #365 and `docs/research/github-project-management.md`: earlier GitHub feature picks; `docs/research/git-and-pm-with-claude.md`; #254: compare with standard practice; #823 and #826: chat-misses inventory, which overlaps the collision count; #474: gh-project's budget; #528: the review flow; #526: the WIP cap |",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-11-07T14:38:51Z",
+        "editedAt": "2026-11-07T10:26:43Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "**Why**\n\n> Redesign how navigator uses GitHub: issues, branches, worktrees, PRs, merges, the board, labels, milestones. Not what the work is about. … Deliver: one issue holding the numbers, the job of each part, and a list of keep / move into GitHub / cut that I pick from.\n\nThe way navigator uses GitHub is spread over 14,523 words of how-to text. The record shows the branching itself already works; most of the weight is the steps around it.\n\n**Found so far** (measured 2026-11-07, 15:00–16:00 IST)\n\n> [!NOTE]\n> Windows: **before** = 10 Oct 00:00 – 23 Oct 23:59 IST, **last 14 days** = 24 Oct 00:00 – 7 Nov 15:40 IST. Merged to `main` counts as deployed: the root-installed copies of `gh-app`, `gh-project`, `gh-public` and `work-guard.ts` matched their source (`cmp`, 2026-11-07).\n\n### The four DORA measures\n\n```\n┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐\n┆ measure          before   last 14d  ┆\n┆ merges to main   180      139       ┆\n┆  per day         12.9     9.9       ┆\n┆ commit→merge p50 2 min    4 min     ┆\n┆ commit→merge p90 35 min   36 min    ┆\n┆ claim→merge p50  36 min   44 min    ┆\n┆ claim→merge p90  3.3 h    14.0 h    ┆\n┆ filed→closed p50 2.2 h    14.5 h    ┆\n┆ change fail rate 1.7%     3.6%      ┆\n┆  (fails/merges)  3/180    5/139     ┆\n┆ restore p50      15 min   4 min     ┆\n┆ restore max      39.4 h   15 min    ┆\n┆ reverts          0        0         ┆\n└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘\n```\n\n| Measure | How it was counted |\n|---|---|\n| Deploy frequency | merge commits on `origin/main`, first parent |\n| Lead time, strict | branch's first commit → merge. Short, since chats commit just before `ship open`; the work sits uncommitted in the worktree |\n| Lead time, real | first `gh-project start <n>` in the saved chats → merge of the PR for that issue (116 and 127 PRs had a claim) |\n| Change failure | a merged PR followed within 72 h by a fix or review-fix PR on the same issue. A proxy: a break filed later as a new issue is not caught |\n| Time to restore | merge of the failing PR → merge of its fix |\n\nThe failed git and GitHub steps in the saved chats went from 873 to 278, or 4.9 to 2.0 per merge.\n\n```\n┌──────────────────────────────────────┐\n│ failed git/gh steps, last 14 days    │\n├──────────────────────────────────────┤\n│ gh-app refuses --body-file      95   │\n│ 403 on GitHub (other)           22   │\n│ plain git push/fetch 403        15   │\n│ gh-app pr comment flag refused   7   │\n│ gh-app missing its gh word       7   │\n│ sleep-then-poll blocked          6   │\n│ rest (paths, flags, prompts)   126   │\n└──────────────────────────────────────┘\n```\n\n### Ten issues, filing to close\n\n| Issue | Filed | Claimed | PR open → merged | Closed | Board now | What the record shows |\n|---|---|---|---|---|---|---|\n| #813 | 6 Nov 14:47 | 14:52 | #817 15:41 → 16:02 | 16:02 by PR | **Open** | #818 (review fixes) opened 11 min after close |\n| #822 | 7 Nov 14:09 | 14:14 | #825 14:42 → 15:06 | 15:08 by hand | Done | PR says \"Part of\", so it couldn't close the issue |\n| #794 | 6 Nov 00:53 | 01:02 | #795, #796, #797, 01:13 → 01:40 | 01:46 by hand | Done | 3 PRs from `worktree-issue-794-*` branches |\n| #775 | 5 Nov 15:22 | 22:58 | #803 09:10 → 09:12 | 09:12 by PR | **Open** | review found 2 bugs marked \"does not block\"; fixed in #804 two minutes later |\n| #741 | 2 Nov 18:56 | 3 Nov 02:51 | #746 03:06 → 03:08 | 03:08 by PR | Done | its worktree and branch are still on disk 4 days after merge |\n| #774 | 5 Nov 15:22 | 6 Nov 01:53 | #801 02:44 → 03:20 | 03:20 by PR | Done | split into 2 sub-issues mid-build |\n| #688 | 28 Oct 17:20 | 17:33 | #724 1 Nov 19:16 → 19:20 | 19:20 by PR | **Open** | 4 days from claim to PR; 2 non-blocking review bugs fixed in #725 |\n| #757 | 4 Nov 18:40 | 5 Nov 10:03 | #766 10:27 → 10:43 | **still open** | Open | its PR merged 2 days ago with no change map |\n| #382 | 17 Oct 12:24 | 26 Oct 20:05 | #653 21:18 → 21:22 | 21:22 by PR | **Open** | 3 more PRs (#654–#656) after the close |\n| #786 | 5 Nov 22:48 | 22:58 | #788 23:04 → 23:05 | 23:05 by PR | Done | claimed by the same chat as #775 |\n\n```\n┌──────────────────────────────────────┐\n│ across the 10                        │\n├──────────────────────────────────────┤\n│ body rewritten 3–6 times     10 / 10 │\n│ change map posted             9 / 10 │\n│ a PR after the close          4 / 10 │\n│ closed by hand / still open   3 / 10 │\n│ PR open → merge               1–36 m │\n│ board Open though closed      4 / 10 │\n└──────────────────────────────────────┘\n```\n\nThe 4 board misses have one cause. Each time, `gh-project release` ran after the close and moved the issue from In progress to Open (`~/.claude/state/board-release.log`, e.g. #775 closed 09:12, released 09:17). In all, 8 of the board's 138 closed issues show Open: #813, #783, #775, #733, #688, #669, #668 and #382.\n\n### Collisions between chats, last 14 days\n\n| What | Count | Detail |\n|---|---|---|\n| Claim refused, \"already In progress\" | 3 | #535 (24 Oct 17:27), #638 (26 Oct 00:06), #681 (28 Oct 13:07); the guard worked as built |\n| Branch or worktree held by another chat | 0 | `ship` hit \"branch kept, used by worktree\" 56 times, always in the chat's own worktree; in 25 more the path couldn't be read |\n| Merge conflicts | 0 | 5 merges of `main` into a branch, all clean |\n| git lock files | 0 failed | `ship` waits out `config.lock` as a step |\n| Leftover state, now | 3 | worktree `issue-808-review-three-questions` is on branch `issue-808-review-report`; `issue-823-chat-misses` is on `issue-826-misses-replay`; `issue-741-gmail-signin-reminder` is merged but still present. All held by live chats or unclaimed; left untouched |\n\n### What each part is for, and does the record show it working?\n\n| Part | Its job here | Doing it? | Evidence |\n|---|---|---|---|\n| Issue | plan, decisions and memory for the next chat; one change each | ✅ as a record · ⚠️ as one change | start check 10/10, change map 9/10; 4/10 needed a PR after close, 3/10 closed by hand or still open |\n| PR | gate: the `test` check and the review | ✅ test · ⚠️ review | `test` is required (~1 min); the review is a comment, not a gate, so 2 of the 18 traced PRs merged with known minor bugs; a PR lives 1–36 min |\n| Worktree | keeps parallel chats apart | ✅ | 0 cross-chat file collisions; costs 56 kept branches and 1 leftover |\n| Board | who is on what, a cap of 5 In progress, Tracks | ⚠️ | the cap refused 3 claims as built; 8 closed issues show Open; 8 items have no Track |\n| Labels | `claude-next` / `you-next` = whose move; area labels | ✅ move · ❌ area | `setup` is on 317 of 492 issues (64%) and repeats the Track; `dropped` (10 issues) repeats GitHub's \"not planned\" close (41) |\n| Milestones | dated goals | ❌ | 27 of 492 issues; 2 open milestones are past due (18 Oct, 23 Oct) |\n\n### Compared with trunk-based development\n\nTrunk-based development means short-lived branches, under a day, merged into one trunk behind an automated check. Navigator already works that way:\n\n- a median of 44 min from claim to merge\n- 10 merges a day\n- no merge conflicts\n\nWhat it adds on top of trunk-based development:\n\n- a body rewrite per step\n- a board claim and release\n- a separate review comment and stamp\n- `ship land` waiting on the merge\n- 14,523 words telling chats how to do all of it\n\nThe redesign therefore cuts steps and moves rules into GitHub, and leaves the branching model as it is.\n\n### What GitHub can enforce here (docs read 2026-11-07)\n\n| Rule | GitHub can enforce it? | Source |\n|---|---|---|\n| A required status check from one named App only | yes: \"select an app as the expected source\"; the App needs `statuses:write` | [Available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) |\n| Required reviewers by team | no: \"not available on user-owned repositories\" | same page |\n| WIP cap on a board column | no: a column limit \"does not restrict anyone from adding cards\" | [Customizing the board layout](https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/customizing-the-board-layout) |\n| A workflow started by another workflow's `GITHUB_TOKEN` | no, except dispatch events; an App token is needed | [GITHUB_TOKEN](https://docs.github.com/actions/concepts/security/github_token) |\n| Issue forms on issues made by `gh` or the API | **[Unverified]**: the docs describe forms in the web page only, and every issue here is filed by the bot through `gh` | [Syntax for issue forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms) |\n| Already on (ruleset `main`, read 2026-11-07) | yes: PR required, merge commit only, `test` check required, no force push, no deletion, no bypass; the repo deletes the branch on merge and allows auto-merge | `gh api repos/codeapplied/navigator/rulesets/24998894` |\n\n<details><summary>Limits, and how to re-run the numbers</summary>\n\n- Board status events don't show in the App token's issue timelines. Board state was read with `gh-project items` and `board-release.log`.\n- Reflog covers only the main folder. The reflogs of removed worktrees and deleted branches are gone.\n- The failed-step counts are `is_error` tool results from Bash commands that run `git`, `gh`, `gh-app`, `gh-project` or `ship`, in `~/.claude/projects/**/*.jsonl` excluding subagents. The pattern scan for collisions was noisy (it matched docs being read) and was checked by hand.\n- The first `git fetch origin` this session returned 403 (#391). `origin/main` was current at `b1cdd9f` when re-read.\n- How-to word baseline (`wc -w` on `origin/main`): `AGENTS.md` 1,008 · `docs/agents/issue-tracker.md` 3,010 · `docs/agents/triage-labels.md` 395 · `yaarjoy-navi-issue-start` 2,736 · `yaarjoy-navi-issue-file` 629 · `yaarjoy-navi-handoff` 804 · `docs/issue-anatomy.md` 3,354 · `yaarjoy-git` (claude-config) 2,587 = **14,523**.\n- The measuring code was one-off (`scratch/`). The first Done-when box turns it into a tested command, so the after run uses the same queries.\n\n</details>\n\n**Done when**\n\n- [ ] The job seeker ticks the picks in the comment below\n- [ ] `scripts/gh-dora.ts`, tested: prints this issue's measures, the failed-step table and the word count for any window; its before run matches the numbers above\n- [ ] Each pick is filed as its own sub-issue (one change, one PR). A reversal says `Reverses #A: <what>` and `#A` gets a one-line pointer\n- [ ] Proof 1, GitHub refuses a planted bad merge: a throwaway PR with a failing test, and one with a failing `review` status. GitHub's refusal text goes in a comment and both PRs close unmerged\n- [ ] Proof 2, a cold chat: a fresh chat given only the new docs takes an XS issue to merge. The `gh-dora.ts` failed-step scan of its saved chat shows 0 git/gh failures, and its PR has no follow-up PR\n- [ ] Proof 3, 14 days after the last pick merges: none of the four measures is worse than the last-14-days column above, and the how-to text is under 14,523 words\n- [ ] Check: `bun scripts/gh-dora.ts --since <last pick's merge date>` prints every measure no worse than this issue's last-14-days column, and words < 14523\n\n**Links**\n\n| | |\n|---|---|\n| Related | #391: gh-app and git forms that fail (picks C1, C2); #369: merged worktrees left behind (C3); #365 and `docs/research/github-project-management.md`: earlier GitHub feature picks; `docs/research/git-and-pm-with-claude.md`; #254: compare with standard practice; #823 and #826: chat-misses inventory, which overlaps the collision count; #474: gh-project's budget; #528: the review flow; #526: the WIP cap |",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 5,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6706916589,
+        "createdAt": "2026-11-07T12:25:56Z",
+        "lastEditedAt": "2026-11-07T14:04:34Z",
+        "body": "<!-- choice id=picks way=A rule=\"box:Done choosing\" -->\n> [!IMPORTANT]\n> @codeapplied: only these 5 need you. Each gives a bot more power or reverses an earlier issue (`docs/agents/decision-rights.md`, #822). 🟩 marks Claude's pick. Tick the ones you want, then **Done choosing**.\n\n| # | Change | Gains | Gives up | Reverses |\n|---|---|---|---|---|\n| M1+M2 🟩 | The reviewer bot posts a `review` status that the ruleset requires, and auto-merge turns on at `ship open` | GitHub holds the merge until the review passes; `ship land`'s wait goes | the reviewer App gains `statuses:write` | none (adds bot power) |\n| C1 🟩 | `gh-app` accepts `--body-file` for a file inside the repo | ends the top failure (95 in 14 days) | a repo file can feed text to GitHub | #104: blanket file-input refusal |\n| M4 🟩 | \"Close as not planned\" replaces the `dropped` label | one way instead of two | label filters that name `dropped` | #26: `dropped` label |\n| C6 | Milestones cut to one line; close the 2 past-due ones | ~150 words; an honest record | Claude stops proposing milestones unprompted | #149: milestone rule |\n| C7 | Area labels go; the board's Track carries the area | one place for area, not two | filtering the issue list by area | #26: area labels |\n\n- [ ] M1+M2\n- [x] C1\n- [x] M4\n- [ ] C6\n- [ ] C7\n- [x] Done choosing\n\n> [!TIP]\n> **Claude's calls, no tick needed** (how-questions under #822):\n>\n> | # | Call | Why |\n> |---|---|---|\n> | M3 | do: cut the prose explaining what the ruleset already enforces | no behaviour change |\n> | C2 | do: plain `git push` and `fetch` go through the App key | 15 failures in 14 days; no new power |\n> | C3 | do: `ship` removes its own worktree before deleting the branch | 56 kept branches |\n> | C4 | do: `gh-project release` leaves closed issues alone | 8 closed issues show Open |\n> | C5 | do: one issue, one PR (fixes go on the branch before the merge) | 4 of 10 traces; once M1+M2 are in |\n> | M5 | drop: the issue-shape Actions check | no misses in the record; a new workflow |\n> | K1–K5 | keep: worktrees and claims, short branches with merge commits, the WIP cap, `claude-next`/`you-next`, blocked-by and sub-issues | working, per the numbers above |",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        },
+        "userContentEdits": {
+         "totalCount": 9,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAAVPreS4="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-11-07T14:04:34Z",
+           "editedAt": "2026-11-07T14:04:34Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=picks way=A rule=\"box:Done choosing\" -->\n> [!IMPORTANT]\n> @codeapplied: only these 5 need you. Each gives a bot more power or reverses an earlier issue (`docs/agents/decision-rights.md`, #822). 🟩 marks Claude's pick. Tick the ones you want, then **Done choosing**.\n\n| # | Change | Gains | Gives up | Reverses |\n|---|---|---|---|---|\n| M1+M2 🟩 | The reviewer bot posts a `review` status that the ruleset requires, and auto-merge turns on at `ship open` | GitHub holds the merge until the review passes; `ship land`'s wait goes | the reviewer App gains `statuses:write` | none (adds bot power) |\n| C1 🟩 | `gh-app` accepts `--body-file` for a file inside the repo | ends the top failure (95 in 14 days) | a repo file can feed text to GitHub | #104: blanket file-input refusal |\n| M4 🟩 | \"Close as not planned\" replaces the `dropped` label | one way instead of two | label filters that name `dropped` | #26: `dropped` label |\n| C6 | Milestones cut to one line; close the 2 past-due ones | ~150 words; an honest record | Claude stops proposing milestones unprompted | #149: milestone rule |\n| C7 | Area labels go; the board's Track carries the area | one place for area, not two | filtering the issue list by area | #26: area labels |\n\n- [ ] M1+M2\n- [x] C1\n- [x] M4\n- [ ] C6\n- [ ] C7\n- [x] Done choosing\n\n> [!TIP]\n> **Claude's calls, no tick needed** (how-questions under #822):\n>\n> | # | Call | Why |\n> |---|---|---|\n> | M3 | do: cut the prose explaining what the ruleset already enforces | no behaviour change |\n> | C2 | do: plain `git push` and `fetch` go through the App key | 15 failures in 14 days; no new power |\n> | C3 | do: `ship` removes its own worktree before deleting the branch | 56 kept branches |\n> | C4 | do: `gh-project release` leaves closed issues alone | 8 closed issues show Open |\n> | C5 | do: one issue, one PR (fixes go on the branch before the merge) | 4 of 10 traces; once M1+M2 are in |\n> | M5 | drop: the issue-shape Actions check | no misses in the record; a new workflow |\n> | K1–K5 | keep: worktrees and claims, short branches with merge commits, the WIP cap, `claude-next`/`you-next`, blocked-by and sub-issues | working, per the numbers above |",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-11-07T14:04:31Z",
+           "editedAt": "2026-11-07T14:04:31Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=picks way=A rule=\"box:Done choosing\" -->\n> [!IMPORTANT]\n> @codeapplied: only these 5 need you. Each gives a bot more power or reverses an earlier issue (`docs/agents/decision-rights.md`, #822). 🟩 marks Claude's pick. Tick the ones you want, then **Done choosing**.\n\n| # | Change | Gains | Gives up | Reverses |\n|---|---|---|---|---|\n| M1+M2 🟩 | The reviewer bot posts a `review` status that the ruleset requires, and auto-merge turns on at `ship open` | GitHub holds the merge until the review passes; `ship land`'s wait goes | the reviewer App gains `statuses:write` | none (adds bot power) |\n| C1 🟩 | `gh-app` accepts `--body-file` for a file inside the repo | ends the top failure (95 in 14 days) | a repo file can feed text to GitHub | #104: blanket file-input refusal |\n| M4 🟩 | \"Close as not planned\" replaces the `dropped` label | one way instead of two | label filters that name `dropped` | #26: `dropped` label |\n| C6 | Milestones cut to one line; close the 2 past-due ones | ~150 words; an honest record | Claude stops proposing milestones unprompted | #149: milestone rule |\n| C7 | Area labels go; the board's Track carries the area | one place for area, not two | filtering the issue list by area | #26: area labels |\n\n- [ ] M1+M2\n- [x] C1\n- [x] M4\n- [x] C6\n- [ ] C7\n- [x] Done choosing\n\n> [!TIP]\n> **Claude's calls, no tick needed** (how-questions under #822):\n>\n> | # | Call | Why |\n> |---|---|---|\n> | M3 | do: cut the prose explaining what the ruleset already enforces | no behaviour change |\n> | C2 | do: plain `git push` and `fetch` go through the App key | 15 failures in 14 days; no new power |\n> | C3 | do: `ship` removes its own worktree before deleting the branch | 56 kept branches |\n> | C4 | do: `gh-project release` leaves closed issues alone | 8 closed issues show Open |\n> | C5 | do: one issue, one PR (fixes go on the branch before the merge) | 4 of 10 traces; once M1+M2 are in |\n> | M5 | drop: the issue-shape Actions check | no misses in the record; a new workflow |\n> | K1–K5 | keep: worktrees and claims, short branches with merge commits, the WIP cap, `claude-next`/`you-next`, blocked-by and sub-issues | working, per the numbers above |",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-11-07T14:03:57Z",
+           "editedAt": "2026-11-07T14:03:57Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=picks way=A rule=\"box:Done choosing\" -->\n> [!IMPORTANT]\n> @codeapplied: only these 5 need you. Each gives a bot more power or reverses an earlier issue (`docs/agents/decision-rights.md`, #822). 🟩 marks Claude's pick. Tick the ones you want, then **Done choosing**.\n\n| # | Change | Gains | Gives up | Reverses |\n|---|---|---|---|---|\n| M1+M2 🟩 | The reviewer bot posts a `review` status that the ruleset requires, and auto-merge turns on at `ship open` | GitHub holds the merge until the review passes; `ship land`'s wait goes | the reviewer App gains `statuses:write` | none (adds bot power) |\n| C1 🟩 | `gh-app` accepts `--body-file` for a file inside the repo | ends the top failure (95 in 14 days) | a repo file can feed text to GitHub | #104: blanket file-input refusal |\n| M4 🟩 | \"Close as not planned\" replaces the `dropped` label | one way instead of two | label filters that name `dropped` | #26: `dropped` label |\n| C6 | Milestones cut to one line; close the 2 past-due ones | ~150 words; an honest record | Claude stops proposing milestones unprompted | #149: milestone rule |\n| C7 | Area labels go; the board's Track carries the area | one place for area, not two | filtering the issue list by area | #26: area labels |\n\n- [ ] M1+M2\n- [x] C1\n- [x] M4\n- [x] C6\n- [x] C7\n- [x] Done choosing\n\n> [!TIP]\n> **Claude's calls, no tick needed** (how-questions under #822):\n>\n> | # | Call | Why |\n> |---|---|---|\n> | M3 | do: cut the prose explaining what the ruleset already enforces | no behaviour change |\n> | C2 | do: plain `git push` and `fetch` go through the App key | 15 failures in 14 days; no new power |\n> | C3 | do: `ship` removes its own worktree before deleting the branch | 56 kept branches |\n> | C4 | do: `gh-project release` leaves closed issues alone | 8 closed issues show Open |\n> | C5 | do: one issue, one PR (fixes go on the branch before the merge) | 4 of 10 traces; once M1+M2 are in |\n> | M5 | drop: the issue-shape Actions check | no misses in the record; a new workflow |\n> | K1–K5 | keep: worktrees and claims, short branches with merge commits, the WIP cap, `claude-next`/`you-next`, blocked-by and sub-issues | working, per the numbers above |",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-11-07T14:03:55Z",
+           "editedAt": "2026-11-07T14:03:55Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=picks way=A rule=\"box:Done choosing\" -->\n> [!IMPORTANT]\n> @codeapplied: only these 5 need you. Each gives a bot more power or reverses an earlier issue (`docs/agents/decision-rights.md`, #822). 🟩 marks Claude's pick. Tick the ones you want, then **Done choosing**.\n\n| # | Change | Gains | Gives up | Reverses |\n|---|---|---|---|---|\n| M1+M2 🟩 | The reviewer bot posts a `review` status that the ruleset requires, and auto-merge turns on at `ship open` | GitHub holds the merge until the review passes; `ship land`'s wait goes | the reviewer App gains `statuses:write` | none (adds bot power) |\n| C1 🟩 | `gh-app` accepts `--body-file` for a file inside the repo | ends the top failure (95 in 14 days) | a repo file can feed text to GitHub | #104: blanket file-input refusal |\n| M4 🟩 | \"Close as not planned\" replaces the `dropped` label | one way instead of two | label filters that name `dropped` | #26: `dropped` label |\n| C6 | Milestones cut to one line; close the 2 past-due ones | ~150 words; an honest record | Claude stops proposing milestones unprompted | #149: milestone rule |\n| C7 | Area labels go; the board's Track carries the area | one place for area, not two | filtering the issue list by area | #26: area labels |\n\n- [ ] M1+M2\n- [x] C1\n- [x] M4\n- [x] C6\n- [x] C7\n- [ ] Done choosing\n\n> [!TIP]\n> **Claude's calls, no tick needed** (how-questions under #822):\n>\n> | # | Call | Why |\n> |---|---|---|\n> | M3 | do: cut the prose explaining what the ruleset already enforces | no behaviour change |\n> | C2 | do: plain `git push` and `fetch` go through the App key | 15 failures in 14 days; no new power |\n> | C3 | do: `ship` removes its own worktree before deleting the branch | 56 kept branches |\n> | C4 | do: `gh-project release` leaves closed issues alone | 8 closed issues show Open |\n> | C5 | do: one issue, one PR (fixes go on the branch before the merge) | 4 of 10 traces; once M1+M2 are in |\n> | M5 | drop: the issue-shape Actions check | no misses in the record; a new workflow |\n> | K1–K5 | keep: worktrees and claims, short branches with merge commits, the WIP cap, `claude-next`/`you-next`, blocked-by and sub-issues | working, per the numbers above |",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-11-07T14:03:53Z",
+           "editedAt": "2026-11-07T14:03:53Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=picks way=A rule=\"box:Done choosing\" -->\n> [!IMPORTANT]\n> @codeapplied: only these 5 need you. Each gives a bot more power or reverses an earlier issue (`docs/agents/decision-rights.md`, #822). 🟩 marks Claude's pick. Tick the ones you want, then **Done choosing**.\n\n| # | Change | Gains | Gives up | Reverses |\n|---|---|---|---|---|\n| M1+M2 🟩 | The reviewer bot posts a `review` status that the ruleset requires, and auto-merge turns on at `ship open` | GitHub holds the merge until the review passes; `ship land`'s wait goes | the reviewer App gains `statuses:write` | none (adds bot power) |\n| C1 🟩 | `gh-app` accepts `--body-file` for a file inside the repo | ends the top failure (95 in 14 days) | a repo file can feed text to GitHub | #104: blanket file-input refusal |\n| M4 🟩 | \"Close as not planned\" replaces the `dropped` label | one way instead of two | label filters that name `dropped` | #26: `dropped` label |\n| C6 | Milestones cut to one line; close the 2 past-due ones | ~150 words; an honest record | Claude stops proposing milestones unprompted | #149: milestone rule |\n| C7 | Area labels go; the board's Track carries the area | one place for area, not two | filtering the issue list by area | #26: area labels |\n\n- [ ] M1+M2\n- [ ] C1\n- [x] M4\n- [x] C6\n- [x] C7\n- [ ] Done choosing\n\n> [!TIP]\n> **Claude's calls, no tick needed** (how-questions under #822):\n>\n> | # | Call | Why |\n> |---|---|---|\n> | M3 | do: cut the prose explaining what the ruleset already enforces | no behaviour change |\n> | C2 | do: plain `git push` and `fetch` go through the App key | 15 failures in 14 days; no new power |\n> | C3 | do: `ship` removes its own worktree before deleting the branch | 56 kept branches |\n> | C4 | do: `gh-project release` leaves closed issues alone | 8 closed issues show Open |\n> | C5 | do: one issue, one PR (fixes go on the branch before the merge) | 4 of 10 traces; once M1+M2 are in |\n> | M5 | drop: the issue-shape Actions check | no misses in the record; a new workflow |\n> | K1–K5 | keep: worktrees and claims, short branches with merge commits, the WIP cap, `claude-next`/`you-next`, blocked-by and sub-issues | working, per the numbers above |",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-11-07T14:03:51Z",
+           "editedAt": "2026-11-07T14:03:51Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=picks way=A rule=\"box:Done choosing\" -->\n> [!IMPORTANT]\n> @codeapplied: only these 5 need you. Each gives a bot more power or reverses an earlier issue (`docs/agents/decision-rights.md`, #822). 🟩 marks Claude's pick. Tick the ones you want, then **Done choosing**.\n\n| # | Change | Gains | Gives up | Reverses |\n|---|---|---|---|---|\n| M1+M2 🟩 | The reviewer bot posts a `review` status that the ruleset requires, and auto-merge turns on at `ship open` | GitHub holds the merge until the review passes; `ship land`'s wait goes | the reviewer App gains `statuses:write` | none (adds bot power) |\n| C1 🟩 | `gh-app` accepts `--body-file` for a file inside the repo | ends the top failure (95 in 14 days) | a repo file can feed text to GitHub | #104: blanket file-input refusal |\n| M4 🟩 | \"Close as not planned\" replaces the `dropped` label | one way instead of two | label filters that name `dropped` | #26: `dropped` label |\n| C6 | Milestones cut to one line; close the 2 past-due ones | ~150 words; an honest record | Claude stops proposing milestones unprompted | #149: milestone rule |\n| C7 | Area labels go; the board's Track carries the area | one place for area, not two | filtering the issue list by area | #26: area labels |\n\n- [ ] M1+M2\n- [ ] C1\n- [x] M4\n- [x] C6\n- [ ] C7\n- [ ] Done choosing\n\n> [!TIP]\n> **Claude's calls, no tick needed** (how-questions under #822):\n>\n> | # | Call | Why |\n> |---|---|---|\n> | M3 | do: cut the prose explaining what the ruleset already enforces | no behaviour change |\n> | C2 | do: plain `git push` and `fetch` go through the App key | 15 failures in 14 days; no new power |\n> | C3 | do: `ship` removes its own worktree before deleting the branch | 56 kept branches |\n> | C4 | do: `gh-project release` leaves closed issues alone | 8 closed issues show Open |\n> | C5 | do: one issue, one PR (fixes go on the branch before the merge) | 4 of 10 traces; once M1+M2 are in |\n> | M5 | drop: the issue-shape Actions check | no misses in the record; a new workflow |\n> | K1–K5 | keep: worktrees and claims, short branches with merge commits, the WIP cap, `claude-next`/`you-next`, blocked-by and sub-issues | working, per the numbers above |",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-11-07T14:03:48Z",
+           "editedAt": "2026-11-07T14:03:48Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=picks way=A rule=\"box:Done choosing\" -->\n> [!IMPORTANT]\n> @codeapplied: only these 5 need you. Each gives a bot more power or reverses an earlier issue (`docs/agents/decision-rights.md`, #822). 🟩 marks Claude's pick. Tick the ones you want, then **Done choosing**.\n\n| # | Change | Gains | Gives up | Reverses |\n|---|---|---|---|---|\n| M1+M2 🟩 | The reviewer bot posts a `review` status that the ruleset requires, and auto-merge turns on at `ship open` | GitHub holds the merge until the review passes; `ship land`'s wait goes | the reviewer App gains `statuses:write` | none (adds bot power) |\n| C1 🟩 | `gh-app` accepts `--body-file` for a file inside the repo | ends the top failure (95 in 14 days) | a repo file can feed text to GitHub | #104: blanket file-input refusal |\n| M4 🟩 | \"Close as not planned\" replaces the `dropped` label | one way instead of two | label filters that name `dropped` | #26: `dropped` label |\n| C6 | Milestones cut to one line; close the 2 past-due ones | ~150 words; an honest record | Claude stops proposing milestones unprompted | #149: milestone rule |\n| C7 | Area labels go; the board's Track carries the area | one place for area, not two | filtering the issue list by area | #26: area labels |\n\n- [ ] M1+M2\n- [ ] C1\n- [x] M4\n- [ ] C6\n- [ ] C7\n- [ ] Done choosing\n\n> [!TIP]\n> **Claude's calls, no tick needed** (how-questions under #822):\n>\n> | # | Call | Why |\n> |---|---|---|\n> | M3 | do: cut the prose explaining what the ruleset already enforces | no behaviour change |\n> | C2 | do: plain `git push` and `fetch` go through the App key | 15 failures in 14 days; no new power |\n> | C3 | do: `ship` removes its own worktree before deleting the branch | 56 kept branches |\n> | C4 | do: `gh-project release` leaves closed issues alone | 8 closed issues show Open |\n> | C5 | do: one issue, one PR (fixes go on the branch before the merge) | 4 of 10 traces; once M1+M2 are in |\n> | M5 | drop: the issue-shape Actions check | no misses in the record; a new workflow |\n> | K1–K5 | keep: worktrees and claims, short branches with merge commits, the WIP cap, `claude-next`/`you-next`, blocked-by and sub-issues | working, per the numbers above |",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-11-07T13:12:23Z",
+           "editedAt": "2026-11-07T13:12:23Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=picks way=A rule=\"box:Done choosing\" -->\n> [!IMPORTANT]\n> @codeapplied: only these 5 need you. Each gives a bot more power or reverses an earlier issue (`docs/agents/decision-rights.md`, #822). 🟩 marks Claude's pick. Tick the ones you want, then **Done choosing**.\n\n| # | Change | Gains | Gives up | Reverses |\n|---|---|---|---|---|\n| M1+M2 🟩 | The reviewer bot posts a `review` status that the ruleset requires, and auto-merge turns on at `ship open` | GitHub holds the merge until the review passes; `ship land`'s wait goes | the reviewer App gains `statuses:write` | none (adds bot power) |\n| C1 🟩 | `gh-app` accepts `--body-file` for a file inside the repo | ends the top failure (95 in 14 days) | a repo file can feed text to GitHub | #104: blanket file-input refusal |\n| M4 🟩 | \"Close as not planned\" replaces the `dropped` label | one way instead of two | label filters that name `dropped` | #26: `dropped` label |\n| C6 | Milestones cut to one line; close the 2 past-due ones | ~150 words; an honest record | Claude stops proposing milestones unprompted | #149: milestone rule |\n| C7 | Area labels go; the board's Track carries the area | one place for area, not two | filtering the issue list by area | #26: area labels |\n\n- [ ] M1+M2\n- [ ] C1\n- [ ] M4\n- [ ] C6\n- [ ] C7\n- [ ] Done choosing\n\n> [!TIP]\n> **Claude's calls, no tick needed** (how-questions under #822):\n>\n> | # | Call | Why |\n> |---|---|---|\n> | M3 | do: cut the prose explaining what the ruleset already enforces | no behaviour change |\n> | C2 | do: plain `git push` and `fetch` go through the App key | 15 failures in 14 days; no new power |\n> | C3 | do: `ship` removes its own worktree before deleting the branch | 56 kept branches |\n> | C4 | do: `gh-project release` leaves closed issues alone | 8 closed issues show Open |\n> | C5 | do: one issue, one PR (fixes go on the branch before the merge) | 4 of 10 traces; once M1+M2 are in |\n> | M5 | drop: the issue-shape Actions check | no misses in the record; a new workflow |\n> | K1–K5 | keep: worktrees and claims, short branches with merge commits, the WIP cap, `claude-next`/`you-next`, blocked-by and sub-issues | working, per the numbers above |",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-11-07T13:12:23Z",
+           "editedAt": "2026-11-07T12:25:56Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=picks way=A rule=\"box:Done choosing\" -->\n> [!IMPORTANT]\n> @codeapplied: tick each row you want. 🟩 marks Claude's pick. Each ticked row becomes its own sub-issue; rows marked ↩ reverse an earlier issue and say so when filed.\n\n**Move into GitHub**\n\n| # | Change | Gains | Gives up | Undo | Traced to |\n|---|---|---|---|---|---|\n| M1 🟩 | The reviewer bot posts a `review` status (failing only on blocking findings), and the ruleset requires it from that App alone | GitHub holds the merge, not prose; `ship land`'s wait can go (M2) | the reviewer App gains `statuses:write`, more power for a bot; no blocking finding has slipped through so far, so this adds enforcement rather than fixing a leak | remove the rule from the ruleset | #528, #531, #535 (intent kept) |\n| M2 🟩 | Auto-merge turns on at `ship open`, held by `test` + `review` | cuts `ship land`'s step and its 10-min poll; the merge happens even after the chat ends | needs M1 first, or a PR could merge before its review | turn auto-merge on at land again | #382; changes #528's order (review between open and land), not its intent |\n| M3 🟩 | Cut the prose explaining what the ruleset already enforces: merge commit only, `test` required, no force push or delete, branch deleted on merge | fewer words, no behaviour change | nothing | restore the text | `yaarjoy-git` Merge (#382, #652); merge commits stay (2026-10-20 call) |\n| M4 ↩ | Close won't-do issues as GitHub's \"not planned\" and drop the `dropped` label | one way instead of two (41 issues already use \"not planned\") | label filters that name `dropped` | re-add the label | ↩ #26 / commit 372441f mapped `dropped` to `wontfix` |\n| M5 | An Actions check on issues opened or edited that comments when Why, Done when or the Check line is missing | the #456/#527 shape is enforced on bot-filed issues, which forms can't reach | a new workflow and a run per edit; the record shows no shape misses | delete the workflow | #456, #527 |\n\n**Cut or fix**\n\n| # | Change | Gains | Gives up | Undo | Traced to |\n|---|---|---|---|---|---|\n| C1 🟩 ↩ | `gh-app` accepts `--body-file` for a file inside the working folder (the existing path check still refuses outside paths) | the top failure: 95 refused calls in 14 days, 64 before; a cold chat stops tripping on it | a file can now feed text to GitHub, but only from inside the repo | restore the refusal line | ↩ #104 (c553d79): blanket file-input refusal; #681 documented it; #391 |\n| C2 🟩 | Plain `git push` and `git fetch` work through the App key | 15 failed pushes and fetches in 14 days | one more route that uses the key | revert the remote setting | #391 |\n| C3 🟩 | `ship` removes the chat's own worktree before deleting the branch | 56 \"branch kept\" messages gone; no leftover like #741's | `ship land` must run from outside the worktree | revert | #382, #369 |\n| C4 🟩 | `gh-project release` leaves a closed issue alone | the 8 closed issues stop showing Open | nothing | revert | #168, #213 |\n| C5 🟩 | One issue, one PR: review fixes go on the same branch before the merge (easy once M1 and M2 are in), never in a PR after the close | 4 of the 10 traces had a PR after close; fewer manual closes | a fix waits for its review | — | #528 |\n| C6 ↩ | Milestones cut to one line in `AGENTS.md`; close the 2 past-due ones | ~150 words; an honest record (27 of 492 issues use them) | Claude stops proposing milestones unprompted | restore the text | ↩ #149: who proposes a milestone and the deadline watch |\n| C7 ↩ | Area labels go; the board's Track carries the area | one place for area instead of two (`setup` = 64% of issues) | filtering the issue list by area; plugin skills that read labels | re-add labels | ↩ #26 / 372441f area labels |\n\n**Keep as is**\n\n| # | Keep | Why |\n|---|---|---|\n| K1 🟩 | One worktree per issue, plus the work guard's claim | 0 cross-chat file collisions in 14 days |\n| K2 🟩 | Short branches, merge commits | trunk-based already: 44 min from claim to merge, 0 conflicts |\n| K3 🟩 | The WIP cap of 5 in `gh-project` | GitHub's column limit only displays a number |\n| K4 🟩 | `claude-next` / `you-next` | `choices.yml` flips them; they say whose move it is |\n| K5 🟩 | blocked-by links, sub-issues | native, in use, no failures seen |\n\n> [!NOTE]\n> Left out on purpose: merge queue and issue types (dropped in #365; still not worth it for one person). GitHub Agentic Workflows went GA on 2026-10-28 (GitHub changelog title, not read in full). #365 said to revisit it then, but it adds a bot and a cost, so it would be its own issue.\n\n- [ ] M1\n- [ ] M2\n- [ ] M3\n- [ ] M4\n- [ ] M5\n- [ ] C1\n- [ ] C2\n- [ ] C3\n- [ ] C4\n- [ ] C5\n- [ ] C6\n- [ ] C7\n- [ ] K1\n- [ ] K2\n- [ ] K3\n- [ ] K4\n- [ ] K5\n- [ ] Done choosing",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6707922995,
+        "createdAt": "2026-11-07T14:04:00Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=picks -->\n✅ **picks** answered (way A, rule `box:Done choosing`):\n\n- C1\n- M4\n- C6\n- C7",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6708533345,
+        "createdAt": "2026-11-07T14:55:45Z",
+        "lastEditedAt": null,
+        "body": "## Redesign, version 2: past decisions open to change\n\n> [!NOTE]\n> Version 1 kept every earlier decision and only trimmed around it. Version 2 asks one question of each part: *what would it be if built today from the record?* The rule behind it: **GitHub holds every piece of state it can see; the VM keeps only what GitHub can't see** (which chat is in which folder).\n\n### The flow of one issue\n\n```mermaid\nflowchart LR\n  subgraph Now\n    A1[file + 4 board calls] --> A2[gh-project start] --> A3[worktree, start check] --> A4[build, uncommitted] --> A5[commit, ship open] --> A6[review: comment, stamp, decision box] --> A7[ship land: poll merge] --> A8[close by hand if Part of] --> A9[gh-project release] --> A10[worktree often left]\n  end\n  subgraph V2\n    B1[file + labels] --> B2[worktree + draft PR = the claim] --> B3[start check] --> B4[build, commit and push as you go] --> B5[review on VM, fixes on the branch] --> B6[ready + auto-merge] --> B7[GitHub merges, closes, board Done] --> B8[ship removes worktree + branch]\n  end\n```\n\n### What changes\n\n| # | Change | Gains | Gives up | Reverses |\n|---|---|---|---|---|\n| V1 | **A draft PR at the start is the claim.** `ship open` runs first, with `Closes #n`. GitHub's own \"Pull request linked to issue\" rule moves the board to In progress; the cap of 5 counts open draft PRs | one place for \"who is on what\"; no `gh-project start` or `release` (fixes #831 by removal); work is on GitHub from minute one, so a crashed chat loses nothing | a PR exists before any code (an empty first commit); the rule is switched on once, on the board's Workflows page. It is named by Gitsu's read of a live board (2026-08-05), not by GitHub's docs page, so it is **[Unverified]** until switched on | #168 start/release, #213 refuse-if-In-progress (now: refuse if a draft PR exists), #526's counting (the cap stays) |\n| V2 | **Commit and push as you go**, not only at `ship open` | real lead time on GitHub; the hand-off (#579) is always ready | more commits per PR (merge commits keep them all) | none found |\n| V3 | **Review fixes go on the branch**; the reviewer posts one ✅ line, plus a 🟪 box only when you have a choice. The stamp and the decision box go | 2 posts fewer per PR; no PR after the close (#836 folds in) | the per-finding \"fixed in <commit>\" record moves into the commit messages | #531, #535: stamp and decision box |\n| V4 | **The last PR of an issue says `Closes`**; earlier ones say `Part of` | GitHub closes every issue; no hand closes (3 of 10 traces) | Claude must know which PR is the last | none found |\n| V5 | **One GitHub page for agents** (`docs/agents/github.md`, ~1,500 words) replaces the GitHub parts of `issue-tracker.md`, `triage-labels.md`, `issue-anatomy.md` and `yaarjoy-git` | how-to text from 14,523 to about 7,000 words | a big docs PR, reviewed in one go | none: wording only |\n| V6 | **Board writes**: see the question below | | | |\n| V7 | **The 10 \"Application N of 10\" issues** (#131–#140) and their past-due milestone: see the second question | | | |\n\nKept from version 1: #831–#835 (C1–C4, M3, M4), worktree per issue, the work guard's folder claim, merge commits, `claude-next` / `you-next`, blocked-by and sub-issues, and the start check. #836 (C5) folds into V3.\n\n### Question 1: the board (yours: it is your view)\n\n```\nA  board as now               B  board fed by GitHub only\n┌──────────┬──────────┐      ┌──────────┬──────────┐\n│ Track    │ Size P   │      │ label    │ size:S   │\n│ VM&tools │ S   P1   │      │ area:vm  │ (label)  │\n│ set by   │ set by   │      │ set at   │ set at   │\n│ Claude   │ Claude   │      │ filing   │ filing   │\n└──────────┴──────────┘      └──────────┴──────────┘\n gh-project stays,            gh-project retired; the\n for Track/Size/Priority      classic all-scope token\n at filing only               that only it uses can go\n```\n\n| | A: keep Claude's board fields | B: board fed by GitHub only |\n|---|---|---|\n| Gains | the board looks exactly as today: Track columns, Size, Priority | no helper and no all-scope key; a smaller attack surface; nothing to drift |\n| Gives up | the all-scope key stays; 3 calls per filing | `whats-waiting` reads issues instead of the board; Track becomes a label; the board can filter by label but not group by it, so one saved view per area |\n| Undo | — | make the fields again; the token can be re-made |\n| Claude's pick | | 🟩 B: the key is the riskiest thing in the setup, and the board would be kept current by GitHub itself |\n\n### Question 2: the 10 Application issues (yours: your job tracking)\n\nThe `applications` table in `navigator.db` already records every Application. The 10 issues and the \"10 applications by 18 Oct\" milestone have been open since October.\n\n| | Keep | Close as not planned; the table is the record |\n|---|---|---|\n| Gains | a GitHub checklist of the goal | 10 of the 53 open issues gone; one record, not two |\n| Gives up | — | the goal leaves GitHub (a dated goal can come back as a milestone over real issues) |\n| Claude's pick | | 🟩 close |",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6709706974,
+        "createdAt": "2026-11-07T16:18:44Z",
+        "lastEditedAt": null,
+        "body": "## Redesign, version 3: built from the measured record\n\n> [!NOTE]\n> Source: the read-only workflow of 2026-11-07 (4 agents: event log and GitHub records on Haiku, cold reader and controls on Sonnet), checked by hand where it mattered. Windows: **W1** 10–23 Oct, **W2** 24 Oct–7 Nov IST. Raw files: `scratch/gh-redesign/wf/` on the VM. This version replaces version 2 above.\n\n### What the record shows\n\n```\n┌──────────────────────────────────────┐\n│ W2: 140 merges, 18,645 tool calls    │\n├──────────────────────────────────────┤\n│ git/GitHub process calls  7,604 (41%)│\n│  issue reads              1,477      │\n│  other git                1,129      │\n│  issue writes               981      │\n│  waits / polls              747      │\n│  review                     620      │\n│  board + claim              621      │\n│  pr                         471      │\n│  worktree                   382      │\n│  main-ff                    359      │\n│ process calls per PR, p50      42    │\n│ product calls per PR, p50      41    │\n│ failed git/gh steps per merge 2.3    │\n└──────────────────────────────────────┘\n```\n\n| Part | Measured | What it means |\n|---|---|---|\n| **Your window** | 4 Claude comments tagged you on GitHub in W2; you acted on 0 there. You made 5 of 336 issue edits (1.5%) | you read and answer in chat. GitHub is Claude's ledger, not your window |\n| **Issues as writing** | bodies rewritten p50 2, p90 3 times, 98.5% by the bot; 68 of 123 closed issues changed files the body never names; 14 of 154 closed with unticked, unstruck boxes (the check that caught this went with #360) | the body is a plan, not a record; the change map and comments carry the record |\n| **Issues as reading** | a cold reader answered **50 of 50** questions right from the comments alone (bodies not shown) | the comments plus change map carry what a cold chat needs. The test is too easy to tell formats apart, so proof needs open-ended questions |\n| **Worktrees** | about 8 new a day; 275 MB each, 231 MB of it a copied `.venv`; 47 of 140 PRs docs-only; refusals fell 174 → 25 after #340; 2 folders now on a branch their name doesn't match, from the \"sub-issue in its parent's worktree\" rule (#429) | one per issue works (no file collisions); the cost is disk and names that lie |\n| **Parallel chats** | in active minutes: mean 1.3 chats, p90 2, max 6 (25 Oct 23:32 IST). Little's law: 0.39 merges/h × 9.3 h mean claim→merge ≈ 3.6 issues claimed at once, yet only 1.3 chats active | about 2 of every 3.6 claims sit idle, mostly waiting on an answer; the cap of 5 counts idle claims and almost never binds (1 `--over-limit` use); your answers set the pace, not the cap |\n| **Review** | 140 of 140 merges by the builder bot, 0 approvals required; the review is advisory. Highest failure-risk score (80) in the control table | kept as is (you said no to M1) |\n| **Checks** | ruleset evaluated 242 times, all pass; 5 PRs had a failing `test` run that was fixed before merge; `test` p50 64 s | the GitHub gate works |\n| **Controls** | 46 scored. Fired without ever catching a real failure: the `--body-file` refusal (171 tries, 0 on a sensitive path), the `branch -D` deny rule (20, all own merged leftovers). Failure with no control: unticked boxes at close; **gh api writes and deletes with no ask rule (#837, P0)** | cut what catches nothing; guard what slips through |\n| **Keys** | builder App on 26 repos (21 private) with near-max permissions; the plain gh credential fails pushes (36 \"Write access not granted\"); the board's all-scope key is used ~705 times in W2, reads and the guard's release included | #837 first; the board key only goes if the board's reads go too |\n\n### The design, as single changes in order\n\n| # | Change | Expected number (after 14 days) | Reverses |\n|---|---|---|---|\n| 1 | **#837**: gh api writes ask again; the App narrowed to the repos it works on | unprompted DELETE or ruleset or secret writes: 5 → 0 | partly #320/#362 allow lines (traced in #837) |\n| 2 | **#834**: `gh-app` takes `--body-file` from inside the repo | `--body-file` failures: 95 → 0 | #104 |\n| 3 | **#391 (C2)**: plain `git push` and `fetch` go through the App | \"Write access not granted\": 36 → 0 | none |\n| 4 | **Required check `issue-ready`**: a PR fails when an issue it `Closes` has an unticked, unstruck box | closed with open boxes: 14 of 154 → 0 | puts back one piece of the gh guard #360 removed |\n| 5 | **One brief read per issue** (`issue-brief`, #383): body, comments, blockers and board in one call | issue reads: 1,477 → under 500 | none |\n| 6 | **Worktrees**: one shared `.venv` linked into every worktree; a sub-issue gets its own worktree, never a branch switch in its parent's | disk per worktree 275 → ~45 MB; folders whose branch differs from their name: 2 → 0 | #429's \"build a sub-issue in the parent's worktree\" |\n| 7 | **#832 + #831**: `ship` removes its own worktree; `release` leaves closed issues alone | leftover worktrees 1 → 0; closed issues shown Open 8 → 0 | none |\n| 8 | **Board**: Question 1 below | board calls 621 → 0 (B) | #168, #213, #479 (B only) |\n| 9 | **One GitHub page for Claude** (V5 of version 2) | how-to words 14,523 → ≤7,000; process calls per PR 42 → ≤30 | none: wording |\n\n**Weighed and dropped:**\n- **No PRs at all.** The PR is what lets the ruleset require `test` before `main`, and it lives only 1–36 minutes. Dropping it saves ~471 `pr` calls but loses the one gate that works.\n- **A warm pool of worktrees.** Creating one takes about 1 minute (create to first edit, median), so a pool saves little. The shared `.venv` (change 6) removes the disk cost without it.\n\n### Questions only you can answer\n\n> [!IMPORTANT]\n> @codeapplied: answer in chat; these are on the issue for the record.\n>\n> | # | Question | Claude's pick |\n> |---|---|---|\n> | Q1 | **Board**: A, Claude keeps filling Track, Size and Priority (the all-scope key stays); or B, GitHub fills it, the area becomes a label, and the key goes once its reads move to issues | 🟩 B |\n> | Q2 | **The 10 \"Application N of 10\" issues** (#131–#140) and their past-due milestone: keep, or close as not planned (the `applications` table is the record) | 🟩 close |\n> | Q3 | **Your window**: the record shows you answer in chat, not on GitHub. Claude stops tagging you on GitHub except for choices that must outlive a chat; you see the rest in chat and the digest (#824) | 🟩 yes |\n\n### How it gets proven\n\nEach change ships alone, with its expected number written above first, and `claude-config` serves as the unchanged control. On top of that:\n- the new `issue-ready` check is replayed against W2's 140 merges before it goes live (by script; GitHub's ruleset evaluate mode may be Enterprise-only **[Unverified]**);\n- planted faults (a bad merge, a stale claim, a killed chat, a branch switched inside a worktree) are each caught;\n- an open-ended cold-reader test is graded blind against the record.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6713619932,
+        "createdAt": "2026-11-07T22:04:49Z",
+        "lastEditedAt": null,
+        "body": "Change 4 changed by #838: the job seeker picked a scan in what's-waiting over a required `issue-ready` check (2026-11-08, \"A\"). Of the 14 open-box closes, a PR check would have seen 2; the scan targets #245's kind, a close with no record.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "labeled",
+   "created_at": "2026-11-07T10:26:45Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-07T10:26:45Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "setup"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-11-07T10:26:55Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-11-07T12:25:58Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-11-07T12:25:58Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T12:26:32Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 391,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T13:52:28Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 831,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T13:52:40Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 832,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T13:52:42Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 833,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T13:52:50Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T13:52:53Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T13:52:55Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-11-07T14:04:01Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-07T14:04:02Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-11-07T14:04:04Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T14:28:55Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 834,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T14:28:58Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 835,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T14:29:00Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 836,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T14:29:11Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T14:29:14Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T14:29:17Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T14:29:18Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 104,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T14:29:20Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 26,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T16:16:28Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 837,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T16:16:37Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-11-07T16:18:45Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-11-07T16:18:46Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:09:06Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 131,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:09:09Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 132,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:09:13Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 133,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:09:16Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 134,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:09:20Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 135,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:09:25Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 136,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:09:28Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 137,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:09:31Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 138,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:09:34Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 139,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:09:37Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 140,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:10:00Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 838,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:10:03Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 839,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:10:05Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 840,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:10:07Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 841,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:10:17Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 842,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T18:10:27Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T18:10:29Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T18:10:31Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T18:10:34Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T18:10:36Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-07T18:10:39Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:10:40Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 383,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:12:24Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 429,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:12:26Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 360,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:12:28Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 168,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:12:30Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 213,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:12:32Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 479,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:12:34Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 241,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:12:36Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 456,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T00:19:31Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 848,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-08T00:19:40Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T00:37:49Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 849,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "sub_issue_added",
+   "created_at": "2026-11-08T00:37:58Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T02:47:23Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 855,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T12:51:33Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 863,
+    "type": "issue"
+   }
+  }
+ ]
+}

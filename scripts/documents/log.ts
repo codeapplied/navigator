@@ -12,7 +12,7 @@ import { isSent } from "../../resume/document";
 import { SECTION_ORDER, citationChecklist, groupBySection } from "../../resume/citation-checklist";
 import { openFreelance } from "../freelance/freelance";
 
-import { NAVIGATOR_DB, openDb } from "../data-dir";
+import { NAVIGATOR_DB, draftTarget, openDb, removeSentDraft } from "../data-dir";
 
 const ROOT = join(import.meta.dir, "..", "..");
 export { NAVIGATOR_DB };
@@ -304,12 +304,16 @@ export function logDocument(db: Database, d: SentDocumentInput): number {
 }
 
 // Stamped when the job seeker's go-ahead to Submit/Send has been carried out.
-export function markSent(db: Database, id: number, sentAt: string): void {
+// The send removes that Document's Draft from the Job's Drafts folder (#774): the
+// Draft named `draft`, else the one named like the Document's file. Other Drafts
+// stay; the data repo's history keeps what was removed.
+export function markSent(db: Database, id: number, sentAt: string, opts: { draftsRoot?: string; draft?: string } = {}): void {
   if (!ISO.test(sentAt)) throw new Error(`sentAt must be UTC ISO (YYYY-MM-DDTHH:MM:SSZ): ${sentAt}`);
-  const exists = db.query("SELECT sent_at FROM sent_document WHERE id = ?").get(id) as { sent_at: string | null } | null;
+  const exists = db.query("SELECT sent_at, application_id, path FROM sent_document WHERE id = ?").get(id) as { sent_at: string | null; application_id: number | null; path: string | null } | null;
   if (!exists) throw new Error(`sent_document #${id} doesn't exist`);
   if (exists.sent_at) throw new Error(`sent_document #${id} is already marked sent (${exists.sent_at})`);
   db.query("UPDATE sent_document SET sent_at = ? WHERE id = ?").run(sentAt, id);
+  if (exists.application_id != null) removeSentDraft(draftTarget("job", exists.application_id), opts.draft ?? exists.path, opts.draftsRoot);
 }
 
 // The two Sent Documents that belong to no company: each gets one standing

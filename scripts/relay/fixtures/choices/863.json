@@ -1,0 +1,193 @@
+{
+ "number": 863,
+ "saved": "2026-11-08T15:01:33.618Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "Issue",
+     "number": 863,
+     "title": "One answer reader: choices.ts reads ticks through check.ts",
+     "databaseId": 6271103770,
+     "createdAt": "2026-11-08T12:51:32Z",
+     "lastEditedAt": "2026-11-08T13:10:09Z",
+     "body": "**Why**\n\n> \"Don't add a third question system: merge the 🟪 choice convention and #859's `Q-` boxes into one Question.\" (the job seeker, 2026-11-08, #860's agreed ask)\n\nTwo readers of the job seeker's ticks exist: `scripts/choices.ts` (#538, run by the Choices Action) and `scripts/relay/check.ts` (#859). They become one, so a 🟪 choice and a build's question are answered the same way.\n\n**Done when**\n\n- [x] `choices.ts` reads every tick and reply through `check.ts`; its own edit-history reading is removed\n- [x] The choice marker gains the question's ID, fingerprint and expiry (`<!-- choice id=... q=Q-<issue>-<n> fp=... expires=... -->`); a marker without them keeps working as today\n- [x] The trust rule is unchanged: only `codeapplied`'s tick or reply counts, only `github-actions[bot]` writes the answered note; `choices.test.ts` and the relay tests both pass\n- [x] `docs/agents/issue-tracker.md`, Asking the job seeker to choose, names the new fields\n- [x] Check: `bun test scripts/choices.test.ts scripts/relay` passes\n\n**Decisions**\n\n| # | Decision |\n|---|---|\n| 1 | Reverses #538: `choices.ts`'s own tick reader gives way to `check.ts`; #538's trust rule stays |\n| 2 | Ways A–D stay (#256, #260); only the marker grows |\n\n**Links**\n\nParent: #860. Related: #538 (the reader it replaces), #859 (`check.ts`), #830 (GitHub use redesign)",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "userContentEdits": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAASMPJzU="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-11-08T13:10:09Z",
+        "editedAt": "2026-11-08T13:10:09Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "**Why**\n\n> \"Don't add a third question system: merge the 🟪 choice convention and #859's `Q-` boxes into one Question.\" (the job seeker, 2026-11-08, #860's agreed ask)\n\nTwo readers of the job seeker's ticks exist: `scripts/choices.ts` (#538, run by the Choices Action) and `scripts/relay/check.ts` (#859). They become one, so a 🟪 choice and a build's question are answered the same way.\n\n**Done when**\n\n- [x] `choices.ts` reads every tick and reply through `check.ts`; its own edit-history reading is removed\n- [x] The choice marker gains the question's ID, fingerprint and expiry (`<!-- choice id=... q=Q-<issue>-<n> fp=... expires=... -->`); a marker without them keeps working as today\n- [x] The trust rule is unchanged: only `codeapplied`'s tick or reply counts, only `github-actions[bot]` writes the answered note; `choices.test.ts` and the relay tests both pass\n- [x] `docs/agents/issue-tracker.md`, Asking the job seeker to choose, names the new fields\n- [x] Check: `bun test scripts/choices.test.ts scripts/relay` passes\n\n**Decisions**\n\n| # | Decision |\n|---|---|\n| 1 | Reverses #538: `choices.ts`'s own tick reader gives way to `check.ts`; #538's trust rule stays |\n| 2 | Ways A–D stay (#256, #260); only the marker grows |\n\n**Links**\n\nParent: #860. Related: #538 (the reader it replaces), #859 (`check.ts`), #830 (GitHub use redesign)",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-11-08T13:10:09Z",
+        "editedAt": "2026-11-08T12:51:32Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "**Why**\n\n> \"Don't add a third question system: merge the 🟪 choice convention and #859's `Q-` boxes into one Question.\" (the job seeker, 2026-11-08, #860's agreed ask)\n\nTwo readers of the job seeker's ticks exist: `scripts/choices.ts` (#538, run by the Choices Action) and `scripts/relay/check.ts` (#859). They become one, so a 🟪 choice and a build's question are answered the same way.\n\n**Done when**\n\n- [ ] `choices.ts` reads every tick and reply through `check.ts`; its own edit-history reading is removed\n- [ ] The choice marker gains the question's ID, fingerprint and expiry (`<!-- choice id=... q=Q-<issue>-<n> fp=... expires=... -->`); a marker without them keeps working as today\n- [ ] The trust rule is unchanged: only `codeapplied`'s tick or reply counts, only `github-actions[bot]` writes the answered note; `choices.test.ts` and the relay tests both pass\n- [ ] `docs/agents/issue-tracker.md`, Asking the job seeker to choose, names the new fields\n- [ ] Check: `bun test scripts/choices.test.ts scripts/relay` passes\n\n**Decisions**\n\n| # | Decision |\n|---|---|\n| 1 | Reverses #538: `choices.ts`'s own tick reader gives way to `check.ts`; #538's trust rule stays |\n| 2 | Ways A–D stay (#256, #260); only the marker grows |\n\n**Links**\n\nParent: #860. Related: #538 (the reader it replaces), #859 (`check.ts`), #830 (GitHub use redesign)",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 1,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6721918567,
+        "createdAt": "2026-11-08T13:11:42Z",
+        "lastEditedAt": null,
+        "body": "## Change map (2026-11-08 IST)\n\n```mermaid\nflowchart LR\n  subgraph S[\"🔧 Scripts\"]\n    C[\"scripts/choices.ts<br/>reads through check.ts\"]\n    K[\"scripts/relay/check.ts<br/>THREAD_QUERY, shared reader\"]\n    T[\"scripts/choices.test.ts\"]\n  end\n  subgraph D[\"📄 Docs\"]\n    I[\"docs/agents/issue-tracker.md\"]\n    A[\"docs/issue-anatomy.md\"]\n  end\n  C --> K\n  T --> C\n```\n\n| Kind | What it does, in plain words | Where | Record | Undo |\n|---|---|---|---|---|\n| 🔧 Script | The Choices check reads every post, tick and reply through the relay's answer checker; its own edit-history reader is gone. Comments are read 100 a page; a form it can't read is skipped with a warning | `scripts/choices.ts` | #866 | revert PR #866 |\n| 🔧 Script | The answer checker gains one record query for an issue or PR with its body and comments, the reviewer and Actions bots by account number, and a fingerprint that leaves a marker's own `fp=` blank | `scripts/relay/check.ts` | #866 | revert PR #866 |\n| 🔧 Test | GitHub-shaped records: look-alike bots, a PR, a body with no history, #254's late marker, Question fingerprint, expiry and reply timing, an old marker unchanged | `scripts/choices.test.ts` | #866 | revert PR #866 |\n| 📄 Docs | Posting one names the `q`, `fp`, `expires` fields; When it's answered names the shared reader; the issue map row | `docs/agents/issue-tracker.md`, `docs/issue-anatomy.md` | #866 | revert PR #866 |\n\n```\n╔══════════════════════════════════════════════════════════════════════╗\n║ What changed from the plan                                           ║\n║ - A Question keeps its way's rules (any, all, count, each, box);     ║\n║   q, fp and expires only add the fingerprint and time gate           ║\n║ - fp is the fingerprint with the marker's own fp= value blanked      ║\n║ - Review found 2 bugs, both fixed in f90e4d2: comments past 100,     ║\n║   and a mismatched Question still listing its ticks                  ║\n║ - Proof: old and new check printed the same on 15 live issues        ║\n╚══════════════════════════════════════════════════════════════════════╝\n```\n\n**Filed along the way**: none.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "labeled",
+   "created_at": "2026-11-08T12:51:33Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-08T12:51:34Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "setup"
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T12:51:44Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 864,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "parent_issue_added",
+   "created_at": "2026-11-08T12:52:06Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "blocking_added",
+   "created_at": "2026-11-08T12:52:13Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T12:53:48Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 860,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T12:53:51Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 538,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T13:06:31Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 866,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-11-08T13:11:04Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  }
+ ]
+}

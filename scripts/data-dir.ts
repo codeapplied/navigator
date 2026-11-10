@@ -3,6 +3,8 @@
 // has to merge two copies of a database. NAVIGATOR_DATA overrides it; tests
 // point it at a temp folder.
 import { Database } from "bun:sqlite";
+import { existsSync, readdirSync, rmSync } from "node:fs";
+import { basename } from "node:path";
 import { join } from "node:path";
 
 export const DATA_DIR = process.env.NAVIGATOR_DATA ?? "/home/joy/navigator-data";
@@ -48,4 +50,54 @@ export function assertNothingRemoved(before: SchemaSnapshot, db: Database): void
     if (a.rows < b.rows) lost.push(`${b.rows - a.rows} row(s) of ${table}`);
   }
   if (lost.length) throw new Error(`a migration may only add; it removed ${lost.join(", ")}`);
+}
+
+// Drafts (#774): one folder per issue or Job under the data folder, so a chat
+// ending or a worktree being removed cannot delete them, and two chats never
+// share a name. NAVIGATOR_DRAFTS overrides the root; bun test points it at a
+// temp folder (test-setup.ts) so no test touches the live Drafts.
+export const DRAFTS_DIR = process.env.NAVIGATOR_DRAFTS ?? join(DATA_DIR, "drafts");
+
+const DRAFT_TARGET = /^(issue|job)-\d+$/;
+
+/** `issue-<n>` for a chat working an issue, `job-<application id>` for a Job's Documents. */
+export function draftTarget(kind: "issue" | "job", id: number | string): string {
+  const target = `${kind}-${id}`;
+  if (!DRAFT_TARGET.test(target)) throw new Error(`a Drafts folder is issue-<n> or job-<application id>; got ${target}`);
+  return target;
+}
+
+/** The folder one issue's or Job's Drafts live in. */
+export function draftsFolder(target: string, root = DRAFTS_DIR): string {
+  if (!DRAFT_TARGET.test(target)) throw new Error(`a Drafts folder is issue-<n> or job-<application id>; got ${target}`);
+  return join(root, target);
+}
+
+/**
+ * Removes one Draft after finalize or send: its own files (`<name>.*`), the
+ * Resume outcomes file once nothing else is left beside it, and the folder once
+ * it is empty. Other unsent Drafts in the folder stay. The data repo's history
+ * keeps what was removed (data-snapshot.ts).
+ */
+export function removeDraft(folder: string, name: string): void {
+  if (!existsSync(folder)) return;
+  const stem = name.replace(/\.[^.]+$/, "");
+  for (const f of readdirSync(folder)) if (f.replace(/\.[^.]+$/, "") === stem && !f.endsWith(".outcomes.json")) rmSync(`${folder}/${f}`, { force: true });
+  tidyDraftsFolder(folder);
+}
+
+/** Removes a Drafts folder holding nothing but outcomes files. */
+export function tidyDraftsFolder(folder: string): void {
+  if (existsSync(folder) && readdirSync(folder).every((f) => f.endsWith(".outcomes.json"))) rmSync(folder, { recursive: true, force: true });
+}
+
+/** removeDraft() for a send: the Draft is named by the Document's file, or by `draft` when its name differs. */
+export function removeSentDraft(target: string, name: string | null | undefined, root = DRAFTS_DIR): void {
+  if (name) removeDraft(draftsFolder(target, root), basename(name));
+}
+
+/** The target a chat works on, read from its worktree's folder name (`issue-<n>-<slug>`); null elsewhere. */
+export function draftTargetOfCwd(cwd = process.cwd()): string | null {
+  const m = /\/\.claude\/worktrees\/issue-(\d+)-/.exec(cwd);
+  return m ? `issue-${m[1]}` : null;
 }

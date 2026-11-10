@@ -1,6 +1,6 @@
 ---
 name: whats-waiting
-description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, Milestones, Dependabot alerts, leftover forks, expiring keys, low disk space, an out-of-date VM or issue map and Claude's repeated failures, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
+description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, unspent answers, Milestones, Dependabot alerts, leftover forks, expiring keys, low disk space, an out-of-date VM or issue map and Claude's repeated failures, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
 tools: Bash
 model: haiku
 ---
@@ -20,6 +20,8 @@ You are a read-only reporter. Your whole job is to run the commands below from t
    - `bun scripts/slips.ts` → `Repeat failure:` lines, failures seen in 3 or more chats this week; a `Slips review:` line when the weekly review is due
    - `bun scripts/azure-spend.ts` → one `Azure:` line, this month's spend against the budget (#553)
    - `bun scripts/leftovers.ts` → `Worktree 🧹:`, `Tab:` and `Branch:` lines, each ending in the command that removes it; prints nothing when none are left (#553)
+   - `bun scripts/open-boxes.ts` → `Open boxes:` lines, issues closed in the last 14 days with an unticked, unstruck box and no comment within 7 days of the close; prints nothing when none (#838)
+   - `bun scripts/relay/reconcile.ts show` → `Answer:` lines, the job seeker's answers to Questions no chat has spent yet, oldest first, and `Reconciler:` lines when the reconciler has stopped (last run over 15 min ago) or could not read an issue; prints nothing when all is well (#870)
 2. Run each issue command with Bash, exactly as written (full path, single quotes kept):
    - **Start now**, open `claude-next` issues nothing blocks, most unblocking first:
      `/home/joy/.local/bin/gh-app gh issue list --state open --search "-is:blocked label:claude-next" --limit 100 --json number,title,blocking --jq 'sort_by(-.blocking.totalCount) | .[] | "#\(.number) unblocks \(.blocking.totalCount): \(.title)"'`
@@ -98,6 +100,10 @@ Disk and trash go under Issues: each line of `disk-space.ts` output, as printed.
 Azure spend goes under Issues: the `Azure:` line, as printed.
 
 Leftovers go under Issues: each `Worktree 🧹:`, `Tab:` and `Branch:` line, as printed, with "on the job seeker's yes" added after the command. You run none of these commands.
+
+Open boxes go under Issues: each `Open boxes:` line, as printed.
+
+Answers go under Issues: each `Answer:` and `Reconciler:` line of `reconcile.ts show`, as printed, `Reconciler:` lines first.
 
 Repeat failures and the slips review go under Issues: each line of `slips.ts` output, as printed.
 

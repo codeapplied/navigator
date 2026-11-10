@@ -31,7 +31,7 @@ flowchart TD
   subgraph WR["3 · /yaarjoy-navi-write chooses what goes in"]
     SV["Step 4 · Survey everything<br>citation-checklist.ts"]
     MP["Step 5 · Map each need to Facts:<br>direct / adjacent / translated / Gap;<br>pick Framings (framing.ts)"]
-    SEL[/"Step 6 · Selection JSON<br>resume/drafts/Navaneeth-Joypal-Resume-I-draft.json (or -G-draft)"/]
+    SEL[/"Step 6 · Selection JSON<br>navigator-data/drafts/issue-&lt;n&gt;/Navaneeth-Joypal-Resume-I-draft.json (or -G-draft)"/]
     NV[("navigator.db profile<br>name, email, phone, address")]
     SV --> MP --> SEL
     NV --> SEL
@@ -39,9 +39,9 @@ flowchart TD
 
   subgraph BLD["4 · Build and check"]
     BT["resume/build.ts<br>+ template.tex + Tectonic + Carlito font"]
-    PDF[/"resume/drafts/ .pdf .txt .json"/]
+    PDF[/"navigator-data/drafts/issue-&lt;n&gt;/ .pdf .txt .json"/]
     CUT["Over 1 page? cut the weakest<br>bullets, rebuild"]
-    VF["verify.ts: every claim has a Fact,<br>numbers match, Claim limits,<br>layout, 5 parser readings"]
+    VF["verify.ts: every claim has a Fact<br>or drilled Line evidence, numbers match,<br>Claim limits, layout, 5 parser readings"]
     CR["Cold reviewer agent<br>reads PDF + Quality bar + job needs"]
     BT --> PDF --> CUT --> BT
     PDF --> VF
@@ -93,9 +93,10 @@ flowchart TD
 1. **Capture**: files dropped in `inbox/`, stories told in chat, answers to recall questions.
 2. **Read-back**: they confirm or fix each drafted Fact, as one list in chat. Only confirmed Facts can reach a Resume. #236 moves this to a page.
 3. **Job needs**: they share postings as they come across them (`docs/agents/job-needs.md`), and confirm or edit the Requirement list at 10 Shares and at each rebuild.
-4. **Review**: on the Resume review page in Lavish, the page as printed sits beside every Workstream, In or Out, with the reason and who decided; they act on any item there.
-5. **Approve**: their approval words are saved with every write.
-6. **Per Job**: they see the Fit check on its own page in Lavish (`scripts/documents/fit-page.ts`, #237), then decide Apply or Skip there.
+4. **Line drill**: each line resting on Line evidence gets a blind recompute of its number and a mock interview, with a prep card first; they answer and make each call (`docs/agents/line-drill.md`, #814).
+5. **Review**: on the Resume review page in Lavish, the page as printed sits beside every Workstream, In or Out, with the reason and who decided; each line shows its Line evidence (working, "no result yet" and "estimated" tags, a red mark when it has no record and no Fact, #813; its drill and recompute, #814); they act on any item there.
+6. **Approve**: their approval words are saved with every write; the Approve press also confirms the Line evidence of every approved line, through `finalize` (#813).
+7. **Per Job**: they see the Fit check on its own page in Lavish (`scripts/documents/fit-page.ts`, #237), then decide Apply or Skip there.
 
 ## Known problems
 
@@ -118,11 +119,11 @@ Each links to its issue; a closed issue means the problem is fixed.
 | Framings | `scripts/portfolio/framing.ts` | A role told for one discipline: lead and bullet order |
 | Skill profile | `scripts/portfolio/profile.ts`, `builder_skill_profile` | Each Skill's profile skill and tier: own work prints, a degree or role alone only implies (`profile.ts trace`, #756) |
 | Build | `resume/build.ts`, `resume/template.tex` | Selection JSON to a one-page PDF (Tectonic) |
-| Checks | `resume/verify.ts`, `resume/layout.ts`, `resume/parse-check.ts` | Claims vs Facts, numbers, Claim limits, layout, 5 parser readings |
+| Checks | `resume/verify.ts`, `resume/layout.ts`, `resume/parse-check.ts` | Claims vs Facts or drilled Line evidence (#815), numbers, Claim limits, layout, 5 parser readings |
 | Cold reviewer | `.claude/agents/yaarjoy-navi-resume-review.md` | Recruiter-style read of the PDF |
 | Review page | `scripts/documents/review-page.ts` | The Resume beside every Workstream, In or Out, built for Lavish |
 | Workstreams | `workstream`, `workstream_fact` in portfolio.db | Each Experience's Facts grouped by piece of work |
-| Drafts | `resume/drafts/` | Latest Draft per market (git-ignored) |
+| Drafts | `navigator-data/drafts/issue-<n>/` or `job-<id>/` (`scripts/data-dir.ts`) | Every Document kind's Draft and its outcomes file, outside the worktree; committed with the data history; finalize or send removes that Draft's files (#774, ADR 0010) |
 | Current Resume | `data/resumes/current/` | The two PDFs to send, with their Selection JSON |
 | Logging | `scripts/documents/log.ts` | `logDocument`, `currentBase`, `sendBase`, the Fit check |
 | Fit check page | `scripts/documents/fit-page.ts` (shared parts in `page-parts.ts`) | builds one Job's page; `apply`, `skip`, `submit` act on the job seeker's choice |

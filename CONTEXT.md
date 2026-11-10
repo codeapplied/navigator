@@ -16,7 +16,7 @@ A permanent Application that Documents written for no particular Job are logged 
 _Avoid_: Placeholder application, dummy row
 
 **Fact**:
-A true statement about the job seeker's experience, project, position, skill or credential, as it happened. A credential's Facts include what an official body says about the institution that awarded it (a ranking or accreditation), named with its edition. No Document claims anything that no Fact supports.
+A true statement about the job seeker's experience, project, position, skill or credential, as it happened. A credential's Facts include what an official body says about the institution that awarded it (a ranking or accreditation), named with its edition. No Document claims anything that no Fact supports, except a Resume Bullet resting on Line evidence that passed its Line drill (#812).
 _Avoid_: Entry, record, achievement
 
 **Framing**:
@@ -35,7 +35,7 @@ What Claude did with the job seeker's comment on one change in a Draft: Kept, Re
 _Avoid_: Result, response
 
 **Bullet**:
-One rendered line-item under an Entry on a Resume, drawn from one or more cited Facts via a Framing. A Framing is the editorial choice of what to emphasise; a Bullet is that choice's specific wording in one build — the same Framing can render as different Bullet text across builds.
+One rendered line-item under an Entry on a Resume, drawn from one or more cited Facts via a Framing, or from its Line evidence (#812). A Framing is the editorial choice of what to emphasise; a Bullet is that choice's specific wording in one build — the same Framing can render as different Bullet text across builds.
 _Avoid_: Line, item, entry (Entry is the whole block a Bullet lives under, not the Bullet itself)
 
 **Selection**:
@@ -63,7 +63,7 @@ The Document built as a PDF from Facts, told through Framings. It is one page. T
 _Avoid_: CV, tailored resume
 
 **Draft**:
-A Resume compiled but not yet approved by the job seeker. Only the latest Draft per target is kept; approval comes from the review page's Approve button or a chat reply, and makes it a Resume; the Draft is discarded.
+A Document of any kind written but not yet approved or sent by the job seeker. It lives in the shared data folder (`navigator-data/drafts/issue-<n>/` or `job-<application id>/`), and that copy is the one that counts. Only the latest Draft per target is kept; approval comes from the review page's Approve button, and makes a Resume; sending a Document makes it Sent. Either removes that Draft's files; other Drafts beside it stay.
 _Avoid_: Version, build, v4o
 
 **Base Resume**:
@@ -150,13 +150,33 @@ _Avoid_: Skill translation, transferable skills, keyword substitution
 A Requirement that no Fact supports, at its literal wording or a valid Requirement translation of it. It is reported to the job seeker in a Gap report and never written in a Sent Document.
 _Avoid_: Missing skill, weakness
 
+**Episode**:
+One cited moment of the job seeker's behaviour (a quote from a story) that backs a trait or ability. The profile counts distinct Episodes, "yours" (confirmed) apart from "my reading" (Claude's inference) (#778).
+_Avoid_: Proof item, example
+
+**Setting**:
+The experience an Episode happened in (a job, a course, a position). A trait or ability needs Episodes in more than one Setting (#778).
+_Avoid_: Context (a different table)
+
+**Trait layer**:
+The `attribute` table's competencies, read as counts of Episodes and Settings in words. Only persuasion, leading and learning from experience also get a level (#778).
+_Avoid_: Personality score
+
 **Skill**:
-An ability the Resume names in its own words (CRM data hygiene), standing for one entry of ESCO, the shared skill list, in the job seeker's profile. It prints only when the job seeker's own work backs it: a work file, a graded course project with its file, or a confirmed Fact. A Skill that a degree or a role only implies counts for matching and the Gap report, never for print. A whole-person ability (empathy, street smarts) shows through Bullets, never as a Skill word.
+An ability the Resume names in its own words (CRM data hygiene), standing for one entry of ESCO, the shared skill list, in the job seeker's profile. It prints only when the job seeker's own work backs it: a work file, a graded course project with its file, or a confirmed Fact. A Skill that a degree or a role alone backs is "background only" (tier c): it counts for matching and the Gap report, never for print. The three tiers are a, own work (prints in the Skills line), b, an episode (shows in a Bullet or the Summary), and c, background only. A whole-person ability (empathy, street smarts) shows through Bullets, never as a Skill word.
 _Avoid_: Competency, keyword, soft skill
 
 **Tool**:
 A named product the job seeker used (Pipedrive, Clay, Claude Code). It prints only when a Bullet on the same page shows the work it did.
 _Avoid_: Software skill, platform
+
+**Line evidence**:
+The working behind one Bullet's exact wording: the raw data it came from, how the result was worked out, whether it is exact or estimated, and the job seeker's part against the team's. It lets a Bullet rest on the work itself instead of a confirmed Fact (#812); the Approve press confirms it. A changed wording needs new Line evidence.
+_Avoid_: Evidence (that is the agent's reading of outside checks, #754), proof, citation
+
+**Line drill**:
+The two tests a Bullet resting on Line evidence passes before it ships: a second agent recomputes its number blind from the raw data, and a cold mock interviewer cross-examines the job seeker on it, grading hold, soften or cut. The job seeker makes the call; new wording is drilled again.
+_Avoid_: Mock interview (that is the whole interview, not one line), test
 
 **Derived figure**:
 A number on a Resume that the builder works out from the numbers stored in Facts (a share, multiple, rate or average), not one a Fact states. It is only ever what its inputs support.
@@ -236,3 +256,23 @@ _Avoid_: Summary, progress file, `/tmp` note
 **Work tab**:
 A tmux tab (shown as a VS Code tab) for one top issue and its sub-issues, named `<n>-<slug>` while a build pane of that line is open in it, and `main·<topic>` otherwise. Not a Track, which is a line of work on the board (#583, #658).
 _Avoid_: Track (for the tab)
+
+**Question**:
+A build chat's ask to the job seeker, posted on its own issue by `scripts/relay/ask.ts` as a 🟪 choice with an ID `Q-<issue>-<n>`, a fingerprint and an end at most 24 h away. It is acted on once, through `useAnswer`, and its life (asked, answered, spent and the ends) is `scripts/relay/life.ts`'s table (#864). The asking chat waits for its answer with `scripts/relay/wait.ts` (#869).
+_Avoid_: Prompt, choice (a choice is any 🟪 box; a Question is the build's kind)
+
+**Plan fingerprint**:
+The SHA-256 a Question's choice marker carries as `fp=`: `fingerprint()` in `scripts/relay/check.ts`, over the Question's posted text with its boxes unticked and `fp=` blanked. An answer counts only while the Question's words still match it, so a plan changed after the job seeker's yes asks again instead of riding on the old answer (#851, #863).
+_Avoid_: Hash, checksum, plan ID
+
+**Parent chat**:
+The chat the job seeker asked to work on an issue: it opens the build panes for that issue's family, watches each to its end, pings a build on an answered Question, and opens the next issue's pane, up to the cap of 5 (#873, #869). When it is gone, the reconciler (`scripts/relay/reconcile.ts`, every 5 min) reopens an answered Question no chat spent in 10 min (#870).
+_Avoid_: Commander (its old name, #848, #851, #860), launcher, orchestrator
+
+**Orphaned answer**:
+A Question answered by the job seeker that no chat spent within 10 min, on an open issue with no live chat in its worktree. The reconciler claims the issue, opens one fresh chat for it and posts a `relay-reopened` marker, once per Question; one it may not open (unsaved work, a live chat, a closed issue, a full cap) stays on what's-waiting's list with why (#870).
+_Avoid_: Lost answer, missed answer
+
+**Ping**:
+One SendMessage from the chat that launched a build to the build chat, carrying only the link to an answered Question, sent when the build watch prints `answered Q-<issue>-<n>`. The build re-reads GitHub before acting, so a ping is never the answer itself (#869, #823). Distinct from a nudge, the bot's one reminder comment to the job seeker on an unanswered Question (#864).
+_Avoid_: Nudge (for chat to chat), wake, notify

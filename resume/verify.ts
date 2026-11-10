@@ -16,9 +16,12 @@ import { verifyLayout } from "./layout";
 import { verifyParse } from "./parse-check";
 import { claimLimitRegex, dbPath } from "../scripts/portfolio/write";
 import { openDb } from "../scripts/data-dir";
+import { lineKey, workingHash, type LineEvidence } from "../scripts/portfolio/line-evidence";
 
 export type Check =
   | "uncited"
+  | "line-not-drilled"
+  | "line-not-recomputed"
   | "unconfirmed-fact"
   | "unmatched-number"
   | "missing-hedge"
@@ -51,6 +54,7 @@ export interface Finding {
 export interface CitedClaim extends Claim {
   where: string; // e.g. "experience: Elocity Technologies, bullet 2"
   link?: string;
+  titleLine?: boolean; // a platform profile's Title field: the one place the freelance title may read "GTM Engineer"
 }
 
 export interface TextNumber {
@@ -124,12 +128,49 @@ const SOLO = /\b(solo|alone|single-?handedly|sole|independently|by (?:my|him|her
 
 type FactNumber = { fact_id: number; value: number | null; precision: string; basis: string | null };
 
-export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLimits?: boolean } = {}): Finding[] {
+// A Resume line may rest on Line evidence instead of a Fact (#812, #815): the
+// record for its exact wording, drilled and held for that wording, and its
+// number recomputed blind to match. Read from the builder views, every record
+// (schema.ts says why).
+const LINE_COLUMNS = `id, wording, experience_id AS experienceId, source, method, result, precision, my_part AS myPart, ownership,
+  before_n AS beforeN, after_n AS afterN, made_on AS madeOn, confirmed_at AS confirmedAt`;
+function lineRecords(db: Database): Map<string, LineEvidence> {
+  if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'view' AND name = 'builder_line_evidence'").get()) return new Map();
+  return new Map((db.query(`SELECT ${LINE_COLUMNS} FROM builder_line_evidence ORDER BY id`).all() as LineEvidence[]).map((r) => [lineKey(r.wording), r]));
+}
+
+function lineFindings(db: Database, c: CitedClaim, r: LineEvidence, add: (check: Check, message: string) => void): void {
+  const drills = db.query("SELECT wording, decision FROM builder_line_drill WHERE line_evidence_id = ? ORDER BY id DESC").all(r.id) as { wording: string; decision: string | null }[];
+  const drill = drills.find((d) => lineKey(d.wording) === lineKey(r.wording));
+  if (drill?.decision !== "hold") add("line-not-drilled", `"${c.text}" rests on Line evidence ${r.id}, which has no held drill for this wording (docs/agents/line-drill.md)`);
+  if (r.result != null) {
+    const re = db.query("SELECT matches FROM builder_line_recompute WHERE line_evidence_id = ? AND working_sha = ? ORDER BY id DESC LIMIT 1").get(r.id, workingHash(r)) as { matches: number } | null;
+    if (re?.matches !== 1) add("line-not-recomputed", `Line evidence ${r.id}'s result has ${re ? "a recompute that differs" : "no blind recompute of its current working"}: no number may print`);
+  }
+  const verb = c.text.match(SOLE_CREDIT);
+  if (verb && r.ownership !== "solo") add("ownership-verb", `"${verb[0]}" claims sole credit, but Line evidence ${r.id} is ${r.ownership}: pick a lower verb`);
+  const solo = c.text.match(SOLO);
+  if (solo) add("solo-wording", `"${solo[0]}" says the work was done alone: state what was done, not that it was done alone`);
+  const values = [...numbersIn(r.result ?? "").map((n) => n.value), ...[r.beforeN, r.afterN].filter((v): v is number => v != null)];
+  for (const n of numbersIn(c.text)) {
+    if (!values.some((v) => same(v, n.value))) add("unmatched-number", `"${n.raw}" matches no number in Line evidence ${r.id}'s result or case counts`);
+    else if (r.precision === "estimated" && !hedged(c.text, n, "approx")) add("missing-hedge", `"${n.raw}" is estimated in Line evidence ${r.id}: needs ${HEDGE_NEEDED.approx}`);
+  }
+}
+
+// opts.lineEvidence: a Resume, whose lines may rest on Line evidence; every other kind cites Facts.
+export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLimits?: boolean; lineEvidence?: boolean } = {}): Finding[] {
   const findings: Finding[] = [];
+  const lines = opts.lineEvidence ? lineRecords(db) : new Map<string, LineEvidence>();
+  const lineOf = new Map<CitedClaim, LineEvidence>();
   for (const c of claims) {
     const add = (check: Check, message: string) => findings.push({ check, where: c.where, message });
     if (!c.facts.length) {
-      add("uncited", `"${c.text}" cites no Fact`);
+      const r = lines.get(lineKey(c.text));
+      if (r) {
+        lineOf.set(c, r);
+        lineFindings(db, c, r, add);
+      } else add("uncited", `"${c.text}" cites no Fact${opts.lineEvidence ? " and has no Line evidence" : ""}`);
       continue;
     }
     const ph = c.facts.map(() => "?").join(",");
@@ -162,30 +203,40 @@ export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLi
       }
     }
   }
-  return opts.claimLimits === false ? findings : [...findings, ...claimLimitFindings(db, claims)];
+  return opts.claimLimits === false ? findings : [...findings, ...claimLimitFindings(db, claims, lineOf)];
 }
+
+// Claim limits 39 and 40 forbid "GTM Engineer" as an employer's title. On a
+// platform profile's own Title line it is the job seeker's freelance title
+// (limits 45 and 46), so these limits skip that line and hold everywhere else.
+const TITLE_LINE_EXEMPT_SUBJECT = "GTM engineer title";
 
 type Limit = { id: number; subject: string; must_not_say: string; pattern: string | null };
 
 // The Claim limits binding a claim: those on an Experience one of its Facts
-// belongs to, and those guarding one of its Facts directly. A pattern limit
+// belongs to (or its Line evidence's Experience, #815), and those guarding one
+// of its Facts directly. A pattern limit
 // is tested against the claim; a prose one can only be read, so it is listed
 // once per document, after the pattern findings, naming every claim it covers,
 // for the agent to check by hand.
-function claimLimitFindings(db: Database, claims: CitedClaim[]): Finding[] {
+function claimLimitFindings(db: Database, claims: CitedClaim[], lineOf = new Map<CitedClaim, LineEvidence>()): Finding[] {
   const findings: Finding[] = [];
   const prose = new Map<number, { limit: Limit; wheres: string[] }>();
   for (const c of claims) {
-    if (!c.facts.length) continue;
+    const line = lineOf.get(c);
+    if (!c.facts.length && !line) continue;
     const ph = c.facts.map(() => "?").join(",");
-    const limits = db.query(
-      `SELECT DISTINCT cl.id, cl.subject, cl.must_not_say, cl.pattern FROM builder_claim_limit cl
-       WHERE cl.experience_id IN (SELECT experience_id FROM builder_fact_experience WHERE fact_id IN (${ph}))
-          OR cl.id IN (SELECT claim_limit_id FROM builder_claim_limit_fact WHERE fact_id IN (${ph}))
-       ORDER BY cl.id`,
-    ).all(...c.facts, ...c.facts) as Limit[];
+    const limits = (line
+      ? db.query("SELECT DISTINCT id, subject, must_not_say, pattern FROM builder_claim_limit WHERE experience_id = ? ORDER BY id").all(line.experienceId)
+      : db.query(
+          `SELECT DISTINCT cl.id, cl.subject, cl.must_not_say, cl.pattern FROM builder_claim_limit cl
+           WHERE cl.experience_id IN (SELECT experience_id FROM builder_fact_experience WHERE fact_id IN (${ph}))
+              OR cl.id IN (SELECT claim_limit_id FROM builder_claim_limit_fact WHERE fact_id IN (${ph}))
+           ORDER BY cl.id`,
+        ).all(...c.facts, ...c.facts)) as Limit[];
     for (const l of limits) {
       if (l.pattern) {
+        if (c.titleLine && l.subject === TITLE_LINE_EXEMPT_SUBJECT) continue;
         let re: RegExp;
         try {
           re = claimLimitRegex(l.pattern);
@@ -294,7 +345,7 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
         else if (p.kind === "skill") {
           if (!p.profile_name) add("skill-not-backed", `"${item}" is linked to no profile skill`);
           else if (p.whole_person) add("skill-whole-person", `"${item}" is a whole-person ability (${p.profile_name}, ESCO ${p.whole_person}): show it in a Bullet or the Summary, not the Skills line`);
-          else if (!p.own_work) add("skill-not-backed", `"${item}" (${p.profile_name}) is implied by a degree or role alone: it counts for matching, not for print`);
+          else if (!p.own_work) add("skill-not-backed", `"${item}" (${p.profile_name}) is background only (a degree or role alone): it counts for matching, not for print`);
         } else {
           const facts = (db.query("SELECT fact_id FROM builder_skill WHERE name = ? AND kind = 'tool'").all(item) as { fact_id: number }[]).map((r) => r.fact_id);
           if (!facts.length) add("skill-not-linked", `"${item}" is not a tool linked to a confirmed Fact`);
@@ -309,7 +360,7 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
 export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages: number; links: string[] }): Finding[] {
   const links = linksOf(content);
   if (pdf) for (const url of pdf.links) links.push({ where: "PDF", url });
-  const findings = [...verifyClaims(db, claimsOf(content)), ...verifyLinks(db, links), ...verifySkills(db, content)];
+  const findings = [...verifyClaims(db, claimsOf(content), { lineEvidence: true }), ...verifyLinks(db, links), ...verifySkills(db, content)];
   if (pdf && pdf.pages !== 1) findings.push({ check: "page-count", where: "PDF", message: `${pdf.pages} pages; every Resume is one page` });
   return findings;
 }
@@ -338,7 +389,7 @@ export function verifyDocument(db: Database, doc: DocumentContent, pdf?: { links
     for (const field of applicant.filter((a) => !APPLICANT_FIELDS.includes(a))) {
       add("applicant-field-unknown", `"${field}" isn't an applicant detail; those are: ${APPLICANT_FIELDS.join(", ")}`);
     }
-    if (p.facts.length) claims.push({ text: p.text, facts: p.facts, link: p.link, where });
+    if (p.facts.length) claims.push({ text: p.text, facts: p.facts, link: p.link, where, titleLine: doc.kind === "platform_profile" && /^title$/i.test(p.field?.trim() ?? "") });
     for (const id of learned) {
       if (!db.query("SELECT 1 FROM builder_context WHERE id = ? AND section = 'learned'").get(id)) add("learning-not-confirmed", `context ${id} is not a confirmed learning`);
     }

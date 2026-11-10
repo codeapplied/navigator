@@ -1,0 +1,383 @@
+{
+ "number": 838,
+ "saved": "2026-11-08T15:01:28.740Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "Issue",
+     "number": 838,
+     "title": "Open-box scan: what's-waiting lists closes with no record",
+     "databaseId": 6262537039,
+     "createdAt": "2026-11-07T18:09:59Z",
+     "lastEditedAt": "2026-11-07T23:37:51Z",
+     "body": "**Why**\n\n> \"A\" (the job seeker, 2026-11-08, picking from the start check's choice below: swap the required check for a scan)\n\n#830 change 4 counted 14 of 154 issues closed 24 Oct–7 Nov with unticked, unstruck boxes. Read one by one (start check comment), 13 carry their reason in a comment (dropped, folded, settled, parked, or a box meant for later). One, #245, closed with 4 open boxes, 0 comments and no commit or doc: its work left no record. A required PR check would have seen 2 of the 14 (one a false alarm) and missed #245, which was closed by hand.\n\n**Done when**\n\n- [x] `scripts/open-boxes.ts`, tested: lists issues closed in a window whose body has a `- [ ]` box neither ticked nor struck through, and no comment within 24 h of the close. Boxes inside code are skipped\n- [x] Replayed on 24 Oct–7 Nov: it lists #245 and no other\n- [x] `whats-waiting` shows one line per hit with its next step; the slips review's Count step runs it too (`docs/agents/slips.md`)\n- [x] `AGENTS.md` Ticking and `docs/issue-anatomy.md` (Ticking row) name the scan; VM map rebuilt if it lists scripts\n- [x] Check: `bun scripts/open-boxes.ts --since 2026-10-24 --until 2026-11-07` prints #245 only\n\n**Decisions**\n\n- A scan, not a required check: it sees closes done by hand, costs no Actions minutes, refuses nothing (the job seeker, 2026-11-08, \"A\")\n- Shown in what's-waiting (daily), not only the slips review, which last ran 14 Oct (Claude's call)\n- No reversal of #360 any more: nothing blocks a command or a merge\n\n**Not included**\n\n- Reopening or redoing #245: asked separately\n- A required check `issue-ready` (option B): file it later if the scan shows misses that a merge check would catch\n\n**Links**\n\nParent: #830 (changes its change 4). Related: #245, #313, #316, #360",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "userContentEdits": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAASKgj-4="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-11-07T23:37:51Z",
+        "editedAt": "2026-11-07T23:37:51Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "**Why**\n\n> \"A\" (the job seeker, 2026-11-08, picking from the start check's choice below: swap the required check for a scan)\n\n#830 change 4 counted 14 of 154 issues closed 24 Oct–7 Nov with unticked, unstruck boxes. Read one by one (start check comment), 13 carry their reason in a comment (dropped, folded, settled, parked, or a box meant for later). One, #245, closed with 4 open boxes, 0 comments and no commit or doc: its work left no record. A required PR check would have seen 2 of the 14 (one a false alarm) and missed #245, which was closed by hand.\n\n**Done when**\n\n- [x] `scripts/open-boxes.ts`, tested: lists issues closed in a window whose body has a `- [ ]` box neither ticked nor struck through, and no comment within 24 h of the close. Boxes inside code are skipped\n- [x] Replayed on 24 Oct–7 Nov: it lists #245 and no other\n- [x] `whats-waiting` shows one line per hit with its next step; the slips review's Count step runs it too (`docs/agents/slips.md`)\n- [x] `AGENTS.md` Ticking and `docs/issue-anatomy.md` (Ticking row) name the scan; VM map rebuilt if it lists scripts\n- [x] Check: `bun scripts/open-boxes.ts --since 2026-10-24 --until 2026-11-07` prints #245 only\n\n**Decisions**\n\n- A scan, not a required check: it sees closes done by hand, costs no Actions minutes, refuses nothing (the job seeker, 2026-11-08, \"A\")\n- Shown in what's-waiting (daily), not only the slips review, which last ran 14 Oct (Claude's call)\n- No reversal of #360 any more: nothing blocks a command or a merge\n\n**Not included**\n\n- Reopening or redoing #245: asked separately\n- A required check `issue-ready` (option B): file it later if the scan shows misses that a merge check would catch\n\n**Links**\n\nParent: #830 (changes its change 4). Related: #245, #313, #316, #360",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-11-07T22:04:41Z",
+        "editedAt": "2026-11-07T22:04:41Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "**Why**\n\n> \"A\" (the job seeker, 2026-11-08, picking from the start check's choice below: swap the required check for a scan)\n\n#830 change 4 counted 14 of 154 issues closed 24 Oct–7 Nov with unticked, unstruck boxes. Read one by one (start check comment), 13 carry their reason in a comment (dropped, folded, settled, parked, or a box meant for later). One, #245, closed with 4 open boxes, 0 comments and no commit or doc: its work left no record. A required PR check would have seen 2 of the 14 (one a false alarm) and missed #245, which was closed by hand.\n\n**Done when**\n\n- [ ] `scripts/open-boxes.ts`, tested: lists issues closed in a window whose body has a `- [ ]` box neither ticked nor struck through, and no comment within 24 h of the close. Boxes inside code are skipped\n- [ ] Replayed on 24 Oct–7 Nov: it lists #245 and no other\n- [ ] `whats-waiting` shows one line per hit with its next step; the slips review's Count step runs it too (`docs/agents/slips.md`)\n- [ ] `AGENTS.md` Ticking and `docs/issue-anatomy.md` (Ticking row) name the scan; VM map rebuilt if it lists scripts\n- [ ] Check: `bun scripts/open-boxes.ts --since 2026-10-24 --until 2026-11-07` prints #245 only\n\n**Decisions**\n\n- A scan, not a required check: it sees closes done by hand, costs no Actions minutes, refuses nothing (the job seeker, 2026-11-08, \"A\")\n- Shown in what's-waiting (daily), not only the slips review, which last ran 14 Oct (Claude's call)\n- No reversal of #360 any more: nothing blocks a command or a merge\n\n**Not included**\n\n- Reopening or redoing #245: asked separately\n- A required check `issue-ready` (option B): file it later if the scan shows misses that a merge check would catch\n\n**Links**\n\nParent: #830 (changes its change 4). Related: #245, #313, #316, #360",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-11-07T22:04:41Z",
+        "editedAt": "2026-11-07T18:09:59Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "**Why**\n\n> #830 change 4. 14 of 154 issues closed in 24 Oct–7 Nov with unticked, unstruck boxes; the gh guard that caught this went with #360.\n\nReverses #360 in part: one check from the removed gh guard comes back, run by GitHub this time instead of a hook.\n\n**Done when**\n\n- [ ] `.github/workflows/issue-ready.yml` and a script: for each issue the PR `Closes`, fail when a `- [ ]` box is neither ticked nor struck through\n- [ ] Replayed against the 140 merges of 24 Oct–7 Nov before going live: it flags exactly the issues with open boxes\n- [ ] `issue-ready` added to the `main` ruleset's required checks\n- [ ] Check: a test PR closing an issue with an open box shows `issue-ready` failing, and the merge is refused\n\n**Links**\n\nParent: #830. Related: #360, #313, #316",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6713567185,
+        "createdAt": "2026-11-07T21:59:48Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=scope way=A rule=count:1 -->\n## Start check: what the 14 open-box closes show (8 Nov 2026 IST)\n\n> [!NOTE]\n> 🟦 Re-ran #830's count on today's bodies: 14 of 158 issues closed 24 Oct–7 Nov have an unticked, unstruck box. Read how each one closed and its last comment.\n\n| How it closed | Issues | What the open boxes mean | Would `issue-ready` see it? |\n|---|---|---|---|\n| Not planned, reason in a comment | #811 #753 #749 #585 #552 #426 #378 #374 | dropped, folded or moved; the reason is on record | no: no PR closed them |\n| By hand, completed | #418 #266 #236 #245 | #418 parked, #266 settled by #380, #236's one box waits on a later Read-back. **#245 has 0 comments, no commit, no doc: its web-reading comparison left no record** | no |\n| By a PR | #776 (PR #784), #434 (PR #580) | #776: a \"Check, later\" box for 12 Nov, meant to stay open. #434: folded into #519; the code is in `issue-window.sh` (lines 110, 144, 293); its promised test not found by a search for `prune` | yes, both; #776 a false alarm |\n\n> [!WARNING]\n> 🟨 The required check would have seen 2 of the 14, one wrongly. The one real loss, #245, was closed by hand, where no PR check looks.\n\n> [!IMPORTANT]\n> 🟪 @codeapplied pick one:\n> - [ ] 🟩 **A. Swap the check for a scan.** #838 becomes: the weekly slips review lists issues closed with an open box and no reason comment (it would have caught #245). Gains: sees hand closes too; no Actions minutes. Gives up: nothing refuses a merge. Undo: build B later.\n> - [ ] **B. Build `issue-ready` as planned**, plus a \"later\" box that may stay open past a merge (#776's case). Gains: a merge with a forgotten box is refused. Gives up: about 130 Actions minutes a month; about 1 catch a fortnight on this window; blind to hand closes. Undo: drop it from the ruleset.\n> - [ ] **C. Both.**",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6713619640,
+        "createdAt": "2026-11-07T22:04:48Z",
+        "lastEditedAt": null,
+        "body": "body updated (start check agreed 2026-11-08). Choice `scope` answered in chat: A.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6714580950,
+        "createdAt": "2026-11-07T23:40:40Z",
+        "lastEditedAt": null,
+        "body": "## Change map (8 Nov 2026 IST)\n\n| Kind | What it does | Where | Record | Undo |\n|---|---|---|---|---|\n| 🔧 Script | Lists issues closed in a window with an unticked, unstruck box and no reason comment within 7 days of the close; ignores boxes in code and the change-map comment. Read-only | `scripts/open-boxes.ts`, `scripts/open-boxes.test.ts` (7 tests) | PR #847 | revert PR #847 |\n| 📄 Docs | what's-waiting runs it and shows one line per hit; the slips review's Count step runs it | `.claude/agents/whats-waiting.md`, `docs/agents/slips.md` | PR #847 | revert PR #847 |\n| 📜 Rule | Ticking names the scan | `AGENTS.md`, `docs/issue-anatomy.md` | PR #847 | revert PR #847 |\n| 📄 Map | VM map lists the new script | `docs/vm-anatomy.md` | PR #847 | revert PR #847 |\n\n> [!NOTE]\n> 🟦 **What changed from the plan:** the window is 7 days, not 24 h. The replay on 24 Oct–7 Nov only printed #245 alone at 7 days, since #236, #418 and #434 had reasons posted 1.4–4 days before the close. The reviewer found that the change-map comment would hide a forgotten box, so the scan ignores it (the job seeker picked A on PR #847).\n\nCheck: `bun scripts/open-boxes.ts --since 2026-10-24 --until 2026-11-07` prints #245 only.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "labeled",
+   "created_at": "2026-11-07T18:10:01Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-07T18:10:01Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "setup"
+  },
+  {
+   "event": "parent_issue_added",
+   "created_at": "2026-11-07T18:10:27Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "blocking_added",
+   "created_at": "2026-11-07T18:12:13Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:12:26Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 360,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T18:12:47Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 830,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-11-07T21:59:49Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-11-07T21:59:50Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-11-07T21:59:50Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-07T21:59:50Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-11-07T22:00:02Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T22:00:13Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 834,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-11-07T22:04:41Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-11-07T22:04:41Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "renamed",
+   "created_at": "2026-11-07T22:04:41Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "rename": {
+    "from": "Required check: a PR fails while its issue has open boxes",
+    "to": "Open-box scan: what's-waiting lists closes with no record"
+   }
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-11-07T22:04:49Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T22:09:51Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 847,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-11-07T23:40:11Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T00:19:31Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 848,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T00:37:49Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 849,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T03:45:17Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 851,
+    "type": "issue"
+   }
+  }
+ ]
+}

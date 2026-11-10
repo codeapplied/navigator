@@ -1,0 +1,296 @@
+{
+ "number": 325,
+ "saved": "2026-11-08T15:00:58.169Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "Issue",
+     "number": 325,
+     "title": "Match Claude's model to the task instead of defaulting every session to Sonnet",
+     "databaseId": 5879663042,
+     "createdAt": "2026-10-16T06:45:27Z",
+     "lastEditedAt": "2026-10-16T07:13:15Z",
+     "body": "## What you asked\nEvery task runs on the same model (pinned to Sonnet), and that's costing time, tokens and quality on tasks that would suit a different model. You named tmux as an example of a tool whose features might not actually be usable here, and asked for investigation before any setup, then an issue.\n\n## Problem\n\n| Checked | Found |\n|---|---|\n| `~/.claude/settings.json` | `\"model\": \"claude-sonnet-5\"` — the global default every new session starts from |\n| `claude --help` | `--model <alias>` at launch; aliases `sonnet`/`opus`/`haiku`/`fable`/`opusplan` |\n| Official docs (docs.anthropic.com/en/docs/claude-code/model-config, checked 2026-10-16) | `/model` opens a mid-session picker; it saves as the new default unless you press `s` for session-only |\n| `~/.bashrc`, `~/.zshrc` | no existing model-switching aliases |\n| `scripts/vm/tmux.conf`, `~/.tmux.conf` | mouse, the waiting-alert bar, pane-close bind only — nothing about launching or switching models |\n| `tmux list-sessions` from my own sandboxed shell | \"Operation not permitted\" — I can't see or drive tmux from a plain Bash call, only through Claude's own pane (`yaarjoy-claude-pane`) |\n| `~/.tmux/plugins` | tpm (tmux's plugin manager) isn't installed — a tmux-popup model picker would be a fresh install |\n| `~/.claude/plugins/known_marketplaces.json` | claude-plugins-official, mattpocock, parallel-agent-skills — none offer model routing |\n| Web (2026): claudelog.com/faqs/what-is-model-alias, inventivehq.com/knowledge-base/claude/how-to-switch-models, blog.vincentqiao.com/en/posts/claude-code-model | standard practice is manual discipline (start on Sonnet, switch to Opus when stuck on hard reasoning, Haiku for trivial formatting work); `opusplan` is a built-in zero-setup hybrid: Opus during planning, auto-drops to Sonnet for execution |\n\nNothing already in this environment routes models by task, and no ready-made skill or plugin does it either.\n\n## Decisions\n\n> [!TIP]\n> **A — switch the default to `opusplan`.** Zero setup, reversible with `/model sonnet`. Opus reasoning while planning, Sonnet while executing, automatically, every session. Gives up: no Haiku step for trivial work, and no say over which hard moments get Opus.\n\n> [!NOTE]\n> **B — pin separate tmux windows to different models** (shell aliases like `claude --model opus`, plus a couple of keybinds), so switching task means switching window. Gains deliberate Haiku-for-trivial and Opus-for-hard side by side. Costs a `~/.bashrc` edit and new tmux binds (each its own small ask), done through Claude's own pane since I can't script tmux from inside my sandbox — and remembering to pick the right window.\n\n<!-- choice id=model-match-approach way=A rule=any -->\n\n> [!IMPORTANT]\n> **Your call, @codeapplied** — tick what you want set up (A and B aren't exclusive):\n> - [ ] ~~Switch my default to `opusplan` now~~ dropped: answered in chat, orchestrator instead (see the rewrite comment)\n> - [ ] ~~Also set up tmux windows pinned to opus/haiku/sonnet~~ dropped: answered in chat, orchestrator instead\n> - [ ] ~~Neither yet — just wanted this on record~~ dropped: answered in chat, orchestrator instead\n\n## Not included\nAutomatic in-session model switching based on what I judge a task needs — Claude Code has no hook for that today, and this is separate from the Subagent choice rule in CLAUDE.md, which already has you pick the model per spawn.\n\n## Done when\nA box above is ticked and, if A or B, the chosen setup is in place.\n\n> [!WARNING]\n> Separately: `gh-project` (the board key) has no token at `~/.config/gh-project/token` — this issue couldn't be placed in a Track. Say if you want that renewed (`docs/vm-setup.md`, Board key and `gh-project`); it's unrelated to this issue otherwise.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "userContentEdits": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAAQjphEg="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-10-16T07:13:15Z",
+        "editedAt": "2026-10-16T07:13:15Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "## What you asked\nEvery task runs on the same model (pinned to Sonnet), and that's costing time, tokens and quality on tasks that would suit a different model. You named tmux as an example of a tool whose features might not actually be usable here, and asked for investigation before any setup, then an issue.\n\n## Problem\n\n| Checked | Found |\n|---|---|\n| `~/.claude/settings.json` | `\"model\": \"claude-sonnet-5\"` — the global default every new session starts from |\n| `claude --help` | `--model <alias>` at launch; aliases `sonnet`/`opus`/`haiku`/`fable`/`opusplan` |\n| Official docs (docs.anthropic.com/en/docs/claude-code/model-config, checked 2026-10-16) | `/model` opens a mid-session picker; it saves as the new default unless you press `s` for session-only |\n| `~/.bashrc`, `~/.zshrc` | no existing model-switching aliases |\n| `scripts/vm/tmux.conf`, `~/.tmux.conf` | mouse, the waiting-alert bar, pane-close bind only — nothing about launching or switching models |\n| `tmux list-sessions` from my own sandboxed shell | \"Operation not permitted\" — I can't see or drive tmux from a plain Bash call, only through Claude's own pane (`yaarjoy-claude-pane`) |\n| `~/.tmux/plugins` | tpm (tmux's plugin manager) isn't installed — a tmux-popup model picker would be a fresh install |\n| `~/.claude/plugins/known_marketplaces.json` | claude-plugins-official, mattpocock, parallel-agent-skills — none offer model routing |\n| Web (2026): claudelog.com/faqs/what-is-model-alias, inventivehq.com/knowledge-base/claude/how-to-switch-models, blog.vincentqiao.com/en/posts/claude-code-model | standard practice is manual discipline (start on Sonnet, switch to Opus when stuck on hard reasoning, Haiku for trivial formatting work); `opusplan` is a built-in zero-setup hybrid: Opus during planning, auto-drops to Sonnet for execution |\n\nNothing already in this environment routes models by task, and no ready-made skill or plugin does it either.\n\n## Decisions\n\n> [!TIP]\n> **A — switch the default to `opusplan`.** Zero setup, reversible with `/model sonnet`. Opus reasoning while planning, Sonnet while executing, automatically, every session. Gives up: no Haiku step for trivial work, and no say over which hard moments get Opus.\n\n> [!NOTE]\n> **B — pin separate tmux windows to different models** (shell aliases like `claude --model opus`, plus a couple of keybinds), so switching task means switching window. Gains deliberate Haiku-for-trivial and Opus-for-hard side by side. Costs a `~/.bashrc` edit and new tmux binds (each its own small ask), done through Claude's own pane since I can't script tmux from inside my sandbox — and remembering to pick the right window.\n\n<!-- choice id=model-match-approach way=A rule=any -->\n\n> [!IMPORTANT]\n> **Your call, @codeapplied** — tick what you want set up (A and B aren't exclusive):\n> - [ ] ~~Switch my default to `opusplan` now~~ dropped: answered in chat, orchestrator instead (see the rewrite comment)\n> - [ ] ~~Also set up tmux windows pinned to opus/haiku/sonnet~~ dropped: answered in chat, orchestrator instead\n> - [ ] ~~Neither yet — just wanted this on record~~ dropped: answered in chat, orchestrator instead\n\n## Not included\nAutomatic in-session model switching based on what I judge a task needs — Claude Code has no hook for that today, and this is separate from the Subagent choice rule in CLAUDE.md, which already has you pick the model per spawn.\n\n## Done when\nA box above is ticked and, if A or B, the chosen setup is in place.\n\n> [!WARNING]\n> Separately: `gh-project` (the board key) has no token at `~/.config/gh-project/token` — this issue couldn't be placed in a Track. Say if you want that renewed (`docs/vm-setup.md`, Board key and `gh-project`); it's unrelated to this issue otherwise.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-10-16T07:13:15Z",
+        "editedAt": "2026-10-16T06:45:27Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "## What you asked\nEvery task runs on the same model (pinned to Sonnet), and that's costing time, tokens and quality on tasks that would suit a different model. You named tmux as an example of a tool whose features might not actually be usable here, and asked for investigation before any setup, then an issue.\n\n## Problem\n\n| Checked | Found |\n|---|---|\n| `~/.claude/settings.json` | `\"model\": \"claude-sonnet-5\"` — the global default every new session starts from |\n| `claude --help` | `--model <alias>` at launch; aliases `sonnet`/`opus`/`haiku`/`fable`/`opusplan` |\n| Official docs (docs.anthropic.com/en/docs/claude-code/model-config, checked 2026-10-16) | `/model` opens a mid-session picker; it saves as the new default unless you press `s` for session-only |\n| `~/.bashrc`, `~/.zshrc` | no existing model-switching aliases |\n| `scripts/vm/tmux.conf`, `~/.tmux.conf` | mouse, the waiting-alert bar, pane-close bind only — nothing about launching or switching models |\n| `tmux list-sessions` from my own sandboxed shell | \"Operation not permitted\" — I can't see or drive tmux from a plain Bash call, only through Claude's own pane (`yaarjoy-claude-pane`) |\n| `~/.tmux/plugins` | tpm (tmux's plugin manager) isn't installed — a tmux-popup model picker would be a fresh install |\n| `~/.claude/plugins/known_marketplaces.json` | claude-plugins-official, mattpocock, parallel-agent-skills — none offer model routing |\n| Web (2026): claudelog.com/faqs/what-is-model-alias, inventivehq.com/knowledge-base/claude/how-to-switch-models, blog.vincentqiao.com/en/posts/claude-code-model | standard practice is manual discipline (start on Sonnet, switch to Opus when stuck on hard reasoning, Haiku for trivial formatting work); `opusplan` is a built-in zero-setup hybrid: Opus during planning, auto-drops to Sonnet for execution |\n\nNothing already in this environment routes models by task, and no ready-made skill or plugin does it either.\n\n## Decisions\n\n> [!TIP]\n> **A — switch the default to `opusplan`.** Zero setup, reversible with `/model sonnet`. Opus reasoning while planning, Sonnet while executing, automatically, every session. Gives up: no Haiku step for trivial work, and no say over which hard moments get Opus.\n\n> [!NOTE]\n> **B — pin separate tmux windows to different models** (shell aliases like `claude --model opus`, plus a couple of keybinds), so switching task means switching window. Gains deliberate Haiku-for-trivial and Opus-for-hard side by side. Costs a `~/.bashrc` edit and new tmux binds (each its own small ask), done through Claude's own pane since I can't script tmux from inside my sandbox — and remembering to pick the right window.\n\n<!-- choice id=model-match-approach way=A rule=any -->\n\n> [!IMPORTANT]\n> **Your call, @codeapplied** — tick what you want set up (A and B aren't exclusive):\n> - [ ] Switch my default to `opusplan` now (I'll walk you through `/model opusplan`, takes a minute)\n> - [ ] Also set up tmux windows pinned to opus/haiku/sonnet (needs a `~/.bashrc` edit + tmux binds, asked for separately)\n> - [ ] Neither yet — just wanted this on record\n\n## Not included\nAutomatic in-session model switching based on what I judge a task needs — Claude Code has no hook for that today, and this is separate from the Subagent choice rule in CLAUDE.md, which already has you pick the model per spawn.\n\n## Done when\nA box above is ticked and, if A or B, the chosen setup is in place.\n\n> [!WARNING]\n> Separately: `gh-project` (the board key) has no token at `~/.config/gh-project/token` — this issue couldn't be placed in a Track. Say if you want that renewed (`docs/vm-setup.md`, Board key and `gh-project`); it's unrelated to this issue otherwise.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 5,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6210094688,
+        "createdAt": "2026-10-16T07:08:09Z",
+        "lastEditedAt": null,
+        "body": "Blocked by #326: the CLAUDE.md edit for this issue was refused by the auto mode classifier, because instruction files aren't in the ask list yet.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6210175174,
+        "createdAt": "2026-10-16T07:13:26Z",
+        "lastEditedAt": null,
+        "body": "Rewrite of the issue above, agreed 2026-10-16\n\n## What you asked\nMatch the model to the task. Clarified in chat: the job seeker works in one main chat on Opus, and Claude hands pieces of work to subagents on the model the task needs. Not tmux-bound: open to whatever experts recommend.\n\n## Decisions\n```\n╔══════════════════════════════════════╗\n║ Approach  orchestrator + subagents   ║\n║ Main chat Opus 5.5 (user's /model)   ║\n║ Picks     Claude, by a table         ║\n║ Shown     one line per spawn         ║\n║ Override  user, any time, in chat    ║\n║ A, B      dropped                    ║\n╚══════════════════════════════════════╝\n```\n\n| Work | Model |\n|---|---|\n| Find files, search code or the web, read and summarize | Haiku |\n| Draft or edit, review, run and fix checks, research that weighs sources | Sonnet |\n| Design, hard debugging, judgment calls | stays in the main chat |\n\nReverses: `~/.claude/CLAUDE.md`, Subagent choice (\"the user picks the agent type and the model for every subagent, every time\"). No issue recorded why it was made: it predates the first `~/.claude` backup (c8f8bc9, 2026-10-10).\n\nSources: tembo.io/blog/claude-code-subagents, claudefa.st/blog/guide/agents/sub-agent-best-practices, docs.anthropic.com/en/docs/claude-code/model-config (read 2026-10-16).\n\n## Done when\n- [x] `~/.claude/CLAUDE.md` Subagent choice rewritten to the table (commit 8dd4bff, pushed to claude-config)\n- [x] Default model to Opus committed on its own (37dd255)\n- [x] Blocker #326 fixed: instruction files now reach the job seeker as a Yes/No box in auto mode\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6210178325,
+        "createdAt": "2026-10-16T07:13:38Z",
+        "lastEditedAt": null,
+        "body": "Done: orchestrator approach in place. From the next spawn on, Claude picks subagent models by the table in ~/.claude/CLAUDE.md and names each pick in chat.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6210859365,
+        "createdAt": "2026-10-16T07:57:40Z",
+        "lastEditedAt": null,
+        "body": "Correction: the board key is not missing. The warning above was wrong: gh-project ran inside Claude's sandbox, which hides that folder. Run outside the sandbox, gh-project rate answered normally (2026-10-16, 12:5x IST).\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6365474128,
+        "createdAt": "2026-10-23T13:01:08Z",
+        "lastEditedAt": null,
+        "body": "Narrowed by #551: the main chat stays on Opus; issue build chats start on Sonnet unless their issue needs Opus.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "labeled",
+   "created_at": "2026-10-16T06:45:28Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-16T06:45:28Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "setup"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-16T06:45:28Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-16T06:45:28Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-16T06:45:36Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T07:07:34Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 326,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "blocked_by_added",
+   "created_at": "2026-10-16T07:08:05Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-16T07:13:39Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-16T08:05:12Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 329,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-20T13:57:39Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 524,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-23T03:46:29Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 551,
+    "type": "issue"
+   }
+  }
+ ]
+}

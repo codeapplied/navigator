@@ -1,0 +1,320 @@
+{
+ "number": 546,
+ "saved": "2026-11-08T15:01:07.750Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "PullRequest",
+     "number": 546,
+     "title": "PR review on GitHub: secret check holds back any HTML (#543)",
+     "databaseId": 4951345318,
+     "createdAt": "2026-10-21T12:13:04Z",
+     "lastEditedAt": "2026-10-21T12:13:17Z",
+     "body": "Part of #541. Part of #543 (closed by hand after merge, naming the fix commits).\n\n**What it does** Ends the run of secret-check bypasses on #543 (rows 8 to 13): a review report is plain markdown, so one holding any HTML comment, entity or tag (looked for across the whole file) is held back with a notice; two squeezed copies (token characters; letters, digits, `_` and `-`) catch a token split by invisible or hidden characters; a failed squeeze counts as a hit. Also fixes the bug claude[bot]'s own GitHub review found on PR #545 (an oversized entity stopped perl and read as no match).\n\n**Checked** Fake tokens split by a multi-line tag, `&shy;`, a Hangul filler, an HTML comment, a hidden `/` or a markdown link: held. A normal report with a diff using `<=` and `<`, and prose with `<`: posted.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01B7ew2wFZqyRYV1VZ6dYzRW",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "userContentEdits": {
+      "totalCount": 2,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAAQ5e-Ig="
+      },
+      "nodes": [
+       {
+        "createdAt": "2026-10-21T12:13:17Z",
+        "editedAt": "2026-10-21T12:13:17Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "Part of #541. Part of #543 (closed by hand after merge, naming the fix commits).\n\n**What it does** Ends the run of secret-check bypasses on #543 (rows 8 to 13): a review report is plain markdown, so one holding any HTML comment, entity or tag (looked for across the whole file) is held back with a notice; two squeezed copies (token characters; letters, digits, `_` and `-`) catch a token split by invisible or hidden characters; a failed squeeze counts as a hit. Also fixes the bug claude[bot]'s own GitHub review found on PR #545 (an oversized entity stopped perl and read as no match).\n\n**Checked** Fake tokens split by a multi-line tag, `&shy;`, a Hangul filler, an HTML comment, a hidden `/` or a markdown link: held. A normal report with a diff using `<=` and `<`, and prose with `<`: posted.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01B7ew2wFZqyRYV1VZ6dYzRW",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       },
+       {
+        "createdAt": "2026-10-21T12:13:17Z",
+        "editedAt": "2026-10-21T12:13:04Z",
+        "deletedAt": null,
+        "deletedBy": null,
+        "diff": "Part of #541. Closes #543.\n\n**What it does** Ends the run of secret-check bypasses on #543 (rows 8 to 13): a review report is plain markdown, so one holding any HTML comment, entity or tag (looked for across the whole file) is held back with a notice; two squeezed copies (token characters; letters, digits, `_` and `-`) catch a token split by invisible or hidden characters; a failed squeeze counts as a hit. Also fixes the bug claude[bot]'s own GitHub review found on PR #545 (an oversized entity stopped perl and read as no match).\n\n**Checked** Fake tokens split by a multi-line tag, `&shy;`, a Hangul filler, an HTML comment, a hidden `/` or a markdown link: held. A normal report with a diff using `<=` and `<`, and prose with `<`: posted.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01B7ew2wFZqyRYV1VZ6dYzRW",
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        }
+       }
+      ]
+     },
+     "comments": {
+      "totalCount": 3,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6315640979,
+        "createdAt": "2026-10-21T12:14:33Z",
+        "lastEditedAt": "2026-10-21T12:26:12Z",
+        "body": "<!-- choice id=review-546 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #546. Tick one box per question, or answer in chat.\n>\n> **1. When the check isn't sure, should it hold the review back (safer, but you sometimes lose a review), or post it (you always see the review, but a key split by spaces could get through)?**\n> - [x] 1 · Hold it back when unsure: nothing can leak, you lose the odd review of the review job itself 🟩\n> - [ ] 1 · Post it when unsure (you see every review; a key spelled out with spaces between its letters would get through)\n\n<sub>PR #546 · checked by codeapplied-reviewer · 2026-10-21 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** makes the GitHub review hold back any report with hidden web code\n\n### 1. 🟡 A review that names a key's first letters gets held back\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** To catch a key hidden with spaces or invisible characters, the check also reads the report with every space and mark removed. Then a harmless mention of how a key starts, followed by ordinary words, looks like a whole key, and the review is replaced by a notice.\n\n**Why it matters:** Reviews of the review job itself mention how keys start, so those reviews would be held back. Nothing leaks either way except in option B's rare case.\n\n**Where:** `.github/workflows/pr-review.yml:199` · **Checked by:** Ran the step's exact commands under `bash -e` on fake text: prose naming the prefixes was held; a normal report posted.\n\n```diff\n- printf '%s\\n%s' \"$sq1\" \"$sq2\" | grep -qE \"$pat\"\n+ remove only invisible characters, keep spaces, so separate words stay apart\n```\n\n**Options:** A. Hold it back when unsure: nothing can leak, you lose the odd review of the review job itself (recommended) · B. Post it when unsure (you see every review; a key spelled out with spaces between its letters would get through)\n\n**New to this?** key = a password-like code that lets a program sign in. Held back = replaced by a short notice with a link to the run.\n\n</details>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-reviewer",
+         "databaseId": 345660606
+        },
+        "editor": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        },
+        "userContentEdits": {
+         "totalCount": 2,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATlLFzw="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-21T12:26:12Z",
+           "editedAt": "2026-10-21T12:26:12Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=review-546 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #546. Tick one box per question, or answer in chat.\n>\n> **1. When the check isn't sure, should it hold the review back (safer, but you sometimes lose a review), or post it (you always see the review, but a key split by spaces could get through)?**\n> - [x] 1 · Hold it back when unsure: nothing can leak, you lose the odd review of the review job itself 🟩\n> - [ ] 1 · Post it when unsure (you see every review; a key spelled out with spaces between its letters would get through)\n\n<sub>PR #546 · checked by codeapplied-reviewer · 2026-10-21 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** makes the GitHub review hold back any report with hidden web code\n\n### 1. 🟡 A review that names a key's first letters gets held back\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** To catch a key hidden with spaces or invisible characters, the check also reads the report with every space and mark removed. Then a harmless mention of how a key starts, followed by ordinary words, looks like a whole key, and the review is replaced by a notice.\n\n**Why it matters:** Reviews of the review job itself mention how keys start, so those reviews would be held back. Nothing leaks either way except in option B's rare case.\n\n**Where:** `.github/workflows/pr-review.yml:199` · **Checked by:** Ran the step's exact commands under `bash -e` on fake text: prose naming the prefixes was held; a normal report posted.\n\n```diff\n- printf '%s\\n%s' \"$sq1\" \"$sq2\" | grep -qE \"$pat\"\n+ remove only invisible characters, keep spaces, so separate words stay apart\n```\n\n**Options:** A. Hold it back when unsure: nothing can leak, you lose the odd review of the review job itself (recommended) · B. Post it when unsure (you see every review; a key spelled out with spaces between its letters would get through)\n\n**New to this?** key = a password-like code that lets a program sign in. Held back = replaced by a short notice with a link to the run.\n\n</details>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-21T12:26:12Z",
+           "editedAt": "2026-10-21T12:14:33Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=review-546 way=A rule=each:1 -->\n> [!IMPORTANT]\n> @codeapplied **1 question for you** about PR #546. Tick one box per question, or answer in chat.\n>\n> **1. When the check isn't sure, should it hold the review back (safer, but you sometimes lose a review), or post it (you always see the review, but a key split by spaces could get through)?**\n> - [ ] 1 · Hold it back when unsure: nothing can leak, you lose the odd review of the review job itself 🟩\n> - [ ] 1 · Post it when unsure (you see every review; a key spelled out with spaces between its letters would get through)\n\n<sub>PR #546 · checked by codeapplied-reviewer · 2026-10-21 IST</sub>\n\n<details><summary>Details (for Claude)</summary>\n\n**What this PR does:** makes the GitHub review hold back any report with hidden web code\n\n### 1. 🟡 A review that names a key's first letters gets held back\n🟡 minor, worth fixing · choice · does not block the merge\n\n**Plain words:** To catch a key hidden with spaces or invisible characters, the check also reads the report with every space and mark removed. Then a harmless mention of how a key starts, followed by ordinary words, looks like a whole key, and the review is replaced by a notice.\n\n**Why it matters:** Reviews of the review job itself mention how keys start, so those reviews would be held back. Nothing leaks either way except in option B's rare case.\n\n**Where:** `.github/workflows/pr-review.yml:199` · **Checked by:** Ran the step's exact commands under `bash -e` on fake text: prose naming the prefixes was held; a normal report posted.\n\n```diff\n- printf '%s\\n%s' \"$sq1\" \"$sq2\" | grep -qE \"$pat\"\n+ remove only invisible characters, keep spaces, so separate words stay apart\n```\n\n**Options:** A. Hold it back when unsure: nothing can leak, you lose the odd review of the review job itself (recommended) · B. Post it when unsure (you see every review; a key spelled out with spaces between its letters would get through)\n\n**New to this?** key = a password-like code that lets a program sign in. Held back = replaced by a short notice with a link to the run.\n\n</details>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-reviewer",
+            "databaseId": 345660606
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6315862177,
+        "createdAt": "2026-10-21T12:26:23Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=review-546 -->\n✅ **review-546** answered (way A, rule `each:1`):\n\n- 1 · Hold it back when unsure: nothing can leak, you lose the odd review of the review job itself 🟩",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6356381442,
+        "createdAt": "2026-10-23T03:04:56Z",
+        "lastEditedAt": null,
+        "body": "Closed as not planned: the GitHub review is removed, review stays on the VM (#541).",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "committed",
+   "created_at": "2026-10-21T12:08:41Z",
+   "actor": null,
+   "sha": "f95752bd03e9d5f1bfd0ec56b80179842da0ae79"
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-21T12:09:51Z",
+   "actor": null,
+   "sha": "43a6e86b647a4686772360e90796324a985a99fa"
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-21T12:10:37Z",
+   "actor": null,
+   "sha": "a7aebcd52f90019894e8fd4e48640592e621001d"
+  },
+  {
+   "event": "committed",
+   "created_at": "2026-10-21T12:12:33Z",
+   "actor": null,
+   "sha": "cd9f90dfd84f6a050f401eee75e23a4aa6e103c9"
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-21T12:14:34Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-21T12:14:34Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-21T12:14:36Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-21T12:14:44Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-21T12:26:25Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-21T12:26:26Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "unassigned",
+   "created_at": "2026-10-21T12:26:27Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-21T14:36:07Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 541,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-22T14:28:22Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 540,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "closed",
+   "created_at": "2026-10-23T03:04:57Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "state_reason": null
+  },
+  {
+   "event": "head_ref_deleted",
+   "created_at": "2026-10-23T03:04:59Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-23T03:25:36Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 550,
+    "type": "issue"
+   }
+  }
+ ]
+}

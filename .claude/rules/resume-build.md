@@ -10,4 +10,4 @@ paths:
 
 # Resume versions
 
-Edit the version's Selection JSON with Edit, then `bun resume/build.ts <selection.json> <draft name>` builds it into `resume/drafts/`.
+Edit the version's Selection JSON with Edit, then `bun resume/build.ts [--issue <n> | --job <id>] <selection.json> <draft name>` builds it into that issue's or Job's Drafts folder in `navigator-data/drafts/` (inside an issue's worktree the issue is read from its folder name).

@@ -1,0 +1,12 @@
+# The reconciler (#870): one pass of scripts/relay/reconcile.ts, run every 5 min by relay-reconcile.timer.
+# Installed with 'systemctl --user link' from the main folder (docs/vm-setup.md, Relay reconciler); the main
+# folder runs the merged code. Its output is in 'journalctl --user -u relay-reconcile'.
+[Unit]
+Description=navigator relay reconciler: answered Questions no chat spent (#870)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/joy/navigator
+Environment=PATH=/home/joy/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/joy/.local/bin/bun /home/joy/navigator/scripts/relay/reconcile.ts run
+TimeoutStartSec=4min

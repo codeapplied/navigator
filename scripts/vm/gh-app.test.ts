@@ -89,7 +89,6 @@ const run = (args: string[]) => {
   return { code: r.exitCode, err: r.stderr.toString(), out: r.stdout.toString(), log: existsSync(log) ? readFileSync(log, "utf8") : "" };
 };
 const now = () => Math.floor(Date.now() / 1000);
-const writeUser = (u: object) => { writeFileSync(userFile, JSON.stringify(u)); chmodSync(userFile, 0o600); };
 
 test("refuses without the private key, or with one others can read", () => {
   rmSync(keyFile);
@@ -131,15 +130,61 @@ test("a gh subcommand without the gh in front gets the corrected command, and ru
   expect(r.err).toContain("did you mean: /home/joy/.local/bin/gh-app gh issue view 153 --json title");
   for (const sub of ["pr", "api", "repo", "label", "release", "run", "search", "project", "workflow"])
     expect(run([sub, "list"]).err).toContain(`gh-app gh ${sub} list`);
-  expect(run(["clone"]).err).toContain("allowed: gh, me gh");
+  expect(run(["clone"]).err).toContain("allowed: gh, review gh");
 });
 
 test("flags after the subcommand, and flag values that name no outside path, still run", () => {
   for (const args of [["gh", "issue", "list", "-R", "o/r"], ["gh", "issue", "list", "-Ro/r"], ["gh", "issue", "create", "--title=a/b"],
     ["gh", "api", "-X", "GET", "x", "-f", "ref=refs/heads/y"], ["gh", "api", "x", "--method=GET"], ["gh", "status", "-o", "codeapplied"],
     // gh api's typed values: a number or true/false, sent as JSON rather than a string (#170).
-    ["gh", "api", "x", "-F", "a=1"], ["gh", "api", "x", "--field", "a=true"], ["gh", "api", "x", "-F", "a[][b]=5", "-f", "c=d"]]) {
+    ["gh", "api", "--write", "x", "-F", "a=1"], ["gh", "api", "--write", "x", "--field", "a=true"],
+    ["gh", "api", "--write", "x", "-F", "a[][b]=5", "-f", "c=d"]]) {
     expect(run(args).code).toBe(0);
+  }
+});
+
+const retryWords = (err: string) => {
+  const hint = err.split("/home/joy/.local/bin/gh-app ")[1].trim();
+  return Bun.spawnSync(["bash", "-c", `printf '%s\\0' ${hint}`]).stdout.toString().split("\0").slice(0, -1);
+};
+
+test("a gh api write runs only with --write right after 'api', which never reaches gh; reads need none (#837)", () => {
+  const writes = [["api", "-X", "DELETE", "repos/o/r/git/refs/heads/x"], ["api", "-Xdelete", "x"], ["api", "-X=put", "x"],
+    ["api", "--method=post", "x"], ["api", "-X", "patch", "x"], ["api", "--method", "DELETE", "x"],
+    ["api", "-X", "GET", "-X", "DELETE", "x"], ["api", "x", "-f", "a=b"], ["api", "x", "-fa=b"], ["api", "x", "--raw-field=a=b"],
+    ["api", "x", "--field", "a=1"], ["api", "x", "-F", "a=1"], ["api", "graphql", "-f", "query=mutation { x }"],
+    ["api", "-f", "query=mutation{x}", "graphql"], ["api", "graphql", "--raw-field=query=MUTATION { x }"],
+    ["api", "graphql", "-X", "DELETE", "-f", "query={ x }"],
+    // Calls it can't read count as writes: a bundle hiding -X, an unknown flag, a second endpoint, a flag with no value.
+    ["api", "-iX", "DELETE", "x"], ["api", "-iXdelete", "x"], ["api", "--bogus", "x"], ["api", "graphql", "x", "-f", "a=b"],
+    ["api", "x", "-X"], ["api", "-X", "POST", "x", "-f", "title=My goal $(touch pwned)"]];
+  for (const w of writes) {
+    rmSync(log, { force: true });
+    const r = run(["gh", ...w]);
+    expect(r).toMatchObject({ code: 2, log: "" });
+    // The retry form, read back by the shell, is the same words with --write after 'api': a value with
+    // spaces or a $( stays one word.
+    expect(retryWords(r.err)).toEqual(["gh", "api", "--write", ...w.slice(1)]);
+    rmSync(log, { force: true });
+    const ok = run(["gh", "api", "--write", ...w.slice(1)]);
+    expect(ok.code).toBe(0);
+    expect(ok.log).toContain(`gh ${w.join(" ")}\n`);
+    expect(ok.log).not.toContain("--write");
+  }
+  // The retry form keeps --only where it was typed.
+  expect(run(["gh", "--only", "issues=write", "api", "-X", "POST", "x"]).err).toContain("gh-app gh --only issues=write api --write -X POST x");
+  // --write anywhere else is refused, so the ask rule's 'api --write' prefix always matches a write.
+  for (const w of [["api", "-X", "DELETE", "x", "--write"], ["api", "x", "--write", "-f", "a=b"], ["api", "--write", "--write", "x"]]) {
+    rmSync(log, { force: true });
+    expect(run(["gh", ...w])).toMatchObject({ code: 2, log: "" });
+  }
+  for (const r of [["api", "repos/o/r"], ["api", "user", "--jq", ".login"], ["api", "-X", "GET", "x", "-f", "per_page=100"],
+    ["api", "x", "--method=get"], ["api", "graphql", "-f", "query={ viewer { login } }"], ["api", "graphql", "-F", "n=1", "-f", "query=query($n: Int) { x }"],
+    ["api", "--paginate", "--slurp", "-i", "x", "-H", "Accept: a", "-q", ".x"], ["api", "x", "--cache=1h", "-p", "y"]]) {
+    rmSync(log, { force: true });
+    const ok = run(["gh", ...r]);
+    expect(ok.code).toBe(0);
+    expect(ok.log).toContain(`gh ${r.join(" ")}\n`);
   }
 });
 
@@ -213,51 +258,15 @@ test("an app key GitHub refuses stops the run with GitHub's reason and runs noth
   expect(r.log).not.toContain("gh issue");
 });
 
-test("me gh uses the saved user key while it is fresh", () => {
-  expect(run(["me", "gh", "repo", "list"]).code).toBe(2); // not signed in yet
-  writeUser({ access_token: "ghu_SAVED", refresh_token: "ghr_SAVED", expires_at: now() + 3600, refresh_expires_at: now() + 86400 });
-  const r = run(["me", "gh", "repo", "list"]);
-  expect(r.code).toBe(0);
-  expect(r.log).toContain("GH_TOKEN=ghu_SAVED");
-  expect(r.log).not.toContain("access_tokens");
-});
-
-test("me gh renews an expiring user key and saves the rotated refresh key", () => {
-  writeUser({ access_token: "ghu_OLD", refresh_token: "ghr_OLD", expires_at: now() + 60, refresh_expires_at: now() + 86400 });
-  const r = run(["me", "gh", "repo", "list"]);
-  expect(r.code).toBe(0);
-  expect(r.log).toContain("grant_type=refresh_token&refresh_token=ghr_OLD");
-  expect(r.log).not.toMatch(/curl [^\n]*ghr_OLD/); // the refresh key goes on stdin, not in arguments
-  expect(r.log).toContain("GH_TOKEN=ghu_NEW");
-  expect(r.log).not.toContain("FORM ENDS WITH NEWLINE");
-  const saved = JSON.parse(readFileSync(userFile, "utf8"));
-  expect(saved).toMatchObject({ access_token: "ghu_NEW", refresh_token: "ghr_NEW" });
-  expect(saved.expires_at).toBeGreaterThan(now() + 28000);
-  expect((Bun.spawnSync(["stat", "-c", "%a", userFile]).stdout.toString().trim())).toBe("600");
-  expect(readdirSync(state).filter((f) => f.startsWith("user."))).toEqual(["user.json"]);
-});
-
-test("a failed renewal keeps the old sign-in file and asks for a new login", () => {
-  writeUser({ access_token: "ghu_OLD", refresh_token: "ghr_OLD", expires_at: now() + 60, refresh_expires_at: now() + 86400 });
-  writeFileSync(join(dir, "refresh-answer"), '{"error":"bad_refresh_token"}');
-  const r = run(["me", "gh", "repo", "list"]);
-  expect(r.code).toBe(2);
-  expect(r.err).toContain("gh-app login");
-  expect(JSON.parse(readFileSync(userFile, "utf8")).refresh_token).toBe("ghr_OLD");
-  writeUser({ access_token: "ghu_OLD", refresh_token: "ghr_OLD", expires_at: now() - 60, refresh_expires_at: now() - 1 });
-  expect(run(["me", "gh", "repo", "list"])).toMatchObject({ code: 2 });
-});
-
-test("login shows the code, waits for approval and saves the user key privately", () => {
-  rmSync(state, { recursive: true });
-  const r = run(["login"]);
-  expect(r.code).toBe(0);
-  expect(r.out).toContain("Open https://github.com/login/device and enter the code ABCD-1234");
-  expect(r.out).toContain("signed in as codeapplied");
-  expect(r.out).not.toContain("ghu_FIRST");
-  expect(r.log).not.toContain("FORM ENDS WITH NEWLINE");
-  expect(JSON.parse(readFileSync(userFile, "utf8"))).toMatchObject({ access_token: "ghu_FIRST", refresh_token: "ghr_FIRST" });
-  expect((Bun.spawnSync(["stat", "-c", "%a", userFile]).stdout.toString().trim())).toBe("600");
+// #856: nothing run from a chat acts as the job seeker, so 'me' and 'login' are gone, even with a saved sign-in.
+test("me gh and login are refused, and run nothing", () => {
+  writeFileSync(userFile, JSON.stringify({ access_token: "ghu_SAVED", refresh_token: "r", expires_at: now() + 3600, refresh_expires_at: now() + 99999 }));
+  chmodSync(userFile, 0o600);
+  for (const args of [["me", "gh", "repo", "list"], ["login"]]) {
+    const r = run(args);
+    expect(r).toMatchObject({ code: 2, log: "" });
+    expect(r.err).toContain("allowed: gh, review gh, git clone, git push, git fetch");
+  }
 });
 
 // navigator #337: navi-keys only fetches; Claude's account makes the clone from the mirror, so it
@@ -340,6 +349,19 @@ test("'navigator' pushes from the project checkout, not from ~/forks", () => {
 });
 
 // navigator #353: the history backup pushes the data folder through the app, not a key of its own.
+test("'claude-config' and 'learn-vm' push and fetch ~/.claude and ~/learn-vm, not from ~/forks", () => {
+  for (const [name, folder] of [["claude-config", ".claude"], ["learn-vm", "learn-vm"]]) {
+    makeClone("", `https://github.com/codeapplied/${name}.git`, join(home, folder));
+    makeClone("", "https://github.com/codeapplied/other.git", join(home, `forks/${name}`));
+    const r = run(["git", "push", name, "origin", "master"]);
+    expect(r.code).toBe(0);
+    expect(r.log).toContain(`push https://github.com/codeapplied/${name}.git master`);
+    const f = run(["git", "fetch", name, "origin"]);
+    expect(f.code).toBe(0);
+    expect(f.out).toContain(`now, in ${join(home, folder)}: git fetch ${join(home, `mirrors/${name}.git`)}`);
+  }
+});
+
 test("'navigator-data' pushes and fetches the data folder, not from ~/forks", () => {
   makeClone("", "https://github.com/codeapplied/navigator-data.git", join(home, "navigator-data"));
   makeClone("", "https://github.com/codeapplied/other.git", join(home, "forks/navigator-data"));

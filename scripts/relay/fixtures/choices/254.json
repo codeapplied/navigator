@@ -1,0 +1,1288 @@
+{
+ "number": 254,
+ "saved": "2026-11-08T15:00:47.980Z",
+ "record": {
+  "data": {
+   "repository": {
+    "issue": {
+     "__typename": "Issue",
+     "number": 254,
+     "title": "Compare everything built so far with published skills, plugins and standard practice, and take what is better",
+     "databaseId": 5859278440,
+     "createdAt": "2026-10-15T02:57:05Z",
+     "lastEditedAt": null,
+     "body": "## What you asked\n\nFrom #250 (2026-10-15): \"the way I started to use issues and started to tell you how to use issues, you might already knew in a better way.\" The same may hold for the Resume pipeline.\n\n## Problem\n\n`/yaarjoy-navi-write` was built without comparing it to published skills that do the same job.\n\n> [!NOTE]\n> Found by web search 2026-10-15, not yet read in full:\n>\n> | Skill | Licence |\n> |---|---|\n> | [varunr89/resume-tailoring-skill](https://github.com/varunr89/resume-tailoring-skill) | MIT |\n> | [olegvg/resume-tailor-plugin](https://github.com/olegvg/resume-tailor-plugin) | check |\n> | [ComposioHQ/awesome-claude-skills tailored-resume-generator](https://github.com/ComposioHQ/awesome-claude-skills/blob/master/tailored-resume-generator/SKILL.md) | check |\n> | [neeshykha/claude-resume-pipeline](https://github.com/neeshykha/claude-resume-pipeline) | check |\n\n## Done when\n\n- [ ] Each one read; a table of what it does that `/yaarjoy-navi-write` and `docs/resume-pipeline.md` don't, and the reverse\n- [ ] Each idea worth taking goes to the job seeker with its trade-off; taken ones become changes or issues\n- [ ] Nothing installed unless the job seeker picks it (Install hygiene)\n\n## Not included\n\n- Replacing `/yaarjoy-navi-write`: its honesty rules and Portfolio link stay\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+     "author": {
+      "__typename": "Bot",
+      "login": "codeapplied-navigator",
+      "databaseId": 340750152
+     },
+     "editor": null,
+     "userContentEdits": {
+      "totalCount": 0,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": []
+     },
+     "comments": {
+      "totalCount": 14,
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": null
+      },
+      "nodes": [
+       {
+        "databaseId": 6184175141,
+        "createdAt": "2026-10-15T04:07:45Z",
+        "lastEditedAt": null,
+        "body": "Rewrite of the issue above, agreed 2026-10-15\n\n## What you asked\n\nFrom #250: \"the way I started to use issues and started to tell you how to use issues, you might already knew in a better way.\" Widened from resume skills: \"i want it to be agnostic\", meaning any area, not resumes only.\n\n## Problem\n\n#250 makes Claude look for ready-made tools **before** building. Nothing looks back at what is **already built**: 27 pieces never compared with published skills, plugins or standard practice, and better ones keep being published.\n\n| Kind | Count | Examples |\n|---|---|---|\n| Ways of working (rules) | `safe-execution.md`, `plain-language.md`, global and navigator `CLAUDE.md`, `AGENTS.md` | issue order, start check, labels, Claude's pane |\n| Skills | 11 | `yaarjoy-git`, `yaarjoy-navi-write`, `yaarjoy-navi-ingest` |\n| Hooks | 12 | fence, work-guard, stop-check |\n\n## Done when\n\n- [ ] Every piece read against published skills, plugins and standard practice: ways of working first, then skills, then hooks\n- [ ] One comment per area here: each idea with what it gains and gives up; the job seeker replies in the issue (Lavish page only when an idea needs a picture)\n- [ ] Each idea the job seeker picks is filed as its own issue\n- [ ] Last step: ask whether to add a repeating check (B), with the number of ideas the sweep found\n\n## Not included\n\n- Replacing any of the job seeker's skills, rules or hooks: a picked idea is added into their own piece, never swapped for someone else's\n- Installing anything without the job seeker's yes (Install hygiene)\n- The repeating check itself: asked at the end, filed separately if wanted\n\n## Decisions\n\n```\n╔══════════════════════════════════════╗\n║ Q1 agnostic: all areas, not resume   ║\n║ Q2 A now (one sweep); B asked at end ║\n║ Q3 read only, nothing installed      ║\n║ Q4 one comment per area, adapted to  ║\n║    feedback                          ║\n║ Q5 picks become own issues           ║\n╚══════════════════════════════════════╝\n```\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6184223930,
+        "createdAt": "2026-10-15T04:11:43Z",
+        "lastEditedAt": "2026-10-15T16:57:43Z",
+        "body": "<!-- choice id=area1 way=A rule=\"box:Done choosing\" -->\n## Area 1 of 3: ways of working\n\nCompared: `~/.claude/CLAUDE.md`, `rules/safe-execution.md`, `rules/plain-language.md`, navigator `CLAUDE.md` + `AGENTS.md`, `docs/agents/slips.md`, `triage-labels.md`\nAgainst: the 4 known marketplaces (every plugin's description), the mattpocock skills already installed, CCPM (github.com/automazeio/ccpm), Anthropic's docs (code.claude.com/docs/en/claude-md, read 2026-10-15) and article \"Steering Claude Code\" (claude.com, 2026-06-18)\n\n> [!NOTE]\n> 🟦 Your system already matches standard practice in most places: issues + board + blocked-by + worktree per issue is what CCPM does; labels map onto mattpocock's triage roles; `~/learn-vm` already uses mattpocock's `teach` layout. Nothing below replaces any of it.\n\n### The main finding\n\n🟨 Anthropic: instruction files are advice, not rules; \"if Claude keeps doing something despite a rule, the file is probably too long and the rule is getting lost\". Target: under 200 lines per file.\n\n| File (loaded in every chat) | Lines | Words |\n|---|---|---|\n| `~/.claude/CLAUDE.md` | 70 | 1,144 |\n| `rules/plain-language.md` | 83 | 1,765 |\n| `rules/safe-execution.md` | 68 | 1,625 |\n| navigator `CLAUDE.md` | 108 | 1,847 |\n| navigator `AGENTS.md` | 48 | 1,304 |\n| **total** | **377** | **7,685** |\n\nEach file passes the line target, but lines are long: 7,685 words is roughly what 700+ normal lines hold, all loaded before you type anything.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 1 | Run `/doctor prompt-audit` once: Anthropic's built-in checker for these files (needs v2.1.283+, this VM has 2.1.292). Nothing to install | Anthropic docs | a second opinion from the tool's maker on what to trim or move | some usage, like `/insights`; every change it suggests still needs your yes | nothing changes by running it |\n| 2 | Move step-by-step procedures out of the always-loaded files into skills or rules that load only when needed (e.g. the Claude's-pane steps, Milestones, the weekly review steps) | Anthropic docs: \"multi-step procedure → skill or path-scoped rule\" | shorter always-on files, so the rules that matter get followed more | a moved rule loads only when its trigger fires; a missed trigger means a missed rule | move it back |\n| 3 | Move the 57-entry Learning/Know list out of `plain-language.md` into `~/learn-vm/GLOSSARY.md` (exists already), keep only the rules | `teach` layout you already use | about a third of that file stops loading in every chat; terms live with the lessons | Claude reads the list only when explaining, so a term may get a gloss you no longer need | move it back |\n| 4 | Turn a term you ask about 3 times (sandbox: 2026-10-10, -11, -14) into a `/teach` lesson in `~/learn-vm`, instead of another gloss | `teach` (installed) | the term sticks: lessons use recall practice, glosses don't | your time, outside the job hunt | skip lessons any time |\n| 5 | Add 3 checks from `retro` to the weekly slips review: rules that change nothing (\"no-ops\"), costly tool calls, files Claude took long to find | `retro` (installed) | the review starts pruning rules, not only adding them | review takes longer | drop the checks |\n| 6 | Put the reply-shape rules (plain words, tables, side notes, Next move) in an **output style**: a file Claude Code puts in its top-priority instructions | Anthropic article: output styles \"carry the highest instruction-following weight\" | the rules you correct most get the most weight | replaces Claude Code's default style unless one setting is kept on; needs care | switch style back with `/config` |\n\n🟩 My picks: **1 first**, since 2, 3 and 6 are easier to judge with its report. Then 3 and 5. 4 and 6 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [x] 1 Run `/doctor prompt-audit` 🟩\n- [x] 2 Move procedures out of always-loaded files\n- [x] 3 Move the Learning/Know list to `~/learn-vm/GLOSSARY.md` 🟩\n- [x] 4 `/teach` lesson for terms asked 3 times\n- [x] 5 Add `retro`'s checks to the slips review 🟩\n- [x] 6 Reply-shape rules as an output style\n- [x] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| CCPM (PRD → epic → issues → parallel agents) | you already have the same loop; its extra is splitting one issue across many agents, which costs more and needs your agent choice each time |\n| `wait-what`, ASD-STE100 Simplified English | your \"unclear\" rule already does this |\n| `wayfinder`, `triage`, `to-tickets` | already mapped in `triage-labels.md` |\n| auto memory | you chose memory off |\n| `learning-output-style`, `explanatory-output-style` plugins | they teach code, not plain words |\n| `hookify`, `git-guardrails` | hooks: area 3 |\n\nNext: area 2, skills.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "userContentEdits": {
+         "totalCount": 10,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATBsz5M="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-15T16:57:43Z",
+           "editedAt": "2026-10-15T16:57:43Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=area1 way=A rule=\"box:Done choosing\" -->\n## Area 1 of 3: ways of working\n\nCompared: `~/.claude/CLAUDE.md`, `rules/safe-execution.md`, `rules/plain-language.md`, navigator `CLAUDE.md` + `AGENTS.md`, `docs/agents/slips.md`, `triage-labels.md`\nAgainst: the 4 known marketplaces (every plugin's description), the mattpocock skills already installed, CCPM (github.com/automazeio/ccpm), Anthropic's docs (code.claude.com/docs/en/claude-md, read 2026-10-15) and article \"Steering Claude Code\" (claude.com, 2026-06-18)\n\n> [!NOTE]\n> 🟦 Your system already matches standard practice in most places: issues + board + blocked-by + worktree per issue is what CCPM does; labels map onto mattpocock's triage roles; `~/learn-vm` already uses mattpocock's `teach` layout. Nothing below replaces any of it.\n\n### The main finding\n\n🟨 Anthropic: instruction files are advice, not rules; \"if Claude keeps doing something despite a rule, the file is probably too long and the rule is getting lost\". Target: under 200 lines per file.\n\n| File (loaded in every chat) | Lines | Words |\n|---|---|---|\n| `~/.claude/CLAUDE.md` | 70 | 1,144 |\n| `rules/plain-language.md` | 83 | 1,765 |\n| `rules/safe-execution.md` | 68 | 1,625 |\n| navigator `CLAUDE.md` | 108 | 1,847 |\n| navigator `AGENTS.md` | 48 | 1,304 |\n| **total** | **377** | **7,685** |\n\nEach file passes the line target, but lines are long: 7,685 words is roughly what 700+ normal lines hold, all loaded before you type anything.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 1 | Run `/doctor prompt-audit` once: Anthropic's built-in checker for these files (needs v2.1.283+, this VM has 2.1.292). Nothing to install | Anthropic docs | a second opinion from the tool's maker on what to trim or move | some usage, like `/insights`; every change it suggests still needs your yes | nothing changes by running it |\n| 2 | Move step-by-step procedures out of the always-loaded files into skills or rules that load only when needed (e.g. the Claude's-pane steps, Milestones, the weekly review steps) | Anthropic docs: \"multi-step procedure → skill or path-scoped rule\" | shorter always-on files, so the rules that matter get followed more | a moved rule loads only when its trigger fires; a missed trigger means a missed rule | move it back |\n| 3 | Move the 57-entry Learning/Know list out of `plain-language.md` into `~/learn-vm/GLOSSARY.md` (exists already), keep only the rules | `teach` layout you already use | about a third of that file stops loading in every chat; terms live with the lessons | Claude reads the list only when explaining, so a term may get a gloss you no longer need | move it back |\n| 4 | Turn a term you ask about 3 times (sandbox: 2026-10-10, -11, -14) into a `/teach` lesson in `~/learn-vm`, instead of another gloss | `teach` (installed) | the term sticks: lessons use recall practice, glosses don't | your time, outside the job hunt | skip lessons any time |\n| 5 | Add 3 checks from `retro` to the weekly slips review: rules that change nothing (\"no-ops\"), costly tool calls, files Claude took long to find | `retro` (installed) | the review starts pruning rules, not only adding them | review takes longer | drop the checks |\n| 6 | Put the reply-shape rules (plain words, tables, side notes, Next move) in an **output style**: a file Claude Code puts in its top-priority instructions | Anthropic article: output styles \"carry the highest instruction-following weight\" | the rules you correct most get the most weight | replaces Claude Code's default style unless one setting is kept on; needs care | switch style back with `/config` |\n\n🟩 My picks: **1 first**, since 2, 3 and 6 are easier to judge with its report. Then 3 and 5. 4 and 6 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [x] 1 Run `/doctor prompt-audit` 🟩\n- [x] 2 Move procedures out of always-loaded files\n- [x] 3 Move the Learning/Know list to `~/learn-vm/GLOSSARY.md` 🟩\n- [x] 4 `/teach` lesson for terms asked 3 times\n- [x] 5 Add `retro`'s checks to the slips review 🟩\n- [x] 6 Reply-shape rules as an output style\n- [x] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| CCPM (PRD → epic → issues → parallel agents) | you already have the same loop; its extra is splitting one issue across many agents, which costs more and needs your agent choice each time |\n| `wait-what`, ASD-STE100 Simplified English | your \"unclear\" rule already does this |\n| `wayfinder`, `triage`, `to-tickets` | already mapped in `triage-labels.md` |\n| auto memory | you chose memory off |\n| `learning-output-style`, `explanatory-output-style` plugins | they teach code, not plain words |\n| `hookify`, `git-guardrails` | hooks: area 3 |\n\nNext: area 2, skills.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-10-15T13:54:22Z",
+           "editedAt": "2026-10-15T13:54:22Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "## Area 1 of 3: ways of working\n\nCompared: `~/.claude/CLAUDE.md`, `rules/safe-execution.md`, `rules/plain-language.md`, navigator `CLAUDE.md` + `AGENTS.md`, `docs/agents/slips.md`, `triage-labels.md`\nAgainst: the 4 known marketplaces (every plugin's description), the mattpocock skills already installed, CCPM (github.com/automazeio/ccpm), Anthropic's docs (code.claude.com/docs/en/claude-md, read 2026-10-15) and article \"Steering Claude Code\" (claude.com, 2026-06-18)\n\n> [!NOTE]\n> 🟦 Your system already matches standard practice in most places: issues + board + blocked-by + worktree per issue is what CCPM does; labels map onto mattpocock's triage roles; `~/learn-vm` already uses mattpocock's `teach` layout. Nothing below replaces any of it.\n\n### The main finding\n\n🟨 Anthropic: instruction files are advice, not rules; \"if Claude keeps doing something despite a rule, the file is probably too long and the rule is getting lost\". Target: under 200 lines per file.\n\n| File (loaded in every chat) | Lines | Words |\n|---|---|---|\n| `~/.claude/CLAUDE.md` | 70 | 1,144 |\n| `rules/plain-language.md` | 83 | 1,765 |\n| `rules/safe-execution.md` | 68 | 1,625 |\n| navigator `CLAUDE.md` | 108 | 1,847 |\n| navigator `AGENTS.md` | 48 | 1,304 |\n| **total** | **377** | **7,685** |\n\nEach file passes the line target, but lines are long: 7,685 words is roughly what 700+ normal lines hold, all loaded before you type anything.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 1 | Run `/doctor prompt-audit` once: Anthropic's built-in checker for these files (needs v2.1.283+, this VM has 2.1.292). Nothing to install | Anthropic docs | a second opinion from the tool's maker on what to trim or move | some usage, like `/insights`; every change it suggests still needs your yes | nothing changes by running it |\n| 2 | Move step-by-step procedures out of the always-loaded files into skills or rules that load only when needed (e.g. the Claude's-pane steps, Milestones, the weekly review steps) | Anthropic docs: \"multi-step procedure → skill or path-scoped rule\" | shorter always-on files, so the rules that matter get followed more | a moved rule loads only when its trigger fires; a missed trigger means a missed rule | move it back |\n| 3 | Move the 57-entry Learning/Know list out of `plain-language.md` into `~/learn-vm/GLOSSARY.md` (exists already), keep only the rules | `teach` layout you already use | about a third of that file stops loading in every chat; terms live with the lessons | Claude reads the list only when explaining, so a term may get a gloss you no longer need | move it back |\n| 4 | Turn a term you ask about 3 times (sandbox: 2026-10-10, -11, -14) into a `/teach` lesson in `~/learn-vm`, instead of another gloss | `teach` (installed) | the term sticks: lessons use recall practice, glosses don't | your time, outside the job hunt | skip lessons any time |\n| 5 | Add 3 checks from `retro` to the weekly slips review: rules that change nothing (\"no-ops\"), costly tool calls, files Claude took long to find | `retro` (installed) | the review starts pruning rules, not only adding them | review takes longer | drop the checks |\n| 6 | Put the reply-shape rules (plain words, tables, side notes, Next move) in an **output style**: a file Claude Code puts in its top-priority instructions | Anthropic article: output styles \"carry the highest instruction-following weight\" | the rules you correct most get the most weight | replaces Claude Code's default style unless one setting is kept on; needs care | switch style back with `/config` |\n\n🟩 My picks: **1 first**, since 2, 3 and 6 are easier to judge with its report. Then 3 and 5. 4 and 6 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [x] 1 Run `/doctor prompt-audit` 🟩\n- [x] 2 Move procedures out of always-loaded files\n- [x] 3 Move the Learning/Know list to `~/learn-vm/GLOSSARY.md` 🟩\n- [x] 4 `/teach` lesson for terms asked 3 times\n- [x] 5 Add `retro`'s checks to the slips review 🟩\n- [x] 6 Reply-shape rules as an output style\n- [x] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| CCPM (PRD → epic → issues → parallel agents) | you already have the same loop; its extra is splitting one issue across many agents, which costs more and needs your agent choice each time |\n| `wait-what`, ASD-STE100 Simplified English | your \"unclear\" rule already does this |\n| `wayfinder`, `triage`, `to-tickets` | already mapped in `triage-labels.md` |\n| auto memory | you chose memory off |\n| `learning-output-style`, `explanatory-output-style` plugins | they teach code, not plain words |\n| `hookify`, `git-guardrails` | hooks: area 3 |\n\nNext: area 2, skills.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T13:54:20Z",
+           "editedAt": "2026-10-15T13:54:20Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "## Area 1 of 3: ways of working\n\nCompared: `~/.claude/CLAUDE.md`, `rules/safe-execution.md`, `rules/plain-language.md`, navigator `CLAUDE.md` + `AGENTS.md`, `docs/agents/slips.md`, `triage-labels.md`\nAgainst: the 4 known marketplaces (every plugin's description), the mattpocock skills already installed, CCPM (github.com/automazeio/ccpm), Anthropic's docs (code.claude.com/docs/en/claude-md, read 2026-10-15) and article \"Steering Claude Code\" (claude.com, 2026-06-18)\n\n> [!NOTE]\n> 🟦 Your system already matches standard practice in most places: issues + board + blocked-by + worktree per issue is what CCPM does; labels map onto mattpocock's triage roles; `~/learn-vm` already uses mattpocock's `teach` layout. Nothing below replaces any of it.\n\n### The main finding\n\n🟨 Anthropic: instruction files are advice, not rules; \"if Claude keeps doing something despite a rule, the file is probably too long and the rule is getting lost\". Target: under 200 lines per file.\n\n| File (loaded in every chat) | Lines | Words |\n|---|---|---|\n| `~/.claude/CLAUDE.md` | 70 | 1,144 |\n| `rules/plain-language.md` | 83 | 1,765 |\n| `rules/safe-execution.md` | 68 | 1,625 |\n| navigator `CLAUDE.md` | 108 | 1,847 |\n| navigator `AGENTS.md` | 48 | 1,304 |\n| **total** | **377** | **7,685** |\n\nEach file passes the line target, but lines are long: 7,685 words is roughly what 700+ normal lines hold, all loaded before you type anything.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 1 | Run `/doctor prompt-audit` once: Anthropic's built-in checker for these files (needs v2.1.283+, this VM has 2.1.292). Nothing to install | Anthropic docs | a second opinion from the tool's maker on what to trim or move | some usage, like `/insights`; every change it suggests still needs your yes | nothing changes by running it |\n| 2 | Move step-by-step procedures out of the always-loaded files into skills or rules that load only when needed (e.g. the Claude's-pane steps, Milestones, the weekly review steps) | Anthropic docs: \"multi-step procedure → skill or path-scoped rule\" | shorter always-on files, so the rules that matter get followed more | a moved rule loads only when its trigger fires; a missed trigger means a missed rule | move it back |\n| 3 | Move the 57-entry Learning/Know list out of `plain-language.md` into `~/learn-vm/GLOSSARY.md` (exists already), keep only the rules | `teach` layout you already use | about a third of that file stops loading in every chat; terms live with the lessons | Claude reads the list only when explaining, so a term may get a gloss you no longer need | move it back |\n| 4 | Turn a term you ask about 3 times (sandbox: 2026-10-10, -11, -14) into a `/teach` lesson in `~/learn-vm`, instead of another gloss | `teach` (installed) | the term sticks: lessons use recall practice, glosses don't | your time, outside the job hunt | skip lessons any time |\n| 5 | Add 3 checks from `retro` to the weekly slips review: rules that change nothing (\"no-ops\"), costly tool calls, files Claude took long to find | `retro` (installed) | the review starts pruning rules, not only adding them | review takes longer | drop the checks |\n| 6 | Put the reply-shape rules (plain words, tables, side notes, Next move) in an **output style**: a file Claude Code puts in its top-priority instructions | Anthropic article: output styles \"carry the highest instruction-following weight\" | the rules you correct most get the most weight | replaces Claude Code's default style unless one setting is kept on; needs care | switch style back with `/config` |\n\n🟩 My picks: **1 first**, since 2, 3 and 6 are easier to judge with its report. Then 3 and 5. 4 and 6 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [x] 1 Run `/doctor prompt-audit` 🟩\n- [x] 2 Move procedures out of always-loaded files\n- [x] 3 Move the Learning/Know list to `~/learn-vm/GLOSSARY.md` 🟩\n- [x] 4 `/teach` lesson for terms asked 3 times\n- [x] 5 Add `retro`'s checks to the slips review 🟩\n- [x] 6 Reply-shape rules as an output style\n- [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| CCPM (PRD → epic → issues → parallel agents) | you already have the same loop; its extra is splitting one issue across many agents, which costs more and needs your agent choice each time |\n| `wait-what`, ASD-STE100 Simplified English | your \"unclear\" rule already does this |\n| `wayfinder`, `triage`, `to-tickets` | already mapped in `triage-labels.md` |\n| auto memory | you chose memory off |\n| `learning-output-style`, `explanatory-output-style` plugins | they teach code, not plain words |\n| `hookify`, `git-guardrails` | hooks: area 3 |\n\nNext: area 2, skills.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T13:53:40Z",
+           "editedAt": "2026-10-15T13:53:40Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "## Area 1 of 3: ways of working\n\nCompared: `~/.claude/CLAUDE.md`, `rules/safe-execution.md`, `rules/plain-language.md`, navigator `CLAUDE.md` + `AGENTS.md`, `docs/agents/slips.md`, `triage-labels.md`\nAgainst: the 4 known marketplaces (every plugin's description), the mattpocock skills already installed, CCPM (github.com/automazeio/ccpm), Anthropic's docs (code.claude.com/docs/en/claude-md, read 2026-10-15) and article \"Steering Claude Code\" (claude.com, 2026-06-18)\n\n> [!NOTE]\n> 🟦 Your system already matches standard practice in most places: issues + board + blocked-by + worktree per issue is what CCPM does; labels map onto mattpocock's triage roles; `~/learn-vm` already uses mattpocock's `teach` layout. Nothing below replaces any of it.\n\n### The main finding\n\n🟨 Anthropic: instruction files are advice, not rules; \"if Claude keeps doing something despite a rule, the file is probably too long and the rule is getting lost\". Target: under 200 lines per file.\n\n| File (loaded in every chat) | Lines | Words |\n|---|---|---|\n| `~/.claude/CLAUDE.md` | 70 | 1,144 |\n| `rules/plain-language.md` | 83 | 1,765 |\n| `rules/safe-execution.md` | 68 | 1,625 |\n| navigator `CLAUDE.md` | 108 | 1,847 |\n| navigator `AGENTS.md` | 48 | 1,304 |\n| **total** | **377** | **7,685** |\n\nEach file passes the line target, but lines are long: 7,685 words is roughly what 700+ normal lines hold, all loaded before you type anything.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 1 | Run `/doctor prompt-audit` once: Anthropic's built-in checker for these files (needs v2.1.283+, this VM has 2.1.292). Nothing to install | Anthropic docs | a second opinion from the tool's maker on what to trim or move | some usage, like `/insights`; every change it suggests still needs your yes | nothing changes by running it |\n| 2 | Move step-by-step procedures out of the always-loaded files into skills or rules that load only when needed (e.g. the Claude's-pane steps, Milestones, the weekly review steps) | Anthropic docs: \"multi-step procedure → skill or path-scoped rule\" | shorter always-on files, so the rules that matter get followed more | a moved rule loads only when its trigger fires; a missed trigger means a missed rule | move it back |\n| 3 | Move the 57-entry Learning/Know list out of `plain-language.md` into `~/learn-vm/GLOSSARY.md` (exists already), keep only the rules | `teach` layout you already use | about a third of that file stops loading in every chat; terms live with the lessons | Claude reads the list only when explaining, so a term may get a gloss you no longer need | move it back |\n| 4 | Turn a term you ask about 3 times (sandbox: 2026-10-10, -11, -14) into a `/teach` lesson in `~/learn-vm`, instead of another gloss | `teach` (installed) | the term sticks: lessons use recall practice, glosses don't | your time, outside the job hunt | skip lessons any time |\n| 5 | Add 3 checks from `retro` to the weekly slips review: rules that change nothing (\"no-ops\"), costly tool calls, files Claude took long to find | `retro` (installed) | the review starts pruning rules, not only adding them | review takes longer | drop the checks |\n| 6 | Put the reply-shape rules (plain words, tables, side notes, Next move) in an **output style**: a file Claude Code puts in its top-priority instructions | Anthropic article: output styles \"carry the highest instruction-following weight\" | the rules you correct most get the most weight | replaces Claude Code's default style unless one setting is kept on; needs care | switch style back with `/config` |\n\n🟩 My picks: **1 first**, since 2, 3 and 6 are easier to judge with its report. Then 3 and 5. 4 and 6 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [x] 1 Run `/doctor prompt-audit` 🟩\n- [x] 2 Move procedures out of always-loaded files\n- [x] 3 Move the Learning/Know list to `~/learn-vm/GLOSSARY.md` 🟩\n- [x] 4 `/teach` lesson for terms asked 3 times\n- [x] 5 Add `retro`'s checks to the slips review 🟩\n- [ ] 6 Reply-shape rules as an output style\n- [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| CCPM (PRD → epic → issues → parallel agents) | you already have the same loop; its extra is splitting one issue across many agents, which costs more and needs your agent choice each time |\n| `wait-what`, ASD-STE100 Simplified English | your \"unclear\" rule already does this |\n| `wayfinder`, `triage`, `to-tickets` | already mapped in `triage-labels.md` |\n| auto memory | you chose memory off |\n| `learning-output-style`, `explanatory-output-style` plugins | they teach code, not plain words |\n| `hookify`, `git-guardrails` | hooks: area 3 |\n\nNext: area 2, skills.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T13:53:18Z",
+           "editedAt": "2026-10-15T13:53:18Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "## Area 1 of 3: ways of working\n\nCompared: `~/.claude/CLAUDE.md`, `rules/safe-execution.md`, `rules/plain-language.md`, navigator `CLAUDE.md` + `AGENTS.md`, `docs/agents/slips.md`, `triage-labels.md`\nAgainst: the 4 known marketplaces (every plugin's description), the mattpocock skills already installed, CCPM (github.com/automazeio/ccpm), Anthropic's docs (code.claude.com/docs/en/claude-md, read 2026-10-15) and article \"Steering Claude Code\" (claude.com, 2026-06-18)\n\n> [!NOTE]\n> 🟦 Your system already matches standard practice in most places: issues + board + blocked-by + worktree per issue is what CCPM does; labels map onto mattpocock's triage roles; `~/learn-vm` already uses mattpocock's `teach` layout. Nothing below replaces any of it.\n\n### The main finding\n\n🟨 Anthropic: instruction files are advice, not rules; \"if Claude keeps doing something despite a rule, the file is probably too long and the rule is getting lost\". Target: under 200 lines per file.\n\n| File (loaded in every chat) | Lines | Words |\n|---|---|---|\n| `~/.claude/CLAUDE.md` | 70 | 1,144 |\n| `rules/plain-language.md` | 83 | 1,765 |\n| `rules/safe-execution.md` | 68 | 1,625 |\n| navigator `CLAUDE.md` | 108 | 1,847 |\n| navigator `AGENTS.md` | 48 | 1,304 |\n| **total** | **377** | **7,685** |\n\nEach file passes the line target, but lines are long: 7,685 words is roughly what 700+ normal lines hold, all loaded before you type anything.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 1 | Run `/doctor prompt-audit` once: Anthropic's built-in checker for these files (needs v2.1.283+, this VM has 2.1.292). Nothing to install | Anthropic docs | a second opinion from the tool's maker on what to trim or move | some usage, like `/insights`; every change it suggests still needs your yes | nothing changes by running it |\n| 2 | Move step-by-step procedures out of the always-loaded files into skills or rules that load only when needed (e.g. the Claude's-pane steps, Milestones, the weekly review steps) | Anthropic docs: \"multi-step procedure → skill or path-scoped rule\" | shorter always-on files, so the rules that matter get followed more | a moved rule loads only when its trigger fires; a missed trigger means a missed rule | move it back |\n| 3 | Move the 57-entry Learning/Know list out of `plain-language.md` into `~/learn-vm/GLOSSARY.md` (exists already), keep only the rules | `teach` layout you already use | about a third of that file stops loading in every chat; terms live with the lessons | Claude reads the list only when explaining, so a term may get a gloss you no longer need | move it back |\n| 4 | Turn a term you ask about 3 times (sandbox: 2026-10-10, -11, -14) into a `/teach` lesson in `~/learn-vm`, instead of another gloss | `teach` (installed) | the term sticks: lessons use recall practice, glosses don't | your time, outside the job hunt | skip lessons any time |\n| 5 | Add 3 checks from `retro` to the weekly slips review: rules that change nothing (\"no-ops\"), costly tool calls, files Claude took long to find | `retro` (installed) | the review starts pruning rules, not only adding them | review takes longer | drop the checks |\n| 6 | Put the reply-shape rules (plain words, tables, side notes, Next move) in an **output style**: a file Claude Code puts in its top-priority instructions | Anthropic article: output styles \"carry the highest instruction-following weight\" | the rules you correct most get the most weight | replaces Claude Code's default style unless one setting is kept on; needs care | switch style back with `/config` |\n\n🟩 My picks: **1 first**, since 2, 3 and 6 are easier to judge with its report. Then 3 and 5. 4 and 6 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [x] 1 Run `/doctor prompt-audit` 🟩\n- [x] 2 Move procedures out of always-loaded files\n- [x] 3 Move the Learning/Know list to `~/learn-vm/GLOSSARY.md` 🟩\n- [x] 4 `/teach` lesson for terms asked 3 times\n- [ ] 5 Add `retro`'s checks to the slips review 🟩\n- [ ] 6 Reply-shape rules as an output style\n- [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| CCPM (PRD → epic → issues → parallel agents) | you already have the same loop; its extra is splitting one issue across many agents, which costs more and needs your agent choice each time |\n| `wait-what`, ASD-STE100 Simplified English | your \"unclear\" rule already does this |\n| `wayfinder`, `triage`, `to-tickets` | already mapped in `triage-labels.md` |\n| auto memory | you chose memory off |\n| `learning-output-style`, `explanatory-output-style` plugins | they teach code, not plain words |\n| `hookify`, `git-guardrails` | hooks: area 3 |\n\nNext: area 2, skills.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T13:53:14Z",
+           "editedAt": "2026-10-15T13:53:14Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "## Area 1 of 3: ways of working\n\nCompared: `~/.claude/CLAUDE.md`, `rules/safe-execution.md`, `rules/plain-language.md`, navigator `CLAUDE.md` + `AGENTS.md`, `docs/agents/slips.md`, `triage-labels.md`\nAgainst: the 4 known marketplaces (every plugin's description), the mattpocock skills already installed, CCPM (github.com/automazeio/ccpm), Anthropic's docs (code.claude.com/docs/en/claude-md, read 2026-10-15) and article \"Steering Claude Code\" (claude.com, 2026-06-18)\n\n> [!NOTE]\n> 🟦 Your system already matches standard practice in most places: issues + board + blocked-by + worktree per issue is what CCPM does; labels map onto mattpocock's triage roles; `~/learn-vm` already uses mattpocock's `teach` layout. Nothing below replaces any of it.\n\n### The main finding\n\n🟨 Anthropic: instruction files are advice, not rules; \"if Claude keeps doing something despite a rule, the file is probably too long and the rule is getting lost\". Target: under 200 lines per file.\n\n| File (loaded in every chat) | Lines | Words |\n|---|---|---|\n| `~/.claude/CLAUDE.md` | 70 | 1,144 |\n| `rules/plain-language.md` | 83 | 1,765 |\n| `rules/safe-execution.md` | 68 | 1,625 |\n| navigator `CLAUDE.md` | 108 | 1,847 |\n| navigator `AGENTS.md` | 48 | 1,304 |\n| **total** | **377** | **7,685** |\n\nEach file passes the line target, but lines are long: 7,685 words is roughly what 700+ normal lines hold, all loaded before you type anything.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 1 | Run `/doctor prompt-audit` once: Anthropic's built-in checker for these files (needs v2.1.283+, this VM has 2.1.292). Nothing to install | Anthropic docs | a second opinion from the tool's maker on what to trim or move | some usage, like `/insights`; every change it suggests still needs your yes | nothing changes by running it |\n| 2 | Move step-by-step procedures out of the always-loaded files into skills or rules that load only when needed (e.g. the Claude's-pane steps, Milestones, the weekly review steps) | Anthropic docs: \"multi-step procedure → skill or path-scoped rule\" | shorter always-on files, so the rules that matter get followed more | a moved rule loads only when its trigger fires; a missed trigger means a missed rule | move it back |\n| 3 | Move the 57-entry Learning/Know list out of `plain-language.md` into `~/learn-vm/GLOSSARY.md` (exists already), keep only the rules | `teach` layout you already use | about a third of that file stops loading in every chat; terms live with the lessons | Claude reads the list only when explaining, so a term may get a gloss you no longer need | move it back |\n| 4 | Turn a term you ask about 3 times (sandbox: 2026-10-10, -11, -14) into a `/teach` lesson in `~/learn-vm`, instead of another gloss | `teach` (installed) | the term sticks: lessons use recall practice, glosses don't | your time, outside the job hunt | skip lessons any time |\n| 5 | Add 3 checks from `retro` to the weekly slips review: rules that change nothing (\"no-ops\"), costly tool calls, files Claude took long to find | `retro` (installed) | the review starts pruning rules, not only adding them | review takes longer | drop the checks |\n| 6 | Put the reply-shape rules (plain words, tables, side notes, Next move) in an **output style**: a file Claude Code puts in its top-priority instructions | Anthropic article: output styles \"carry the highest instruction-following weight\" | the rules you correct most get the most weight | replaces Claude Code's default style unless one setting is kept on; needs care | switch style back with `/config` |\n\n🟩 My picks: **1 first**, since 2, 3 and 6 are easier to judge with its report. Then 3 and 5. 4 and 6 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [x] 1 Run `/doctor prompt-audit` 🟩\n- [ ] 2 Move procedures out of always-loaded files\n- [x] 3 Move the Learning/Know list to `~/learn-vm/GLOSSARY.md` 🟩\n- [x] 4 `/teach` lesson for terms asked 3 times\n- [ ] 5 Add `retro`'s checks to the slips review 🟩\n- [ ] 6 Reply-shape rules as an output style\n- [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| CCPM (PRD → epic → issues → parallel agents) | you already have the same loop; its extra is splitting one issue across many agents, which costs more and needs your agent choice each time |\n| `wait-what`, ASD-STE100 Simplified English | your \"unclear\" rule already does this |\n| `wayfinder`, `triage`, `to-tickets` | already mapped in `triage-labels.md` |\n| auto memory | you chose memory off |\n| `learning-output-style`, `explanatory-output-style` plugins | they teach code, not plain words |\n| `hookify`, `git-guardrails` | hooks: area 3 |\n\nNext: area 2, skills.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T13:53:12Z",
+           "editedAt": "2026-10-15T13:53:12Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "## Area 1 of 3: ways of working\n\nCompared: `~/.claude/CLAUDE.md`, `rules/safe-execution.md`, `rules/plain-language.md`, navigator `CLAUDE.md` + `AGENTS.md`, `docs/agents/slips.md`, `triage-labels.md`\nAgainst: the 4 known marketplaces (every plugin's description), the mattpocock skills already installed, CCPM (github.com/automazeio/ccpm), Anthropic's docs (code.claude.com/docs/en/claude-md, read 2026-10-15) and article \"Steering Claude Code\" (claude.com, 2026-06-18)\n\n> [!NOTE]\n> 🟦 Your system already matches standard practice in most places: issues + board + blocked-by + worktree per issue is what CCPM does; labels map onto mattpocock's triage roles; `~/learn-vm` already uses mattpocock's `teach` layout. Nothing below replaces any of it.\n\n### The main finding\n\n🟨 Anthropic: instruction files are advice, not rules; \"if Claude keeps doing something despite a rule, the file is probably too long and the rule is getting lost\". Target: under 200 lines per file.\n\n| File (loaded in every chat) | Lines | Words |\n|---|---|---|\n| `~/.claude/CLAUDE.md` | 70 | 1,144 |\n| `rules/plain-language.md` | 83 | 1,765 |\n| `rules/safe-execution.md` | 68 | 1,625 |\n| navigator `CLAUDE.md` | 108 | 1,847 |\n| navigator `AGENTS.md` | 48 | 1,304 |\n| **total** | **377** | **7,685** |\n\nEach file passes the line target, but lines are long: 7,685 words is roughly what 700+ normal lines hold, all loaded before you type anything.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 1 | Run `/doctor prompt-audit` once: Anthropic's built-in checker for these files (needs v2.1.283+, this VM has 2.1.292). Nothing to install | Anthropic docs | a second opinion from the tool's maker on what to trim or move | some usage, like `/insights`; every change it suggests still needs your yes | nothing changes by running it |\n| 2 | Move step-by-step procedures out of the always-loaded files into skills or rules that load only when needed (e.g. the Claude's-pane steps, Milestones, the weekly review steps) | Anthropic docs: \"multi-step procedure → skill or path-scoped rule\" | shorter always-on files, so the rules that matter get followed more | a moved rule loads only when its trigger fires; a missed trigger means a missed rule | move it back |\n| 3 | Move the 57-entry Learning/Know list out of `plain-language.md` into `~/learn-vm/GLOSSARY.md` (exists already), keep only the rules | `teach` layout you already use | about a third of that file stops loading in every chat; terms live with the lessons | Claude reads the list only when explaining, so a term may get a gloss you no longer need | move it back |\n| 4 | Turn a term you ask about 3 times (sandbox: 2026-10-10, -11, -14) into a `/teach` lesson in `~/learn-vm`, instead of another gloss | `teach` (installed) | the term sticks: lessons use recall practice, glosses don't | your time, outside the job hunt | skip lessons any time |\n| 5 | Add 3 checks from `retro` to the weekly slips review: rules that change nothing (\"no-ops\"), costly tool calls, files Claude took long to find | `retro` (installed) | the review starts pruning rules, not only adding them | review takes longer | drop the checks |\n| 6 | Put the reply-shape rules (plain words, tables, side notes, Next move) in an **output style**: a file Claude Code puts in its top-priority instructions | Anthropic article: output styles \"carry the highest instruction-following weight\" | the rules you correct most get the most weight | replaces Claude Code's default style unless one setting is kept on; needs care | switch style back with `/config` |\n\n🟩 My picks: **1 first**, since 2, 3 and 6 are easier to judge with its report. Then 3 and 5. 4 and 6 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [x] 1 Run `/doctor prompt-audit` 🟩\n- [ ] 2 Move procedures out of always-loaded files\n- [ ] 3 Move the Learning/Know list to `~/learn-vm/GLOSSARY.md` 🟩\n- [x] 4 `/teach` lesson for terms asked 3 times\n- [ ] 5 Add `retro`'s checks to the slips review 🟩\n- [ ] 6 Reply-shape rules as an output style\n- [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| CCPM (PRD → epic → issues → parallel agents) | you already have the same loop; its extra is splitting one issue across many agents, which costs more and needs your agent choice each time |\n| `wait-what`, ASD-STE100 Simplified English | your \"unclear\" rule already does this |\n| `wayfinder`, `triage`, `to-tickets` | already mapped in `triage-labels.md` |\n| auto memory | you chose memory off |\n| `learning-output-style`, `explanatory-output-style` plugins | they teach code, not plain words |\n| `hookify`, `git-guardrails` | hooks: area 3 |\n\nNext: area 2, skills.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T04:24:56Z",
+           "editedAt": "2026-10-15T04:24:56Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "## Area 1 of 3: ways of working\n\nCompared: `~/.claude/CLAUDE.md`, `rules/safe-execution.md`, `rules/plain-language.md`, navigator `CLAUDE.md` + `AGENTS.md`, `docs/agents/slips.md`, `triage-labels.md`\nAgainst: the 4 known marketplaces (every plugin's description), the mattpocock skills already installed, CCPM (github.com/automazeio/ccpm), Anthropic's docs (code.claude.com/docs/en/claude-md, read 2026-10-15) and article \"Steering Claude Code\" (claude.com, 2026-06-18)\n\n> [!NOTE]\n> 🟦 Your system already matches standard practice in most places: issues + board + blocked-by + worktree per issue is what CCPM does; labels map onto mattpocock's triage roles; `~/learn-vm` already uses mattpocock's `teach` layout. Nothing below replaces any of it.\n\n### The main finding\n\n🟨 Anthropic: instruction files are advice, not rules; \"if Claude keeps doing something despite a rule, the file is probably too long and the rule is getting lost\". Target: under 200 lines per file.\n\n| File (loaded in every chat) | Lines | Words |\n|---|---|---|\n| `~/.claude/CLAUDE.md` | 70 | 1,144 |\n| `rules/plain-language.md` | 83 | 1,765 |\n| `rules/safe-execution.md` | 68 | 1,625 |\n| navigator `CLAUDE.md` | 108 | 1,847 |\n| navigator `AGENTS.md` | 48 | 1,304 |\n| **total** | **377** | **7,685** |\n\nEach file passes the line target, but lines are long: 7,685 words is roughly what 700+ normal lines hold, all loaded before you type anything.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 1 | Run `/doctor prompt-audit` once: Anthropic's built-in checker for these files (needs v2.1.283+, this VM has 2.1.292). Nothing to install | Anthropic docs | a second opinion from the tool's maker on what to trim or move | some usage, like `/insights`; every change it suggests still needs your yes | nothing changes by running it |\n| 2 | Move step-by-step procedures out of the always-loaded files into skills or rules that load only when needed (e.g. the Claude's-pane steps, Milestones, the weekly review steps) | Anthropic docs: \"multi-step procedure → skill or path-scoped rule\" | shorter always-on files, so the rules that matter get followed more | a moved rule loads only when its trigger fires; a missed trigger means a missed rule | move it back |\n| 3 | Move the 57-entry Learning/Know list out of `plain-language.md` into `~/learn-vm/GLOSSARY.md` (exists already), keep only the rules | `teach` layout you already use | about a third of that file stops loading in every chat; terms live with the lessons | Claude reads the list only when explaining, so a term may get a gloss you no longer need | move it back |\n| 4 | Turn a term you ask about 3 times (sandbox: 2026-10-10, -11, -14) into a `/teach` lesson in `~/learn-vm`, instead of another gloss | `teach` (installed) | the term sticks: lessons use recall practice, glosses don't | your time, outside the job hunt | skip lessons any time |\n| 5 | Add 3 checks from `retro` to the weekly slips review: rules that change nothing (\"no-ops\"), costly tool calls, files Claude took long to find | `retro` (installed) | the review starts pruning rules, not only adding them | review takes longer | drop the checks |\n| 6 | Put the reply-shape rules (plain words, tables, side notes, Next move) in an **output style**: a file Claude Code puts in its top-priority instructions | Anthropic article: output styles \"carry the highest instruction-following weight\" | the rules you correct most get the most weight | replaces Claude Code's default style unless one setting is kept on; needs care | switch style back with `/config` |\n\n🟩 My picks: **1 first**, since 2, 3 and 6 are easier to judge with its report. Then 3 and 5. 4 and 6 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [x] 1 Run `/doctor prompt-audit` 🟩\n- [ ] 2 Move procedures out of always-loaded files\n- [ ] 3 Move the Learning/Know list to `~/learn-vm/GLOSSARY.md` 🟩\n- [ ] 4 `/teach` lesson for terms asked 3 times\n- [ ] 5 Add `retro`'s checks to the slips review 🟩\n- [ ] 6 Reply-shape rules as an output style\n- [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| CCPM (PRD → epic → issues → parallel agents) | you already have the same loop; its extra is splitting one issue across many agents, which costs more and needs your agent choice each time |\n| `wait-what`, ASD-STE100 Simplified English | your \"unclear\" rule already does this |\n| `wayfinder`, `triage`, `to-tickets` | already mapped in `triage-labels.md` |\n| auto memory | you chose memory off |\n| `learning-output-style`, `explanatory-output-style` plugins | they teach code, not plain words |\n| `hookify`, `git-guardrails` | hooks: area 3 |\n\nNext: area 2, skills.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T04:19:22Z",
+           "editedAt": "2026-10-15T04:19:22Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "## Area 1 of 3: ways of working\n\nCompared: `~/.claude/CLAUDE.md`, `rules/safe-execution.md`, `rules/plain-language.md`, navigator `CLAUDE.md` + `AGENTS.md`, `docs/agents/slips.md`, `triage-labels.md`\nAgainst: the 4 known marketplaces (every plugin's description), the mattpocock skills already installed, CCPM (github.com/automazeio/ccpm), Anthropic's docs (code.claude.com/docs/en/claude-md, read 2026-10-15) and article \"Steering Claude Code\" (claude.com, 2026-06-18)\n\n> [!NOTE]\n> 🟦 Your system already matches standard practice in most places: issues + board + blocked-by + worktree per issue is what CCPM does; labels map onto mattpocock's triage roles; `~/learn-vm` already uses mattpocock's `teach` layout. Nothing below replaces any of it.\n\n### The main finding\n\n🟨 Anthropic: instruction files are advice, not rules; \"if Claude keeps doing something despite a rule, the file is probably too long and the rule is getting lost\". Target: under 200 lines per file.\n\n| File (loaded in every chat) | Lines | Words |\n|---|---|---|\n| `~/.claude/CLAUDE.md` | 70 | 1,144 |\n| `rules/plain-language.md` | 83 | 1,765 |\n| `rules/safe-execution.md` | 68 | 1,625 |\n| navigator `CLAUDE.md` | 108 | 1,847 |\n| navigator `AGENTS.md` | 48 | 1,304 |\n| **total** | **377** | **7,685** |\n\nEach file passes the line target, but lines are long: 7,685 words is roughly what 700+ normal lines hold, all loaded before you type anything.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 1 | Run `/doctor prompt-audit` once: Anthropic's built-in checker for these files (needs v2.1.283+, this VM has 2.1.292). Nothing to install | Anthropic docs | a second opinion from the tool's maker on what to trim or move | some usage, like `/insights`; every change it suggests still needs your yes | nothing changes by running it |\n| 2 | Move step-by-step procedures out of the always-loaded files into skills or rules that load only when needed (e.g. the Claude's-pane steps, Milestones, the weekly review steps) | Anthropic docs: \"multi-step procedure → skill or path-scoped rule\" | shorter always-on files, so the rules that matter get followed more | a moved rule loads only when its trigger fires; a missed trigger means a missed rule | move it back |\n| 3 | Move the 57-entry Learning/Know list out of `plain-language.md` into `~/learn-vm/GLOSSARY.md` (exists already), keep only the rules | `teach` layout you already use | about a third of that file stops loading in every chat; terms live with the lessons | Claude reads the list only when explaining, so a term may get a gloss you no longer need | move it back |\n| 4 | Turn a term you ask about 3 times (sandbox: 2026-10-10, -11, -14) into a `/teach` lesson in `~/learn-vm`, instead of another gloss | `teach` (installed) | the term sticks: lessons use recall practice, glosses don't | your time, outside the job hunt | skip lessons any time |\n| 5 | Add 3 checks from `retro` to the weekly slips review: rules that change nothing (\"no-ops\"), costly tool calls, files Claude took long to find | `retro` (installed) | the review starts pruning rules, not only adding them | review takes longer | drop the checks |\n| 6 | Put the reply-shape rules (plain words, tables, side notes, Next move) in an **output style**: a file Claude Code puts in its top-priority instructions | Anthropic article: output styles \"carry the highest instruction-following weight\" | the rules you correct most get the most weight | replaces Claude Code's default style unless one setting is kept on; needs care | switch style back with `/config` |\n\n🟩 My picks: **1 first**, since 2, 3 and 6 are easier to judge with its report. Then 3 and 5. 4 and 6 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [ ] 1 Run `/doctor prompt-audit` 🟩\n- [ ] 2 Move procedures out of always-loaded files\n- [ ] 3 Move the Learning/Know list to `~/learn-vm/GLOSSARY.md` 🟩\n- [ ] 4 `/teach` lesson for terms asked 3 times\n- [ ] 5 Add `retro`'s checks to the slips review 🟩\n- [ ] 6 Reply-shape rules as an output style\n- [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| CCPM (PRD → epic → issues → parallel agents) | you already have the same loop; its extra is splitting one issue across many agents, which costs more and needs your agent choice each time |\n| `wait-what`, ASD-STE100 Simplified English | your \"unclear\" rule already does this |\n| `wayfinder`, `triage`, `to-tickets` | already mapped in `triage-labels.md` |\n| auto memory | you chose memory off |\n| `learning-output-style`, `explanatory-output-style` plugins | they teach code, not plain words |\n| `hookify`, `git-guardrails` | hooks: area 3 |\n\nNext: area 2, skills.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-10-15T04:19:22Z",
+           "editedAt": "2026-10-15T04:11:43Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "## Area 1 of 3: ways of working\n\nCompared: `~/.claude/CLAUDE.md`, `rules/safe-execution.md`, `rules/plain-language.md`, navigator `CLAUDE.md` + `AGENTS.md`, `docs/agents/slips.md`, `triage-labels.md`\nAgainst: the 4 known marketplaces (every plugin's description), the mattpocock skills already installed, CCPM (github.com/automazeio/ccpm), Anthropic's docs (code.claude.com/docs/en/claude-md, read 2026-10-15) and article \"Steering Claude Code\" (claude.com, 2026-06-18)\n\n> [!NOTE]\n> 🟦 Your system already matches standard practice in most places: issues + board + blocked-by + worktree per issue is what CCPM does; labels map onto mattpocock's triage roles; `~/learn-vm` already uses mattpocock's `teach` layout. Nothing below replaces any of it.\n\n### The main finding\n\n🟨 Anthropic: instruction files are advice, not rules; \"if Claude keeps doing something despite a rule, the file is probably too long and the rule is getting lost\". Target: under 200 lines per file.\n\n| File (loaded in every chat) | Lines | Words |\n|---|---|---|\n| `~/.claude/CLAUDE.md` | 70 | 1,144 |\n| `rules/plain-language.md` | 83 | 1,765 |\n| `rules/safe-execution.md` | 68 | 1,625 |\n| navigator `CLAUDE.md` | 108 | 1,847 |\n| navigator `AGENTS.md` | 48 | 1,304 |\n| **total** | **377** | **7,685** |\n\nEach file passes the line target, but lines are long: 7,685 words is roughly what 700+ normal lines hold, all loaded before you type anything.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 1 | Run `/doctor prompt-audit` once: Anthropic's built-in checker for these files (needs v2.1.283+, this VM has 2.1.292). Nothing to install | Anthropic docs | a second opinion from the tool's maker on what to trim or move | some usage, like `/insights`; every change it suggests still needs your yes | nothing changes by running it |\n| 2 | Move step-by-step procedures out of the always-loaded files into skills or rules that load only when needed (e.g. the Claude's-pane steps, Milestones, the weekly review steps) | Anthropic docs: \"multi-step procedure → skill or path-scoped rule\" | shorter always-on files, so the rules that matter get followed more | a moved rule loads only when its trigger fires; a missed trigger means a missed rule | move it back |\n| 3 | Move the 57-entry Learning/Know list out of `plain-language.md` into `~/learn-vm/GLOSSARY.md` (exists already), keep only the rules | `teach` layout you already use | about a third of that file stops loading in every chat; terms live with the lessons | Claude reads the list only when explaining, so a term may get a gloss you no longer need | move it back |\n| 4 | Turn a term you ask about 3 times (sandbox: 2026-10-10, -11, -14) into a `/teach` lesson in `~/learn-vm`, instead of another gloss | `teach` (installed) | the term sticks: lessons use recall practice, glosses don't | your time, outside the job hunt | skip lessons any time |\n| 5 | Add 3 checks from `retro` to the weekly slips review: rules that change nothing (\"no-ops\"), costly tool calls, files Claude took long to find | `retro` (installed) | the review starts pruning rules, not only adding them | review takes longer | drop the checks |\n| 6 | Put the reply-shape rules (plain words, tables, side notes, Next move) in an **output style**: a file Claude Code puts in its top-priority instructions | Anthropic article: output styles \"carry the highest instruction-following weight\" | the rules you correct most get the most weight | replaces Claude Code's default style unless one setting is kept on; needs care | switch style back with `/config` |\n\n🟩 My picks: **1 first**, since 2, 3 and 6 are easier to judge with its report. Then 3 and 5. 4 and 6 are yours to want or not.\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| CCPM (PRD → epic → issues → parallel agents) | you already have the same loop; its extra is splitting one issue across many agents, which costs more and needs your agent choice each time |\n| `wait-what`, ASD-STE100 Simplified English | your \"unclear\" rule already does this |\n| `wayfinder`, `triage`, `to-tickets` | already mapped in `triage-labels.md` |\n| auto memory | you chose memory off |\n| `learning-output-style`, `explanatory-output-style` plugins | they teach code, not plain words |\n| `hookify`, `git-guardrails` | hooks: area 3 |\n\nNext: area 2, skills.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6184443716,
+        "createdAt": "2026-10-15T04:30:27Z",
+        "lastEditedAt": null,
+        "body": "Blocked by #257: the job seeker's order (2026-10-15). Ideas 2-6 of area 1 are decided after #257's audit report; areas 2 (skills) and 3 (hooks) follow. Label resume swapped for setup: the issue now covers every area.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6187535555,
+        "createdAt": "2026-10-15T08:09:10Z",
+        "lastEditedAt": null,
+        "body": "From #257 (2026-10-15, 13:39 IST): the prompt audit checks for stale facts and clashes, not length, so it gives **no evidence for or against ideas 2, 3 and 6**. Decide them on their own trade-offs. Its only size-related finding (history notes in rules) is now #275. Audit report: https://github.com/codeapplied/navigator/issues/257#issuecomment-6186400251",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6193859141,
+        "createdAt": "2026-10-15T13:58:25Z",
+        "lastEditedAt": "2026-10-15T16:57:45Z",
+        "body": "<!-- choice id=area2 way=A rule=\"box:Done choosing\" -->\n## Area 2 of 3: skills\n\nCompared: your 10 own skills (`yaarjoy-git`, `-axi`, `-oracle-cloud`, `-tool-notes`, `-upstream-contrib`, `-navi-write`, `-navi-ingest`, `-navi-gig`, `-navi-log-outcome`, `-navi-apply-jobs`) and the 2 agents (`whats-waiting`, `yaarjoy-navi-resume-review`)\nAgainst: the 3 known marketplaces, a web search, and these, read 2026-10-15 (stars and licence from GitHub the same day):\n\n| Published | ★ | Licence | What it is |\n|---|---|---|---|\n| [career-ops-hq/career-ops](https://github.com/career-ops-hq/career-ops) | 74,859 | MIT | whole job search: score each job, tailor CV, track, follow up, interview prep |\n| [varunr89/resume-tailoring-skill](https://github.com/varunr89/resume-tailoring-skill) | 779 | MIT | resume tailoring with an interview to surface missing experience |\n| [olegvg/resume-tailor-plugin](https://github.com/olegvg/resume-tailor-plugin) | 45 | MIT | resume tailoring from a master career record |\n| [neeshykha/claude-resume-pipeline](https://github.com/neeshykha/claude-resume-pipeline) | 1 | none | job-board polling + keyword-quota tailoring |\n| [ComposioHQ tailored-resume-generator](https://github.com/ComposioHQ/awesome-claude-skills/blob/master/tailored-resume-generator/SKILL.md) | | | generic one-file tailoring guide |\n| [fahadqaseem/upwork-proposal-writing-skill](https://github.com/fahadqaseem/upwork-proposal-writing-skill) | 0 | MIT | Upwork proposals in a voice learned from won proposals |\n| [daymade github-contributor](https://github.com/daymade/claude-code-skills) | 1,464 | MIT | PRs to other people's repos |\n| [obra/superpowers](https://github.com/obra/superpowers) `finishing-a-development-branch`, `using-git-worktrees` | 299,559 | MIT | branch and worktree habits |\n\n> [!NOTE]\n> 🟦 Where yours is already ahead: no published resume skill ties every claim to a confirmed Fact and logs what was sent (`sent_document`); none has your Read-back before material enters the Portfolio; `yaarjoy-git` already does more than superpowers' branch skills (auto-merge, one chat per worktree). Nothing below replaces any of it.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 7 | **Follow-up reminders**: `whats-waiting` lists Applications `applied` N days with no reply; `/yaarjoy-navi-write` drafts the follow-up (an Outreach message) | career-ops `followup` | fewer applications that go silent with no nudge | one more line in the daily check; you pick N | drop the check |\n| 8 | **Fit check before writing**: on a Job link, a short report first: each requirement with how much it matters (and whether that weight comes from the posting's words or a guess), hard blockers (work permit, location), and whether the posting looks stale or reposted. You then say write it or skip | career-ops A-H evaluation | less time on Resumes for jobs you'd drop anyway; skip reasons get recorded | one extra step per job; may overlap #266 (apply-jobs rewrite) | drop the step |\n| 9 | **Interview prep pack**: when an Application reaches `screening` or `interview`, `/yaarjoy-navi-log-outcome` offers a prep doc for that company (likely questions, which Story cards answer them) and a practice round, one question at a time with feedback | career-ops `interview-prep`, `interview/practice` | prep built from your confirmed Portfolio, not generic | your time; a new Private Document kind | drop the offer |\n| 10 | **Does fit predict outcome?** `/yaarjoy-navi-log-outcome` step 4 adds a check: did the jobs judged a strong fit get further than the weak ones? Advice only, changes nothing | career-ops `calibrate` | tells you if your targeting works, once ~10 outcomes exist | needs idea 8's fit rating recorded per job | drop the check |\n| 11 | **One gap interview for several jobs**: when 3+ Jobs are waiting, list the Requirements none of your Facts cover, and run one `/yaarjoy-navi-ingest` recall session for all of them | varunr89 multi-job mode | one conversation instead of one per job; new Facts serve every job | only useful when jobs queue up | skip it |\n| 12 | **Learn from won Proposals**: `/yaarjoy-navi-gig` reads your won Proposal letters as voice examples before drafting, and offers 2 versions (short, detailed) | fahadqaseem upwork skill | Proposals sound like the ones that worked | needs a few won Proposals first | drop the step |\n| 13 | **Two checks before an outside PR**: read the project's `CONTRIBUTING.md` and follow it; say in the PR that AI helped write it | daymade `github-contributor` | fewer PRs refused for form; the disclosure many projects now ask for | slightly longer drafts | remove the lines |\n| 14 | **Confidential flag on a Fact**: mark a Fact `always` / `on request` / `never shown`, e.g. work under an NDA, so no Document shows it by mistake | olegvg resume-tailor | a guard for employer-confidential detail | a Portfolio column; only worth it if some of your work is confidential (unverified: your call) | stop using the flag |\n\n🟩 My picks: **7, 8, 9**: they cover stages the system skips now (after applying, before writing, before interviews). 10 follows 8. 11-14 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [ ] 7 Follow-up reminders 🟩\n- [ ] 8 Fit check before writing 🟩\n- [ ] 9 Interview prep pack 🟩\n- [ ] 10 Does fit predict outcome?\n- [ ] 11 One gap interview for several jobs\n- [ ] 12 Learn from won Proposals\n- [ ] 13 Two checks before an outside PR\n- [ ] 14 Confidential flag on a Fact\n- [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| Keyword quota (top 15 phrases, ≥80% coverage: neeshykha) | your Quality bar already covers literal keywords (B3); olegvg and career-ops both leave quotas out |\n| Job-board scanning (career-ops `scan`, neeshykha polling) | belongs to #266, the apply-jobs rewrite, already open |\n| Parallel batch workers (career-ops `batch`) | many agents at once: costs more and needs your agent pick each time |\n| Composio tailored-resume-generator | generic advice, no Portfolio, nothing yours lacks |\n| `yaarjoy-oracle-cloud`, `-tool-notes`, `-axi` | reference notes; no published skill does the same job |\n| `whats-waiting` | no published daily-check agent found; career-ops' dashboard is a terminal app, a different shape |\n\nNext: area 3, hooks.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "userContentEdits": {
+         "totalCount": 2,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATFY34s="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-15T16:57:45Z",
+           "editedAt": "2026-10-15T16:57:45Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=area2 way=A rule=\"box:Done choosing\" -->\n## Area 2 of 3: skills\n\nCompared: your 10 own skills (`yaarjoy-git`, `-axi`, `-oracle-cloud`, `-tool-notes`, `-upstream-contrib`, `-navi-write`, `-navi-ingest`, `-navi-gig`, `-navi-log-outcome`, `-navi-apply-jobs`) and the 2 agents (`whats-waiting`, `yaarjoy-navi-resume-review`)\nAgainst: the 3 known marketplaces, a web search, and these, read 2026-10-15 (stars and licence from GitHub the same day):\n\n| Published | ★ | Licence | What it is |\n|---|---|---|---|\n| [career-ops-hq/career-ops](https://github.com/career-ops-hq/career-ops) | 74,859 | MIT | whole job search: score each job, tailor CV, track, follow up, interview prep |\n| [varunr89/resume-tailoring-skill](https://github.com/varunr89/resume-tailoring-skill) | 779 | MIT | resume tailoring with an interview to surface missing experience |\n| [olegvg/resume-tailor-plugin](https://github.com/olegvg/resume-tailor-plugin) | 45 | MIT | resume tailoring from a master career record |\n| [neeshykha/claude-resume-pipeline](https://github.com/neeshykha/claude-resume-pipeline) | 1 | none | job-board polling + keyword-quota tailoring |\n| [ComposioHQ tailored-resume-generator](https://github.com/ComposioHQ/awesome-claude-skills/blob/master/tailored-resume-generator/SKILL.md) | | | generic one-file tailoring guide |\n| [fahadqaseem/upwork-proposal-writing-skill](https://github.com/fahadqaseem/upwork-proposal-writing-skill) | 0 | MIT | Upwork proposals in a voice learned from won proposals |\n| [daymade github-contributor](https://github.com/daymade/claude-code-skills) | 1,464 | MIT | PRs to other people's repos |\n| [obra/superpowers](https://github.com/obra/superpowers) `finishing-a-development-branch`, `using-git-worktrees` | 299,559 | MIT | branch and worktree habits |\n\n> [!NOTE]\n> 🟦 Where yours is already ahead: no published resume skill ties every claim to a confirmed Fact and logs what was sent (`sent_document`); none has your Read-back before material enters the Portfolio; `yaarjoy-git` already does more than superpowers' branch skills (auto-merge, one chat per worktree). Nothing below replaces any of it.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 7 | **Follow-up reminders**: `whats-waiting` lists Applications `applied` N days with no reply; `/yaarjoy-navi-write` drafts the follow-up (an Outreach message) | career-ops `followup` | fewer applications that go silent with no nudge | one more line in the daily check; you pick N | drop the check |\n| 8 | **Fit check before writing**: on a Job link, a short report first: each requirement with how much it matters (and whether that weight comes from the posting's words or a guess), hard blockers (work permit, location), and whether the posting looks stale or reposted. You then say write it or skip | career-ops A-H evaluation | less time on Resumes for jobs you'd drop anyway; skip reasons get recorded | one extra step per job; may overlap #266 (apply-jobs rewrite) | drop the step |\n| 9 | **Interview prep pack**: when an Application reaches `screening` or `interview`, `/yaarjoy-navi-log-outcome` offers a prep doc for that company (likely questions, which Story cards answer them) and a practice round, one question at a time with feedback | career-ops `interview-prep`, `interview/practice` | prep built from your confirmed Portfolio, not generic | your time; a new Private Document kind | drop the offer |\n| 10 | **Does fit predict outcome?** `/yaarjoy-navi-log-outcome` step 4 adds a check: did the jobs judged a strong fit get further than the weak ones? Advice only, changes nothing | career-ops `calibrate` | tells you if your targeting works, once ~10 outcomes exist | needs idea 8's fit rating recorded per job | drop the check |\n| 11 | **One gap interview for several jobs**: when 3+ Jobs are waiting, list the Requirements none of your Facts cover, and run one `/yaarjoy-navi-ingest` recall session for all of them | varunr89 multi-job mode | one conversation instead of one per job; new Facts serve every job | only useful when jobs queue up | skip it |\n| 12 | **Learn from won Proposals**: `/yaarjoy-navi-gig` reads your won Proposal letters as voice examples before drafting, and offers 2 versions (short, detailed) | fahadqaseem upwork skill | Proposals sound like the ones that worked | needs a few won Proposals first | drop the step |\n| 13 | **Two checks before an outside PR**: read the project's `CONTRIBUTING.md` and follow it; say in the PR that AI helped write it | daymade `github-contributor` | fewer PRs refused for form; the disclosure many projects now ask for | slightly longer drafts | remove the lines |\n| 14 | **Confidential flag on a Fact**: mark a Fact `always` / `on request` / `never shown`, e.g. work under an NDA, so no Document shows it by mistake | olegvg resume-tailor | a guard for employer-confidential detail | a Portfolio column; only worth it if some of your work is confidential (unverified: your call) | stop using the flag |\n\n🟩 My picks: **7, 8, 9**: they cover stages the system skips now (after applying, before writing, before interviews). 10 follows 8. 11-14 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [ ] 7 Follow-up reminders 🟩\n- [ ] 8 Fit check before writing 🟩\n- [ ] 9 Interview prep pack 🟩\n- [ ] 10 Does fit predict outcome?\n- [ ] 11 One gap interview for several jobs\n- [ ] 12 Learn from won Proposals\n- [ ] 13 Two checks before an outside PR\n- [ ] 14 Confidential flag on a Fact\n- [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| Keyword quota (top 15 phrases, ≥80% coverage: neeshykha) | your Quality bar already covers literal keywords (B3); olegvg and career-ops both leave quotas out |\n| Job-board scanning (career-ops `scan`, neeshykha polling) | belongs to #266, the apply-jobs rewrite, already open |\n| Parallel batch workers (career-ops `batch`) | many agents at once: costs more and needs your agent pick each time |\n| Composio tailored-resume-generator | generic advice, no Portfolio, nothing yours lacks |\n| `yaarjoy-oracle-cloud`, `-tool-notes`, `-axi` | reference notes; no published skill does the same job |\n| `whats-waiting` | no published daily-check agent found; career-ops' dashboard is a terminal app, a different shape |\n\nNext: area 3, hooks.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-10-15T16:57:45Z",
+           "editedAt": "2026-10-15T13:58:25Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "## Area 2 of 3: skills\n\nCompared: your 10 own skills (`yaarjoy-git`, `-axi`, `-oracle-cloud`, `-tool-notes`, `-upstream-contrib`, `-navi-write`, `-navi-ingest`, `-navi-gig`, `-navi-log-outcome`, `-navi-apply-jobs`) and the 2 agents (`whats-waiting`, `yaarjoy-navi-resume-review`)\nAgainst: the 3 known marketplaces, a web search, and these, read 2026-10-15 (stars and licence from GitHub the same day):\n\n| Published | ★ | Licence | What it is |\n|---|---|---|---|\n| [career-ops-hq/career-ops](https://github.com/career-ops-hq/career-ops) | 74,859 | MIT | whole job search: score each job, tailor CV, track, follow up, interview prep |\n| [varunr89/resume-tailoring-skill](https://github.com/varunr89/resume-tailoring-skill) | 779 | MIT | resume tailoring with an interview to surface missing experience |\n| [olegvg/resume-tailor-plugin](https://github.com/olegvg/resume-tailor-plugin) | 45 | MIT | resume tailoring from a master career record |\n| [neeshykha/claude-resume-pipeline](https://github.com/neeshykha/claude-resume-pipeline) | 1 | none | job-board polling + keyword-quota tailoring |\n| [ComposioHQ tailored-resume-generator](https://github.com/ComposioHQ/awesome-claude-skills/blob/master/tailored-resume-generator/SKILL.md) | | | generic one-file tailoring guide |\n| [fahadqaseem/upwork-proposal-writing-skill](https://github.com/fahadqaseem/upwork-proposal-writing-skill) | 0 | MIT | Upwork proposals in a voice learned from won proposals |\n| [daymade github-contributor](https://github.com/daymade/claude-code-skills) | 1,464 | MIT | PRs to other people's repos |\n| [obra/superpowers](https://github.com/obra/superpowers) `finishing-a-development-branch`, `using-git-worktrees` | 299,559 | MIT | branch and worktree habits |\n\n> [!NOTE]\n> 🟦 Where yours is already ahead: no published resume skill ties every claim to a confirmed Fact and logs what was sent (`sent_document`); none has your Read-back before material enters the Portfolio; `yaarjoy-git` already does more than superpowers' branch skills (auto-merge, one chat per worktree). Nothing below replaces any of it.\n\n### Ideas: reply In or Out for each\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 7 | **Follow-up reminders**: `whats-waiting` lists Applications `applied` N days with no reply; `/yaarjoy-navi-write` drafts the follow-up (an Outreach message) | career-ops `followup` | fewer applications that go silent with no nudge | one more line in the daily check; you pick N | drop the check |\n| 8 | **Fit check before writing**: on a Job link, a short report first: each requirement with how much it matters (and whether that weight comes from the posting's words or a guess), hard blockers (work permit, location), and whether the posting looks stale or reposted. You then say write it or skip | career-ops A-H evaluation | less time on Resumes for jobs you'd drop anyway; skip reasons get recorded | one extra step per job; may overlap #266 (apply-jobs rewrite) | drop the step |\n| 9 | **Interview prep pack**: when an Application reaches `screening` or `interview`, `/yaarjoy-navi-log-outcome` offers a prep doc for that company (likely questions, which Story cards answer them) and a practice round, one question at a time with feedback | career-ops `interview-prep`, `interview/practice` | prep built from your confirmed Portfolio, not generic | your time; a new Private Document kind | drop the offer |\n| 10 | **Does fit predict outcome?** `/yaarjoy-navi-log-outcome` step 4 adds a check: did the jobs judged a strong fit get further than the weak ones? Advice only, changes nothing | career-ops `calibrate` | tells you if your targeting works, once ~10 outcomes exist | needs idea 8's fit rating recorded per job | drop the check |\n| 11 | **One gap interview for several jobs**: when 3+ Jobs are waiting, list the Requirements none of your Facts cover, and run one `/yaarjoy-navi-ingest` recall session for all of them | varunr89 multi-job mode | one conversation instead of one per job; new Facts serve every job | only useful when jobs queue up | skip it |\n| 12 | **Learn from won Proposals**: `/yaarjoy-navi-gig` reads your won Proposal letters as voice examples before drafting, and offers 2 versions (short, detailed) | fahadqaseem upwork skill | Proposals sound like the ones that worked | needs a few won Proposals first | drop the step |\n| 13 | **Two checks before an outside PR**: read the project's `CONTRIBUTING.md` and follow it; say in the PR that AI helped write it | daymade `github-contributor` | fewer PRs refused for form; the disclosure many projects now ask for | slightly longer drafts | remove the lines |\n| 14 | **Confidential flag on a Fact**: mark a Fact `always` / `on request` / `never shown`, e.g. work under an NDA, so no Document shows it by mistake | olegvg resume-tailor | a guard for employer-confidential detail | a Portfolio column; only worth it if some of your work is confidential (unverified: your call) | stop using the flag |\n\n🟩 My picks: **7, 8, 9**: they cover stages the system skips now (after applying, before writing, before interviews). 10 follows 8. 11-14 are yours to want or not.\n\n### 🟪 Your picks: tick what you want\n\n- [ ] 7 Follow-up reminders 🟩\n- [ ] 8 Fit check before writing 🟩\n- [ ] 9 Interview prep pack 🟩\n- [ ] 10 Does fit predict outcome?\n- [ ] 11 One gap interview for several jobs\n- [ ] 12 Learn from won Proposals\n- [ ] 13 Two checks before an outside PR\n- [ ] 14 Confidential flag on a Fact\n- [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| Keyword quota (top 15 phrases, ≥80% coverage: neeshykha) | your Quality bar already covers literal keywords (B3); olegvg and career-ops both leave quotas out |\n| Job-board scanning (career-ops `scan`, neeshykha polling) | belongs to #266, the apply-jobs rewrite, already open |\n| Parallel batch workers (career-ops `batch`) | many agents at once: costs more and needs your agent pick each time |\n| Composio tailored-resume-generator | generic advice, no Portfolio, nothing yours lacks |\n| `yaarjoy-oracle-cloud`, `-tool-notes`, `-axi` | reference notes; no published skill does the same job |\n| `whats-waiting` | no published daily-check agent found; career-ops' dashboard is a terminal app, a different shape |\n\nNext: area 3, hooks.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6194028918,
+        "createdAt": "2026-10-15T14:06:32Z",
+        "lastEditedAt": null,
+        "body": "Area 1 picks filed (2026-10-15): idea 1 was #257 (done); 2 → #293, 3 → #294, 4 → #295, 5 → #296, 6 → #297. All in Track Repo upkeep.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6197600435,
+        "createdAt": "2026-10-15T16:57:59Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=area1 -->\n✅ **area1** answered (way A, rule `box:Done choosing`):\n\n- 1 Run /doctor prompt-audit 🟩\n- 2 Move procedures out of always-loaded files\n- 3 Move the Learning/Know list to ~/learn-vm/GLOSSARY.md 🟩\n- 4 /teach lesson for terms asked 3 times\n- 5 Add retro's checks to the slips review 🟩\n- 6 Reply-shape rules as an output style\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6197621237,
+        "createdAt": "2026-10-15T16:59:01Z",
+        "lastEditedAt": "2026-10-15T17:19:37Z",
+        "body": "<!-- choice id=area3-hooks way=A rule=\"box:Done choosing\" -->\n## Area 3 of 3: hooks\n\n> [!NOTE]\n> Compared: the 14 hooks in `~/.claude/hooks` (fence, tmux-guard, gh-guard, worktree-guard, work-guard, claude-autocommit, stop-check, workaround-check, data-snapshot, settings-history, claude-waiting, branch-report, navigator-refresh, account-switch-check) and the plugin hooks beside them (security-guidance)\n> Against: the 3 known marketplaces (hookify, security-guidance, mattpocock `git-guardrails-claude-code`), Anthropic hooks reference (code.claude.com/docs/en/hooks, read 2026-10-15), [edgeless-ai/claude-code-hooks](https://github.com/edgeless-ai/claude-code-hooks), [ao92265 guard-hooks](https://github.com/ao92265/claude-code-playbook/blob/main/docs/guard-hooks.md)\n>\n> Where yours is already ahead: every hook has its own tests (none of the published collections do); fence reads the command in parts, not one regex like hookify or `git-guardrails`; work-guard per-chat worktree claim has no published match. Force-push and deleting `main` are already blocked on GitHub (ruleset `main`, checked 2026-10-15).\n\n### Ideas\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 15 | **Guards fail closed**: add `onFailure: \"block\"` to fence, tmux-guard, gh-guard, worktree-guard. Today, per the docs, a guard that crashes or times out lets the command run | Anthropic hooks reference | a broken guard stops commands instead of silently letting them through | if a guard breaks, every Bash call stops until it is fixed from the pane | remove the line |\n| 16 | **security-guidance: quick warnings only** (`ENABLE_CODE_SECURITY_REVIEW=0`). Its log, 2026-10-13 to 15: 27 turn-end reviews and 36 commit reviews, each an extra Opus call, 0 findings. It hunts web-app holes (XSS, SSRF, login bypass); navigator runs no web server (only a test file starts one). Its 301 MB helper folder and 216 leftover per-chat files could then go | security-guidance README + its log | fewer extra Opus calls on your plan usage; faster commits; 301 MB back | no second check on code changes; would matter if you later build a web app | set the line back |\n| 17 | **Turn-end saves in the background** (`asyncRewake`): data-snapshot and settings-history push to GitHub at each turn end while you wait (timeouts 60 s and 30 s). In the background, a failure still wakes Claude | Anthropic hooks reference | replies end sooner on turns that changed a database or settings (how much: not measured) | a failure reaches Claude a moment later, after the reply | remove the line |\n| 18 | **Protected changes as a permission box, not the pane**: fence answers `ask` instead of `deny` for writes to settings and hooks, so you approve them in the normal Yes/No box | Anthropic hooks reference (`permissionDecision: \"ask\"`) | no typing into Claude pane for these; one box | see the warning below | set it back to `deny` |\n\n> [!WARNING]\n> Idea 18 **reverses** the fence deny on these writes (#91) and the pane route for them (2026-10-12, reworded in #232), where you see each change typed out. In auto mode a box is easier to wave through than a visible command.\n\n> [!TIP]\n> My picks: **15** (a guard that silently stops guarding is the worst failure) and **16** (63 reviews, nothing found, on code it is not built for). 17 only if turn ends feel slow. 18 is yours: it undoes an earlier decision.\n>\n> Fix found, no decision needed: fence.ts first lines say the sandbox was \"turned off 2026-10-11\"; `~/.claude/settings.json` now has `sandbox.enabled: true` (checked 2026-10-15). I correct the note in the pane with whichever pick touches fence, or alone if none does.\n\n> [!IMPORTANT]\n> @codeapplied your picks: tick what you want\n>\n> - [x] 15 Guards fail closed 🟩\n> - [x] 16 security-guidance: quick warnings only 🟩\n> - [x] 17 Turn-end saves in the background\n> - [x] 18 Protected changes as a permission box (reverses #91, #232)\n> - [x] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| hookify (`/hookify` turns a correction into a regex rule) | your slips review already turns repeated slips into fixes, with tests; a regex rule is weaker than fence command parsing |\n| mattpocock `git-guardrails-claude-code` | blocks `git push`, which `yaarjoy-git` needs; destructive git on the live `~/.claude` is already in fence |\n| edgeless `damage-control`, `no-force-push`, `security-scan` | covered by fence, the sandbox, settings-history key check and the GitHub ruleset |\n| ao92265 `verify-gate`, `pr-claim-gate` | built for code projects with typecheck and test counts; your `bun test` runs in the PR check |\n| Prompt or agent hooks (an LLM decides) | slower and less predictable than tested scripts; workaround-check already covers the one judgment call |\n| `if` filters to skip guards on unrelated commands | speed gain unmeasured: tmux-guard blocked the timing run (a program name held in a variable could be tmux) |\n\nLast step of this issue: once area 2 and area 3 are picked, I ask whether to add a repeating check (B), with the count: 18 ideas over 3 areas.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "User",
+         "login": "codeapplied",
+         "databaseId": 108729460
+        },
+        "userContentEdits": {
+         "totalCount": 6,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAATFge1I="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-15T17:19:37Z",
+           "editedAt": "2026-10-15T17:19:37Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=area3-hooks way=A rule=\"box:Done choosing\" -->\n## Area 3 of 3: hooks\n\n> [!NOTE]\n> Compared: the 14 hooks in `~/.claude/hooks` (fence, tmux-guard, gh-guard, worktree-guard, work-guard, claude-autocommit, stop-check, workaround-check, data-snapshot, settings-history, claude-waiting, branch-report, navigator-refresh, account-switch-check) and the plugin hooks beside them (security-guidance)\n> Against: the 3 known marketplaces (hookify, security-guidance, mattpocock `git-guardrails-claude-code`), Anthropic hooks reference (code.claude.com/docs/en/hooks, read 2026-10-15), [edgeless-ai/claude-code-hooks](https://github.com/edgeless-ai/claude-code-hooks), [ao92265 guard-hooks](https://github.com/ao92265/claude-code-playbook/blob/main/docs/guard-hooks.md)\n>\n> Where yours is already ahead: every hook has its own tests (none of the published collections do); fence reads the command in parts, not one regex like hookify or `git-guardrails`; work-guard per-chat worktree claim has no published match. Force-push and deleting `main` are already blocked on GitHub (ruleset `main`, checked 2026-10-15).\n\n### Ideas\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 15 | **Guards fail closed**: add `onFailure: \"block\"` to fence, tmux-guard, gh-guard, worktree-guard. Today, per the docs, a guard that crashes or times out lets the command run | Anthropic hooks reference | a broken guard stops commands instead of silently letting them through | if a guard breaks, every Bash call stops until it is fixed from the pane | remove the line |\n| 16 | **security-guidance: quick warnings only** (`ENABLE_CODE_SECURITY_REVIEW=0`). Its log, 2026-10-13 to 15: 27 turn-end reviews and 36 commit reviews, each an extra Opus call, 0 findings. It hunts web-app holes (XSS, SSRF, login bypass); navigator runs no web server (only a test file starts one). Its 301 MB helper folder and 216 leftover per-chat files could then go | security-guidance README + its log | fewer extra Opus calls on your plan usage; faster commits; 301 MB back | no second check on code changes; would matter if you later build a web app | set the line back |\n| 17 | **Turn-end saves in the background** (`asyncRewake`): data-snapshot and settings-history push to GitHub at each turn end while you wait (timeouts 60 s and 30 s). In the background, a failure still wakes Claude | Anthropic hooks reference | replies end sooner on turns that changed a database or settings (how much: not measured) | a failure reaches Claude a moment later, after the reply | remove the line |\n| 18 | **Protected changes as a permission box, not the pane**: fence answers `ask` instead of `deny` for writes to settings and hooks, so you approve them in the normal Yes/No box | Anthropic hooks reference (`permissionDecision: \"ask\"`) | no typing into Claude pane for these; one box | see the warning below | set it back to `deny` |\n\n> [!WARNING]\n> Idea 18 **reverses** the fence deny on these writes (#91) and the pane route for them (2026-10-12, reworded in #232), where you see each change typed out. In auto mode a box is easier to wave through than a visible command.\n\n> [!TIP]\n> My picks: **15** (a guard that silently stops guarding is the worst failure) and **16** (63 reviews, nothing found, on code it is not built for). 17 only if turn ends feel slow. 18 is yours: it undoes an earlier decision.\n>\n> Fix found, no decision needed: fence.ts first lines say the sandbox was \"turned off 2026-10-11\"; `~/.claude/settings.json` now has `sandbox.enabled: true` (checked 2026-10-15). I correct the note in the pane with whichever pick touches fence, or alone if none does.\n\n> [!IMPORTANT]\n> @codeapplied your picks: tick what you want\n>\n> - [x] 15 Guards fail closed 🟩\n> - [x] 16 security-guidance: quick warnings only 🟩\n> - [x] 17 Turn-end saves in the background\n> - [x] 18 Protected changes as a permission box (reverses #91, #232)\n> - [x] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| hookify (`/hookify` turns a correction into a regex rule) | your slips review already turns repeated slips into fixes, with tests; a regex rule is weaker than fence command parsing |\n| mattpocock `git-guardrails-claude-code` | blocks `git push`, which `yaarjoy-git` needs; destructive git on the live `~/.claude` is already in fence |\n| edgeless `damage-control`, `no-force-push`, `security-scan` | covered by fence, the sandbox, settings-history key check and the GitHub ruleset |\n| ao92265 `verify-gate`, `pr-claim-gate` | built for code projects with typecheck and test counts; your `bun test` runs in the PR check |\n| Prompt or agent hooks (an LLM decides) | slower and less predictable than tested scripts; workaround-check already covers the one judgment call |\n| `if` filters to skip guards on unrelated commands | speed gain unmeasured: tmux-guard blocked the timing run (a program name held in a variable could be tmux) |\n\nLast step of this issue: once area 2 and area 3 are picked, I ask whether to add a repeating check (B), with the count: 18 ideas over 3 areas.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T17:19:31Z",
+           "editedAt": "2026-10-15T17:19:31Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=area3-hooks way=A rule=\"box:Done choosing\" -->\n## Area 3 of 3: hooks\n\n> [!NOTE]\n> Compared: the 14 hooks in `~/.claude/hooks` (fence, tmux-guard, gh-guard, worktree-guard, work-guard, claude-autocommit, stop-check, workaround-check, data-snapshot, settings-history, claude-waiting, branch-report, navigator-refresh, account-switch-check) and the plugin hooks beside them (security-guidance)\n> Against: the 3 known marketplaces (hookify, security-guidance, mattpocock `git-guardrails-claude-code`), Anthropic hooks reference (code.claude.com/docs/en/hooks, read 2026-10-15), [edgeless-ai/claude-code-hooks](https://github.com/edgeless-ai/claude-code-hooks), [ao92265 guard-hooks](https://github.com/ao92265/claude-code-playbook/blob/main/docs/guard-hooks.md)\n>\n> Where yours is already ahead: every hook has its own tests (none of the published collections do); fence reads the command in parts, not one regex like hookify or `git-guardrails`; work-guard per-chat worktree claim has no published match. Force-push and deleting `main` are already blocked on GitHub (ruleset `main`, checked 2026-10-15).\n\n### Ideas\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 15 | **Guards fail closed**: add `onFailure: \"block\"` to fence, tmux-guard, gh-guard, worktree-guard. Today, per the docs, a guard that crashes or times out lets the command run | Anthropic hooks reference | a broken guard stops commands instead of silently letting them through | if a guard breaks, every Bash call stops until it is fixed from the pane | remove the line |\n| 16 | **security-guidance: quick warnings only** (`ENABLE_CODE_SECURITY_REVIEW=0`). Its log, 2026-10-13 to 15: 27 turn-end reviews and 36 commit reviews, each an extra Opus call, 0 findings. It hunts web-app holes (XSS, SSRF, login bypass); navigator runs no web server (only a test file starts one). Its 301 MB helper folder and 216 leftover per-chat files could then go | security-guidance README + its log | fewer extra Opus calls on your plan usage; faster commits; 301 MB back | no second check on code changes; would matter if you later build a web app | set the line back |\n| 17 | **Turn-end saves in the background** (`asyncRewake`): data-snapshot and settings-history push to GitHub at each turn end while you wait (timeouts 60 s and 30 s). In the background, a failure still wakes Claude | Anthropic hooks reference | replies end sooner on turns that changed a database or settings (how much: not measured) | a failure reaches Claude a moment later, after the reply | remove the line |\n| 18 | **Protected changes as a permission box, not the pane**: fence answers `ask` instead of `deny` for writes to settings and hooks, so you approve them in the normal Yes/No box | Anthropic hooks reference (`permissionDecision: \"ask\"`) | no typing into Claude pane for these; one box | see the warning below | set it back to `deny` |\n\n> [!WARNING]\n> Idea 18 **reverses** the fence deny on these writes (#91) and the pane route for them (2026-10-12, reworded in #232), where you see each change typed out. In auto mode a box is easier to wave through than a visible command.\n\n> [!TIP]\n> My picks: **15** (a guard that silently stops guarding is the worst failure) and **16** (63 reviews, nothing found, on code it is not built for). 17 only if turn ends feel slow. 18 is yours: it undoes an earlier decision.\n>\n> Fix found, no decision needed: fence.ts first lines say the sandbox was \"turned off 2026-10-11\"; `~/.claude/settings.json` now has `sandbox.enabled: true` (checked 2026-10-15). I correct the note in the pane with whichever pick touches fence, or alone if none does.\n\n> [!IMPORTANT]\n> @codeapplied your picks: tick what you want\n>\n> - [x] 15 Guards fail closed 🟩\n> - [x] 16 security-guidance: quick warnings only 🟩\n> - [x] 17 Turn-end saves in the background\n> - [x] 18 Protected changes as a permission box (reverses #91, #232)\n> - [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| hookify (`/hookify` turns a correction into a regex rule) | your slips review already turns repeated slips into fixes, with tests; a regex rule is weaker than fence command parsing |\n| mattpocock `git-guardrails-claude-code` | blocks `git push`, which `yaarjoy-git` needs; destructive git on the live `~/.claude` is already in fence |\n| edgeless `damage-control`, `no-force-push`, `security-scan` | covered by fence, the sandbox, settings-history key check and the GitHub ruleset |\n| ao92265 `verify-gate`, `pr-claim-gate` | built for code projects with typecheck and test counts; your `bun test` runs in the PR check |\n| Prompt or agent hooks (an LLM decides) | slower and less predictable than tested scripts; workaround-check already covers the one judgment call |\n| `if` filters to skip guards on unrelated commands | speed gain unmeasured: tmux-guard blocked the timing run (a program name held in a variable could be tmux) |\n\nLast step of this issue: once area 2 and area 3 are picked, I ask whether to add a repeating check (B), with the count: 18 ideas over 3 areas.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T17:19:13Z",
+           "editedAt": "2026-10-15T17:19:13Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=area3-hooks way=A rule=\"box:Done choosing\" -->\n## Area 3 of 3: hooks\n\n> [!NOTE]\n> Compared: the 14 hooks in `~/.claude/hooks` (fence, tmux-guard, gh-guard, worktree-guard, work-guard, claude-autocommit, stop-check, workaround-check, data-snapshot, settings-history, claude-waiting, branch-report, navigator-refresh, account-switch-check) and the plugin hooks beside them (security-guidance)\n> Against: the 3 known marketplaces (hookify, security-guidance, mattpocock `git-guardrails-claude-code`), Anthropic hooks reference (code.claude.com/docs/en/hooks, read 2026-10-15), [edgeless-ai/claude-code-hooks](https://github.com/edgeless-ai/claude-code-hooks), [ao92265 guard-hooks](https://github.com/ao92265/claude-code-playbook/blob/main/docs/guard-hooks.md)\n>\n> Where yours is already ahead: every hook has its own tests (none of the published collections do); fence reads the command in parts, not one regex like hookify or `git-guardrails`; work-guard per-chat worktree claim has no published match. Force-push and deleting `main` are already blocked on GitHub (ruleset `main`, checked 2026-10-15).\n\n### Ideas\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 15 | **Guards fail closed**: add `onFailure: \"block\"` to fence, tmux-guard, gh-guard, worktree-guard. Today, per the docs, a guard that crashes or times out lets the command run | Anthropic hooks reference | a broken guard stops commands instead of silently letting them through | if a guard breaks, every Bash call stops until it is fixed from the pane | remove the line |\n| 16 | **security-guidance: quick warnings only** (`ENABLE_CODE_SECURITY_REVIEW=0`). Its log, 2026-10-13 to 15: 27 turn-end reviews and 36 commit reviews, each an extra Opus call, 0 findings. It hunts web-app holes (XSS, SSRF, login bypass); navigator runs no web server (only a test file starts one). Its 301 MB helper folder and 216 leftover per-chat files could then go | security-guidance README + its log | fewer extra Opus calls on your plan usage; faster commits; 301 MB back | no second check on code changes; would matter if you later build a web app | set the line back |\n| 17 | **Turn-end saves in the background** (`asyncRewake`): data-snapshot and settings-history push to GitHub at each turn end while you wait (timeouts 60 s and 30 s). In the background, a failure still wakes Claude | Anthropic hooks reference | replies end sooner on turns that changed a database or settings (how much: not measured) | a failure reaches Claude a moment later, after the reply | remove the line |\n| 18 | **Protected changes as a permission box, not the pane**: fence answers `ask` instead of `deny` for writes to settings and hooks, so you approve them in the normal Yes/No box | Anthropic hooks reference (`permissionDecision: \"ask\"`) | no typing into Claude pane for these; one box | see the warning below | set it back to `deny` |\n\n> [!WARNING]\n> Idea 18 **reverses** the fence deny on these writes (#91) and the pane route for them (2026-10-12, reworded in #232), where you see each change typed out. In auto mode a box is easier to wave through than a visible command.\n\n> [!TIP]\n> My picks: **15** (a guard that silently stops guarding is the worst failure) and **16** (63 reviews, nothing found, on code it is not built for). 17 only if turn ends feel slow. 18 is yours: it undoes an earlier decision.\n>\n> Fix found, no decision needed: fence.ts first lines say the sandbox was \"turned off 2026-10-11\"; `~/.claude/settings.json` now has `sandbox.enabled: true` (checked 2026-10-15). I correct the note in the pane with whichever pick touches fence, or alone if none does.\n\n> [!IMPORTANT]\n> @codeapplied your picks: tick what you want\n>\n> - [ ] 15 Guards fail closed 🟩\n> - [x] 16 security-guidance: quick warnings only 🟩\n> - [x] 17 Turn-end saves in the background\n> - [x] 18 Protected changes as a permission box (reverses #91, #232)\n> - [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| hookify (`/hookify` turns a correction into a regex rule) | your slips review already turns repeated slips into fixes, with tests; a regex rule is weaker than fence command parsing |\n| mattpocock `git-guardrails-claude-code` | blocks `git push`, which `yaarjoy-git` needs; destructive git on the live `~/.claude` is already in fence |\n| edgeless `damage-control`, `no-force-push`, `security-scan` | covered by fence, the sandbox, settings-history key check and the GitHub ruleset |\n| ao92265 `verify-gate`, `pr-claim-gate` | built for code projects with typecheck and test counts; your `bun test` runs in the PR check |\n| Prompt or agent hooks (an LLM decides) | slower and less predictable than tested scripts; workaround-check already covers the one judgment call |\n| `if` filters to skip guards on unrelated commands | speed gain unmeasured: tmux-guard blocked the timing run (a program name held in a variable could be tmux) |\n\nLast step of this issue: once area 2 and area 3 are picked, I ask whether to add a repeating check (B), with the count: 18 ideas over 3 areas.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T17:18:39Z",
+           "editedAt": "2026-10-15T17:18:39Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=area3-hooks way=A rule=\"box:Done choosing\" -->\n## Area 3 of 3: hooks\n\n> [!NOTE]\n> Compared: the 14 hooks in `~/.claude/hooks` (fence, tmux-guard, gh-guard, worktree-guard, work-guard, claude-autocommit, stop-check, workaround-check, data-snapshot, settings-history, claude-waiting, branch-report, navigator-refresh, account-switch-check) and the plugin hooks beside them (security-guidance)\n> Against: the 3 known marketplaces (hookify, security-guidance, mattpocock `git-guardrails-claude-code`), Anthropic hooks reference (code.claude.com/docs/en/hooks, read 2026-10-15), [edgeless-ai/claude-code-hooks](https://github.com/edgeless-ai/claude-code-hooks), [ao92265 guard-hooks](https://github.com/ao92265/claude-code-playbook/blob/main/docs/guard-hooks.md)\n>\n> Where yours is already ahead: every hook has its own tests (none of the published collections do); fence reads the command in parts, not one regex like hookify or `git-guardrails`; work-guard per-chat worktree claim has no published match. Force-push and deleting `main` are already blocked on GitHub (ruleset `main`, checked 2026-10-15).\n\n### Ideas\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 15 | **Guards fail closed**: add `onFailure: \"block\"` to fence, tmux-guard, gh-guard, worktree-guard. Today, per the docs, a guard that crashes or times out lets the command run | Anthropic hooks reference | a broken guard stops commands instead of silently letting them through | if a guard breaks, every Bash call stops until it is fixed from the pane | remove the line |\n| 16 | **security-guidance: quick warnings only** (`ENABLE_CODE_SECURITY_REVIEW=0`). Its log, 2026-10-13 to 15: 27 turn-end reviews and 36 commit reviews, each an extra Opus call, 0 findings. It hunts web-app holes (XSS, SSRF, login bypass); navigator runs no web server (only a test file starts one). Its 301 MB helper folder and 216 leftover per-chat files could then go | security-guidance README + its log | fewer extra Opus calls on your plan usage; faster commits; 301 MB back | no second check on code changes; would matter if you later build a web app | set the line back |\n| 17 | **Turn-end saves in the background** (`asyncRewake`): data-snapshot and settings-history push to GitHub at each turn end while you wait (timeouts 60 s and 30 s). In the background, a failure still wakes Claude | Anthropic hooks reference | replies end sooner on turns that changed a database or settings (how much: not measured) | a failure reaches Claude a moment later, after the reply | remove the line |\n| 18 | **Protected changes as a permission box, not the pane**: fence answers `ask` instead of `deny` for writes to settings and hooks, so you approve them in the normal Yes/No box | Anthropic hooks reference (`permissionDecision: \"ask\"`) | no typing into Claude pane for these; one box | see the warning below | set it back to `deny` |\n\n> [!WARNING]\n> Idea 18 **reverses** the fence deny on these writes (#91) and the pane route for them (2026-10-12, reworded in #232), where you see each change typed out. In auto mode a box is easier to wave through than a visible command.\n\n> [!TIP]\n> My picks: **15** (a guard that silently stops guarding is the worst failure) and **16** (63 reviews, nothing found, on code it is not built for). 17 only if turn ends feel slow. 18 is yours: it undoes an earlier decision.\n>\n> Fix found, no decision needed: fence.ts first lines say the sandbox was \"turned off 2026-10-11\"; `~/.claude/settings.json` now has `sandbox.enabled: true` (checked 2026-10-15). I correct the note in the pane with whichever pick touches fence, or alone if none does.\n\n> [!IMPORTANT]\n> @codeapplied your picks: tick what you want\n>\n> - [ ] 15 Guards fail closed 🟩\n> - [ ] 16 security-guidance: quick warnings only 🟩\n> - [x] 17 Turn-end saves in the background\n> - [x] 18 Protected changes as a permission box (reverses #91, #232)\n> - [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| hookify (`/hookify` turns a correction into a regex rule) | your slips review already turns repeated slips into fixes, with tests; a regex rule is weaker than fence command parsing |\n| mattpocock `git-guardrails-claude-code` | blocks `git push`, which `yaarjoy-git` needs; destructive git on the live `~/.claude` is already in fence |\n| edgeless `damage-control`, `no-force-push`, `security-scan` | covered by fence, the sandbox, settings-history key check and the GitHub ruleset |\n| ao92265 `verify-gate`, `pr-claim-gate` | built for code projects with typecheck and test counts; your `bun test` runs in the PR check |\n| Prompt or agent hooks (an LLM decides) | slower and less predictable than tested scripts; workaround-check already covers the one judgment call |\n| `if` filters to skip guards on unrelated commands | speed gain unmeasured: tmux-guard blocked the timing run (a program name held in a variable could be tmux) |\n\nLast step of this issue: once area 2 and area 3 are picked, I ask whether to add a repeating check (B), with the count: 18 ideas over 3 areas.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T17:17:29Z",
+           "editedAt": "2026-10-15T17:17:29Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=area3-hooks way=A rule=\"box:Done choosing\" -->\n## Area 3 of 3: hooks\n\n> [!NOTE]\n> Compared: the 14 hooks in `~/.claude/hooks` (fence, tmux-guard, gh-guard, worktree-guard, work-guard, claude-autocommit, stop-check, workaround-check, data-snapshot, settings-history, claude-waiting, branch-report, navigator-refresh, account-switch-check) and the plugin hooks beside them (security-guidance)\n> Against: the 3 known marketplaces (hookify, security-guidance, mattpocock `git-guardrails-claude-code`), Anthropic hooks reference (code.claude.com/docs/en/hooks, read 2026-10-15), [edgeless-ai/claude-code-hooks](https://github.com/edgeless-ai/claude-code-hooks), [ao92265 guard-hooks](https://github.com/ao92265/claude-code-playbook/blob/main/docs/guard-hooks.md)\n>\n> Where yours is already ahead: every hook has its own tests (none of the published collections do); fence reads the command in parts, not one regex like hookify or `git-guardrails`; work-guard per-chat worktree claim has no published match. Force-push and deleting `main` are already blocked on GitHub (ruleset `main`, checked 2026-10-15).\n\n### Ideas\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 15 | **Guards fail closed**: add `onFailure: \"block\"` to fence, tmux-guard, gh-guard, worktree-guard. Today, per the docs, a guard that crashes or times out lets the command run | Anthropic hooks reference | a broken guard stops commands instead of silently letting them through | if a guard breaks, every Bash call stops until it is fixed from the pane | remove the line |\n| 16 | **security-guidance: quick warnings only** (`ENABLE_CODE_SECURITY_REVIEW=0`). Its log, 2026-10-13 to 15: 27 turn-end reviews and 36 commit reviews, each an extra Opus call, 0 findings. It hunts web-app holes (XSS, SSRF, login bypass); navigator runs no web server (only a test file starts one). Its 301 MB helper folder and 216 leftover per-chat files could then go | security-guidance README + its log | fewer extra Opus calls on your plan usage; faster commits; 301 MB back | no second check on code changes; would matter if you later build a web app | set the line back |\n| 17 | **Turn-end saves in the background** (`asyncRewake`): data-snapshot and settings-history push to GitHub at each turn end while you wait (timeouts 60 s and 30 s). In the background, a failure still wakes Claude | Anthropic hooks reference | replies end sooner on turns that changed a database or settings (how much: not measured) | a failure reaches Claude a moment later, after the reply | remove the line |\n| 18 | **Protected changes as a permission box, not the pane**: fence answers `ask` instead of `deny` for writes to settings and hooks, so you approve them in the normal Yes/No box | Anthropic hooks reference (`permissionDecision: \"ask\"`) | no typing into Claude pane for these; one box | see the warning below | set it back to `deny` |\n\n> [!WARNING]\n> Idea 18 **reverses** the fence deny on these writes (#91) and the pane route for them (2026-10-12, reworded in #232), where you see each change typed out. In auto mode a box is easier to wave through than a visible command.\n\n> [!TIP]\n> My picks: **15** (a guard that silently stops guarding is the worst failure) and **16** (63 reviews, nothing found, on code it is not built for). 17 only if turn ends feel slow. 18 is yours: it undoes an earlier decision.\n>\n> Fix found, no decision needed: fence.ts first lines say the sandbox was \"turned off 2026-10-11\"; `~/.claude/settings.json` now has `sandbox.enabled: true` (checked 2026-10-15). I correct the note in the pane with whichever pick touches fence, or alone if none does.\n\n> [!IMPORTANT]\n> @codeapplied your picks: tick what you want\n>\n> - [ ] 15 Guards fail closed 🟩\n> - [ ] 16 security-guidance: quick warnings only 🟩\n> - [x] 17 Turn-end saves in the background\n> - [ ] 18 Protected changes as a permission box (reverses #91, #232)\n> - [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| hookify (`/hookify` turns a correction into a regex rule) | your slips review already turns repeated slips into fixes, with tests; a regex rule is weaker than fence command parsing |\n| mattpocock `git-guardrails-claude-code` | blocks `git push`, which `yaarjoy-git` needs; destructive git on the live `~/.claude` is already in fence |\n| edgeless `damage-control`, `no-force-push`, `security-scan` | covered by fence, the sandbox, settings-history key check and the GitHub ruleset |\n| ao92265 `verify-gate`, `pr-claim-gate` | built for code projects with typecheck and test counts; your `bun test` runs in the PR check |\n| Prompt or agent hooks (an LLM decides) | slower and less predictable than tested scripts; workaround-check already covers the one judgment call |\n| `if` filters to skip guards on unrelated commands | speed gain unmeasured: tmux-guard blocked the timing run (a program name held in a variable could be tmux) |\n\nLast step of this issue: once area 2 and area 3 are picked, I ask whether to add a repeating check (B), with the count: 18 ideas over 3 areas.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "User",
+            "login": "codeapplied",
+            "databaseId": 108729460
+           }
+          },
+          {
+           "createdAt": "2026-10-15T17:17:29Z",
+           "editedAt": "2026-10-15T16:59:01Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "<!-- choice id=area3-hooks way=A rule=\"box:Done choosing\" -->\n## Area 3 of 3: hooks\n\n> [!NOTE]\n> Compared: the 14 hooks in `~/.claude/hooks` (fence, tmux-guard, gh-guard, worktree-guard, work-guard, claude-autocommit, stop-check, workaround-check, data-snapshot, settings-history, claude-waiting, branch-report, navigator-refresh, account-switch-check) and the plugin hooks beside them (security-guidance)\n> Against: the 3 known marketplaces (hookify, security-guidance, mattpocock `git-guardrails-claude-code`), Anthropic hooks reference (code.claude.com/docs/en/hooks, read 2026-10-15), [edgeless-ai/claude-code-hooks](https://github.com/edgeless-ai/claude-code-hooks), [ao92265 guard-hooks](https://github.com/ao92265/claude-code-playbook/blob/main/docs/guard-hooks.md)\n>\n> Where yours is already ahead: every hook has its own tests (none of the published collections do); fence reads the command in parts, not one regex like hookify or `git-guardrails`; work-guard per-chat worktree claim has no published match. Force-push and deleting `main` are already blocked on GitHub (ruleset `main`, checked 2026-10-15).\n\n### Ideas\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 15 | **Guards fail closed**: add `onFailure: \"block\"` to fence, tmux-guard, gh-guard, worktree-guard. Today, per the docs, a guard that crashes or times out lets the command run | Anthropic hooks reference | a broken guard stops commands instead of silently letting them through | if a guard breaks, every Bash call stops until it is fixed from the pane | remove the line |\n| 16 | **security-guidance: quick warnings only** (`ENABLE_CODE_SECURITY_REVIEW=0`). Its log, 2026-10-13 to 15: 27 turn-end reviews and 36 commit reviews, each an extra Opus call, 0 findings. It hunts web-app holes (XSS, SSRF, login bypass); navigator runs no web server (only a test file starts one). Its 301 MB helper folder and 216 leftover per-chat files could then go | security-guidance README + its log | fewer extra Opus calls on your plan usage; faster commits; 301 MB back | no second check on code changes; would matter if you later build a web app | set the line back |\n| 17 | **Turn-end saves in the background** (`asyncRewake`): data-snapshot and settings-history push to GitHub at each turn end while you wait (timeouts 60 s and 30 s). In the background, a failure still wakes Claude | Anthropic hooks reference | replies end sooner on turns that changed a database or settings (how much: not measured) | a failure reaches Claude a moment later, after the reply | remove the line |\n| 18 | **Protected changes as a permission box, not the pane**: fence answers `ask` instead of `deny` for writes to settings and hooks, so you approve them in the normal Yes/No box | Anthropic hooks reference (`permissionDecision: \"ask\"`) | no typing into Claude pane for these; one box | see the warning below | set it back to `deny` |\n\n> [!WARNING]\n> Idea 18 **reverses** the fence deny on these writes (#91) and the pane route for them (2026-10-12, reworded in #232), where you see each change typed out. In auto mode a box is easier to wave through than a visible command.\n\n> [!TIP]\n> My picks: **15** (a guard that silently stops guarding is the worst failure) and **16** (63 reviews, nothing found, on code it is not built for). 17 only if turn ends feel slow. 18 is yours: it undoes an earlier decision.\n>\n> Fix found, no decision needed: fence.ts first lines say the sandbox was \"turned off 2026-10-11\"; `~/.claude/settings.json` now has `sandbox.enabled: true` (checked 2026-10-15). I correct the note in the pane with whichever pick touches fence, or alone if none does.\n\n> [!IMPORTANT]\n> @codeapplied your picks: tick what you want\n>\n> - [ ] 15 Guards fail closed 🟩\n> - [ ] 16 security-guidance: quick warnings only 🟩\n> - [ ] 17 Turn-end saves in the background\n> - [ ] 18 Protected changes as a permission box (reverses #91, #232)\n> - [ ] **Done choosing** (anything unticked counts as Out)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| hookify (`/hookify` turns a correction into a regex rule) | your slips review already turns repeated slips into fixes, with tests; a regex rule is weaker than fence command parsing |\n| mattpocock `git-guardrails-claude-code` | blocks `git push`, which `yaarjoy-git` needs; destructive git on the live `~/.claude` is already in fence |\n| edgeless `damage-control`, `no-force-push`, `security-scan` | covered by fence, the sandbox, settings-history key check and the GitHub ruleset |\n| ao92265 `verify-gate`, `pr-claim-gate` | built for code projects with typecheck and test counts; your `bun test` runs in the PR check |\n| Prompt or agent hooks (an LLM decides) | slower and less predictable than tested scripts; workaround-check already covers the one judgment call |\n| `if` filters to skip guards on unrelated commands | speed gain unmeasured: tmux-guard blocked the timing run (a program name held in a variable could be tmux) |\n\nLast step of this issue: once area 2 and area 3 are picked, I ask whether to add a repeating check (B), with the count: 18 ideas over 3 areas.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       },
+       {
+        "databaseId": 6198021338,
+        "createdAt": "2026-10-15T17:19:48Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice-answered of=area3-hooks -->\n✅ **area3-hooks** answered (way A, rule `box:Done choosing`):\n\n- 15 Guards fail closed 🟩\n- 16 security-guidance: quick warnings only 🟩\n- 17 Turn-end saves in the background\n- 18 Protected changes as a permission box (reverses #91, #232)\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "github-actions",
+         "databaseId": 41898282
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6198142306,
+        "createdAt": "2026-10-15T17:26:16Z",
+        "lastEditedAt": null,
+        "body": "Area 3 picks filed (2026-10-15): 15 → #306, 16 → #307, 17 → #308, 18 → #309 (reversal noted on #91 and #232). All in Track Repo upkeep. Area 2 (ideas 7-14) still waits on picks.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6198329578,
+        "createdAt": "2026-10-15T17:35:25Z",
+        "lastEditedAt": null,
+        "body": "<!-- choice id=area2-recheck way=A rule=\"box:Done choosing\" -->\n## Area 2 of 3: skills, rechecked\n\nReplaces the first area 2 comment (https://github.com/codeapplied/navigator/issues/254#issuecomment-6193859141): it was written before area 1 moved procedures into 5 new skills (#293) and before checking what the existing skills already do. Its tick list is void.\n\n> [!NOTE]\n> Compared, as of 2026-10-15 23:00 IST: 17 own skills, the 5 new ones included (`yaarjoy-claude-pane`, `-secret-handoff`, `-navi-browser`, `-navi-issue-start`, `-navi-issue-file`), and the 2 agents. Read each against the first pass sources (career-ops, varunr89, olegvg, fahadqaseem, daymade) plus tmux and secrets skills found today.\n> Checked against your data: 8 Applications (2 no_response, 5 skipped, 1 prospect, 0 applied); 0 Proposals in `freelance.db`.\n\n### What the recheck changed\n\n| # | First pass idea | Now | Why |\n|---|---|---|---|\n| 7 | Follow-up reminders | ❌ dropped | already built: `whats-waiting` lists Applications applied N days ago with \"follow-up Outreach message via /yaarjoy-navi-write\" |\n| 8 | Fit check before writing | ✂️ slimmed to 8b | the Fit check (`yaarjoy-navi-write/resume.md`) already lists each Requirement and ends in \"apply or skip\"; what it lacks is blockers first |\n| 9 | Interview prep pack | ✂️ slimmed to 9b | Story cards already exist \"for interview preparation\"; what is missing is the trigger and the questions |\n| 10 | Does fit predict outcome? | ❌ dropped | `/yaarjoy-navi-log-outcome` steps 3-4 already test patterns on any `sent_document` field, the Fit check included; 2 outcomes so far |\n| 11 | One gap interview for several jobs | ⏸ later | `log.ts left-off` and the \"left off three times\" rebuild prompt cover most of it; 1 Job waiting now |\n| 12 | Learn from won Proposals | ⏸ later | 0 Proposals sent, so nothing to learn from yet |\n| 13 | Two checks before an outside PR | ✅ kept | `yaarjoy-upstream-contrib` still has no CONTRIBUTING read and no AI-help line |\n| 14 | Confidential flag on a Fact | ✅ kept | still nothing in `portfolio.md`; only worth it if some of your work is under NDA (unverified: your call) |\n\n### Ideas now\n\n| # | Idea | From | Gains | Gives up | Undo |\n|---|---|---|---|---|---|\n| 8b | **Blockers first in the Fit check**: before the Requirement list, one line each for minimum years of experience against yours, location or work permit, and posting age or repost. A blocker means skip in one line | career-ops evaluation; your skips: 3 of 5 were dropped for years required (MillerKnoll 4, GenTwo 3-5, Datadog 2-4+) | jobs you would skip anyway cost one line, not a full Fit check | a blocker line can be wrong (years counted differently); you still decide | drop the lines |\n| 9b | **Interview prep on shortlist**: when an Application reaches `screening` or `interview`, `/yaarjoy-navi-log-outcome` offers likely questions for that role, each mapped to an existing Story card, plus an optional practice round | career-ops `interview-prep` | prep from your confirmed Portfolio, ready the day you get the call | one offer per shortlist; a new list inside the Story card step | drop the offer |\n| 13 | **Two checks before an outside PR**: read the project `CONTRIBUTING.md` and follow it; say in the post that AI helped write it | daymade `github-contributor` | fewer posts refused for form; the disclosure many projects now ask for | slightly longer drafts | remove the lines |\n| 14 | **Confidential flag on a Fact**: `always` / `on request` / `never shown`, so no Document shows NDA work by mistake | olegvg resume-tailor | a guard for employer-confidential detail | a Portfolio column | stop using it |\n| 19 | **Pane typing that does not get lost**: before typing into Claude pane, leave tmux copy-mode (keys are silently dropped in it), and check the text landed before pressing Enter | [samhotchkiss/tmux-send](https://github.com/samhotchkiss/tmux-send) (MIT, 0 stars, updated 2026-07-16); ideas only, nothing installed | a pane prompt you scrolled up in no longer swallows Claude typing | two more steps in `yaarjoy-claude-pane` | remove them |\n\n> [!TIP]\n> My picks: **8b** (your own skips show it) and **19** (cheap, and a lost keystroke in the pane is invisible). 9b once a shortlist is close. 13 and 14 are yours to want or not.\n\n> [!IMPORTANT]\n> @codeapplied your picks: tick what you want\n>\n> - [ ] 8b Blockers first in the Fit check 🟩\n> - [ ] 9b Interview prep on shortlist\n> - [ ] 13 Two checks before an outside PR\n> - [ ] 14 Confidential flag on a Fact\n> - [ ] 19 Pane typing that does not get lost 🟩\n> - [ ] **Done choosing** (anything unticked counts as Out; 11 and 12 come back when their data exists)\n\n### Looked at, not worth taking\n\n| What | Why not |\n|---|---|\n| `yaarjoy-navi-issue-start`, `-issue-file` | their content was compared in area 1 as ways of working; #293 only moved it |\n| `yaarjoy-secret-handoff` | already the standard shape (the agent never sees the key); a password manager CLI would need an install and an account for one paste a month |\n| [shlomihod drive-claude-code-with-tmux](https://github.com/shlomihod/agent-plugins) | drives another Claude as a worker; your new windows are for you to see and use |\n| [thereprocase/tmux-skill](https://github.com/thereprocase/tmux-skill) | a general tmux reference; yours holds the ownership rules it lacks |\n| Claude in Chrome for `yaarjoy-navi-browser` | whether it works with Claude Code on the VM and Chrome on the laptop: unverified; the tunnel works now |\n| career-ops `scan`, keyword quotas, batch workers | unchanged from the first pass: #266 owns scanning; the Quality bar covers keywords; batch needs many agents |\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6198638602,
+        "createdAt": "2026-10-15T17:52:07Z",
+        "lastEditedAt": null,
+        "body": "> [!NOTE]\n> Correction to area 3, idea 16 (security-guidance): its reviews did find things. The 15 Oct push review's 3 holes were fixed in #279. #307 now turns off only the review after each reply.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6397223327,
+        "createdAt": "2026-10-25T11:45:50Z",
+        "lastEditedAt": null,
+        "body": "On hold (2026-10-25, job seeker's call): area 2 (8b, 9b, 13, 14, 19) waits until the job seeker picks it up; its tick list above stays as it is. Repeating check (B): no.\n\n<sub>Key: 🟦 background · 🟩 my pick · 🟪 your turn · 🟨 risk · 🟥 cannot undo · ─ results · ═ decisions · ┄ before/after</sub>",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": null,
+        "userContentEdits": {
+         "totalCount": 0,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+         },
+         "nodes": []
+        }
+       },
+       {
+        "databaseId": 6468272105,
+        "createdAt": "2026-10-28T11:52:47Z",
+        "lastEditedAt": "2026-10-28T11:52:53Z",
+        "body": "From the career-ops trial (#683, 2026-10-28): 3 ideas taken by the job seeker, each its own issue: #687 company-board scan, #688 still-open check before the Fit check, #689 deal-breaker rules before the Fit check.",
+        "author": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "editor": {
+         "__typename": "Bot",
+         "login": "codeapplied-navigator",
+         "databaseId": 340750152
+        },
+        "userContentEdits": {
+         "totalCount": 2,
+         "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOpHPAAAAAUOruB8="
+         },
+         "nodes": [
+          {
+           "createdAt": "2026-10-28T11:52:53Z",
+           "editedAt": "2026-10-28T11:52:53Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "From the career-ops trial (#683, 2026-10-28): 3 ideas taken by the job seeker, each its own issue: #687 company-board scan, #688 still-open check before the Fit check, #689 deal-breaker rules before the Fit check.",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          },
+          {
+           "createdAt": "2026-10-28T11:52:53Z",
+           "editedAt": "2026-10-28T11:52:47Z",
+           "deletedAt": null,
+           "deletedBy": null,
+           "diff": "From the career-ops trial (#683, 2026-10-28): 3 ideas taken by the job seker, each its own issue: #687 company-board scan, #688 still-open check before the Fit check, #689 deal-breaker rules before the Fit check.",
+           "editor": {
+            "__typename": "Bot",
+            "login": "codeapplied-navigator",
+            "databaseId": 340750152
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "timeline": [
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T02:57:06Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T02:57:06Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "resume"
+  },
+  {
+   "event": "renamed",
+   "created_at": "2026-10-15T04:07:31Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "rename": {
+    "from": "Compare published resume-tailoring skills with yaarjoy-navi-write and take what is better",
+    "to": "Compare everything built so far with published skills, plugins and standard practice, and take what is better"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T04:07:56Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 159,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T04:08:24Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 246,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T04:21:38Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 256,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T04:25:35Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 257,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T04:30:16Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "setup"
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T04:30:16Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "resume"
+  },
+  {
+   "event": "blocked_by_added",
+   "created_at": "2026-10-15T04:30:22Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T08:07:17Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 275,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T09:39:42Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 274,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T14:05:34Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 293,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T14:05:37Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 294,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T14:05:39Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 295,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T14:05:42Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 296,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T14:05:45Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 297,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T14:19:05Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 298,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T16:55:30Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 305,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "unlabeled",
+   "created_at": "2026-10-15T16:57:35Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "claude-next"
+  },
+  {
+   "event": "labeled",
+   "created_at": "2026-10-15T16:57:35Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "label": "you-next"
+  },
+  {
+   "event": "assigned",
+   "created_at": "2026-10-15T16:57:44Z",
+   "actor": {
+    "login": "github-actions[bot]",
+    "id": 41898282,
+    "type": "Bot"
+   },
+   "assignee": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-15T16:59:03Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-15T16:59:03Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T17:25:12Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 306,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T17:25:16Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 307,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T17:25:18Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 308,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T17:25:21Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 309,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T17:26:13Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 91,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-15T17:26:14Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 232,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "mentioned",
+   "created_at": "2026-10-15T17:35:27Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "subscribed",
+   "created_at": "2026-10-15T17:35:27Z",
+   "actor": {
+    "login": "codeapplied",
+    "id": 108729460,
+    "type": "User"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-17T03:34:37Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 365,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-17T03:44:32Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 366,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-17T06:53:43Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 380,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-17T06:53:51Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 381,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-17T06:53:59Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 382,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-17T06:54:08Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 383,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-17T06:54:26Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 385,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-18T22:29:55Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 425,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-18T22:29:56Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 426,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-19T06:00:55Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 454,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-19T11:23:49Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 459,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-20T02:56:37Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 507,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-20T05:18:29Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 514,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-21T01:43:50Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 528,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-24T12:49:48Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 538,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-24T12:56:25Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 602,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-28T09:37:00Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 683,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-28T11:50:44Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 687,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-28T11:50:47Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 688,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-10-28T11:50:52Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 689,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-04T17:22:50Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 759,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-06T08:55:54Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 812,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T08:39:06Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 821,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-07T10:26:45Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 830,
+    "type": "issue"
+   }
+  },
+  {
+   "event": "cross-referenced",
+   "created_at": "2026-11-08T13:11:44Z",
+   "actor": {
+    "login": "codeapplied-navigator[bot]",
+    "id": 340750152,
+    "type": "Bot"
+   },
+   "source": {
+    "number": 863,
+    "type": "issue"
+   }
+  }
+ ]
+}

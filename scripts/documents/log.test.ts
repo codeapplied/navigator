@@ -3,7 +3,7 @@
 import { test, expect, afterAll } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "./schema";
@@ -434,4 +434,16 @@ test("each kind belongs to exactly its own target, and a freelance target must e
   expect(() => logDocument(db, input({ proposalId: 1, freelance: f }))).toThrow(/a form_answer is logged against an Application/);
   expect(() => logDocument(db, freelanceInput({ kind: "proposal_letter", proposalId: 9, freelance: f }))).toThrow(/no Proposal #9 in freelance.db/);
   expect(() => logDocument(db, freelanceInput({ kind: "platform_profile", platformProfileId: 9, freelance: f }))).toThrow(/no platform profile #9 in freelance.db/);
+});
+
+test("a send removes that Document's Draft from the Job's folder and leaves the others (#774)", () => {
+  const root = join(TMP, "drafts-root");
+  mkdirSync(join(root, "job-1"), { recursive: true });
+  mkdirSync(join(root, "job-2"), { recursive: true });
+  for (const f of ["q1.json", "q2.json"]) writeFileSync(join(root, "job-1", f), "{}");
+  writeFileSync(join(root, "job-2", "q1.json"), "{}");
+  const db = navigator();
+  markSent(db, logDocument(db, input()), "2026-09-24T11:00:00Z", { draftsRoot: root, draft: "q1.json" });
+  expect(readdirSync(join(root, "job-1"))).toEqual(["q2.json"]);
+  expect(existsSync(join(root, "job-2", "q1.json"))).toBe(true);
 });

@@ -116,7 +116,7 @@ K1). The profile drives the Skills line: `bun scripts/portfolio/profile.ts
 candidates` lists each skill own work backs that no Skill names yet; propose
 a Skill for each (in the target postings' words), or show a whole-person one
 through Bullets. For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
-a skill there is implied, so it is no Gap, and its line asks the job seeker
+a skill there is background only (tier c), so it is no Gap, and its line asks the job seeker
 for an episode that would show it. Also read
 `builder_attribute` in full, the learnings (`builder_context`,
 `section='learned'`), `builder_viewpoint`, `builder_goal` and
@@ -206,10 +206,17 @@ Done when every part cites something and passes every Honesty rule.
 
 - **Resume**: [resume.md](resume.md) (compile, cut, verify, review against
   the [Quality bar](quality-bar.md)).
-- **Cover letter PDF**: `compileLetter(doc, person, "resume/drafts", name)`,
+- **Cover letter PDF**: `compileLetter(doc, person, draftsFolder(target), name)` (`scripts/data-dir.ts`),
   with `person` built as in [resume.md](resume.md).
+- **Where Drafts live** (#774): every Document kind's Draft, and a Resume's
+  outcomes file, sits in the shared data folder, `/home/joy/navigator-data/drafts/issue-<n>/`
+  for a chat on issue `n`, `job-<application id>/` for a Job's Documents. A chat
+  ending or its worktree being removed cannot delete it, and that copy is the one
+  that counts. Finalize and a send remove only that Draft's files (`markSent`'s `draft`
+  option names it when its name differs from the sent file's); other unsent
+  Drafts stay, and the data repo's history keeps what was removed.
 - **Anything else**: `renderText(doc)`. Save `doc` as
-  `resume/drafts/<name>.json`; a markdown kind's text becomes its
+  `<drafts folder>/<name>.json`; a markdown kind's text becomes its
   file at step 9.
 
 Then run `bun resume/verify.ts <content.json> [the PDF]`. It reports and never
@@ -297,13 +304,24 @@ Document has its file.
 ## Honesty rules
 
 Every rule binds every kind unless its line says otherwise (spec decision 16,
-ADR 0004). `verify` catches the mechanical ones. The rest are yours to check
+ADR 0004, both changed for Resume lines by #812). `verify` catches the mechanical ones. The rest are yours to check
 as you write.
 
 - **Fact citation**: every factual claim cites a Fact in `builder_fact`. No
-  citation, no claim. Private Documents too: Private drops Claim limits, but
-  it never invents.
-- **Number provenance**: every number resolves. It must be one of these:
+  citation, no claim, except a Resume line resting on Line evidence (next
+  rule). Private Documents too: Private drops Claim limits, but it never
+  invents.
+- **Line evidence (Resume only)**: a Resume line may cite no Fact and rest on
+  its Line evidence instead (#812): the `builder_line_evidence` record for its
+  exact wording, drilled and held for that wording, and any number recomputed
+  blind to match (`docs/agents/line-drill.md`). Every number in the line is
+  in the record's `result` or case counts; an `estimated` result takes a
+  hedge; the record's `ownership` sets the verb ceiling, and Claim limits on
+  its Experience apply. The Approve press confirms the record. Every other
+  kind cites a Fact, and may reuse a drilled Resume line as written only by
+  citing a Fact for it (#812, Decision 4).
+- **Number provenance**: every number resolves. It must be one of these (a
+  line resting on Line evidence: its record's `result` or case counts instead):
   - a `builder_fact_number.value` of a cited Fact
   - written in that Fact's own `statement`
   - for a percentage only, the floor-rounded share of two of the Facts' own

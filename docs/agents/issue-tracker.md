@@ -11,7 +11,7 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 - Pass a body as one quoted `--body "..."`, line breaks included; `--body-file` and other file-reading flags are refused.
 - Write `gh api` endpoints without a leading `/` (`repos/...`).
 - A number or true/false goes with `-F key=value`; `-f` sends it as text, which some endpoints refuse ("is not of type integer").
-- A list of objects that each hold their own settings (a ruleset's `rules`) can't be built from fields: `gh` starts a new list item at each `rules[][parameters][...]`. Send it through `gh api graphql -f query='mutation { ... }'` with every value written in the query; the `main` ruleset was made with `createRepositoryRuleset` this way (#170).
+- A list of objects that each hold their own settings (a ruleset's `rules`) can't be built from fields: `gh` starts a new list item at each `rules[][parameters][...]`. Send it through `gh api --write graphql -f query='mutation { ... }'` with every value written in the query; the `main` ruleset was made with `createRepositoryRuleset` this way (#170).
 - Every PR to `main` must pass the `test` check (the `main` ruleset): wait for it with `gh pr checks <n> --watch` before `gh pr merge`.
 
 ## Conventions
@@ -24,7 +24,7 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
-- **Close**: `gh issue close <number> --comment "..."`. The reason says why (#669): other work settled the problem, `--reason completed` with a comment `Settled by #B: <evidence>`; the job seeker dropped it, `--reason "not planned"`. The still-needed check at pickup (`yaarjoy-navi-issue-start`, Start check) proposes a close only; it happens on the job seeker's yes. The change map at close comments "may be settled by #B" on open issues naming a changed file, and never closes them.
+- **Close**: `gh issue close <number> --comment "..."`. The reason says why (#669): other work settled the problem, `--reason completed` with a comment `Settled by #B: <evidence>`; the job seeker dropped it, `--reason "not planned"`. The still-needed check at pickup (`yaarjoy-navi-issue-start`, Start check) closes an issue settled by clear evidence, then tells and logs it (Act then tell, `docs/agents/decision-rights.md`, #822); evidence that only suggests it is a proposed close, done on the job seeker's yes. The change map at close comments "may be settled by #B" on open issues naming a changed file, and never closes them.
 - **Failure comment** (`AGENTS.md`, A step fails): once per chat on the matching issue: date and time IST, the issue the chat was on, what failed, what it blocked, the workaround. A repeat in that chat updates that comment.
 
 ## Formatting code
@@ -54,7 +54,8 @@ A plain markdown table holds anything that needs links (issues, files, sources).
 **The rest:**
 
 - A body is three parts, each a bold label at the start of its line, not a `##` heading: **Why** (the job seeker's ask quoted, then one line of the problem) · **Done when** (task list) · **Links** (parent, related issues, sources). Three more only when they carry something: **Not included** when a close-by issue exists, **Decisions** after a start check, **Result** when closing (#456, reverses #241's six fixed headings).
-- Two more parts, again only when they carry something (#668): **Found so far**, a fold holding what the filing chat saw (commands and the lines of output that matter, dated; what was checked; what was not, marked unverified; any cause or fix marked unconfirmed), so a later chat starts from it instead of redoing it; and **Open for the job seeker**, a 🟪 `[!IMPORTANT]` box tagging `@codeapplied` with what only they can decide, each option with Claude's pick. The box carries a choice marker and `you-next` only when the answer outlives the chat (Asking the job seeker to choose, below). Body order: Why · Found so far · Done when · Open for the job seeker · Not included · Links. Where each hand-off goes: the `yaarjoy-navi-handoff` skill.
+- Two more parts, again only when they carry something (#668): **Found so far**, a fold holding what the filing chat saw (commands and the lines of output that matter, dated; what was checked; what was not, marked unverified; any cause or fix marked unconfirmed), so a later chat starts from it instead of redoing it; and **Open for the job seeker**, a 🟪 `[!IMPORTANT]` box tagging `@codeapplied` with what only they can decide, each option with Claude's pick. The box carries a choice marker and `you-next` only when the answer outlives the chat (Asking the job seeker to choose, below). Body order: Why · Scene · Found so far · Done when · Open for the job seeker · Not included · Links. Where each hand-off goes: the `yaarjoy-navi-handoff` skill.
+- **Scene** (#891), on an issue filed from a chat, or by the catch tray: the moment as the filing chat saw it, so the new pane's start check reads it back instead of asking the job seeker to re-tell it. A bold `**Scene**` line with the moment in brackets (`2026-11-10 16:14 IST, #873's chat, pane %112`), then one bullet per row: **Doing** (what the chat was doing), **What bugged them** (the job seeker's words word for word when they gave any, else marked unverified), **Screen record** (the tool output or command that showed it, pasted), **Cause on record** (only when a file or commit shows it), **Pattern, not one instance** or **One instance** (a pattern links its earlier occurrences, `#n`). The tray's helper writes only the moment, **Doing** and **What bugged them** from the side note. `bun scripts/scene.ts check` lists issues filed after #891's rollout without one.
 - Task lists (`- [ ]`) for steps and done-when.
 - **The Check line** (#527): the last Done-when box is a pass/fail check the agent can run, so the job seeker is not the only safety net. A code issue (its PR changes a script, hook, test or helper; code plus docs counts, and uses a command) ends with `- [ ] Check: <command> passes`. A notes or writing issue names its check in words: `- [ ] Check: the job seeker approves the draft`.
 - A fold (`<details><summary>…</summary>`) for logs and commands: hidden while the job seeker skims, read in full by Claude.
@@ -87,14 +88,142 @@ A **choice** is a question to the job seeker that outlives the chat asking it: a
 
 1. Put it in a 🟪 `[!IMPORTANT]` box tagging `@codeapplied`, each option with what it gains, gives up and how to undo it, `🟩` on Claude's pick.
 2. Start the post with the hidden marker `<!-- choice id=<slug> way=<A-D> rule=<rule> -->` (quote a rule holding a space: `rule="box:Done choosing"`). The slug is unique on the issue.
+   - A Question (#863), on way A or C, adds three fields: `q=Q-<issue>-<n>` its ID, `fp=` its fingerprint and `expires=` its end in UTC ISO, at most 24 h after posting: `<!-- choice id=merge way=A rule=any q=Q-863-1 fp=<sha256> expires=2026-11-09T05:00:00Z -->`. `fp` is `fingerprint()` from `scripts/relay/check.ts` over the post's own text, its `fp=` value left blank. The check then counts only ticks and replies made by `expires`, and nothing once the wording stops matching `fp`. All three or none: a marker with only some makes no choice and prints a warning.
    - A: the boxes go in the same post; a `box` rule's box comes last.
    - B: one comment per option after the post, each starting `<!-- choice-option of=<slug> -->` then the option on its first line. Then `gh workflow enable choices-timer.yml`.
    - D: add `.github/ISSUE_TEMPLATE/choice-<issue>-<slug>.yml` to `main` (forms are read from `main` only), holding the questions plus an `input` with `id: choice`; link it as `issues/new?template=choice-<issue>-<slug>.yml&choice=<issue>/<slug>`. URL pre-fill reaches text fields only (GitHub Docs, 2026-10-15), so the options live in the file. Remove the file once answered.
 3. Label the issue `you-next` (`triage-labels.md`).
 
-**When it's answered**, `.github/workflows/choices.yml` (B: `choices-timer.yml`) runs `scripts/choices.ts`: each choice whose rule is met gets a note of its answers holding `<!-- choice-answered of=<slug> -->`, and once every choice on the issue is answered the issue moves to `claude-next`, unassigned. The check trusts only the job seeker: a marker counts from `codeapplied` or Claude's two bots, the note only from `github-actions[bot]`, a box only when `codeapplied` made its last tick (read from GitHub's edit history), a reply or form only when every edit is theirs; history it cannot read in full counts nothing and prints a warning (#538).
+**When it's answered**, `.github/workflows/choices.yml` (B: `choices-timer.yml`) runs `scripts/choices.ts`: each choice whose rule is met gets a note of its answers holding `<!-- choice-answered of=<slug> -->`, and once every choice on the issue is answered the issue moves to `claude-next`, unassigned. The check trusts only the job seeker: a marker counts from `codeapplied` or Claude's two bots, the note only from `github-actions[bot]`, a box only when `codeapplied` made its last tick (read from GitHub's edit history), a reply or form only when every edit is theirs; history it cannot read in full counts nothing and prints a warning (#538). It reads every post, tick and reply through `scripts/relay/check.ts`, the same reader a build's answer check uses: GitHub's own record with each post's full edit history, accounts matched by type, login and number (#863).
 
 **Reading choices**: before working on an issue, run `CHOICES_GH="/home/joy/.local/bin/gh-app gh" bun scripts/choices.ts check <n>` and work from the answers it lists, never from the label alone. A choice whose rule is met is the answer: a later note reopens it only when it says in words that the choice is reopened. Act on the answers before the issue's next step (file the picks, then post the next round). A `WARNING` line names a tick list with no marker: add its marker before reading on (#298). Claude's own boxes: `AGENTS.md`, Ticking.
+
+### A build's question (#864)
+
+A build chat asks the job seeker through one tool, on its own issue, and acts only through `useAnswer` (`scripts/relay/answer.ts`, #859):
+
+```
+bun scripts/relay/ask.ts post <issue> --kind <kind> --action "<plain words>" [--option "<words>"]... [--minutes N]
+```
+
+It posts a way-A Question in the format above (`Q-<issue>-<n>` numbered above every ID the issue has ever named, one `@codeapplied` mention, a yes and a no box unless `--option`s are given, ending at the earlier of `--minutes` and 24 h), checks GitHub's stored text against the fingerprint (a mismatch, or a second post asking the same ID, withdraws it) and sets `you-next`. It prints the ID, fingerprint and yes box that `useAnswer` needs.
+
+- **Refused**: a missing or unknown `--kind`; the kinds `docs/agents/decision-rights.md` gives Claude (`how`, `start`, `merge`: Alone; `housekeeping`: Act then tell); `step`, `delete`, `secret`, `payment`; any password, payment or delete word in the action or an option, whatever the kind (#860 Q6: those are typed in the pane that needs them); words that are not one plain ASCII line (markup, hidden characters, a mention, a question ID). Asked kinds: `reversal`, `bot`, `cost`, `install`, `pick`, `round`, `portfolio`, `send`, and `change` (a call the list doesn't name: propose, wait for a yes).
+- **Waiting for the answer** (#869): right after the post, run `bun /home/joy/navigator/scripts/relay/wait.ts <issue> <Q-id>` as a background job (the main folder's copy, the one its allow rule names) (`run_in_background`); its end wakes the chat. `ask.ts post` prints that command, and refuses a further post while an earlier Question has no wait running (the wait keeps a pid file in `~/.cache/relay-wait/`, #880). `answered <Q-id>`: re-read GitHub and act through `useAnswer`, then run the wait again; `ended <Q-id> <state>`: stop; `error:` or `timeout`: say so in chat and run it again. A ping from the launching chat (`CONTEXT.md`, Ping) means the same as `answered`.
+- **When nobody acts** (#870): `scripts/relay/reconcile.ts`, run every 5 min by the `relay-reconcile` systemd user timer, reads GitHub alone. An answer unspent 10 min after it was given, on an open issue with no live chat in its worktree and nothing unsaved there, is an Orphaned answer (`CONTEXT.md`): it claims the issue (`gh-project start`, the cap of 5 kept; a dead chat's claim released first), opens one fresh chat (`issue-window.sh open`, or a restart of a crashed build pane), then posts a **Reopened** comment holding `<!-- relay-reopened id=<Q-id> -->`, once per Question; a refused claim or a failed open posts nothing and is tried again on the next run. Every issue with an answer waiting, too late or refused carries the `answer-waiting` label, not Assigned to me (reverses #860 Q2 for answered Questions: an answered Question is Claude's turn); what's-waiting lists them (`reconcile.ts show`). A too-late or refused answer stays listed until `reconcile.ts dismiss <Q-id>`, on the job seeker's word.
+- **Own issue only**: the chat's `issue-<n>` worktree or branch, or a test issue the bot opened with `<!-- relay-test-of=<n> -->` first in its body.
+- **Its life**: `look <issue>` shows each question's state and the events that moved it; `withdraw <issue> <Q-id>`; `supersede <issue> <Q-id> --kind ... --action ...` posts the new question (a link to the old, no mention) and marks the old one superseded; `tidy <issue>` is the expiry tidy-up, run on the next look (the build watch, the build waking, what's-waiting; no timed Action): a **Stopped at** comment for each expired question, and the claim freed once nothing waits and the build has posted nothing since. Each moves the label through the Choices check: an ended question no longer keeps the issue `you-next`.
+- **Asking-side attacks** (who could post, alter, replay or disguise a question) are listed in `ATTACKS` in `ask.ts`, each one a test.
+
+The life is `scripts/relay/life.ts`'s table: `stateOf()` replays GitHub's record of a question through it, `useAnswer` acts only where it allows `act`, and the Choices check reads a Question's state from it. A test plays every sequence of up to 4 events on a fake GitHub through the real code and hits every cell; this table is rendered from the same data, and a test keeps the two the same. A reply the job seeker deletes leaves no trace in GitHub's record, so the check reads what is left.
+
+✅ allowed · ⛔ refused, stays · — impossible
+
+| state \ event | tick | untick | reply | bot edit | withdraw | supersede | end | nudge | act | second chat acting | nobody watching |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **asked** | ✅ → answered | — | ✅ → answered | ✅ → refused | ✅ → withdrawn | ✅ → superseded | ✅ → expired | ✅ → nudged | ⛔ | ⛔ | ✅ stays |
+| **nudged** | ✅ → answered | — | ✅ → answered | ✅ → refused | ✅ → withdrawn | ✅ → superseded | ✅ → expired | ⛔ | ⛔ | ⛔ | ✅ stays |
+| **answered** | ✅ → refused | ✅ → asked | ✅ → refused | ✅ → refused | ✅ → withdrawn | ✅ → superseded | ✅ → expired | ⛔ | ✅ → spent | ✅ → spent | ✅ stays |
+| **refused** | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ stays | ⛔ | ⛔ | ⛔ | ✅ stays |
+| **expired** | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | — | ⛔ | ⛔ | ⛔ | ✅ stays |
+| **withdrawn** | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ stays | ⛔ | ⛔ | ⛔ | ✅ stays |
+| **superseded** | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ stays | ⛔ | ⛔ | ⛔ | ✅ stays |
+| **spent** | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ stays | ⛔ | ⛔ | ⛔ | ✅ stays |
+
+<details><summary>Every cell, with why</summary>
+
+| state | event | cell | why |
+|---|---|---|---|
+| asked | tick | allowed → answered | the job seeker's own tick, proven by GitHub's edit history, is the answer |
+| asked | untick | impossible | no box is ticked |
+| asked | reply | allowed → answered | a reply naming the ID is an answer, returned as text to read |
+| asked | bot edit | allowed → refused | the words moved or someone else touched the question: the answer check refuses it for good |
+| asked | withdraw | allowed → withdrawn | the build no longer needs the answer |
+| asked | supersede | allowed → superseded | the plan moved on; the new question carries the new words |
+| asked | end | allowed → expired | unanswered by its end; the next look posts Stopped at and frees the claim |
+| asked | nudge | allowed → nudged | one reminder, mentioning nobody: the first post was the one notification |
+| asked | act | refused | there is no answer to act on |
+| asked | second chat acting | refused | there is no answer to act on, for any chat |
+| asked | nobody watching | allowed | it waits for its end; nothing acts on it |
+| nudged | tick | allowed → answered | the job seeker's own tick, proven by GitHub's edit history, is the answer |
+| nudged | untick | impossible | no box is ticked |
+| nudged | reply | allowed → answered | a reply naming the ID is an answer, returned as text to read |
+| nudged | bot edit | allowed → refused | the words moved or someone else touched the question: the answer check refuses it for good |
+| nudged | withdraw | allowed → withdrawn | the build no longer needs the answer |
+| nudged | supersede | allowed → superseded | the plan moved on; the new question carries the new words |
+| nudged | end | allowed → expired | unanswered by its end; the next look posts Stopped at and frees the claim |
+| nudged | nudge | refused | one reminder only: a second would be noise |
+| nudged | act | refused | there is no answer to act on |
+| nudged | second chat acting | refused | there is no answer to act on, for any chat |
+| nudged | nobody watching | allowed | it waits for its end; nothing acts on it |
+| answered | tick | allowed → refused | a second box ticked: two answers, the check can't tell which stands |
+| answered | untick | allowed → asked | the job seeker took their tick back before it was spent |
+| answered | reply | allowed → refused | a second answer: the check can't tell which stands |
+| answered | bot edit | allowed → refused | the words moved or someone else touched the question: the answer check refuses it for good |
+| answered | withdraw | allowed → withdrawn | the plan changed after the answer; the answer is set aside unused |
+| answered | supersede | allowed → superseded | the plan changed after the answer; the new question asks again |
+| answered | end | allowed → expired | answered but not acted on by its end: too old to act on |
+| answered | nudge | refused | a reminder only goes to an unanswered question |
+| answered | act | allowed → spent | the first spend: the bot's edit of the question, read back as first |
+| answered | second chat acting | allowed → spent | another chat's spend came first; this chat's act is then a replay |
+| answered | nobody watching | allowed | the answer waits for the build until its end |
+| refused | tick | refused | refused: a tick now counts for nothing |
+| refused | untick | refused | refused: an untick now changes nothing |
+| refused | reply | refused | refused: a reply now answers nothing |
+| refused | bot edit | refused | refused: an edit now changes nothing |
+| refused | withdraw | refused | already refused |
+| refused | supersede | refused | already refused |
+| refused | end | allowed | its end passes; it was already dead |
+| refused | nudge | refused | refused: nothing to remind about |
+| refused | act | refused | refused: nothing may act on it |
+| refused | second chat acting | refused | refused: nothing may act on it |
+| refused | nobody watching | allowed | nothing is waiting |
+| expired | tick | refused | expired: a tick now counts for nothing |
+| expired | untick | refused | expired: an untick now changes nothing |
+| expired | reply | refused | expired: a reply now answers nothing |
+| expired | bot edit | refused | expired: an edit now changes nothing |
+| expired | withdraw | refused | already expired |
+| expired | supersede | refused | already expired |
+| expired | end | impossible | it has already ended |
+| expired | nudge | refused | expired: nothing to remind about |
+| expired | act | refused | expired: nothing may act on it |
+| expired | second chat acting | refused | expired: nothing may act on it |
+| expired | nobody watching | allowed | nothing is waiting |
+| withdrawn | tick | refused | withdrawn: a tick now counts for nothing |
+| withdrawn | untick | refused | withdrawn: an untick now changes nothing |
+| withdrawn | reply | refused | withdrawn: a reply now answers nothing |
+| withdrawn | bot edit | refused | withdrawn: an edit now changes nothing |
+| withdrawn | withdraw | refused | already withdrawn |
+| withdrawn | supersede | refused | already withdrawn |
+| withdrawn | end | allowed | its end passes; nothing waits on it |
+| withdrawn | nudge | refused | withdrawn: nothing to remind about |
+| withdrawn | act | refused | withdrawn: nothing may act on it |
+| withdrawn | second chat acting | refused | withdrawn: nothing may act on it |
+| withdrawn | nobody watching | allowed | nothing is waiting |
+| superseded | tick | refused | superseded: a tick now counts for nothing |
+| superseded | untick | refused | superseded: an untick now changes nothing |
+| superseded | reply | refused | superseded: a reply now answers nothing |
+| superseded | bot edit | refused | superseded: an edit now changes nothing |
+| superseded | withdraw | refused | already superseded |
+| superseded | supersede | refused | already superseded |
+| superseded | end | allowed | its end passes; the new question has its own |
+| superseded | nudge | refused | superseded: nothing to remind about |
+| superseded | act | refused | superseded: nothing may act on it |
+| superseded | second chat acting | refused | superseded: nothing may act on it |
+| superseded | nobody watching | allowed | nothing is waiting |
+| spent | tick | refused | spent: a tick now counts for nothing |
+| spent | untick | refused | spent: an untick now changes nothing |
+| spent | reply | refused | spent: a reply now answers nothing |
+| spent | bot edit | refused | spent: an edit now changes nothing |
+| spent | withdraw | refused | already acted on: undo the action itself, not the question |
+| spent | supersede | refused | already acted on: ask a new question for the next step |
+| spent | end | allowed | its end passes after it was used |
+| spent | nudge | refused | spent: nothing to remind about |
+| spent | act | refused | used once: a second act is a replay |
+| spent | second chat acting | refused | the first spend wins; GitHub's history shows the second came later |
+| spent | nobody watching | allowed | nothing is waiting |
+
+</details>
 
 B has no GitHub event (reactions: community discussion #7168; checked 2026-10-15). If GitHub adds one, swap the timer for it.
 
@@ -115,9 +244,9 @@ A milestone is a finish line over one or more issues: a deadline goal (10 applic
 Commands:
 
 - **List open**: `gh api "repos/codeapplied/navigator/milestones?state=open" --jq '.[] | {number, title, description, due_on, open_issues, closed_issues}'`
-- **Create**, once the job seeker agrees: `gh api --method POST repos/codeapplied/navigator/milestones -f title="..." -f description="..." -f due_on=YYYY-MM-DDT18:29:00Z` (the IST end of the due day). GitHub keeps only a day and reads it in a timezone behind UTC: `2026-10-23T00:00:00Z` was stored as 22 Oct, `2026-10-23T18:29:00Z` as 23 Oct (2026-10-13). Read the stored `due_on` back after every create or change: it comes back as the stored day at `T00:00:00Z`, so the due day itself is right (`2026-10-23T00:00:00Z` for 23 Oct) and the day before means it was sent too early in UTC. The deadline's time goes in the title or description.
+- **Create**, once the job seeker agrees: `gh api --write --method POST repos/codeapplied/navigator/milestones -f title="..." -f description="..." -f due_on=YYYY-MM-DDT18:29:00Z` (the IST end of the due day). GitHub keeps only a day and reads it in a timezone behind UTC: `2026-10-23T00:00:00Z` was stored as 22 Oct, `2026-10-23T18:29:00Z` as 23 Oct (2026-10-13). Read the stored `due_on` back after every create or change: it comes back as the stored day at `T00:00:00Z`, so the due day itself is right (`2026-10-23T00:00:00Z` for 23 Oct) and the day before means it was sent too early in UTC. The deadline's time goes in the title or description.
 - **Add an issue**: `gh issue edit <number> --milestone "<title>"`; remove it with `--remove-milestone`.
-- **Change or close**: `gh api --method PATCH repos/codeapplied/navigator/milestones/<m> -f title="..." -f description="..." -f due_on=...` or `-f state=closed`.
+- **Change or close**: `gh api --write --method PATCH repos/codeapplied/navigator/milestones/<m> -f title="..." -f description="..." -f due_on=...` or `-f state=closed`.
 
 ## Size and Priority
 

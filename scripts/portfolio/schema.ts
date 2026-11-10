@@ -158,7 +158,13 @@ CREATE TABLE attribute_evidence (
   attribute_id INTEGER NOT NULL REFERENCES attribute(id),
   chunk_id INTEGER NOT NULL REFERENCES chunk(id),
   quote TEXT NOT NULL,
-  fact_id INTEGER REFERENCES fact(id)
+  fact_id INTEGER REFERENCES fact(id),
+  -- #778: an episode rated for one of three abilities on O*NET's 0-7 scale. learning_from_experience
+  -- counts only once the job seeker approved the description (approved = 1).
+  ability TEXT CHECK (ability IS NULL OR ability IN ('persuasion','leading','learning_from_experience')),
+  level REAL CHECK (level IS NULL OR level BETWEEN 0 AND 7),
+  level_reason TEXT,
+  approved INTEGER NOT NULL DEFAULT 0 CHECK (approved IN (0,1))
 );
 
 -- layer 4: claim limits. Rules the user set on how an experience may be told; the builder must obey them.
@@ -270,6 +276,75 @@ CREATE TABLE evidence (
   made_by_job_seeker TEXT NOT NULL CHECK (made_by_job_seeker IN ('yes','no','unknown')),
   shows_nothing_reason TEXT,
   CHECK ((kind = 'programme' AND fact_id IS NOT NULL) OR (kind = 'role' AND experience_id IS NOT NULL) OR kind = 'outcome')
+);
+
+-- Line evidence (#812, #813): the working behind one Resume line, so the line
+-- may rest on it instead of a confirmed Fact. One row per exact wording, with
+-- whitespace tidied (lineKey in line-evidence.ts), shared by both markets: the
+-- drill (#814) and verify (#815) join on it, so changed wording needs a new row.
+-- result NULL = no result yet (the line states scope only). before_n and
+-- after_n are the case counts on each side of a before/after number; under 10
+-- on either side is refused (#812, Decision 5). confirmed_at is stamped only
+-- by the Approve press, through finalize (#783).
+CREATE TABLE line_evidence (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  wording TEXT NOT NULL UNIQUE CHECK (wording != '' AND wording = trim(wording) AND instr(wording, '  ') = 0 AND instr(wording, char(10)) = 0 AND instr(wording, char(9)) = 0),
+  experience_id INTEGER NOT NULL REFERENCES experience(id),
+  source TEXT NOT NULL,                  -- the raw data: file and table or query
+  method TEXT NOT NULL,                  -- how the result was worked out, step by step
+  result TEXT,                           -- the outcome the line states
+  precision TEXT CHECK (precision IS NULL OR precision IN ('exact','estimated')),
+  my_part TEXT NOT NULL,                 -- what the job seeker did, and what the team did
+  ownership TEXT NOT NULL DEFAULT 'unknown' CHECK (ownership IN ('unknown','solo','collaborated','contributed')),  -- as fact.ownership: shared bars sole-credit verbs (#815)
+  before_n INTEGER,
+  after_n INTEGER,
+  made_on TEXT NOT NULL,
+  confirmed_at TEXT,
+  CHECK ((result IS NULL) = (precision IS NULL)),
+  CHECK ((before_n IS NULL) = (after_n IS NULL)),
+  CHECK (before_n IS NULL OR result IS NOT NULL),
+  CONSTRAINT min_10_cases CHECK (before_n IS NULL OR (before_n >= 10 AND after_n >= 10))
+);
+-- A record is born unconfirmed, and an edit to its working takes the
+-- confirmation away, so the press only ever confirms what the page showed.
+CREATE TRIGGER line_evidence_born_unconfirmed BEFORE INSERT ON line_evidence WHEN NEW.confirmed_at IS NOT NULL BEGIN
+  SELECT RAISE(ABORT, 'line evidence is confirmed only by the Approve press');
+END;
+CREATE TRIGGER line_evidence_edit_unconfirms AFTER UPDATE ON line_evidence WHEN OLD.confirmed_at IS NOT NULL AND NEW.confirmed_at IS NOT NULL
+  AND (NEW.wording IS NOT OLD.wording OR NEW.experience_id IS NOT OLD.experience_id OR NEW.source IS NOT OLD.source OR NEW.method IS NOT OLD.method
+    OR NEW.result IS NOT OLD.result OR NEW.precision IS NOT OLD.precision OR NEW.my_part IS NOT OLD.my_part OR NEW.ownership IS NOT OLD.ownership
+    OR NEW.before_n IS NOT OLD.before_n OR NEW.after_n IS NOT OLD.after_n) BEGIN
+  UPDATE line_evidence SET confirmed_at = NULL WHERE id = NEW.id;
+END;
+
+-- Line drill (#814): one mock interview of one line, as worded when drilled.
+-- A drill counts only while its wording still matches the record's (drillStatus
+-- in line-drill.ts), so new wording needs a new drill. grade is the
+-- interviewer's, decision the job seeker's; NULL decision = not decided yet.
+CREATE TABLE line_drill (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  line_evidence_id INTEGER NOT NULL REFERENCES line_evidence(id),
+  wording TEXT NOT NULL,                 -- the line as asked about
+  transcript TEXT NOT NULL,              -- JSON [{q, a}]: the questions and the job seeker's answers
+  grade TEXT NOT NULL CHECK (grade IN ('hold','soften','cut')),
+  grade_reason TEXT NOT NULL,
+  softer_wording TEXT,                   -- the interviewer's suggestion, set on soften
+  decision TEXT CHECK (decision IS NULL OR decision IN ('hold','soften','cut')),
+  drilled_at TEXT NOT NULL,
+  CHECK ((grade = 'soften') = (softer_wording IS NOT NULL))
+);
+-- Line recompute (#814): a second agent's blind recompute of a record's number,
+-- from the raw data and what the number measures only. Bound to the working it
+-- checked (working_sha), so an edited record needs a new recompute.
+CREATE TABLE line_recompute (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  line_evidence_id INTEGER NOT NULL REFERENCES line_evidence(id),
+  working_sha TEXT NOT NULL,             -- workingHash of the record when checked
+  measures TEXT NOT NULL,                -- what the number measures, as the agent was told
+  value TEXT NOT NULL,                   -- what the agent got
+  working TEXT NOT NULL,                 -- the agent's own steps
+  matches INTEGER NOT NULL CHECK (matches IN (0,1)),
+  done_at TEXT NOT NULL
 );
 
 -- the profile (#755): the agent's reading of the evidence rows, no confirm step;
@@ -454,6 +529,13 @@ CREATE VIEW fact_dependents AS
 CREATE VIEW builder_fact AS SELECT * FROM fact WHERE status='confirmed';
 CREATE VIEW builder_context AS SELECT * FROM context WHERE status='confirmed';
 CREATE VIEW builder_claim_limit AS SELECT * FROM claim_limit WHERE status='confirmed';
+-- Line evidence and its drills and recomputes (#815), for verify. Every record,
+-- confirmed or not: a record is confirmed by the Approve press on the page
+-- that shows it, after verify runs, so verify checks the drill and recompute
+-- instead, and the press confirms what passed.
+CREATE VIEW builder_line_evidence AS SELECT * FROM line_evidence;
+CREATE VIEW builder_line_drill AS SELECT * FROM line_drill;
+CREATE VIEW builder_line_recompute AS SELECT * FROM line_recompute;
 CREATE VIEW builder_attribute AS
   SELECT a.*, EXISTS(SELECT 1 FROM attribute_evidence e WHERE e.attribute_id=a.id) AS evidenced
   FROM attribute a WHERE a.status='confirmed';

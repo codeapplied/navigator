@@ -6,18 +6,24 @@
 // ignores them, and resume/verify.ts checks the finished Resume against them.
 //
 // Run: bun resume/build.ts   (builds FIXTURE, proving the toolchain end to end)
-//      bun resume/build.ts <selection.json> <draft name>   (builds a saved Selection into drafts/)
+//      bun resume/build.ts [--issue <n> | --job <application id>] <selection.json> <draft name>
+//        (builds a saved Selection into that issue's or Job's folder under navigator-data/drafts/,
+//        #774; inside an issue's worktree the issue is read from its folder name)
 //
 // Tectonic 0.17.0, found on PATH (navigator-vm: ~/.local/bin/tectonic,
 // docs/vm-setup.md step 2). Bundle is pinned below and logged on every build. Fallback: if Tectonic is
 // unavailable, MiKTeX can compile template.tex with the same four fonts
 // copied into ./fonts/ (`xelatex` or `lualatex` -- \usepackage{fontspec}
 // needs one of them); that path is not automated here.
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { inflateSync } from "node:zlib";
 import type { DocumentContent } from "./document";
+import { DRAFTS_DIR, draftTarget, draftTargetOfCwd, draftsFolder, tidyDraftsFolder } from "../scripts/data-dir";
+import type { Database } from "bun:sqlite";
+import { sha256File } from "../scripts/portfolio/inbox-status";
+import { confirmLineEvidence, type ShownLine } from "../scripts/portfolio/line-evidence";
 
 const HERE = import.meta.dir;
 const TECTONIC_BUNDLE = "https://relay.fullyjustified.net/default_bundle_v33.tar";
@@ -93,6 +99,10 @@ export interface Person {
 export interface ResumeContent {
   person: Person;
   sections: Section[]; // in the order the Resume shows them
+  // ISO time of the Selection's first build, kept in its JSON. Tectonic gets it
+  // as SOURCE_DATE_EPOCH, so the same Selection builds the same PDF bytes and
+  // the Approve press's sha256 still matches after a rebuild (#798).
+  builtAt?: string;
 }
 
 // The template macro each Section type renders through.
@@ -309,9 +319,9 @@ export function findTectonic(which: (cmd: string) => string | null = Bun.which):
 // Compiles in a temporary working folder (the template, the fonts, content.tex
 // and Tectonic's output), then writes only <name>.pdf and <name>.txt to outDir
 // and deletes the working folder. Files already in outDir are left alone, so
-// Drafts for several targets sit side by side in resume/drafts/, and a rebuild
-// of the same name replaces its last Draft.
-function tectonicBuild(templateFile: string, contentTex: string, outDir: string, name: string): TexBuild {
+// Drafts for several targets sit side by side in the issue's or Job's Drafts
+// folder (data folder, #774), and a rebuild of the same name replaces its last Draft.
+function tectonicBuild(templateFile: string, contentTex: string, outDir: string, name: string, builtAt?: string): TexBuild {
   const work = mkdtempSync(join(tmpdir(), "navigator-tex-"));
   try {
     mkdirSync(join(work, "fonts"));
@@ -326,7 +336,7 @@ function tectonicBuild(templateFile: string, contentTex: string, outDir: string,
     const t0 = Date.now();
     const r = Bun.spawnSync(
       [tectonic, "-X", "compile", templateFile, "--outdir", "out", "--bundle", TECTONIC_BUNDLE, "-C"],
-      { cwd: work }
+      { cwd: work, env: builtAt ? { ...process.env, SOURCE_DATE_EPOCH: String(Math.floor(Date.parse(builtAt) / 1000)) } : process.env }
     );
     const seconds = (Date.now() - t0) / 1000;
     console.log(`tectonic ${tectonicVersion} | bundle ${TECTONIC_BUNDLE} | ${seconds.toFixed(1)}s`);
@@ -360,17 +370,24 @@ function buildResult(b: TexBuild, jsonPath: string): BuildResult {
 
 // A Resume build of any length is returned so its overflow can be read;
 // finalize() is where the one-page rule is enforced.
+// A Selection with no builtAt gets the current time on this, its first build.
 export function compile(content: ResumeContent, outDir: string, name: string): BuildResult {
-  const b = tectonicBuild("template.tex", renderContentTex(content), outDir, name);
+  const stamped: ResumeContent = content.builtAt ? content : { ...content, builtAt: new Date().toISOString() };
+  const b = tectonicBuild("template.tex", renderContentTex(stamped), outDir, name, stamped.builtAt);
   const jsonPath = join(outDir, `${name}.json`);
-  writeFileSync(jsonPath, JSON.stringify(content, null, 2));
+  writeFileSync(jsonPath, JSON.stringify(stamped, null, 2));
   return buildResult(b, jsonPath);
 }
 
 // compile() for a Selection saved as JSON: the command line's way to build a
 // Resume version after editing its file.
 export function compileFile(jsonPath: string, outDir: string, name: string): BuildResult {
-  return compile(JSON.parse(readFileSync(jsonPath, "utf8")) as ResumeContent, outDir, name);
+  const content = JSON.parse(readFileSync(jsonPath, "utf8")) as ResumeContent;
+  const result = compile(content, outDir, name);
+  // The first build's time goes back into the file it came from, so a later
+  // build of that file gives the same PDF.
+  if (!content.builtAt) writeFileSync(jsonPath, readFileSync(result.jsonPath));
+  return result;
 }
 
 // A Cover letter as a PDF, for an upload (spec decision 4). Its links show
@@ -410,18 +427,105 @@ export function keep(result: BuildResult, destPdf: string): void {
 // a stale or edited BuildResult can't carry a longer build through.
 //
 // Approval turns the Draft into a Resume, so the Draft's files are deleted.
+// Other Drafts beside it stay; once nothing but the outcomes file is left, the
+// folder goes too (the data repo's history keeps them, #774).
 // destPdf is the Base Resume's one path per market
 // (baseResumePath() in base-resume.ts): the new Resume replaces
 // the last one there. What each earlier one said stays in its sent_document
 // row, and its file in git history.
-export function finalize(result: BuildResult, destPdf: string): void {
+//
+// The Approve press (#783) is the yes for finalize, log and merge, for the PDFs
+// it names: `approved` is the press's data, the sha256 of each PDF on the page.
+// A Draft rebuilt after the press no longer matches and is refused.
+export interface Approval {
+  pdfs: { name: string; sha256: string; json: { name: string; sha256: string } }[];
+  pressedAt?: string;
+  lines?: ShownLine[]; // the Line evidence the page showed (#813); none from approve codes
+}
+
+// The press is kept beside the Draft (#799), so a later chat can finalize
+// without a fresh review. Written from the press data only, never from the files.
+const APPROVAL_FILE = "approval.json";
+
+export function saveApproval(folder: string, press: Approval): void {
+  mkdirSync(folder, { recursive: true });
+  const { pdfs, pressedAt, lines } = press;
+  writeFileSync(join(folder, APPROVAL_FILE), JSON.stringify({ pdfs, pressedAt, lines }, null, 2));
+}
+
+function readApproval(folder: string): Approval {
+  const file = join(folder, APPROVAL_FILE);
+  if (!existsSync(file)) throw new Error(`no Approve press saved in ${folder}; review and approve it first.`);
+  return JSON.parse(readFileSync(file, "utf8")) as Approval;
+}
+
+// Drops approval.json once no PDF it names is left, so the folder can empty.
+function clearApproval(folder: string, approved: Approval): void {
+  if (!approved.pdfs.some((p) => existsSync(join(folder, p.name)))) rmSync(join(folder, APPROVAL_FILE), { force: true });
+}
+
+// With the browser tunnel down (#775) the job seeker approves in chat with
+// `approve <code> <code>`: each code is the first 8 characters of a sent PDF's
+// sha256 (fingerprint()). Codes count only when they come from the job seeker's
+// own message. The press is built from the Drafts as they are now, so it binds
+// the same files #783's press does, and only if every code matches.
+export const fingerprint = (pdfPath: string): string => sha256File(pdfPath).slice(0, 8);
+
+export function approvalFromCodes(codes: string[], ...drafts: BuildResult[]): Approval {
+  if (codes.length !== drafts.length) {
+    throw new Error(`expected ${drafts.length} code(s), one per PDF, got ${codes.length}; send "approve" with each PDF's code.`);
+  }
+  const pdfs = drafts.map((d) => {
+    const name = basename(d.pdfPath);
+    const code = codes.find((c) => c.toLowerCase() === fingerprint(d.pdfPath));
+    if (!code) throw new Error(`no code matches ${name} (now ${fingerprint(d.pdfPath)}); review the PDF again and approve its current code.`);
+    return { name, sha256: sha256File(d.pdfPath), json: { name: basename(d.jsonPath), sha256: sha256File(d.jsonPath) } };
+  });
+  return { pdfs, pressedAt: new Date().toISOString() };
+}
+
+function istOf(iso: string): string {
+  return new Date(Date.parse(iso) + 330 * 60_000).toISOString().slice(0, 16).replace("T", " ") + " IST";
+}
+
+// Refuses a Draft whose PDF or Selection JSON isn't one the press named, or
+// changed since (#786: finalize copies the JSON beside the PDF). Run it on both
+// Drafts before finalizing either, so a change to the second leaves the first
+// untouched.
+export function assertApproved(approved: Approval, ...drafts: BuildResult[]): void {
+  for (const d of drafts) {
+    const name = basename(d.pdfPath);
+    const pressed = approved.pdfs.find((p) => p.name === name);
+    if (!pressed) throw new Error(`${name} is not among the PDFs the Approve press named; review and approve it again.`);
+    if (sha256File(d.pdfPath) !== pressed.sha256) {
+      throw new Error(`${name} changed after the Approve press; review and approve it again.`);
+    }
+    const jsonName = basename(d.jsonPath);
+    if (pressed.json?.name !== jsonName) throw new Error(`${jsonName} is not among the files the Approve press named; review and approve it again.`);
+    if (sha256File(d.jsonPath) !== pressed.json.sha256) {
+      throw new Error(`${jsonName} changed after the Approve press; review and approve it again.`);
+    }
+  }
+}
+
+// Given portfolio (inside withWrite), the press also confirms the Line evidence
+// the page showed, each record only while it still hashes as shown (#813).
+// Approve codes carry no lines, so they confirm none.
+export function finalize(result: BuildResult, destPdf: string, press?: Approval, portfolio?: Database): void {
   if (!/\.pdf$/.test(destPdf)) throw new Error(`finalize writes a .pdf; got ${destPdf}`);
+  const approved = press ?? readApproval(dirname(result.pdfPath));
+  assertApproved(approved, result);
+  if (approved.pressedAt) console.log(`Approve press made ${istOf(approved.pressedAt)}`);
   const { pages, overflowLines } = readPdf(result.pdfPath);
   if (pages !== 1) {
     throw new Error(`a Resume is one page; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
   }
+  if (portfolio) confirmLineEvidence(portfolio, approved.lines ?? [], approved.pressedAt ?? new Date().toISOString());
   keep(result, destPdf);
   for (const f of [result.pdfPath, result.txtPath, result.jsonPath]) rmSync(f, { force: true });
+  const folder = dirname(result.pdfPath);
+  clearApproval(folder, approved);
+  if (dirname(folder) === DRAFTS_DIR) tidyDraftsFolder(folder);
 }
 
 // Every Section, in an order unlike the old fixed one, with links that need
@@ -494,12 +598,21 @@ export const FIXTURE: ResumeContent = {
 };
 
 if (import.meta.main) {
-  const outDir = join(HERE, "drafts");
-  const [jsonPath, name] = process.argv.slice(2);
-  if (jsonPath && !name) {
-    console.error("Usage: bun resume/build.ts [<selection.json> <draft name>]");
+  const args = process.argv.slice(2);
+  const flag = (f: string) => {
+    const i = args.indexOf(f);
+    return i >= 0 ? args.splice(i, 2)[1] : undefined;
+  };
+  const issue = flag("--issue");
+  const job = flag("--job");
+  const [jsonPath, name] = args;
+  const target = issue ? draftTarget("issue", issue) : job ? draftTarget("job", job) : draftTargetOfCwd();
+  if ((jsonPath && !name) || (jsonPath && !target)) {
+    console.error("Usage: bun resume/build.ts [--issue <n> | --job <application id>] [<selection.json> <draft name>]\n(inside an issue's worktree the issue is read from its folder name)");
     process.exit(2);
   }
+  // The fixture proof build goes to a temp folder: it is no one's Draft.
+  const outDir = jsonPath ? draftsFolder(target!) : mkdtempSync(join(tmpdir(), "navigator-fixture-"));
   const result = jsonPath ? compileFile(jsonPath, outDir, name) : compile(FIXTURE, outDir, "fixture");
   console.log(`built ${result.pdfPath} | pages=${result.pages} | links=${result.links.length}`);
   if (result.pages !== 1) {

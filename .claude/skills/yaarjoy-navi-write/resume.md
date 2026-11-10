@@ -143,10 +143,11 @@ right by [wording.md](wording.md).
 
 ## Compile and cut
 
-Save the Selection as `resume/drafts/<name>.json` and run
-`bun resume/build.ts resume/drafts/<name>.json <name>` rather than
+Save the Selection as `/home/joy/navigator-data/drafts/issue-<n>/<name>.json`
+(`job-<application id>` outside an issue; SKILL.md, Where Drafts live) and run
+`bun resume/build.ts [--issue <n> | --job <id>] <that file> <name>` rather than
 estimating length. It prints `pages`, and on a build over one page, the
-lines over. It writes the Draft as `resume/drafts/<name>.pdf`, `.txt` and
+lines over. It writes the Draft beside it as `<name>.pdf`, `.txt` and
 `.json`. Each cut below is an Edit to that JSON and a rerun. Name it as the
 final file plus `-draft` (`Navaneeth-Joypal-Resume-I-draft` for India,
 `Navaneeth-Joypal-Resume-G-draft` for international), so each rebuild
@@ -192,13 +193,16 @@ looks sparse is reported to the job seeker (W5), never padded.
 
 ## Verify
 
-`bun resume/verify.ts resume/drafts/<name>.json resume/drafts/<name>.pdf`,
+`bun resume/verify.ts <drafts folder>/<name>.json <drafts folder>/<name>.pdf`,
 as in SKILL.md step 7. With the PDF, it also measures the page. A
 `layout-edge` or `layout-gap` finding is a template bug: fix
 `resume/template.tex`, rebuild, and add the case to `resume/layout.test.ts`.
 Its resolution is that fix, never an acceptance.
 
 ## Review
+
+A line resting on Line evidence gets its blind recompute and mock interview
+before the review: `docs/agents/line-drill.md` (#814).
 
 The job seeker reviews on the **review page**, never in chat (#230): the
 Resume beside every Workstream of every Experience, In, Partly in or Out,
@@ -207,8 +211,8 @@ Portfolio, so it shows everything the data holds.
 
 1. **Build it**: `bun scripts/documents/review-page.ts
    .lavish/resume-review-<first 8 of $CLAUDE_CODE_SESSION_ID>.html --india
-   resume/drafts/Navaneeth-Joypal-Resume-I-draft.json --international
-   resume/drafts/Navaneeth-Joypal-Resume-G-draft.json` (without the two flags
+   <drafts folder>/Navaneeth-Joypal-Resume-I-draft.json --international
+   <drafts folder>/Navaneeth-Joypal-Resume-G-draft.json` (without the two flags
    it shows the current Base Resume). A confirmed Fact in no Workstream
    means new material: draft its Workstream first (`portfolio/portfolio.md`,
    `workstream`) and show it on the page for the job seeker to correct.
@@ -224,7 +228,7 @@ Portfolio, so it shows everything the data holds.
    repeat becomes a proposed rule. Rebuild, verify, rebuild the page, and
    reply with what changed.
    **Record each Change outcome** (#700) before the rebuild, in
-   `resume/drafts/Navaneeth-Joypal-Resume.outcomes.json` beside the Drafts (`--outcomes <file>`
+   `<drafts folder>/Navaneeth-Joypal-Resume.outcomes.json` beside the Drafts (`--outcomes <file>`
    overrides): `{ sentAt, sentCount, outcomes: [{ market: "india" |
    "international" | "both", group, pos, outcome, reply, text? }] }`. `sentAt`
    is the UTC time of the send, `sentCount` the items it held. `outcome` is
@@ -243,16 +247,39 @@ Your list holds items. The press reaches you as a prompt tagged `approve`,
 apart from the list's `tracked-batch`. Take it as the job seeker's yes for
 both versions: finalize, log, PR (Finalize, below), then report in chat. Word
 every write's approval as "approve (review page)". A chat reply of "approved"
-still counts.
+no longer finalizes: finalize needs the press's hashes (#783), or with the tunnel down the job seeker's `approve <code> <code>` (Tunnel down, below). Ask the job
+seeker to press Approve on a page rebuilt from the current Drafts, and never
+build a press from the files yourself.
+
+**Tunnel down** (#775): when `bun scripts/browser-doctor.ts` fails, review in
+chat, skipping the page and its Approve press:
+1. Send both PDFs with `SendUserFile`, each with its 8-character fingerprint
+   (`fingerprint(pdfPath)` in `resume/build.ts`: the first 8 characters of
+   `sha256File`), and its absolute path.
+2. Post the findings and the Your list items in chat; take changes from chat
+   replies, rebuild, and send the PDFs again with their new fingerprints.
+3. Approval is the job seeker's own message `approve <code> <code>`, the
+   fingerprints of the PDFs they last saw. Never type or copy the codes into
+   the approval yourself: only codes in their message count. A plain
+   "approved" is not enough.
+4. Call `approvalFromCodes([codes], ...drafts)` (`resume/build.ts`), then
+   `saveApproval(folder, press)`, then finalize as for a press (#783). A wrong
+   or missing code refuses, naming the PDF; the Drafts must be unchanged since
+   the PDFs were sent.
+
+The press is kept as `approval.json` in the Draft's folder (#799): when the
+`approve` prompt arrives, call `saveApproval(folder, press)` (`resume/build.ts`)
+with its `data` before anything else, so a later chat can finalize without a
+fresh review. `finalize(result, path)` with no press reads that file, prints
+when the press was made (IST), and removes it once no PDF it names is left.
 
 **No approval prompts while the job seeker is still working** (2026-11-01,
 issue #709: "after every small change and when i need to still work on the
 resume. you ask for approve. i want to change that"). Apply each edit, rebuild,
 verify and say what changed, without asking for approval or ending the reply
-on the Approve button. Finalize only on the Approve press, or when the job
-seeker says they are done.
+on the Approve button. Finalize only on the Approve press, or the job seeker's `approve <code> <code>` with the tunnel down.
 
-Done when the job seeker approves on the page, with every list item
+Done when the job seeker approves on the page (or in chat, tunnel down), with every list item
 accounted for.
 
 **Work in progress** (2026-10-14, "approved for now. i need you to adapt
@@ -284,11 +311,17 @@ seeker the last report's six-second read, and whatever is still open.
 
 ## Finalize
 
-On approval, run `finalize(result, baseResumePath(market))`
-(`resume/base-resume.ts`: `data/resumes/current/Navaneeth-Joypal-Resume-I.pdf`
-for India, `-G.pdf` for international; the file name is what a recruiter
-sees, so it never carries an internal label). It refuses anything
-but one page, replaces the last Base Resume's PDF and Selection JSON at that
+On approval, run `assertApproved(press, indiaResult, internationalResult)`,
+then `finalize(result, baseResumePath(market), press, portfolio)` for each market, both calls inside one `withWrite("Approve press <pressedAt>", (portfolio) => ...)` (`scripts/portfolio/write.ts`, which always closes the session), so the press also confirms the Line evidence the page showed (#813)
+(`resume/build.ts`; `baseResumePath` in `resume/base-resume.ts`:
+`data/resumes/current/Navaneeth-Joypal-Resume-I.pdf` for India, `-G.pdf` for
+international; the file name is what a recruiter sees, so it never carries an
+internal label). `press` is the `data` of the review page's `approve` prompt:
+the sha256 of both PDFs on the page and of each one's Selection JSON (#783, #786). One press is the yes for finalize,
+log and merge, for the files it names and no others: a Draft rebuilt after the
+press is refused, naming the file, and needs a new review and press. The PR body
+records the press's `pressedAt` (converted to IST) and both hashes. Finalize also refuses
+anything but one page, replaces the last Base Resume's PDF and Selection JSON at that
 path, then deletes the Draft. That path is the one file the job seeker
 opens to send it. Log it with that `path` and `body: readPdf(path).text`
 (SKILL.md step 9): the log row is the record of each version; git history

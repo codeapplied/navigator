@@ -3,7 +3,7 @@
 // the restore drill brings a deleted row back.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Pusher, restore, snapshot } from "./data-snapshot";
@@ -93,4 +93,26 @@ test("restore drill: a deleted row comes back from the history", () => {
 
 test("restore refuses a name it doesn't know", () => {
   expect(() => restore("passwords", dir)).toThrow(/unknown database/);
+});
+
+test("Drafts are committed and pushed, and a folder emptied after finalize stays in the history (#774)", () => {
+  mkdirSync(join(dir, "drafts", "issue-774"), { recursive: true });
+  writeFileSync(join(dir, "drafts", "issue-774", "a.json"), '{"x":1}');
+  const added = snapshot(dir, new Date("2026-11-06T03:00:00Z"), push);
+  expect(added.changed.filter((f) => f.startsWith("drafts/"))).toEqual(["drafts/issue-774/a.json"]);
+  expect(added.pushed).toBe(true);
+  expect(git(remote, "log", "-1", "--format=%s")).toMatch(/^Snapshot 2026-11-06 08:30 IST: .*drafts$/);
+  expect(git(remote, "show", "HEAD:drafts/issue-774/a.json")).toBe('{"x":1}');
+  rmSync(join(dir, "drafts", "issue-774"), { recursive: true });
+  const removed = snapshot(dir, new Date("2026-11-06T04:00:00Z"), push);
+  expect(removed.changed.filter((f) => f.startsWith("drafts/"))).toEqual(["drafts/issue-774/a.json"]);
+  expect(git(remote, "ls-tree", "-r", "--name-only", "HEAD")).not.toContain("drafts/");
+  expect(git(remote, "show", "HEAD~1:drafts/issue-774/a.json")).toBe('{"x":1}');
+});
+
+test("the decision log is committed and pushed with the history (#822)", () => {
+  writeFileSync(join(dir, "decision-log.md"), "# Decision log\n\n- 2026-11-07 14:30 IST · chat abc · closed #12 · undo: reopen #12\n");
+  const r = snapshot(dir, new Date("2026-11-07T09:00:00Z"), push);
+  expect(r.changed).toContain("decision-log.md");
+  expect(git(remote, "show", "HEAD:decision-log.md")).toContain("closed #12");
 });
