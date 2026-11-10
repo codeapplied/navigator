@@ -82,3 +82,20 @@ test("the command refuses a Q-id from another issue", () => {
   expect(r.exitCode).toBe(2);
   expect(r.stderr.toString()).toContain("usage");
 });
+
+test("a question asked on another issue is not read as this issue's", () => {
+  const { record, now } = at("2026-11-09T00:19:05Z");
+  expect(questionsOf(record, 866, now)).toEqual([]);
+  expect(questionsOf(record, 867, now).map((s) => s.q)).toContain("Q-867-4");
+});
+
+test("a good read clears the failed reads: 4 failures, a read, 4 failures, then the answer", async () => {
+  const script = [...Array(4).fill("fail"), "2026-11-09T00:18:55Z", ...Array(4).fill("fail"), "2026-11-09T00:19:05Z"];
+  let i = 0;
+  const deps = {
+    read: () => { const s = script[i]; if (s === "fail") throw new Error("gh down"); return at(s).record; },
+    now: () => new Date("2026-11-09T00:19:05Z"),
+    sleep: async () => { i++; },
+  };
+  expect(await wait(867, "Q-867-4", deps)).toBe("answered Q-867-4");
+});
