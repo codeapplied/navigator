@@ -25,8 +25,9 @@ import { lifeOf } from "./life.ts";
 export interface Row { issue: number; id: string; at: number; matched: boolean; answer?: Pick<Answer, "kind" | "at">; reason?: string }
 export interface Refused { issue: number; id: string; event: string; at: number; why: string }
 
-const USED = /<!--\s*relay-used\s+id=(Q-\d+-[A-Za-z0-9]+)\b[^>]*-->/g;
-const ids = (text: string) => [...text.matchAll(USED)].map((m) => m[1]);
+// Read the way check.ts reads a spend marker (id=(\S+)): a marker naming "Q-879-8-x" is no spend of Q-879-8.
+const USED = /<!--\s*relay-used\s+id=(\S+)[^>]*-->/g;
+const ids = (text: string) => [...text.matchAll(USED)].map((m) => m[1]).filter((id) => /^Q-\d+-[A-Za-z0-9]+$/.test(id));
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const asks = (body: string, id: string) => new RegExp(`^[\\s>]*[-*] \\[[ xX]\\] ${escape(id)}(?![\\w-])`, "m").test(body);
 const QUESTION = /^[\s>]*[-*] \[[ xX]\] (Q-\d+-[A-Za-z0-9]+)(?![\w-])/gm;

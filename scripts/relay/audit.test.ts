@@ -68,6 +68,14 @@ describe("the audit matches each spend to GitHub's record of the job seeker's an
     expect(r[1].reason).toBe("a second spend of the same Question");
   });
 
+  test("a marker naming a look-alike ID is no spend of the real one (read as check.ts reads it)", async () => {
+    const s = new Sim().ask();
+    await s.play("tick");
+    const q = s.question();
+    edit(q, `${q.body}\n\n<!-- relay-used id=${s.id}-x by=y -->`, bot(), "2026-11-08T10:30:00Z");
+    expect(rows(s)).toEqual([]);
+  });
+
   test("a clean Question with no spend gives no rows and is not refused", () => {
     const s = new Sim().ask();
     expect(rows(s)).toEqual([]);
