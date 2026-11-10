@@ -1,0 +1,255 @@
+import { test, expect, afterAll, beforeEach, describe } from "bun:test";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { verdict } from "./family.ts";
+
+const SCRIPT = join(import.meta.dir, "family.ts");
+const LAUNCHER = join(import.meta.dir, "family-launch.sh");
+const dir = mkdtempSync(join(tmpdir(), "navigator-family-test-"));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+const bin = join(dir, "bin"), proc = join(dir, "proc"), sess = join(dir, "sessions"), recs = join(dir, "family");
+const panes = join(dir, "panes"), log = join(dir, "calls.log"), maps = join(dir, "maps");
+
+// Fake tmux: a pane's start command is the file panes/<pane>; send-keys is logged.
+// Fake gh-app: the change map count for issue n is maps/<n>, else 0.
+const fake = (body: string) => `#!/bin/bash\n${body}\n`;
+mkdirSync(bin, { recursive: true });
+writeFileSync(join(bin, "tmux"), fake(`echo "tmux $*" >> "${log}"
+case "$1" in
+  display-message) cat "${panes}/$4" 2>/dev/null ;;
+  send-keys) exit 0 ;;
+esac`));
+writeFileSync(join(bin, "gh-app"), fake(`echo "gh-app $*" >> "${log}"
+cat "${maps}/$4" 2>/dev/null || echo 0`));
+chmodSync(join(bin, "tmux"), 0o755);
+chmodSync(join(bin, "gh-app"), 0o755);
+
+beforeEach(() => {
+  for (const d of [proc, sess, recs, panes, maps]) { rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); }
+  rmSync(log, { force: true });
+});
+
+// A running process in the fake /proc: its comm, parent and start time (stat field 22).
+function process_(pid: number, comm: string, start: number, ppid = 1) {
+  mkdirSync(join(proc, String(pid)), { recursive: true });
+  writeFileSync(join(proc, String(pid), "comm"), comm + "\n");
+  writeFileSync(join(proc, String(pid), "stat"), [`${pid} (${comm}) S ${ppid}`, ...Array(17).fill(0), start, 0].join(" ") + "\n");
+}
+// A chat: Claude running in a pane, with Claude Code's session file and the pane's start command.
+function chat(pane: string, pid: number, start: number, cmd: string, status = "idle", name = `chat-${pane.slice(1)}`) {
+  process_(pid, "claude", start);
+  writeFileSync(join(sess, `${pid}.json`), JSON.stringify({ pid, procStart: String(start), tmux: `main:@1.${pane}`, status, name, sessionId: `s-${pid}` }));
+  writeFileSync(join(panes, pane), cmd);
+}
+const gone = (pid: number) => { rmSync(join(proc, String(pid)), { recursive: true, force: true }); rmSync(join(sess, `${pid}.json`), { force: true }); };
+
+function fam(selfPid: number, args: string[], extra: Record<string, string> = {}) {
+  const p = Bun.spawnSync(["bun", SCRIPT, ...args], {
+    env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, FAMILY_DIR: recs, FAMILY_SESSIONS: sess,
+      FAMILY_PROC: proc, FAMILY_SELF_PID: String(selfPid), FAMILY_POLL_TRIES: "0", ...extra },
+    stdout: "pipe", stderr: "pipe",
+  });
+  return { code: p.exitCode, out: p.stdout.toString().trim(), err: p.stderr.toString().trim() };
+}
+// The parent at parentPid opens an issue build in childPane: launch record, start command, then the
+// child's half written by family-launch.sh's call just before Claude starts.
+function opens(parentPid: number, parentPane: string, childPane: string, childPid: number, issue: number | null, status = "idle") {
+  const id = fam(parentPid, ["launch"]).out;
+  expect(id).toMatch(/^[a-f0-9]{12}$/);
+  const cmd = issue == null
+    ? `CLAUDE_PANE=1 CLAUDE_FROM=${parentPane} NAVI_LAUNCH=${id} bash -lc 'family-launch.sh claude --name side; exec bash -l'`
+    : `CLAUDE_PANE=1 NAVI_PARENT=${parentPane} NAVI_LAUNCH=${id} bash -lc '/x/issue-window.sh run ${issue} demo opus'`;
+  chat(childPane, childPid, childPid * 10, cmd, status);
+  fam(childPid, ["child", id, String(childPid)], { TMUX_PANE: childPane });
+  // The detached recorder, run in the foreground here: one try, the session file is already there.
+  fam(childPid, ["child-session", id], { FAMILY_POLL_TRIES: "1" });
+  return id;
+}
+const sent = () => (existsSync(log) ? readFileSync(log, "utf8").split("\n").filter((l) => l.startsWith("tmux send-keys")) : []);
+
+// A (the job seeker's own chat, %1) opens B (%2, #12), B opens C (%3, #13), C opens D (%4, #14).
+function abcd() {
+  chat("%1", 100, 1000, "bash -l");
+  opens(100, "%1", "%2", 200, 12);
+  opens(200, "%2", "%3", 300, 13);
+  opens(300, "%3", "%4", 400, 14);
+  for (const n of [12, 13, 14]) writeFileSync(join(maps, String(n)), "1");
+}
+
+describe("A → B → C → D", () => {
+  test("A may /exit its own child B once B's change map is posted, and the keys go in as /exit then Enter", () => {
+    abcd();
+    const r = fam(100, ["exit", "%2"]);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("allowed: /exit into your own child, #12's change map is posted");
+    expect(r.out).toContain("tree: %1 (claude 100) → %2 (claude 200)");
+    expect(sent()).toEqual(["tmux send-keys -t %2 -l /exit", "tmux send-keys -t %2 Enter"]);
+  });
+
+  test("A may message B, C and D, and /exit none but B", () => {
+    abcd();
+    for (const p of ["%2", "%3", "%4"]) expect(fam(100, ["check", p, "message"]).code).toBe(0);
+    const c = fam(100, ["exit", "%3"]);
+    expect(c.code).toBe(2);
+    expect(c.out).toContain("refused: a grandchild: its own parent closes it");
+    expect(c.out).toContain("tree: %1 (claude 100) → %2 (claude 200) → %3 (claude 300)");
+    expect(fam(100, ["check", "%4", "exit"]).out).toContain("a grandchild");
+    expect(sent()).toEqual([]);
+  });
+
+  test("each child may message its own parent only, and never types into it", () => {
+    abcd();
+    expect(fam(200, ["check", "%1", "message"]).code).toBe(0);
+    expect(fam(300, ["check", "%2", "message"]).code).toBe(0);
+    expect(fam(400, ["check", "%3", "message"]).code).toBe(0);
+    const up2 = fam(400, ["check", "%2", "message"]);
+    expect(up2.code).toBe(2);
+    expect(up2.out).toContain("not in your family line");
+  });
+
+  test("an injected child typing /exit into its parent is refused", () => {
+    abcd();
+    const r = fam(300, ["exit", "%2"]);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("refused: a child never types into its parent · tree: %2 (claude 200) → %3 (claude 300)");
+    expect(sent()).toEqual([]);
+  });
+});
+
+describe("identity checked live", () => {
+  test("a swapped chat (same pane, new Claude process) is not the child its parent started", () => {
+    abcd();
+    gone(200);
+    chat("%2", 222, 2220, readFileSync(join(panes, "%2"), "utf8")); // respawn: same start command, new chat
+    const r = fam(100, ["exit", "%2"]);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("the chat in %2 (claude 222) is not the one its parent started (claude 200)");
+    expect(sent()).toEqual([]);
+  });
+
+  test("the same process switched to another conversation (/resume) is not the chat its parent started", () => {
+    abcd();
+    const f = join(sess, "200.json");
+    writeFileSync(f, readFileSync(f, "utf8").replace('"s-200"', '"s-other"'));
+    expect(fam(100, ["exit", "%2"]).out).toContain("the chat in %2 switched to another conversation");
+    expect(sent()).toEqual([]);
+  });
+
+  test("a chat whose conversation was never recorded is refused", () => {
+    chat("%1", 100, 1000, "bash -l");
+    const id = fam(100, ["launch"]).out;
+    chat("%2", 200, 2000, `CLAUDE_PANE=1 NAVI_PARENT=%1 NAVI_LAUNCH=${id} bash -lc '/x/issue-window.sh run 12 demo opus'`);
+    fam(200, ["child", id, "200"], { TMUX_PANE: "%2" });
+    writeFileSync(join(maps, "12"), "1");
+    expect(fam(100, ["exit", "%2"]).out).toContain("%2's chat never had its conversation recorded");
+  });
+
+  test("a restart writes no new child record: the launch keeps its first chat", () => {
+    chat("%1", 100, 1000, "bash -l");
+    const id = opens(100, "%1", "%2", 200, 12);
+    fam(222, ["child", id, "222"], { TMUX_PANE: "%2" });
+    expect(JSON.parse(readFileSync(join(recs, `${id}.json`), "utf8")).child.pid).toBe(200);
+  });
+
+  test("a bare shell after /exit has no Claude to close", () => {
+    abcd();
+    gone(200);
+    const r = fam(100, ["exit", "%2"]);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("no Claude runs in %2 now");
+  });
+
+  test("the same pid number reused by a new process is a different chat (start time differs)", () => {
+    abcd();
+    process_(200, "claude", 9999); // the old pid, a new start time
+    expect(fam(100, ["exit", "%2"]).code).toBe(2);
+  });
+
+  test("a new chat in the parent's pane is not the parent that launched", () => {
+    abcd();
+    gone(100);
+    chat("%1", 111, 1110, "bash -l");
+    const r = fam(111, ["exit", "%2"]);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("%2's launch record names another chat as its parent");
+  });
+
+  test("a fake CLAUDE_FROM with no launch record is refused", () => {
+    chat("%1", 100, 1000, "bash -l");
+    chat("%2", 200, 2000, "CLAUDE_PANE=1 CLAUDE_FROM=%1 bash -lc 'claude'");
+    expect(fam(100, ["exit", "%2"]).out).toContain("%2 has no launch record");
+  });
+});
+
+describe("the rest of the matrix", () => {
+  test("/exit waits for the change map and for an idle chat", () => {
+    chat("%1", 100, 1000, "bash -l");
+    opens(100, "%1", "%2", 200, 12);
+    expect(fam(100, ["exit", "%2"]).out).toContain("refused: #12 has no change map yet");
+    writeFileSync(join(maps, "12"), "1");
+    opens(100, "%1", "%5", 500, 15, "busy");
+    writeFileSync(join(maps, "15"), "1");
+    expect(fam(100, ["exit", "%5"]).out).toContain("your child's chat is busy");
+    expect(sent()).toEqual([]);
+  });
+
+  test("a child on no issue has no change map: /exit stays the job seeker's", () => {
+    chat("%1", 100, 1000, "bash -l");
+    opens(100, "%1", "%2", 200, null);
+    expect(fam(100, ["exit", "%2"]).out).toContain("your child is on no issue");
+    expect(fam(100, ["check", "%2", "message"]).code).toBe(0);
+  });
+
+  test("siblings reach each other through nobody", () => {
+    chat("%1", 100, 1000, "bash -l");
+    opens(100, "%1", "%2", 200, 12);
+    opens(100, "%1", "%3", 300, 13);
+    const r = fam(200, ["check", "%3", "message"]);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("a sibling");
+  });
+
+  test("the job seeker's own chat, which no chat opened, is never messaged or typed into", () => {
+    chat("%1", 100, 1000, "bash -l");
+    chat("%9", 900, 9000, "bash -l");
+    expect(fam(100, ["check", "%9", "message"]).out).toContain("the job seeker's own chat");
+    expect(fam(100, ["exit", "%9"]).code).toBe(2);
+  });
+
+  test("a name held by two running chats is refused; one held once resolves to its pane", () => {
+    chat("%1", 100, 1000, "bash -l");
+    opens(100, "%1", "%2", 200, 12);
+    chat("%7", 700, 7000, "bash -l", "idle", "chat-2");
+    expect(fam(100, ["check", "chat-2", "message"]).out).toContain("held by 2 running chats");
+    rmSync(join(sess, "700.json"));
+    expect(fam(100, ["check", "chat-2", "message"]).code).toBe(0);
+  });
+
+  test("a command outside any chat is refused", () => {
+    process_(50, "bash", 500);
+    expect(fam(50, ["check", "%2", "message"]).out).toBe("refused: this command runs under no Claude chat");
+    expect(fam(50, ["launch"]).code).toBe(2);
+    expect(readdirSync(recs)).toEqual([]);
+  });
+});
+
+test("typed keys other than a parent's /exit are always refused", () => {
+  expect(verdict("keys", { rel: "own child", tree: "t", issue: 1, changeMap: true, idle: true }).ok).toBe(false);
+});
+
+test("family-launch.sh records the child under its own pid, then becomes the program it starts", () => {
+  chat("%1", 100, 1000, "bash -l");
+  const id = fam(100, ["launch"]).out;
+  // The launcher's pid is only known inside it: the fake /proc gets an entry for it from a wrapper.
+  const wrap = join(dir, "wrap.sh");
+  writeFileSync(wrap, `#!/bin/bash\nmkdir -p "${proc}/$$"; echo claude > "${proc}/$$/comm"; echo "$$ (claude) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4242 0" > "${proc}/$$/stat"\nexec "${LAUNCHER}" "$@"\n`);
+  chmodSync(wrap, 0o755);
+  const p = Bun.spawnSync(["bash", wrap, "bash", "-c", "echo pid=$$"], {
+    env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, FAMILY_DIR: recs, FAMILY_SESSIONS: sess, FAMILY_PROC: proc,
+      NAVI_LAUNCH: id, TMUX_PANE: "%2", FAMILY_POLL_TRIES: "0" }, stdout: "pipe" });
+  const pid = Number(p.stdout.toString().match(/pid=(\d+)/)![1]);
+  const rec = JSON.parse(readFileSync(join(recs, `${id}.json`), "utf8"));
+  expect(rec.child).toMatchObject({ pane: "%2", pid, start: "4242" });
+});
