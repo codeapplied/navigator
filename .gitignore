@@ -6,6 +6,8 @@ scratch/
 data/backups/
 .env
 inbox/elocity/workFiles/
+# Grade sheets stay off git: grades are no claim and are not stored (#750)
+inbox/*grade_sheet*
 node_modules/
 
 # Laid by Claude Code when it loads a mod from its folder (claude --plugin-dir), for the editor (#413)
