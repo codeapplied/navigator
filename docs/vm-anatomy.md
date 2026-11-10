@@ -220,7 +220,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `~/.claude/rules/look-back.md` | Chesterton's fence: before changing what earlier work built, find out why it is there. | #248 |
 | `~/.claude/rules/parking-band.md` | A band above the prompt shows this chat's trail of detours, built only from 📍 lines in your replies. | #397 #401 #407 |
 | `~/.claude/rules/plain-language.md` | Treat me as new to anything technical (servers, code, git, security, cloud) unless the list says I know it. | #707 #697 |
-| `~/.claude/rules/safe-execution.md` | This gates changes, not thinking. | #822 #214 #222 #293 |
+| `~/.claude/rules/safe-execution.md` | This gates changes, not thinking. | #822 #891 #214 #222 |
 | `~/.claude/rules/tab-names.md` | The tmux tab (VS Code tab), its window and its title follow the work. | #583 |
 | `.claude/rules/file-hashes.md` | Recording a file hash that line endings can't change. | — |
 | `.claude/rules/live-databases.md` | Opening a live database, changing its schema, undoing a bad write (ADR 0009). | — |
@@ -301,6 +301,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/freelance/freelance.ts` | Reads and writes the live freelance.db (scripts/data-dir.ts) (freelance spec, decisions 4-11): the platform profile record, Gigs, and the Proposals m… | — | 4: .claude/skills/yaarjoy-navi-gig/SKILL.md, .claude/skills/yaarjoy-navi-write/freelance.md |
 | `scripts/freelance/schema.ts` | freelance.db's schema (freelance spec, decisions 4-11): Gigs and the Proposals made on them, and the platform profile record in three layers: the pro… | — | 8: scripts/documents/log.ts, scripts/documents/migrate.ts |
 | `scripts/issue-anatomy.ts` | The issue map's Parts table (#498): docs/issue-anatomy.md lists every file taking part in an issue's life, by hand, between <!-- parts:start/end -->. | #498 | 2: .claude/agents/whats-waiting.md, docs/issue-anatomy.md |
+| `scripts/issue-loops.ts` | Blocker-loop scan (#827): finds loops among open issues, through blocked-by links and parent → sub-issue links ("A can't finish before B"). | #827 | 2: docs/agents/issue-tracker.md, docs/issue-anatomy.md |
 | `scripts/job-needs/deal-breakers.ts` | Deal-breaker gate on a Job posting, right after the still-open check and before the Fit check (#689). | #689 | 2: .claude/skills/yaarjoy-navi-write/resume.md, docs/agents/deal-breakers.md |
 | `scripts/job-needs/job-needs.ts` | The job-needs tally (#234, #717): the Base Resume's Requirement list. | #234 #717 | 4: .claude/skills/yaarjoy-navi-write/SKILL.md, docs/agents/job-needs.md |
 | `scripts/job-needs/liveness.ts` | Still-open check on a Job posting, before its Fit check (#688). | #688 | 2: .claude/skills/yaarjoy-navi-write/resume.md, docs/agents/job-needs.md |
@@ -364,7 +365,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/family-launch.sh` | Starts a chat its parent launched, and records it as the launch's child (#883): this shell's process id and start time become Claude's by exec, so th… | #883 | 4: ~/.claude/skills/yaarjoy-claude-pane/SKILL.md, docs/issue-anatomy.md |
 | `scripts/vm/family-replay.ts` | The family access matrix (#883) replayed on past saved chats: every key a chat typed into another chat's pane, and every time a chat asked the job se… | #883 | 1: docs/issue-anatomy.md |
 | `scripts/vm/family.ts` | Which chat may reach which, by the family access matrix (#883). | #883 | 7: ~/.claude/rules/safe-execution.md, ~/.claude/skills/yaarjoy-claude-pane/SKILL.md |
-| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on 4 repositories of the personal account codeappli… | #837 #531 #337 | 53: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
+| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on 4 repositories of the personal account codeappli… | #837 #531 #337 | 54: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
 | `scripts/vm/gh-project` | gh with the board key: a classic GitHub token (every scope, the job seeker's choice), for the Navigator board (GitHub Projects) that shows which line… | #481 #479 #459 #526 | 18: ~/.claude/settings.json, CLAUDE.md |
 | `scripts/vm/gh-public` | gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91). | #91 #337 | 10: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-git/SKILL.md |
 | `scripts/vm/issue-window.sh` | An issue's own chat: its worktree made with plain git, and Claude started inside it in a pane of its line of work's tab (#340, #520, #595; before tha… | #340 #520 #595 #335 | 21: CLAUDE.md, ~/.claude/rules/safe-execution.md |

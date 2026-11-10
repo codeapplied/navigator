@@ -50,6 +50,12 @@ esac
 `,
   gh: `#!/bin/bash
 [ -z "$(cat)" ] || echo "STDIN NOT EMPTY" >> "${log}"
+# The loop check's reads (#827): the answer a --jq would give, from a fixture file per issue and link kind.
+if [ "$1" = api ]; then
+  n=\${2#repos/*/issues/}; n=\${n%%/*}
+  case "$2" in */dependencies/blocked_by*) f=${dir}/graph/$n.blocked_by ;; */sub_issues*) f=${dir}/graph/$n.sub_issues ;; *) f= ;; esac
+  if [ -n "$f" ]; then echo "gh $*" >> "${log}"; [ ! -e "$f" ] || cat "$f"; exit 0; fi
+fi
 { echo "gh $*"; echo "cwd=$PWD GH_TOKEN=\${GH_TOKEN:-} GH_REPO=\${GH_REPO:-} GH_BROWSER=\${GH_BROWSER:-} GH_CONFIG_DIR=\${GH_CONFIG_DIR:-} GH_HOST=\${GH_HOST:-}"; } >> "${log}"
 `,
   git: `#!/bin/bash
@@ -76,6 +82,7 @@ beforeEach(() => {
   writeFileSync(join(dir, "token-answer"), '{"token":"ghs_APPKEY","expires_at":"2026-10-11T00:00:00Z"}');
   writeFileSync(join(dir, "refresh-answer"), '{"access_token":"ghu_NEW","expires_in":28800,"refresh_token":"ghr_NEW","refresh_token_expires_in":15897600}');
   rmSync(join(dir, "polled"), { force: true });
+  rmSync(join(dir, "graph"), { recursive: true, force: true });
   rmSync(log, { force: true });
 });
 
@@ -457,4 +464,59 @@ test("review gh needs its own private key, not the builder's", () => {
   const r = run(["review", "gh", "pr", "view", "5"]);
   expect(r).toMatchObject({ code: 2, log: "" });
   expect(r.err).toContain("reviewer.pem");
+});
+
+// Fixtures for the loop check: what each issue waits on, as the open links GitHub lists.
+const graph = (links: Record<string, string[]>) => {
+  mkdirSync(join(dir, "graph"), { recursive: true });
+  for (const [file, lines] of Object.entries(links)) writeFileSync(join(dir, "graph", file), lines.join("\n") + "\n");
+};
+
+test("a blocked-by link that closes a loop through a sub-issue link is refused, naming the loop (#827)", () => {
+  // The 2026-11-07 shape: #765 is blocked by #812, #812 can't close before its sub-issue #816, #816 is blocked by #765.
+  graph({ "812.sub_issues": ["816 sub-issue"], "816.blocked_by": ["765 blocked-by"] });
+  const r = run(["gh", "issue", "edit", "765", "--add-blocked-by", "812"]);
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("would close a loop");
+  expect(r.err).toContain("#812 has sub-issue #816");
+  expect(r.err).toContain("#816 is blocked by #765");
+  expect(r.err).toContain("#765 is blocked by #812");
+  expect(r.log).not.toContain("issue edit");
+});
+
+test("a plain blocked-by loop, a --parent loop and an --add-blocking loop are refused; a link with no loop runs (#827)", () => {
+  graph({ "2.blocked_by": ["1 blocked-by"] });
+  for (const args of [["edit", "1", "--add-blocked-by", "2"], ["edit", "1", "--add-blocked-by=2"], ["edit", "1", "--add-blocked-by", "#2"],
+    ["edit", "1", "--add-blocked-by", "9,2"], ["edit", "1", "--add-blocked-by", "https://github.com/codeapplied/navigator/issues/2"],
+    ["edit", "1", "-t", "x", "--add-blocked-by", "2"], ["edit", "--add-blocked-by", "2", "1"], ["edit", "1", "--add-blocked-by", "1"]]) {
+    rmSync(log, { force: true });
+    const r = run(["gh", "issue", ...args]);
+    expect([r.code, r.log.includes("issue edit")]).toEqual([2, false]);
+  }
+  // #816 is blocked by #765, which is blocked by #812: making #812 the parent of #816 closes the loop.
+  graph({ "816.blocked_by": ["765 blocked-by"], "765.blocked_by": ["812 blocked-by"] });
+  expect(run(["gh", "issue", "edit", "816", "--parent", "812"])).toMatchObject({ code: 2 });
+  // #1 waits on #2: making #1 block #2 is the same loop.
+  graph({ "1.blocked_by": ["2 blocked-by"] });
+  expect(run(["gh", "issue", "edit", "1", "--add-blocking", "2"])).toMatchObject({ code: 2 });
+  // Links with no loop, and edits with no link flag, reach gh with every argument.
+  rmSync(log, { force: true });
+  graph({ "2.blocked_by": ["3 blocked-by"] });
+  const ok = run(["gh", "issue", "edit", "1", "--add-blocked-by", "2", "--title", "x"]);
+  expect(ok.code).toBe(0);
+  expect(ok.log).toContain("gh issue edit 1 --add-blocked-by 2 --title x\n");
+  rmSync(log, { force: true });
+  const plain = run(["gh", "issue", "edit", "1", "--title", "x"]);
+  expect(plain.code).toBe(0);
+  expect(plain.log).not.toContain("dependencies");
+});
+
+test("the loop check can't be skipped with gh api writes to the link endpoints; reads still run (#827)", () => {
+  for (const w of [["x/issues/1/dependencies/blocked_by", "-f", "issue_id=5"], ["x/issues/1/sub_issues", "-f", "sub_issue_id=5"]]) {
+    rmSync(log, { force: true });
+    const r = run(["gh", "api", "--write", ...w]);
+    expect([r.code, r.err.includes("gh issue edit")]).toEqual([2, true]);
+  }
+  const read = run(["gh", "api", "repos/o/r/issues/1/dependencies/blocked_by"]);
+  expect(read.code).toBe(0);
 });
