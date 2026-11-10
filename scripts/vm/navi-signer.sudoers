@@ -1,0 +1,9 @@
+# /etc/sudoers.d/96-navi-signer (navigator #897, docs/vm-setup.md, The signer account).
+# joy may run the signer as navi-signer, the only account that can write its store, with no password, and
+# nothing else as navi-signer. The root-owned UserPromptSubmit hook calls it on every typed line; the parent
+# chat calls it to register a question and the child to spend a receipt (through authority.ts).
+# Limit: joy may run this, so a chat can make a receipt for a line nobody typed. Receipts stop slips, not a
+# taken-over chat; the managed deny rules (Bash(*-u navi-signer*), Bash(*/usr/local/lib/navi-signer/sign*)) only stop a typed command (navigator #906).
+# Installed with 'sudo visudo -cf scripts/vm/navi-signer.sudoers', then
+# 'sudo install -o root -g root -m 440 scripts/vm/navi-signer.sudoers /etc/sudoers.d/96-navi-signer'.
+joy ALL=(navi-signer) NOPASSWD: /usr/local/lib/navi-signer/sign

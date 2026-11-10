@@ -96,6 +96,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/relay/ask.ts` | a build's one way to ask: posts, refuses, withdraws, supersedes, tidies expired questions | #864 |
 | `scripts/relay/wait.ts` | the asking chat's background wait: ends `answered Q-…` once the answered note is on GitHub, `ended Q-… <state>` once it can't be answered; `--once` feeds the build watch | #869 |
 | `scripts/relay/life.ts` | a Question's life as a state table every reader runs on | #864 |
+| `scripts/relay/authority.ts`, `signer.ts` | a child checks whose decision a parent's message carries: the parent's own (Alone, Act then tell) or the job seeker's typed yes, signed by `navi-signer` when typed; logs each refusal | #897 |
 | `scripts/relay/reconcile.ts` | every 5 min (`scripts/vm/systemd/relay-reconcile.*`): lists answers no chat spent, keeps `answer-waiting` in step, reopens an orphaned answer once | #870 |
 | `scripts/change-map.ts` | the facts for the closing change map, and open issues naming a changed file | #446, #669 |
 | `scripts/review-comment.ts` | builds and checks the PR review comment: one line, or a choice of everyday questions; code details folded; the decision stamp | #535 |

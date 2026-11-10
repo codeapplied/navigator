@@ -1,0 +1,12 @@
+#!/bin/sh
+# /usr/local/lib/navi-signer/sign (navigator #897, docs/vm-setup.md, The signer account): runs the signer as
+# navi-signer, the only account that can write its store (/var/lib/navi-signer). Everything it runs is
+# root-owned: navi-claude's pinned bun, its empty bunfig.toml, and the copy of scripts/relay/signer.ts
+# beside this file. Environment emptied and the folder set to /, as navi-claude/run does, so nothing
+# joy can write runs inside it. stdin (the hook's JSON) passes through.
+# Installed with 'sudo install -o root -g root -m 755 -t /usr/local/lib/navi-signer scripts/vm/navi-signer/sign': the target
+# folder, not the full path, so the line passes the managed deny rule on the signer's path.
+set -eu
+cd /
+exec /usr/bin/env -i PATH=/usr/local/lib/navi-claude/bin:/usr/bin:/bin LANG=C.UTF-8 SIGNER_DIR=/var/lib/navi-signer \
+  /usr/local/lib/navi-claude/bin/bun --config=/usr/local/lib/navi-claude/bunfig.toml /usr/local/lib/navi-signer/signer.ts "$@"
