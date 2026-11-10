@@ -12,7 +12,7 @@
 // Counts before and after --split (the rollout day) are printed last. GitHub goes through gh-app.
 
 import { PROJECTS } from "./slips.ts";
-import { readChats, textOf } from "./chats.ts";
+import { readChats, textOf, typedIn } from "./chats.ts";
 
 export const MIN_WORDS = 4;
 export const SHARE = 0.5;
@@ -53,9 +53,9 @@ export function firstQuestion(jsonl: string): { at: number; text: string } | nul
     let j: any;
     try { j = JSON.parse(line); } catch { continue; }
     if (j.type !== "assistant" || j.isSidechain) continue;
-    const t = textOf(j.message?.content).replace(/```[\s\S]*?```/g, "");
+    const t = textOf(j.message?.content).replace(/```[\s\S]*?```/g, "").replace(/`[^`]*`/g, " ");
     const at = Date.parse(j.timestamp);
-    const q = t.split(/\n+/).filter((l) => l.includes("?")).join(" ").trim();
+    const q = t.split(/\n+/).filter((l) => l.includes("?") && !/^\s*\|/.test(l)).join(" ").trim();
     if (q && !Number.isNaN(at)) return { at, text: q.slice(0, 400) };
   }
   return null;
@@ -88,8 +88,13 @@ if (import.meta.main) {
   const rows: Row[] = [];
   for (const c of index.chats) {
     const link = index.links.get(c.chat);
-    if (!link || link.via !== "launch" || c.first < since) continue;
-    const n = Number(c.names.map((x) => x.match(/^(\d+)-/)?.[1]).find(Boolean));
+    if (c.subagentOf || c.first < since) continue;
+    // A pane the parent opened is named `<n>-<slug>`; a chat whose name never took (#890's was `main·issue-848`)
+    // is found by its first typed line, `issue <n>`.
+    const typed = typedIn(text.get(c.chat) ?? "")[0]?.text.match(/^issue\s+(\d+)\b/i)?.[1];
+    const named = c.names.map((x) => x.match(/^(\d+)-/)?.[1]).find(Boolean);
+    if (!(link?.via === "launch" && named) && !typed) continue;
+    const n = Number(named ?? typed);
     if (!n) continue;
     const fq = firstQuestion(text.get(c.chat) ?? "");
     const body = filedBody(n);

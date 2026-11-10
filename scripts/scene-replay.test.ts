@@ -37,3 +37,11 @@ test("counts totals the re-asked kinds", () => {
   const row = (kind: any) => ({ issue: 1, chat: "c", at: 0, question: "", verdict: { kind, matched: "", shared: [] } });
   expect(counts([row("open"), row("story"), row("re-asked")])).toEqual({ chats: 3, reAsked: 2 });
 });
+
+test("firstQuestion ignores inline code and table rows", () => {
+  const l = (o: object) => JSON.stringify(o);
+  const jsonl = [
+    l({ type: "assistant", timestamp: "2026-11-10T10:00:00Z", message: { content: [{ type: "text", text: "It shows `Go ahead? [y/N]`.\n| NIRF released? | No |\nWhich pane do you mean?" }] } }),
+  ].join("\n");
+  expect(firstQuestion(jsonl)?.text).toBe("Which pane do you mean?");
+});
