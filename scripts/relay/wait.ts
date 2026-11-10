@@ -24,6 +24,7 @@
 
 import { answeredIds, parseChoice, postsFromRecord, type Choice } from "../choices.ts";
 import { WAITING, lifeOf, type State } from "./life.ts";
+import { arm, disarm } from "./armed.ts";
 
 export interface Seen { q: string; state: State; noted: boolean; unreadable?: string }
 
@@ -87,6 +88,13 @@ if (import.meta.main) {
   } else {
     const every = Number(process.env.ANSWER_WAIT_EVERY ?? 30) * 1000;
     const max = Number(process.env.ANSWER_WAIT_MAX ?? 25 * 3600) * 1000;
+    // The marker ask.ts post and the Stop check read (#880): one per Question this wait covers, gone when it ends.
+    let marked: string[] = [];
+    if (want) marked = [want]; // always: a read that misses the fresh post must not leave a running wait unmarked
+    else try { marked = questionsOf(record(n), n, new Date()).filter((s) => WAITING.includes(s.state)).map((s) => s.q); } catch {}
+    marked.forEach((q) => arm(q));
+    for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => { marked.forEach(disarm); process.exit(1); });
     console.log(await wait(n, want, { read: record, now: () => new Date(), sleep: Bun.sleep }, every, max));
+    marked.forEach(disarm);
   }
 }

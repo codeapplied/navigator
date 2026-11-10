@@ -9,11 +9,13 @@
 //      bun scripts/relay/ask.ts withdraw <issue> <Q-id>
 //      bun scripts/relay/ask.ts supersede <issue> <Q-id> --kind <kind> --action "<plain words>" [--option ...] [--minutes N]
 //      bun scripts/relay/ask.ts tidy <issue>
+//      bun scripts/relay/ask.ts unarmed <issue>     the waiting Questions with no wait.ts running (the Stop check, #881)
 // Exit 0 done, 1 refused, 2 usage.
 
 import { ASKER, JOB_SEEKER, LIFETIME_MS, Refusal, fingerprint, is, readComment, whole } from "./check.ts";
 import { github as answerGitHub } from "./answer.ts";
 import { WAITING, lifeOf, step, supersededMarker, withdrawnMarker, type State } from "./life.ts";
+import { isArmed, waitCommand } from "./armed.ts";
 
 // Every kind a question may be, by its row in docs/agents/decision-rights.md (a test keeps each row's words
 // there). Only Waits rows a tick can answer may be asked.
@@ -123,6 +125,7 @@ export interface Deps {
   release: (issue: number) => void;    // free the board claim
   testOf: (issue: number) => number | null; // the issue a test issue was opened for
   ownIssue: () => number | null;
+  armed: (q: string) => boolean;       // a wait.ts for the question is running (#880)
   now: () => Date;
 }
 
@@ -155,6 +158,7 @@ export const github: Deps = {
     return m && r.user?.login === "codeapplied-navigator[bot]" ? Number(m[1]) : null;
   },
   ownIssue: ownFromPath,
+  armed: isArmed,
   now: () => new Date(),
 };
 
@@ -188,6 +192,9 @@ export function post(issue: number, a: Ask, deps: Deps = github, replaces?: { id
   if (why) stop(why);
   mayAsk(issue, deps);
   const record = deps.read(issue);
+  // An earlier Question still waiting with no wait running is how #871 lost 35 minutes: arm that wait first.
+  const unarmed = questionsOn(record, issue).filter((id) => id !== replaces?.id && WAITING.includes(lifeOf(record, id, deps.now()).state as State) && !deps.armed(id));
+  if (unarmed.length) stop(`${unarmed[0]} waits for an answer and no wait is running: run \`${waitCommand(issue, unarmed[0])}\` as a background job first`);
   // Never reuse an ID: the next number is above every one any post on the issue has ever named.
   const n = Math.max(0, ...idsOn(record, issue)) + 1;
   const q = compose(issue, n, a, deps.now().getTime(), replaces);
@@ -277,6 +284,12 @@ export function look(issue: number, deps: Deps = github) {
   return questionsOn(record, issue).map((id) => lifeOf(record, id, deps.now()));
 }
 
+// Questions still waiting on the job seeker with no wait.ts running: the Stop check's notice (#881).
+export function unarmed(issue: number, deps: Deps = github): string[] {
+  const record = deps.read(issue);
+  return questionsOn(record, issue).filter((id) => WAITING.includes(lifeOf(record, id, deps.now()).state as State) && !deps.armed(id));
+}
+
 // --- Asking-side attacks (#864): who could post, alter, replay or disguise a question, and what stops each.
 // Every one is a test in ask.test.ts, by its name.
 export const ATTACKS: { name: string; stoppedBy: string }[] = [
@@ -317,9 +330,11 @@ if (import.meta.main) {
   try {
     if (cmd === "post" && issue) {
       const q = post(issue, askOf());
-      console.log(`asked ${q.id}: ${q.url}\nfingerprint ${q.fp}\nexpires ${q.expires} (${ist(Date.parse(q.expires))})\nyes box: ${q.id}: ${optionsOf(askOf())[0]}`);
+      console.log(`asked ${q.id}: ${q.url}\nfingerprint ${q.fp}\nexpires ${q.expires} (${ist(Date.parse(q.expires))})\nyes box: ${q.id}: ${optionsOf(askOf())[0]}\nnow run this as a background job (run_in_background), so the answer wakes this chat:\n${waitCommand(issue, q.id)}`);
     } else if (cmd === "look" && issue) {
       for (const l of look(issue)) console.log(`${l.id}: ${l.state}${l.unreadable ? ` (${l.unreadable})` : ""}${l.history.map((h) => `\n  ${ist(h.at)} ${h.event}: ${h.cell.verdict}${h.cell.to !== h.from ? ` → ${h.cell.to}` : ""}`).join("")}`);
+    } else if (cmd === "unarmed" && issue) {
+      for (const id of unarmed(issue)) console.log(id);
     } else if (cmd === "withdraw" && issue && idArg) {
       const r = withdraw(issue, idArg);
       console.log(`${r.id}: ${r.from} → ${r.to}`);
