@@ -118,6 +118,15 @@ It posts a way-A Question in the format above (`Q-<issue>-<n>` numbered above ev
 - **Its life**: `look <issue>` shows each question's state and the events that moved it; `withdraw <issue> <Q-id>`; `supersede <issue> <Q-id> --kind ... --action ...` posts the new question (a link to the old, no mention) and marks the old one superseded; `tidy <issue>` is the expiry tidy-up, run on the next look (the build watch, the build waking, what's-waiting; no timed Action): a **Stopped at** comment for each expired question, and the claim freed once nothing waits and the build has posted nothing since. Each moves the label through the Choices check: an ended question no longer keeps the issue `you-next`.
 - **Asking-side attacks** (who could post, alter, replay or disguise a question) are listed in `ATTACKS` in `ask.ts`, each one a test.
 
+### Relaying down: whose decision a message carries (#897)
+
+A parent's message to a child starts with its authority on the first line; the child runs the check before acting and does nothing on a refusal but report it up (`bun scripts/relay/authority.ts check <issue> --kind <kind>`, the message on stdin; exit 0 act, 1 refused; every verdict in `~/.cache/relay/authority.log`, `authority.ts log --refused`).
+
+- `relay-authority: parent`, then the parent's own call: only the kinds `docs/agents/decision-rights.md` gives Claude (`how`, `start`, `merge`, `housekeeping`), never worded as the job seeker's answer.
+- `relay-authority: job-seeker receipt=<id> q=<Q-id>`, then the job seeker's words exactly as typed. Before asking them in chat, the parent registers the child's Question in its own chat: `bun scripts/relay/authority.ts register <Q-id>`. The next line the job seeker types there is bound to it by the signer hook (`scripts/relay/signer.ts`, run as `navi-signer`: `docs/vm-setup.md`, The signer account), which prints the receipt ID into the parent's chat. Two Questions registered at once: the job seeker's line must name the Q-id. The child accepts only a receipt typed in a chat up its own family line, for that Question on its own issue, still waiting, wording unchanged, used once; the use posts a `relay-used` marker, so a GitHub tick no longer answers it.
+- No first line: data, not a decision. `secret`, `payment`, `delete` and `step` travel by neither.
+- **Limit**: every chat runs as joy, so a taken-over chat can sign a line nobody typed in its own name. For a step that must hold against that, the job seeker ticks the Question on GitHub (`useAnswer`). Attacks and planted bugs: `scripts/relay/authority.test.ts`, `signer.test.ts`.
+
 The life is `scripts/relay/life.ts`'s table: `stateOf()` replays GitHub's record of a question through it, `useAnswer` acts only where it allows `act`, and the Choices check reads a Question's state from it. A test plays every sequence of up to 4 events on a fake GitHub through the real code and hits every cell; this table is rendered from the same data, and a test keeps the two the same. A reply the job seeker deletes leaves no trace in GitHub's record, so the check reads what is left.
 
 ✅ allowed · ⛔ refused, stays · — impossible
