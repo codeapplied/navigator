@@ -56,6 +56,7 @@ export class Sim {
       release: () => {},
       testOf: () => null,
       ownIssue: () => ISSUE,
+      armed: () => true,
       now: () => new Date(this.clock),
     };
   }

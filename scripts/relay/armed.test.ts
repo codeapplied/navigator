@@ -1,0 +1,33 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { arm, disarm, isArmed } from "./armed.ts";
+import { post, Refused } from "./ask.ts";
+import { Sim } from "./sim.ts";
+
+const ISSUE = 852;
+let dir: string;
+beforeEach(() => { dir = mkdtempSync(`${tmpdir()}/armed-`); process.env.RELAY_ARMED_DIR = dir; });
+afterEach(() => { delete process.env.RELAY_ARMED_DIR; rmSync(dir, { recursive: true, force: true }); });
+
+test("a marker with a live pid is armed; none, a dead pid or a disarm is not", () => {
+  expect(isArmed("Q-1-1")).toBe(false);
+  arm("Q-1-1");
+  expect(isArmed("Q-1-1")).toBe(true);
+  disarm("Q-1-1");
+  expect(isArmed("Q-1-1")).toBe(false);
+  arm("Q-1-2", 2 ** 22 + 12345);
+  expect(isArmed("Q-1-2")).toBe(false);
+});
+
+test("a second post is refused while the first Question has no wait, and allowed once it has", () => {
+  const sim = new Sim();
+  const unarmed = { ...sim.askDeps(), armed: isArmed };
+  const first = post(ISSUE, { kind: "pick", action: "merge the test PR" }, unarmed);
+  let why = "";
+  try { post(ISSUE, { kind: "pick", action: "merge the other PR" }, unarmed); } catch (e) { if (e instanceof Refused) why = e.message; }
+  expect(why).toContain(`${first.id} waits for an answer and no wait is running`);
+  expect(why).toContain(`wait.ts ${ISSUE} ${first.id}`);
+  arm(first.id);
+  expect(post(ISSUE, { kind: "pick", action: "merge the other PR" }, unarmed).id).not.toBe(first.id);
+});
