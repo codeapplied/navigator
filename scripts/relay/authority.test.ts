@@ -56,6 +56,13 @@ describe("the job seeker's signed yes", () => {
     comment(sim.record, `<!-- relay-used id=${sim.id} by=receipt-${r.id} -->`, { author: bot(), at: new Date(sim.clock).toISOString().replace(".000", "") });
     expect(checkAnswer(structuredClone(sim.record), { id: sim.id, fingerprint: sim.fp, now: new Date(sim.clock) })).toMatchObject({ ok: false });
   });
+
+  test("a used-marker that fails to post is a logged refusal, and the yes stays spent", () => {
+    const r = typedYes();
+    const v = judge({ message: signed(r.id), kind: "pick", issue: ISSUE, me: grand }, { ...deps(), markUsed: () => { throw new Error("HTTP 502"); } });
+    expect(v).toMatchObject({ ok: false, reason: expect.stringContaining("could not be posted") });
+    expect(run(signed(r.id))).toMatchObject({ ok: false, reason: expect.stringContaining("already used") });
+  });
 });
 
 describe("red team: replayed token", () => {

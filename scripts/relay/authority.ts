@@ -90,7 +90,9 @@ export function judge(input: Input, deps: Deps): Verdict {
   if (!WAITING.includes(q.state as any)) return no("job-seeker", `${qid} is ${q.state}, not waiting for an answer`);
   const spent = deps.spend(id, qid);
   if (spent) return no("job-seeker", spent);
-  deps.markUsed(input.issue, qid, id);
+  // Spent first, so two chats can't both act; a marker that fails to post leaves it spent and refused, said in the log.
+  try { deps.markUsed(input.issue, qid, id); }
+  catch (e) { return no("job-seeker", `receipt ${id} was spent but its used-marker could not be posted on GitHub (${(e as Error).message}): ask the job seeker again`); }
   return { ok: true, authority: "job-seeker", line: `${qid} answered by the job seeker's typed words (receipt ${id}), spent` };
 }
 
@@ -164,8 +166,11 @@ if (import.meta.main) {
   if (cmd === "check" && a && flag("--kind")) {
     const me = myClaude();
     const message = await Bun.stdin.text();
-    const v: Verdict = me ? judge({ message, kind: flag("--kind")!, issue: Number(a), me }, live)
-      : { ok: false, authority: "none", reason: "no claude process above this command" };
+    let v: Verdict;
+    try {
+      v = me ? judge({ message, kind: flag("--kind")!, issue: Number(a), me }, live)
+        : { ok: false, authority: "none", reason: "no claude process above this command" };
+    } catch (e) { v = { ok: false, authority: "none", reason: `the check failed: ${(e as Error).message}` }; }
     log({ at: new Date().toISOString(), issue: Number(a), kind: flag("--kind"), me, ok: v.ok, authority: v.authority, ...(v.ok ? { line: v.line } : { reason: v.reason }) });
     if (v.ok) { console.log(`act: ${v.line}`); process.exit(0); }
     console.error(`refused (${v.authority}): ${v.reason}`);
