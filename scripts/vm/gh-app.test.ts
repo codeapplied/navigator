@@ -1,5 +1,5 @@
 import { test, expect, afterAll, beforeEach } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -86,10 +86,10 @@ beforeEach(() => {
   rmSync(log, { force: true });
 });
 
-const run = (args: string[]) => {
+const run = (args: string[], cwd = dir) => {
   // Variables a caller could leave behind; the shebang's env -i must drop them all.
   const r = Bun.spawnSync([SCRIPT, ...args], {
-    cwd: dir,
+    cwd,
     env: { HOME: "/nonexistent", PATH: "/usr/bin:/bin", GH_HOST: "evil.example", GH_TOKEN: "other", HTTPS_PROXY: "http://evil.example",
       GIT_CONFIG_PARAMETERS: "'core.hooksPath'='/x'", BASH_ENV: join(dir, "bash-env") },
   });
@@ -210,6 +210,43 @@ test("a title or body that starts with a slash is text, not a path; file inputs 
     rmSync(log, { force: true });
     expect(run(args)).toMatchObject({ code: 2, log: "" });
   }
+});
+
+test("--body-file with a relative path inside the repo reaches gh as --body; anything else refuses (#834)", () => {
+  const proj = join(home, "navigator");
+  const wt = join(proj, ".claude", "worktrees", "issue-1-x");
+  mkdirSync(join(wt, "scratch"), { recursive: true });
+  mkdirSync(join(wt, ".git"), { recursive: true });
+  mkdirSync(join(home, "forks", "c", "scratch"), { recursive: true });
+  const text = "# Hi\n\n/not a path\n@nor this\n\n";
+  writeFileSync(join(wt, "scratch", "a.md"), text);
+  writeFileSync(join(wt, ".git", "secret"), "x");
+  writeFileSync(join(home, "outside.md"), "x");
+  writeFileSync(join(home, "forks", "c", "scratch", "b.md"), "fork");
+  symlinkSync(join(home, "outside.md"), join(wt, "scratch", "link.md"));
+  writeFileSync(join(wt, "scratch", "big.md"), "x".repeat(65537));
+  linkSync(join(home, "outside.md"), join(wt, "scratch", "hard.md"));
+  const ok = run(["gh", "issue", "comment", "5", "--body-file", "scratch/a.md"], wt);
+  expect(ok.code).toBe(0);
+  expect(ok.log).toContain(`gh issue comment --body ${text} 5\n`);
+  expect(run(["gh", "issue", "comment", "5", "--body-file=scratch/a.md", "-R", "o/r"], wt).log).toContain(`gh issue comment --body ${text} 5 -R o/r\n`);
+  // A switch before the flag, and the project folder's own files, work too.
+  expect(run(["gh", "issue", "create", "--title", "t", "--draft", "--body-file", "scratch/a.md"], wt).code).toBe(0);
+  expect(run(["gh", "issue", "comment", "5", "--body-file", "scratch/b.md"], join(home, "forks", "c")).log).toContain("--body fork");
+  for (const [args, cwd] of [
+    [["--body-file", "/etc/passwd"], wt], [["--body-file", join(wt, "scratch", "a.md")], wt], [["--body-file=~/x"], wt],
+    [["--body-file", "../outside.md"], join(wt, "scratch")], [["--body-file", "scratch/../scratch/a.md"], wt],
+    [["--body-file", "scratch/missing.md"], wt], [["--body-file", "scratch"], wt], [["--body-file", "scratch/link.md"], wt], [["--body-file", "scratch/hard.md"], wt],
+    [["--body-file", "scratch/big.md"], wt], [["--body-file", ".git/secret"], wt], [["--body-file", "-"], wt], [["--body-file"], wt],
+    [["--body-file", "scratch/a.md", "--body-file", "scratch/a.md"], wt], [["--body-file", "scratch/a.md", "--body", "x"], wt],
+    [["--body-file", "outside.md"], home], [["-F", "scratch/a.md"], wt], [["--notes-file", "scratch/a.md"], wt],
+  ] as [string[], string][]) {
+    rmSync(log, { force: true });
+    expect(run(["gh", "issue", "comment", "5", ...args], cwd)).toMatchObject({ code: 2, log: "" });
+  }
+  // Not for the reviewer, and the text after --body is never taken for the flag.
+  expect(run(["review", "gh", "pr", "comment", "5", "--body-file", "scratch/a.md"], wt)).toMatchObject({ code: 2, log: "" });
+  expect(run(["gh", "issue", "comment", "5", "--body", "--body-file"], wt).code).toBe(0);
 });
 
 test("gh runs with a fresh app key from a signed JWT, its own folder and config, and a clean environment", () => {
