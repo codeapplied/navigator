@@ -3,8 +3,9 @@
 # moves in as a split beside the pane the job seeker is looking at; their cursor stays where it is.
 # 3 or more Claude panes in that window are spread evenly, and the bar names the new pane for 4 s.
 # Windows and panes the job seeker opens (no CLAUDE_PANE=1) are left alone.
-# With CLAUDE_FROM=<pane id> in its command (#615) the pane joins beside that chat's pane instead, in
-# that chat's tab, with no bar notice, whichever tab the job seeker is on.
+# With CLAUDE_FROM=<pane id> (#615) or NAVI_PARENT=<pane id> (an issue's build, #873, #920) in its command
+# the pane joins beside that chat's pane instead, in that chat's tab, with no bar notice, whichever tab
+# the job seeker is on.
 #
 #   claude-pane-place.sh <pane_id> <label> [<line> [<tab name>]]
 #
@@ -54,10 +55,11 @@ if [ -n "$line" ]; then
   exit 0
 fi
 
-# A pane opened by a Claude chat names that chat's pane in its command (CLAUDE_FROM=%12, #615): it joins
+# A pane opened by a Claude chat names that chat's pane in its command (CLAUDE_FROM=%12, #615; NAVI_PARENT=%12
+# for an issue's build, #920; NAVI_PARENT=none names no pane): it joins
 # beside it, in that chat's tab, whichever tab the job seeker is on. No bar notice, no flash: the job
 # seeker checks it themself. A pane that is gone, or no CLAUDE_FROM, falls through to the way below.
-from=$(tmux display -p -t "$pane" '#{pane_start_command}' | grep -o 'CLAUDE_FROM=%[0-9]*' | head -1 | cut -d= -f2)
+from=$(tmux display -p -t "$pane" '#{pane_start_command}' | grep -oE '(CLAUDE_FROM|NAVI_PARENT)=%[0-9]+' | head -1 | cut -d= -f2)
 if [ -n "$from" ] && [ "$from" != "$pane" ] && [ "$(tmux display -p -t "$from" '#{pane_id}' 2>/dev/null)" = "$from" ]; then
   if [ "$(tmux display -p -t "$pane" '#{window_id}')" != "$(tmux display -p -t "$from" '#{window_id}')" ]; then
     # Only a pane alone in its window moves: one Claude split into another window stays put.

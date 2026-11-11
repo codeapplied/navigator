@@ -13,7 +13,7 @@ const log = join(dir, "calls.log");
 const wt = join(root, ".claude/worktrees/issue-7-demo");
 
 // Fake tmux logs each call; list-clients answers from $dir/clients, list-panes from $dir/panes,
-// split-window and new-session print the new pane %9, has-session says yes when $dir/tab-exists is there, display-message gives pane %N the address u:0.N.
+// pane %77 is gone, any other pane answers its own id; split-window and new-session print the new pane %9, has-session says yes when $dir/tab-exists is there, display-message gives pane %N the address u:0.N.
 // claude-pane-place.sh has its own tests on real tmux.
 // Fake claude logs its folder and prompt, and writes $dir/claude-writes into the worktree if present.
 // It exits with the first line of $dir/claude-codes (each call takes one line), else 0.
@@ -26,7 +26,7 @@ case "$1" in
   split-window|new-session) echo %9 ;;
   has-session) [ -e "${dir}/tab-exists" ] ;;
   list-sessions) [ -e "${dir}/tab-exists" ] && printf '$3\\t514\\t514-work-tabs\\n' ;;
-  display-message) case "$*" in *@line*) cat "${dir}/opener" ;; *) echo "u:0.\${4#%}" ;; esac ;;
+  display-message) case "$*" in *@line*) cat "${dir}/opener" ;; *'#{pane_id}'*) [ "$4" = %77 ] || echo "$4" ;; *'#{session_name}') echo "opener-tab" ;; *) echo "u:0.\${4#%}" ;; esac ;;
 esac`));
 writeFileSync(join(bin, "claude"), fake(`echo "claude cwd=$PWD prompt=$*" >> "${log}"
 [ -e "${dir}/claude-writes" ] && cp "${dir}/claude-writes" "$PWD/unsaved.txt"
@@ -493,12 +493,12 @@ describe("watch", () => {
 
 // The parent opens the next issue (#873).
 describe("open --after", () => {
-  test("stamps the opening chat's pane as NAVI_PARENT, leaving placement to the line's tab", () => {
+  test("stamps the opening chat's pane as NAVI_PARENT and splits beside that pane (#920)", () => {
     extraEnv = { TMUX_PANE: "%5" };
     writeFileSync(join(dir, "opener"), "$1|514|chat\n");
     writeFileSync(join(dir, "tab-exists"), "");
     expect(run("open", "7", "demo", "--after", "6").code).toBe(0);
-    expect(calls()).toContain("-t $3: -c " + wt + " CLAUDE_PANE=1 NAVI_PARENT=%5 bash -lc");
+    expect(calls()).toContain("-t %5 -c " + wt + " CLAUDE_PANE=1 NAVI_PARENT=%5 bash -lc");
   });
 
   test("run under a Claude chat, open writes the launch record and the pane carries its id (#883)", () => {
@@ -566,50 +566,37 @@ test("a sub-issue opening a new line names the tab <top n>-<top slug> from the t
   expect(r.out).toContain("in tab 514-work-tabs (line of work #514)");
 });
 
-test("a main chat's tab (no @line) becomes the line's tab, and the build opens beside the chat (#595)", () => {
+test("a build opens beside the pane of the chat that opened it, in its window, tagging no tab (#920, reversing #595)", () => {
   writeFileSync(join(dir, "opener"), "$5||main-chat\n");
   extraEnv = { TMUX_PANE: "%4" };
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
   const c = calls();
-  expect(c).toContain("tmux set-option -t $5 @line 514");
-  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $5: -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=%4 bash -lc`);
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t %4 -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=%4 bash -lc`);
+  expect(c).not.toContain("set-option");
   expect(c).not.toContain("new-session");
-  expect(r.out).toContain("in tab main-chat (line of work #514)");
+  expect(r.out).toContain("in tab opener-tab, beside its opener %4");
 });
 
-test("a tab still holding a build pane of its tagged line keeps its tag; the new line gets its own tab (#595, #614)", () => {
+test("the opener's tab holding another line's build, or the line's tab existing elsewhere, change nothing (#920, reversing #614)", () => {
   writeFileSync(join(dir, "opener"), "$5|600|600-other\n");
+  writeFileSync(join(dir, "tab-exists"), "");
   writeFileSync(join(dir, "panes"), `%4 \n%6 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 600 other sonnet'\n`);
   extraEnv = { TMUX_PANE: "%4" };
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
   const c = calls();
-  expect(c).not.toContain("set-option -t $5");
-  expect(c).toContain("new-session -d -P -F #{pane_id} -s line-514");
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t %4 -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=%4 bash -lc`);
+  expect(c).not.toContain("-t $3:");
+  expect(c).not.toContain("new-session");
 });
 
-test("a tab whose tagged line has no build pane left is stale: it joins the new line, the build opens beside the chat (#614)", () => {
-  writeFileSync(join(dir, "opener"), "$5|417|tabs-panes-band\n");
-  writeFileSync(join(dir, "panes"), `%4 \n%6 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 9 other sonnet'\n`);
-  extraEnv = { TMUX_PANE: "%4" };
+test("an opener whose pane is gone is treated as an opener with no pane: the line's tab (#920)", () => {
+  extraEnv = { TMUX_PANE: "%77" };
+  writeFileSync(join(dir, "tab-exists"), "");
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
-  const c = calls();
-  expect(c).toContain("tmux set-option -t $5 @line 514");
-  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $5: -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=%4 bash -lc`);
-  expect(c).not.toContain("new-session");
-  expect(r.out).toContain("in tab tabs-panes-band (line of work #514)");
-});
-
-test("a later build of the line goes to the tab the first one tagged, not the opener's (#595)", () => {
-  writeFileSync(join(dir, "tab-exists"), "");
-  writeFileSync(join(dir, "opener"), "$5||main-chat\n");
-  extraEnv = { TMUX_PANE: "%4" };
-  run("open", "7", "demo");
-  const c = calls();
-  expect(c).toContain("split-window -d -h -P -F #{pane_id} -t $3:");
-  expect(c).not.toContain("set-option");
+  expect(calls()).toContain("tmux split-window -d -h -P -F #{pane_id} -t $3:");
 });
 
 test("open fast-forwards the main folder to origin/main before it makes the worktree (#480)", () => {
