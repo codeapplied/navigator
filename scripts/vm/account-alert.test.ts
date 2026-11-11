@@ -32,7 +32,7 @@ const END = "2026-11-12T03:10:00Z"; // 08:40 IST
 beforeEach(() => {
   for (const p of [store, conf, calls]) rmSync(p, { recursive: true, force: true });
   mkdirSync(conf);
-  writeFileSync(join(conf, "ntfy-topic"), TOPIC + "\n");
+  writeFileSync(join(conf, "ntfy-topic"), `NTFY_TOPIC=${TOPIC}\n`);
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -121,4 +121,13 @@ test("log shows the last alerts", () => {
   const lines = run("log", "5").out.split("\n");
   expect(lines.length).toBe(2);
   expect(lines[1]).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d IST  swapped  Claude moved to online.nav/);
+});
+
+test("the topic file may hold the topic alone, and an empty NTFY_TOPIC= sends nothing", () => {
+  writeFileSync(join(conf, "ntfy-topic"), TOPIC + "\n");
+  run("swapped", "code.studio", "online.nav");
+  expect(phoned().length).toBe(1);
+  writeFileSync(join(conf, "ntfy-topic"), "NTFY_TOPIC=\n");
+  run("swapped", "online.nav", "code.studio");
+  expect(phoned().length).toBe(1);
 });

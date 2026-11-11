@@ -58,7 +58,8 @@ flash() {
 phone() { # <text>; quiet when no topic is set up
   local topic
   [ -f "$topic_file" ] || return 0
-  topic=$(tr -d '[:space:]' < "$topic_file")
+  topic=$(tr -d '[:space:]' < "$topic_file"); topic=${topic#NTFY_TOPIC=} # the file holds NTFY_TOPIC=<topic> (the secret hand-off) or the topic alone
+  [ -n "$topic" ] || return 0 # not pasted yet
   [[ $topic =~ ^[A-Za-z0-9_-]{16,64}$ ]] || { write_log error "the ntfy topic file holds no usable topic name"; return 0; }
   curl -fsS -m 10 -H 'Title: Claude accounts' -d "$1" "$server/$topic" >/dev/null 2>&1 \
     || write_log error "the phone notice did not go out (ntfy unreachable)"
