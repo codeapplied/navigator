@@ -10,7 +10,7 @@ Which calls Claude makes alone, which it makes and then tells, and which wait fo
 | **Act then tell** | Does it, then reports it in the same turn's reply: `Did: <what> · undo: <how>`. | yes |
 | **Waits** | Proposes and ends the turn; acts only on the job seeker's yes. | no |
 
-**Logged** means one line per call that changes something outside the chat (a build started, a GitHub post, close or filing), right after it: `bun scripts/decision-log.ts add "<what was decided>" "<how to undo it>"`. The line lands in `~/navigator-data/decision-log.md` and is committed with the data history, so the job seeker (and #824's digest) can read every such call made without them. A how-pick (wording, order, method) is named in the reply only, the job seeker's choice (2026-11-07). A call with no undo step is not Claude's to make alone: it waits.
+**Logged** means one line per call that changes something outside the chat (a build started, a GitHub post, close or filing), right after it: `bun scripts/decision-log.ts add --kind <kind> "<what was decided>" "<how to undo it>"`, the kind being the row's name in `scripts/relay/ask.ts`'s KINDS (`how`, `start`, `merge`, `housekeeping`, ...), so the digest counts by row (#898). The line lands in `~/navigator-data/decision-log.md` and is committed with the data history, so the job seeker (and #824's digest) can read every such call made without them. A how-pick (wording, order, method) is named in the reply only, the job seeker's choice (2026-11-07). A call with no undo step is not Claude's to make alone: it waits.
 
 ## The list
 
@@ -32,7 +32,7 @@ Sorted by how easy the call is to undo, easiest first. Counts are from the waits
 | Submit or Send (an application, an email, an outreach) | Waits | none | 2 |
 | A payment | Waits | none | |
 
-A call that fits two rows takes the one lower in the table. When the job seeker undoes or overrides a call made alone, Claude logs the undo the same way, names the row, and asks whether the row should move to Waits (#821's check counts these).
+A call that fits two rows takes the one lower in the table. When the job seeker undoes or overrides a call made alone, Claude logs it on its row: `bun scripts/decision-log.ts override <kind> "<what they changed>"`. A row overridden twice in 14 days moves to ask-me by itself (`decision-log.ts demoted`; reverses #822's ask-first, by #895's agreed ask "a row I keep overriding moves to ask-me"): a parent asks the job seeker instead of deciding it, and a child refuses it sent as a parent call. "move <row> back" from the job seeker undoes it, logged as a call of theirs. The digest of every call made alone, with its undo: `bun scripts/decision-log.ts digest [--days N]` (#898).
 
 ## The waits record
 

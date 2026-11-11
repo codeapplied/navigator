@@ -115,6 +115,13 @@ export const BREAKS: { name: string; find: string; replace: string; file?: strin
   { name: "signer: ignores named ID", file: "signer.ts", find: "if (ids.size === 1) return waiting.find((r) => ids.has(r.qid)) ?? null;", replace: "" },
   { name: "signer: registration not used up", file: "signer.ts", find: "put(join(dir(store, \"questions\"), `${chatKey(chat)}.json`), waiting.filter((w) => w !== bound));", replace: "" },
   { name: "signer: spend not exclusive", file: "signer.ts", find: "flag: \"wx\"", replace: "flag: \"w\"" },
+  // The parent's queue and the proof (#898).
+  { name: "authority: a row moved to ask-me passes as a parent call", file: "authority.ts", find: "if (deps.demoted?.().includes(input.kind)) return", replace: "if (false) return" },
+  { name: "lint: a signed yes refused for any reason passes", file: "lint.ts", find: "if (!v.ok && !REFUSALS.some(", replace: "if (false && !REFUSALS.some(" },
+  { name: "lint: an action with no typed line passes", file: "lint.ts", find: "!typedHashes(v.receipt.session).has(v.receipt.hash)", replace: "false" },
+  { name: "stall: the /exit box counted as kept", file: "stall.ts", find: "if (a.topic === \"next issue or /exit\") return \"/exit\";", replace: "" },
+  { name: "queue: newest first", file: "queue.ts", find: "a.askedAt - b.askedAt", replace: "b.askedAt - a.askedAt" },
+  { name: "brief: a demoted row still decided alone", file: "brief.ts", find: "k.right === \"Alone\" && !demoted.includes(n)", replace: "k.right === \"Alone\"" },
 ];
 
 const run =(cmd: string[], cwd: string) => Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
@@ -129,6 +136,9 @@ export function runBreaks(source = import.meta.dir, breaks = BREAKS): { name: st
     for (const f of ["choices.ts", "choices.test.ts", "waits.ts", "chats.ts", "slips.ts"]) cpSync(join(source, "..", f), join(tmp, "scripts", f));
     // The family line authority.ts reads (#897).
     cpSync(join(source, "..", "vm", "family.ts"), join(tmp, "scripts", "vm", "family.ts"));
+    // The decision log authority.ts and brief.ts read the moved rows from, and next-issue.ts's family (#898).
+    for (const f of ["decision-log.ts", "data-dir.ts", "data-snapshot.ts"]) cpSync(join(source, "..", f), join(tmp, "scripts", f));
+    cpSync(join(source, "..", "vm", "next-issue.ts"), join(tmp, "scripts", "vm", "next-issue.ts"));
     for (const f of ["issue-tracker.md", "decision-rights.md"]) cpSync(join(source, "..", "..", "docs", "agents", f), join(tmp, "docs", "agents", f));
     const tests = ["bun", "test", "scripts/relay", "scripts/choices.test.ts"];
     // The unbroken copy must pass, or every break would look caught.
