@@ -14,6 +14,9 @@
 //            not as a stall a parent could have answered
 //   up       everything else: after the rollout it goes to the parent, so the after count is 0
 //
+// After the cutoff, only chats started after it count: a chat already running loaded the old rule and may still
+// ask in its pane. Their asks are listed apart ("old chats"), never mixed into the after count.
+//
 // Minutes lost: from the ask to the answer typed in the pane (an upper bound: nights and breaks count). A saved
 // chat resumed into a second file repeats its lines; an ask seen twice (same moment, same words) counts once.
 //
@@ -31,7 +34,7 @@ import { isBuildChat } from "./replay-refuse.ts";
 export const paneKeeps = (topic: string, asked: string) => STOP_WORDS.some((w) => w.re.test(asked)) || ["secret", "delete", "submit or send"].includes(topic);
 
 export type Column = "kept" | "/exit" | "up";
-export interface Ask { chat: string; topic: string; asked: string; askedAt: number; waitedMs: number; answered: boolean }
+export interface Ask { chat: string; topic: string; asked: string; askedAt: number; waitedMs: number; answered: boolean; chatFirst?: number }
 
 export function columnOf(a: { topic: string; asked: string }): Column {
   if (a.topic === "next issue or /exit") return "/exit";
@@ -108,10 +111,14 @@ export function audit(cutoff: number, days: number, root = join(homedir(), ".cla
   const all: Ask[] = [];
   for (const c of index.chats) {
     if (c.subagentOf || !isChild(c.chat, c.cwd, index)) continue;
-    all.push(...asksIn(text.get(c.chat) ?? "", c.chat));
+    all.push(...asksIn(text.get(c.chat) ?? "", c.chat).map((a) => ({ ...a, chatFirst: c.first })));
   }
-  const asks = dedupe(all.filter((a) => a.askedAt >= from && a.askedAt <= now).sort((a, b) => a.askedAt - b.askedAt));
-  return { before: asks.filter((a) => a.askedAt < cutoff), after: asks.filter((a) => a.askedAt >= cutoff) };
+  return split(dedupe(all.filter((a) => a.askedAt >= from && a.askedAt <= now).sort((a, b) => a.askedAt - b.askedAt)), cutoff);
+}
+
+export function split(asks: Ask[], cutoff: number) {
+  const later = asks.filter((a) => a.askedAt >= cutoff);
+  return { before: asks.filter((a) => a.askedAt < cutoff), after: later.filter((a) => (a.chatFirst ?? 0) >= cutoff), oldChats: later.filter((a) => (a.chatFirst ?? 0) < cutoff) };
 }
 
 const ist = (ms: number) => new Date(ms + 5.5 * 3600_000).toISOString().slice(0, 16).replace("T", " ");
@@ -131,6 +138,8 @@ if (import.meta.main) {
     console.log(`Asks in a child's own pane: ${days} days before ${ist(cutoff)} IST, and from then to ${ist(Date.now())} IST`);
     console.log("");
     for (const l of table(side(r.before), side(r.after), ["before", "after"])) console.log(l);
+    const old = side(r.oldChats);
+    console.log(`\nChats started before the cutoff that asked after it (old rule loaded, not in the after count): ${new Set(r.oldChats.map((a) => a.chat)).size} chats, ${old.asks} asks, ${old.byColumn.up} of them up`);
   }
   process.exit(r.after.some((a) => columnOf(a) === "up") ? 1 : 0);
 }
