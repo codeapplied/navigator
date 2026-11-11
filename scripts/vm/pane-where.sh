@@ -11,7 +11,10 @@
 dir="${1:-$PWD}"
 chip=""
 if [[ "${2:-}" =~ ^%[0-9]+$ ]]; then
-  chip=$("${BUN:-$HOME/.local/bin/bun}" "$(dirname "$0")/family-look.ts" chip "$2" 2>/dev/null)
+  # tmux runs this with a short PATH: ~/.local/bin/bun on the VM, else whichever bun is on PATH (CI).
+  bun=${BUN:-$HOME/.local/bin/bun}
+  [ -x "$bun" ] || bun=$(command -v bun)
+  [ -n "$bun" ] && chip=$("$bun" "$(dirname "$0")/family-look.ts" chip "$2" 2>/dev/null)
   [ -n "$chip" ] && chip=" $chip ·"
 fi
 short="${dir/#$HOME/\~}"
