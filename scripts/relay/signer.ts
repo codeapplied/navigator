@@ -8,8 +8,9 @@
 //   spend     the child, once: a receipt answers one question, one time
 //
 // The chat is the nearest process named claude above this one (pid and start time, as family.ts reads it),
-// found here from /proc, never from what the caller says. A relayed line (Claude Code's cross-session wrapper)
-// is never signed. The hook never blocks a typed line: any failure means no receipt, and the prompt goes through.
+// found here from /proc, never from what the caller says. A relayed line, a background job's notice or any
+// line Claude Code wraps in a tag (NOT_TYPED) is never signed. The hook never blocks a typed line: any failure means no receipt,
+// and the prompt goes through.
 //
 // Limit (#897 decision 1, issuecomment-6779545421): every chat runs as joy, and joy may run this through sudo,
 // so a chat's own Bash can call `hook` with a line nobody typed. It stops a chat passing its call off as the
@@ -30,6 +31,11 @@ export const STORE = process.env.SIGNER_DIR ?? "/var/lib/navi-signer";
 const PROC = process.env.SIGNER_PROC ?? "/proc";
 export const LIFETIME_MS = 24 * 60 * 60 * 1000; // check.ts's: a question lives a day, so does what answers it
 export const WRAPPER = "<cross-session-message";
+// What Claude Code hands the hook that nobody typed: a relay (WRAPPER), a background job's end, a reminder, a
+// subagent's report. The hook input has no field that tells them from a typed line (#896's live test), so any
+// line opening with "<" or holding one of these tags is never signed. Found live on 2026-11-11: a finished
+// background wait's <task-notification> was signed as the job seeker's answer (#897).
+export const NOT_TYPED = /^\s*<|<\/?(cross-session-message|task-notification|system-reminder|agent-message|command-name|local-command-stdout)\b/;
 const QID = /^Q-\d+-[A-Za-z0-9]+$/;
 
 export interface Chat { pid: number; start: string }
@@ -96,7 +102,7 @@ export function bindingOf(prompt: string, waiting: Registered[]): Registered | n
 
 export function hook(input: any, chat: Chat | null, now: Date, store = STORE): Receipt | null {
   const prompt = input?.prompt;
-  if (!chat || typeof prompt !== "string" || !prompt.trim() || prompt.includes(WRAPPER)) return null;
+  if (!chat || typeof prompt !== "string" || !prompt.trim() || NOT_TYPED.test(prompt)) return null;
   prune(now, store);
   const waiting = registered(chat, now, store);
   const bound = bindingOf(prompt, waiting);
