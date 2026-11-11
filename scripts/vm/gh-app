@@ -428,7 +428,7 @@ check_close() { # <gh args after 'issue close'>
       -R|--repo) next=repo ;;
       --repo=*) r=${a#*=} ;;
       -R?*) r=${a#-R} ;;
-      -c|--comment|-r|--reason) next=skip ;;
+      -c|--comment|-r|--reason|--duplicate-of) next=skip ;;
       -*) ;;
       *) [[ "$a" =~ ^#?[0-9]+$ || "$a" == https://*/issues/* ]] || continue
          [ -z "$n" ] || refuse "close one issue at a time, so each is checked for open sub-issues"

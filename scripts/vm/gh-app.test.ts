@@ -614,4 +614,6 @@ test("gh issue close runs when the issue has no open sub-issue; two issues at on
   expect(r.code).toBe(0);
   expect(r.log).toContain("gh issue close 830");
   expect(run(["gh", "issue", "close", "1", "2"]).code).toBe(2);
+  // --duplicate-of takes a number that is no second issue to close
+  expect(run(["gh", "issue", "close", "830", "-r", "duplicate", "--duplicate-of", "7"]).code).toBe(0);
 });
