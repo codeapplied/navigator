@@ -15,6 +15,9 @@
 //   bun scripts/relay/wait.ts <issue> [Q-<issue>-<n>]   wait for that question, or for any on the issue
 //   bun scripts/relay/wait.ts <issue> --once            print each answered-and-noted question now, one line each,
 //                                                       and exit: issue-window.sh watch reads it every 2 min
+//   bun scripts/relay/wait.ts <issue> --open           print each Question still waiting (asked, nudged, or answered
+//                                                       and not spent), "open Q-<n>-<k> <state>", and exit: family.ts
+//                                                       reads it before a parent's /exit (#924)
 //
 // A tick wakes nobody until the answered note lands (about 15 s later on #867); a question answered but never
 // noted (the Action stopped) waits here, and #870's reconciler finds it. ANSWER_WAIT_EVERY sets the seconds
@@ -54,6 +57,11 @@ export function verdict(seen: Seen[], want?: string): string | null {
   return want ? `ended ${want} ${pool[0].state}` : "none waiting";
 }
 
+// The lines `--open` prints: every Question still waiting on the job seeker, and every unreadable one (unknown is not clean).
+export function openLines(seen: Seen[]): string[] {
+  return seen.filter((s) => s.unreadable || WAITING.includes(s.state)).map((s) => `open ${s.q} ${s.state}`);
+}
+
 export interface Deps { read: (n: number) => unknown; now: () => Date; sleep: (ms: number) => Promise<void> }
 
 export async function wait(n: number, want: string | undefined, deps: Deps, everyMs = 30_000, maxMs = 25 * 3600_000): Promise<string> {
@@ -75,15 +83,17 @@ export async function wait(n: number, want: string | undefined, deps: Deps, ever
 if (import.meta.main) {
   const [issue, arg] = Bun.argv.slice(2);
   const usage = () => {
-    console.error("usage: bun scripts/relay/wait.ts <issue> [Q-<issue>-<n> | --once]");
+    console.error("usage: bun scripts/relay/wait.ts <issue> [Q-<issue>-<n> | --once | --open]");
     process.exit(2);
   };
   if (!/^\d+$/.test(issue ?? "")) usage();
   const n = Number(issue);
-  const want = arg && arg !== "--once" ? arg : undefined;
+  const want = arg && !arg.startsWith("--") ? arg : undefined;
   if (want && (!QID.test(want) || want.match(QID)![1] !== issue)) usage();
   const { record } = await import("./record-choices.ts");
-  if (arg === "--once") {
+  if (arg === "--open") {
+    for (const line of openLines(questionsOf(record(n), n, new Date()))) console.log(line);
+  } else if (arg === "--once") {
     for (const s of questionsOf(record(n), n, new Date())) if (!s.unreadable && s.state === "answered" && s.noted) console.log(`answered ${s.q}`);
   } else {
     const every = Number(process.env.ANSWER_WAIT_EVERY ?? 30) * 1000;

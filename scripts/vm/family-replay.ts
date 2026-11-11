@@ -2,7 +2,9 @@
 // chat's pane, and every time a chat asked the job seeker to type into another pane, run through
 // family.ts's verdict. Past processes are gone, so only the tree is checked: a pane is a chat's own
 // child when that chat's launch command (issue-window.sh open, or a tmux window or split running
-// claude) printed the pane's id; an issue's change map counts when posted before the moment.
+// claude) printed the pane's id. The Clean stop (#924: same chat, idle, no open Question) is judged on the
+// tree alone: a saved chat holds no idle state and no Question record, so those two rows are assumed to
+// hold. #883's rule (an issue's change map posted before the moment) is kept beside it as a column.
 // The finds are the start check's own patterns (2026-11-10, 137 asks, 18 typed keys), kept as they were.
 //
 // Run: bun scripts/vm/family-replay.ts [--until ISO] [--days 30]   a markdown report
@@ -67,14 +69,20 @@ export function eventsIn(jsonl: string, chat: string): Event[] {
   return out;
 }
 
-export function judge(e: Event, mapAt: (n: number) => number | null) {
+export function judge(e: Event, _mapAt: (n: number) => number | null) {
   const tree = e.rel === "own child" ? `${e.chat} launched ${e.pane}${e.issue ? ` (#${e.issue})` : ""}` : `no launch by ${e.chat} printed ${e.pane}`;
-  const map = e.issue != null ? mapAt(e.issue) : null;
   return verdict(kindOf(e.keys), {
-    rel: e.rel, tree, issue: e.issue,
-    changeMap: map !== null && map <= e.at,
+    rel: e.rel, tree, issue: e.issue, idle: true, openQuestion: "",
     ...(e.rel === "other" ? { broken: "no launch record links the two" } : {}),
   });
+}
+
+// What #883's rule would have said: /exit into an own child on an issue whose change map was posted by then.
+export function changeMapRule(e: Event, mapAt: (n: number) => number | null): boolean {
+  if (kindOf(e.keys) === "message") return true;
+  if (kindOf(e.keys) !== "exit" || e.rel !== "own child" || e.issue == null) return false;
+  const map = mapAt(e.issue);
+  return map !== null && map <= e.at;
 }
 
 function changeMapTimes(n: number): number | null {
@@ -102,11 +110,13 @@ if (import.meta.main) {
   }
   const maps = new Map<number, number | null>();
   const mapAt = (n: number) => { if (!maps.has(n)) maps.set(n, changeMapTimes(n)); return maps.get(n)!; };
-  const judged = events.sort((a, b) => a.at - b.at).map((e) => ({ e, v: judge(e, mapAt) }));
+  const judged = events.sort((a, b) => a.at - b.at).map((e) => ({ e, v: judge(e, mapAt), old: changeMapRule(e, mapAt) }));
   const count = (what: string, ok: boolean) => judged.filter((j) => j.e.what === what && j.v.ok === ok).length;
+  const oldCount = (what: string) => judged.filter((j) => j.e.what === what && j.old).length;
   console.log(`## Replay: the access matrix on ${ist(since)} → ${ist(until)} IST\n`);
-  console.log("| Found | Count | Allowed | Refused |\n|---|---|---|---|");
-  for (const w of ["typed", "asked"]) console.log(`| ${w === "typed" ? "Keys a chat typed into another pane" : "Asks to the job seeker to type into another pane"} | ${count(w, true) + count(w, false)} | ${count(w, true)} | ${count(w, false)} |`);
+  console.log("| Found | Count | Clean stop: allowed | Clean stop: refused | Change-map rule (#883): allowed |\n|---|---|---|---|---|");
+  for (const w of ["typed", "asked"]) console.log(`| ${w === "typed" ? "Keys a chat typed into another pane" : "Asks to the job seeker to type into another pane"} | ${count(w, true) + count(w, false)} | ${count(w, true)} | ${count(w, false)} | ${oldCount(w)} |`);
+  console.log("\nClean stop here is judged on the tree alone: idle and open Questions are in no saved chat, so both are assumed to hold.");
   const why = new Map<string, number>();
   for (const j of judged) { const r = j.v.line.split(" · ")[0].replace(/#\d+/g, "#n"); why.set(r, (why.get(r) ?? 0) + 1); }
   console.log("\n| Verdict | Count |\n|---|---|");
