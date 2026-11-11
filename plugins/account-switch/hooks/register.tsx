@@ -1,7 +1,7 @@
 import type { Register } from 'claude-code'
 
 import {
-  accounts, argv, cards, infos, limitToast, logLines, logSwitch, nextReset, parse, phoneNote, reminderText, reply, statusText, weekLine,
+  accounts, argv, cards, infos, limitToast, logLines, logSwitch, nextReset, ownerOf, parse, phoneNote, reminderText, reply, statusText, weekLine,
   type Level, type Limit, type Reading, type Switch,
 } from './account'
 
@@ -55,11 +55,6 @@ function follow($: any) {
   if (following) return
   following = true
   $.clock.every(15000, () => refresh($))
-}
-
-async function others($: any) {
-  const r = await runAccount($, ['claude-account', 'list'])
-  return accounts(r.stdout).filter((a) => !a.current).map((a) => a.name)
 }
 
 // The toast when the account you left resets (#491, 10): one timer, moved when a nearer reset appears.
@@ -140,13 +135,25 @@ export const register: Register = (on) => {
 
   on('session.measure', async ($, e, next) => {
     await refresh($) // the account may have been switched in another chat (#665)
+    const saved = e.rateLimits.length ? accounts((await runAccount($, ['claude-account', 'list'])).stdout).map((a) => a.name) : []
+    if (name && e.rateLimits.length) {
+      // A reply sent before a swap carries the old account's figures (#927): file them under it, and keep
+      // this chat's status line on the account it is signed in to now.
+      const readings: Record<string, Reading | undefined> = {}
+      for (const n of saved) readings[n] = (await $.store.get(`reading:${n}`)) as Reading | undefined
+      const owner = ownerOf(name, e.rateLimits, readings)
+      if (owner !== name) {
+        await $.store.set(`reading:${owner}`, { limits: [...e.rateLimits], at: await $.clock.now() } satisfies Reading)
+        return next(e)
+      }
+    }
     limits = e.rateLimits
     $.ui.status(statusText(name, limits))
     if (name && limits.length) {
       const reading: Reading = { limits: [...limits], at: await $.clock.now() }
       await $.store.set(`reading:${name}`, reading)
     }
-    const t = limitToast(name, limits, limits.length ? await others($) : [], warned)
+    const t = limitToast(name, limits, saved.filter((n) => n !== name), warned)
     if (t) {
       warned.add(t.key)
       $.ui.toast(t.text, { timeoutMs: 15000 })

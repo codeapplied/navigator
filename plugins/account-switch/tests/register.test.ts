@@ -124,8 +124,10 @@ for (const surface of ['terminal', 'desktop'] as const) {
 }
 
 // A switch made in another chat (#665): this chat's status line and usage readings follow it.
-const measure = ($: any, percentUsed: number) =>
-  $.session.measure({ context: { window: 200000, percent: 42 }, changed: ['rateLimits'], rateLimits: [{ kind: 'five_hour', percentUsed, resetsAt: '2026-10-19T16:00:00Z' }] } as any)
+// Each account's 5-hour window ends at its own time, as the seeded readings above have them (#927).
+const END: Record<string, string> = { 'code.studio': '2026-10-19T13:50:00Z', 'online.nav': '2026-10-19T16:00:00Z' }
+const measure = ($: any, percentUsed: number, on = 'online.nav') =>
+  $.session.measure({ context: { window: 200000, percent: 42 }, changed: ['rateLimits'], rateLimits: [{ kind: 'five_hour', percentUsed, resetsAt: END[on] }] } as any)
 const start = ($: any) => $.session.start({ cwd: '/tmp' } as any)
 
 test('a switch made in another chat renames the status line at the next measure', async ($, on) => {
@@ -150,7 +152,7 @@ test('an idle chat catches up on its own: the 15 s tick renames the status line,
   const eng = engine(on)
   await start($)
   expect(eng.timers.at(-1)).toEqual({ ms: 15000 })
-  await measure($, 40)
+  await measure($, 40, 'code.studio')
   expect(eng.status.at(-1)).toContain('40')
   eng.swap('online.nav')
   eng.ticks[0]!()
@@ -161,10 +163,22 @@ test('an idle chat catches up on its own: the 15 s tick renames the status line,
 test('a failed account check is not a switch: the name and the usage figure stay', async ($, on) => {
   const eng = engine(on)
   await start($)
-  await measure($, 40)
+  await measure($, 40, 'code.studio')
   eng.breakCurrent()
   eng.ticks[0]!()
   await new Promise((r) => setTimeout(r, 50))
   expect(eng.status.at(-1)).toContain('code.studio')
   expect(eng.status.at(-1)).toContain('40')
+})
+
+test('a reply sent before a swap that lands after it is filed under the account it ran on (#927)', async ($, on) => {
+  const eng = engine(on)
+  await start($)
+  eng.swap('online.nav')
+  const before = eng.toasts.length
+  await measure($, 99, 'code.studio') // code.studio's figures, arriving after the swap
+  expect((eng.store.get('reading:code.studio') as any).limits[0].percentUsed).toBe(99)
+  expect((eng.store.get('reading:online.nav') as any).limits[0].percentUsed).toBe(10)
+  expect(eng.status.at(-1)).not.toContain('99')
+  expect(eng.toasts.length).toBe(before) // no near-limit toast for an account this chat has left
 })

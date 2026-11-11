@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test'
 // The account switch's logic (#478), run by plain bun so the repo's own test run covers it. The mod's
 // hooks run in Claude Code's test kit: plugins/account-switch/tests (claude plugin test).
 
-import { accounts, argv, atLabel, barText, cards, cells, datesLine, detailLine, infos, level, limitToast, logLines, logSwitch, moreRoom, nextReset, parse, phoneNote, planLabel, reminderText, renewsLabel, reply, resetLabel, sinceLabel, statusText, usedNow, weekLine, NEAR, type Info } from '../../plugins/account-switch/hooks/account'
+import { accounts, argv, atLabel, barText, cards, cells, datesLine, detailLine, infos, level, limitToast, logLines, logSwitch, moreRoom, nextReset, ownerOf, parse, phoneNote, planLabel, reminderText, renewsLabel, reply, resetLabel, sinceLabel, statusText, usedNow, weekLine, NEAR, type Info } from '../../plugins/account-switch/hooks/account'
 
 const five = (percentUsed: number, resetsAt = '2026-10-19T15:00:00Z') => [{ kind: 'five_hour', percentUsed, resetsAt }, { kind: 'seven_day', percentUsed: 12 }]
 
@@ -177,4 +177,19 @@ test('info output that is not a list reads as no accounts', () => {
   expect(infos('not json')).toEqual([])
   expect(infos('{}')).toEqual([])
   expect(infos('[{"name":"a"},{"x":1}]').map((i) => i.name)).toEqual(['a'])
+})
+
+test('a reading is filed under the account whose 5-hour window it carries (#927)', () => {
+  const a = { limits: five(80, '2026-11-12T03:10:00Z'), at: 1 }
+  const b = { limits: five(10, '2026-11-12T05:30:00Z'), at: 2 }
+  // signed in to b now; a reply sent on a before the swap lands with a's window end
+  expect(ownerOf('b', five(92, '2026-11-12T03:10:00Z'), { a, b })).toBe('a')
+  // b's own reading stays b's
+  expect(ownerOf('b', five(12, '2026-11-12T05:30:00Z'), { a, b })).toBe('b')
+  // a window end nobody has seen (b's new window, or no reading yet) is the signed-in account's
+  expect(ownerOf('b', five(1, '2026-11-12T10:30:00Z'), { a, b })).toBe('b')
+  expect(ownerOf('b', five(1, '2026-11-12T03:10:00Z'), { a, b: undefined })).toBe('a')
+  expect(ownerOf('b', five(1, '2026-11-12T03:10:00Z'), {})).toBe('b')
+  // no 5-hour figure: nothing to tell by
+  expect(ownerOf('b', [{ kind: 'seven_day', percentUsed: 3 }], { a, b })).toBe('b')
 })

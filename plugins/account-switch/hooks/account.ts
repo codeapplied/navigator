@@ -42,6 +42,18 @@ export const statusText = (name: string, limits: readonly Limit[]) => {
   return w ? `👤 ${name} · 5h ${Math.round(w.percentUsed)}%` : `👤 ${name}`
 }
 
+// Whose usage a reading is (#927). A reply sent on account A that lands after a swap to B still carries
+// A's figures, so the signed-in name alone would file A's reading under B. Each account's 5-hour window
+// ends at its own time: a reading whose window end matches another account's last known one is that
+// account's. No match (a new window, or no reading yet) keeps the signed-in name. Limit: a reply sent on A
+// just before A's window rolled over, landing after the swap, is still filed under B.
+export const ownerOf = (name: string, limits: readonly Limit[], readings: Readonly<Record<string, Reading | undefined>>) => {
+  const end = fiveHour(limits)?.resetsAt
+  if (!end || fiveHour(readings[name]?.limits ?? [])?.resetsAt === end) return name
+  const other = Object.keys(readings).find((n) => n !== name && fiveHour(readings[n]?.limits ?? [])?.resetsAt === end)
+  return other ?? name
+}
+
 export const NEAR = 90
 
 // A toast once per 5-hour window when it nears its end or is used up, naming the accounts to switch to.
