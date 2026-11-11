@@ -28,10 +28,12 @@ case "$1 $2" in
     case "$3" in
       create) echo "https://github.com/codeapplied/navigator/pull/77" ;;
       view)
-        if [[ "$*" == *headRefName* ]]; then echo issue-382-ship-command; else
+        if [[ "$*" == *closingIssuesReferences* ]]; then cat "${f("closing")}" 2>/dev/null
+        elif [[ "$*" == *headRefName* ]]; then echo issue-382-ship-command; else
           s=$(head -1 "${f("states")}"); [ "$(wc -l < "${f("states")}")" -gt 1 ] && sed -i 1d "${f("states")}"; echo "$s"; fi ;;
       checks) cat "${f("checks")}"; exit $(cat "${f("checks-rc")}") ;;
     esac ;;
+  "gh api") cat "${f("subs")}" 2>/dev/null ;;
 esac
 exit 0`);
 fake("git", `${common("git")}
@@ -54,7 +56,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock"]) rmSync(f(n), { force: true });
+  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -242,4 +244,26 @@ test("open: a failing upstream step warns and the PR still opens", () => {
   expect(r.out).toContain("warning: upstream not recorded");
   expect(r.out.split("\n").pop()).toBe("77");
   expect(calls().some((l) => l.includes("pr create"))).toBe(true);
+});
+
+test("land: a PR that closes an issue with an open sub-issue is refused before auto-merge, naming it and the two ways out (#918)", () => {
+  writeFileSync(f("closing"), "830\n");
+  writeFileSync(f("subs"), "918 Follow-ups never sub-issues\n");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("ship: FAILED at open sub-issues");
+  expect(r.out).toContain("#918 Follow-ups never sub-issues (under #830)");
+  expect(r.out).toContain("close it first");
+  expect(r.out).toContain("follow-up");
+  expect(calls().some((l) => l.includes("pr merge"))).toBe(false);
+});
+
+test("land: a sub-issue the same PR closes does not block it; no sub-issues lands as before (#918)", () => {
+  writeFileSync(f("closing"), "830\n918\n");
+  writeFileSync(f("subs"), "918 Follow-ups never sub-issues\n");
+  writeFileSync(f("states"), "OPEN\nMERGED\n");
+  expect(run(["land", "77"]).code).toBe(0);
+  rmSync(f("subs"), { force: true });
+  writeFileSync(f("states"), "OPEN\nMERGED\n");
+  expect(run(["land", "77"]).code).toBe(0);
 });

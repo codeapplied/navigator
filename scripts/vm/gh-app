@@ -414,6 +414,37 @@ check_loops() { # <gh args after 'issue edit'>
   done
 }
 
+# 'gh issue close <n>' is refused while <n> has an open sub-issue (#918): the child would sit under a
+# closed parent, where next-issue.ts never offers it again. A sub-issue is a piece of its parent, so it
+# closes first; a follow-up is its own issue linked 'Follow-up of #A', never a sub-issue.
+check_close() { # <gh args after 'issue close'>
+  local r="$OWNER/navigator" n= a next= open
+  for a in "$@"; do
+    if [ -n "$next" ]; then
+      [ "$next" != repo ] || r=$a
+      next=; continue
+    fi
+    case "$a" in
+      -R|--repo) next=repo ;;
+      --repo=*) r=${a#*=} ;;
+      -R?*) r=${a#-R} ;;
+      -c|--comment|-r|--reason|--duplicate-of) next=skip ;;
+      -*) ;;
+      *) [[ "$a" =~ ^#?[0-9]+$ || "$a" == https://*/issues/* ]] || continue
+         [ -z "$n" ] || refuse "close one issue at a time, so each is checked for open sub-issues"
+         n=$a ;;
+    esac
+  done
+  [ -n "$n" ] || return 0
+  [[ "$r" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || refuse "'$r' is not <owner>/<repo>"
+  n=${n##*/}; n=${n#\#}
+  open=$(GH_TOKEN=$key GH_REPO=$r gh api "repos/$r/issues/$n/sub_issues?per_page=100" \
+    --jq '.[] | select(.state == "open") | "  #\(.number) \(.title)"' </dev/null) || refuse "couldn't read #$n's sub-issues, so the close check can't run"
+  [ -z "$open" ] || refuse "#$n has open sub-issues, so it isn't closed (a child left under a closed parent is never offered again, #918):
+$open
+Two ways out for each: close it first, or move it out as a follow-up: gh issue edit $n --remove-sub-issue <child>, then name 'Follow-up of #$n' in the child's body."
+}
+
 start() {
   mkdir -p -m 700 "$STATE/gh" "$STATE/cwd"
   [ -z "$(ls -A "$STATE/cwd")" ] || refuse "$STATE/cwd must be empty"
@@ -487,6 +518,7 @@ case "$cmd" in
     key=$(app_token)
     start
     [ "$1 ${2:-}" != "issue edit" ] || check_loops "${@:3}"
+    [ "$1 ${2:-}" != "issue close" ] || check_close "${@:3}"
     if [ "$1 ${2:-}" = "issue create" ]; then
       for a in "${@:3}"; do
         case "$a" in --blocked-by|--blocking|--blocked-by=*|--blocking=*) refuse "link a new issue with 'gh issue edit --add-blocked-by' after creating it, which checks for a loop (#827)" ;; esac

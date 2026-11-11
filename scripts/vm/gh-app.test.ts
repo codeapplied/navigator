@@ -592,3 +592,28 @@ test("removing a link, and a batch edit with no link flag, still run; a value-ta
     expect([r.code, r.log.includes("gh issue edit " + args.slice(1).join(" "))]).toEqual([0, true]);
   }
 });
+
+test("gh issue close is refused while the issue has an open sub-issue, naming each and the two ways out (#918)", () => {
+  // the fake answers the endpoint with the lines the --jq would print
+  graph({ "830.sub_issues": ["  #918 Follow-ups never sub-issues", "  #919 another"] });
+  for (const args of [["close", "830"], ["close", "#830", "-c", "done"], ["close", "-r", "completed", "830"], ["close", "https://github.com/codeapplied/navigator/issues/830"]]) {
+    rmSync(log, { force: true });
+    const r = run(["gh", "issue", ...args]);
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("#830 has open sub-issues");
+    expect(r.err).toContain("#918 Follow-ups never sub-issues");
+    expect(r.err).toContain("#919 another");
+    expect(r.err).toContain("close it first");
+    expect(r.err).toContain("follow-up");
+    expect(r.log).not.toContain("issue close");
+  }
+});
+
+test("gh issue close runs when the issue has no open sub-issue; two issues at once are refused (#918)", () => {
+  const r = run(["gh", "issue", "close", "830"]);
+  expect(r.code).toBe(0);
+  expect(r.log).toContain("gh issue close 830");
+  expect(run(["gh", "issue", "close", "1", "2"]).code).toBe(2);
+  // --duplicate-of takes a number that is no second issue to close
+  expect(run(["gh", "issue", "close", "830", "-r", "duplicate", "--duplicate-of", "7"]).code).toBe(0);
+});
