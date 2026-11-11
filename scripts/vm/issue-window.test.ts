@@ -188,7 +188,7 @@ test("run starts Claude inside the worktree, then removes it and its merged bran
   run("open", "7", "demo");
   const r = run("run", "7", "demo");
   expect(r.code).toBe(0);
-  expect(calls()).toContain(`claude cwd=${wt} prompt=--name 7-demo --model sonnet issue 7`);
+  expect(calls()).toContain(`claude cwd=${wt} prompt=--settings {"remoteControlAtStartup":false} --name 7-demo --model sonnet issue 7`);
   expect(existsSync(wt)).toBe(false);
   expect(git("rev-parse", "--verify", "issue-7-demo").exitCode).not.toBe(0);
   expect(calls()).not.toContain("pr create");
@@ -200,8 +200,8 @@ test("run with opus starts and resumes the chat on Opus", () => {
   writeFileSync(join(chats, "abc.jsonl"), "{}\n");
   writeFileSync(join(dir, "claude-codes"), "1\n0\n");
   runWith("r", "run", "7", "demo", "opus");
-  expect(calls()).toContain(`claude cwd=${wt} prompt=--name 7-demo --model opus issue 7`);
-  expect(calls()).toContain("prompt=--model opus -c");
+  expect(calls()).toContain(`claude cwd=${wt} prompt=--settings {"remoteControlAtStartup":false} --name 7-demo --model opus issue 7`);
+  expect(calls()).toContain(`prompt=--settings {"remoteControlAtStartup":false} --model opus -c`);
 });
 
 test("run saves leftovers as a work-in-progress commit, pushes, opens a draft PR, then clears worktree and branch", () => {
@@ -295,7 +295,7 @@ test("r resumes the newest chat in the folder; a later /exit then closes as usua
   const r = runWith("rr", "run", "7", "demo");
   expect(r.out).toContain("exit code 130");
   expect(r.out).toContain("exit code 137");
-  expect(calls().match(/prompt=--model sonnet -c/g)?.length).toBe(2);
+  expect(calls().match(/prompt=--settings \{"remoteControlAtStartup":false\} --model sonnet -c/g)?.length).toBe(2);
   expect(existsSync(wt)).toBe(false);
 });
 
@@ -312,7 +312,7 @@ test("r starts the chat again when none was saved to resume", () => {
   run("open", "7", "demo");
   writeFileSync(join(dir, "claude-codes"), "143\n0\n");
   runWith("r", "run", "7", "demo");
-  expect(calls().match(/prompt=--name 7-demo --model sonnet issue 7/g)?.length).toBe(2);
+  expect(calls().match(/prompt=--settings \{"remoteControlAtStartup":false\} --name 7-demo --model sonnet issue 7/g)?.length).toBe(2);
   expect(calls()).not.toContain("prompt=-c");
   expect(existsSync(wt)).toBe(false);
 });

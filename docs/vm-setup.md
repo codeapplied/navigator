@@ -266,7 +266,7 @@ Tried and dropped (#478): one config folder per account (`CLAUDE_CONFIG_DIR`, li
 
 | The chat when the limit hits | At reset |
 |---|---|
-| Remote Control on (`remoteControlAtStartup: true`, so every chat today) | ⚠ never armed: nothing happens until someone types. The decision: Q-887-1 |
+| Remote Control on (`remoteControlAtStartup: true`: every chat but a build chat) | ⚠ never armed: nothing happens until someone types. A build chat in its own pane starts with it off (`issue-window.sh run` passes `--settings {"remoteControlAtStartup":false}`, which outranks the user setting; the job seeker's pick, Q-887-1); the job seeker's own chats keep the phone |
 | Remote Control off, mid-turn or at a turn's start | the continue prompt, 30 to 90 s after reset |
 | Usage frees before the reset | the same prompt, worded "usage is available again before the usage-limit reset", once Claude Code rechecks |
 | A permission prompt comes up after continuing | ⚠ waits for a yes, as any prompt does |

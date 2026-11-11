@@ -287,7 +287,10 @@ case "$cmd" in
     # A copy of this script with no launcher beside it starts Claude plainly, unrecorded.
     fl=$(dirname "$SELF")/family-launch.sh
     [ -x "$fl" ] || fl=
-    ${fl:+"$fl"} claude --name "$n-$slug" --model "$model" "issue $n" || code=$?
+    # A build chat starts with Remote Control off: with it on, Claude Code never waits out a usage limit to carry
+    # on at reset (2.1.311's auto-continue gate). The job seeker picked this for build chats only (#887, Q-887-1).
+    rc='{"remoteControlAtStartup":false}'
+    ${fl:+"$fl"} claude --settings "$rc" --name "$n-$slug" --model "$model" "issue $n" || code=$?
     while [ "$code" -ne 0 ]; do
       mkdir -p "$STATE" && echo "$code" > "$STATE/crashed-$n"
       echo
@@ -301,9 +304,9 @@ case "$cmd" in
       rm -f "$STATE/crashed-$n"
       code=0
       if compgen -G "$chats/*.jsonl" >/dev/null; then
-        claude --model "$model" -c || code=$?
+        claude --settings "$rc" --model "$model" -c || code=$?
       else
-        claude --name "$n-$slug" --model "$model" "issue $n" || code=$?
+        claude --settings "$rc" --name "$n-$slug" --model "$model" "issue $n" || code=$?
       fi
     done
     rm -f "$STATE/crashed-$n"
