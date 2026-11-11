@@ -13,13 +13,18 @@ import { join } from "node:path";
 
 const WHERE = process.env.PANE_WHERE ?? join(import.meta.dir, "pane-where.sh");
 
-export interface Chip { bg: string; shape: string; who: string; from: string | null }
-// " #[bg=#00507d,fg=#ffffff,bold] ◆ ##7 build #[default] ← main · 🌿 …"
+export interface Chip { bg: string; shape: string; who: string; from: string | null; fromBg: string | null; fromShape: string | null }
+// " #[bg=#00507d,fg=#ffffff,bold] ◆ ##7 build #[default] ← #[bg=#0072b2,fg=#ffffff,bold] ◆ main #[default] · 🌿 …"
+// (Q-890-4: the opener's own chip after the arrow), or "← %3 closed".
+const PATCH = String.raw`#\[bg=(#[0-9a-f]{6}),fg=#[0-9a-f]{6},bold\] (\S+) (##\d+|main)(?: \w+)? #\[default\]`;
 export function readChip(strip: string): Chip | null {
-  const m = strip.match(/#\[bg=(#[0-9a-f]{6}),fg=#[0-9a-f]{6},bold\] (\S+) (##\d+|main)(?: \w+)? #\[default\](?: ← (##\d+|main|%\d+ closed))?/i);
+  const m = strip.match(new RegExp(`${PATCH}(?: ← (?:${PATCH}|(%\\d+ closed)))?`, "i"));
   if (!m) return null;
   const un = (s: string) => s.replaceAll("##", "#");
-  return { bg: m[1].toLowerCase(), shape: m[2], who: un(m[3]), from: m[4] ? un(m[4]) : null };
+  return {
+    bg: m[1].toLowerCase(), shape: m[2], who: un(m[3]),
+    from: m[6] ? un(m[6]) : m[7] ?? null, fromBg: m[4]?.toLowerCase() ?? null, fromShape: m[5] ?? null,
+  };
 }
 
 export interface Row { pane: string; record: string | null; chip: Chip | null; problems: string[] }
@@ -37,6 +42,7 @@ export function check(panes: { pane: string; command: string; strip: string }[])
         if (chip.shape !== up.shape) problems.push(`shape ${chip.shape}, its opener ${record} shows ${up.shape}`);
         if (chip.bg === up.bg && chip.shape !== "○") problems.push(`same chip colour ${chip.bg} as its opener: no depth`);
         if (chip.from !== up.who) problems.push(`says ← ${chip.from ?? "nothing"}, its opener ${record} is ${up.who}`);
+        else if (chip.fromBg !== up.bg || chip.fromShape !== up.shape) problems.push(`the chip after ← is not ${record}'s own (${chip.fromShape} ${chip.fromBg}, it shows ${up.shape} ${up.bg})`);
       }
     } else if (record && chip && chip.from !== `${record} closed`) problems.push(`its opener ${record} is closed, the strip says ← ${chip.from ?? "nothing"}`);
     return { pane: p.pane, record, chip, problems };

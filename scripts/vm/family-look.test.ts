@@ -85,7 +85,7 @@ describe("a family keeps its colour", () => {
     expect(ls.map((l) => l.hue)).toEqual([PALETTE[1], PALETTE[1]]);
   });
   test("only chats and launch records get a look", () => {
-    const ls = looks([root("%1", "main·issue-848"), root("%2", "x"), build("%4", "%1", 890)], new Set(["%1"]));
+    const ls = looks([root("%1", "main·issue-848"), root("%2", "x"), build("%4", "%1", 890)], new Set(["%4"]));
     expect(ls.map((l) => l.pane)).toEqual(["%1", "%4"]);
   });
 });

@@ -121,15 +121,16 @@ test("tmux draws the strip on top of each pane and refreshes it", () => {
   expect(top).toContain("issue-1-thing · ● unsaved");
 }, 15000);
 
-test("a pane opened by another gets its family chip; one with no chat or record gets none", () => {
+test("a pane opened by another gets its family chip, and so does its opener; a bad pane id gets none", () => {
   T("new-session", "-d", "-s", "fam", "-x", "160", "-y", "30", "-c", repo, "bash --norc");
   const first = T("display", "-p", "-t", "fam:", "#{pane_id}");
   const child = T("split-window", "-h", "-P", "-F", "#{pane_id}", "-t", "fam:", "-c", wt, `NAVI_PARENT=${first} bash --norc -c ": issue-window.sh run 7 x; exec bash --norc"`);
   const tenv = { ...env, TMUX: T("display", "-p", "#{socket_path}") + ",0,0" };
   const at = (pane: string, dir: string) => Bun.spawnSync(["bash", WHERE, dir, pane], { env: tenv, stdout: "pipe" }).stdout.toString();
   const s = at(child, wt);
-  expect(s).toContain("#[bg=#00507d,fg=#ffffff,bold] ◆ ##7 build #[default] ← main · 🌿 worktree · wt-one");
-  expect(at(first, repo)).toBe(" 🏠 main folder · repo · main#[default] ");
+  expect(s).toContain("#[bg=#00507d,fg=#ffffff,bold] ◆ ##7 build #[default] ← #[bg=#0072b2,fg=#ffffff,bold] ◆ main #[default] · 🌿 worktree · wt-one");
+  // The opener gets its chip too, chat or not, so the arrow's chip matches one on screen (Q-890-4).
+  expect(at(first, repo)).toBe(" #[bg=#0072b2,fg=#ffffff,bold] ◆ main #[default] · 🏠 main folder · repo · main#[default] ");
   expect(at("not-a-pane;touch PWNED3", repo)).not.toContain("◆");
   expect(existsSync(join(root, "PWNED3"))).toBe(false);
 });

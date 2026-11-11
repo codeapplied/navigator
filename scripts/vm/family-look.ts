@@ -116,7 +116,7 @@ export function issueOf(p: PaneIn): number | null {
 const num = (pane: string) => Number(pane.slice(1));
 
 // chats: the panes a running Claude chat sits in. Given, only those and panes with a launch record get a
-// look, so a plain shell, or the demo tab, takes no family colour.
+// look, so a plain shell, or the demo tab, takes no family colour; so do the panes they opened.
 // A family keeps its colour while its root pane is open: prev maps root pane → palette slot, the slots of
 // closed roots free up, and a new root takes the lowest free slot (by pane number when several are new).
 export function assign(roots: string[], prev: Record<string, number> = {}): Record<string, number> {
@@ -134,7 +134,9 @@ export function assign(roots: string[], prev: Record<string, number> = {}): Reco
 }
 
 export function looks(all: PaneIn[], chats?: Set<string>, prev?: Record<string, number>): Look[] {
-  const panes = chats ? all.filter((p) => chats.has(p.pane) || opener(p.command)) : all;
+  // An opener counts too, chat or not, so its child's arrow can show its chip.
+  const openers = new Set(all.map((p) => opener(p.command)).filter(Boolean));
+  const panes = chats ? all.filter((p) => chats.has(p.pane) || opener(p.command) || openers.has(p.pane)) : all;
   const by = new Map(all.map((p) => [p.pane, p]));
   const up = (p: string) => { const o = opener(by.get(p)!.command); return o && by.has(o) && o !== p ? o : null; };
   const rootOf = (p: string) => {
@@ -177,13 +179,18 @@ export function stateOf(l: Look, f: StateFacts): State {
   return null;
 }
 
-// The chip's tmux format: "◆ #890 build" on the family's shade, then "← #848" and the state in words.
-export function chip(l: Look, s: State): string {
+// The chip's tmux format: "◆ #890 build" on the family's shade, then "← " and the opener's own chip
+// ("◆ #848", its shade), so the eye matches the two chips instead of reading numbers (Q-890-4, after a
+// stopwatch of 56, 49 and 14 s), then the state in words. An opener whose pane closed: "← %3 closed".
+const e = (t: string) => t.replaceAll("#", "##");
+const patch = (l: Look, text: string) => {
   const bg = depth(l.hue.hex, l.generation);
-  const [head, ...from] = l.label.split(" ← ");
-  const tail = (from.length ? ` ← ${from.join(" ← ")}` : "") + (s ? `  ${STATE_WORDS[s]}` : "");
-  const e = (t: string) => t.replaceAll("#", "##");
-  return `#[bg=${bg},fg=${ink(bg)},bold] ${e(head)} #[default]${e(tail)}`;
+  return `#[bg=${bg},fg=${ink(bg)},bold] ${e(text)} #[default]`;
+};
+export function chip(l: Look, s: State, up?: Look): string {
+  const head = l.label.split(" ← ")[0];
+  const from = up ? ` ← ${patch(up, `${up.hue.shape} ${up.who}`)}` : l.gone ? e(` ← ${l.gone} closed`) : "";
+  return `${patch(l, head)}${from}${s ? e(`  ${STATE_WORDS[s]}`) : ""}`;
 }
 
 const HOME = process.env.HOME ?? "/home/joy";
@@ -261,8 +268,9 @@ if (import.meta.main) {
     const f = factsHere();
     for (const l of looksHere()) console.log(`${l.pane}\t${l.hue.name}\tgen ${l.generation}\t${l.label}\t${stateOf(l, f) ?? ""}`);
   } else if (cmd === "chip") {
-    const l = looksHere().find((x) => x.pane === arg);
-    if (l) process.stdout.write(chip(l, stateOf(l, factsHere())));
+    const ls = looksHere();
+    const l = ls.find((x) => x.pane === arg);
+    if (l) process.stdout.write(chip(l, stateOf(l, factsHere()), ls.find((x) => x.pane === l.parent)));
   } else {
     console.error("usage: family-look.ts contrast [<background hex>] | tree | chip <pane>");
     process.exit(2);

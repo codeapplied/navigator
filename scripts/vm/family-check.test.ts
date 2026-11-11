@@ -62,13 +62,15 @@ test("A→B→C→D: one shape, each generation darker, each label names its ope
   ]);
   expect(chip(ids.f).shape).toBe("▲");
   expect(chip(ids.f).from).toBe("#741");
+  // The opener's own chip after the arrow (Q-890-4): B's arrow shows A's colour and shape.
+  expect([chip(ids.b).fromShape, chip(ids.b).fromBg]).toEqual(["◆", "#0072b2"]);
   expect(check(rows).filter((r) => r.problems.length)).toEqual([]);
 }, 15000);
 
 test("the check catches a strip that names the wrong opener or shape", () => {
   const rows = [
     { pane: "%1", command: "", strip: " #[bg=#0072b2,fg=#ffffff,bold] ◆ ##848 main #[default] · 🏠 main folder " },
-    { pane: "%2", command: "NAVI_PARENT=%1 x", strip: " #[bg=#954200,fg=#ffffff,bold] ▲ ##890 build #[default] ← ##741 · 🌿 worktree " },
+    { pane: "%2", command: "NAVI_PARENT=%1 x", strip: " #[bg=#954200,fg=#ffffff,bold] ▲ ##890 build #[default] ← #[bg=#d55e00,fg=#000000,bold] ▲ ##741 #[default] · 🌿 worktree " },
     { pane: "%3", command: "NAVI_PARENT=%1 x", strip: " 🌿 worktree " },
   ];
   const out = check(rows);

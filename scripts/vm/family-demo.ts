@@ -55,9 +55,9 @@ const STOPWATCH = join(process.env.HOME ?? "/home/joy", ".cache/claude-family/st
 const ROLE = ["#0072B2", "#D55E00", "#009E73"]; // C: main, build, a build's build
 const ink = (bg: string) => (contrast(rgb(bg), [0, 0, 0]) >= contrast(rgb(bg), [255, 255, 255]) ? "#000000" : "#ffffff");
 
-function strip(v: string, l: Look, p: Plant): string {
+function strip(v: string, l: Look, p: Plant, all: Look[] = []): string {
   const state = p.state ? `  ${STATE_WORDS[p.state]}` : "";
-  if (v === "after" || v === "test") return ` ${chip(l, p.state ?? null)} · ${esc(p.folder)} `;
+  if (v === "after" || v === "test") return ` ${chip(l, p.state ?? null, all.find((x) => x.pane === l.parent))} · ${esc(p.folder)} `;
   const folder = ` ${esc(p.folder)}`;
   const c = l.hue.hex;
   switch (v) {
@@ -130,7 +130,7 @@ function plantWindow(v: string, first: boolean) {
   }
   for (const l of ls) {
     const p = PLANTS.find((q) => ids.get(q.key) === l.pane)!;
-    demo("set", "-p", "-t", l.pane, "pane-border-format", strip(v, l, p));
+    demo("set", "-p", "-t", l.pane, "pane-border-format", strip(v, l, p, ls));
     if (v === "A") {
       demo("set", "-p", "-t", l.pane, "pane-border-style", `fg=${l.hue.hex}`);
       demo("set", "-p", "-t", l.pane, "pane-active-border-style", `fg=${l.hue.hex},bold`);
