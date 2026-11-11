@@ -57,6 +57,11 @@ export function verdict(seen: Seen[], want?: string): string | null {
   return want ? `ended ${want} ${pool[0].state}` : "none waiting";
 }
 
+// The lines `--open` prints: every Question still waiting on the job seeker, and every unreadable one (unknown is not clean).
+export function openLines(seen: Seen[]): string[] {
+  return seen.filter((s) => s.unreadable || WAITING.includes(s.state)).map((s) => `open ${s.q} ${s.state}`);
+}
+
 export interface Deps { read: (n: number) => unknown; now: () => Date; sleep: (ms: number) => Promise<void> }
 
 export async function wait(n: number, want: string | undefined, deps: Deps, everyMs = 30_000, maxMs = 25 * 3600_000): Promise<string> {
@@ -87,7 +92,7 @@ if (import.meta.main) {
   if (want && (!QID.test(want) || want.match(QID)![1] !== issue)) usage();
   const { record } = await import("./record-choices.ts");
   if (arg === "--open") {
-    for (const s of questionsOf(record(n), n, new Date())) if (s.unreadable || WAITING.includes(s.state)) console.log(`open ${s.q} ${s.state}`);
+    for (const line of openLines(questionsOf(record(n), n, new Date()))) console.log(line);
   } else if (arg === "--once") {
     for (const s of questionsOf(record(n), n, new Date())) if (!s.unreadable && s.state === "answered" && s.noted) console.log(`answered ${s.q}`);
   } else {

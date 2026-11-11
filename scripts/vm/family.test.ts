@@ -252,6 +252,25 @@ test("verdict allows /exit into an own child on exactly the Clean stop (every co
   }
 });
 
+// The same property through the live path: fake /proc, sessions, launch record and Question reader.
+test("family.ts exit types /exit on exactly the Clean stop (every combination, fake FAMILY_PROC and FAMILY_SESSIONS)", () => {
+  for (const sameChat of [true, false]) for (const idle of [true, false]) for (const openQ of [true, false]) {
+    chat("%1", 100, 1000, "bash -l");
+    opens(100, "%1", "%2", 200, 12, idle ? "idle" : "busy");
+    if (!sameChat) { // the pane now runs another Claude than the one the launch recorded
+      gone(200);
+      chat("%2", 250, 2500, readFileSync(join(panes, "%2"), "utf8"), idle ? "idle" : "busy");
+    }
+    if (openQ) writeFileSync(join(qs, "12"), "open Q-12-1 asked\n");
+    const r = fam(100, ["exit", "%2"]);
+    const clean = sameChat && idle && !openQ;
+    expect([sameChat, idle, openQ, r.code]).toEqual([sameChat, idle, openQ, clean ? 0 : 2]);
+    expect(sent().length).toBe(clean ? 2 : 0);
+    for (const d of [proc, sess, recs, panes, qs]) { rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); }
+    rmSync(log, { force: true });
+  }
+});
+
 test("a verdict with the Question row unread is refused, not allowed", () => {
   expect(verdict("exit", { rel: "own child", tree: "t", issue: 1, idle: true }).ok).toBe(false);
 });
