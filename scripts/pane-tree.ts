@@ -117,15 +117,15 @@ export function mermaid(es: Edge[]): string {
 
 // Two opens by a build are allowed (#873), read from GitHub, never from the chat's own words:
 //   test   the opened issue is a test of the build's own issue (`<!-- relay-test-of=<n> -->` or
-//          `<!-- test-of=<n> -->` or "#<n>'s live run" in its body), a test chat the build needs
-//          (#870 → #876, #898 → #910)
+//          `<!-- test-of=<n> -->` in its body, or a title starting "Live run for #<n>"), a test
+//          chat the build needs (#870 → #876, #898 → #910); a mention in passing is no marker
 //   filed  the opened issue was filed less than 30 min before the open and names the opener's issue
 //          ("in #<n>'s chat"): the job seeker asked this chat to file it and open it (#883, #887)
-export interface Filed { number: number; createdAt: number; body: string }
+export interface Filed { number: number; title: string; createdAt: number; body: string }
 export function allowed(e: Edge, issue: Filed | undefined): "test" | "filed" | null {
   if (!issue || e.parentBuild === null) return null;
   const b = e.parentBuild;
-  if (new RegExp(`<!--\\s*(relay-)?test-of=${b}\\s*-->|#${b}'s live run`).test(issue.body)) return "test";
+  if (new RegExp(`<!--\\s*(relay-)?test-of=${b}\\s*-->`).test(issue.body) || new RegExp(`^Live run for #${b}\\b`).test(issue.title)) return "test";
   if (e.at - issue.createdAt >= 0 && e.at - issue.createdAt < 30 * 60_000 && new RegExp(`#${b}'s chat`).test(issue.body)) return "filed";
   return null;
 }
@@ -165,11 +165,12 @@ function gh(path: string): any {
   return JSON.parse(p.stdout.toString());
 }
 const API = "repos/codeapplied/navigator/issues";
-// The body as filed: GitHub keeps every version (userContentEdits, newest first); empty when never edited.
+// The body as filed: GitHub keeps every version (userContentEdits, newest first), the oldest being the
+// original (its editedAt is the issue's creation time, checked on #883); empty when never edited.
 function firstBody(n: number): string {
   const q = `query { repository(owner:"codeapplied", name:"navigator") { issue(number:${n}) { userContentEdits(last:1) { nodes { diff } } } } }`;
   const p = Bun.spawnSync(["gh-app", "gh", "api", "graphql", "-f", `query=${q}`, "--jq", ".data.repository.issue.userContentEdits.nodes[0].diff // \"\""], { stdout: "pipe", stderr: "pipe" });
-  return p.exitCode === 0 ? p.stdout.toString() : "";
+  return p.exitCode === 0 ? p.stdout.toString().trim() : "";
 }
 const ts = (s: string | null) => (s ? Date.parse(s) : null);
 function history(parent: number): Hist[] {
@@ -212,7 +213,7 @@ if (import.meta.main) {
       const i = gh(`${API}/${e.open.issue}`);
       // A start check rewrites the body (#457); the filing words live in its first version, GitHub's oldest edit.
       const first = firstBody(e.open.issue);
-      if (i) issues.set(e.open.issue, { number: i.number, createdAt: Date.parse(i.created_at), body: `${i.body ?? ""}\n${first}` });
+      if (i) issues.set(e.open.issue, { number: i.number, title: i.title ?? "", createdAt: Date.parse(i.created_at), body: first || (i.body ?? "") });
     }
     for (const e of es.filter((x) => x.sibling)) {
       const k = allowed(e, issues.get(e.open.issue));
