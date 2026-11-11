@@ -56,15 +56,20 @@ export function parse(text: string, exact = false): Cell[][] {
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export function svg(rows: Cell[][], vision?: Vision): string {
   const W = 7.2, H = 15, see = (c: RGB) => hex(vision ? simulate(c, vision) : c);
-  const width = Math.max(...rows.map((r) => r.length)) * W;
+  // A wide character (🏠 🌿 ⏳) fills 2 cells on screen but comes once in a capture.
+  const cols = (r: Cell[]) => r.reduce((n, c) => n + Math.max(1, Bun.stringWidth(c.ch)), 0);
+  const width = Math.max(...rows.map(cols)) * W;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${rows.length * H}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12">`,
     `<rect width="100%" height="100%" fill="${see(BG)}"/>`];
   rows.forEach((row, y) => {
-    row.forEach((c, x) => {
+    let x = 0;
+    for (const c of row) {
+      const w = Math.max(1, Bun.stringWidth(c.ch));
       const [f, b] = c.rev ? [c.bg ?? BG, c.fg ?? FG] : [c.fg ?? FG, c.bg];
-      if (b) out.push(`<rect x="${x * W}" y="${y * H}" width="${W + 0.5}" height="${H}" fill="${see(b)}"/>`);
+      if (b) out.push(`<rect x="${x * W}" y="${y * H}" width="${w * W + 0.5}" height="${H}" fill="${see(b)}"/>`);
       if (c.ch.trim()) out.push(`<text x="${x * W}" y="${y * H + 11.5}" fill="${see(f)}"${c.bold ? ' font-weight="bold"' : ""}>${escape(c.ch)}</text>`);
-    });
+      x += w;
+    }
   });
   out.push("</svg>");
   return out.join("\n");
