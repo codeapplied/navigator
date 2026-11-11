@@ -42,18 +42,33 @@ export const statusText = (name: string, limits: readonly Limit[]) => {
   return w ? `👤 ${name} · 5h ${Math.round(w.percentUsed)}%` : `👤 ${name}`
 }
 
+// Whose usage a reading is (#927). A reply sent on account A that lands after a swap to B still carries
+// A's figures, so the signed-in name alone would file A's reading under B. Each account's 5-hour window
+// ends at its own time: a reading whose window end matches another account's last known one is that
+// account's. No match (a new window, or no reading yet) keeps the signed-in name. Limit: a reply sent on A
+// just before A's window rolled over, landing after the swap, is still filed under B.
+export const ownerOf = (name: string, limits: readonly Limit[], readings: Readonly<Record<string, Reading | undefined>>) => {
+  const end = fiveHour(limits)?.resetsAt
+  if (!end || fiveHour(readings[name]?.limits ?? [])?.resetsAt === end) return name
+  const other = Object.keys(readings).find((n) => n !== name && fiveHour(readings[n]?.limits ?? [])?.resetsAt === end)
+  return other ?? name
+}
+
 export const NEAR = 90
 
 // A toast once per 5-hour window when it nears its end or is used up, naming the accounts to switch to.
 // `warned` holds the windows already warned about (by resetsAt and level), so a window warns at most twice.
-export const limitToast = (name: string, limits: readonly Limit[], others: readonly string[], warned: ReadonlySet<string>) => {
+// `others` are the accounts with room; `saved` counts every other saved one, so none with room reads
+// as a wait for the reset, the same as account-alert's flash (#927, D6).
+export const limitToast = (name: string, limits: readonly Limit[], others: readonly string[], warned: ReadonlySet<string>, at = NEAR, saved = others.length) => {
   const w = fiveHour(limits)
-  if (!name || !w || w.percentUsed < NEAR) return undefined
+  if (!name || !w || w.percentUsed < at) return undefined
   const level = w.percentUsed >= 100 ? 'out' : 'near'
   const key = `${w.resetsAt ?? ''}|${level}`
   if (warned.has(key)) return undefined
-  const to = others.length ? others.map((o) => `/account ${o}`).join(' or ') : 'save another account first: /login, then /account save'
   const what = level === 'out' ? `${name}'s 5-hour limit is used up` : `${name} is at ${Math.round(w.percentUsed)}% of its 5-hour limit`
+  if (!others.length && saved) return { key, text: `${what} · no other account has room: chats wait for the reset` }
+  const to = others.length ? others.map((o) => `/account ${o}`).join(' or ') : 'save another account first: /login, then /account save'
   return { key, text: `${what} · switch: ${to}` }
 }
 
@@ -209,6 +224,41 @@ export const nextReset = (list: readonly Info[], readings: Record<string, Readin
 }
 export const reminderText = (name: string) => `${name} reset · Switch back: /account ${name}`
 
+// The failover's choice (#927). From the readings in the 2026-11-11 usage log, a busy VM climbs 98% to
+// 100% in 1 to 4 minutes and one reply adds up to 7 points, so 90% leaves a reply's room plus minutes.
+export const SWITCH_AT = 90
+export type Plan = { kind: 'stay'; why: string } | { kind: 'swap'; to: string; why: string }
+
+// Swap when the signed-in account's 5-hour or 7-day use reaches `at`, to the saved account with the
+// most 5-hour room whose windows are both under `at` (a window past its reset counts as 0). Every other
+// account near its limit too: stay, and the built-in wait for reset takes over (D6). An account never
+// read is not picked: its use is unknown.
+export const failoverPlan = (
+  name: string,
+  live: readonly Limit[],
+  saved: readonly string[],
+  readings: Readonly<Record<string, Reading | undefined>>,
+  now: number,
+  at = SWITCH_AT,
+): Plan => {
+  const use = (limits: readonly Limit[], kind: string) => usedNow(limits.find((l) => l.kind === kind), now)
+  const five = use(live, 'five_hour')
+  const seven = use(live, 'seven_day')
+  if (five === undefined) return { kind: 'stay', why: 'no 5-hour reading yet' }
+  if (five < at && (seven ?? 0) < at) return { kind: 'stay', why: `${name} at ${Math.round(five)}%, under ${at}%` }
+  const room = saved
+    .filter((n) => n !== name)
+    .map((n) => {
+      const limits = readings[n]?.limits ?? []
+      return { n, five: use(limits, 'five_hour'), seven: use(limits, 'seven_day') ?? 0 }
+    })
+    .filter((o): o is { n: string; five: number; seven: number } => o.five !== undefined && o.five < at && o.seven < at)
+    .sort((a, b) => a.five - b.five)
+  const what = five >= at ? `5-hour ${Math.round(five)}%` : `7-day ${Math.round(seven ?? 0)}%`
+  if (room.length === 0) return { kind: 'stay', why: `${name} at ${what}, and no other account has room: waiting for reset` }
+  return { kind: 'swap', to: room[0].n, why: `${name} at ${what}; ${room[0].n} at ${Math.round(room[0].five)}%` }
+}
+
 // What the command shows: claude-account's own words, or how it failed.
 export const reply = (ask: Ask, r: { exitCode: number; stdout: string; stderr: string }) => {
   const out = r.stdout.trim()
@@ -217,4 +267,30 @@ export const reply = (ask: Ask, r: { exitCode: number; stdout: string; stderr: s
   if (ask.kind === 'list') return out ? `${out}\n(/account <name> to switch)` : 'no saved accounts'
   if (ask.kind === 'use' && out.startsWith('now ')) return `${out}: every chat's next request uses it`
   return out
+}
+
+// account-alert at's answer (#927): the alert line in %, or undefined when the alert is off.
+export const alertSetting = (out: string) => {
+  const v = out.trim()
+  if (v === 'off') return undefined
+  const n = Number(v)
+  return Number.isInteger(n) && n >= 50 && n <= 100 ? n : NEAR
+}
+
+// The cross-chat alert to hand to account-alert (#927, D8): once the signed-in account's 5-hour use reaches
+// the line, naming the account failoverPlan picks, or none when every other is near too (D6). Keyed by the
+// window, so a chat hands each window over once; account-alert itself sends once across all chats.
+export const nearAlert = (
+  name: string,
+  live: readonly Limit[],
+  saved: readonly string[],
+  readings: Readonly<Record<string, Reading | undefined>>,
+  now: number,
+  at: number,
+) => {
+  const w = fiveHour(live)
+  if (!name || !w?.resetsAt || (usedNow(w, now) ?? 0) < at) return undefined
+  const plan = failoverPlan(name, live, saved, readings, now, at)
+  const to = plan.kind === 'swap' ? [plan.to] : []
+  return { key: `${name}@${w.resetsAt}`, argv: ['account-alert', 'near', name, String(Math.round(w.percentUsed)), w.resetsAt, ...to] }
 }
