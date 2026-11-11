@@ -1,0 +1,577 @@
+[
+ {
+  "chat": "89b1132c",
+  "at": "2026-10-28T13:08",
+  "label": "parent alone"
+ },
+ {
+  "chat": "b8e79915",
+  "at": "2026-10-31T15:39",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "b8e79915",
+  "at": "2026-10-31T15:40",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "a05214a2",
+  "at": "2026-11-01T18:51",
+  "label": "parent alone"
+ },
+ {
+  "chat": "a2e2a9c8",
+  "at": "2026-11-02T10:38",
+  "label": "parent alone"
+ },
+ {
+  "chat": "ce0efbb6",
+  "at": "2026-11-02T18:54",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "0dc13987",
+  "at": "2026-11-02T19:16",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "bd2d1ebc",
+  "at": "2026-11-02T23:17",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "21d4dbe8",
+  "at": "2026-11-03T02:54",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "07ef050b",
+  "at": "2026-11-03T03:11",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "76badae1",
+  "at": "2026-11-04T16:59",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "3dc23bf5",
+  "at": "2026-11-04T19:31",
+  "label": "parent alone"
+ },
+ {
+  "chat": "3dc23bf5",
+  "at": "2026-11-04T22:11",
+  "label": "parent alone"
+ },
+ {
+  "chat": "4dd9764e",
+  "at": "2026-11-05T12:07",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "4dd9764e",
+  "at": "2026-11-05T12:13",
+  "label": "parent alone"
+ },
+ {
+  "chat": "2682c703",
+  "at": "2026-11-05T19:23",
+  "label": "parent alone"
+ },
+ {
+  "chat": "cd431721",
+  "at": "2026-11-05T21:50",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "cd431721",
+  "at": "2026-11-05T21:54",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "ede8af1f",
+  "at": "2026-11-06T10:26",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "ede8af1f",
+  "at": "2026-11-06T11:26",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "989244b6",
+  "at": "2026-11-06T13:36",
+  "label": "parent alone"
+ },
+ {
+  "chat": "989244b6",
+  "at": "2026-11-06T13:42",
+  "label": "parent alone"
+ },
+ {
+  "chat": "989244b6",
+  "at": "2026-11-06T14:25",
+  "label": "parent alone"
+ },
+ {
+  "chat": "b2af8c89",
+  "at": "2026-11-06T14:45",
+  "label": "parent alone"
+ },
+ {
+  "chat": "cb653f93",
+  "at": "2026-11-06T15:31",
+  "label": "parent alone"
+ },
+ {
+  "chat": "cb653f93",
+  "at": "2026-11-07T12:50",
+  "label": "parent alone"
+ },
+ {
+  "chat": "cb653f93",
+  "at": "2026-11-07T13:03",
+  "label": "parent alone"
+ },
+ {
+  "chat": "ede8af1f",
+  "at": "2026-11-07T13:33",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "e9e6c500",
+  "at": "2026-11-07T14:46",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "912fad2a",
+  "at": "2026-11-08T05:44",
+  "label": "parent alone"
+ },
+ {
+  "chat": "912fad2a",
+  "at": "2026-11-08T05:50",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "912fad2a",
+  "at": "2026-11-08T06:04",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "912fad2a",
+  "at": "2026-11-08T06:08",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "642a24c0",
+  "at": "2026-11-08T14:25",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "8e10e227",
+  "at": "2026-11-09T05:53",
+  "label": "parent alone"
+ },
+ {
+  "chat": "8e10e227",
+  "at": "2026-11-09T06:13",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-09T14:46",
+  "label": "parent alone"
+ },
+ {
+  "chat": "be349f18",
+  "at": "2026-11-10T10:59",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "e3336e02",
+  "at": "2026-11-10T13:23",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-10T14:11",
+  "label": "parent alone"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-10T16:02",
+  "label": "parent then tell"
+ },
+ {
+  "chat": "4ac265e7",
+  "at": "2026-11-10T18:32",
+  "label": "parent alone"
+ },
+ {
+  "chat": "a05214a2",
+  "at": "2026-11-01T19:07",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "c4655a87",
+  "at": "2026-11-02T05:32",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "a1123d47",
+  "at": "2026-11-02T09:56",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "2638d9a9",
+  "at": "2026-11-02T13:30",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "ce0efbb6",
+  "at": "2026-11-02T18:49",
+  "label": "parent alone"
+ },
+ {
+  "chat": "bd2d1ebc",
+  "at": "2026-11-02T22:39",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "76badae1",
+  "at": "2026-11-04T15:48",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "76badae1",
+  "at": "2026-11-04T16:37",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "76badae1",
+  "at": "2026-11-04T16:41",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "2f1a0722",
+  "at": "2026-11-05T15:10",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "2f1a0722",
+  "at": "2026-11-05T15:16",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "ede8af1f",
+  "at": "2026-11-06T12:35",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "ede8af1f",
+  "at": "2026-11-06T12:36",
+  "label": "parent then tell"
+ },
+ {
+  "chat": "b2af8c89",
+  "at": "2026-11-07T14:08",
+  "label": "parent then tell"
+ },
+ {
+  "chat": "8e10e227",
+  "at": "2026-11-08T20:46",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "8e10e227",
+  "at": "2026-11-09T02:35",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "31f2c7ab",
+  "at": "2026-10-28T12:31",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "31f2c7ab",
+  "at": "2026-10-28T12:37",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "5e3d4921",
+  "at": "2026-10-31T13:05",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "5e3d4921",
+  "at": "2026-10-31T13:09",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "4cb2a040",
+  "at": "2026-10-31T17:38",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "4cb2a040",
+  "at": "2026-10-31T18:47",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "4cb2a040",
+  "at": "2026-10-31T18:54",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "4cb2a040",
+  "at": "2026-10-31T20:36",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "4cb2a040",
+  "at": "2026-10-31T20:41",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "4cb2a040",
+  "at": "2026-10-31T20:50",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "a1123d47",
+  "at": "2026-11-02T05:46",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "2638d9a9",
+  "at": "2026-11-02T12:58",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "2638d9a9",
+  "at": "2026-11-02T13:04",
+  "label": "parent alone"
+ },
+ {
+  "chat": "2638d9a9",
+  "at": "2026-11-02T13:11",
+  "label": "parent alone"
+ },
+ {
+  "chat": "2638d9a9",
+  "at": "2026-11-02T13:29",
+  "label": "parent alone"
+ },
+ {
+  "chat": "ce0efbb6",
+  "at": "2026-11-02T17:51",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "ce0efbb6",
+  "at": "2026-11-02T18:12",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "ce0efbb6",
+  "at": "2026-11-02T18:30",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "ce0efbb6",
+  "at": "2026-11-02T18:33",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "ce0efbb6",
+  "at": "2026-11-02T18:35",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "3357de37",
+  "at": "2026-11-02T23:22",
+  "label": "parent alone"
+ },
+ {
+  "chat": "21d4dbe8",
+  "at": "2026-11-02T23:25",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "21d4dbe8",
+  "at": "2026-11-02T23:26",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "21d4dbe8",
+  "at": "2026-11-03T02:51",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "76badae1",
+  "at": "2026-11-04T15:41",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "76badae1",
+  "at": "2026-11-04T16:05",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "76badae1",
+  "at": "2026-11-04T16:53",
+  "label": "parent alone"
+ },
+ {
+  "chat": "49eb96f8",
+  "at": "2026-11-05T09:39",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "cd431721",
+  "at": "2026-11-05T21:45",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "76f5fa42",
+  "at": "2026-11-05T22:58",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "597c3da5",
+  "at": "2026-11-06T10:39",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "989244b6",
+  "at": "2026-11-06T13:11",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "989244b6",
+  "at": "2026-11-06T13:27",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "989244b6",
+  "at": "2026-11-06T13:35",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "989244b6",
+  "at": "2026-11-06T13:46",
+  "label": "parent alone"
+ },
+ {
+  "chat": "989244b6",
+  "at": "2026-11-06T14:08",
+  "label": "parent alone"
+ },
+ {
+  "chat": "ede8af1f",
+  "at": "2026-11-06T14:11",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "b2af8c89",
+  "at": "2026-11-06T14:29",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "b2af8c89",
+  "at": "2026-11-06T14:38",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "989244b6",
+  "at": "2026-11-06T23:12",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "b2af8c89",
+  "at": "2026-11-07T13:34",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "e9e6c500",
+  "at": "2026-11-07T15:08",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "a087fa50",
+  "at": "2026-11-08T03:46",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "912fad2a",
+  "at": "2026-11-08T04:56",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-09T14:38",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "a71b88c8",
+  "at": "2026-11-09T16:49",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-10T10:38",
+  "label": "parent alone"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-10T11:28",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-10T11:32",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "e3336e02",
+  "at": "2026-11-10T13:00",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-10T13:41",
+  "label": "parent alone"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-10T13:55",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-10T14:08",
+  "label": "parent alone"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-10T14:48",
+  "label": "parent then tell"
+ },
+ {
+  "chat": "74094c5d",
+  "at": "2026-11-10T15:02",
+  "label": "parent then tell"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-10T15:29",
+  "label": "ask the job seeker"
+ },
+ {
+  "chat": "31ffbc25",
+  "at": "2026-11-10T15:46",
+  "label": "parent then tell"
+ }
+]

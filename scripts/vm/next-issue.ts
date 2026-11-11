@@ -2,9 +2,8 @@
 // Next = a ready issue inside the parent's own family on GitHub: the parent's sub-issue tree,
 // open, every blocked-by link closed, not In progress on the board, and not a container whose own
 // sub-issues are still open (those are picked instead). Among the ready ones, the one that unblocks
-// the most others in the family, then the lowest number. None left, or the cap of 5 In progress
-// (#526) reached: it says so and names no issue; the parent tells the job seeker and opens nothing
-// outside the family.
+// the most others in the family, then the lowest number. None left: it says so and names no issue;
+// the parent tells the job seeker and opens nothing outside the family. No cap on issues In progress (#899).
 //
 // Run: bun scripts/vm/next-issue.ts <parent issue> [--after <done issue>]
 //   a done issue whose next was opened already (issue-window.sh's after-<done> lock) gets none at once;
@@ -22,13 +21,9 @@ export interface Node {
   children: number[];
 }
 
-export const CAP = 5;
-
 export function pick(family: Node[], running: number[], after: number | null): string {
   // The done issue still shows In progress until its chat's /exit; it no longer counts.
   const inProgress = running.filter((n) => n !== after);
-  if (inProgress.length >= CAP)
-    return `none: ${inProgress.length} issues In progress (${inProgress.map((n) => `#${n}`).join(" ")}), the cap is ${CAP}`;
   const byNo = new Map(family.map((n) => [n.number, n]));
   const busy = new Set(inProgress);
   const ready = family.filter((n) =>

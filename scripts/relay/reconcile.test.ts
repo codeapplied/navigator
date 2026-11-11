@@ -186,14 +186,14 @@ test("run: the dead chat's claim released, claimed, opened, then the marker; lab
   expect(w.saved()?.ranAt).toBe(new Date(TICK + 11 * 60_000).toISOString());
 });
 
-test("run: the cap of 5 refuses the claim: nothing opens, no marker, and the next run tries again", () => {
+test("run: a refused claim: nothing opens, no marker, and the next run tries again", () => {
   let full = true;
-  const w = world({ facts: () => quiet, start: () => (full ? { ok: false, why: "5 issues are In progress" } : { ok: true, why: "ok" }) });
+  const w = world({ facts: () => quiet, start: () => (full ? { ok: false, why: "#867 is already In progress" } : { ok: true, why: "ok" }) });
   const s = run(w.deps);
   expect(w.calls.some((c) => /^(open|post)/.test(c))).toBe(false);
   const i = s.items.find((i) => i.q === "Q-867-4")!;
   expect(i.kind).toBe("listed");
-  expect(i.why).toContain("5 issues are In progress");
+  expect(i.why).toContain("#867 is already In progress");
   full = false;
   w.calls.length = 0;
   run(w.deps);

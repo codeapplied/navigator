@@ -24,9 +24,9 @@ test("nothing ready: none, naming what holds each open issue; never an issue out
   expect(pick([n(1, { open: false })], [], 1)).toBe("none: every issue in the family is closed");
 });
 
-test("the cap of 5 In progress opens nothing; the done issue no longer counts", () => {
-  expect(pick([n(9)], [1, 2, 3, 4, 5], null)).toBe("none: 5 issues In progress (#1 #2 #3 #4 #5), the cap is 5");
-  expect(pick([n(9)], [1, 2, 3, 4, 5], 5)).toStartWith("next: #9");
+test("no cap on issues In progress: five or more elsewhere still open the next one (#899)", () => {
+  expect(pick([n(9)], [1, 2, 3, 4, 5], null)).toStartWith("next: #9");
+  expect(pick([n(9)], [1, 2, 3, 4, 5, 6, 7], 5)).toStartWith("next: #9");
 });
 
 test("a done issue whose next was opened already gets none before any GitHub call", () => {

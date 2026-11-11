@@ -28,10 +28,8 @@
 #                                                            Size and Priority; init writes it onto the board.
 #   views                                                    make the views My turn and Next up if missing,
 #                                                            with their filters (the sort is set in the browser)
-#   start <issue> [--over-limit]                             Status In progress: a Claude chat is on it;
-#                                                            refuses one already In progress, and a 6th at
-#                                                            once (WIP cap 5, #526); --over-limit passes the
-#                                                            cap, only after the job seeker's ok in chat
+#   start <issue>                                            Status In progress: a Claude chat is on it;
+#                                                            refuses one already In progress; no cap (#899)
 #   release <issue>                                          In progress back to Open when that chat ends;
 #                                                            any other Status stays
 #   delete <number>                                          delete another board of the account; never 6
@@ -108,8 +106,7 @@ case "$cmd" in
       [ -n "$ok" ] || refuse "'${args[i + 1]}' is not '-' or one of: $(IFS=,; echo "${allowed[*]}" | sed 's/,/, /g')"
     done ;;
   start)
-    [ $# -ge 1 ] && [ $# -le 2 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || refuse "start takes one issue number, then optionally --over-limit"
-    [ $# -eq 1 ] || [ "$2" = --over-limit ] || refuse "start takes one issue number, then optionally --over-limit" ;;
+    [ $# -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || refuse "start takes one issue number" ;;
   release|fields)
     [ $# -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || refuse "$cmd takes one issue number" ;;
   delete)
@@ -186,7 +183,6 @@ case "$cmd" in
 esac
 
 num=$NUM
-WIP_CAP=5
 
 status_of() {
   local all
@@ -201,12 +197,6 @@ if [ "$cmd" = start ]; then
   status=$(awk -F'\t' -v n="#$1" '$1 == n { print $2 }' <<<"$all")
   [ "$status" != "In progress" ] ||
     refuse "#$1 is already In progress: another chat may be on it; ask the job seeker before taking it over (release, then start)"
-  # WIP cap (#526): a chat gets worse as it fills, so at most WIP_CAP issues run at once.
-  running=$(awk -F'\t' '$2 == "In progress" { printf "%s%s", sep, $1; sep = ", " }' <<<"$all")
-  count=$(awk -F'\t' '$2 == "In progress"' <<<"$all" | wc -l)
-  if [ "$count" -ge "$WIP_CAP" ] && [ "${2:-}" != --over-limit ]; then
-    refuse "$count issues are In progress ($running), the cap is $WIP_CAP: finish or release one, or, only after the job seeker's ok in chat, run: start $1 --over-limit"
-  fi
   url="https://github.com/$OWNER/$REPO/issues/$1"
   gh project item-add "$num" --owner "$OWNER" --url "$url" >/dev/null
   gh project item-edit "$num" --owner "$OWNER" --url "$url" --field Status --value "In progress" >/dev/null

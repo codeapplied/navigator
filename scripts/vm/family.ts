@@ -23,6 +23,7 @@
 //      bun scripts/vm/family.ts check <pane|name> exit|message
 //                                                        the verdict for this chat; exit 0 allowed, 2 refused
 //      bun scripts/vm/family.ts exit <pane>              check, then type /exit into that pane
+//      bun scripts/vm/family.ts parent                   this chat's parent, checked live: "<name> <pane>" (#898)
 // Tests: bun test scripts/vm/family.test.ts
 
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -255,6 +256,16 @@ if (import.meta.main) {
       if (s) { rec.child.session = s.session; writeFileSync(recPath(rec.id), JSON.stringify(rec) + "\n"); break; }
       await Bun.sleep(Number(process.env.FAMILY_POLL_MS ?? 1000));
     }
+  } else if (cmd === "parent") {
+    // The chat this one sends its questions up to (#898): its name, as SendMessage addresses it, and its pane.
+    const me = self();
+    if ("error" in me) { console.error(`family: ${me.error}`); process.exit(2); }
+    const up = parentIn(startCmd(me.pane));
+    if (!up) { console.error("family: no parent: this chat was not launched by another chat (the job seeker's own chat asks in its pane)"); process.exit(2); }
+    const f = relation(me, up);
+    const s = sessions().find((x) => x.pane === up);
+    if (f.rel !== "parent" || f.broken || !s) { console.error(`family: parent ${up} does not hold: ${f.broken ?? f.tree}`); process.exit(2); }
+    console.log(`${s.name || up} ${up}`);
   } else if ((cmd === "check" && a && (b === "exit" || b === "message")) || (cmd === "exit" && a)) {
     const v = check(a!, cmd === "exit" ? "exit" : (b as Kind));
     console.log(v.line);
@@ -268,7 +279,7 @@ if (import.meta.main) {
       console.log(`typed /exit into ${t.pane}`);
     }
   } else {
-    console.error("usage: family.ts launch | child <id> <pid> | check <pane|name> exit|message | exit <pane>");
+    console.error("usage: family.ts launch | child <id> <pid> | check <pane|name> exit|message | exit <pane> | parent");
     process.exit(2);
   }
 }

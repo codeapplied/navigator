@@ -22,7 +22,8 @@
 # Claude runs this outside its sandbox (sandbox.excludedCommands), so like gh-public it trusts nothing a
 # sandboxed command can write: the shebang's 'env -i' starts bash with an empty environment, gh gets its
 # own config and an empty working folder, and git never runs with a key inside a folder the sandbox can
-# write. It refuses anything that could print a key, read a local file into GitHub, or start another program.
+# write. It refuses anything that could print a key, read a local file into GitHub, or start another program;
+# the one file it reads is a '--body-file' text inside the repo (body_text, #834).
 #
 # It runs as navi-keys, the only account that can read the keys (#337): ~/.local/bin/gh-app is
 # scripts/vm/navi-keys-forward, which runs the copy in /usr/local/lib/navi-keys through its own sudo
@@ -134,7 +135,7 @@ check_gh() {
       # file input: -F/--body-file/--notes-file/--recover/--template/--input/--env-file and any @file
       # value. -[!-]*F* and -[!-]*T* catch short flags bundled with F or T, such as -wF.
       -F*|--body-file*|--notes-file*|--recover*|-T*|--template*|-[!-]*F*|-[!-]*T*|--input*|--env-file*|@*|*=@*)
-        refuse "'$a': file input is not allowed; pass the text with --body or -f" ;;
+        refuse "'$a': file input is not allowed; pass the text with --body or -f, or '--body-file scratch/x.md' (a relative path inside the repo, #834)" ;;
       # A path argument (release assets, and anything a missed flag would read) can only name files
       # in the empty working folder: absolute, home and parent paths are refused. API endpoints go
       # without the leading slash ('gh api user', not 'gh api /user').
@@ -144,6 +145,61 @@ check_gh() {
     # For secret and variable, -f is --env-file.
     case "$sub $a" in "secret set -f"*|"variable set -f"*) refuse "'$a': file input is not allowed; pass the value with --body" ;; esac
   done
+}
+
+# '--body-file <path>' (#834, reverses #104's blanket refusal) is read here and handed to gh as
+# '--body <text>', so gh never opens a file and the folder it runs in doesn't matter. Only the long
+# flag, and only a relative path: absolute, ~ and .. paths keep refusing in check_gh. The file is opened
+# once; its real path (links resolved, read from the open file, so a swap after the check changes
+# nothing) must sit under the project checkout or a clone in $FORKS, outside .git and every dot
+# folder but the project's own worktrees. $DATA is left out: it holds the logins. Not for 'review'.
+BODY_MAX=65536
+body_text() { # <relative path>: prints the file's text
+  local rel=$1 fd real root rest
+  [[ $rel != "" && $rel != /* && $rel != ~* && $rel != -* && $rel != ../* && $rel != */../* && $rel != */.. && $rel != .. ]] ||
+    refuse "'--body-file $rel': only a path inside the working folder is allowed, relative to it (scratch/x.md), no /, ~ or .."
+  { exec {fd}<"$rel"; } 2>/dev/null || refuse "'--body-file $rel': no readable file there"
+  real=$(readlink "/proc/self/fd/$fd") || refuse "'--body-file $rel': no readable file there"
+  root=
+  case "$real" in
+    "$PROJECT"/*) root=$PROJECT ;;
+    "$FORKS"/*/*) root=${real#"$FORKS"/}; root=$FORKS/${root%%/*} ;;
+  esac
+  [ -n "$root" ] || refuse "'--body-file $rel': the file is outside the repo (it is $real); file input is allowed only inside the project checkout or a clone in $FORKS"
+  rest=${real#"$root"/}
+  [ "$root" != "$PROJECT" ] || rest=${rest#.claude/worktrees/*/}
+  [[ $rest != .* && $rest != */.* ]] || refuse "'--body-file $rel': a path inside .git or another dot folder is not allowed"
+  [ -f "/proc/self/fd/$fd" ] || refuse "'--body-file $rel': not a regular file"
+  # A second name (hard link) hides where the file really lives: readlink gives only the name it was opened by.
+  [ "$(stat -L -c %h "/proc/self/fd/$fd")" = 1 ] || refuse "'--body-file $rel': a file with a second name (hard link) is not allowed"
+  [ "$(stat -L -c %s "/proc/self/fd/$fd")" -le "$BODY_MAX" ] || refuse "'--body-file $rel': longer than $BODY_MAX bytes, GitHub's body limit"
+  cat <&"$fd"
+  exec {fd}<&-
+}
+# Sets 'rewritten' to the words with a '--body-file' swapped for '--body <text>', moved to just after
+# the subcommand: check_gh reads a body as text only when the word before it is no flag.
+body_files() {
+  local a prev= text= found=
+  # Sets text and found. The x keeps the file's trailing newlines through the substitution; a refusal inside it ends the run.
+  load_body() { text=$(body_text "$1" && echo x) || exit 2; text=${text%x}; found=1; }
+  rewritten=()
+  for a in "$@"; do
+    if [ "$found" = next ]; then load_body "$a"; prev=$a; continue; fi
+    # The words after --title/--body/-t/-b are text, even one spelled --body-file.
+    case "$prev" in --title|--body|-t|-b) rewritten+=("$a"); prev=; continue ;; esac
+    case "$a" in
+      --body-file) [ -z "$found" ] || refuse "'--body-file' given twice"; found=next ;;
+      --body-file=*) [ -z "$found" ] || refuse "'--body-file' given twice"; load_body "${a#*=}" ;;
+      *) rewritten+=("$a") ;;
+    esac
+    prev=$a
+  done
+  [ "$found" != next ] || refuse "'--body-file' needs a path"
+  if [ -n "$found" ]; then
+    # gh reads a body as one word, trailing newlines kept; a body flag already there would clash.
+    for a in "${rewritten[@]}"; do case "$a" in --body|-b|--body=*|-b?*) refuse "'--body-file' with --body: pick one" ;; esac; done
+    rewritten=("${rewritten[0]}" "${rewritten[1]:-}" --body "$text" "${rewritten[@]:2}")
+  fi
 }
 
 # A gh api call that changes something must say so, as 'gh api --write <args>': the ask rule on
@@ -426,6 +482,7 @@ branch_re='^[A-Za-z0-9_][A-Za-z0-9._/-]*$'
 case "$cmd" in
   gh)
     [ "$mode" != review ] || check_review "$@"
+    if [ "$mode" != review ]; then body_files "$@"; set -- "${rewritten[@]}"; fi
     check_gh "$@"
     key=$(app_token)
     start
