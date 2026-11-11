@@ -16,8 +16,13 @@
 //      bun scripts/pane-tree.ts --tmux                live panes and the pane that opened each
 //      bun scripts/pane-tree.ts --replay [--days N]   each sibling open against the next-pick rule
 //                                                     (scripts/vm/next-issue.ts) and what was built next
+// --lint also lists every live Claude pane with no recorded opener, or whose opener sits in another tab
+// (#920: a build opens beside its opener); a pane opened by a background chat (no pane) is named by its
+// launch record (NAVI_LAUNCH, ~/.cache/claude-family) and is not listed.
 // Tests: bun test scripts/pane-tree.test.ts
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { readChats, typedIn, type ChatInfo, type ChatText } from "./chats.ts";
 import { PROJECTS } from "./slips.ts";
 import { pick, type Node } from "./vm/next-issue.ts";
@@ -30,7 +35,8 @@ const LINK_MS = 10 * 60_000;
 export interface Open { at: number; issue: number; kind: "build" | "chat"; name: string }
 
 // A read-only look at a launch command starts nothing (as chats.ts).
-const READS = /^\s*(grep|ugrep|rg|cat|head|tail|echo|printf|less|sed|awk|bun -e|git\b)/;
+// A test run names opens in its fixtures and starts none (#920: "build #920 opened a chat pane for #6").
+const READS = /^\s*(grep|ugrep|rg|cat|head|tail|echo|printf|less|sed|awk|bun -e|git\b)|\bbun test\b/;
 export function opensIn(command: string, at: number): Open[] {
   if (READS.test(command)) return [];
   const out: Open[] = [];
@@ -134,16 +140,50 @@ export function lint(es: Edge[], since: number, issues: Map<number, Filed> = new
 }
 
 // --- tmux's launch records ---------------------------------------------------
-export interface PaneRec { pane: string; parent: string | null; via: "NAVI_PARENT" | "CLAUDE_FROM" | null; what: string }
-export function paneRecs(listing: string): PaneRec[] {
+// bg: the background chat that opened a pane that has no opener pane (NAVI_PARENT=none), by its launch
+// record's name (else its session id's first 8), null when there is none or the record is lost (#920).
+export interface PaneRec { pane: string; parent: string | null; via: "NAVI_PARENT" | "CLAUDE_FROM" | null; what: string; bg: string | null }
+export type BgName = (launchId: string) => string | null;
+const whatOf = (cmd: string) => cmd.match(/issue-window\.sh run (\d+ \S+?)(?: \w+)?'/)?.[1]?.replace(" ", "-") ?? cmd.match(/--name (\S+)/)?.[1] ?? cmd.slice(0, 40);
+export function paneRecs(listing: string, bgName: BgName = () => null): PaneRec[] {
   return listing.split("\n").filter(Boolean).map((l) => {
     const [pane, ...rest] = l.split(" ");
     const cmd = rest.join(" ");
     const np = cmd.match(/NAVI_PARENT=(%\d+)/)?.[1];
     const cf = cmd.match(/CLAUDE_FROM=(%\d+)/)?.[1];
-    const what = cmd.match(/issue-window\.sh run (\d+ \S+?)(?: \w+)?'/)?.[1]?.replace(" ", "-") ?? cmd.match(/--name (\S+)/)?.[1] ?? cmd.slice(0, 40);
-    return { pane, parent: np ?? cf ?? null, via: np ? "NAVI_PARENT" : cf ? "CLAUDE_FROM" : null, what };
+    const launch = cmd.match(/NAVI_LAUNCH=([a-z0-9]+)/)?.[1];
+    return { pane, parent: np ?? cf ?? null, via: np ? "NAVI_PARENT" : cf ? "CLAUDE_FROM" : null, what: whatOf(cmd), bg: !np && !cf && launch ? bgName(launch) : null };
   });
+}
+
+// Live Claude panes a chat opened that don't sit where the rule puts them (#920): no opener on record, or
+// the opener in another tab (tmux session). listing: "<pane> <session id> <start command>" per line.
+export interface PaneProblem { pane: string; what: string; problem: string }
+// recorded: whether the launch record's parent is a chat with a session record, not the daemon above it.
+export function paneProblems(listing: string, bgName: BgName = () => null, recorded: (launchId: string) => boolean = () => true): PaneProblem[] {
+  const rows = listing.split("\n").filter(Boolean).map((l) => {
+    const [pane, session, ...rest] = l.split(" ");
+    return { pane, session, cmd: rest.join(" ") };
+  });
+  const tabOf = new Map(rows.map((r) => [r.pane, r.session]));
+  const out: PaneProblem[] = [];
+  for (const r of rows) {
+    if (!r.cmd.includes("CLAUDE_PANE=1")) continue;
+    const opener = r.cmd.match(/(?:NAVI_PARENT|CLAUDE_FROM)=(%\d+)/)?.[1];
+    const launch = r.cmd.match(/NAVI_LAUNCH=([a-z0-9]+)/)?.[1];
+    const what = whatOf(r.cmd);
+    if (opener) {
+      // An opener that has closed is a chat ended mid-build, not a placement fault.
+      const tab = tabOf.get(opener);
+      if (tab && tab !== r.session) out.push({ pane: r.pane, what, problem: `its opener ${opener} is in another tab` });
+    } else if (launch) {
+      if (!bgName(launch)) out.push({ pane: r.pane, what, problem: `its launch record ${launch} is missing` });
+      else if (!recorded(launch)) out.push({ pane: r.pane, what, problem: `its launch record ${launch} names a process with no session record` });
+    } else if (/issue-window\.sh run |CLAUDE_PANE=1 .*claude /.test(r.cmd)) {
+      out.push({ pane: r.pane, what, problem: "no opener recorded" });
+    }
+  }
+  return out;
 }
 
 // --- the replay ----------------------------------------------------------------
@@ -158,6 +198,20 @@ export function familyAt(h: Hist[], t: number): Node[] {
     blockedBy: x.blockedBy.map((b) => ({ number: b.number, open: openAt(b.closedAt) })),
   }));
 }
+
+// The background chat a launch record names as an opener with no pane (#920).
+const FAMILY_DIR = process.env.FAMILY_DIR ?? join(process.env.HOME ?? "/home/joy", ".cache/claude-family");
+export const bgNameFromDisk: BgName = (id) => {
+  try {
+    const p = JSON.parse(readFileSync(join(FAMILY_DIR, `${id}.json`), "utf8")).parent;
+    return p ? (p.name || (p.session ? String(p.session).slice(0, 8) : `claude ${p.pid}`)) : null;
+  } catch { return null; }
+};
+
+// A background parent counts as recorded when `family.ts launch` found its session record (the `session` field).
+export const parentRecordedOnDisk = (id: string): boolean => {
+  try { return !!JSON.parse(readFileSync(join(FAMILY_DIR, `${id}.json`), "utf8")).parent?.session; } catch { return false; }
+};
 
 function gh(path: string): any {
   const p = Bun.spawnSync(["gh-app", "gh", "api", path], { stdout: "pipe", stderr: "pipe" });
@@ -197,10 +251,10 @@ if (import.meta.main) {
   const days = a.includes("--days") ? Number(a[a.indexOf("--days") + 1]) : WINDOW_DAYS;
   if (a.includes("--tmux")) {
     const p = Bun.spawnSync(["tmux", "list-panes", "-a", "-F", "#{pane_id} #{pane_start_command}"], { stdout: "pipe" });
-    const recs = paneRecs(p.stdout.toString());
+    const recs = paneRecs(p.stdout.toString(), bgNameFromDisk);
     const byPane = new Map(recs.map((r) => [r.pane, r]));
     console.log("| Pane | Runs | Opened by | Record |\n|---|---|---|---|");
-    for (const r of recs) console.log(`| ${r.pane} | ${r.what} | ${r.parent ? `${r.parent} (${byPane.get(r.parent)?.what ?? "gone"})` : "the job seeker"} | ${r.via ?? "none"} |`);
+    for (const r of recs) console.log(`| ${r.pane} | ${r.what} | ${r.parent ? `${r.parent} (${byPane.get(r.parent)?.what ?? "gone"})` : r.bg ? `background chat ${r.bg} (no pane)` : "the job seeker"} | ${r.via ?? (r.bg ? "NAVI_LAUNCH" : "none")} |`);
     process.exit(0);
   }
   const sinceArg = a.includes("--since") ? Date.parse(a[a.indexOf("--since") + 1]) : null;
@@ -220,8 +274,10 @@ if (import.meta.main) {
       if (k) console.log(`${ist(e.at)} IST  allowed (${k}): build #${e.parentBuild} opened #${e.open.issue}`);
     }
     const bad = lint(es, from, issues);
-    if (!bad.length) { console.log(`ok: no build chat opened a pane since ${ist(from)} IST (${es.length} opens read)`); process.exit(0); }
+    const live = paneProblems(Bun.spawnSync(["tmux", "list-panes", "-a", "-F", "#{pane_id} #{session_id} #{pane_start_command}"], { stdout: "pipe" }).stdout.toString(), bgNameFromDisk, parentRecordedOnDisk);
     for (const e of bad) console.log(`${ist(e.at)} IST  build #${e.parentBuild} (${e.parentName}) opened a ${e.open.kind} pane for #${e.open.issue}`);
+    for (const x of live) console.log(`live pane ${x.pane} (${x.what}): ${x.problem}`);
+    if (!bad.length && !live.length) { console.log(`ok: no build chat opened a pane since ${ist(from)} IST (${es.length} opens read), every live Claude pane has its opener in its tab`); process.exit(0); }
     process.exit(1);
   }
   if (a.includes("--replay")) {

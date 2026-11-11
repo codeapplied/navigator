@@ -17,7 +17,8 @@
 // not a hijacked chat.
 //
 // Run: bun scripts/vm/family.ts launch                   in the parent's tool call: write the
-//                                                        parent half, print the launch id
+//                                                        parent half, print the launch id; a chat with no
+//                                                        pane (a background chat) is recorded too, pane "" (#920)
 //      bun scripts/vm/family.ts child <id> <pid>         family-launch.sh: write the child half, once; a detached
 //                                                        child-session <id> then records its conversation id
 //      bun scripts/vm/family.ts check <pane|name> exit|message
@@ -81,12 +82,19 @@ function stat(pid: number): Stat | null {
 const comm = (pid: number) => { try { return readFileSync(join(PROC, String(pid), "comm"), "utf8").trim(); } catch { return ""; } };
 export const alive = (p: Proc) => stat(p.pid)?.start === p.start;
 
-// The Claude process this command runs under: the nearest ancestor named claude.
+// Claude Code's session record of a running chat, with its start time matching the process (#920).
+function hasSessionRecord(pid: number, start: string): boolean {
+  try { return String(JSON.parse(readFileSync(join(SESSIONS, `${pid}.json`), "utf8")).procStart) === start; } catch { return false; }
+}
+
+// The Claude process this command runs under: the nearest ancestor with a session record, or named
+// claude. A background chat's process is named by its version, and the `claude daemon run` above it is
+// named claude: the record is what tells the chat from the daemon (#920).
 export function myClaude(from = Number(process.env.FAMILY_SELF_PID ?? process.pid)): Proc | null {
   for (let pid = from, i = 0; pid > 1 && i < 64; i++) {
     const s = stat(pid);
     if (!s) return null;
-    if (comm(pid) === "claude") return { pid, start: s.start };
+    if (hasSessionRecord(pid, s.start) || comm(pid) === "claude") return { pid, start: s.start };
     pid = s.ppid;
   }
   return null;
@@ -119,7 +127,8 @@ export const parentIn = (cmd: string) => cmd.match(/(?:NAVI_PARENT|CLAUDE_FROM)=
 export const launchIn = (cmd: string) => cmd.match(/NAVI_LAUNCH=([a-z0-9]+)/)?.[1] ?? null;
 export const issueIn = (cmd: string) => { const m = cmd.match(/issue-window\.sh run (\d+) /); return m ? Number(m[1]) : null; };
 
-export interface Launch { id: string; at: string; parent: { pane: string } & Proc; child?: { pane: string; at: string; session?: string } & Proc }
+// A parent with no pane (a background chat) is recorded with pane "" and its conversation (#920).
+export interface Launch { id: string; at: string; parent: { pane: string; session?: string; name?: string } & Proc; child?: { pane: string; at: string; session?: string } & Proc }
 const recPath = (id: string) => join(DIR, `${id}.json`);
 export function readLaunch(id: string | null): Launch | null {
   if (!id || !/^[a-z0-9]+$/.test(id)) return null;
@@ -206,6 +215,19 @@ function changeMapPosted(n: number): boolean {
   return p.exitCode === 0 && Number(p.stdout.toString().trim()) > 0;
 }
 
+// This chat's Claude and, when it has none, no pane: `launch` records a background chat all the same (#920).
+function selfLoose(): { pane: string; proc: Proc; session?: string; name?: string } | { error: string } {
+  const proc = myClaude();
+  if (!proc) return { error: "this command runs under no Claude chat" };
+  const live = sessions().find((s) => s.pid === proc.pid);
+  if (live) return { pane: live.pane, proc, session: live.session, name: live.name };
+  // A background chat: Claude Code's session file has no tmux field, and the file's start time must match.
+  let j: any = null;
+  try { j = JSON.parse(readFileSync(join(SESSIONS, `${proc.pid}.json`), "utf8")); } catch { /* no file: unrecorded session */ }
+  const own = j && String(j.procStart ?? proc.start) === proc.start;
+  return { pane: process.env.TMUX_PANE ?? "", proc, session: own ? String(j.sessionId ?? "") || undefined : undefined, name: own ? String(j.name ?? "") || undefined : undefined };
+}
+
 function self(): Me | { error: string } {
   const proc = myClaude();
   if (!proc) return { error: "this command runs under no Claude chat" };
@@ -228,11 +250,11 @@ export function check(to: string, kind: Kind): Verdict {
 if (import.meta.main) {
   const [cmd, a, b] = process.argv.slice(2);
   if (cmd === "launch") {
-    const me = self();
+    const me = selfLoose();
     if ("error" in me) { console.error(`family: ${me.error}`); process.exit(2); }
     mkdirSync(DIR, { recursive: true });
     const id = randomBytes(6).toString("hex");
-    const rec: Launch = { id, at: new Date().toISOString(), parent: { pane: me.pane, ...me.proc } };
+    const rec: Launch = { id, at: new Date().toISOString(), parent: { pane: me.pane, ...me.proc, ...(me.session ? { session: me.session } : {}), ...(me.name ? { name: me.name } : {}) } };
     writeFileSync(recPath(id), JSON.stringify(rec) + "\n");
     console.log(id);
   } else if (cmd === "child") {

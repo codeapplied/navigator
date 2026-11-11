@@ -1,20 +1,25 @@
 #!/bin/bash
-# An issue's own chat: its worktree made with plain git, and Claude started inside it in a pane of its
-# line of work's tab (#340, #520, #595; before that, beside the pane the job seeker was looking at, #335). A chat started inside a worktree gets
+# An issue's own chat: its worktree made with plain git, and Claude started inside it in a pane beside the
+# chat that opened it (#340, #920; between #520 and #920 in a pane of its line of work's tab, before that
+# beside the pane the job seeker was looking at, #335). A chat started inside a worktree gets
 # none of Claude Code's worktree refusals; one moved in with EnterWorktree does (#334, #330).
 #
 #   issue-window.sh open <n> <slug> [opus|sonnet] [--after <done issue>]
 #                                     make .claude/worktrees/issue-<n>-<slug> on branch issue-<n>-<slug>
 #                                     from origin/main (refresh origin first: yaarjoy-git, Repo access),
 #                                     or from the pushed branch origin/issue-<n>-* when one exists,
-#                                     whatever its slug (#579; no upstream, origin is a mirror ref); or reuse it; run 'run' in a new pane of tmux
+#                                     whatever its slug (#579; no upstream, origin is a mirror ref); or reuse it; run 'run' in a new
+#                                     pane split beside $TMUX_PANE, the chat that opened it, in its window, whatever the
+#                                     line of work (#920). With no such pane (a background chat) the pane joins the tmux
 #                                     session of line <top issue>, named <n>-<slug> (a sub-issue joins its parent's tab; a
 #                                     new line opens a background tab with a "press +" notice in the
-#                                     bar, claude-pane-place.sh), the job seeker's tab never moving. The build chat's
+#                                     bar, claude-pane-place.sh), the job seeker's tab never moving, and the
+#                                     launch record names that chat as the parent all the same. The build chat's
 #                                     model, Sonnet unless the start check picked Opus, is set at launch:
 #                                     a switch mid-chat re-reads it uncached (#551). The pane's command
 #                                     carries NAVI_PARENT=<the opening chat's pane> (#873), the record of
-#                                     who opened it; placement ignores it. --after <B>: the parent opens
+#                                     who opened it and, since #920, where the pane sits (NAVI_PARENT=none
+#                                     and NAVI_LAUNCH=<id> for a background chat). --after <B>: the parent opens
 #                                     this as the next issue after #B was done, once: a second open after
 #                                     #B, of any issue, refuses and names the one opened (#873)
 #   issue-window.sh run <n> <slug> [opus|sonnet]
@@ -48,7 +53,7 @@
 # Everything below sits in one { } group: bash reads the whole group before running any of it, so a
 # fast-forward of this file while a pane is running it can't mix old and new lines in its exit step (#480).
 #
-# Tests: bun test scripts/vm/issue-window.test.ts
+# Tests: bun test scripts/vm/issue-window.test.ts scripts/vm/issue-window-place.test.ts (real tmux, private server)
 {
 set -euo pipefail
 
@@ -102,20 +107,6 @@ top_of() {
     cur=$up
   done
   echo "$cur"
-}
-
-# Whether a tab (tmux session id $1) still holds a build pane of line $2: a pane running
-# "issue-window.sh run <issue> ..." whose issue belongs to that line (#614). line_of's override names
-# the line of the issue being opened, so other panes' issues are walked up on GitHub (top_of).
-tab_holds_build() {
-  local cmd m
-  while IFS= read -r cmd; do
-    if [[ "$cmd" =~ issue-window\.sh\ run\ ([1-9][0-9]*)\  ]]; then
-      m=${BASH_REMATCH[1]}
-      [ "$(top_of "$m")" = "$2" ] && return 0
-    fi
-  done < <(tmux list-panes -s -t "$1" -F '#{pane_start_command}' 2>/dev/null || true)
-  return 1
 }
 
 # A pane by both its tmux names (#563): the pane ID says which pane, the address where it is now,
@@ -237,47 +228,44 @@ case "$cmd" in
       echo "issue-$n is already open in pane $(named "$open")"
       echo "slug: $slug"
     else
-      # The pane joins its line of work's tab (a tmux session found by its @line option, #520, #583), never the job
-      # seeker's own: a new line opens as a background tab and the bar says "press +".
-      line=$(line_of "$n")
-      # The line's tab is found by its @line option, never by name (#583); a new one is named <n>-<slug>
-      # after the top issue (this issue's slug when it is the top), line-<n> when the slug is unknown.
-      tab=$(tmux list-sessions -F "#{session_id}	#{@line}	#{session_name}" 2>/dev/null | awk -F'\t' -v l="$line" '$2 == l || $3 == "line-" l { print $1 " " $3; exit }' || true)
-      tabname=${tab#* }; tab=${tab%% *}
-      # No tab for the line yet, and the chat running this sits in a tab with no @line (a main chat, no issue
-      # branch): that tab becomes the line's and the build opens beside the chat, no "+" (#595). A tab
-      # still holding a build pane of its tagged line keeps its tag and the new line gets its own tab below;
-      # a tag with no build pane left in the tab is stale, and the tab joins the new line (#614).
-      if [ -z "$tab" ] && [ -n "${TMUX_PANE:-}" ]; then
-        opener=$(tmux display-message -p -t "$TMUX_PANE" '#{session_id}|#{@line}|#{session_name}' 2>/dev/null || true)
-        if [[ "$opener" == *'|'*'|'* ]]; then
-          oline=${opener#*|}; oline=${oline%%|*}
-          if [ -z "$oline" ] || ! tab_holds_build "${opener%%|*}" "$oline"; then
-            tab=${opener%%|*} tabname=${opener##*|}
-            tmux set-option -t "$tab" @line "$line"
-          fi
-        fi
-      fi
-      newname="line-$line"
-      if [ "$line" = "$n" ]; then
-        newname="$n-$slug"
-      else
-        # A sub-issue opening a new line: the name comes from the top issue's title, by tab-name.ts's word rule (#593).
-        lslug=$(bun "$(dirname "$SELF")/tab-name.ts" slug "$(gh-app gh issue view "$line" --json title --jq .title 2>/dev/null || true)" 2>/dev/null || true)
-        [ -z "$lslug" ] || newname="$line-$lslug"
-      fi
       # The launch record (#883): this chat's Claude, by process id and start time, as the parent; run
-      # adds the child once its Claude starts (family-launch.sh). None when no Claude runs this.
+      # adds the child once its Claude starts (family-launch.sh). A chat with no pane (a background chat)
+      # is recorded too, with its session (#920). None when no Claude runs this.
       launch=$(bun "$(dirname "$SELF")/family.ts" launch 2>/dev/null || true)
       cmd_run="CLAUDE_PANE=1 NAVI_PARENT=${TMUX_PANE:-none}${launch:+ NAVI_LAUNCH=$launch} bash -lc '$SELF run $n $slug $model'"
-      if [ -n "$tab" ]; then
-        p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$tab:" -c "$wt" "$cmd_run")
+      # Beside the chat that opened it, in its window, whatever the line of work (#920, reversing #520's
+      # tab per line): the opener's pane is where the job seeker looks for the build.
+      if [ -n "${TMUX_PANE:-}" ] && [ "$(tmux display-message -p -t "$TMUX_PANE" '#{pane_id}' 2>/dev/null || true)" = "$TMUX_PANE" ]; then
+        p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$TMUX_PANE" -c "$wt" "$cmd_run")
+        bash "$PLACE" "$p" "issue-$n"
+        tabname=$(tmux display-message -p -t "$p" '#{session_name}' 2>/dev/null || echo '?')
+        echo "issue-$n opened in pane $(named "$p"), in tab $tabname, beside its opener $TMUX_PANE, on ${model^}"
       else
-        p=$(tmux new-session -d -P -F '#{pane_id}' -s "$newname" -n chat -c "$wt" "$cmd_run")
+        # An opener with no pane (a background chat) has nowhere to sit beside: the pane joins its line of
+        # work's tab (a tmux session found by its @line option, #520, #583), a new line opening a background
+        # tab with a "press +" notice in the bar (D2, #920).
+        line=$(line_of "$n")
+        # The line's tab is found by its @line option, never by name (#583); a new one is named <n>-<slug>
+        # after the top issue (this issue's slug when it is the top), line-<n> when the slug is unknown.
+        tab=$(tmux list-sessions -F "#{session_id}	#{@line}	#{session_name}" 2>/dev/null | awk -F'\t' -v l="$line" '$2 == l || $3 == "line-" l { print $1 " " $3; exit }' || true)
+        tabname=${tab#* }; tab=${tab%% *}
+        newname="line-$line"
+        if [ "$line" = "$n" ]; then
+          newname="$n-$slug"
+        else
+          # A sub-issue opening a new line: the name comes from the top issue's title, by tab-name.ts's word rule (#593).
+          lslug=$(bun "$(dirname "$SELF")/tab-name.ts" slug "$(gh-app gh issue view "$line" --json title --jq .title 2>/dev/null || true)" 2>/dev/null || true)
+          [ -z "$lslug" ] || newname="$line-$lslug"
+        fi
+        if [ -n "$tab" ]; then
+          p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$tab:" -c "$wt" "$cmd_run")
+        else
+          p=$(tmux new-session -d -P -F '#{pane_id}' -s "$newname" -n chat -c "$wt" "$cmd_run")
+        fi
+        bash "$PLACE" "$p" "issue-$n" "$line" "$newname"
+        [ -n "$tab" ] || tabname=$newname
+        echo "issue-$n opened in pane $(named "$p"), in tab $tabname (line of work #$line), on ${model^}"
       fi
-      bash "$PLACE" "$p" "issue-$n" "$line" "$newname"
-      [ -n "$tab" ] || tabname=$newname
-      echo "issue-$n opened in pane $(named "$p"), in tab $tabname (line of work #$line), on ${model^}"
       echo "slug: $slug"
     fi
     # The record the post-rollout check reads (#873): when, after which done issue, opened by which pane.

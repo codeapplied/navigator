@@ -253,3 +253,42 @@ test("family-launch.sh records the child under its own pid, then becomes the pro
   const rec = JSON.parse(readFileSync(join(recs, `${id}.json`), "utf8"));
   expect(rec.child).toMatchObject({ pane: "%2", pid, start: "4242" });
 });
+
+// A background chat has no pane; what it opens still names it as the parent (#920, W6).
+describe("launch from a chat with no pane (#920)", () => {
+  test("records its process, session and name, with an empty pane", () => {
+    process_(500, "claude", 5000);
+    writeFileSync(join(sess, "500.json"), JSON.stringify({ pid: 500, procStart: "5000", kind: "bg", status: "busy", name: "tooling-chat", sessionId: "s-bg-500" }));
+    const r = fam(500, ["launch"]);
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/^[a-f0-9]{12}$/);
+    const rec = JSON.parse(readFileSync(join(recs, `${r.out}.json`), "utf8"));
+    expect(rec.parent).toEqual({ pane: "", pid: 500, start: "5000", session: "s-bg-500", name: "tooling-chat" });
+  });
+
+  test("a session file left by an earlier process of the same pid is not trusted", () => {
+    process_(501, "claude", 5001);
+    writeFileSync(join(sess, "501.json"), JSON.stringify({ pid: 501, procStart: "9", name: "stale", sessionId: "s-old" }));
+    const rec = JSON.parse(readFileSync(join(recs, `${fam(501, ["launch"]).out}.json`), "utf8"));
+    expect(rec.parent).toEqual({ pane: "", pid: 501, start: "5001" });
+  });
+
+  test("a background chat's process is not named claude: the daemon above it is not recorded (#920)", () => {
+    process_(599, "claude", 5990);               // `claude daemon run`: no session record
+    process_(600, "2.1.311", 6000, 599);          // the chat itself, named by its version
+    process_(601, "bash", 6010, 600);             // the tool call's shell
+    writeFileSync(join(sess, "600.json"), JSON.stringify({ pid: 600, procStart: "6000", kind: "bg", name: "bg-chat", sessionId: "s-bg-600" }));
+    const rec = JSON.parse(readFileSync(join(recs, `${fam(601, ["launch"]).out}.json`), "utf8"));
+    expect(rec.parent).toEqual({ pane: "", pid: 600, start: "6000", session: "s-bg-600", name: "bg-chat" });
+  });
+
+  test("under no Claude it still refuses", () => {
+    expect(fam(999, ["launch"]).code).toBe(2);
+  });
+
+  test("a pane-ful chat still records its pane, plus its session and name", () => {
+    chat("%1", 100, 1000, "bash -l");
+    const rec = JSON.parse(readFileSync(join(recs, `${fam(100, ["launch"]).out}.json`), "utf8"));
+    expect(rec.parent).toEqual({ pane: "%1", pid: 100, start: "1000", session: "s-100", name: "chat-1" });
+  });
+});

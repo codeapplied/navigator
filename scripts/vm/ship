@@ -86,6 +86,24 @@ wait_config_lock() {
   done
 }
 
+# A PR that closes an issue with an open sub-issue is refused (#918): the child would sit under a closed
+# parent, where next-issue.ts never offers it again. A sub-issue closed by the same PR doesn't count.
+check_children() { # <pr>
+  [ "$repo" = navigator ] || return 0
+  local closing; closing=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$closing"
+  local n open c title bad=
+  for n in $closing; do
+    open=$("$GH" gh api "repos/codeapplied/navigator/issues/$n/sub_issues?per_page=100" \
+      --jq '.[] | select(.state == "open") | "\(.number) \(.title)"' 2>&1) || fail "read #$n's sub-issues" "$open"
+    while read -r c title; do
+      [ -n "$c" ] || continue
+      grep -qx "$c" <<<"$closing" || bad+="  #$c $title (under #$n)"$'\n'
+    done <<<"$open"
+  done
+  [ -z "$bad" ] || fail "open sub-issues" "PR #$1 closes an issue whose sub-issues are still open, so it isn't merged:
+$bad  Two ways out for each: close it first, or move it out as a follow-up (gh-app gh issue edit <parent> --remove-sub-issue <child>, then 'Follow-up of #<parent>' in the child). Then run ship land $1 again"
+}
+
 pr_state() { gh pr view "$1" --json state --jq .state 2>&1; }
 
 land_pr() {
@@ -98,6 +116,8 @@ land_pr() {
   if [ "$state" = MERGED ]; then
     step "PR #$pr already merged: cleaning up only"
   else
+    step "check for open sub-issues"
+    check_children "$pr"
     step "turn on auto-merge"
     local mergeflags=(--auto --merge); [ "$repo" = navigator ] || mergeflags+=(--delete-branch)
     if ! out=$(gh pr merge "$pr" "${mergeflags[@]}" 2>&1); then

@@ -21,6 +21,7 @@ You are a read-only reporter. Your whole job is to run the commands below from t
    - `bun scripts/azure-spend.ts` → one `Azure:` line, this month's spend against the budget (#553)
    - `bun scripts/leftovers.ts` → `Worktree 🧹:`, `Tab:` and `Branch:` lines, each ending in the command that removes it; prints nothing when none are left (#553)
    - `bun scripts/open-boxes.ts` → `Open boxes:` lines, issues closed in the last 14 days with an unticked, unstruck box and no comment within 7 days of the close; prints nothing when none (#838)
+   - `bun scripts/orphan-subs.ts` → `Orphan sub-issue:` lines, open issues whose parent is closed, each with its two ways out (re-link, or move out as a `Follow-up of`); prints `none` when clean (#918)
    - `bun scripts/relay/reconcile.ts show` → `Answer:` lines, the job seeker's answers to Questions no chat has spent yet, oldest first, and `Reconciler:` lines when the reconciler has stopped (last run over 15 min ago) or could not read an issue; prints nothing when all is well (#870)
 2. Run each issue command with Bash, exactly as written (full path, single quotes kept):
    - **Start now**, open `claude-next` issues nothing blocks and with no parent, most unblocking first (an issue with a parent goes by its parent's sub-issue order, `bun scripts/vm/next-issue.ts <parent>`, #914):

@@ -34,4 +34,4 @@ When the job seeker asks in the chat to file a catch from the tray: file it by t
 
 ## A security review finding
 
-The rule lives in `AGENTS.md`, A security review finding (#338). A sub-issue of the open issue links by `gh-app gh issue edit <child> --parent <parent>` (`docs/agents/issue-tracker.md`, Sub-issue). Several findings on one piece of work share one issue, a row each.
+The rule lives in `AGENTS.md`, A security review finding (#338). A finding is its own issue with `Follow-up of #A` in its body (`--add-blocked-by` allowed), never a sub-issue: a sub-issue is only a piece of its parent, linked by `gh-app gh issue edit <child> --parent <parent>` (`docs/agents/issue-tracker.md`, Sub-issue, #918). Several findings on one piece of work share one issue, a row each.
