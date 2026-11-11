@@ -7,13 +7,17 @@
 // (the `press +` notice, tabs.ts), whose single pane runs the demo server's client.
 //
 // Run: bun scripts/vm/family-demo.ts start         plant the family, one window per variant, and the notice
-//      bun scripts/vm/family-demo.ts show <name>   switch the demo to a variant: today, A, B, C, D
+//      bun scripts/vm/family-demo.ts show <name>   switch the demo to a variant: today, A, B, C, D, after, test
+//      (quiz <spec> runs in the test window's bottom pane: the stopwatch; its times go to
+//       ~/.cache/claude-family/stopwatch-890.jsonl)
 //      bun scripts/vm/family-demo.ts capture <name> <file>   the whole tab, as the terminal draws it (ANSI)
+//      bun scripts/vm/family-demo.ts restart       plant it again, the tab kept open
 //      bun scripts/vm/family-demo.ts stop          end both, remove the notice
 
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { looks, rgb, contrast, shade, type Look } from "./family-look.ts";
+import { appendFileSync } from "node:fs";
+import { chip, looks, rgb, contrast, shade, STATE_WORDS, type Look, type State } from "./family-look.ts";
 
 const SOCK = "navi-890-demo";
 const TAB = "890-colours";
@@ -28,14 +32,14 @@ const demo = (...a: string[]) => run(["tmux", "-L", SOCK, ...a]);
 const esc = (s: string) => s.replaceAll("#", "##");
 
 // The planted family: who opens whom, and each chat's state. Family 1 is three generations deep.
-interface Plant { key: string; issue: number | null; tab: string; from: string | null; folder: string; state?: string }
+interface Plant { key: string; issue: number | null; tab: string; from: string | null; folder: string; state?: Exclude<State, null> }
 const PLANTS: Plant[] = [
   { key: "a", issue: 848, tab: "main·issue-848", from: null, folder: "🏠 main folder · navigator · main" },
   { key: "b", issue: 890, tab: "", from: "a", folder: "🌿 worktree · issue-890-family-colours" },
-  { key: "c", issue: 898, tab: "", from: "b", folder: "🌿 worktree · issue-898-brief", state: "⏳ waiting on you" },
-  { key: "d", issue: 873, tab: "", from: "a", folder: "🌿 worktree · issue-873-parent-opens", state: "✓ done" },
+  { key: "c", issue: 898, tab: "", from: "b", folder: "🌿 worktree · issue-898-brief", state: "waiting" },
+  { key: "d", issue: 873, tab: "", from: "a", folder: "🌿 worktree · issue-873-parent-opens", state: "done" },
   { key: "e", issue: 741, tab: "main·issue-741", from: null, folder: "🏠 main folder · navigator · main" },
-  { key: "f", issue: 755, tab: "", from: "e", folder: "🌿 worktree · issue-755-mail", state: "✖ crashed" },
+  { key: "f", issue: 755, tab: "", from: "e", folder: "🌿 worktree · issue-755-mail", state: "crashed" },
 ];
 
 export const VARIANTS: Record<string, string> = {
@@ -44,12 +48,16 @@ export const VARIANTS: Record<string, string> = {
   B: "B · coloured chip, depth by shade",
   C: "C · colour means role, shape means family",
   D: "D · bottom bar and strip share the family colour",
+  after: "after: B as built, darker each generation, full colour, plain folder words",
+  test: "stopwatch: name the pane that opened each one asked",
 };
+const STOPWATCH = join(process.env.HOME ?? "/home/joy", ".cache/claude-family/stopwatch-890.jsonl");
 const ROLE = ["#0072B2", "#D55E00", "#009E73"]; // C: main, build, a build's build
 const ink = (bg: string) => (contrast(rgb(bg), [0, 0, 0]) >= contrast(rgb(bg), [255, 255, 255]) ? "#000000" : "#ffffff");
 
 function strip(v: string, l: Look, p: Plant): string {
-  const state = p.state ? `  ${p.state}` : "";
+  const state = p.state ? `  ${STATE_WORDS[p.state]}` : "";
+  if (v === "after" || v === "test") return ` ${chip(l, p.state ?? null)} · ${esc(p.folder)} `;
   const folder = ` ${esc(p.folder)}`;
   const c = l.hue.hex;
   switch (v) {
@@ -72,11 +80,12 @@ function strip(v: string, l: Look, p: Plant): string {
   throw new Error(`no variant ${v}`);
 }
 
-function body(v: string, l: Look, p: Plant): string {
+function body(v: string, l: Look, p: Plant, letter?: string): string {
+  if (letter) return ["", `        pane ${letter}`].join("\n");
   const lines = [
     `planted pane: no chat runs here (#890 demo)`,
     ``,
-    `${l.label}${p.state ? "   " + p.state : ""}`,
+    `${l.label}${p.state ? "   " + STATE_WORDS[p.state] : ""}`,
     `family ${l.family + 1} (${l.hue.name}), generation ${l.generation}`,
     ``,
     VARIANTS[v],
@@ -113,6 +122,12 @@ function plantWindow(v: string, first: boolean) {
     return { pane, command: c.join("\t"), tab: p.tab };
   });
   const ls = looks(ins);
+  // The stopwatch window: each pane named by a letter in random order; 3 panes with an opener are asked.
+  const letters = new Map<string, string>();
+  if (v === "test") {
+    const abc = "ABCDEF".split("").sort(() => Math.random() - 0.5);
+    PLANTS.forEach((p, i) => letters.set(p.key, abc[i]));
+  }
   for (const l of ls) {
     const p = PLANTS.find((q) => ids.get(q.key) === l.pane)!;
     demo("set", "-p", "-t", l.pane, "pane-border-format", strip(v, l, p));
@@ -122,7 +137,14 @@ function plantWindow(v: string, first: boolean) {
     }
     const keep = ins.find((i) => i.pane === l.pane)!.command.match(/^(NAVI_PARENT=%\d+ )?/)![0];
     const work = p.from ? `: issue-window.sh run ${p.issue} demo; ` : "";
-    demo("respawn-pane", "-k", "-t", l.pane, `${keep}sh -c '${work}printf "%s\\n" "$0"; exec tail -f /dev/null' '${body(v, l, p).replaceAll("'", "")}'`);
+    demo("respawn-pane", "-k", "-t", l.pane, `${keep}sh -c '${work}printf "%s\\n" "$0"; exec tail -f /dev/null' '${body(v, l, p, letters.get(p.key)).replaceAll("'", "")}'`);
+  }
+  if (v === "test") {
+    const asked = PLANTS.filter((p) => p.from).sort(() => Math.random() - 0.5).slice(0, 3);
+    const spec = asked.map((p) => `${letters.get(p.key)}:${letters.get(p.from!)}`).join(",");
+    const q = demo("split-window", "-d", "-f", "-v", "-l", "7", "-P", "-F", "#{pane_id}", "-t", ids.get("a")!,
+      `${process.execPath} ${import.meta.path} quiz ${spec}; exec tail -f /dev/null`);
+    demo("set", "-p", "-t", q, "pane-border-format", " ⏱ stopwatch: type here ");
   }
   if (v === "A") demo("set", "-w", "-t", `demo:${v}`, "pane-border-lines", "heavy");
   if (v === "D") {
@@ -139,18 +161,34 @@ function plantWindow(v: string, first: boolean) {
 function start() {
   if (Bun.spawnSync(["tmux", "-L", SOCK, "has-session", "-t", "demo"], { stderr: "pipe" }).exitCode === 0) throw new Error("the demo is already running: stop it first");
   Object.keys(VARIANTS).forEach((v, i) => plantWindow(v, i === 0));
+  setDemoOptions();
+  // The one tab on the real server, and its notice; claude-pane-place.sh only moves panes made by new-window.
+  run(["tmux", "new-session", "-d", "-s", TAB, "-x", "195", "-y", "48", `CLAUDE_PANE=1 env -u TMUX tmux -L ${SOCK} attach -t demo`]);
+  mkdirSync(NOTICES, { recursive: true });
+  writeFileSync(join(NOTICES, TAB), "#890 colour demo\n");
+  console.log(`started: tab ${TAB}, windows ${Object.keys(VARIANTS).join(", ")}`);
+}
+
+function setDemoOptions() {
   for (const [o, val] of [
     ["status", "on"], ["mouse", "on"], ["pane-border-status", "top"], ["default-terminal", "tmux-256color"],
     ["status-style", "bg=#e4e4e4,fg=black"], ["status-left-length", "120"], ["status-right-length", "0"], ["status-right", ""],
     ["status-left", "#{?#{@families},#{@families}  ,}#[fg=#767676]click a name:#[default] "],
     ["window-status-format", " #W "], ["window-status-current-format", "#[reverse] #W #[noreverse]"],
   ]) demo("set", "-g", o, val);
-  demo("select-window", "-t", "demo:today");
-  // The one tab on the real server, and its notice; claude-pane-place.sh only moves panes made by new-window.
-  run(["tmux", "new-session", "-d", "-s", TAB, "-x", "195", "-y", "48", `CLAUDE_PANE=1 env -u TMUX tmux -L ${SOCK} attach -t demo`]);
-  mkdirSync(NOTICES, { recursive: true });
-  writeFileSync(join(NOTICES, TAB), "#890 colour demo\n");
-  console.log(`started: tab ${TAB}, windows ${Object.keys(VARIANTS).join(", ")}`);
+  demo("select-window", "-t", "demo:after");
+}
+
+// Plant the windows again with the tab kept: a tab the job seeker has open stays open.
+function restart() {
+  const pane = run(["tmux", "display", "-p", "-t", `=${TAB}:`, "#{pane_id}"]);
+  run(["tmux", "set", "-p", "-t", pane, "remain-on-exit", "on"]);
+  Bun.spawnSync(["tmux", "-L", SOCK, "kill-server"], { stderr: "pipe", env: { ...process.env, TMUX: "" } });
+  Bun.sleepSync(500); // a new server on the same socket fails while the old one is still exiting
+  Object.keys(VARIANTS).forEach((v, i) => plantWindow(v, i === 0));
+  setDemoOptions();
+  run(["tmux", "respawn-pane", "-k", "-t", pane, `CLAUDE_PANE=1 env -u TMUX tmux -L ${SOCK} attach -t demo`]);
+  console.log(`restarted: windows ${Object.keys(VARIANTS).join(", ")}`);
 }
 
 function stop() {
@@ -161,9 +199,42 @@ function stop() {
   console.log("stopped");
 }
 
+// The stopwatch (#890 Done when): for each asked pane, the seconds from the question to Enter.
+async function quiz(spec: string) {
+  const qs = spec.split(",").map((x) => x.split(":"));
+  const reader = Bun.stdin.stream().getReader();
+  let buf = "";
+  const next = async (): Promise<string> => {
+    while (!buf.includes("\n")) {
+      const { value, done } = await reader.read();
+      if (done) return "";
+      buf += new TextDecoder().decode(value);
+    }
+    const i = buf.indexOf("\n");
+    const line = buf.slice(0, i);
+    buf = buf.slice(i + 1);
+    return line.trim().toUpperCase();
+  };
+  console.log("Stopwatch: for each pane asked, find the pane that opened it, type its letter, then Enter.");
+  console.log("Press Enter when ready.");
+  await next();
+  mkdirSync(join(STOPWATCH, ".."), { recursive: true });
+  for (const [pane, want] of qs) {
+    process.stdout.write(`Which pane opened pane ${pane}?  `);
+    const t = performance.now();
+    const got = await next();
+    const seconds = Math.round((performance.now() - t) / 100) / 10;
+    appendFileSync(STOPWATCH, JSON.stringify({ at: new Date().toISOString(), pane, want, got, right: got === want, seconds }) + "\n");
+    console.log(`  ${got === want ? "right" : `not quite: it was ${want}`}, ${seconds} s`);
+  }
+  console.log("Done, thank you. Claude reads the times.");
+}
+
 if (import.meta.main) {
   const [cmd, a, b] = process.argv.slice(2);
-  if (cmd === "start") start();
+  if (cmd === "quiz" && a) await quiz(a);
+  else if (cmd === "start") start();
+  else if (cmd === "restart") restart();
   else if (cmd === "stop") stop();
   else if (cmd === "show" && a && a in VARIANTS) { demo("select-window", "-t", `demo:${a}`); console.log(`showing ${VARIANTS[a]}`); }
   else if (cmd === "capture" && a && b && a in VARIANTS) {
@@ -172,7 +243,7 @@ if (import.meta.main) {
     writeFileSync(b, run(["tmux", "capture-pane", "-e", "-p", "-t", `=${TAB}:`]) + "\n");
     console.log(`captured ${a} → ${b}`);
   } else {
-    console.error("usage: family-demo.ts start | show <today|A|B|C|D> | capture <variant> <file> | stop");
+    console.error("usage: family-demo.ts start | show <today|A|B|C|D|after|test> | capture <variant> <file> | stop");
     process.exit(2);
   }
 }

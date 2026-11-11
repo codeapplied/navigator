@@ -15,6 +15,9 @@ const evil = join(root, "x $(touch PWNED) ;touch PWNED2");
 const tag = `t389-${process.pid}`;
 const env: Record<string, string | undefined> = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" };
 delete env.TMUX;
+// The family chip (#890) reads only these, so the job seeker's own chats and caches never leak in.
+for (const k of ["FAMILY_SESSIONS", "ISSUE_WINDOW_STATE", "NAVI_WT_CACHE", "CLAUDE_WAITING_DIR"]) env[k] = join(root, "empty-" + k);
+env.FAMILY_COLOURS = join(root, "colours.json");
 delete env.TMUX_PANE;
 
 const run = (cmd: string[], cwd = root) => {
@@ -41,18 +44,18 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test("main folder: blue strip, its name and branch", () => {
+test("main folder: plain words, its name and branch", () => {
   const s = where(repo);
-  expect(s).toContain("fg=#6cb6ff");
+  expect(s).not.toContain("fg=#6cb6ff");
   expect(s).not.toContain("bg=");
   expect(s).toContain("🏠 main folder · repo · main");
   expect(s).not.toContain("unsaved");
 });
 
-test("a subfolder of a worktree: amber strip, the worktree's name and branch", () => {
+test("a subfolder of a worktree: plain words, the worktree's name and branch", () => {
   run(["mkdir", "-p", join(wt, "sub")]);
   const s = where(join(wt, "sub"));
-  expect(s).toContain("fg=#a08850");
+  expect(s).not.toContain("fg=#a08850");
   expect(s).toContain("🌿 worktree · wt-one · issue-1-thing");
 });
 
@@ -101,7 +104,7 @@ test("tmux draws the strip on top of each pane and refreshes it", () => {
   T("split-window", "-v", "-c", evil, "bash --norc");
   T("set-option", "-g", "status-interval", "1");
   T("set-option", "-g", "pane-border-status", "top");
-  T("set-option", "-g", "pane-border-format", `#(bash ${WHERE} #{q:pane_current_path})`);
+  T("set-option", "-g", "pane-border-format", `#(bash ${WHERE} #{q:pane_current_path} #{pane_id})`);
   O("new-session", "-d", "-x", "160", "-y", "30", `env -u TMUX tmux -L ${tag}-user attach -t u`);
   Bun.sleepSync(2500);
   let top = O("capture-pane", "-p").split("\n")[0];
@@ -117,3 +120,16 @@ test("tmux draws the strip on top of each pane and refreshes it", () => {
   top = O("capture-pane", "-p").split("\n")[0];
   expect(top).toContain("issue-1-thing · ● unsaved");
 }, 15000);
+
+test("a pane opened by another gets its family chip; one with no chat or record gets none", () => {
+  T("new-session", "-d", "-s", "fam", "-x", "160", "-y", "30", "-c", repo, "bash --norc");
+  const first = T("display", "-p", "-t", "fam:", "#{pane_id}");
+  const child = T("split-window", "-h", "-P", "-F", "#{pane_id}", "-t", "fam:", "-c", wt, `NAVI_PARENT=${first} bash --norc -c ": issue-window.sh run 7 x; exec bash --norc"`);
+  const tenv = { ...env, TMUX: T("display", "-p", "#{socket_path}") + ",0,0" };
+  const at = (pane: string, dir: string) => Bun.spawnSync(["bash", WHERE, dir, pane], { env: tenv, stdout: "pipe" }).stdout.toString();
+  const s = at(child, wt);
+  expect(s).toContain("#[bg=#00507d,fg=#ffffff,bold] ◆ ##7 build #[default] ← main · 🌿 worktree · wt-one");
+  expect(at(first, repo)).toBe(" 🏠 main folder · repo · main#[default] ");
+  expect(at("not-a-pane;touch PWNED3", repo)).not.toContain("◆");
+  expect(existsSync(join(root, "PWNED3"))).toBe(false);
+});

@@ -1,9 +1,9 @@
-// A picture of a tmux tab (#890): `tmux capture-pane -e` output drawn as an SVG, each colour rounded
-// to the 256 tmux draws without the RGB feature, and optionally as a colour-blind eye sees it
+// A picture of a tmux tab (#890): `tmux capture-pane -e` output drawn as an SVG, in full colour as tmux
+// draws it with RGB on (tmux.conf, #890), or rounded to 256 with --256, and optionally as a colour-blind eye sees it
 // (family-look.ts's Machado 2009 model). No install: plain text in, plain SVG out.
 //
-// Run: bun scripts/vm/ansi-svg.ts <capture.ansi> <out.svg> [protan|deutan|tritan] [--rgb]
-//      --rgb draws the colours as given, for a terminal with tmux's RGB feature on.
+// Run: bun scripts/vm/ansi-svg.ts <capture.ansi> <out.svg> [protan|deutan|tritan] [--256]
+//      --256 rounds each colour as tmux draws it without the RGB feature (before #890).
 // Limit: ANSI colours 0-15 use VS Code's default light terminal colours; the job seeker's theme may differ.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -72,10 +72,10 @@ export function svg(rows: Cell[][], vision?: Vision): string {
 
 if (import.meta.main) {
   const a = process.argv.slice(2);
-  const exact = a.includes("--rgb");
-  const [src, dst, v] = a.filter((x) => x !== "--rgb");
+  const exact = !a.includes("--256");
+  const [src, dst, v] = a.filter((x) => x !== "--256");
   if (!src || !dst || (v && !["protan", "deutan", "tritan"].includes(v))) {
-    console.error("usage: ansi-svg.ts <capture.ansi> <out.svg> [protan|deutan|tritan] [--rgb]");
+    console.error("usage: ansi-svg.ts <capture.ansi> <out.svg> [protan|deutan|tritan] [--256]");
     process.exit(2);
   }
   writeFileSync(dst, svg(parse(readFileSync(src, "utf8"), exact), v as Vision | undefined));

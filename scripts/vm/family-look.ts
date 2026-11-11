@@ -10,7 +10,8 @@
 //
 // Run: bun scripts/vm/family-look.ts contrast [<background hex>]   every colour's contrast ratio,
 //                                                                    exact and as tmux's 256 colours draw it
-//      bun scripts/vm/family-look.ts tree                            live panes: family, shape, label
+//      bun scripts/vm/family-look.ts tree                            live panes: family, shape, label, state
+//      bun scripts/vm/family-look.ts chip <pane>                     that pane's chip, as a tmux format (pane-where.sh)
 // Tests: bun test scripts/vm/family-look.test.ts
 
 // --- the palette -----------------------------------------------------------------
@@ -22,8 +23,12 @@ export const PALETTE: Hue[] = [
   { name: "vermillion", hex: "#D55E00", shape: "▲" },
   { name: "bluish green", hex: "#009E73", shape: "●" },
   { name: "reddish purple", hex: "#CC79A7", shape: "■" },
+];
+// Okabe-Ito's others, under 3:1 on white: listed by the contrast command only.
+export const UNDER: Hue[] = [
   { name: "orange", hex: "#E69F00", shape: "★" },
   { name: "sky blue", hex: "#56B4E9", shape: "✚" },
+  { name: "yellow", hex: "#F0E442", shape: "✦" },
 ];
 export const OVERFLOW: Hue = { name: "grey", hex: "#767676", shape: "○" };
 // Today's pane strip (pane-where.sh, #396), checked beside the palette.
@@ -72,8 +77,17 @@ export function simulate(c: RGB, v: Vision): RGB {
   return CVD[v].map((row) => Math.max(0, Math.min(255, unlin(row[0] * l[0] + row[1] * l[1] + row[2] * l[2])))) as RGB;
 }
 
-// A lighter shade of a hue, mixed toward white: depth by shade (variant B).
+// A lighter shade of a hue, mixed toward white (the demo's first try at variant B).
 export const shade = (h: string, toWhite: number) => hex(rgb(h).map((v) => v + (255 - v) * toWhite) as RGB);
+
+// The chip (variant B, the job seeker's pick, Q-890-1): the family's colour, darker for each generation
+// down. Mixed toward black, not white, so every shade keeps at least the base colour's contrast on the
+// white background (#890 Done when: 3:1).
+export const DEPTH = [0, 0.3, 0.5, 0.65, 0.75];
+export const depth = (h: string, generation: number) =>
+  hex(rgb(h).map((v) => v * (1 - DEPTH[Math.min(generation, DEPTH.length) - 1])) as RGB);
+// Black or white text, whichever reads better on the chip.
+export const ink = (bg: string) => (contrast(rgb(bg), [0, 0, 0]) >= contrast(rgb(bg), [255, 255, 255]) ? "#000000" : "#ffffff");
 
 // --- the family, from launch records ---------------------------------------------
 export interface PaneIn { pane: string; command: string; line?: number | null; tab?: string }
@@ -101,8 +115,27 @@ export function issueOf(p: PaneIn): number | null {
 }
 const num = (pane: string) => Number(pane.slice(1));
 
-export function looks(panes: PaneIn[]): Look[] {
-  const by = new Map(panes.map((p) => [p.pane, p]));
+// chats: the panes a running Claude chat sits in. Given, only those and panes with a launch record get a
+// look, so a plain shell, or the demo tab, takes no family colour.
+// A family keeps its colour while its root pane is open: prev maps root pane → palette slot, the slots of
+// closed roots free up, and a new root takes the lowest free slot (by pane number when several are new).
+export function assign(roots: string[], prev: Record<string, number> = {}): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of roots) if (prev[r] !== undefined && prev[r] < PALETTE.length) out[r] = prev[r];
+  const used = new Set(Object.values(out));
+  for (const r of [...roots].sort((a, b) => num(a) - num(b))) {
+    if (out[r] !== undefined) continue;
+    let i = 0;
+    while (used.has(i)) i++;
+    out[r] = i < PALETTE.length ? i : -1;
+    if (i < PALETTE.length) used.add(i);
+  }
+  return out;
+}
+
+export function looks(all: PaneIn[], chats?: Set<string>, prev?: Record<string, number>): Look[] {
+  const panes = chats ? all.filter((p) => chats.has(p.pane) || opener(p.command)) : all;
+  const by = new Map(all.map((p) => [p.pane, p]));
   const up = (p: string) => { const o = opener(by.get(p)!.command); return o && by.has(o) && o !== p ? o : null; };
   const rootOf = (p: string) => {
     const seen = new Set<string>();
@@ -110,13 +143,14 @@ export function looks(panes: PaneIn[]): Look[] {
     for (let u = up(cur); u && !seen.has(u); u = up(cur)) { seen.add(cur); cur = u; }
     return { root: cur, generation: seen.size + 1 };
   };
-  const roots = [...new Set(panes.map((p) => rootOf(p.pane).root))].sort((a, b) => num(a) - num(b));
+  const roots = [...new Set(panes.map((p) => rootOf(p.pane).root))];
+  const slot = assign(roots, prev);
   const who = (p: PaneIn) => { const n = issueOf(p); return n ? `#${n}` : "main"; };
   return panes.map((p) => {
     const { root, generation } = rootOf(p.pane);
     const parent = up(p.pane);
     const named = opener(p.command);
-    const family = roots.indexOf(root) < PALETTE.length ? roots.indexOf(root) : -1;
+    const family = slot[root];
     const hue = family < 0 ? OVERFLOW : PALETTE[family];
     const role = generation === 1 && !named ? "main" : "build";
     const from = parent ? ` ← ${who(by.get(parent)!)}` : named ? ` ← ${named} closed` : "";
@@ -127,26 +161,110 @@ export function looks(panes: PaneIn[]): Look[] {
   });
 }
 
+// --- state, from files on this machine only (the strip redraws every 5 s) -------
+export type State = "crashed" | "waiting" | "done" | null;
+export const STATE_WORDS: Record<Exclude<State, null>, string> = { crashed: "✖ crashed", waiting: "⏳ waiting on you", done: "✓ done" };
+export interface StateFacts {
+  crashed: Set<number>;          // ~/.cache/issue-window/crashed-<n> (issue-window.sh run, #873)
+  waiting: Set<string>;          // ~/.cache/claude-waiting/<pane number> (claude-waiting.sh, #253)
+  closed: Set<number>;           // issues closed, from the bar's cache (worktrees.ts, issues.json)
+  merged: Set<number>;           // issues whose issue-<n>-* branch has a merged PR (prs.json)
+}
+export function stateOf(l: Look, f: StateFacts): State {
+  if (l.issue !== null && l.generation > 1 && f.crashed.has(l.issue)) return "crashed";
+  if (f.waiting.has(l.pane.slice(1))) return "waiting";
+  if (l.issue !== null && l.generation > 1 && (f.closed.has(l.issue) || f.merged.has(l.issue))) return "done";
+  return null;
+}
+
+// The chip's tmux format: "◆ #890 build" on the family's shade, then "← #848" and the state in words.
+export function chip(l: Look, s: State): string {
+  const bg = depth(l.hue.hex, l.generation);
+  const [head, ...from] = l.label.split(" ← ");
+  const tail = (from.length ? ` ← ${from.join(" ← ")}` : "") + (s ? `  ${STATE_WORDS[s]}` : "");
+  const e = (t: string) => t.replaceAll("#", "##");
+  return `#[bg=${bg},fg=${ink(bg)},bold] ${e(head)} #[default]${e(tail)}`;
+}
+
+const HOME = process.env.HOME ?? "/home/joy";
+const listDir = (d: string) => { try { return require("node:fs").readdirSync(d) as string[]; } catch { return []; } };
+const readJson = (f: string) => { try { return JSON.parse(require("node:fs").readFileSync(f, "utf8")); } catch { return {}; } };
+export function factsHere(): StateFacts {
+  const win = process.env.ISSUE_WINDOW_STATE ?? `${HOME}/.cache/issue-window`;
+  const wt = process.env.NAVI_WT_CACHE ?? `${HOME}/.cache/navi-worktrees`;
+  const states: Record<string, string> = readJson(`${wt}/issues.json`).states ?? {};
+  const prs: Record<string, { state?: string }> = readJson(`${wt}/prs.json`).prs ?? {};
+  const merged = new Set<number>();
+  for (const [k, v] of Object.entries(prs)) {
+    const n = k.match(/\tissue-(\d+)-/)?.[1];
+    if (n && v.state === "merged") merged.add(Number(n));
+  }
+  return {
+    crashed: new Set(listDir(win).flatMap((f) => f.match(/^crashed-(\d+)$/) ? [Number(f.slice(8))] : [])),
+    waiting: new Set(listDir(process.env.CLAUDE_WAITING_DIR ?? `${HOME}/.cache/claude-waiting`)),
+    closed: new Set(Object.entries(states).filter(([, v]) => v === "CLOSED").map(([k]) => Number(k))),
+    merged,
+  };
+}
+
+// The panes a running chat sits in: Claude Code's own record of each chat (~/.claude/sessions/<pid>.json,
+// its tmux field "<session>:@<window>.%<pane>"), kept only while that process runs.
+export function chatsHere(): Set<string> {
+  const dir = process.env.FAMILY_SESSIONS ?? `${HOME}/.claude/sessions`;
+  const proc = process.env.FAMILY_PROC ?? "/proc";
+  const fs = require("node:fs");
+  const out = new Set<string>();
+  for (const f of listDir(dir)) {
+    if (!/^\d+\.json$/.test(f)) continue;
+    const j = readJson(`${dir}/${f}`);
+    const pane = typeof j.tmux === "string" ? j.tmux.match(/\.(%\d+)$/)?.[1] : undefined;
+    if (pane && fs.existsSync(`${proc}/${j.pid}`)) out.add(pane);
+  }
+  return out;
+}
+
+// The slots last handed out, so a family keeps its colour across redraws (~/.cache/claude-family/colours.json).
+const SLOTS = process.env.FAMILY_COLOURS ?? `${HOME}/.cache/claude-family/colours.json`;
+export function looksHere(): Look[] {
+  const fs = require("node:fs");
+  const prev: Record<string, number> = readJson(SLOTS);
+  const ls = looks(panesHere(), chatsHere(), prev);
+  const now = Object.fromEntries(ls.filter((l) => l.generation === 1 || l.pane === l.root).map((l) => [l.root, l.family]));
+  if (JSON.stringify(now) !== JSON.stringify(prev)) {
+    try { fs.mkdirSync(require("node:path").dirname(SLOTS), { recursive: true }); fs.writeFileSync(`${SLOTS}.${process.pid}`, JSON.stringify(now)); fs.renameSync(`${SLOTS}.${process.pid}`, SLOTS); } catch {}
+  }
+  return ls;
+}
+
+export function panesHere(): PaneIn[] {
+  const out = Bun.spawnSync(["tmux", "list-panes", "-a", "-F", "#{pane_id}\t#{@line}\t#{session_name}\t#{pane_start_command}"], { stdout: "pipe" }).stdout.toString();
+  return out.trim().split("\n").filter(Boolean).map((l) => {
+    const [pane, line, tab, ...c] = l.split("\t");
+    return { pane, line: Number(line) || null, tab, command: c.join("\t") };
+  });
+}
+
 // --- run ------------------------------------------------------------------------
 if (import.meta.main) {
   const [cmd, arg] = process.argv.slice(2);
   if (cmd === "contrast") {
     const bg = rgb(arg ?? "#FFFFFF");
-    console.log(`| Colour | Hex | Drawn as (256) | Contrast exact | Contrast drawn | 3:1 |\n|---|---|---|---|---|---|`);
-    for (const h of [...PALETTE, OVERFLOW, ...STRIP]) {
-      const d = to256(rgb(h.hex));
-      const [e, r] = [contrast(rgb(h.hex), bg), contrast(d.c, bg)];
-      console.log(`| ${h.shape} ${h.name} | ${h.hex} | colour${d.n} ${hex(d.c)} | ${e.toFixed(2)} | ${r.toFixed(2)} | ${r >= 3 ? "✅" : "❌"} |`);
-    }
+    // tmux draws full colour since #890 (RGB); the 256 column shows a terminal without it.
+    console.log(`| Colour | Generation | Hex | Contrast | 3:1 | Without RGB (256) |\n|---|---|---|---|---|---|`);
+    const row = (h: Hue, g: number | string, x: string) => {
+      const d = to256(rgb(x)), e = contrast(rgb(x), bg);
+      console.log(`| ${h.shape} ${h.name} | ${g} | ${x} | ${e.toFixed(2)} | ${e >= 3 ? "✅" : "❌"} | colour${d.n}, ${contrast(d.c, bg).toFixed(2)} |`);
+    };
+    for (const h of [...PALETTE, OVERFLOW]) DEPTH.forEach((_, i) => row(h, i + 1, depth(h.hex, i + 1)));
+    for (const h of [...UNDER, ...STRIP]) row(h, "not used", h.hex);
   } else if (cmd === "tree") {
-    const out = Bun.spawnSync(["tmux", "list-panes", "-a", "-F", "#{pane_id}\t#{@line}\t#{session_name}\t#{pane_start_command}"], { stdout: "pipe" }).stdout.toString();
-    const panes = out.trim().split("\n").filter(Boolean).map((l) => {
-      const [pane, line, tab, ...c] = l.split("\t");
-      return { pane, line: Number(line) || null, tab, command: c.join("\t") };
-    });
-    for (const l of looks(panes)) console.log(`${l.pane}\t${l.hue.name}\t${l.label}`);
+    const f = factsHere();
+    for (const l of looksHere()) console.log(`${l.pane}\t${l.hue.name}\tgen ${l.generation}\t${l.label}\t${stateOf(l, f) ?? ""}`);
+  } else if (cmd === "chip") {
+    const l = looksHere().find((x) => x.pane === arg);
+    if (l) process.stdout.write(chip(l, stateOf(l, factsHere())));
   } else {
-    console.error("usage: family-look.ts contrast [<background hex>] | tree");
+    console.error("usage: family-look.ts contrast [<background hex>] | tree | chip <pane>");
     process.exit(2);
   }
 }

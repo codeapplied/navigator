@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { contrast, looks, OVERFLOW, PALETTE, rgb, simulate, to256, type PaneIn } from "./family-look.ts";
+import { assign, contrast, looks, OVERFLOW, PALETTE, rgb, simulate, to256, type PaneIn } from "./family-look.ts";
 
 // Launch records as tmux holds them: a build pane's start command (issue-window.sh open, #873) and a
 // chat pane's (yaarjoy-claude-pane, #615).
@@ -43,10 +43,11 @@ test("an opener whose pane closed starts its own family and says so", () => {
   expect(l.label).toBe("◆ #890 build ← %3 closed");
 });
 
-test("a 7th family and later get the grey overflow", () => {
-  const ls = looks(Array.from({ length: 7 }, (_, i) => root(`%${i}`, `main·issue-${100 + i}`)));
-  expect(ls[6].hue).toEqual(OVERFLOW);
-  expect(ls[6].family).toBe(-1);
+test("a 5th family and later get the grey overflow", () => {
+  const ls = looks(Array.from({ length: 6 }, (_, i) => root(`%${i}`, `main·issue-${100 + i}`)));
+  expect(ls[4].hue).toEqual(OVERFLOW);
+  expect(ls[5].hue).toEqual(OVERFLOW);
+  expect(ls[4].family).toBe(-1);
 });
 
 test("a pane naming itself, or a loop, ends the walk", () => {
@@ -68,4 +69,23 @@ test("colour arithmetic matches known values", () => {
     const g = simulate([128, 128, 128], v);
     expect(Math.max(...g) - Math.min(...g)).toBeLessThan(3);
   }
+});
+
+describe("a family keeps its colour", () => {
+  test("when a family with a lower pane number closes", () => {
+    const before = assign(["%1", "%3"]);
+    expect(before).toEqual({ "%1": 0, "%3": 1 });
+    expect(assign(["%3"], before)).toEqual({ "%3": 1 });
+  });
+  test("a new family takes the lowest free colour", () => {
+    expect(assign(["%3", "%9"], { "%3": 1 })).toEqual({ "%3": 1, "%9": 0 });
+  });
+  test("looks use the kept slot", () => {
+    const ls = looks([root("%3", "main·issue-741"), build("%5", "%3", 755)], undefined, { "%3": 1 });
+    expect(ls.map((l) => l.hue)).toEqual([PALETTE[1], PALETTE[1]]);
+  });
+  test("only chats and launch records get a look", () => {
+    const ls = looks([root("%1", "main·issue-848"), root("%2", "x"), build("%4", "%1", 890)], new Set(["%1"]));
+    expect(ls.map((l) => l.pane)).toEqual(["%1", "%4"]);
+  });
 });
