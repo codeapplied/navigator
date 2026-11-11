@@ -141,7 +141,8 @@ function plantWindow(v: string, first: boolean) {
   }
   if (v === "test") {
     const asked = PLANTS.filter((p) => p.from).sort(() => Math.random() - 0.5).slice(0, 3);
-    const spec = asked.map((p) => `${letters.get(p.key)}:${letters.get(p.from!)}`).join(",");
+    // pane:opener letter:opener issue. The first run (2026-11-11) took only a letter; the job seeker typed issue numbers.
+    const spec = asked.map((p) => `${letters.get(p.key)}:${letters.get(p.from!)}:${PLANTS.find((q) => q.key === p.from)!.issue}`).join(",");
     const q = demo("split-window", "-d", "-f", "-v", "-l", "7", "-P", "-F", "#{pane_id}", "-t", ids.get("a")!,
       `${process.execPath} ${import.meta.path} quiz ${spec}; exec tail -f /dev/null`);
     demo("set", "-p", "-t", q, "pane-border-format", " ⏱ stopwatch: type here ");
@@ -215,17 +216,18 @@ async function quiz(spec: string) {
     buf = buf.slice(i + 1);
     return line.trim().toUpperCase();
   };
-  console.log("Stopwatch: for each pane asked, find the pane that opened it, type its letter, then Enter.");
+  console.log("Stopwatch: for each pane asked, name the chat that opened it: its letter (A-F) or its issue number, then Enter.");
   console.log("Press Enter when ready.");
   await next();
   mkdirSync(join(STOPWATCH, ".."), { recursive: true });
-  for (const [pane, want] of qs) {
-    process.stdout.write(`Which pane opened pane ${pane}?  `);
+  for (const [pane, want, issue] of qs) {
+    process.stdout.write(`Pane ${pane} was opened by which chat?  `);
     const t = performance.now();
     const got = await next();
+    const right = got === want || got.replace(/\D/g, "") === issue;
     const seconds = Math.round((performance.now() - t) / 100) / 10;
-    appendFileSync(STOPWATCH, JSON.stringify({ at: new Date().toISOString(), pane, want, got, right: got === want, seconds }) + "\n");
-    console.log(`  ${got === want ? "right" : `not quite: it was ${want}`}, ${seconds} s`);
+    appendFileSync(STOPWATCH, JSON.stringify({ at: new Date().toISOString(), pane, want: `${want} or ${issue}`, got, right, seconds }) + "\n");
+    console.log(`  ${right ? "right" : `not quite: it was ${want} (#${issue})`}, ${seconds} s`);
   }
   console.log("Done, thank you. Claude reads the times.");
 }
