@@ -20,6 +20,10 @@ One change per issue, small enough for one PR: a change with more than about 6 D
 
 An issue filed from a chat carries a **Scene**, right after Why, so the new pane's start check reads it back and asks only what it leaves open (`yaarjoy-navi-issue-start`, Start check). Write it from what this chat shows, never from memory of a similar case: the moment (date, time IST, the chat's issue or `main`, its pane), **Doing**, **What bugged them** (the job seeker's words word for word; no words given, mark it unverified), **Screen record** (the output or command that showed it, pasted), **Cause on record** (only when a file or commit shows it), and **Pattern, not one instance** or **One instance**; a pattern links its earlier occurrences (search all issues for them). Layout: `docs/agents/issue-tracker.md`, Formatting code. Done when the body has the `**Scene**` line and a Screen record row that holds pasted output, or the row says none was on screen.
 
+## What the chat said (#855)
+
+Before posting, list every reason, constraint and pick the job seeker gave in this chat about the issue's change. Each goes in the body: a reason or constraint quoted in **Why**, a pick as a **Decisions** row with its ID (`D1`…, `docs/agents/issue-tracker.md`, Formatting code). These are what a later start check would otherwise ask again: in 14 days, 4 of the 6 corrections an issue caused were about something never written in it, and 3 of those repeated what the job seeker had said in the chat that filed or rewrote it ("one point of contact", "decide case by case"). Done when every item on the list is in the body, or named in chat as left out and why.
+
 ## Filing from a chat's hand-off
 
 An issue filed to carry a chat's findings, and the choice between a new issue, a comment on an open one and nothing: `yaarjoy-navi-handoff` (#668). Its body adds **Found so far** and **Open for the job seeker** (`docs/agents/issue-tracker.md`, Formatting code).

@@ -20,10 +20,10 @@ flowchart TD
   Place --> Board["🐙 board auto-add → Status Open"]
   Board --> Pick["🧑 'issue n', or 🤖 picks Next up:<br/>claude-next, unblocked, P0 → P2, most unblocking"]
   Pick --> Claim["🤖 yaarjoy-navi-issue-start:<br/>blockers check, choices read,<br/>gh-project start → In progress"]
-  Claim --> Grill["🤖↔🧑 start check: still-needed check first (settled? close on your yes); then sized by Size: XS/S two lines + trace.ts history;<br/>M+ or a move-up flag: grilling + domain-modeling, decisions to the job seeker"]
+  Claim --> Grill["🤖↔🧑 start check: still-needed check first (settled? close on your yes); then a read-back of the issue's own words and an answer check (#855);<br/>no open decision: two lines + trace.ts history; open decisions: grilling + domain-modeling on those only"]
   Grill -- "a choice that outlives the chat" --> Choice["🤖 posts a choice, you-next<br/>🐙 assignee follows you-next<br/>🐙 choices.yml flips to claude-next when met"]
   Choice --> Grill
-  Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when, last box the Check line · Decisions · Not included · Links),<br/>comments 'body updated'"]
+  Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when, last box the Check line · Decisions with IDs · Handover · Not included · Links),<br/>comments 'body updated'"]
   Body --> Pane["🤖 issue-window.sh open:<br/>worktree issue-n-slug from origin/main,<br/>new chat in a split pane, on Sonnet or Opus,<br/>told 'issue n'"]
   Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports answered, waiting, check red, merged,<br/>crashed, stuck (#873) or at the limit (#887),<br/>ends at the change map or pane closed"]
   Pane --> Build["🤖 builds in the pane: commit per step,<br/>ticks each box as it finishes"]
@@ -84,6 +84,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/vm/family.ts` | the family access matrix: which chat may reach which, checked live right before each send (launch record, Claude's session file, process start time); `exit <pane>` types `/exit` into a done own child, the one key a chat types into another chat; `check <pane or name> message` before a SendMessage; `family-replay.ts` runs past sends through it | #883 |
 | `scripts/pane-tree.ts` | who opened which pane, from saved chats and tmux's `NAVI_PARENT`/`CLAUDE_FROM`: Mermaid graph, `--lint` for a build that opened a pane, `--replay` of the next-pick rule | #873 |
 | `scripts/scene.ts`, `scripts/scene-replay.ts`, `scripts/scene-live.ts` | the Scene block (#891): `scene.ts check` lists issues filed since the rollout with no `**Scene**` (or a `<!-- no-scene: reason -->` mark); `read <n>` prints the two-line read-back the start check opens with; `scene-replay.ts` counts, over saved chats, new chats whose first question asked what the filed body already said, rule printed with every row; `scene-live.ts` plants an issue with a Scene and checks a headless chat's first reply quotes it | #891 |
+| `scripts/takeover/` | the start-check audit (#855): `start-questions.ts` every start-check question in a window, `issue-at.ts` an issue as it stood at a moment (GitHub's edit history), `kappa.ts` two labellers' agreement, `misses.ts` each issue start's reads, first change and correction candidates, `vanished.ts` decisions dropped between body versions, `question-rule.ts` the frozen question rule and its score | #855 |
 | `scripts/vm/ship` | `open <issue>…`: push the branch (navigator through `gh-app`, claude-config plain git) and open its PR with a `Closes #n` line per issue; `land <pr>`: auto-merge, wait for checks and `MERGED`, refresh and fast-forward main, wait out `config.lock`, delete the branch; stops at the first failing step, a re-run continues (the review stays with Claude between the two) | #382 |
 | `scripts/vm/claude-pane-place.sh` | places the new pane: in its line of work's tab (`line-<n>`, with a bar notice), or beside the job seeker's pane for a plain Claude window | #335, #520 |
 | `scripts/vm/tab-name.ts` | renames the tab (`<n>-<slug>`, `main·<topic>`), window (`chat`) and VS Code title (`#<n> <slug>`, `⏳`) as the work changes; tabs are found by `@line` | #583 |
@@ -132,8 +133,8 @@ The rules: `docs/agents/issue-tracker.md` (Conventions, Formatting code) and the
 | Piece | Rule |
 |---|---|
 | Title | ≤ 60 characters, part name first (`Issue map:`), the task or problem only (#455) |
-| Body | bold labels, not headings: **Why** (the job seeker's words quoted word for word, then one line) · **Scene** (on an issue filed from a chat: the moment, what bugged them, the screen record; the start check reads it back, #891) · **Done when** (task list, last box the Check line, #527) · **Links**; **Not included**, **Decisions**, **Result** only when they carry something (#456) |
-| Start check | first a still-needed check on both paths (#669); then small (Size XS/S) or full (M+); moves up on new behaviour, a reversal, the job seeker's choice, a new bot, cost or risk (#425); both rewrite the body itself; a `body updated` comment notifies (#457) |
+| Body | bold labels, not headings: **Why** (the job seeker's words quoted word for word, then one line) · **Scene** (on an issue filed from a chat: the moment, what bugged them, the screen record; the start check reads it back, #891) · **Done when** (task list, last box the Check line, #527) · **Links**; **Not included**, **Decisions** (IDs `D1`…, a Status each, superseded both ways, #855), **Handover** (Stands at, Next step, Waiting on, #855), **Result** only when they carry something (#456) |
+| Start check | first a still-needed check on both paths (#669); then a read-back of the Why or Scene and an answer check that quotes the issue for each question it settles; small with no open decision left, full with one or more, Size aside (#855, reversing #425's Size); both rewrite the body itself; a `body updated` comment notifies (#457) |
 | Colored boxes | 🟦 NOTE facts · 🟩 TIP Claude's pick · 🟪 IMPORTANT job seeker's turn · 🟨 WARNING risk · 🟥 CAUTION can't undo (#241) |
 | Line tables | solid: checks · double: decisions · dotted: before/after; ≤ 40 chars wide for a phone |
 | Folds, diagrams | `<details>` for logs; Mermaid only when order or flow matters |
