@@ -170,6 +170,8 @@ body_text() { # <relative path>: prints the file's text
   [ "$root" != "$PROJECT" ] || rest=${rest#.claude/worktrees/*/}
   [[ $rest != .* && $rest != */.* ]] || refuse "'--body-file $rel': a path inside .git or another dot folder is not allowed"
   [ -f "/proc/self/fd/$fd" ] || refuse "'--body-file $rel': not a regular file"
+  # A second name (hard link) hides where the file really lives: readlink gives only the name it was opened by.
+  [ "$(stat -L -c %h "/proc/self/fd/$fd")" = 1 ] || refuse "'--body-file $rel': a file with a second name (hard link) is not allowed"
   [ "$(stat -L -c %s "/proc/self/fd/$fd")" -le "$BODY_MAX" ] || refuse "'--body-file $rel': longer than $BODY_MAX bytes, GitHub's body limit"
   cat <&"$fd"
   exec {fd}<&-

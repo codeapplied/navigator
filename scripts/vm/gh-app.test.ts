@@ -1,5 +1,5 @@
 import { test, expect, afterAll, beforeEach } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -225,6 +225,7 @@ test("--body-file with a relative path inside the repo reaches gh as --body; any
   writeFileSync(join(home, "forks", "c", "scratch", "b.md"), "fork");
   symlinkSync(join(home, "outside.md"), join(wt, "scratch", "link.md"));
   writeFileSync(join(wt, "scratch", "big.md"), "x".repeat(65537));
+  linkSync(join(home, "outside.md"), join(wt, "scratch", "hard.md"));
   const ok = run(["gh", "issue", "comment", "5", "--body-file", "scratch/a.md"], wt);
   expect(ok.code).toBe(0);
   expect(ok.log).toContain(`gh issue comment --body ${text} 5\n`);
@@ -235,7 +236,7 @@ test("--body-file with a relative path inside the repo reaches gh as --body; any
   for (const [args, cwd] of [
     [["--body-file", "/etc/passwd"], wt], [["--body-file", join(wt, "scratch", "a.md")], wt], [["--body-file=~/x"], wt],
     [["--body-file", "../outside.md"], join(wt, "scratch")], [["--body-file", "scratch/../scratch/a.md"], wt],
-    [["--body-file", "scratch/missing.md"], wt], [["--body-file", "scratch"], wt], [["--body-file", "scratch/link.md"], wt],
+    [["--body-file", "scratch/missing.md"], wt], [["--body-file", "scratch"], wt], [["--body-file", "scratch/link.md"], wt], [["--body-file", "scratch/hard.md"], wt],
     [["--body-file", "scratch/big.md"], wt], [["--body-file", ".git/secret"], wt], [["--body-file", "-"], wt], [["--body-file"], wt],
     [["--body-file", "scratch/a.md", "--body-file", "scratch/a.md"], wt], [["--body-file", "scratch/a.md", "--body", "x"], wt],
     [["--body-file", "outside.md"], home], [["-F", "scratch/a.md"], wt], [["--notes-file", "scratch/a.md"], wt],
