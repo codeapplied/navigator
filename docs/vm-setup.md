@@ -277,7 +277,23 @@ Tried and dropped (#478): one config folder per account (`CLAUDE_CONFIG_DIR`, li
 | The VM sleeps or the chat sees a gap of over 30 min past the reset | ⚠ goes stale and doesn't fire; an empty Enter sends the continue prompt |
 | A background session (`claude --bg`) or a teammate agent | ⚠ not armed |
 | An issue pane's parent is watching (`issue-window.sh watch`) | the watch prints `limit: ... resets <time>` instead of `stuck:` when the build chat's last saved line is the limit error (#887) |
-| Not yet seen live | `claude-account use` during the wait (a login-file swap, not `/login`); a turn a background job's notice starts during the wait (a takeover that cancels, or a turn that uses up the 2 re-arms) |
+| `claude-account use` during the wait (a login-file swap, not `/login`) | ⚠ the wait stays armed for the **old** account's reset and fires then, on the new account: nothing cancels or rechecks it (read from 2.1.311's code, #927; below) |
+| Not yet seen live | a turn a background job's notice starts during the wait (a takeover that cancels, or a turn that uses up the 2 re-arms) |
+
+**During a swap: what each chat does** (#927). Read from Claude Code 2.1.311's own code, 2026-11-12 (byte offsets on #927's evidence comment); ⚠ marks a gap, *unverified* what no live run has shown yet (#927, box 6). A swap rewrites the login file; before each request a chat compares the file's last-changed time with the last one it saw and, when it moved, drops its cached login, so its **next** request goes on the new account.
+
+| The chat when the swap lands | What happens |
+|---|---|
+| Idle, waiting for a prompt | its next request goes on the new account. The prompt cache may not carry over, so that request may re-send the chat's history at full price (*unverified*: 1 of 3 past swaps shows a full miss) |
+| Mid-reply (a request being answered) | the request was built with the old login and finishes on the old account; its usage figures are the old account's, and the account mod files them there (`ownerOf`, by the 5-hour window's end). The next request goes on the new one |
+| Mid-tool (a command or edit running) | the tool runs on; no request is made. The request carrying its result goes on the new account; the tool is not run again (*unverified*) |
+| A subagent running | the same process and the same check: each of its next requests goes on the new account (*unverified*) |
+| A background job or watch | makes no request; the turn its notice starts goes on the new account |
+| Waiting on the job seeker's yes | no request until they answer; then the new account |
+| Parked at the limit, auto-continue armed | ⚠ stays armed for the old account's reset (above); a typed prompt cancels it and goes at once on the new account |
+| Remote Control on | drops: "Remote Control disconnected · signed-in claude.ai account or organization changed" |
+| Renewing its login token at that moment | Claude Code saves a renewed token only if the file still holds the refresh token it renewed (a compare-and-swap under its lock, `~/.claude/.storage-write.lock`), so it never writes the old account back over the new one. `claude-account` holds the same lock while it writes (#927), so the two take turns. ⚠ The old account's renewed token is then dropped, and its saved copy keeps the one before; if that one no longer works, swapping back asks for a `/login` |
+| Two swaps at once (two chats, or a chat and a person) | they take turns on the lock; the second finds the account already swapped (`already <name>`) or swaps on from it. Logins never cross accounts (`claude-account.test.ts`) |
 
 Not set up on the laptop: its login token sits in its settings `env` block; if that is `CLAUDE_CODE_OAUTH_TOKEN`, it outranks a `/login` (Claude Code's authentication docs, precedence list). Not checked yet.
 
