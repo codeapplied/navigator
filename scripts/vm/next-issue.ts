@@ -1,8 +1,9 @@
 // The parent chat's next move after a child issue is done (#873): which issue it opens next.
 // Next = a ready issue inside the parent's own family on GitHub: the parent's sub-issue tree,
 // open, every blocked-by link closed, not In progress on the board, and not a container whose own
-// sub-issues are still open (those are picked instead). Among the ready ones, the one that unblocks
-// the most others in the family, then the lowest number. None left: it says so and names no issue;
+// sub-issues are still open (those are picked instead). Among the ready ones, the first in the parent's
+// sub-issue order, the one list on its GitHub page, read depth-first: the only source of order inside a
+// family (#914 D4, reversing #873's "unblocks the most, then the lowest number"). None left: it says so and names no issue;
 // the parent tells the job seeker and opens nothing outside the family. No cap on issues In progress (#899).
 //
 // Run: bun scripts/vm/next-issue.ts <parent issue> [--after <done issue>]
@@ -41,14 +42,12 @@ export function pick(family: Node[], running: number[], after: number | null): s
     });
     return `none: nothing ready in the family (${held.join(", ")})`;
   }
-  const unblocks = (n: Node) => family.filter((m) => m.open && m.blockedBy.some((b) => b.number === n.number)).length;
-  ready.sort((a, b) => unblocks(b) - unblocks(a) || a.number - b.number);
+  // family is in page order (family() walks it so), and filter keeps that order: the first ready one goes.
   const c = ready[0];
-  const u = unblocks(c);
   const why = [
     after ? `after #${after}` : null,
     "ready: every blocker closed",
-    u ? `unblocks ${u} in the family` : null,
+    "first ready in the sub-issue order",
     ready.length > 1 ? `${ready.length - 1} other ready: ${ready.slice(1).map((n) => `#${n.number}`).join(" ")}` : null,
   ].filter(Boolean).join("; ");
   return `next: #${c.number} ${c.title} · ${why}`;
@@ -62,7 +61,8 @@ function gh(...args: string[]): string {
 
 const API = "repos/codeapplied/navigator/issues";
 
-// The parent's sub-issue tree, walked down to depth 4, with each issue's blockers.
+// The parent's sub-issue tree, walked down to depth 4, with each issue's blockers, in page order:
+// GitHub lists sub-issues in the order shown on the parent's page, and each one's own sub-issues follow it.
 export function family(parent: number): Node[] {
   const out: Node[] = [];
   const walk = (n: number, depth: number) => {

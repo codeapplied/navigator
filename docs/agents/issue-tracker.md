@@ -282,6 +282,8 @@ The one home for what each board value means (#479, #459). `gh-project init` wri
 | P1 | Next up |
 | P2 | Some day |
 
+Priority sorts only issues with no parent. Inside a family, the parent's sub-issue order comes first, and an issue's own Priority plays no part in it (#914).
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
