@@ -188,7 +188,7 @@ test("run starts Claude inside the worktree, then removes it and its merged bran
   run("open", "7", "demo");
   const r = run("run", "7", "demo");
   expect(r.code).toBe(0);
-  expect(calls()).toContain(`claude cwd=${wt} prompt=--name 7-demo --model sonnet issue 7`);
+  expect(calls()).toContain(`claude cwd=${wt} prompt=--settings {"remoteControlAtStartup":false} --name 7-demo --model sonnet issue 7`);
   expect(existsSync(wt)).toBe(false);
   expect(git("rev-parse", "--verify", "issue-7-demo").exitCode).not.toBe(0);
   expect(calls()).not.toContain("pr create");
@@ -200,8 +200,8 @@ test("run with opus starts and resumes the chat on Opus", () => {
   writeFileSync(join(chats, "abc.jsonl"), "{}\n");
   writeFileSync(join(dir, "claude-codes"), "1\n0\n");
   runWith("r", "run", "7", "demo", "opus");
-  expect(calls()).toContain(`claude cwd=${wt} prompt=--name 7-demo --model opus issue 7`);
-  expect(calls()).toContain("prompt=--model opus -c");
+  expect(calls()).toContain(`claude cwd=${wt} prompt=--settings {"remoteControlAtStartup":false} --name 7-demo --model opus issue 7`);
+  expect(calls()).toContain(`prompt=--settings {"remoteControlAtStartup":false} --model opus -c`);
 });
 
 test("run saves leftovers as a work-in-progress commit, pushes, opens a draft PR, then clears worktree and branch", () => {
@@ -295,7 +295,7 @@ test("r resumes the newest chat in the folder; a later /exit then closes as usua
   const r = runWith("rr", "run", "7", "demo");
   expect(r.out).toContain("exit code 130");
   expect(r.out).toContain("exit code 137");
-  expect(calls().match(/prompt=--model sonnet -c/g)?.length).toBe(2);
+  expect(calls().match(/prompt=--settings \{"remoteControlAtStartup":false\} --model sonnet -c/g)?.length).toBe(2);
   expect(existsSync(wt)).toBe(false);
 });
 
@@ -312,7 +312,7 @@ test("r starts the chat again when none was saved to resume", () => {
   run("open", "7", "demo");
   writeFileSync(join(dir, "claude-codes"), "143\n0\n");
   runWith("r", "run", "7", "demo");
-  expect(calls().match(/prompt=--name 7-demo --model sonnet issue 7/g)?.length).toBe(2);
+  expect(calls().match(/prompt=--settings \{"remoteControlAtStartup":false\} --name 7-demo --model sonnet issue 7/g)?.length).toBe(2);
   expect(calls()).not.toContain("prompt=-c");
   expect(existsSync(wt)).toBe(false);
 });
@@ -438,6 +438,30 @@ describe("watch", () => {
     // Re-armed with it, the watch keeps watching and tells it once: the next change is a merge.
     writeFileSync(join(dir, "pr"), "OPEN 12 ok\nOPEN 12 ok\nMERGED 12 ok\n");
     expect(run("watch", "7", "demo", stuck).out).toBe("merged #12\n");
+  });
+
+  test("a chat whose last saved line is the usage-limit error is at the limit, not stuck (#887)", () => {
+    buildPane();
+    mkdirSync(chats, { recursive: true });
+    const f = join(chats, "a.jsonl");
+    // The reset as Claude Code words it, in IST: "2:30pm".
+    const ist = (ms: number) => { const d = new Date(ms + 330 * 60_000); const h = d.getUTCHours(), m = d.getUTCMinutes(); return `${h % 12 || 12}:${String(m).padStart(2, "0")}${h < 12 ? "am" : "pm"}`; };
+    const chat = (hitAt: number, resetAt: number) => {
+      const hit = { type: "assistant", timestamp: new Date(hitAt).toISOString(), isApiErrorMessage: true, error: "rate_limit", message: { content: [{ type: "text", text: `You've hit your session limit · resets ${ist(resetAt)} (Asia/Kolkata)` }] } };
+      writeFileSync(f, `{"type":"user","timestamp":"${new Date(hitAt - 60_000).toISOString()}","message":{"content":"go"}}\n${JSON.stringify(hit)}\n{"type":"last-prompt"}\n`);
+      utimesSync(f, new Date(hitAt), new Date(hitAt));
+    };
+    const now = Date.now();
+    chat(now - 45 * 60_000, now + 60 * 60_000);
+    expect(run("watch", "7", "demo", "working").out).toBe(`limit: the issue-7 chat hit the usage limit, resets ${ist(now + 60 * 60_000)} (Asia/Kolkata); a build chat carries on by itself after it\n`);
+    // Past the reset with no carry-on: stuck, naming the limit.
+    chat(now - 3 * 3600_000, now - 60 * 60_000);
+    expect(run("watch", "7", "demo", "working").out).toBe(`stuck: the issue-7 chat hit the usage limit and did not carry on after its ${ist(now - 60 * 60_000)} (Asia/Kolkata) reset, not waiting on you\n`);
+    const old = new Date(now - 45 * 60_000);
+    // A quoted limit line is not the error entry: still stuck.
+    writeFileSync(f, `{"type":"assistant","message":{"content":[{"type":"text","text":"hit your session limit · resets 2:30pm"}]}}\n`);
+    utimesSync(f, old, old);
+    expect(run("watch", "7", "demo", "working").out).toStartWith("stuck: ");
   });
 
   test("re-armed with crashed, the watch tells it once and waits for the next change", () => {

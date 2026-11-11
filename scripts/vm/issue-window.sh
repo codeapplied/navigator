@@ -177,6 +177,17 @@ idle_min() {
   echo $(( ( $(date +%s) - $(stat -c %Y "$f") ) / 60 ))
 }
 
+# Is the build chat waiting out a usage limit (#887)? limit-replay.ts --at-limit reads its newest saved chat: prints
+# the reset (e.g. "2:30pm (Asia/Kolkata)"), exit 0 while the reset is ahead, 2 once it passed with no carry-on,
+# 1 when the last turn line is no limit error (Claude quoting a limit line is none).
+limit_reset() {
+  local d f
+  d="$HOME/.claude/projects/$(printf %s "$wt" | sed 's/[^A-Za-z0-9]/-/g')"
+  f=$(ls -t "$d"/*.jsonl 2>/dev/null | head -1)
+  [ -n "$f" ] || return 1
+  bun "$(dirname "$SELF")/../limit-replay.ts" --at-limit "$f"
+}
+
 case "$cmd" in
   open)
     if [ -n "$after" ]; then
@@ -287,7 +298,10 @@ case "$cmd" in
     # A copy of this script with no launcher beside it starts Claude plainly, unrecorded.
     fl=$(dirname "$SELF")/family-launch.sh
     [ -x "$fl" ] || fl=
-    ${fl:+"$fl"} claude --name "$n-$slug" --model "$model" "issue $n" || code=$?
+    # A build chat starts with Remote Control off: with it on, Claude Code never waits out a usage limit to carry
+    # on at reset (2.1.311's auto-continue gate). The job seeker picked this for build chats only (#887, Q-887-1).
+    rc='{"remoteControlAtStartup":false}'
+    ${fl:+"$fl"} claude --settings "$rc" --name "$n-$slug" --model "$model" "issue $n" || code=$?
     while [ "$code" -ne 0 ]; do
       mkdir -p "$STATE" && echo "$code" > "$STATE/crashed-$n"
       echo
@@ -301,9 +315,9 @@ case "$cmd" in
       rm -f "$STATE/crashed-$n"
       code=0
       if compgen -G "$chats/*.jsonl" >/dev/null; then
-        claude --model "$model" -c || code=$?
+        claude --settings "$rc" --model "$model" -c || code=$?
       else
-        claude --name "$n-$slug" --model "$model" "issue $n" || code=$?
+        claude --settings "$rc" --name "$n-$slug" --model "$model" "issue $n" || code=$?
       fi
     done
     rm -f "$STATE/crashed-$n"
@@ -383,8 +397,16 @@ case "$cmd" in
       elif [ "${pr_checks:-}" = red ]; then now="check red on #$pr"
       elif [ -n "$waiting" ]; then now="waiting on you"
       elif idle=$(idle_min) && [ "$idle" -ge "${ISSUE_STUCK_MIN:-30}" ]; then
-        # The same words while it lasts, so a re-armed watch tells it once.
-        now="stuck: no saved line in the issue-$n chat for ${ISSUE_STUCK_MIN:-30}+ min, not waiting on you"
+        # The same words while it lasts, so a re-armed watch tells it once. A chat at the usage limit is
+        # waiting for its reset, not stuck (#887).
+        lim=0; reset=$(limit_reset) || lim=$?
+        if [ "$lim" -eq 0 ]; then
+          now="limit: the issue-$n chat hit the usage limit, resets ${reset:-soon}; a build chat carries on by itself after it"
+        elif [ "$lim" -eq 2 ]; then
+          now="stuck: the issue-$n chat hit the usage limit and did not carry on after its ${reset:-} reset, not waiting on you"
+        else
+          now="stuck: no saved line in the issue-$n chat for ${ISSUE_STUCK_MIN:-30}+ min, not waiting on you"
+        fi
       else now=working
       fi
       [ "$now" = "$last" ] || { echo "$now"; exit 0; }

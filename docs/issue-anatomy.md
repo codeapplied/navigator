@@ -25,7 +25,7 @@ flowchart TD
   Choice --> Grill
   Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when, last box the Check line · Decisions · Not included · Links),<br/>comments 'body updated'"]
   Body --> Pane["🤖 issue-window.sh open:<br/>worktree issue-n-slug from origin/main,<br/>new chat in a split pane, on Sonnet or Opus,<br/>told 'issue n'"]
-  Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports answered, waiting, check red, merged,<br/>crashed or stuck (#873),<br/>ends at the change map or pane closed"]
+  Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports answered, waiting, check red, merged,<br/>crashed, stuck (#873) or at the limit (#887),<br/>ends at the change map or pane closed"]
   Pane --> Build["🤖 builds in the pane: commit per step,<br/>ticks each box as it finishes"]
   Build --> Review["🤖 bun test, then review-model.ts picks<br/>skip · Sonnet · Opus; yaarjoy-navi-pr-review reads the diff"]
   Review -- "bugs" --> Fixes["🤖 ✅ one-line comment as codeapplied-reviewer[bot],<br/>Claude fixes, stamps the decision"]
@@ -167,7 +167,7 @@ Every chat that changes navigator works in its own worktree on its own branch, f
 
 | Kind | Made by | Folder · branch | Held by | Merged | Removed |
 |---|---|---|---|---|---|
-| Issue's own pane | `issue-window.sh open <n> <slug> [opus]`, plain git; the build chat starts on Sonnet unless the start check picked Opus (#551) | `.claude/worktrees/issue-<n>-<slug>` · same name | the chat started inside it (work guard claim at SessionStart) | from inside: push, PR, auto-merge via `gh-app` | on `/exit` by `issue-window.sh run`, after leftovers are pushed (WIP commit, draft PR); kept only when the push fails or a file looks like a key/password, or after a crash (`r` resumes) |
+| Issue's own pane | `issue-window.sh open <n> <slug> [opus]`, plain git; the build chat starts on Sonnet unless the start check picked Opus (#551), with Remote Control off so it carries on by itself after a usage limit (#887) | `.claude/worktrees/issue-<n>-<slug>` · same name | the chat started inside it (work guard claim at SessionStart) | from inside: push, PR, auto-merge via `gh-app` | on `/exit` by `issue-window.sh run`, after leftovers are pushed (WIP commit, draft PR); kept only when the push fails or a file looks like a key/password, or after a crash (`r` resumes) |
 | No issue (quick work) | `EnterWorktree <slug>` | `.claude/worktrees/<slug>` · `worktree-<slug>` | the chat that entered it | `ExitWorktree` keep, then push and PR from the main folder | `git worktree remove` right after the push |
 | `~/.claude` change | `git -C ~/.claude worktree add ~/claude-wt/<branch> -b <branch>`; required for behaviour files (hooks, settings, rules, skills, agents, output styles, `CLAUDE.md`): `claude-autocommit.sh` refuses their direct edit, and the PR names its navigator issue (#532) | `~/claude-wt/<branch>` | the chat that made it | into `claude-config` main by a reviewed PR, then the live merge (#560) | by hand; merged ones linger (#369) |
 
