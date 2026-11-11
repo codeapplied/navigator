@@ -15,6 +15,9 @@
 //   bun scripts/relay/wait.ts <issue> [Q-<issue>-<n>]   wait for that question, or for any on the issue
 //   bun scripts/relay/wait.ts <issue> --once            print each answered-and-noted question now, one line each,
 //                                                       and exit: issue-window.sh watch reads it every 2 min
+//   bun scripts/relay/wait.ts <issue> --open           print each Question still waiting (asked, nudged, or answered
+//                                                       and not spent), "open Q-<n>-<k> <state>", and exit: family.ts
+//                                                       reads it before a parent's /exit (#924)
 //
 // A tick wakes nobody until the answered note lands (about 15 s later on #867); a question answered but never
 // noted (the Action stopped) waits here, and #870's reconciler finds it. ANSWER_WAIT_EVERY sets the seconds
@@ -75,15 +78,17 @@ export async function wait(n: number, want: string | undefined, deps: Deps, ever
 if (import.meta.main) {
   const [issue, arg] = Bun.argv.slice(2);
   const usage = () => {
-    console.error("usage: bun scripts/relay/wait.ts <issue> [Q-<issue>-<n> | --once]");
+    console.error("usage: bun scripts/relay/wait.ts <issue> [Q-<issue>-<n> | --once | --open]");
     process.exit(2);
   };
   if (!/^\d+$/.test(issue ?? "")) usage();
   const n = Number(issue);
-  const want = arg && arg !== "--once" ? arg : undefined;
+  const want = arg && !arg.startsWith("--") ? arg : undefined;
   if (want && (!QID.test(want) || want.match(QID)![1] !== issue)) usage();
   const { record } = await import("./record-choices.ts");
-  if (arg === "--once") {
+  if (arg === "--open") {
+    for (const s of questionsOf(record(n), n, new Date())) if (s.unreadable || WAITING.includes(s.state)) console.log(`open ${s.q} ${s.state}`);
+  } else if (arg === "--once") {
     for (const s of questionsOf(record(n), n, new Date())) if (!s.unreadable && s.state === "answered" && s.noted) console.log(`answered ${s.q}`);
   } else {
     const every = Number(process.env.ANSWER_WAIT_EVERY ?? 30) * 1000;
