@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { columnOf, dedupe, isChild, side, table, type Ask } from "./stall.ts";
+import { columnOf, dedupe, isChild, side, split, table, type Ask } from "./stall.ts";
 
 const ask = (topic: string, asked: string, askedAt = 0, waitedMs = 60_000): Ask => ({ chat: "c", topic, asked, askedAt, waitedMs, answered: true });
 
@@ -38,5 +38,19 @@ describe("counting", () => {
   test("an unanswered ask counts, with no minutes", () => {
     const s = side([{ ...ask("merge", "merge?"), answered: false, waitedMs: 0 }]);
     expect(s.byKind.get("merge")).toEqual({ n: 1, ms: [] });
+  });
+});
+
+describe("the after count (#898)", () => {
+  test("only chats started after the cutoff count; older chats are listed apart", () => {
+    const cut = 1_000;
+    const r = split([
+      { ...ask("merge", "a", 500), chatFirst: 0 },
+      { ...ask("merge", "b", 1_500), chatFirst: 0 },
+      { ...ask("merge", "c", 1_600), chatFirst: 1_200 },
+    ], cut);
+    expect(r.before.map((a) => a.asked)).toEqual(["a"]);
+    expect(r.after.map((a) => a.asked)).toEqual(["c"]);
+    expect(r.oldChats.map((a) => a.asked)).toEqual(["b"]);
   });
 });
