@@ -60,3 +60,18 @@ test("the digest lists each call with its undo, the overrides, and the rows move
   expect(d).toContain("Moved to ask-me (2+ overrides in 14 days): merge.");
   expect(digest("", 0)).toEqual(["No calls made without you in this window."]);
 });
+
+test("move <row> back: a restore clears the row's overrides; new ones count again", () => {
+  const f = file();
+  const now = Date.parse("2026-11-20T00:00:00Z");
+  const o = (when: string) => add({ at: new Date(when), chat: "a", kind: "merge", what: "changed it", undo: OVERRIDE_UNDO, override: true }, f);
+  o("2026-11-15T00:00:00Z"); o("2026-11-16T00:00:00Z");
+  expect(demoted(readFileSync(f, "utf8"), now)).toEqual(["merge"]);
+  add({ at: new Date("2026-11-17T00:00:00Z"), chat: "a", kind: "merge", what: "moved back", undo: OVERRIDE_UNDO, restore: true }, f);
+  expect(demoted(readFileSync(f, "utf8"), now)).toEqual([]);
+  o("2026-11-18T00:00:00Z");
+  expect(demoted(readFileSync(f, "utf8"), now)).toEqual([]);
+  o("2026-11-19T00:00:00Z");
+  expect(demoted(readFileSync(f, "utf8"), now)).toEqual(["merge"]);
+  expect(digest(readFileSync(f, "utf8"), 0, now).join("\n")).not.toContain("| moved back |");
+});

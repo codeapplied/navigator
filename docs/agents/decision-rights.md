@@ -32,7 +32,7 @@ Sorted by how easy the call is to undo, easiest first. Counts are from the waits
 | Submit or Send (an application, an email, an outreach) | Waits | none | 2 |
 | A payment | Waits | none | |
 
-A call that fits two rows takes the one lower in the table. When the job seeker undoes or overrides a call made alone, Claude logs it on its row: `bun scripts/decision-log.ts override <kind> "<what they changed>"`. A row overridden twice in 14 days moves to ask-me by itself (`decision-log.ts demoted`; reverses #822's ask-first, by #895's agreed ask "a row I keep overriding moves to ask-me"): a parent asks the job seeker instead of deciding it, and a child refuses it sent as a parent call. "move <row> back" from the job seeker undoes it, logged as a call of theirs. The digest of every call made alone, with its undo: `bun scripts/decision-log.ts digest [--days N]` (#898).
+A call that fits two rows takes the one lower in the table. When the job seeker undoes or overrides a call made alone, Claude logs it on its row: `bun scripts/decision-log.ts override <kind> "<what they changed>"`. A row overridden twice in 14 days moves to ask-me by itself (`decision-log.ts demoted`; reverses #822's ask-first, by #895's agreed ask "a row I keep overriding moves to ask-me"): a parent asks the job seeker instead of deciding it, and a child refuses it sent as a parent call. "move <row> back" from the job seeker undoes it: `bun scripts/decision-log.ts restore <kind>`, after which only new overrides count. The digest of every call made alone, with its undo: `bun scripts/decision-log.ts digest [--days N]` (#898).
 
 ## The waits record
 
