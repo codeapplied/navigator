@@ -2,10 +2,12 @@
 // (#914 D4). next-issue.ts takes the first ready one in this order. The reason for each place is a row in
 // the parent's Decisions, written when the order is set.
 //
-// Run: bun scripts/vm/issue-order.ts <parent> <n> [<n>...]          puts the listed sub-issues first, in
-//        that order; the rest keep their order after them. Prints each move, then the new order.
-//      bun scripts/vm/issue-order.ts <parent> <n>... --dry-run      prints the moves, changes nothing
-// Each move is one 'gh-app gh api --write' call, so the job seeker sees a box for it (#837).
+// Run: bun scripts/vm/issue-order.ts <parent> <n> [<n>...]   reads only: prints the moves that put the listed
+//        sub-issues first, in that order (the rest keep their order after them), each as the command that makes it.
+// Claude runs each printed command as its own Bash call, so the job seeker sees a box for each (#837): a write
+// run from inside this script would show none. The command is GraphQL's reprioritizeSubIssue, not the REST
+// sub_issues/priority path: gh-app refuses every sub_issue write there, to keep a link from making a loop (#827),
+// and a reorder makes no link (Q-914-2 A). Run it again after the moves: it prints "already in that order".
 // Exit 0 done, 1 refused (a number that isn't a sub-issue of the parent), 2 usage.
 // Tests: bun test scripts/vm/issue-order.test.ts
 
@@ -36,27 +38,25 @@ function gh(args: string[]): string {
 
 if (import.meta.main) {
   const a = process.argv.slice(2);
-  const dry = a.includes("--dry-run");
-  const [parent, ...wanted] = a.filter((x) => x !== "--dry-run").map(Number);
+  const [parent, ...wanted] = a.map(Number);
   if (!parent || !wanted.length || [parent, ...wanted].some((x) => !Number.isInteger(x) || x < 1) || new Set(wanted).size !== wanted.length) {
-    console.error("usage: bun scripts/vm/issue-order.ts <parent> <n> [<n>...] [--dry-run]");
+    console.error("usage: bun scripts/vm/issue-order.ts <parent> <n> [<n>...]");
     process.exit(2);
   }
-  const subs = (JSON.parse(gh(["api", `${API}/${parent}/sub_issues?per_page=100`])) as any[]).map((s) => ({ n: s.number as number, id: s.id as number }));
+  const subs = (JSON.parse(gh(["api", `${API}/${parent}/sub_issues?per_page=100`])) as any[]).map((s) => ({ n: s.number as number, id: s.node_id as string }));
   const idOf = new Map(subs.map((s) => [s.n, s.id]));
   const missing = wanted.filter((n) => !idOf.has(n));
   if (missing.length) {
     console.error(`refused: not a sub-issue of #${parent}: ${missing.map((n) => `#${n}`).join(" ")}`);
     process.exit(1);
   }
+  const parentId = JSON.parse(gh(["api", `${API}/${parent}`])).node_id as string;
   const moves = plan(subs.map((s) => s.n), wanted);
   for (const m of moves) {
     const where = m.after !== null ? `after #${m.after}` : `before #${m.before}`;
-    console.log(`${dry ? "would move" : "move"} #${m.n} ${where}`);
-    if (dry) continue;
-    const pos = m.after !== null ? ["-F", `after_id=${idOf.get(m.after)}`] : ["-F", `before_id=${idOf.get(m.before!)}`];
-    gh(["api", "--write", "-X", "PATCH", `${API}/${parent}/sub_issues/priority`, "-F", `sub_issue_id=${idOf.get(m.n)}`, ...pos]);
+    const pos = m.after !== null ? `afterId: "${idOf.get(m.after)}"` : `beforeId: "${idOf.get(m.before!)}"`;
+    console.log(`# move #${m.n} ${where}`);
+    console.log(`/home/joy/.local/bin/gh-app gh api --write graphql -f 'query=mutation { reprioritizeSubIssue(input: { issueId: "${parentId}", subIssueId: "${idOf.get(m.n)}", ${pos} }) { issue { number } } }'`);
   }
-  if (!moves.length) console.log("already in that order");
-  if (!dry) console.log("order: " + (JSON.parse(gh(["api", `${API}/${parent}/sub_issues?per_page=100`])) as any[]).map((s) => `#${s.number}`).join(" "));
+  if (!moves.length) console.log("already in that order: " + subs.map((s) => `#${s.n}`).join(" "));
 }
