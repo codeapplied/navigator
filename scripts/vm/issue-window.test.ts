@@ -444,11 +444,20 @@ describe("watch", () => {
     buildPane();
     mkdirSync(chats, { recursive: true });
     const f = join(chats, "a.jsonl");
-    const hit = { type: "assistant", isApiErrorMessage: true, error: "rate_limit", message: { content: [{ type: "text", text: "You've hit your session limit · resets 2:30pm (Asia/Kolkata)" }] } };
-    writeFileSync(f, `{"type":"user","message":{"content":"go"}}\n${JSON.stringify(hit)}\n{"type":"last-prompt"}\n`);
-    const old = new Date(Date.now() - 45 * 60_000);
-    utimesSync(f, old, old);
-    expect(run("watch", "7", "demo", "working").out).toBe("limit: the issue-7 chat hit the usage limit, resets 2:30pm (Asia/Kolkata); a build chat carries on by itself after it\n");
+    // The reset as Claude Code words it, in IST: "2:30pm".
+    const ist = (ms: number) => { const d = new Date(ms + 330 * 60_000); const h = d.getUTCHours(), m = d.getUTCMinutes(); return `${h % 12 || 12}:${String(m).padStart(2, "0")}${h < 12 ? "am" : "pm"}`; };
+    const chat = (hitAt: number, resetAt: number) => {
+      const hit = { type: "assistant", timestamp: new Date(hitAt).toISOString(), isApiErrorMessage: true, error: "rate_limit", message: { content: [{ type: "text", text: `You've hit your session limit · resets ${ist(resetAt)} (Asia/Kolkata)` }] } };
+      writeFileSync(f, `{"type":"user","timestamp":"${new Date(hitAt - 60_000).toISOString()}","message":{"content":"go"}}\n${JSON.stringify(hit)}\n{"type":"last-prompt"}\n`);
+      utimesSync(f, new Date(hitAt), new Date(hitAt));
+    };
+    const now = Date.now();
+    chat(now - 45 * 60_000, now + 60 * 60_000);
+    expect(run("watch", "7", "demo", "working").out).toBe(`limit: the issue-7 chat hit the usage limit, resets ${ist(now + 60 * 60_000)} (Asia/Kolkata); a build chat carries on by itself after it\n`);
+    // Past the reset with no carry-on: stuck, naming the limit.
+    chat(now - 3 * 3600_000, now - 60 * 60_000);
+    expect(run("watch", "7", "demo", "working").out).toBe(`stuck: the issue-7 chat hit the usage limit and did not carry on after its ${ist(now - 60 * 60_000)} (Asia/Kolkata) reset, not waiting on you\n`);
+    const old = new Date(now - 45 * 60_000);
     // A quoted limit line is not the error entry: still stuck.
     writeFileSync(f, `{"type":"assistant","message":{"content":[{"type":"text","text":"hit your session limit · resets 2:30pm"}]}}\n`);
     utimesSync(f, old, old);

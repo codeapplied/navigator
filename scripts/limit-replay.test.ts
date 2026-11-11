@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { hitsIn, report, resetAt } from "./limit-replay.ts";
+import { atLimit, hitsIn, report, resetAt } from "./limit-replay.ts";
 
 const user = (ts: string, content: any, extra = {}) => ({ type: "user", timestamp: ts, message: { content }, ...extra });
 const said = (ts: string, t: string) => ({ type: "assistant", timestamp: ts, message: { content: [{ type: "text", text: t }] } });
@@ -12,6 +12,19 @@ describe("resetAt", () => {
   });
   test("a reset past midnight rolls to the next day", () => {
     expect(new Date(resetAt(Date.parse("2026-10-31T17:27:00Z"), "1:30am")).toISOString()).toBe("2026-10-31T20:00:00.000Z");
+  });
+});
+
+describe("atLimit", () => {
+  const hit = [user("2026-11-10T08:40:00Z", "go"), limit("2026-11-10T08:46:00Z"), { type: "last-prompt" }];
+  test("waiting until the reset (2:30pm IST = 09:00Z) plus slack", () => {
+    expect(atLimit(hit, Date.parse("2026-11-10T09:02:00Z"))).toEqual({ reset: "2:30pm (Asia/Kolkata)", passed: false });
+  });
+  test("passed once the reset and slack are behind", () => {
+    expect(atLimit(hit, Date.parse("2026-11-10T09:06:00Z"))?.passed).toBe(true);
+  });
+  test("a chat that carried on is not at the limit", () => {
+    expect(atLimit([...hit, user("2026-11-10T09:01:00Z", "Your claude.ai usage limit has reset. Continue the task", { isMeta: true })])).toBeNull();
   });
 });
 

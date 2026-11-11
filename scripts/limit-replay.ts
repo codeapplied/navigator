@@ -84,8 +84,28 @@ export function report(hits: Hit[], md: boolean): string {
   return out.join("\n");
 }
 
+// The watch's question (issue-window.sh, #887): is this chat waiting out a usage limit right now? Yes when its last
+// turn line is the limit error and the reset, plus the 30-90 s Claude Code waits and a little slack, is still ahead.
+export function atLimit(entries: any[], now = Date.now(), slackMs = 5 * 60000): { reset: string; passed: boolean } | null {
+  const lines = entries.filter((x) => x && (x.type === "user" || x.type === "assistant") && x.timestamp && !x.isSidechain);
+  const x = lines.at(-1);
+  if (!x || x.type !== "assistant" || x.isApiErrorMessage !== true || x.error !== "rate_limit") return null;
+  const m = text(x.message?.content).match(/limit · resets ([0-9:apm]+)(\s*\([^)]*\))?/);
+  if (!m) return null;
+  return { reset: m[1] + (m[2] ?? ""), passed: now > resetAt(Date.parse(x.timestamp), m[1]) + slackMs };
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
+  // bun scripts/limit-replay.ts --at-limit <chat.jsonl>: prints the reset; exit 0 still waiting, 2 reset passed, 1 not at the limit
+  if (args[0] === "--at-limit") {
+    let entries: any[] = [];
+    try { entries = readFileSync(args[1], "utf8").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }); } catch {}
+    const a = atLimit(entries);
+    if (!a) process.exit(1);
+    console.log(a.reset);
+    process.exit(a.passed ? 2 : 0);
+  }
   const i = args.indexOf("--since");
   const since = i >= 0 ? Date.parse(args[i + 1] + "T00:00:00+05:30") : Date.now() - 14 * 86400000;
   const root = process.env.LIMIT_REPLAY_ROOT ?? join(process.env.HOME ?? "/home/joy", ".claude/projects");
