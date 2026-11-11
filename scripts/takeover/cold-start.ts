@@ -5,8 +5,9 @@
 //       picks every issue whose first start check in the saved chats falls in the window (the lowest numbers
 //       first) and writes, per issue: issue-<n>.md, the issue as it stood one second before that start (the only
 //       input the cold agent gets), and chat-<n>.md, that chat from the start on (only the truth writer gets it)
-//   bun scripts/takeover/cold-start.ts total <scores.jsonl>
-//       sums a scorer's lines: next step matched, decisions recall and precision
+//   bun scripts/takeover/cold-start.ts total <scores.jsonl> [--truth truth.jsonl]
+//       sums a scorer's lines: next step matched, decisions recall and precision; --truth takes each issue's
+//       decision count from the truth file, so runs scored apart share one denominator
 //
 // The four agents, each told it may write one file only (#855 issuecomment-6793636154, the success line):
 //   truth     Sonnet: issue-<n>.md + chat-<n>.md -> truth.jsonl {issue, next, decisions[]}, written before any cold run
@@ -68,7 +69,12 @@ if (import.meta.main) {
   const [cmd, a1] = process.argv.slice(2);
   const arg = (k: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
   if (cmd === "total") {
-    const scores = readFileSync(a1, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const scores: Score[] = readFileSync(a1, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const tf = arg("--truth");
+    if (tf) {
+      const counts = new Map(readFileSync(tf, "utf8").trim().split("\n").map((l) => { const j = JSON.parse(l); return [j.issue, j.decisions.length]; }));
+      for (const s of scores) if (counts.has(s.issue)) { s.truth = counts.get(s.issue)!; s.hit = Math.min(s.hit, s.truth); }
+    }
     console.log(JSON.stringify(total(scores)));
   } else if (cmd === "prep" && a1) {
     const since = istStart(arg("--since") ?? "2026-11-04"), until = istStart(arg("--until") ?? "2026-11-10") + DAY;
