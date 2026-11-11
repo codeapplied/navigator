@@ -12,6 +12,8 @@
 # (mcpOAuth) and everything else stay. A running chat reloads the login file when its
 # last-changed time moves, so the swap reaches open chats too (Claude Code 2.1.292).
 # Before a swap the signed-in account is saved again, so its renewed login is kept.
+# save and use hold Claude Code's own lock on the login file while they run (#927), so two swaps at
+# once take turns, and the second finds the account already swapped.
 # Never prints a token.
 set -euo pipefail
 umask 077
@@ -21,6 +23,25 @@ cred=${CLAUDE_CREDENTIALS:-$HOME/.claude/.credentials.json}
 cfg=${CLAUDE_GLOBAL_CONFIG:-$HOME/.claude.json}
 
 die() { printf 'claude-account: %s\n' "$1" >&2; exit "${2:-1}"; }
+
+# Claude Code's own lock on the login file (#927): a folder beside it, made with mkdir, counted stale once
+# its time is 15 s old (Claude Code 2.1.311, proper-lockfile). Holding it while we write means no chat's
+# token renewal lands halfway through a swap. Waits up to about 10 s, then gives up and writes nothing.
+lock=${CLAUDE_STORAGE_LOCK:-$(dirname "$cred")/.storage-write.lock}
+locked=0
+take_lock() {
+  local tries=0 age
+  while ! mkdir "$lock" 2>/dev/null; do
+    age=$(( $(date +%s) - $(stat -c %Y "$lock" 2>/dev/null || date +%s) ))
+    if [ "$age" -gt 15 ]; then rmdir "$lock" 2>/dev/null || true; continue; fi
+    tries=$((tries + 1))
+    [ "$tries" -le "${CLAUDE_LOCK_TRIES:-50}" ] || die "the login file is locked by another writer (${lock}); try again"
+    sleep 0.2
+  done
+  locked=1
+  trap 'drop_lock' EXIT
+}
+drop_lock() { if [ "$locked" = 1 ]; then rmdir "$lock" 2>/dev/null || true; locked=0; fi; }
 
 current() { jq -r '.oauthAccount.emailAddress // empty' "$cfg" 2>/dev/null | sed 's/@.*//'; }
 
@@ -112,8 +133,8 @@ case ${1:-list} in
   list) list ;;
   current) current ;;
   info) info ;;
-  save) save ;;
-  use) shift; use "${1:-}" ;;
+  save) take_lock; save ;;
+  use) shift; take_lock; use "${1:-}" ;;
   -h|--help|help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "unknown command: $1 (list, current, save, use <name>)" 2 ;;
 esac

@@ -1,5 +1,5 @@
 import { test, expect, beforeEach, afterAll } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync, readFileSync, statSync, existsSync, readdirSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, statSync, existsSync, readdirSync, mkdirSync, rmdirSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -150,3 +150,53 @@ test("save with no one signed in fails plainly", () => {
   expect(r.err).toContain("no account signed in");
   expect(existsSync(store)).toBe(false);
 });
+
+// Claude Code's own lock on the login file (#927): a folder beside it, stale after 15 s.
+const lock = join(root, ".storage-write.lock");
+const twoSaved = () => {
+  run("save");
+  signIn("beta", "tok-b");
+  run("save");
+};
+
+test("use holds the lock while it writes and leaves none behind", () => {
+  twoSaved();
+  expect(run("use", "alpha").code).toBe(0);
+  expect(existsSync(lock)).toBe(false);
+}, 20000);
+
+test("a lock another writer holds makes use wait, then give up writing nothing", () => {
+  twoSaved();
+  mkdirSync(lock);
+  const p = Bun.spawnSync(["bash", TOOL, "use", "alpha"], { env: { ...env, CLAUDE_LOCK_TRIES: "2" }, stdout: "pipe", stderr: "pipe" });
+  expect(p.exitCode).toBe(1);
+  expect(p.stderr.toString()).toContain("locked by another writer");
+  expect(read(cred).claudeAiOauth.accessToken).toBe("tok-b");
+  expect(run("current").out).toBe("beta");
+  expect(existsSync(lock)).toBe(true); // someone else's lock is never taken
+  rmdirSync(lock);
+}, 20000);
+
+test("a stale lock (a writer that died) is taken over", () => {
+  twoSaved();
+  mkdirSync(lock);
+  const old = new Date(Date.now() - 20000);
+  utimesSync(lock, old, old);
+  expect(run("use", "alpha")).toMatchObject({ code: 0, out: "now alpha (was beta)" });
+  expect(existsSync(lock)).toBe(false);
+}, 20000);
+
+test("two swaps at once take turns: logins never cross accounts", async () => {
+  twoSaved();
+  const go = (n: string) => Bun.spawn(["bash", TOOL, "use", n], { env, stdout: "pipe", stderr: "pipe" });
+  for (let i = 0; i < 5; i++) {
+    const ps = [go("alpha"), go("beta"), go("alpha")];
+    await Promise.all(ps.map((p) => p.exited));
+    for (const p of ps) expect(p.exitCode).toBe(0);
+    const now = run("current").out;
+    expect(read(cred).claudeAiOauth.accessToken).toBe(now === "alpha" ? "tok-a" : "tok-b");
+    expect(read(join(store, "alpha", "login.json")).claudeAiOauth.accessToken).toBe("tok-a");
+    expect(read(join(store, "beta", "login.json")).claudeAiOauth.accessToken).toBe("tok-b");
+  }
+  expect(existsSync(lock)).toBe(false);
+}, 20000);
