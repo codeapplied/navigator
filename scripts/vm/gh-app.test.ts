@@ -545,3 +545,13 @@ test("--add-sub-issue is checked like --parent; one issue and one link per edit;
   const r = run(["gh", "issue", "edit", "1", "--add-blocked-by", "2"]);
   expect([r.code, r.err.includes("couldn't read"), r.log.includes("gh issue edit")]).toEqual([2, true, false]);
 });
+
+test("removing a link, and a batch edit with no link flag, still run; a value-taking flag's number is no second issue (#827)", () => {
+  graph({});
+  for (const args of [["edit", "812", "--remove-blocked-by", "816"], ["edit", "812", "--remove-blocking", "816"], ["edit", "812", "--remove-sub-issue", "816"],
+    ["edit", "101", "102", "--add-label", "x"], ["edit", "1", "--add-blocked-by", "2", "--milestone", "7"]]) {
+    rmSync(log, { force: true });
+    const r = run(["gh", "issue", ...args]);
+    expect([r.code, r.log.includes("gh issue edit " + args.slice(1).join(" "))]).toEqual([0, true]);
+  }
+});
