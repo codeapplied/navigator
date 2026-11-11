@@ -5,17 +5,24 @@ const n = (number: number, o: Partial<Node> = {}): Node => ({ number, title: `t$
 
 test("picks the ready sibling after the done one, with its reason", () => {
   const fam = [n(1, { open: false }), n(2, { blockedBy: [{ number: 1, open: false }] }), n(3, { blockedBy: [{ number: 2, open: true }] })];
-  expect(pick(fam, [], 1)).toBe("next: #2 t2 · after #1; ready: every blocker closed; unblocks 1 in the family");
+  expect(pick(fam, [], 1)).toBe("next: #2 t2 · after #1; ready: every blocker closed; first ready in the sub-issue order");
 });
 
 test("skips blocked, In progress and container issues, and the done one", () => {
   const fam = [n(5), n(6, { blockedBy: [{ number: 99, open: true }] }), n(7), n(8, { children: [9] }), n(9)];
-  expect(pick(fam, [7], 5)).toBe("next: #9 t9 · after #5; ready: every blocker closed");
+  expect(pick(fam, [7], 5)).toBe("next: #9 t9 · after #5; ready: every blocker closed; first ready in the sub-issue order");
 });
 
-test("prefers the one that unblocks the most, then the lowest number", () => {
-  const fam = [n(4), n(3), n(2), n(10, { blockedBy: [{ number: 4, open: true }] }), n(11, { blockedBy: [{ number: 4, open: true }] })];
-  expect(pick(fam, [], null)).toStartWith("next: #4 t4 · ready: every blocker closed; unblocks 2 in the family; 2 other ready: #2 #3");
+test("takes the first ready in the sub-issue order, over a lower number or more unblocked (#914, reversing #873's tie-break)", () => {
+  // #830 on 2026-11-11: its order put #383 before #839; the old rule took #839 (unblocks 1).
+  const fam = [n(855), n(383), n(839), n(840, { blockedBy: [{ number: 839, open: true }] }), n(831)];
+  expect(pick(fam, [], null)).toBe("next: #855 t855 · ready: every blocker closed; first ready in the sub-issue order; 3 other ready: #383 #839 #831");
+  expect(pick(fam, [855], null)).toStartWith("next: #383 t383");
+});
+
+test("nested sub-issues sit where the walk puts them: right after their container", () => {
+  const fam = [n(1, { open: false }), n(2, { children: [3, 4] }), n(3, { open: false }), n(4), n(5)];
+  expect(pick(fam, [], null)).toStartWith("next: #4 t4");
 });
 
 test("nothing ready: none, naming what holds each open issue; never an issue outside the family", () => {
