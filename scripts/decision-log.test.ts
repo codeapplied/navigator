@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { add, entries, line } from "./decision-log";
+import { add, demoted, digest, entries, line, parse, OVERRIDE_UNDO } from "./decision-log";
 
 const file = () => join(mkdtempSync(join(tmpdir(), "decision-log-test-")), "decision-log.md");
 const at = new Date("2026-11-07T09:00:00Z");
@@ -24,4 +24,39 @@ test("the first add writes the header; later adds append", () => {
 
 test("an entry with no undo is refused", () => {
   expect(() => add({ at, chat: "a", what: "closed #12", undo: " " }, file())).toThrow(/undo/);
+});
+
+test("a call names its row; an unknown row or an override with none is refused", () => {
+  expect(line({ at, chat: "a", kind: "merge", what: "merged #905", undo: "revert" })).toBe("- 2026-11-07 14:30 IST · chat a · kind merge · merged #905 · undo: revert\n");
+  expect(() => add({ at, chat: "a", kind: "nope", what: "x", undo: "y" }, file())).toThrow(/unknown kind/);
+  expect(() => add({ at, chat: "a", override: true, what: "x", undo: "y" }, file())).toThrow(/override/);
+});
+
+test("lines parse back, old ones with no row included", () => {
+  expect(parse("- 2026-11-07 14:30 IST · chat a · kind merge · override: wanted a squash · undo: the job seeker's own call")).toMatchObject({ kind: "merge", override: true, what: "wanted a squash" });
+  expect(parse("- 2026-11-07 14:30 IST · chat a · closed #12 · undo: reopen #12")).toMatchObject({ kind: null, override: false, what: "closed #12", undo: "reopen #12" });
+});
+
+test("a row overridden twice in 14 days moves to ask-me; once, or long ago, does not", () => {
+  const f = file();
+  const now = Date.parse("2026-11-20T00:00:00Z");
+  const o = (when: string, kind: string) => add({ at: new Date(when), chat: "a", kind, what: "changed it", undo: OVERRIDE_UNDO, override: true }, f);
+  o("2026-11-19T00:00:00Z", "merge"); o("2026-11-18T00:00:00Z", "merge");
+  o("2026-11-19T00:00:00Z", "how");
+  o("2026-10-01T00:00:00Z", "housekeeping"); o("2026-10-02T00:00:00Z", "housekeeping");
+  expect(demoted(readFileSync(f, "utf8"), now)).toEqual(["merge"]);
+});
+
+test("the digest lists each call with its undo, the overrides, and the rows moved", () => {
+  const f = file();
+  add({ at, chat: "a", kind: "merge", what: "merged #905", undo: "revert PR #905" }, f);
+  add({ at, chat: "a", what: "posted a comment", undo: "delete it" }, f);
+  add({ at, chat: "b", kind: "merge", what: "wanted it held", undo: OVERRIDE_UNDO, override: true }, f);
+  add({ at, chat: "b", kind: "merge", what: "wanted it held again", undo: OVERRIDE_UNDO, override: true }, f);
+  const d = digest(readFileSync(f, "utf8"), 0, at.getTime()).join("\n");
+  expect(d).toContain("| merge (Alone) | 1 | 2 |");
+  expect(d).toContain("| merged #905 | revert PR #905 |");
+  expect(d).toContain("| wanted it held again |");
+  expect(d).toContain("Moved to ask-me (2+ overrides in 14 days): merge.");
+  expect(digest("", 0)).toEqual(["No calls made without you in this window."]);
 });
