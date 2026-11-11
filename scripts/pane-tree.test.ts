@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { allowed, edges, familyAt, lint, opensIn, paneRecs, mermaid, type Hist } from "./pane-tree.ts";
+import { allowed, edges, familyAt, lint, opensIn, paneProblems, paneRecs, mermaid, type Hist } from "./pane-tree.ts";
 import { chatInfo } from "./chats.ts";
 
 const T0 = Date.parse("2026-11-09T05:00:00Z");
@@ -83,4 +83,30 @@ test("lint allows a build's own test chat and an issue filed in its chat just be
   expect(allowed(es[0], issues.get(876))).toBe("test");
   expect(allowed(es[1], issues.get(883))).toBe("filed");
   expect(lint(es, T0, issues).map((x) => x.open.issue)).toEqual([884, 885, 886, 912]);
+});
+
+// A pane with no pane to name as its opener, opened by a background chat, is named by its launch record (#920).
+const BG = (id: string) => (id === "abc123abc123" ? "tooling-chat" : null);
+test("tmux records: a build opened by a background chat names that chat, not the job seeker (#920)", () => {
+  const r = paneRecs(`%11 CLAUDE_PANE=1 NAVI_PARENT=none NAVI_LAUNCH=abc123abc123 bash -lc '/s/issue-window.sh run 918 orphan-subs'
+%12 CLAUDE_PANE=1 NAVI_PARENT=none bash -lc '/s/issue-window.sh run 919 x'`, BG);
+  expect(r.map((x) => [x.pane, x.parent, x.bg])).toEqual([["%11", null, "tooling-chat"], ["%12", null, null]]);
+});
+
+test("live panes: a build with no parent, or whose parent sits in another tab, is listed; a background parent and a parent beside are not (#920)", () => {
+  const listing = `%1 $1 claude --name main
+%2 $1 CLAUDE_PANE=1 NAVI_PARENT=%1 bash -lc '/s/issue-window.sh run 1 beside'
+%3 $2 CLAUDE_PANE=1 NAVI_PARENT=%1 bash -lc '/s/issue-window.sh run 2 elsewhere'
+%4 $2 CLAUDE_PANE=1 NAVI_PARENT=none bash -lc '/s/issue-window.sh run 3 unrecorded'
+%5 $2 CLAUDE_PANE=1 NAVI_PARENT=none NAVI_LAUNCH=abc123abc123 bash -lc '/s/issue-window.sh run 4 background'
+%6 $2 CLAUDE_PANE=1 NAVI_PARENT=none NAVI_LAUNCH=ffffffffffff bash -lc '/s/issue-window.sh run 5 lost-record'
+%7 $2 CLAUDE_PANE=1 CLAUDE_FROM=%1 bash -lc 'claude --name side "issue 6"'
+%8 $1 CLAUDE_PANE=1 CLAUDE_FROM=%1 bash -lc 'claude --name side2 "issue 7"'
+%9 $2 claude --name mine`;
+  expect(paneProblems(listing, BG).map((x) => [x.pane, x.problem])).toEqual([
+    ["%3", "its opener %1 is in another tab"],
+    ["%4", "no opener recorded"],
+    ["%6", "its launch record ffffffffffff is missing"],
+    ["%7", "its opener %1 is in another tab"],
+  ]);
 });
