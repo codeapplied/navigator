@@ -3,8 +3,8 @@
 //
 // A message carries one of two authorities, on its first line:
 //   relay-authority: parent
-//       the parent's own call: only the Alone and Act-then-tell kinds, never one that waits for the job seeker,
-//       and never worded as the job seeker's answer
+//       the parent's own call: only the Alone and Act-then-tell kinds, never one that waits for the job seeker
+//       or that moved to ask-me (decision-log.ts demoted, #898), and never worded as the job seeker's answer
 //   relay-authority: job-seeker receipt=<id> q=<Q-id>
 //       the job seeker's yes, typed in a chat up this one's family line: the lines after the first are their
 //       words, word for word. The signer (signer.ts) holds the receipt: the hash of what they typed, the question
@@ -30,6 +30,7 @@ import { WAITING, lifeOf } from "./life.ts";
 import { github as answerGitHub } from "./answer.ts";
 import { hashOf, receipt as storeReceipt, type Chat, type Receipt } from "./signer.ts";
 import { myClaude, type Launch } from "../vm/family.ts";
+import { demotedNow } from "../decision-log.ts";
 
 const HOME = process.env.HOME ?? "/home/joy";
 export const LOG = process.env.AUTHORITY_LOG ?? join(HOME, ".cache/relay/authority.log");
@@ -48,6 +49,8 @@ export interface Deps {
   markUsed: (issue: number, qid: string, receiptId: string) => void;
   ancestors: (me: Chat) => Chat[];
   now: () => Date;
+  // Kinds the job seeker overrode often enough to move to ask-me (decision-log.ts, #898): a parent can't carry them.
+  demoted?: () => string[];
 }
 export interface Input { message: string; kind: string; issue: number; me: Chat }
 export type Verdict = { ok: true; authority: "parent" | "job-seeker"; line: string } | { ok: false; authority: string; reason: string };
@@ -69,6 +72,7 @@ export function judge(input: Input, deps: Deps): Verdict {
     if (h[2]) return no("parent", "a parent message carries no receipt: a receipt makes it job-seeker");
     if (PASSED_OFF.test(words)) return no("parent", "a parent decision worded as the job seeker's: send their signed words instead");
     if (k.right === "Waits") return no("parent", `${input.kind} waits for the job seeker (${k.row}): a parent message can't carry it`);
+    if (deps.demoted?.().includes(input.kind)) return no("parent", `${input.kind} moved to ask-me: the job seeker kept overriding the parent's calls of this kind (decision-log.ts demoted)`);
     return { ok: true, authority: "parent", line: `${input.kind} is ${k.right}: the parent's call` };
   }
 
@@ -153,6 +157,7 @@ export const live: Deps = {
   },
   ancestors: (me) => ancestorsIn(launches(), me),
   now: () => new Date(),
+  demoted: () => demotedNow(),
 };
 
 export function log(entry: Record<string, unknown>, path = LOG) {
@@ -171,7 +176,12 @@ if (import.meta.main) {
       v = me ? judge({ message, kind: flag("--kind")!, issue: Number(a), me }, live)
         : { ok: false, authority: "none", reason: "no claude process above this command" };
     } catch (e) { v = { ok: false, authority: "none", reason: `the check failed: ${(e as Error).message}` }; }
-    log({ at: new Date().toISOString(), issue: Number(a), kind: flag("--kind"), me, ok: v.ok, authority: v.authority, ...(v.ok ? { line: v.line } : { reason: v.reason }) });
+    // The receipt's hash, chat and prompt go in the log, so the week's lint (lint.ts) can trace the action to the
+    // line typed in a saved chat after the signer has pruned the receipt (#898).
+    const rid = message.split("\n")[0].match(/receipt=([0-9a-f]{16})/)?.[1];
+    const r = rid ? live.receipt(rid) : null;
+    log({ at: new Date().toISOString(), issue: Number(a), kind: flag("--kind"), me, ok: v.ok, authority: v.authority, ...(v.ok ? { line: v.line } : { reason: v.reason }),
+      ...(r ? { receipt: { id: r.id, hash: r.hash, session: r.session, promptId: r.promptId, at: r.at, qid: r.qid } } : {}) });
     if (v.ok) { console.log(`act: ${v.line}`); process.exit(0); }
     console.error(`refused (${v.authority}): ${v.reason}`);
     process.exit(1);

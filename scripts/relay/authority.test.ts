@@ -187,3 +187,11 @@ describe("the family line", () => {
     expect(ancestorsIn([launch(child, grand), launch(grand, child)], grand)).toEqual([grand, child]);
   });
 });
+
+describe("a row moved to ask-me (#898)", () => {
+  test("a parent message of a demoted kind is refused; other parent kinds still pass", () => {
+    const d = { ...deps(), demoted: () => ["merge"] };
+    expect(judge({ message: "relay-authority: parent\nmerge it", kind: "merge", issue: ISSUE, me: grand }, d)).toMatchObject({ ok: false, authority: "parent", reason: expect.stringMatching(/ask-me/) });
+    expect(judge({ message: "relay-authority: parent\nuse one PR", kind: "how", issue: ISSUE, me: grand }, d)).toMatchObject({ ok: true, authority: "parent" });
+  });
+});

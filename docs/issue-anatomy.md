@@ -97,6 +97,8 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/relay/wait.ts` | the asking chat's background wait: ends `answered Q-…` once the answered note is on GitHub, `ended Q-… <state>` once it can't be answered; `--once` feeds the build watch | #869 |
 | `scripts/relay/life.ts` | a Question's life as a state table every reader runs on | #864 |
 | `scripts/relay/authority.ts`, `signer.ts` | a child checks whose decision a parent's message carries: the parent's own (Alone, Act then tell) or the job seeker's typed yes, signed by `navi-signer` when typed; logs each refusal | #897 |
+| `scripts/relay/queue.ts`, `brief.ts` | the parent's one queue of what needs the job seeker across its family, oldest first; the goal and limits it sends each child at the start | #898 |
+| `scripts/relay/stall.ts`, `lint.ts` | proof: asks in a child's own pane and minutes lost, before and after; no child asked in its pane, no signed yes refused, every job-seeker action traces to a typed line | #861, #898 |
 | `scripts/relay/reconcile.ts` | every 5 min (`scripts/vm/systemd/relay-reconcile.*`): lists answers no chat spent, keeps `answer-waiting` in step, reopens an orphaned answer once | #870 |
 | `scripts/change-map.ts` | the facts for the closing change map, and open issues naming a changed file | #446, #669 |
 | `scripts/review-comment.ts` | builds and checks the PR review comment: one line, or a choice of everyday questions; code details folded; the decision stamp | #535 |
@@ -104,7 +106,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/vm/gh-app` review mode | posts the PR review comment as `codeapplied-reviewer[bot]`, a second GitHub App that can only read PRs and comment on them | #531 |
 | `scripts/issue-anatomy.ts` | checks this Parts table against the files on disk; `--write` adds and drops rows | #498 |
 | `scripts/slips.ts`, `docs/agents/slips.md` | Claude's own slips, from saved chats | #220 |
-| `scripts/waits.ts`, `docs/agents/decision-rights.md`, `scripts/decision-log.ts` | every wait on the job seeker from saved chats; which calls Claude makes alone, makes then tells, or leaves to the job seeker; the log of calls made alone (`~/navigator-data/decision-log.md`) | #822 |
+| `scripts/waits.ts`, `docs/agents/decision-rights.md`, `scripts/decision-log.ts` | every wait on the job seeker from saved chats; which calls Claude makes alone, makes then tells, or leaves to the job seeker; the log of calls made alone (`~/navigator-data/decision-log.md`), by row, with overrides, the digest and the rows moved to ask-me | #822, #898 |
 | **Hooks and mods** | | |
 | `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start (a claim whose chat no longer runs passes to the chat started there, or is dropped with its issues set back to Open; a claim under a minute old is never dead), lists other running chats' claims, releases the board claim at chat end, and every issue the chat started with `gh-project start` (main-folder chats too) | setup (2026-10-12), #142, #168, #340, #355, #360, #435, #448 |
 | `~/.claude/hooks/navigator-refresh.sh` | SessionStart: refreshes `origin/main` | setup (2026-10-12) |
