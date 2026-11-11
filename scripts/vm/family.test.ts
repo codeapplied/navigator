@@ -273,6 +273,15 @@ describe("launch from a chat with no pane (#920)", () => {
     expect(rec.parent).toEqual({ pane: "", pid: 501, start: "5001" });
   });
 
+  test("a background chat's process is not named claude: the daemon above it is not recorded (#920)", () => {
+    process_(599, "claude", 5990);               // `claude daemon run`: no session record
+    process_(600, "2.1.311", 6000, 599);          // the chat itself, named by its version
+    process_(601, "bash", 6010, 600);             // the tool call's shell
+    writeFileSync(join(sess, "600.json"), JSON.stringify({ pid: 600, procStart: "6000", kind: "bg", name: "bg-chat", sessionId: "s-bg-600" }));
+    const rec = JSON.parse(readFileSync(join(recs, `${fam(601, ["launch"]).out}.json`), "utf8"));
+    expect(rec.parent).toEqual({ pane: "", pid: 600, start: "6000", session: "s-bg-600", name: "bg-chat" });
+  });
+
   test("under no Claude it still refuses", () => {
     expect(fam(999, ["launch"]).code).toBe(2);
   });

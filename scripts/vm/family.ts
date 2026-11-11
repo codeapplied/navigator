@@ -82,12 +82,19 @@ function stat(pid: number): Stat | null {
 const comm = (pid: number) => { try { return readFileSync(join(PROC, String(pid), "comm"), "utf8").trim(); } catch { return ""; } };
 export const alive = (p: Proc) => stat(p.pid)?.start === p.start;
 
-// The Claude process this command runs under: the nearest ancestor named claude.
+// Claude Code's session record of a running chat, with its start time matching the process (#920).
+function hasSessionRecord(pid: number, start: string): boolean {
+  try { return String(JSON.parse(readFileSync(join(SESSIONS, `${pid}.json`), "utf8")).procStart) === start; } catch { return false; }
+}
+
+// The Claude process this command runs under: the nearest ancestor with a session record, or named
+// claude. A background chat's process is named by its version, and the `claude daemon run` above it is
+// named claude: the record is what tells the chat from the daemon (#920).
 export function myClaude(from = Number(process.env.FAMILY_SELF_PID ?? process.pid)): Proc | null {
   for (let pid = from, i = 0; pid > 1 && i < 64; i++) {
     const s = stat(pid);
     if (!s) return null;
-    if (comm(pid) === "claude") return { pid, start: s.start };
+    if (hasSessionRecord(pid, s.start) || comm(pid) === "claude") return { pid, start: s.start };
     pid = s.ppid;
   }
   return null;

@@ -20,6 +20,7 @@ test("finds build and chat opens; a read of the command opens nothing", () => {
   expect(opensIn(`tmux new-window -d -n issue-865 "CLAUDE_PANE=1 CLAUDE_FROM=$TMUX_PANE bash -lc 'claude --name main-865 \\"issue 865\\"; exec bash -l'"`, 2))
     .toEqual([{ at: 2, issue: 865, kind: "chat", name: "main-865" }]);
   expect(opensIn("grep 'issue-window.sh open 1 x' f", 3)).toEqual([]);
+  expect(opensIn("cd /w && bun test scripts/pane-tree.test.ts # issue-window.sh open 1 x", 4)).toEqual([]);
 });
 
 test("links a renamed child by its first typed line, and marks a build's open of another issue as a sibling open", () => {
@@ -102,11 +103,14 @@ test("live panes: a build with no parent, or whose parent sits in another tab, i
 %6 $2 CLAUDE_PANE=1 NAVI_PARENT=none NAVI_LAUNCH=ffffffffffff bash -lc '/s/issue-window.sh run 5 lost-record'
 %7 $2 CLAUDE_PANE=1 CLAUDE_FROM=%1 bash -lc 'claude --name side "issue 6"'
 %8 $1 CLAUDE_PANE=1 CLAUDE_FROM=%1 bash -lc 'claude --name side2 "issue 7"'
-%9 $2 claude --name mine`;
-  expect(paneProblems(listing, BG).map((x) => [x.pane, x.problem])).toEqual([
+%9 $2 claude --name mine
+%10 $2 CLAUDE_PANE=1 NAVI_PARENT=none NAVI_LAUNCH=dae000dae000 bash -lc '/s/issue-window.sh run 8 daemon-parent'`;
+  const BG2 = (id: string) => (id === "dae000dae000" ? "claude 379537" : BG(id));
+  expect(paneProblems(listing, BG2, (id) => id !== "dae000dae000").map((x) => [x.pane, x.problem])).toEqual([
     ["%3", "its opener %1 is in another tab"],
     ["%4", "no opener recorded"],
     ["%6", "its launch record ffffffffffff is missing"],
     ["%7", "its opener %1 is in another tab"],
+    ["%10", "its launch record dae000dae000 names a process with no session record"],
   ]);
 });
