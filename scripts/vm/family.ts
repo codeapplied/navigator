@@ -1,6 +1,6 @@
 // Which chat may reach which, by the family access matrix (#883). A chat opens a child chat in a
 // pane; the child may open its own. The one key a chat may type into another chat's pane is /exit,
-// into its own child, once the child's change map is posted; work words travel by SendMessage,
+// into its own child, on a Clean stop (same chat, idle, no open Question of its own; #924); work words travel by SendMessage,
 // and only up or down the family line, never to a sibling or the job seeker's own chat.
 //
 // Identity, checked live right before each send, never trusted from a name or a pane id alone:
@@ -43,7 +43,7 @@ export interface Facts {
   rel: Rel;
   tree: string;          // what was checked, named in every verdict
   broken?: string;       // an identity check that failed: the target is not who the tree says
-  changeMap?: boolean;   // own child's issue has a "## Change map" comment
+  openQuestion?: string | null; // own child's issue: "" none open, "Q-n-k, ..." open, null/absent not read
   issue?: number | null; // own child's issue, null for a chat on no issue
   idle?: boolean;        // own child's chat waits for input
 }
@@ -63,10 +63,11 @@ export function verdict(kind: Kind, f: Facts): Verdict {
   if (f.rel === "grandchild") return no("a grandchild: its own parent closes it");
   if (f.rel === "parent") return no("a child never types into its parent");
   if (f.rel !== "own child") return no(`/exit goes only into your own child, and this is ${f.rel === "other" ? "not in your family line" : `a ${f.rel === "root" ? "chat no chat opened" : f.rel}`}`);
-  if (f.issue == null) return no("your child is on no issue, so no change map shows it is done: ask the job seeker");
-  if (!f.changeMap) return no(`#${f.issue} has no change map yet`);
+  if (f.issue == null) return no("your child is on no issue, so no Question record shows it is clean: ask the job seeker");
   if (f.idle === false) return no("your child's chat is busy; typed keys would queue behind its work");
-  return yes(`/exit into your own child, #${f.issue}'s change map is posted`);
+  if (f.openQuestion == null) return no(`#${f.issue}'s open Questions could not be read`);
+  if (f.openQuestion) return no(`#${f.issue} has an open Question (${f.openQuestion}): its answer is the child's to spend, and a fresh chat would lose the context`);
+  return yes(`/exit into your own child, #${f.issue} is a Clean stop (same chat, idle, no open Question)`);
 }
 
 // --- live reads --------------------------------------------------------------------
@@ -209,10 +210,14 @@ export function resolve(to: string): { pane: string } | { error: string } {
   return { error: hits.length ? `the name ${to} is held by ${hits.length} running chats (${hits.map((h) => h.pane).join(", ")}): name the pane` : `no running chat is named ${to}` };
 }
 
-function changeMapPosted(n: number): boolean {
-  const p = Bun.spawnSync(["gh-app", "gh", "issue", "view", String(n), "--json", "comments",
-    "--jq", '[.comments[].body | select(startswith("## Change map"))] | length'], { stdout: "pipe", stderr: "pipe" });
-  return p.exitCode === 0 && Number(p.stdout.toString().trim()) > 0;
+// The Questions of issue n still waiting on the job seeker (asked, nudged, or answered and not yet spent), read
+// live from GitHub by `wait.ts <n> --open`: "" none, "Q-n-k, ..." some, null when the read failed.
+// FAMILY_OPEN_CMD replaces the command (tests).
+function openQuestions(n: number): string | null {
+  const argv = process.env.FAMILY_OPEN_CMD ? [process.env.FAMILY_OPEN_CMD, String(n)] : ["bun", join(import.meta.dir, "../relay/wait.ts"), String(n), "--open"];
+  const p = Bun.spawnSync(argv, { stdout: "pipe", stderr: "pipe" });
+  if (p.exitCode !== 0) return null;
+  return p.stdout.toString().split("\n").map((l) => l.match(/^open (Q-\d+-\w+)/)?.[1]).filter(Boolean).join(", ");
 }
 
 // This chat's Claude and, when it has none, no pane: `launch` records a background chat all the same (#920).
@@ -242,7 +247,7 @@ export function check(to: string, kind: Kind): Verdict {
   const t = resolve(to);
   if ("error" in t) return { ok: false, line: `refused: ${t.error}` };
   const f = relation(me, t.pane);
-  if (kind === "exit" && f.rel === "own child" && !f.broken && f.issue != null) f.changeMap = changeMapPosted(f.issue);
+  if (kind === "exit" && f.rel === "own child" && !f.broken && f.issue != null) f.openQuestion = openQuestions(f.issue);
   return verdict(kind, f);
 }
 

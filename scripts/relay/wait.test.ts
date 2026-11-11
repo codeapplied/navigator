@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { questionsOf, verdict, wait, type Seen } from "./wait.ts";
+import { openLines, questionsOf, verdict, wait, type Seen } from "./wait.ts";
 
 // #867's live run (#864), as GitHub returned it on 2026-11-09, cut back to what GitHub held at a past moment:
 // Q-867-4 was ticked 00:18:48Z, its answered note posted 00:19:01Z, spent 00:22:10Z.
@@ -98,4 +98,18 @@ test("a good read clears the failed reads: 4 failures, a read, 4 failures, then 
     sleep: async () => { i++; },
   };
   expect(await wait(867, "Q-867-4", deps)).toBe("answered Q-867-4");
+});
+
+// #924: --open is the gate a parent's /exit reads: asked, nudged, answered-unspent and unreadable are open; spent ones are not.
+test("--open lists every Question still waiting and every unreadable one, and none that ended", () => {
+  const seen: Seen[] = [
+    { q: "Q-9-1", state: "asked", noted: false },
+    { q: "Q-9-2", state: "nudged", noted: false },
+    { q: "Q-9-3", state: "answered", noted: true },
+    { q: "Q-9-4", state: "spent", noted: true },
+    { q: "Q-9-5", state: "expired", noted: false },
+    { q: "Q-9-6", state: "spent", noted: false, unreadable: "edit history missing" },
+  ];
+  expect(openLines(seen)).toEqual(["open Q-9-1 asked", "open Q-9-2 nudged", "open Q-9-3 answered", "open Q-9-6 spent"]);
+  expect(openLines([])).toEqual([]);
 });

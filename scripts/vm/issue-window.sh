@@ -144,6 +144,15 @@ secret_files() {
   done < <(git -C "$dir" status --porcelain -uall -z)
 }
 
+# Git-ignored files in the worktree ($1), which no commit or push saves and `worktree remove` deletes (#924):
+# scratch/, .lavish/, .env. Anything under a node_modules/ or .venv/ is rebuildable and left out. Printed as
+# the top-level names, a folder as "dir/".
+ignored_files() {
+  git -C "$1" ls-files -z --others --ignored --exclude-standard \
+    | tr '\0' '\n' | grep -vE '(^|/)(node_modules|\.venv)/' \
+    | sed -E 's|^([^/]+)/.*|\1/|' | sort -u | tr '\n' ' ' || true
+}
+
 # Local branches whose commits are all in origin/main, none checked out in a worktree, deleted (closes #434).
 sweep_merged() {
   local b held
@@ -347,6 +356,8 @@ case "$cmd" in
           && echo "issue-window: Stopped at comment posted on #$n" || echo "issue-window: Stopped at comment not posted"
       fi
     fi
+    lost=$(ignored_files "$wt")
+    [ -z "$lost" ] || keep "git-ignored files that no commit saves: $lost"
     git -C "$ROOT" worktree remove --force "$wt"
     echo "issue-window: worktree $name removed"
     if [ -n "${pushed:-}" ] || on_github "$name"; then

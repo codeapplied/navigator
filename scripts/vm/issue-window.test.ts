@@ -252,6 +252,33 @@ test("run skips a file with a key or password shape: nothing committed, folder k
   expect(git("-C", wt, "status", "--porcelain").stdout.toString()).toContain("unsaved.txt");
 });
 
+// #924 (D5, extends #519): git ignores scratch/, .lavish/, .env: `git status` never lists them and
+// `worktree remove --force` deletes them, so /exit keeps the folder and names them.
+test("run keeps the folder when git-ignored files exist, naming them; nothing is deleted", () => {
+  run("open", "7", "demo");
+  writeFileSync(join(wt, ".gitignore"), "scratch/\n.env\n");
+  mkdirSync(join(wt, "scratch"), { recursive: true });
+  writeFileSync(join(wt, "scratch/notes.txt"), "keep me\n");
+  writeFileSync(join(wt, ".env"), "x=1\n");
+  const r = run("run", "7", "demo");
+  expect(existsSync(wt)).toBe(true);
+  expect(existsSync(join(wt, "scratch/notes.txt"))).toBe(true);
+  expect(r.out).toContain("worktree issue-7-demo kept");
+  expect(r.out).toContain("git-ignored files");
+  expect(r.out).toContain("scratch/");
+  expect(r.out).toContain(".env");
+  expect(git("rev-parse", "--verify", "issue-7-demo").exitCode).toBe(0);
+});
+
+test("run still removes the folder when the only ignored files are rebuildable node_modules/ and .venv/", () => {
+  run("open", "7", "demo");
+  writeFileSync(join(wt, ".gitignore"), "node_modules/\n.venv/\n");
+  for (const d of ["node_modules/x", "tools/parse-check/.venv/y"]) { mkdirSync(join(wt, dirname(d)), { recursive: true }); writeFileSync(join(wt, d), "z\n"); }
+  const r = run("run", "7", "demo");
+  expect(r.out).toContain("worktree issue-7-demo removed");
+  expect(existsSync(wt)).toBe(false);
+});
+
 test("run checks a file whose name has a space too", () => {
   run("open", "7", "demo");
   writeFileSync(join(wt, "my notes.txt"), "api_key=abcdefgh12345678\n");

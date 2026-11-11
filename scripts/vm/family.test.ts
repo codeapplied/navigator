@@ -10,10 +10,10 @@ const dir = mkdtempSync(join(tmpdir(), "navigator-family-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const bin = join(dir, "bin"), proc = join(dir, "proc"), sess = join(dir, "sessions"), recs = join(dir, "family");
-const panes = join(dir, "panes"), log = join(dir, "calls.log"), maps = join(dir, "maps");
+const panes = join(dir, "panes"), log = join(dir, "calls.log"), qs = join(dir, "questions");
 
 // Fake tmux: a pane's start command is the file panes/<pane>; send-keys is logged.
-// Fake gh-app: the change map count for issue n is maps/<n>, else 0.
+// Fake open-Question reader (FAMILY_OPEN_CMD, what `wait.ts <n> --open` is): the lines of questions/<n>, else none.
 const fake = (body: string) => `#!/bin/bash\n${body}\n`;
 mkdirSync(bin, { recursive: true });
 writeFileSync(join(bin, "tmux"), fake(`echo "tmux $*" >> "${log}"
@@ -21,13 +21,13 @@ case "$1" in
   display-message) cat "${panes}/$4" 2>/dev/null ;;
   send-keys) exit 0 ;;
 esac`));
-writeFileSync(join(bin, "gh-app"), fake(`echo "gh-app $*" >> "${log}"
-cat "${maps}/$4" 2>/dev/null || echo 0`));
+writeFileSync(join(bin, "open-q"), fake(`echo "open-q $*" >> "${log}"
+cat "${qs}/$1" 2>/dev/null || true`));
 chmodSync(join(bin, "tmux"), 0o755);
-chmodSync(join(bin, "gh-app"), 0o755);
+chmodSync(join(bin, "open-q"), 0o755);
 
 beforeEach(() => {
-  for (const d of [proc, sess, recs, panes, maps]) { rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); }
+  for (const d of [proc, sess, recs, panes, qs]) { rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); }
   rmSync(log, { force: true });
 });
 
@@ -48,7 +48,7 @@ const gone = (pid: number) => { rmSync(join(proc, String(pid)), { recursive: tru
 function fam(selfPid: number, args: string[], extra: Record<string, string> = {}) {
   const p = Bun.spawnSync(["bun", SCRIPT, ...args], {
     env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, FAMILY_DIR: recs, FAMILY_SESSIONS: sess,
-      FAMILY_PROC: proc, FAMILY_SELF_PID: String(selfPid), FAMILY_POLL_TRIES: "0", ...extra },
+      FAMILY_PROC: proc, FAMILY_SELF_PID: String(selfPid), FAMILY_POLL_TRIES: "0", FAMILY_OPEN_CMD: join(bin, "open-q"), ...extra },
     stdout: "pipe", stderr: "pipe",
   });
   return { code: p.exitCode, out: p.stdout.toString().trim(), err: p.stderr.toString().trim() };
@@ -75,15 +75,14 @@ function abcd() {
   opens(100, "%1", "%2", 200, 12);
   opens(200, "%2", "%3", 300, 13);
   opens(300, "%3", "%4", 400, 14);
-  for (const n of [12, 13, 14]) writeFileSync(join(maps, String(n)), "1");
 }
 
 describe("A → B → C → D", () => {
-  test("A may /exit its own child B once B's change map is posted, and the keys go in as /exit then Enter", () => {
+  test("A may /exit its own child B on a Clean stop, and the keys go in as /exit then Enter", () => {
     abcd();
     const r = fam(100, ["exit", "%2"]);
     expect(r.code).toBe(0);
-    expect(r.out).toContain("allowed: /exit into your own child, #12's change map is posted");
+    expect(r.out).toContain("allowed: /exit into your own child, #12 is a Clean stop (same chat, idle, no open Question)");
     expect(r.out).toContain("tree: %1 (claude 100) → %2 (claude 200)");
     expect(sent()).toEqual(["tmux send-keys -t %2 -l /exit", "tmux send-keys -t %2 Enter"]);
   });
@@ -142,7 +141,6 @@ describe("identity checked live", () => {
     const id = fam(100, ["launch"]).out;
     chat("%2", 200, 2000, `CLAUDE_PANE=1 NAVI_PARENT=%1 NAVI_LAUNCH=${id} bash -lc '/x/issue-window.sh run 12 demo opus'`);
     fam(200, ["child", id, "200"], { TMUX_PANE: "%2" });
-    writeFileSync(join(maps, "12"), "1");
     expect(fam(100, ["exit", "%2"]).out).toContain("%2's chat never had its conversation recorded");
   });
 
@@ -184,18 +182,29 @@ describe("identity checked live", () => {
 });
 
 describe("the rest of the matrix", () => {
-  test("/exit waits for the change map and for an idle chat", () => {
+  test("/exit needs no change map, but waits for an idle chat and for no open Question", () => {
     chat("%1", 100, 1000, "bash -l");
     opens(100, "%1", "%2", 200, 12);
-    expect(fam(100, ["exit", "%2"]).out).toContain("refused: #12 has no change map yet");
-    writeFileSync(join(maps, "12"), "1");
+    expect(fam(100, ["exit", "%2"]).code).toBe(0);
     opens(100, "%1", "%5", 500, 15, "busy");
-    writeFileSync(join(maps, "15"), "1");
     expect(fam(100, ["exit", "%5"]).out).toContain("your child's chat is busy");
-    expect(sent()).toEqual([]);
+    opens(100, "%1", "%6", 600, 16);
+    writeFileSync(join(qs, "16"), "open Q-16-1 asked\n");
+    const q = fam(100, ["exit", "%6"]);
+    expect(q.code).toBe(2);
+    expect(q.out).toContain("refused: #16 has an open Question (Q-16-1)");
+    expect(sent().filter((l) => !l.includes("%2"))).toEqual([]);
   });
 
-  test("a child on no issue has no change map: /exit stays the job seeker's", () => {
+  test("a Question that cannot be read refuses too: unknown is not clean", () => {
+    chat("%1", 100, 1000, "bash -l");
+    opens(100, "%1", "%2", 200, 12);
+    const r = fam(100, ["exit", "%2"], { FAMILY_OPEN_CMD: "/bin/false" });
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("refused: #12's open Questions could not be read");
+  });
+
+  test("a child on no issue: /exit stays the job seeker's", () => {
     chat("%1", 100, 1000, "bash -l");
     opens(100, "%1", "%2", 200, null);
     expect(fam(100, ["exit", "%2"]).out).toContain("your child is on no issue");
@@ -235,8 +244,39 @@ describe("the rest of the matrix", () => {
   });
 });
 
+// Property: over every combination of the three Clean-stop facts, /exit is allowed only when all hold.
+test("verdict allows /exit into an own child on exactly the Clean stop (every combination)", () => {
+  for (const sameChat of [true, false]) for (const idle of [true, false]) for (const openQ of [true, false]) {
+    const v = verdict("exit", { rel: "own child", tree: "t", issue: 1, idle, ...(sameChat ? {} : { broken: "not the launched chat" }), ...(openQ ? { openQuestion: "Q-1-1" } : { openQuestion: "" }) });
+    expect(v.ok).toBe(sameChat && idle && !openQ);
+  }
+});
+
+// The same property through the live path: fake /proc, sessions, launch record and Question reader.
+test("family.ts exit types /exit on exactly the Clean stop (every combination, fake FAMILY_PROC and FAMILY_SESSIONS)", () => {
+  for (const sameChat of [true, false]) for (const idle of [true, false]) for (const openQ of [true, false]) {
+    chat("%1", 100, 1000, "bash -l");
+    opens(100, "%1", "%2", 200, 12, idle ? "idle" : "busy");
+    if (!sameChat) { // the pane now runs another Claude than the one the launch recorded
+      gone(200);
+      chat("%2", 250, 2500, readFileSync(join(panes, "%2"), "utf8"), idle ? "idle" : "busy");
+    }
+    if (openQ) writeFileSync(join(qs, "12"), "open Q-12-1 asked\n");
+    const r = fam(100, ["exit", "%2"]);
+    const clean = sameChat && idle && !openQ;
+    expect([sameChat, idle, openQ, r.code]).toEqual([sameChat, idle, openQ, clean ? 0 : 2]);
+    expect(sent().length).toBe(clean ? 2 : 0);
+    for (const d of [proc, sess, recs, panes, qs]) { rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); }
+    rmSync(log, { force: true });
+  }
+});
+
+test("a verdict with the Question row unread is refused, not allowed", () => {
+  expect(verdict("exit", { rel: "own child", tree: "t", issue: 1, idle: true }).ok).toBe(false);
+});
+
 test("typed keys other than a parent's /exit are always refused", () => {
-  expect(verdict("keys", { rel: "own child", tree: "t", issue: 1, changeMap: true, idle: true }).ok).toBe(false);
+  expect(verdict("keys", { rel: "own child", tree: "t", issue: 1, openQuestion: "", idle: true }).ok).toBe(false);
 });
 
 test("family-launch.sh records the child under its own pid, then becomes the program it starts", () => {
