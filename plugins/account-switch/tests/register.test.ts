@@ -202,6 +202,17 @@ test('the alert is off when the setting says so (#927)', async ($, on) => {
   const eng = engine(on)
   eng.setAlert('off')
   await start($)
+  const before = eng.toasts.length
   await measure($, 99, 'code.studio')
   expect(alerts(eng)).toEqual([])
+  expect(eng.toasts.length).toBe(before) // off turns the chat toast off too (review of #929)
+})
+
+test('with no account under the line, the toast says chats wait, as the flash does (#927, D6)', async ($, on) => {
+  const eng = engine(on)
+  await start($)
+  eng.store.set('reading:online.nav', { limits: [{ kind: 'five_hour', percentUsed: 96, resetsAt: '2026-10-19T16:00:00Z' }], at: 0 })
+  await measure($, 93, 'code.studio')
+  expect(eng.toasts.at(-1)).toBe('code.studio is at 93% of its 5-hour limit · no other account has room: chats wait for the reset')
+  expect(alerts(eng)).toEqual([['account-alert', 'near', 'code.studio', '93', '2026-10-19T13:50:00Z']])
 })

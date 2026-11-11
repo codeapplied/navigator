@@ -232,3 +232,10 @@ test('the alert line comes from account-alert at, and the alert names the accoun
   expect(limitToast('a', live, ['b'], new Set(), 95)).toBeUndefined()
   expect(limitToast('a', live, ['b'], new Set(), 90)?.text).toContain('/account b')
 })
+
+test('the toast names only an account with room, or says chats wait (#929 review)', () => {
+  const live = [{ kind: 'five_hour', percentUsed: 93, resetsAt: '2026-11-12T03:10:00Z' }]
+  expect(limitToast('a', live, [], new Set(), 90, 1)?.text).toBe('a is at 93% of its 5-hour limit · no other account has room: chats wait for the reset')
+  expect(limitToast('a', live, [], new Set(), 90, 0)?.text).toContain('save another account first')
+  expect(limitToast('a', live, ['b'], new Set(), 90, 2)?.text).toBe('a is at 93% of its 5-hour limit · switch: /account b')
+})

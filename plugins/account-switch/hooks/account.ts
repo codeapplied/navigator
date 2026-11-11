@@ -58,14 +58,17 @@ export const NEAR = 90
 
 // A toast once per 5-hour window when it nears its end or is used up, naming the accounts to switch to.
 // `warned` holds the windows already warned about (by resetsAt and level), so a window warns at most twice.
-export const limitToast = (name: string, limits: readonly Limit[], others: readonly string[], warned: ReadonlySet<string>, at = NEAR) => {
+// `others` are the accounts with room; `saved` counts every other saved one, so none with room reads
+// as a wait for the reset, the same as account-alert's flash (#927, D6).
+export const limitToast = (name: string, limits: readonly Limit[], others: readonly string[], warned: ReadonlySet<string>, at = NEAR, saved = others.length) => {
   const w = fiveHour(limits)
   if (!name || !w || w.percentUsed < at) return undefined
   const level = w.percentUsed >= 100 ? 'out' : 'near'
   const key = `${w.resetsAt ?? ''}|${level}`
   if (warned.has(key)) return undefined
-  const to = others.length ? others.map((o) => `/account ${o}`).join(' or ') : 'save another account first: /login, then /account save'
   const what = level === 'out' ? `${name}'s 5-hour limit is used up` : `${name} is at ${Math.round(w.percentUsed)}% of its 5-hour limit`
+  if (!others.length && saved) return { key, text: `${what} · no other account has room: chats wait for the reset` }
+  const to = others.length ? others.map((o) => `/account ${o}`).join(' or ') : 'save another account first: /login, then /account save'
   return { key, text: `${what} · switch: ${to}` }
 }
 

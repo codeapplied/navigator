@@ -1,7 +1,7 @@
 import type { Register } from 'claude-code'
 
 import {
-  accounts, alertSetting, argv, cards, infos, limitToast, NEAR, nearAlert, logLines, logSwitch, nextReset, ownerOf, parse, phoneNote, reminderText, reply, statusText, weekLine,
+  accounts, alertSetting, argv, cards, failoverPlan, infos, limitToast, NEAR, nearAlert, logLines, logSwitch, nextReset, ownerOf, parse, phoneNote, reminderText, reply, statusText, weekLine,
   type Level, type Limit, type Reading, type Switch,
 } from './account'
 
@@ -167,7 +167,10 @@ export const register: Register = (on) => {
       await $.store.set(`reading:${name}`, reading)
     }
     const line = name && limits.length ? await alertLine($) : undefined
-    const t = limitToast(name, limits, saved.filter((n) => n !== name), warned, line ?? NEAR)
+    // The toast says what the flash says: the account with room, or a wait for the reset; off is off (#927 review).
+    const others = saved.filter((n) => n !== name)
+    const plan = line === undefined ? undefined : failoverPlan(name, limits, saved, readings, now, line)
+    const t = plan && limitToast(name, limits, plan.kind === 'swap' ? [plan.to] : [], warned, line, others.length)
     if (t) {
       warned.add(t.key)
       $.ui.toast(t.text, { timeoutMs: 15000 })
