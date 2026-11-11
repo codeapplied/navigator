@@ -224,7 +224,8 @@ async function quiz(spec: string) {
     process.stdout.write(`Pane ${pane} was opened by which chat?  `);
     const t = performance.now();
     const got = await next();
-    const right = got === want || got.replace(/\D/g, "") === issue;
+    const letter = got.replace(/^PANE\s*/, "").trim();
+    const right = letter === want || got.replace(/\D/g, "") === issue;
     const seconds = Math.round((performance.now() - t) / 100) / 10;
     appendFileSync(STOPWATCH, JSON.stringify({ at: new Date().toISOString(), pane, want: `${want} or ${issue}`, got, right, seconds }) + "\n");
     console.log(`  ${right ? "right" : `not quite: it was ${want} (#${issue})`}, ${seconds} s`);
