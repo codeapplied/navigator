@@ -127,6 +127,9 @@ use() {
   replace "$cred" "$newcred"
   replace "$cfg" "$newcfg"
   printf 'now %s (was %s)\n' "$name" "${now:-none}"
+  # The swap notice (#927): screen, log and phone, in the background so the swap never waits on the network.
+  local alert=${CLAUDE_ACCOUNT_ALERT:-account-alert}
+  if command -v "$alert" >/dev/null 2>&1; then ( "$alert" swapped "${now:-none}" "$name" >/dev/null 2>&1 & ); fi
 }
 
 case ${1:-list} in

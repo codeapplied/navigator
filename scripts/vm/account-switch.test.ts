@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test'
 // The account switch's logic (#478), run by plain bun so the repo's own test run covers it. The mod's
 // hooks run in Claude Code's test kit: plugins/account-switch/tests (claude plugin test).
 
-import { accounts, argv, atLabel, barText, cards, cells, datesLine, detailLine, infos, level, failoverPlan, limitToast, logLines, logSwitch, moreRoom, nextReset, ownerOf, parse, SWITCH_AT, phoneNote, planLabel, reminderText, renewsLabel, reply, resetLabel, sinceLabel, statusText, usedNow, weekLine, NEAR, type Info } from '../../plugins/account-switch/hooks/account'
+import { accounts, argv, atLabel, barText, cards, cells, datesLine, detailLine, infos, level, alertSetting, failoverPlan, limitToast, nearAlert, logLines, logSwitch, moreRoom, nextReset, ownerOf, parse, SWITCH_AT, phoneNote, planLabel, reminderText, renewsLabel, reply, resetLabel, sinceLabel, statusText, usedNow, weekLine, NEAR, type Info } from '../../plugins/account-switch/hooks/account'
 
 const five = (percentUsed: number, resetsAt = '2026-10-19T15:00:00Z') => [{ kind: 'five_hour', percentUsed, resetsAt }, { kind: 'seven_day', percentUsed: 12 }]
 
@@ -216,4 +216,19 @@ test('the failover swaps at 90% to the account with the most room, and waits whe
   expect(failoverPlan('a', [], saved, { b: r(1) }, now).kind).toBe('stay')
   // the setting moves the line
   expect(failoverPlan('a', r(85).limits, saved, { b: r(1) }, now, 80).kind).toBe('swap')
+})
+
+test('the alert line comes from account-alert at, and the alert names the account to switch to (#927)', () => {
+  expect(alertSetting('90\n')).toBe(90)
+  expect(alertSetting('80')).toBe(80)
+  expect(alertSetting('off\n')).toBeUndefined()
+  expect(alertSetting('junk')).toBe(NEAR)
+  const now = Date.parse('2026-11-12T01:00:00Z')
+  const r = (p5: number, end = '2026-11-12T05:30:00Z') => ({ limits: [{ kind: 'five_hour', percentUsed: p5, resetsAt: end }], at: now })
+  const live = r(92, '2026-11-12T03:10:00Z').limits
+  expect(nearAlert('a', live, ['a', 'b'], { b: r(10) }, now, 90)).toEqual({ key: 'a@2026-11-12T03:10:00Z', argv: ['account-alert', 'near', 'a', '92', '2026-11-12T03:10:00Z', 'b'] })
+  expect(nearAlert('a', live, ['a', 'b'], { b: r(95) }, now, 90)?.argv).toEqual(['account-alert', 'near', 'a', '92', '2026-11-12T03:10:00Z'])
+  expect(nearAlert('a', live, ['a', 'b'], { b: r(10) }, now, 95)).toBeUndefined()
+  expect(limitToast('a', live, ['b'], new Set(), 95)).toBeUndefined()
+  expect(limitToast('a', live, ['b'], new Set(), 90)?.text).toContain('/account b')
 })

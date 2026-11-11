@@ -58,9 +58,9 @@ export const NEAR = 90
 
 // A toast once per 5-hour window when it nears its end or is used up, naming the accounts to switch to.
 // `warned` holds the windows already warned about (by resetsAt and level), so a window warns at most twice.
-export const limitToast = (name: string, limits: readonly Limit[], others: readonly string[], warned: ReadonlySet<string>) => {
+export const limitToast = (name: string, limits: readonly Limit[], others: readonly string[], warned: ReadonlySet<string>, at = NEAR) => {
   const w = fiveHour(limits)
-  if (!name || !w || w.percentUsed < NEAR) return undefined
+  if (!name || !w || w.percentUsed < at) return undefined
   const level = w.percentUsed >= 100 ? 'out' : 'near'
   const key = `${w.resetsAt ?? ''}|${level}`
   if (warned.has(key)) return undefined
@@ -264,4 +264,30 @@ export const reply = (ask: Ask, r: { exitCode: number; stdout: string; stderr: s
   if (ask.kind === 'list') return out ? `${out}\n(/account <name> to switch)` : 'no saved accounts'
   if (ask.kind === 'use' && out.startsWith('now ')) return `${out}: every chat's next request uses it`
   return out
+}
+
+// account-alert at's answer (#927): the alert line in %, or undefined when the alert is off.
+export const alertSetting = (out: string) => {
+  const v = out.trim()
+  if (v === 'off') return undefined
+  const n = Number(v)
+  return Number.isInteger(n) && n >= 50 && n <= 100 ? n : NEAR
+}
+
+// The cross-chat alert to hand to account-alert (#927, D8): once the signed-in account's 5-hour use reaches
+// the line, naming the account failoverPlan picks, or none when every other is near too (D6). Keyed by the
+// window, so a chat hands each window over once; account-alert itself sends once across all chats.
+export const nearAlert = (
+  name: string,
+  live: readonly Limit[],
+  saved: readonly string[],
+  readings: Readonly<Record<string, Reading | undefined>>,
+  now: number,
+  at: number,
+) => {
+  const w = fiveHour(live)
+  if (!name || !w?.resetsAt || (usedNow(w, now) ?? 0) < at) return undefined
+  const plan = failoverPlan(name, live, saved, readings, now, at)
+  const to = plan.kind === 'swap' ? [plan.to] : []
+  return { key: `${name}@${w.resetsAt}`, argv: ['account-alert', 'near', name, String(Math.round(w.percentUsed)), w.resetsAt, ...to] }
 }

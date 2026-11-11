@@ -9,7 +9,7 @@ const root = mkdtempSync(join(tmpdir(), "t478-"));
 const store = join(root, "accounts");
 const cred = join(root, "credentials.json");
 const cfg = join(root, "claude.json");
-const env = { ...process.env, CLAUDE_ACCOUNTS_DIR: store, CLAUDE_CREDENTIALS: cred, CLAUDE_GLOBAL_CONFIG: cfg };
+const env = { ...process.env, CLAUDE_ACCOUNTS_DIR: store, CLAUDE_CREDENTIALS: cred, CLAUDE_GLOBAL_CONFIG: cfg, CLAUDE_ACCOUNT_ALERT: "true" }; // no real screen or phone notice from a test (#927)
 
 const run = (...a: string[]) => {
   const p = Bun.spawnSync(["bash", TOOL, ...a], { env, stdout: "pipe", stderr: "pipe" });
@@ -200,3 +200,29 @@ test("two swaps at once take turns: logins never cross accounts", async () => {
   }
   expect(existsSync(lock)).toBe(false);
 }, 20000);
+
+test("a swap hands its notice to account-alert; a failing or missing one never stops the swap (#927)", async () => {
+  twoSaved();
+  const said = join(root, "alert-said");
+  const fakeAlert = join(root, "fake-alert");
+  writeFileSync(fakeAlert, `#!/bin/bash\necho "$@" > ${said}\nexit 3\n`, { mode: 0o755 });
+  const p = Bun.spawnSync(["bash", TOOL, "use", "alpha"], { env: { ...env, CLAUDE_ACCOUNT_ALERT: fakeAlert }, stdout: "pipe", stderr: "pipe" });
+  expect(p.exitCode).toBe(0);
+  for (let i = 0; i < 50 && !existsSync(said); i++) await Bun.sleep(50);
+  expect(readFileSync(said, "utf8").trim()).toBe("swapped beta alpha");
+  const q = Bun.spawnSync(["bash", TOOL, "use", "beta"], { env: { ...env, CLAUDE_ACCOUNT_ALERT: join(root, "no-such-alert") }, stdout: "pipe", stderr: "pipe" });
+  expect(q.exitCode).toBe(0);
+  expect(q.stdout.toString().trim()).toBe("now beta (was alpha)");
+}, 20000);
+
+test("a half-written saved login is refused and the signed-in one stays (#927)", () => {
+  twoSaved();
+  const good = readFileSync(join(store, "alpha", "login.json"), "utf8");
+  writeFileSync(join(store, "alpha", "login.json"), good.slice(0, Math.floor(good.length / 2)));
+  const r = run("use", "alpha");
+  expect(r.code).toBe(1);
+  expect(r.err).toContain("saved login for alpha is unreadable");
+  expect(read(cred).claudeAiOauth.accessToken).toBe("tok-b");
+  expect(run("current").out).toBe("beta");
+  expect(existsSync(lock)).toBe(false);
+});

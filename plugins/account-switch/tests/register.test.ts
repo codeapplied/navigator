@@ -9,11 +9,13 @@ import { expect, test } from 'claude-code/testing'
 const engine = (on: any, signedIn = 'code.studio') => {
   let now = signedIn
   let broken = false
+  let alertAt = '90'
   const ran: string[][] = []
   const status: (string | undefined)[] = []
   const toasts: string[] = []
   on('process.run', (_$: any, e: any) => {
     ran.push([...e.argv])
+    if (e.argv[0] === 'account-alert') return { value: { exitCode: 0, stdout: e.argv[1] === 'at' ? `${alertAt}\n` : '', stderr: '' } }
     const [, cmd, arg] = e.argv
     const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '' } })
     if (cmd === 'current') return broken ? { value: { exitCode: 1, stdout: '', stderr: 'jq failed' } } : ok(`${now}\n`)
@@ -52,7 +54,7 @@ const engine = (on: any, signedIn = 'code.studio') => {
   on('clock.every', (_$: any, e: any) => (timers.push({ ms: e.ms }), new Promise((r) => ticks.push(() => r({ value: undefined })))))
   const swap = (to: string) => void (now = to)
   const breakCurrent = () => void (broken = true)
-  return { ran, status, toasts, opened, store, timers, swap, ticks, breakCurrent }
+  return { ran, status, toasts, opened, store, timers, swap, ticks, breakCurrent, setAlert: (v: string) => (alertAt = v) }
 }
 
 test('/account list lists the saved accounts, the signed-in one marked', async ($, on) => {
@@ -181,4 +183,25 @@ test('a reply sent before a swap that lands after it is filed under the account 
   expect((eng.store.get('reading:online.nav') as any).limits[0].percentUsed).toBe(10)
   expect(eng.status.at(-1)).not.toContain('99')
   expect(eng.toasts.length).toBe(before) // no near-limit toast for an account this chat has left
+})
+
+const alerts = (eng: any) => eng.ran.filter((a: string[]) => a[0] === 'account-alert' && a[1] === 'near')
+
+test('at the alert line the chat hands account-alert the account to switch to, once per window (#927)', async ($, on) => {
+  const eng = engine(on)
+  await start($)
+  await measure($, 80, 'code.studio')
+  expect(alerts(eng)).toEqual([])
+  await measure($, 91, 'code.studio')
+  await measure($, 95, 'code.studio')
+  expect(alerts(eng)).toEqual([['account-alert', 'near', 'code.studio', '91', '2026-10-19T13:50:00Z', 'online.nav']])
+  expect(eng.ran.some((a: string[]) => a[1] === 'use')).toBe(false) // a person presses Switch (D8)
+})
+
+test('the alert is off when the setting says so (#927)', async ($, on) => {
+  const eng = engine(on)
+  eng.setAlert('off')
+  await start($)
+  await measure($, 99, 'code.studio')
+  expect(alerts(eng)).toEqual([])
 })

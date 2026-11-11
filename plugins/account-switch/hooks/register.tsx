@@ -1,7 +1,7 @@
 import type { Register } from 'claude-code'
 
 import {
-  accounts, argv, cards, infos, limitToast, logLines, logSwitch, nextReset, ownerOf, parse, phoneNote, reminderText, reply, statusText, weekLine,
+  accounts, alertSetting, argv, cards, infos, limitToast, NEAR, nearAlert, logLines, logSwitch, nextReset, ownerOf, parse, phoneNote, reminderText, reply, statusText, weekLine,
   type Level, type Limit, type Reading, type Switch,
 } from './account'
 
@@ -27,6 +27,8 @@ const COLOUR: Record<Level, string | undefined> = { ok: 'green', warn: 'yellow',
 let name = ''
 let limits: readonly Limit[] = []
 const warned = new Set<string>()
+const alerted = new Set<string>() // windows this chat has handed to account-alert (#927)
+let line: { at: number; value: number | undefined } | undefined // the alert line, read at most once a minute
 let reminder: { name: string; at: number; cancel: () => void } | undefined
 
 async function runAccount($: any, args: string[]) {
@@ -35,6 +37,16 @@ async function runAccount($: any, args: string[]) {
   } catch (err) {
     return { exitCode: 127, stdout: '', stderr: `claude-account did not run: ${(err as Error).message}` }
   }
+}
+
+// The alert line from account-alert's setting (#927): a percent, or undefined when the alert is off.
+async function alertLine($: any) {
+  const now = await $.clock.now()
+  if (line && now - line.at < 60000) return line.value
+  const r = await runAccount($, ['account-alert', 'at'])
+  const v = r.exitCode === 0 ? alertSetting(r.stdout) : NEAR
+  line = { at: now, value: v }
+  return v
 }
 
 async function refresh($: any) {
@@ -136,11 +148,11 @@ export const register: Register = (on) => {
   on('session.measure', async ($, e, next) => {
     await refresh($) // the account may have been switched in another chat (#665)
     const saved = e.rateLimits.length ? accounts((await runAccount($, ['claude-account', 'list'])).stdout).map((a) => a.name) : []
+    const readings: Record<string, Reading | undefined> = {}
+    for (const n of saved) readings[n] = (await $.store.get(`reading:${n}`)) as Reading | undefined
     if (name && e.rateLimits.length) {
       // A reply sent before a swap carries the old account's figures (#927): file them under it, and keep
       // this chat's status line on the account it is signed in to now.
-      const readings: Record<string, Reading | undefined> = {}
-      for (const n of saved) readings[n] = (await $.store.get(`reading:${n}`)) as Reading | undefined
       const owner = ownerOf(name, e.rateLimits, readings)
       if (owner !== name) {
         await $.store.set(`reading:${owner}`, { limits: [...e.rateLimits], at: await $.clock.now() } satisfies Reading)
@@ -149,14 +161,23 @@ export const register: Register = (on) => {
     }
     limits = e.rateLimits
     $.ui.status(statusText(name, limits))
+    const now = await $.clock.now()
     if (name && limits.length) {
-      const reading: Reading = { limits: [...limits], at: await $.clock.now() }
+      const reading: Reading = { limits: [...limits], at: now }
       await $.store.set(`reading:${name}`, reading)
     }
-    const t = limitToast(name, limits, saved.filter((n) => n !== name), warned)
+    const line = name && limits.length ? await alertLine($) : undefined
+    const t = limitToast(name, limits, saved.filter((n) => n !== name), warned, line ?? NEAR)
     if (t) {
       warned.add(t.key)
       $.ui.toast(t.text, { timeoutMs: 15000 })
+    }
+    // The alert for every chat at once (#927, D8): account-alert flashes the VM screen once per window.
+    // A person presses Switch; nothing here swaps.
+    const a = line === undefined ? undefined : nearAlert(name, limits, saved, readings, now, line)
+    if (a && !alerted.has(a.key)) {
+      alerted.add(a.key)
+      await runAccount($, a.argv)
     }
     return next(e)
   })
