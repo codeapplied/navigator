@@ -28,6 +28,7 @@ A file that a tool needs (a draft Resume, a Lavish page) stays where it lives; t
 1. Read the target issue with its comments and the draft PR (`gh-app gh pr list --head <branch> --state open`): the note holds only what is new.
 2. Check what you report in this turn; mark anything unchecked unverified.
 3. Split the open questions: **the job seeker's** (what they get, pay or risk) and **Claude can settle** (a tool answers it: name the command).
+4. Update the body's **Handover** (Stands at, Next step, Waiting on; `docs/agents/issue-tracker.md`, Formatting code, #855) to match the comment, and any **Decisions** row this chat changed (its Status, a new ID): a chat taking over cold reads the body first. Done when the Handover's Next step and the comment's say the same.
 
 ## Stopped at comment
 
