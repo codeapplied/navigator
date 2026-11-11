@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { edges, familyAt, lint, opensIn, paneRecs, mermaid, type Hist } from "./pane-tree.ts";
+import { allowed, edges, familyAt, lint, opensIn, paneRecs, mermaid, type Hist } from "./pane-tree.ts";
 import { chatInfo } from "./chats.ts";
 
 const T0 = Date.parse("2026-11-09T05:00:00Z");
@@ -57,4 +57,29 @@ test("the replay's family at a moment leaves out issues filed later and counts b
   ];
   expect(familyAt(h, T0 + 5).map((n) => [n.number, n.open, n.blockedBy.map((b) => b.open)])).toEqual([[2, true, []], [3, true, [true]]]);
   expect(familyAt(h, T0 + 60).map((n) => [n.number, n.open, n.blockedBy.map((b) => b.open)])).toEqual([[2, false, []], [3, true, [false]], [4, true, []]]);
+});
+
+test("a chat open whose prompt runs on past 'issue <n>' is still found and linked", () => {
+  const cmd = `tmux new-window "CLAUDE_FROM=%1 NAVI_LAUNCH=ab bash -lc '/s/family-launch.sh claude --name main-891 \\"issue 891. Its body has a Scene\\"; exec bash -l'"`;
+  expect(opensIn(cmd, 5)).toEqual([{ at: 5, issue: 891, kind: "chat", name: "main-891" }]);
+  const parent = chat("P", `${W}/issue-873-x`, [bash(0, cmd.replace("(", ""))]);
+  const kid = chat("K", "/home/joy/navigator", [typed(1, "issue 891. Its body has a Scene", "")]);
+  const es = edges([parent.info, kid.info], new Map([["P", parent.text], ["K", kid.text]]));
+  expect(es[0].child).toBe("K");
+});
+
+test("lint allows a build's own test chat and an issue filed in its chat just before; flags the rest", () => {
+  const e = (issue: number, atMin: number) => ({ at: T0 + atMin * 60_000, parent: "P", parentName: "p", parentBuild: 870,
+    open: { at: T0 + atMin * 60_000, issue, kind: "build" as const, name: "x" }, child: null, childName: null, sibling: true });
+  const issues = new Map([
+    [876, { number: 876, createdAt: T0, body: "<!-- relay-test-of=870 -->\n**Why**" }],
+    [883, { number: 883, createdAt: T0, body: "(the job seeker, 2026-11-10, in #870's chat)" }],
+    [884, { number: 884, createdAt: T0, body: "(the job seeker, in #870's chat)" }],
+    [885, { number: 885, createdAt: T0, body: "<!-- relay-test-of=999 -->" }],
+    [910, { number: 910, createdAt: T0, body: "A throwaway issue for #870's live run" }],
+  ]);
+  const es = [e(876, 300), e(883, 10), e(884, 45), e(885, 5), e(886, 5), e(910, 600)];
+  expect(allowed(es[0], issues.get(876))).toBe("test");
+  expect(allowed(es[1], issues.get(883))).toBe("filed");
+  expect(lint(es, T0, issues).map((x) => x.open.issue)).toEqual([884, 885, 886]);
 });
