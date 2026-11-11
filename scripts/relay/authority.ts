@@ -171,7 +171,12 @@ if (import.meta.main) {
       v = me ? judge({ message, kind: flag("--kind")!, issue: Number(a), me }, live)
         : { ok: false, authority: "none", reason: "no claude process above this command" };
     } catch (e) { v = { ok: false, authority: "none", reason: `the check failed: ${(e as Error).message}` }; }
-    log({ at: new Date().toISOString(), issue: Number(a), kind: flag("--kind"), me, ok: v.ok, authority: v.authority, ...(v.ok ? { line: v.line } : { reason: v.reason }) });
+    // The receipt's hash, chat and prompt go in the log, so the week's lint (lint.ts) can trace the action to the
+    // line typed in a saved chat after the signer has pruned the receipt (#898).
+    const rid = message.split("\n")[0].match(/receipt=([0-9a-f]{16})/)?.[1];
+    const r = rid ? live.receipt(rid) : null;
+    log({ at: new Date().toISOString(), issue: Number(a), kind: flag("--kind"), me, ok: v.ok, authority: v.authority, ...(v.ok ? { line: v.line } : { reason: v.reason }),
+      ...(r ? { receipt: { id: r.id, hash: r.hash, session: r.session, promptId: r.promptId, at: r.at, qid: r.qid } } : {}) });
     if (v.ok) { console.log(`act: ${v.line}`); process.exit(0); }
     console.error(`refused (${v.authority}): ${v.reason}`);
     process.exit(1);
