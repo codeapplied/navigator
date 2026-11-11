@@ -25,7 +25,7 @@ flowchart TD
   Choice --> Grill
   Grill -- "🧑 go" --> Body["🤖 renames if unclear, rewrites the body<br/>(Why quoted · Done when, last box the Check line · Decisions · Not included · Links),<br/>comments 'body updated'"]
   Body --> Pane["🤖 issue-window.sh open:<br/>worktree issue-n-slug from origin/main,<br/>new chat in a split pane, on Sonnet or Opus,<br/>told 'issue n'"]
-  Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports answered, waiting, check red, merged,<br/>crashed or stuck (#873),<br/>ends at the change map or pane closed"]
+  Pane -. "launching chat" .-> Watch["🤖 issue-window.sh watch, every 2 min:<br/>reports answered, waiting, check red, merged,<br/>crashed, stuck (#873) or at the limit (#887),<br/>ends at the change map or pane closed"]
   Pane --> Build["🤖 builds in the pane: commit per step,<br/>ticks each box as it finishes"]
   Build --> Review["🤖 bun test, then review-model.ts picks<br/>skip · Sonnet · Opus; yaarjoy-navi-pr-review reads the diff"]
   Review -- "bugs" --> Fixes["🤖 ✅ one-line comment as codeapplied-reviewer[bot],<br/>Claude fixes, stamps the decision"]

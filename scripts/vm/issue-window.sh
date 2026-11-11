@@ -177,6 +177,18 @@ idle_min() {
   echo $(( ( $(date +%s) - $(stat -c %Y "$f") ) / 60 ))
 }
 
+# The reset a build chat waits for when its last saved turn line is Claude Code's usage-limit error (#887): prints
+# e.g. "2:30pm (Asia/Kolkata)", or fails. Claude quoting a limit line is no error entry.
+limit_reset() {
+  local d f line
+  d="$HOME/.claude/projects/$(printf %s "$wt" | sed 's/[^A-Za-z0-9]/-/g')"
+  f=$(ls -t "$d"/*.jsonl 2>/dev/null | head -1)
+  [ -n "$f" ] || return 1
+  line=$(grep -E '"type":"(user|assistant)"' "$f" | tail -1)
+  printf %s "$line" | grep -q '"isApiErrorMessage":true' && printf %s "$line" | grep -q '"error":"rate_limit"' || return 1
+  printf %s "$line" | grep -oE 'resets [^"\\]+' | head -1 | sed 's/^resets //'
+}
+
 case "$cmd" in
   open)
     if [ -n "$after" ]; then
@@ -386,8 +398,13 @@ case "$cmd" in
       elif [ "${pr_checks:-}" = red ]; then now="check red on #$pr"
       elif [ -n "$waiting" ]; then now="waiting on you"
       elif idle=$(idle_min) && [ "$idle" -ge "${ISSUE_STUCK_MIN:-30}" ]; then
-        # The same words while it lasts, so a re-armed watch tells it once.
-        now="stuck: no saved line in the issue-$n chat for ${ISSUE_STUCK_MIN:-30}+ min, not waiting on you"
+        # The same words while it lasts, so a re-armed watch tells it once. A chat at the usage limit is
+        # waiting for its reset, not stuck (#887).
+        if reset=$(limit_reset); then
+          now="limit: the issue-$n chat hit the usage limit, resets ${reset:-soon}; a build chat carries on by itself after it"
+        else
+          now="stuck: no saved line in the issue-$n chat for ${ISSUE_STUCK_MIN:-30}+ min, not waiting on you"
+        fi
       else now=working
       fi
       [ "$now" = "$last" ] || { echo "$now"; exit 0; }

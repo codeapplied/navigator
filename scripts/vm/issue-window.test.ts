@@ -440,6 +440,21 @@ describe("watch", () => {
     expect(run("watch", "7", "demo", stuck).out).toBe("merged #12\n");
   });
 
+  test("a chat whose last saved line is the usage-limit error is at the limit, not stuck (#887)", () => {
+    buildPane();
+    mkdirSync(chats, { recursive: true });
+    const f = join(chats, "a.jsonl");
+    const hit = { type: "assistant", isApiErrorMessage: true, error: "rate_limit", message: { content: [{ type: "text", text: "You've hit your session limit · resets 2:30pm (Asia/Kolkata)" }] } };
+    writeFileSync(f, `{"type":"user","message":{"content":"go"}}\n${JSON.stringify(hit)}\n{"type":"last-prompt"}\n`);
+    const old = new Date(Date.now() - 45 * 60_000);
+    utimesSync(f, old, old);
+    expect(run("watch", "7", "demo", "working").out).toBe("limit: the issue-7 chat hit the usage limit, resets 2:30pm (Asia/Kolkata); a build chat carries on by itself after it\n");
+    // A quoted limit line is not the error entry: still stuck.
+    writeFileSync(f, `{"type":"assistant","message":{"content":[{"type":"text","text":"hit your session limit · resets 2:30pm"}]}}\n`);
+    utimesSync(f, old, old);
+    expect(run("watch", "7", "demo", "working").out).toStartWith("stuck: ");
+  });
+
   test("re-armed with crashed, the watch tells it once and waits for the next change", () => {
     buildPane();
     mkdirSync(join(dir, ".cache/issue-window"), { recursive: true });

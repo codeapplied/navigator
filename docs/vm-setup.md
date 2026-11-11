@@ -262,7 +262,7 @@ Tried and dropped (#478): one config folder per account (`CLAUDE_CONFIG_DIR`, li
 
 **A new account, before first use**: a Pro plan on it (Claude Code takes no free plan; App Store INR 1,999/mo, Sep 2026); its privacy (model-training) choice set in claude.ai; then the switch above, and check plugins (`claude plugin list`), MCP servers (`claude mcp list`) and the reminder in a new session.
 
-**At the usage limit: what happens at reset** (#887). `autoContinueAtUsageLimit` is `true` in `~/.claude/settings.json` (claude-config #54; it is on when the key is absent, and #91's `false` had kept it off). When the limit error lands in a chat, Claude Code arms a wait; 30 to 90 s after the reset (random, so every armed chat fires within about a minute of the others) it sends the chat a hidden prompt: "Your claude.ai usage limit has reset. Continue the task you were working on when the limit was reached; do not repeat work that is already complete." Read from Claude Code 2.1.311's own code, 2026-11-11 (the quota auto-resume module); ⚠ marks a gap the built-in leaves. Every limit hit since a date, with who wrote the next line: `bun scripts/limit-replay.ts --since <YYYY-MM-DD>`.
+**At the usage limit: what happens at reset** (#887). `autoContinueAtUsageLimit` is `true` in `~/.claude/settings.json` (claude-config #54; it is on when the key is absent, and #91's `false` had kept it off). When the limit error lands in a chat, Claude Code arms a wait; 30 to 90 s after the reset (random, so every armed chat fires within about a minute of the others) it sends the chat a hidden prompt: "Your claude.ai usage limit has reset. Continue the task you were working on when the limit was reached; do not repeat work that is already complete." Read from Claude Code 2.1.311's own code, 2026-11-11 (the quota auto-resume module); ⚠ marks a gap the built-in leaves. Every limit hit since a date, with who wrote the next line: `bun scripts/limit-replay.ts --since <YYYY-MM-DD>`. The status line logs each change of a chat's 5h and 7d readings to `~/.cache/claude-usage/rate-limits.log` (UTC time, session, 5h % and reset, 7d % and reset; claude-config #57).
 
 | The chat when the limit hits | At reset |
 |---|---|
@@ -276,7 +276,7 @@ Tried and dropped (#478): one config folder per account (`CLAUDE_CONFIG_DIR`, li
 | Someone types a prompt, Esc, Ctrl-C, `/clear`, `/resume`, `/login`, relaunch, exit | the wait is cancelled; a typed prompt is sent instead |
 | The VM sleeps or the chat sees a gap of over 30 min past the reset | ⚠ goes stale and doesn't fire; an empty Enter sends the continue prompt |
 | A background session (`claude --bg`) or a teammate agent | ⚠ not armed |
-| An issue pane's parent is watching (`issue-window.sh watch`) | ⚠ the watch prints `stuck:` after 30 min with no saved line while working, so a child only waiting for the reset may read as stuck |
+| An issue pane's parent is watching (`issue-window.sh watch`) | the watch prints `limit: ... resets <time>` instead of `stuck:` when the build chat's last saved line is the limit error (#887) |
 | Not yet seen live | `claude-account use` during the wait (a login-file swap, not `/login`); a turn a background job's notice starts during the wait (a takeover that cancels, or a turn that uses up the 2 re-arms) |
 
 Not set up on the laptop: its login token sits in its settings `env` block; if that is `CLAUDE_CODE_OAUTH_TOKEN`, it outranks a `/login` (Claude Code's authentication docs, precedence list). Not checked yet.
