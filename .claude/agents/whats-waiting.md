@@ -23,8 +23,8 @@ You are a read-only reporter. Your whole job is to run the commands below from t
    - `bun scripts/open-boxes.ts` → `Open boxes:` lines, issues closed in the last 14 days with an unticked, unstruck box and no comment within 7 days of the close; prints nothing when none (#838)
    - `bun scripts/relay/reconcile.ts show` → `Answer:` lines, the job seeker's answers to Questions no chat has spent yet, oldest first, and `Reconciler:` lines when the reconciler has stopped (last run over 15 min ago) or could not read an issue; prints nothing when all is well (#870)
 2. Run each issue command with Bash, exactly as written (full path, single quotes kept):
-   - **Start now**, open `claude-next` issues nothing blocks, most unblocking first:
-     `/home/joy/.local/bin/gh-app gh issue list --state open --search "-is:blocked label:claude-next" --limit 100 --json number,title,blocking --jq 'sort_by(-.blocking.totalCount) | .[] | "#\(.number) unblocks \(.blocking.totalCount): \(.title)"'`
+   - **Start now**, open `claude-next` issues nothing blocks and with no parent, most unblocking first (an issue with a parent goes by its parent's sub-issue order, `bun scripts/vm/next-issue.ts <parent>`, #914):
+     `/home/joy/.local/bin/gh-app gh issue list --state open --search "-is:blocked label:claude-next" --limit 100 --json number,title,blocking,parent --jq 'map(select(.parent == null)) | sort_by(-.blocking.totalCount) | .[] | "#\(.number) unblocks \(.blocking.totalCount): \(.title)"'`
    - **Board**, every issue on the Navigator board, one line each: `#<number>`, its Status, its Track, tab-separated:
      `/home/joy/.local/bin/gh-project items`
    - **Unblocked**, open issues whose every blocker is now closed:

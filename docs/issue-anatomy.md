@@ -160,7 +160,7 @@ The **Navigator** board (GitHub Projects, board 6 on `codeapplied`), reached onl
 |---|---|---|
 | Blocked by | `gh issue edit <n> --add-blocked-by <m>`, one-line reason on the blocked issue | the start's blockers check, Next up, whats-waiting |
 | Milestone | one per issue; a finish line with a due day (IST time in its title) | start and close checks, whats-waiting |
-| Views | My turn (`label:you-next`), Next up (`label:claude-next`) | the job seeker in the browser |
+| Views | My turn (`label:you-next`), Next up (`label:claude-next`; it still lists issues with a parent, which are recommended by their parent's sub-issue order instead, #914) | the job seeker in the browser |
 | Numbers | Insights charts: [Burn up](https://github.com/users/codeapplied/projects/6/insights) (open, completed, not planned over time) and [Issues by label](https://github.com/users/codeapplied/projects/6/insights/2) (each label, split by Status); live, nothing to rebuild (#498) | the job seeker in the browser |
 
 ## Worktrees and branches
