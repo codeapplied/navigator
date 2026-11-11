@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test'
 // The account switch's logic (#478), run by plain bun so the repo's own test run covers it. The mod's
 // hooks run in Claude Code's test kit: plugins/account-switch/tests (claude plugin test).
 
-import { accounts, argv, atLabel, barText, cards, cells, datesLine, detailLine, infos, level, limitToast, logLines, logSwitch, moreRoom, nextReset, ownerOf, parse, phoneNote, planLabel, reminderText, renewsLabel, reply, resetLabel, sinceLabel, statusText, usedNow, weekLine, NEAR, type Info } from '../../plugins/account-switch/hooks/account'
+import { accounts, argv, atLabel, barText, cards, cells, datesLine, detailLine, infos, level, failoverPlan, limitToast, logLines, logSwitch, moreRoom, nextReset, ownerOf, parse, SWITCH_AT, phoneNote, planLabel, reminderText, renewsLabel, reply, resetLabel, sinceLabel, statusText, usedNow, weekLine, NEAR, type Info } from '../../plugins/account-switch/hooks/account'
 
 const five = (percentUsed: number, resetsAt = '2026-10-19T15:00:00Z') => [{ kind: 'five_hour', percentUsed, resetsAt }, { kind: 'seven_day', percentUsed: 12 }]
 
@@ -192,4 +192,28 @@ test('a reading is filed under the account whose 5-hour window it carries (#927)
   expect(ownerOf('b', five(1, '2026-11-12T03:10:00Z'), {})).toBe('b')
   // no 5-hour figure: nothing to tell by
   expect(ownerOf('b', [{ kind: 'seven_day', percentUsed: 3 }], { a, b })).toBe('b')
+})
+
+test('the failover swaps at 90% to the account with the most room, and waits when none has any (#927, D5, D6)', () => {
+  const now = Date.parse('2026-11-12T01:00:00Z')
+  const r = (p5: number, end = '2026-11-12T03:10:00Z', p7 = 20) => ({ limits: [{ kind: 'five_hour', percentUsed: p5, resetsAt: end }, { kind: 'seven_day', percentUsed: p7 }], at: now })
+  const saved = ['a', 'b', 'c']
+  expect(SWITCH_AT).toBe(90)
+  expect(failoverPlan('a', r(89).limits, saved, { b: r(10) }, now).kind).toBe('stay')
+  expect(failoverPlan('a', r(90).limits, saved, { b: r(40), c: r(10) }, now)).toMatchObject({ kind: 'swap', to: 'c' })
+  // the 7-day window counts too, on both sides
+  expect(failoverPlan('a', r(20, undefined, 95).limits, saved, { b: r(10) }, now)).toMatchObject({ kind: 'swap', to: 'b' })
+  expect(failoverPlan('a', r(95).limits, saved, { b: r(10, undefined, 99) }, now).kind).toBe('stay')
+  // both near: stay and let the built-in wait take over
+  const both = failoverPlan('a', r(97).limits, saved, { b: r(92), c: r(91) }, now)
+  expect(both).toMatchObject({ kind: 'stay' })
+  expect(both.why).toContain('waiting for reset')
+  // a window past its reset is empty again
+  expect(failoverPlan('a', r(97).limits, saved, { b: r(100, '2026-11-12T00:30:00Z') }, now)).toMatchObject({ kind: 'swap', to: 'b' })
+  // never read: unknown, not picked
+  expect(failoverPlan('a', r(97).limits, saved, {}, now).kind).toBe('stay')
+  // no reading of its own yet
+  expect(failoverPlan('a', [], saved, { b: r(1) }, now).kind).toBe('stay')
+  // the setting moves the line
+  expect(failoverPlan('a', r(85).limits, saved, { b: r(1) }, now, 80).kind).toBe('swap')
 })

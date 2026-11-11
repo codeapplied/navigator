@@ -221,6 +221,41 @@ export const nextReset = (list: readonly Info[], readings: Record<string, Readin
 }
 export const reminderText = (name: string) => `${name} reset · Switch back: /account ${name}`
 
+// The failover's choice (#927). From the readings in the 2026-11-11 usage log, a busy VM climbs 98% to
+// 100% in 1 to 4 minutes and one reply adds up to 7 points, so 90% leaves a reply's room plus minutes.
+export const SWITCH_AT = 90
+export type Plan = { kind: 'stay'; why: string } | { kind: 'swap'; to: string; why: string }
+
+// Swap when the signed-in account's 5-hour or 7-day use reaches `at`, to the saved account with the
+// most 5-hour room whose windows are both under `at` (a window past its reset counts as 0). Every other
+// account near its limit too: stay, and the built-in wait for reset takes over (D6). An account never
+// read is not picked: its use is unknown.
+export const failoverPlan = (
+  name: string,
+  live: readonly Limit[],
+  saved: readonly string[],
+  readings: Readonly<Record<string, Reading | undefined>>,
+  now: number,
+  at = SWITCH_AT,
+): Plan => {
+  const use = (limits: readonly Limit[], kind: string) => usedNow(limits.find((l) => l.kind === kind), now)
+  const five = use(live, 'five_hour')
+  const seven = use(live, 'seven_day')
+  if (five === undefined) return { kind: 'stay', why: 'no 5-hour reading yet' }
+  if (five < at && (seven ?? 0) < at) return { kind: 'stay', why: `${name} at ${Math.round(five)}%, under ${at}%` }
+  const room = saved
+    .filter((n) => n !== name)
+    .map((n) => {
+      const limits = readings[n]?.limits ?? []
+      return { n, five: use(limits, 'five_hour'), seven: use(limits, 'seven_day') ?? 0 }
+    })
+    .filter((o): o is { n: string; five: number; seven: number } => o.five !== undefined && o.five < at && o.seven < at)
+    .sort((a, b) => a.five - b.five)
+  const what = five >= at ? `5-hour ${Math.round(five)}%` : `7-day ${Math.round(seven ?? 0)}%`
+  if (room.length === 0) return { kind: 'stay', why: `${name} at ${what}, and no other account has room: waiting for reset` }
+  return { kind: 'swap', to: room[0].n, why: `${name} at ${what}; ${room[0].n} at ${Math.round(room[0].five)}%` }
+}
+
 // What the command shows: claude-account's own words, or how it failed.
 export const reply = (ask: Ask, r: { exitCode: number; stdout: string; stderr: string }) => {
   const out = r.stdout.trim()
