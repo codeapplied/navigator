@@ -8,7 +8,7 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 
 - `gh-app` sets the repo to `codeapplied/navigator`; for another of the job seeker's repos, add `-R codeapplied/<repo>` after the subcommand.
 - The board (GitHub Projects) is out of the app's reach: read and place issues on it with `/home/joy/.local/bin/gh-project` (`docs/vm-setup.md`, "Board key and `gh-project`").
-- Pass a body as one quoted `--body "..."`, line breaks included; `--body-file` and other file-reading flags are refused.
+- Pass a body as one quoted `--body "..."`, line breaks included, or as `--body-file scratch/x.md`: a relative path to a file in the project checkout (symlinks resolved, outside `.git` and dot folders), up to 65536 bytes (#834). Absolute, `~` and `..` paths, `-F`, `--notes-file` and the other file-reading flags are refused, and `gh-app review` takes `--body` only.
 - Write `gh api` endpoints without a leading `/` (`repos/...`).
 - A number or true/false goes with `-F key=value`; `-f` sends it as text, which some endpoints refuse ("is not of type integer").
 - A list of objects that each hold their own settings (a ruleset's `rules`) can't be built from fields: `gh` starts a new list item at each `rules[][parameters][...]`. Send it through `gh api --write graphql -f query='mutation { ... }'` with every value written in the query; the `main` ruleset was made with `createRepositoryRuleset` this way (#170).
