@@ -363,12 +363,15 @@ $(printf '%s' "$path" | sed 's/^/  /')
 }
 # Reads the link flags of 'gh issue edit <n> ...' and checks each new link.
 check_loops() { # <gh args after 'issue edit'>
-  local r="$OWNER/navigator" n= a next= flag= v
+  local r="$OWNER/navigator" n= a next= flag= v extra=
   local -a links=()
   for a in "$@"; do
     if [ -n "$next" ]; then
-      [ "$next" != repo ] || r=$a
-      [ "$next" = repo ] || links+=("$next $a")
+      case "$next" in
+        repo) r=$a ;;
+        skip) ;;
+        *) links+=("$next $a") ;;
+      esac
       next=; continue
     fi
     case "$a" in
@@ -377,14 +380,17 @@ check_loops() { # <gh args after 'issue edit'>
       -R?*) r=${a#-R} ;;
       --add-blocked-by|--add-blocking|--parent|--add-sub-issue) next=$a ;;
       --add-blocked-by=*|--add-blocking=*|--parent=*|--add-sub-issue=*) links+=("${a%%=*} ${a#*=}") ;;
+      # Flags that take a value: the value is no issue, even when it is a number (--remove-blocked-by 816).
+      --remove-blocked-by|--remove-blocking|--remove-sub-issue|-m|--milestone|--add-label|--remove-label|--add-assignee|--remove-assignee|--add-project|--remove-project|--type|-t|--title|-b|--body|-F|--body-file) next=skip ;;
       -*) ;;
-      # Only a number or issue URL is an issue; other words are flag values (--title x). A flag value that
-      # looks like a number counts as a second issue: refused, the safe side.
+      # Only a number or issue URL is an issue; other words are flag values. A second one is noted and
+      # refused below only when a link flag is present, so a plain batch edit still runs.
       *) [[ "$a" =~ ^#?[0-9]+$ || "$a" == https://*/issues/* ]] || continue
-         [ -z "$n" ] || refuse "link one issue at a time: 'gh issue edit' with a link flag takes a single issue number"; n=$a ;;
+         if [ -z "$n" ]; then n=$a; else extra=$a; fi ;;
     esac
   done
   [ ${#links[@]} -gt 0 ] || return 0
+  [ -z "$extra" ] || refuse "link one issue at a time: 'gh issue edit' with a link flag takes a single issue number"
   # Each link is walked against GitHub as it is now, so two new links in one command could close a loop together.
   [ ${#links[@]} -eq 1 ] && [[ "${links[0]#* }" != *,* ]] || refuse "add one link per command, so each is checked against the links before it"
   [[ "$r" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || refuse "'$r' is not <owner>/<repo>"
