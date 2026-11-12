@@ -59,7 +59,7 @@ The heading keeps the literal bold **Stopped at**: the `/exit` backstop in `scri
 </details>
 
 > [!IMPORTANT]
-> The job seeker needs to decide:
+> The job seeker needs to decide (add `@codeapplied` and the choice marker only for a choice that outlives the chat):
 > - <a question only they can answer, options, Claude's pick>
 
 **Claude can settle** <facts a tool can check, and the command>
