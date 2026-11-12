@@ -90,7 +90,7 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 
 ## Tooling audit
 
-- **`show the audit` message** (#962): run `bun scripts/tooling-audit/run.ts` (reads only; about 4 minutes, most of it the saved chats; `--cached` reuses the last download). It writes `.lavish/tooling-audit.html` and lists the open issues needing a verdict. Write each in `docs/audits/tooling/verdicts.json` (`issue`, `verdict` Finish/Merge/Close/Kill/Keep, `reason`, `date` IST) from the issue's body, latest comment and the Usage tab, then run it again. Open the page by `lavish.md`'s steps (`lavish-axi <file> --no-open`), then open its `localhost` URL in a new Chrome window: `bun scripts/tooling-audit/open-window.ts <url>`. Each run appends its headline numbers to `docs/audits/tooling/history.jsonl`; commit it with the verdicts.
+- **`show the audit` message** (#962): run `bun scripts/tooling-audit/run.ts` (reads only; about 4 minutes, most of it the saved chats; `--cached` reuses the last download and adds no history line). It writes `.lavish/tooling-audit.html` and lists the open issues needing a verdict. Write each in `docs/audits/tooling/verdicts.json` (`issue`, `verdict` Finish/Merge/Close/Kill/Keep, `reason`, `date` IST) from the issue's body, latest comment and the Usage tab, then run it again with `--cached` (it adds no history line). Open the page by `lavish.md`'s steps (`lavish-axi <file> --no-open`), then open its `localhost` URL in a new Chrome window: `bun scripts/tooling-audit/open-window.ts <url>`. Each run appends its headline numbers to `docs/audits/tooling/history.jsonl`; commit it with the verdicts.
 
 ## Environment gotchas
 

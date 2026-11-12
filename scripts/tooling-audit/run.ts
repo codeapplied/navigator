@@ -1,7 +1,7 @@
 // Tooling audit (#962): one command refreshes the audit page.
 //
 // Run: bun scripts/tooling-audit/run.ts [--out FILE] [--since YYYY-MM-DD] [--cached] [--no-usage] [--no-history] [--as-of ISO]
-//   downloads fresh data (fetch.ts; --cached reuses the last download), counts it (lib.ts, usage.ts), and writes
+//   downloads fresh data (fetch.ts; --cached reuses the last download and records no history line), counts it (lib.ts, usage.ts), and writes
 //   .lavish/tooling-audit.html (page.ts). Verdicts stay Claude's judgement in docs/audits/tooling/verdicts.json: the run
 //   lists the open issues with none, or with activity since, and the page marks them "needs a verdict".
 //   Each run appends its headline numbers to docs/audits/tooling/history.jsonl and the Summary shows the change since the last.
@@ -91,7 +91,7 @@ async function main() {
     ghTotals, sinceDate, seed: 20261112,
   });
   writeFileSync(out, html);
-  if (!asOfIso && !has("--no-history")) {
+  if (!asOfIso && !has("--no-history") && !has("--cached")) {
     mkdirSync(AUDITS, { recursive: true });
     appendFileSync(historyFile, JSON.stringify(head) + "\n");
   }
