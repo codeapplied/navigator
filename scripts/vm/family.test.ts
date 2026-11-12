@@ -519,6 +519,12 @@ describe("a parent resumes its own child paused at the usage limit (#946)", () =
     expect(fam(100, ["resume", "%2"]).code).toBe(0);
   });
 
+  test("the newest reading back on the paused window is no room, whatever an older window read (review of #946)", () => {
+    paused({ usage: usage([[20, 95, oldReset], [8, 50, newReset - 6 * 3600], [2, 100, oldReset]]) });
+    expect(fam(100, ["resume", "%2"]).out).toContain("no usage reading on code.studio since the swap yet");
+    expect(sent()).toEqual([]);
+  });
+
   test("the signed-in account is not the one the last swap went to: refused", () => {
     paused({ account: "online.nav" });
     expect(fam(100, ["resume", "%2"]).out).toContain("the last swap on record went to code.studio");

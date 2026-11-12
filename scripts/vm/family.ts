@@ -317,9 +317,12 @@ export function roomOf(i: RoomIn): { ok: boolean; account: string; why: string }
   const rows = i.usage.split("\n").map((l) => l.trim().split(/\s+/)).filter((r) => r.length >= 4 && !isNaN(Date.parse(r[0])))
     .map((r) => ({ at: Date.parse(r[0]), pct: Number(r[2]), reset: Number(r[3]) })).filter((r) => !isNaN(r.pct) && r.reset > 0);
   const before = rows.filter((r) => r.at < swapAt).at(-1);
-  const mine = rows.filter((r) => r.at >= swapAt && r.reset !== before?.reset && !sameClock(istClock(r.reset), i.paused)).at(-1);
-  if (!mine) return no(`no usage reading on ${i.account} since ${swapAt ? "the swap" : "the pause"} yet: the next check retries once any chat replies`);
-  const pct = mine.reset * 1000 <= i.now ? 0 : mine.pct;
+  // Only the newest reading counts: an older one on another window says nothing of the account now (review of #946).
+  const mine = rows.filter((r) => r.at >= swapAt).at(-1);
+  const passed = !!mine && mine.reset * 1000 <= i.now;
+  const old = !!mine && (mine.reset === before?.reset || sameClock(istClock(mine.reset), i.paused));
+  if (!mine || (old && !passed)) return no(`no usage reading on ${i.account} since ${swapAt ? "the swap" : "the pause"} yet: the next check retries once any chat replies`);
+  const pct = passed ? 0 : mine.pct;
   if (pct >= i.line) return no(`${i.account} is at ${pct}% of its 5-hour limit, at or over the ${i.line}% line`);
   return { ok: true, account: i.account, why: `${i.account} is at ${pct}% of its 5-hour limit, under the ${i.line}% line` };
 }
