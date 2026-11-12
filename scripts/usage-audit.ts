@@ -1,7 +1,7 @@
 // Usage audit (#945): tokens per issue, chat, model and subagent, and the cache hit rate, counted from the raw
 // saved chats (~/.claude/projects/**/*.jsonl, subagent files included) since a date. Lists only; changes nothing.
 //
-// Run: bun scripts/usage-audit.ts [--since YYYY-MM-DD] [--by issue|chat|model|agent|day] [--top N] [--md]
+// Run: bun scripts/usage-audit.ts [--since YYYY-MM-DD] [--by issue|chat|model|agent|day] [--top N] [--md]   (adds each row's cost at API list price)
 // USAGE_AUDIT_ROOT overrides the projects folder. The default start is 2026-10-01 (the issue's window).
 //
 // One API call is written as several entries (one per content block), all with the same message id: each id
@@ -112,6 +112,21 @@ export function loadCalls(root: string, since: number): Call[] {
   return [...seen.values()];
 }
 
+// List prices, USD per million tokens: input, 1h cache write, cache read, output. Source: platform.claude.com/docs/en/about-claude/pricing,
+// read 2026-11-12. Every cache write is priced as 1h (an upper bound: the chats' own breakdown shows 1h writes). Haiku 5.5 is not on the
+// fetched page's visible rows, so it is priced at Haiku 4.5's $1/$5 with 0.1x reads, marked unverified.
+export const PRICE: Record<string, [number, number, number, number]> = {
+  "claude-opus-5-5": [4, 8, 0.2, 20],
+  "claude-sonnet-5-5": [2, 4, 0.1, 10],
+  "claude-sonnet-5": [2, 4, 0.2, 10],
+  "claude-haiku-5-5": [1, 2, 0.1, 5],
+  "claude-haiku-4-5-20251001": [1, 2, 0.1, 5],
+};
+export function cost(t: Tally, model: string): number {
+  const p = PRICE[model];
+  return p ? (t.input * p[0] + t.create * p[1] + t.read * p[2] + t.output * p[3]) / 1e6 : 0;
+}
+
 const IST = 330 * 60000;
 const KEYS: Record<string, (c: Call) => string> = {
   issue: (c) => c.issue,
@@ -122,10 +137,10 @@ const KEYS: Record<string, (c: Call) => string> = {
 };
 const fmt = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(0) + "k" : String(n));
 
-export function table(rows: Map<string, Tally>, top: number, md: boolean): string {
+export function table(rows: Map<string, Tally>, top: number, md: boolean, usd?: Map<string, number>): string {
   const sorted = [...rows].sort((a, b) => b[1].create + b[1].input + b[1].output - (a[1].create + a[1].input + a[1].output)).slice(0, top);
-  const head = ["name", "calls", "uncached in", "cache write", "cache read", "output", "hit rate"];
-  const body = sorted.map(([k, t]) => [k, String(t.calls), fmt(t.input), fmt(t.create), fmt(t.read), fmt(t.output), (hitRate(t) * 100).toFixed(1) + "%"]);
+  const head = ["name", "calls", "uncached in", "cache write", "cache read", "output", "hit rate", ...(usd ? ["API-rate cost"] : [])];
+  const body = sorted.map(([k, t]) => [k, String(t.calls), fmt(t.input), fmt(t.create), fmt(t.read), fmt(t.output), (hitRate(t) * 100).toFixed(1) + "%", ...(usd ? ["$" + (usd.get(k) ?? 0).toFixed(0)] : [])]);
   return md
     ? [head, head.map(() => "---"), ...body].map((r) => `| ${r.join(" | ")} |`).join("\n")
     : [head, ...body].map((r) => r.join("\t")).join("\n");
@@ -141,5 +156,9 @@ if (import.meta.main) {
   const calls = loadCalls(root, since);
   const total = tally(calls, () => "all").get("all") ?? blank();
   console.log(`# ${calls.length} calls since ${opt("--since", "2026-10-01")}, hit rate ${(hitRate(total) * 100).toFixed(1)}%\n`);
-  console.log(table(tally(calls, KEYS[by]), +opt("--top", "15"), a.includes("--md")));
+  const usd = new Map<string, number>();
+  for (const c of calls) usd.set(KEYS[by](c), (usd.get(KEYS[by](c)) ?? 0) + cost({ calls: 1, input: c.input, create: c.create, read: c.read, output: c.output }, c.model));
+  const sum = [...usd.values()].reduce((x, y) => x + y, 0);
+  console.log(`API-rate cost of all calls (list price, 1h writes): ${sum.toFixed(0)}\n`);
+  console.log(table(tally(calls, KEYS[by]), +opt("--top", "15"), a.includes("--md"), usd));
 }

@@ -43,3 +43,11 @@ test("loadCalls counts main chats and subagent files, each id once", () => {
   expect(calls.find((c) => c.id === "c")!.chat).toBe("sess1");
   expect(calls.find((c) => c.id === "a")!.chat).toBe("sess1");
 });
+
+test("cost prices each token kind at the model's list rate", async () => {
+  const { cost } = await import("./usage-audit");
+  const t = { calls: 1, input: 1e6, create: 1e6, read: 1e6, output: 1e6 };
+  expect(cost(t, "claude-opus-5-5")).toBeCloseTo(4 + 8 + 0.2 + 20);
+  expect(cost(t, "claude-sonnet-5-5")).toBeCloseTo(2 + 4 + 0.1 + 10);
+  expect(cost(t, "<synthetic>")).toBe(0);
+});
