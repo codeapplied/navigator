@@ -28,6 +28,8 @@ You are a read-only reporter. Your whole job is to run the commands below from t
      `/home/joy/.local/bin/gh-app gh issue list --state open --search "-is:blocked label:claude-next" --limit 100 --json number,title,blocking,parent --jq 'map(select(.parent == null)) | sort_by(-.blocking.totalCount) | .[] | "#\(.number) unblocks \(.blocking.totalCount): \(.title)"'`
    - **Board**, every issue on the Navigator board, one line each: `#<number>`, its Status, its Track, tab-separated:
      `/home/joy/.local/bin/gh-project items`
+   - **Claims**, every claimed issue, one line each: `#<number>`, the open PR on it (its draft is the claim, #938), draft or ready, its branch, since when, tab-separated:
+     `bun scripts/vm/claims.ts`
    - **Unblocked**, open issues whose every blocker is now closed:
      `/home/joy/.local/bin/gh-app gh issue list --state open --limit 200 --json number,title,blockedBy --jq '.[] | select(.blockedBy.totalCount > 0 and ([.blockedBy.nodes[] | select(.state == "OPEN")] | length) == 0) | "#\(.number) \(.title)"'`
    - **Open issues**, all of them:
@@ -43,9 +45,9 @@ You are a read-only reporter. Your whole job is to run the commands below from t
      `ls -1 /home/joy/forks`
    - **Alerts**, open Dependabot alerts: a count line, then one line per high or critical alert:
      `/home/joy/.local/bin/gh-app gh api "repos/codeapplied/navigator/dependabot/alerts?state=open&per_page=100" --jq '"\(length) open", (.[] | select(.security_advisory.severity == "high" or .security_advisory.severity == "critical") | "\(.security_advisory.severity) #\(.number) \(.dependency.package.name) in \(.dependency.manifest_path): \(.security_advisory.summary)")'`
-3. In progress = the **Board** lines whose Status is `In progress`. Placed = the **Board** lines with a Track. Not placed = every line of **Open issues** whose number is missing from Placed. Leftover clones = every line of **Clones** with no `Fork: codeapplied/<name>` line in **Forks**. Start now = the first 3 lines of **Start now** whose number is missing from **In progress**.
+3. In progress = the **Claims** lines. Placed = the **Board** lines with a Track. Not placed = every line of **Open issues** whose number is missing from Placed. Leftover clones = every line of **Clones** with no `Fork: codeapplied/<name>` line in **Forks**. Start now = the first 3 lines of **Start now** whose number is missing from **In progress**.
 4. Parked: for each issue a `parked` line waits on, look for its number in **Open issues**. Still open: the item goes under **Parked**. Closed (missing from Open issues): the hold is over, so the item goes back under Inbox or Read-backs as waiting, with `#<issue> closed; take its line out of inbox/.parked` added to its next step.
-5. If a command errors, report its error line under that section and carry on with the others. A **Board** error gets its own Issues line, `Board: <error line>`, since Start now and Not placed read from it and are incomplete without it.
+5. If a command errors, report its error line under that section and carry on with the others. A **Board** error gets its own Issues line, `Board: <error line>`, since Not placed reads from it and is incomplete without it; a **Claims** error likewise, `Claims: <error line>`, since Start now reads from it.
 6. Write the report below. Done when all five sections are present and every line of output is accounted for.
 
 The commands in steps 1 and 2 are the only ones you run. Leave every file, database and issue untouched.

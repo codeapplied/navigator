@@ -56,6 +56,11 @@ head -1 "${dir}/answered"
 [ "$(wc -l < "${dir}/answered")" -gt 1 ] && sed -i 1d "${dir}/answered"
 exit 0`));
 chmodSync(join(bin, "answers"), 0o755);
+// Fake ship (#938): logs the claim and answers a PR number, or fails as $dir/ship-fail says.
+writeFileSync(join(bin, "ship"), fake(`echo "ship cwd=$PWD $*" >> "${log}"
+if [ -s "${dir}/ship-fail" ]; then cat "${dir}/ship-fail"; exit 1; fi
+echo "ship: #$2 claimed by draft PR #943"; echo 943`));
+chmodSync(join(bin, "ship"), 0o755);
 const waitingDir = join(dir, "waiting");
 
 let extraEnv: Record<string, string> = {};
@@ -66,7 +71,7 @@ function run(...args: string[]) { return runWith(undefined, ...args); }
 function runWith(keys: string | undefined, ...args: string[]) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], {
     env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
-      FAMILY_PROC: join(dir, "no-proc"), ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", ISSUE_WATCH_ANSWERS: join(bin, "answers"), ...extraEnv, NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
+      FAMILY_PROC: join(dir, "no-proc"), ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", ISSUE_WATCH_ANSWERS: join(bin, "answers"), ISSUE_WINDOW_SHIP: join(bin, "ship"), ...extraEnv, NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
       GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
       GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
     stdin: keys === undefined ? "ignore" : Buffer.from(keys), stdout: "pipe", stderr: "pipe",
@@ -90,6 +95,7 @@ beforeEach(() => {
   rmSync(join(dir, "push-code"), { force: true });
   rmSync(join(dir, "tab-exists"), { force: true });
   rmSync(join(dir, "opener"), { force: true });
+  rmSync(join(dir, "ship-fail"), { force: true });
   extraEnv = {};
   rmSync(waitingDir, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
@@ -112,6 +118,25 @@ test("open makes the worktree from origin/main with no upstream and a background
   expect(r.out).toContain("issue-7 opened in pane %9 (u:0.9), in tab line-514 (line of work #514), on Sonnet");
 });
 
+test("open claims the issue first, from the main folder: ship open with the slug (#938)", () => {
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("claim: draft PR #943");
+  const c = calls();
+  const ship = c.indexOf(`ship cwd=${root} open 7 --slug demo\n`);
+  expect(ship).toBeGreaterThan(-1);
+  expect(ship).toBeLessThan(c.indexOf("tmux new-session"));
+});
+
+test("open refuses, making no worktree, when another branch holds the claim (#938, #213)", () => {
+  writeFileSync(join(dir, "ship-fail"), "ship: check the claims\nship: FAILED at claim: #7 is claimed by PR #60 on issue-7-other\n");
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("no claim on #7: ship: FAILED at claim: #7 is claimed by PR #60 on issue-7-other");
+  expect(existsSync(wt)).toBe(false);
+  expect(calls()).not.toMatch(/tmux (new-session|split-window)/);
+});
+
 test("open adds a build of a line already in its tab as a pane there, not beside the job seeker's pane (#520)", () => {
   writeFileSync(join(dir, "tab-exists"), "");
   const r = run("open", "7", "demo");
@@ -128,7 +153,7 @@ test("open starts from a pushed branch of the issue, whatever its slug (#579)", 
   const r = run("open", "7", "demo");
   const earlier = join(root, ".claude/worktrees/issue-7-earlier");
   expect(r.code).toBe(0);
-  expect(r.out).toContain("made from the pushed branch origin/issue-7-earlier");
+  expect(r.out).toContain("made from its branch, on GitHub as origin/issue-7-earlier");
   expect(existsSync(earlier)).toBe(true);
   expect(existsSync(wt)).toBe(false);
   expect(git("-C", earlier, "log", "-1", "--format=%s").stdout.toString().trim()).toBe("earlier chat");

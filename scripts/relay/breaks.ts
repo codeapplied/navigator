@@ -138,7 +138,8 @@ export function runBreaks(source = import.meta.dir, breaks = BREAKS): { name: st
     cpSync(join(source, "..", "vm", "family.ts"), join(tmp, "scripts", "vm", "family.ts"));
     // The decision log authority.ts and brief.ts read the moved rows from, and next-issue.ts's family (#898).
     for (const f of ["decision-log.ts", "data-dir.ts", "data-snapshot.ts"]) cpSync(join(source, "..", f), join(tmp, "scripts", f));
-    cpSync(join(source, "..", "vm", "next-issue.ts"), join(tmp, "scripts", "vm", "next-issue.ts"));
+    // next-issue.ts reads the claims (#938).
+    for (const f of ["next-issue.ts", "claims.ts"]) cpSync(join(source, "..", "vm", f), join(tmp, "scripts", "vm", f));
     for (const f of ["issue-tracker.md", "decision-rights.md"]) cpSync(join(source, "..", "..", "docs", "agents", f), join(tmp, "docs", "agents", f));
     const tests = ["bun", "test", "scripts/relay", "scripts/choices.test.ts"];
     // The unbroken copy must pass, or every break would look caught.

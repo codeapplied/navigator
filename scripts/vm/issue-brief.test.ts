@@ -42,7 +42,7 @@ test("meaning is the body, unless an older issue's rewrite comment is newer than
 const brief = (o: Partial<Brief> = {}): Brief => ({
   number: 383, title: "t", state: "OPEN", labels: ["setup"], milestone: null,
   meaning: { text: "BODY", from: "body" }, decisions: ["D1 | x | in force | me"], handover: "H",
-  comments: [c("first"), c("second")], blockers: [], board: { status: "In progress", track: "Setup", size: "S", priority: "" },
+  comments: [c("first"), c("second")], blockers: [], claims: [], board: { status: "In progress", track: "Setup", size: "S", priority: "" },
   parent: { number: 830, title: "p", decisions: ["D2 | y | in force | me"], order: [{ number: 855, state: "closed" }, { number: 383, state: "open" }, { number: 839, state: "open" }] },
   ...o,
 });
@@ -61,6 +61,12 @@ test("render handles no parent, no blockers, nothing on the board", () => {
   const out = render(brief({ parent: null, decisions: [], handover: "", board: { status: "", track: "", size: "", priority: "" } }));
   expect(out).toContain("blockers: none");
   expect(out).toContain("board: status not on board");
+  expect(out).toContain("claim: none");
   expect(out).toContain("parent: none");
   expect(out).toContain("## Handover\nnone");
+});
+
+test("render shows the claim: the open PR on the issue (#938)", () => {
+  const out = render(brief({ claims: [{ issue: 1, pr: 950, branch: "issue-1-x", draft: true, since: "2026-11-12T06:00:00Z" }] }));
+  expect(out).toContain("claim: PR #950 (draft) on issue-1-x, since 2026-11-12T06:00:00Z");
 });

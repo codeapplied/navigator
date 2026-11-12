@@ -48,7 +48,10 @@
 #                                     build's chat saved no line for ISSUE_STUCK_MIN (30) minutes while
 #                                     working. Reads only.
 #
-# open also fast-forwards the main folder to origin/main first (main-ff.sh, #480).
+# open also fast-forwards the main folder to origin/main first (main-ff.sh, #480), and makes sure the issue is
+# claimed (#938): `ship open <n> --slug <slug>` from the main folder pushes the branch and opens its draft PR
+# when none is open, takes up a claim whose PR is on this branch, and refuses an issue claimed from another
+# branch, so open refuses too.
 #
 # Everything below sits in one { } group: bash reads the whole group before running any of it, so a
 # fast-forward of this file while a pane is running it can't mix old and new lines in its exit step (#480).
@@ -60,6 +63,7 @@ set -euo pipefail
 ROOT=${ISSUE_WINDOW_ROOT:-/home/joy/navigator}
 SELF=$(readlink -f "$0")
 PLACE=$(dirname "$SELF")/claude-pane-place.sh
+SHIP=${ISSUE_WINDOW_SHIP:-$(dirname "$SELF")/ship}
 
 refuse() { echo "issue-window: $*" >&2; exit 2; }
 
@@ -218,15 +222,18 @@ case "$cmd" in
       name=$pushed slug=${pushed#issue-$n-}
       wt="$ROOT/.claude/worktrees/$name"
     fi
+    # The claim (#938): the draft PR on this branch; a branch made here is one empty commit on origin/main.
+    claim=$(cd "$ROOT" && "$SHIP" open "$n" --slug "$slug" 2>&1) || refuse "no claim on #$n: $(grep -m1 FAILED <<< "$claim" || tail -1 <<< "$claim")"
+    echo "claim: draft PR #$(tail -1 <<< "$claim")"
     if [ -d "$wt" ]; then
       echo "worktree $name exists: reusing it"
-    elif [ -n "$pushed" ] && [ "$pushed" = "$name" ]; then
+    elif git -C "$ROOT" show-ref -q --verify "refs/heads/$name" || { [ -n "$pushed" ] && [ "$pushed" = "$name" ]; }; then
       if git -C "$ROOT" show-ref -q --verify "refs/heads/$name"; then
         git -C "$ROOT" worktree add --quiet "$wt" "$name"
       else
         git -C "$ROOT" worktree add --quiet --no-track -b "$name" "$wt" "origin/$name"
       fi
-      echo "worktree $name made from the pushed branch origin/$name"
+      echo "worktree $name made from its branch, on GitHub as origin/$name"
     else
       # --no-track: the branch gets its own upstream at its first push, never main's.
       git -C "$ROOT" worktree add --quiet --no-track -b "$name" "$wt" origin/main

@@ -8,7 +8,7 @@ test("picks the ready sibling after the done one, with its reason", () => {
   expect(pick(fam, [], 1)).toBe("next: #2 t2 · after #1; ready: every blocker closed; first ready in the sub-issue order");
 });
 
-test("skips blocked, In progress and container issues, and the done one", () => {
+test("skips blocked, claimed and container issues, and the done one", () => {
   const fam = [n(5), n(6, { blockedBy: [{ number: 99, open: true }] }), n(7), n(8, { children: [9] }), n(9)];
   expect(pick(fam, [7], 5)).toBe("next: #9 t9 · after #5; ready: every blocker closed; first ready in the sub-issue order");
 });
@@ -27,11 +27,11 @@ test("nested sub-issues sit where the walk puts them: right after their containe
 
 test("nothing ready: none, naming what holds each open issue; never an issue outside the family", () => {
   const fam = [n(2, { blockedBy: [{ number: 3, open: true }] }), n(3), n(4, { children: [5] }), n(5, { blockedBy: [{ number: 2, open: true }] })];
-  expect(pick(fam, [3], null)).toBe("none: nothing ready in the family (#2 blocked by #3, #3 In progress, #4 waits on its sub-issues, #5 blocked by #2)");
+  expect(pick(fam, [3], null)).toBe("none: nothing ready in the family (#2 blocked by #3, #3 claimed, #4 waits on its sub-issues, #5 blocked by #2)");
   expect(pick([n(1, { open: false })], [], 1)).toBe("none: every issue in the family is closed");
 });
 
-test("no cap on issues In progress: five or more elsewhere still open the next one (#899)", () => {
+test("no cap on claimed issues: five or more elsewhere still open the next one (#899)", () => {
   expect(pick([n(9)], [1, 2, 3, 4, 5], null)).toStartWith("next: #9");
   expect(pick([n(9)], [1, 2, 3, 4, 5, 6, 7], 5)).toStartWith("next: #9");
 });
