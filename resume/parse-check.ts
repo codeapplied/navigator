@@ -141,10 +141,21 @@ function xpdf(pdfPath: string, mode: "default" | "layout" | "raw"): Reading {
   return { name: `xpdf-${mode}`, lines: r.stdout.toString().split(/\r?\n/), reflows: mode === "default" };
 }
 
+// Every worktree of the repo shares the main folder's env: a copy per worktree is 231 MB (#839).
+// Unset (uv's own per-project .venv) when this is no git checkout or the user set it.
+export function sharedVenv(project = PARSE_CHECK_PROJECT): string | undefined {
+  if (process.env.UV_PROJECT_ENVIRONMENT) return undefined;
+  const r = Bun.spawnSync(["git", "-C", project, "rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  if (r.exitCode !== 0) return undefined;
+  const common = r.stdout.toString().trim();
+  return common.endsWith("/.git") ? `${common.slice(0, -5)}/tools/parse-check/.venv` : undefined;
+}
+
 export function readings(pdfPath: string, opts: { docling?: boolean } = {}): Reading[] {
   const args = ["uv", "run", "--project", PARSE_CHECK_PROJECT, "python", `${PARSE_CHECK_PROJECT}/read.py`, pdfPath];
   if (opts.docling) args.push("--docling");
-  const r = Bun.spawnSync(args, { env: { ...process.env, HF_HUB_OFFLINE: "1" } });
+  const venv = sharedVenv();
+  const r = Bun.spawnSync(args, { env: { ...process.env, HF_HUB_OFFLINE: "1", ...(venv ? { UV_PROJECT_ENVIRONMENT: venv } : {}) } });
   if (r.exitCode !== 0) throw new Error(`tools/parse-check/read.py failed:\n${r.stderr.toString()}`);
   const py = JSON.parse(r.stdout.toString()) as { plumber: string[]; docling: { label: string; text: string }[] | null };
   const out = [xpdf(pdfPath, "default"), xpdf(pdfPath, "layout"), xpdf(pdfPath, "raw"), { name: "pdfplumber", lines: py.plumber }];

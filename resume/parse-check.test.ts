@@ -5,7 +5,7 @@ import { test, expect, afterAll } from "bun:test";
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseFindings, verifyParse, type Reading } from "./parse-check";
+import { parseFindings, verifyParse, sharedVenv, type Reading } from "./parse-check";
 import { compile, FIXTURE, type ResumeContent } from "./build";
 import { needsTectonic } from "./needs-tectonic";
 
@@ -91,3 +91,10 @@ needsTectonic("a compiled Resume reads back whole in docling's layout model", ()
   const result = compile(FIXTURE, join(SCRATCH, "docling"), "parse-docling");
   expect(verifyParse(FIXTURE, result.pdfPath, { docling: true }).filter((f) => f.message.startsWith("docling"))).toEqual([]);
 }, 300_000);
+
+test("sharedVenv points every worktree at the main folder's parse-check env (#839)", () => {
+  const venv = sharedVenv();
+  expect(venv).toBeDefined();
+  expect(venv!.endsWith("/tools/parse-check/.venv")).toBe(true);
+  expect(venv!.includes("/.claude/worktrees/")).toBe(false);
+});
