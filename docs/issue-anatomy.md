@@ -18,7 +18,7 @@ flowchart TD
   Catch -- "🧑 Drop / Watch" --> Gone["stays out, or watched"]
   File["🤖 yaarjoy-navi-issue-file:<br/>one change per issue, search all issues,<br/>title ≤ 60, body by the Formatting code"] --> Place["🤖 labels (move + area),<br/>blocked-by links"]
   Place --> Board["🐙 board auto-add → Status Open"]
-  Board --> Pick["🧑 'issue n', or 🤖 picks Next up:<br/>claude-next, unblocked, P0 → P2, most unblocking;<br/>in a family: the parent's sub-issue order"]
+  Board --> Pick["🧑 'issue n', or 🤖 picks Next up:<br/>claude-next, unblocked, no parent, most unblocking;<br/>in a family: the parent's sub-issue order"]
   Pick --> Claim["🤖 yaarjoy-navi-issue-start:<br/>blockers check, choices read,<br/>ship open: draft PR = the claim"]
   Claim --> Grill["🤖↔🧑 start check: still-needed check first (settled? close on your yes); then a read-back of the issue's own words and an answer check (#855);<br/>no open decision: two lines + trace.ts history; open decisions: grilling + domain-modeling on those only"]
   Grill -- "a choice that outlives the chat" --> Choice["🤖 posts a choice, you-next<br/>🐙 assignee follows you-next<br/>🐙 choices.yml flips to claude-next when met"]
