@@ -67,6 +67,7 @@ open_pr() {
   if [ "$repo" = navigator ]; then
     step "check the claims"
     check_claims "$branch" "${issues[@]}"
+    [ -z "$claiming" ] || make_branch "$branch" "${issues[0]}"
     if [ -z "$claiming" ] && [ -z "$($GIT rev-list "origin/main..$branch" 2>/dev/null)" ]; then
       # GitHub opens no PR for a branch with no commit of its own: the claim is one empty commit.
       out=$($GIT commit --allow-empty -q -m "$(printf '#%s ' "${issues[@]}")claimed: draft PR opened at the start (#938)" 2>&1) || fail "claim commit" "$out"
@@ -122,11 +123,11 @@ open_pr() {
   echo "$pr"
 }
 
-# The start form's branch (#938), set in CLAIM_BRANCH: issue-<n>-<slug> by --slug, else the one issue-<n>-*
-# branch already here or on GitHub (a stopped chat's, #579), else named from the issue's title. Made when
-# missing: from its GitHub copy, else one empty commit on origin/main, with no checkout.
+# The start form's branch name (#938), set in CLAIM_BRANCH: issue-<n>-<slug> by --slug, else the one
+# issue-<n>-* branch already here or on GitHub (a stopped chat's, #579), else named from the issue's title.
+# make_branch makes it when missing: from its GitHub copy, else one empty commit on origin/main, no checkout.
 claim_branch() { # <issue> [<slug>]
-  local n=$1 s=$2 name found t c
+  local n=$1 s=$2 name found t
   if [ -n "$s" ]; then name=issue-$n-$s
   else
     found=$( { $GIT for-each-ref --format='%(refname:short)' "refs/heads/issue-$n-*"
@@ -141,6 +142,12 @@ claim_branch() { # <issue> [<slug>]
     fi
   fi
   [[ "${name#issue-$n-}" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail "branch" "'$name' has a slug that is not lowercase words joined by '-'"
+  CLAIM_BRANCH=$name
+}
+
+# Made after the claims check, so a refused claim leaves no branch behind.
+make_branch() { # <branch> <issue>
+  local name=$1 n=$2 c
   if ! $GIT show-ref -q --verify "refs/heads/$name"; then
     if $GIT show-ref -q --verify "refs/remotes/origin/$name"; then
       out=$($GIT branch --no-track "$name" "origin/$name" 2>&1) || fail "branch" "$out"
@@ -150,7 +157,6 @@ claim_branch() { # <issue> [<slug>]
       out=$($GIT branch "$name" "$c" 2>&1) || fail "claim commit" "$out"
     fi
   fi
-  CLAIM_BRANCH=$name
 }
 
 # One claim per issue (#213, kept by #938): an open PR for #n from another branch refuses the claim.

@@ -177,7 +177,7 @@ test("refuses an issue claimed by an open PR from another branch (#213), before 
   const r = run(["open", "938", "--slug", "mine"]);
   expect(r.code).toBe(1);
   expect(r.out).toContain("FAILED at claim: #938 is claimed by PR #60 on issue-938-someone-else");
-  expect(calls().some((l) => l.includes("git push") || l.includes("pr create"))).toBe(false);
+  expect(calls().some((l) => l.includes("git push") || l.includes("pr create") || l.includes("commit-tree") || /^git branch issue-/.test(l))).toBe(false);
 });
 
 test("end form: the PR already open from this branch is pushed, never a second one; --title retitles it", () => {

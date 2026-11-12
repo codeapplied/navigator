@@ -63,7 +63,7 @@ function tab(name: string, line?: number, buildOf?: number) {
 }
 const open = (extra: Record<string, string> = {}) => {
   const p = Bun.spawnSync(["bash", SCRIPT, "open", "7", "demo"], {
-    env: { ...env, HOME: dir, ISSUE_WINDOW_ROOT: root, ISSUE_WINDOW_LINE: "514", ISSUE_WINDOW_STATE: join(dir, "state"), NAVI_TABS_DIR: join(dir, "tabs"),
+    env: { ...env, HOME: dir, ISSUE_WINDOW_ROOT: root, ISSUE_WINDOW_SHIP: "/bin/echo", ISSUE_WINDOW_LINE: "514", ISSUE_WINDOW_STATE: join(dir, "state"), NAVI_TABS_DIR: join(dir, "tabs"),
       FAMILY_DIR: recs, FAMILY_PROC: proc, FAMILY_SESSIONS: sess, GIT_CONFIG_GLOBAL: "/dev/null", ...extra },
     stdout: "pipe", stderr: "pipe",
   });
