@@ -56,11 +56,13 @@ export function buildPage(p: PageInput): string {
     const nodes: { n: number; d: number; y: number; state: string }[] = [];
     let y = 0;
     (function place(f: Tree, d: number) { nodes.push({ n: f.n, d, y: y++, state: f.state }); for (const s of f.subs) place(s, d + 1); })(fam, 0);
-    const W = 230, Hh = 30, gapY = 8, colW = 250;
-    const pos = new Map(nodes.map((q) => [q.n, { x: 10 + q.d * colW, y: 10 + q.y * (Hh + gapY) }]));
+    // A tree list drawn at its real size (one indent per level, not a column), so a deep family stays readable
+    // instead of shrinking to fit; a wider one scrolls sideways inside its card (#962, "its too small, i cant read").
+    const W = 460, Hh = 30, gapY = 8, indent = 30;
+    const pos = new Map(nodes.map((q) => [q.n, { x: 10 + q.d * indent, y: 10 + q.y * (Hh + gapY) }]));
     const height = 20 + nodes.length * (Hh + gapY);
-    const width = 10 + (Math.max(...nodes.map((q) => q.d)) + 1) * colW + 10;
-    let s = `<svg viewBox="0 0 ${width} ${height}" style="width:100%;max-width:${width}px" role="img" aria-label="Family of #${fam.n}">`;
+    const width = 10 + Math.max(...nodes.map((q) => q.d)) * indent + W + 70;
+    let s = `<div class="overflow-x-auto"><svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="max-width:none" role="img" aria-label="Family of #${fam.n}">`;
     (function edges(f: Tree) { for (const c of f.subs) { const q = pos.get(f.n)!, r = pos.get(c.n)!; s += `<path d="M${q.x + 12} ${q.y + Hh} V${r.y + Hh / 2} H${r.x}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5"/>`; edges(c); } })(fam);
     for (const q of nodes) for (const b of openRow.get(q.n)?.openBlockers ?? []) {
       if (!pos.has(b)) continue;
@@ -75,9 +77,9 @@ export function buildPage(p: PageInput): string {
       const you = openRow.get(q.n)?.labels.includes("you-next");
       const t = title(q.n);
       s += `<g id="n${q.n}"><title>#${q.n} ${esc(t)} (${open ? "open" : "closed"})</title><rect x="${P.x}" y="${P.y}" width="${W}" height="${Hh}" rx="5" fill="${open ? (crit ? "var(--color-error)" : "var(--color-base-100)") : "var(--color-base-200)"}" stroke="${open && q.n === fanout ? "var(--color-warning)" : "currentColor"}" stroke-opacity="${open ? 0.9 : 0.25}" stroke-width="${q.n === fanout ? 3 : 1.2}"/>`;
-      s += `<text x="${P.x + 7}" y="${P.y + 19}" font-size="11.5" fill="${open && crit ? "var(--color-error-content)" : "currentColor"}" ${open ? 'font-weight="600"' : 'opacity=".55"'}>${open ? "●" : "✓"} #${q.n}${you ? " 👤" : ""} ${esc(t.slice(0, 27))}${t.length > 27 ? "…" : ""}</text></g>`;
+      s += `<text x="${P.x + 7}" y="${P.y + 19}" font-size="13" fill="${open && crit ? "var(--color-error-content)" : "currentColor"}" ${open ? 'font-weight="600"' : 'opacity=".6"'}>${open ? "●" : "✓"} #${q.n}${you ? " 👤" : ""} ${esc(t.slice(0, 48))}${t.length > 48 ? "…" : ""}</text></g>`;
     }
-    return s + `<defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--color-warning)"/></marker></defs></svg>`;
+    return s + `<defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--color-warning)"/></marker></defs></svg></div>`;
   }
   const hasOpen = (f: Tree): boolean => stateOf(f.n) === "OPEN" || f.subs.some(hasOpen);
   const openFams = a.families.filter(hasOpen);
