@@ -47,7 +47,7 @@ Side paths:
 | A security finding | filed in the same turn as its own issue, `Follow-up of #A` when the hole is in this issue's work, never a sub-issue (#918) | `AGENTS.md`, A security review finding |
 | A new ask mid-issue | needed for this issue: goes in; else done here or a new linked issue | `AGENTS.md`, A new ask |
 | Plan past ~6 Done-when boxes or one PR | split into sub-issues before the go | `issue-tracker.md`, Sub-issue (#460) |
-| A sub-issue filed in the chat that built its parent | built right there, no new pane; freed by the work guard at chat end (#448) | `yaarjoy-navi-issue-start`, The issue's own pane (#429) |
+| A sub-issue filed in the chat that built its parent | gets its own `issue-<n>-<slug>` worktree and pane, like any issue (#839, reversing #429) | `yaarjoy-navi-issue-start`, The issue's own pane |
 | The chat turns aside | a 📍 line; the parking band draws the trail | `~/.claude/rules/parking-band.md` (#397) |
 | Issue already In progress | `start` refuses: wait, take another, or take over on the job seeker's ok | `yaarjoy-navi-issue-start`, Claim it (#213) |
 | An issue is done | the build chat names the next one in its change map and opens no pane; its parent chat (the one that opened it), told `done` by its watch, picks the next ready issue in its own family (`scripts/vm/next-issue.ts`), claims it, runs its start check and opens it once (`issue-window.sh open ... --after <done>`); nothing ready: it says why. A failed child (red check, waiting, crashed, stuck) is told once and opens nothing. Then the done chat's last reply ends with the `/exit` box; a sub-issue built in its parent's chat (#429) is the one exception | `yaarjoy-navi-issue-start`, The parent's moves and Closing it (#520, #526, #873) |
