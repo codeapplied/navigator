@@ -346,3 +346,59 @@ describe("launch from a chat with no pane (#920)", () => {
     expect(rec.parent).toEqual({ pane: "%1", pid: 100, start: "1000", session: "s-100", name: "chat-1" });
   });
 });
+
+// #924: a background parent has no pane; its child's start command says NAVI_PARENT=none, and only the
+// launch record ties the two.
+describe("a background parent closes its own child (#924)", () => {
+  function bgOpens(parentPid: number, childPane: string, childPid: number, issue: number) {
+    process_(parentPid, "claude", parentPid * 10);
+    writeFileSync(join(sess, `${parentPid}.json`), JSON.stringify({ pid: parentPid, procStart: String(parentPid * 10), kind: "bg", status: "busy", name: `bg-${parentPid}`, sessionId: `s-${parentPid}` }));
+    const id = fam(parentPid, ["launch"]).out;
+    chat(childPane, childPid, childPid * 10, `CLAUDE_PANE=1 NAVI_PARENT=none NAVI_LAUNCH=${id} bash -lc '/x/issue-window.sh run ${issue} demo opus'`);
+    fam(childPid, ["child", id, String(childPid)], { TMUX_PANE: childPane });
+    fam(childPid, ["child-session", id], { FAMILY_POLL_TRIES: "1" });
+    return id;
+  }
+
+  test("the background parent is allowed /exit on its child's Clean stop", () => {
+    bgOpens(500, "%30", 3000, 933);
+    const r = fam(500, ["exit", "%30"]);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("allowed: /exit into your own child, #933 is a Clean stop");
+    expect(sent()).toHaveLength(2);
+  });
+
+  test("it may message its child too", () => {
+    bgOpens(500, "%30", 3000, 933);
+    expect(fam(500, ["check", "%30", "message"]).code).toBe(0);
+  });
+
+  test("another background chat is refused", () => {
+    bgOpens(500, "%30", 3000, 933);
+    process_(510, "claude", 5100);
+    writeFileSync(join(sess, "510.json"), JSON.stringify({ pid: 510, procStart: "5100", kind: "bg", name: "other-bg", sessionId: "s-510" }));
+    const r = fam(510, ["exit", "%30"]);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("refused");
+    expect(sent()).toHaveLength(0);
+  });
+
+  test("a pane-ful chat is refused too", () => {
+    bgOpens(500, "%30", 3000, 933);
+    chat("%1", 100, 1000, "bash -l");
+    expect(fam(100, ["exit", "%30"]).code).toBe(2);
+  });
+
+  test("a new background chat reusing the parent's pid (other start time) is refused", () => {
+    bgOpens(500, "%30", 3000, 933);
+    process_(500, "claude", 9999);
+    writeFileSync(join(sess, "500.json"), JSON.stringify({ pid: 500, procStart: "9999", kind: "bg", name: "new", sessionId: "s-new" }));
+    expect(fam(500, ["exit", "%30"]).code).toBe(2);
+  });
+
+  test("a busy child is refused as for any parent", () => {
+    bgOpens(500, "%30", 3000, 933);
+    writeFileSync(join(sess, "3000.json"), JSON.stringify({ pid: 3000, procStart: "30000", tmux: "main:@1.%30", status: "busy", name: "c", sessionId: "s-3000" }));
+    expect(fam(500, ["exit", "%30"]).code).toBe(2);
+  });
+});
