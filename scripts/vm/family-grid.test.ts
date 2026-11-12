@@ -53,6 +53,32 @@ describe("adopt (claude --bg child)", () => {
       expect(r.out).toContain("stopped bg");
     } finally { f.done(); }
   });
+  test("a job id alone is no claim: the job seeker's own bg chat, or one another launch holds, is refused (review of #944)", () => {
+    const f = setup();
+    try {
+      f.paneless(300, "mine", { kind: "bg", entrypoint: "cli", jobId: "job-mine" }, Date.now() - 60_000);
+      const id = f.fam(100, ["launch"]).out;
+      const old = f.fam(100, ["adopt", id, "job-mine", "--issue", "9"]);
+      expect(old.code).toBe(2);
+      expect(old.err).toContain("started before this launch");
+      expect(f.fam(100, ["check", "mine", "exit"]).code).toBe(2);
+      const id2 = f.fam(100, ["launch"]).out;
+      expect(f.fam(100, ["adopt", id, "job1"]).code).toBe(0);
+      const twice = f.fam(100, ["adopt", id2, "job1"]);
+      expect(twice.code).toBe(2);
+      expect(twice.err).toContain("already some launch's child");
+    } finally { f.done(); }
+  });
+  test("an adopted child may message its parent through the check; an outsider may not", () => {
+    const f = setup();
+    try {
+      const id = f.fam(100, ["launch"]).out;
+      f.fam(100, ["adopt", id, "job1", "--issue", "7"]);
+      expect(f.fam(200, ["check", "opener", "message"]).code).toBe(0);
+      expect(f.fam(200, ["check", "other", "message"]).code).toBe(2);
+      expect(f.fam(200, ["check", "opener", "exit"]).code).toBe(2);
+    } finally { f.done(); }
+  });
   test("a busy adopted child is refused exit", () => {
     const f = setup();
     try {

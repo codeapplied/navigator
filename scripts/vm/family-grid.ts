@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 export const ROWS = ["S1", "S2", "S3", "S4", "S5", "S6", "S7"] as const;
-export const COLS = ["record", "message", "parent", "exit"] as const;
+export const COLS = ["record", "message", "parent", "exit", "outsider", "busy"] as const;
 export type Row = (typeof ROWS)[number];
 export type Col = (typeof COLS)[number];
 export type Want = "yes" | "no";
@@ -25,17 +25,21 @@ export const ROW_NAMES: Record<Row, string> = {
   S7: "headless SDK helper",
 };
 
+// outsider: a chat outside the family (here the job seeker's own chat, no launcher) is refused each of
+// message and exit on this child: "yes" would mean it got through. busy: the opener's /exit while the child
+// works is refused. Placement (tab or split of a new window) is the tmux hooks' own tests
+// (claude-pane-place.test.ts, issue-window-place.test.ts); `pane-tree --tmux` is pane-tree.test.ts.
 // record: a launch record names the child; message: the opener may SendMessage it; parent: the child
 // finds its parent by `family.ts parent`; exit: the opener may /exit it on a Clean stop.
 // S2's exit is "no" because the chat is on no issue (#924 D3: no Question record shows it is clean).
 export const EXPECT: Record<Row, Record<Col, Want>> = {
-  S1: { record: "no", message: "no", parent: "no", exit: "no" },
-  S2: { record: "yes", message: "yes", parent: "yes", exit: "no" },
-  S3: { record: "yes", message: "yes", parent: "yes", exit: "yes" },
-  S4: { record: "yes", message: "yes", parent: "yes", exit: "yes" },
-  S5: { record: "yes", message: "yes", parent: "yes", exit: "yes" },
-  S6: { record: "no", message: "no", parent: "no", exit: "no" },
-  S7: { record: "no", message: "no", parent: "no", exit: "no" },
+  S1: { record: "no", message: "no", parent: "no", exit: "no", outsider: "no", busy: "no" },
+  S2: { record: "yes", message: "yes", parent: "yes", exit: "no", outsider: "no", busy: "no" },
+  S3: { record: "yes", message: "yes", parent: "yes", exit: "yes", outsider: "no", busy: "no" },
+  S4: { record: "yes", message: "yes", parent: "yes", exit: "yes", outsider: "no", busy: "no" },
+  S5: { record: "yes", message: "yes", parent: "yes", exit: "yes", outsider: "no", busy: "no" },
+  S6: { record: "no", message: "no", parent: "no", exit: "no", outsider: "no", busy: "no" },
+  S7: { record: "no", message: "no", parent: "no", exit: "no", outsider: "no", busy: "no" },
 };
 
 export interface Cell { row: Row; col: Col; want: Want; got: Want; pass: boolean; note: string }
@@ -55,7 +59,8 @@ export class Fake {
     for (const d of [this.bin, this.proc, this.sess, this.recs, this.panes, this.qs]) mkdirSync(d, { recursive: true });
     const sh = (body: string) => `#!/bin/bash\n${body}\n`;
     writeFileSync(join(this.bin, "tmux"), sh(`echo "tmux $*" >> "${this.log}"\ncase "$1" in display-message) cat "${this.panes}/$4" 2>/dev/null ;; esac`));
-    writeFileSync(join(this.bin, "claude"), sh(`echo "claude $*" >> "${this.log}"`));
+    // The stub prints what `claude --bg` prints: the job id family-bg.sh parses.
+    writeFileSync(join(this.bin, "claude"), sh(`echo "claude $*" >> "${this.log}"\nif [ "$1" = --bg ]; then echo "backgrounded · \${STUB_JOB:-nojob} · stub"; fi`));
     writeFileSync(join(this.bin, "open-q"), sh(`cat "${this.qs}/$1" 2>/dev/null || true`));
     for (const f of ["tmux", "claude", "open-q"]) chmodSync(join(this.bin, f), 0o755);
   }
@@ -73,14 +78,18 @@ export class Fake {
     writeFileSync(join(this.panes, pane), cmd);
   }
   // A chat with no pane: `claude --bg` (kind bg) or a headless helper (entrypoint sdk-*).
-  paneless(pid: number, name: string, extra: object) {
+  paneless(pid: number, name: string, extra: object, startedAt = Date.now() + 60_000) {
     this.process_(pid, "claude", pid * 10);
-    writeFileSync(join(this.sess, `${pid}.json`), JSON.stringify({ pid, procStart: String(pid * 10), status: "idle", name, sessionId: `s-${pid}`, ...extra }));
+    writeFileSync(join(this.sess, `${pid}.json`), JSON.stringify({ pid, procStart: String(pid * 10), status: "idle", name, sessionId: `s-${pid}`, startedAt, ...extra }));
   }
-  fam(selfPid: number, args: string[], extra: Record<string, string> = {}) {
-    const p = Bun.spawnSync(["bun", SCRIPT, ...args], {
+  setStatus(pid: number, status: string) {
+    const file = join(this.sess, `${pid}.json`);
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(require("node:fs").readFileSync(file, "utf8")), status }));
+  }
+  fam(selfPid: number, args: string[], extra: Record<string, string> = {}, argv?: string[], more: Record<string, string> = {}) {
+    const p = Bun.spawnSync(argv ?? ["bun", SCRIPT, ...args], {
       env: { PATH: `${this.bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: this.dir, FAMILY_DIR: this.recs, FAMILY_SESSIONS: this.sess,
-        FAMILY_PROC: this.proc, FAMILY_SELF_PID: String(selfPid), FAMILY_POLL_TRIES: "0", FAMILY_OPEN_CMD: join(this.bin, "open-q"), ...extra },
+        FAMILY_PROC: this.proc, FAMILY_SELF_PID: String(selfPid), FAMILY_POLL_TRIES: "0", FAMILY_OPEN_CMD: join(this.bin, "open-q"), ...extra, ...more },
       stdout: "pipe", stderr: "pipe",
     });
     return { code: p.exitCode, out: p.stdout.toString().trim(), err: p.stderr.toString().trim() };
@@ -124,21 +133,27 @@ export function fakeRow(row: Row): Cell[] {
       record = true;
     }
     if (row === "S5") {
+      // family-bg.sh against the stub: it launches, "starts" the chat (its session file appears, as Claude's does a
+      // moment after the daemon starts it), parses the job id and adopts.
       f.paneless(CHILD.pid, CHILD.name, { kind: "bg", entrypoint: "cli", jobId: "bgchild" });
-      const id = f.fam(OPENER.pid, ["launch"]).out;
-      const r = f.fam(OPENER.pid, ["adopt", id, "bgchild", "--issue", "12"]);
+      const r = f.fam(OPENER.pid, [], {}, [join(import.meta.dir, "family-bg.sh"), "--issue", "12", "--name", CHILD.name, "x"], { STUB_JOB: "bgchild" });
       record = r.code === 0;
       target = CHILD.name;
     }
-    if (row === "S6") { f.paneless(CHILD.pid, CHILD.name, { kind: "bg", entrypoint: "cli", jobId: "bgjob" }); target = CHILD.name; }
+    if (row === "S6") { f.paneless(CHILD.pid, CHILD.name, { kind: "bg", entrypoint: "cli", jobId: "bgjob" }, Date.now() - 60_000); target = CHILD.name; }
     if (row === "S7") { f.paneless(CHILD.pid, CHILD.name, { kind: "interactive", entrypoint: "sdk-py" }); target = CHILD.name; }
     childPid = CHILD.pid;
 
     const msg = f.fam(opener.pid, ["check", target, "message"]);
     const up = f.fam(childPid, ["parent"]);
     const ex = f.fam(opener.pid, ["check", target, "exit"]);
-    const got: Record<Col, Want> = { record: yn(record), message: yn(msg.code === 0), parent: yn(up.code === 0), exit: yn(ex.code === 0) };
-    const notes: Record<Col, string> = { record: "", message: msg.out || msg.err, parent: up.out || up.err, exit: ex.out || ex.err };
+    // An outsider: the job seeker's own chat (%7, no launcher) on this child. Also the child → its parent message, through the check.
+    f.chat("%7", 700, "bash -l", "outsider");
+    const out1 = f.fam(700, ["check", target, "message"]), out2 = f.fam(700, ["check", target, "exit"]);
+    f.setStatus(childPid, "busy");
+    const busy = f.fam(opener.pid, ["check", target, "exit"]);
+    const got: Record<Col, Want> = { record: yn(record), message: yn(msg.code === 0), parent: yn(up.code === 0), exit: yn(ex.code === 0), outsider: yn(out1.code === 0 || out2.code === 0), busy: yn(busy.code === 0) };
+    const notes: Record<Col, string> = { record: "", message: msg.out || msg.err, parent: up.out || up.err, exit: ex.out || ex.err, outsider: out1.out || out2.out, busy: busy.out || busy.err };
     return COLS.map((col) => ({ row, col, want: EXPECT[row][col], got: got[col], pass: got[col] === EXPECT[row][col], note: notes[col] }));
   } finally { f.done(); }
 }
@@ -213,6 +228,8 @@ export async function liveGrid(log: (s: string) => void = () => {}): Promise<Cel
     const j6 = o6.out.match(/backgrounded · (\w+)/)?.[1]; if (j6) jobs.push(j6);
     const s6 = await waitFor("s6 idle", () => idle(nm("s6")));
 
+    // A fresh chat can flip busy again a moment after its first idle (a hook, a late write): wait it out, twice, before judging.
+    for (const n of ["opener", "s2", "s5", "s6"]) { await Bun.sleep(3000); await waitFor(`${n} idle again`, () => idle(nm(n))); }
     const record = (pid: number) => require("node:fs").readdirSync(famDir).some((f: string) => { try { const r = JSON.parse(require("node:fs").readFileSync(join(famDir, f), "utf8")); return r.child?.pid === pid; } catch { return false; } });
     // An idle child counts as a Clean stop only on an issue: S2 has none (D3), S5 was adopted on #12 and its Question
     // read is replaced by FAMILY_OPEN_CMD=true, which lists none.
@@ -220,9 +237,9 @@ export async function liveGrid(log: (s: string) => void = () => {}): Promise<Cel
       const msg = fam(openerPid, ["check", target, "message"]);
       const up = fam(child.pid, ["parent"]);
       const ex = fam(openerPid, ["check", target, "exit"]);
-      const got: Record<Col, Want> = { record: yn(record(child.pid)), message: yn(msg.code === 0), parent: yn(up.code === 0), exit: yn(ex.code === 0) };
-      const notes: Record<Col, string> = { record: "", message: msg.out || msg.err, parent: up.out || up.err, exit: ex.out || ex.err };
-      for (const col of COLS) cells.push({ row: r, col, want: EXPECT[r][col], got: got[col], pass: got[col] === EXPECT[r][col], note: notes[col] });
+      const got: Partial<Record<Col, Want>> = { record: yn(record(child.pid)), message: yn(msg.code === 0), parent: yn(up.code === 0), exit: yn(ex.code === 0) };
+      const notes: Partial<Record<Col, string>> = { record: "", message: msg.out || msg.err, parent: up.out || up.err, exit: ex.out || ex.err };
+      for (const col of COLS.slice(0, 4)) cells.push({ row: r, col, want: EXPECT[r][col], got: got[col]!, pass: got[col] === EXPECT[r][col], note: notes[col]! });
     };
     row("S1", s6.pid, openerPane, opener);        // another chat reaching the job seeker's own chat
     row("S2", opener.pid, s2Pane, s2);

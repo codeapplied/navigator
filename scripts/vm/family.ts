@@ -113,7 +113,7 @@ function paneFromEnviron(pid: number): string | undefined {
   } catch { return undefined; }
 }
 
-export interface Session { pid: number; pane: string; status: string; name: string; start: string; session: string; job?: string }
+export interface Session { pid: number; pane: string; status: string; name: string; start: string; session: string; job?: string; at?: number }
 // Claude Code's own records of running chats, kept only while their process runs. `loose` also lists
 // the chats with no pane (pane ""): `claude --bg` chats and headless helpers (#942).
 export function sessions(loose = false): Session[] {
@@ -125,7 +125,7 @@ export function sessions(loose = false): Session[] {
       const j = JSON.parse(readFileSync(join(SESSIONS, f), "utf8"));
       const pane = String(j.tmux ?? "").match(/(%\d+)$/)?.[1] ?? paneFromEnviron(Number(j.pid));
       if (!pane && !loose) continue;
-      const s = { pid: Number(j.pid), pane: pane ?? "", status: String(j.status ?? ""), name: String(j.name ?? ""), start: String(j.procStart ?? ""), session: String(j.sessionId ?? ""), ...(j.jobId ? { job: String(j.jobId) } : {}) };
+      const s = { pid: Number(j.pid), pane: pane ?? "", status: String(j.status ?? ""), name: String(j.name ?? ""), start: String(j.procStart ?? ""), session: String(j.sessionId ?? ""), ...(j.jobId ? { job: String(j.jobId) } : {}), ...(j.startedAt ? { at: Number(j.startedAt) } : {}) };
       if (alive(s)) out.push(s);
     } catch { /* a half-written file: skip */ }
   }
@@ -150,7 +150,7 @@ export function readLaunch(id: string | null): Launch | null {
 }
 
 // --- the tree, checked live ----------------------------------------------------------
-interface Me { pane: string; proc: Proc }
+interface Me { pane: string; proc: Proc; session?: string }
 const who = (pane: string, p?: Proc | null) => (p ? `${pane} (claude ${p.pid})` : `${pane} (no claude)`);
 
 // The launch behind a pane holds, live: the record names this parent and this pane, and the chat in
@@ -187,6 +187,13 @@ export function relation(me: Me, target: string): Facts {
     const tree = `${who(me.pane, me.proc)} → ${who(target, there)}`;
     const f = base("own child", tree, holds(target, tCmd, me.proc, live));
     return { ...f, issue: issueIn(tCmd), idle: there ? there.status === "idle" : undefined };
+  }
+  // A child with no pane to name its parent (a background chat, or a build a background chat opened): the record
+  // that names this chat's process says who (#942).
+  const asChild = myParent ? undefined : there && launchedBy(me.proc, there);
+  if (asChild) {
+    const tree = `${who(target, there)} → ${who(me.pane || "no pane", me.proc)}`;
+    return base("parent", tree, asChild.child?.session && asChild.child.session === sessions(true).find((x) => x.pid === me.proc.pid)?.session ? null : "the conversation here is not the one the launch recorded");
   }
   if (myParent === target) {
     const tree = `${who(target, there)} → ${who(me.pane, me.proc)}`;
@@ -226,9 +233,13 @@ function launches(): Launch[] {
   return files.map((f) => readLaunch(f.slice(0, -5))).filter((r): r is Launch => !!r);
 }
 
+// The launch that made this chat a child, when it names `parent` (by process and start time) as the parent.
+const launchedBy = (child: Proc, parent: Proc) => launches().find((r) => r.child && r.child.pid === child.pid && r.child.start === child.start && r.parent.pid === parent.pid && r.parent.start === parent.start);
+
 // A chat with no pane (`claude --bg`): its parent is whoever's launch record names it, adopted by
 // `family.ts adopt` (a daemon starts it, so no NAVI_LAUNCH reaches it, #942).
 export function relationLoose(me: Me, s: Session): Facts {
+  if (launchedBy(me.proc, s)?.child?.session === me.session) return { rel: "parent", tree: `${s.name || s.pid} (claude ${s.pid}, no pane) → ${who(me.pane || "no pane", me.proc)}` };
   const rec = launches().find((r) => r.child && r.child.pid === s.pid && r.child.start === s.start);
   if (!rec) return { rel: "root", tree: `no launcher → ${s.name || s.pid} (claude ${s.pid}, no pane)` };
   const tree = `${who(me.pane || "no pane", me.proc)} → ${s.name || s.pid} (claude ${s.pid}, no pane)`;
@@ -272,7 +283,8 @@ function self(): Me | { error: string } {
   const proc = myClaude();
   if (!proc) return { error: "this command runs under no Claude chat" };
   // No pane is a background chat: its children are found by their launch record (#924).
-  return { pane: sessions().find((s) => s.pid === proc.pid)?.pane ?? process.env.TMUX_PANE ?? "", proc };
+  const mine = sessions(true).find((s) => s.pid === proc.pid);
+  return { pane: mine?.pane ?? process.env.TMUX_PANE ?? "", proc, session: mine?.session };
 }
 
 export function check(to: string, kind: Kind): Verdict {
@@ -319,6 +331,9 @@ if (import.meta.main) {
     if (rec.parent.pid !== me.proc.pid || rec.parent.start !== me.proc.start) { console.error("family: that launch names another chat as its parent"); process.exit(2); }
     const s = sessions(true).find((x) => x.job === b && !x.pane);
     if (!s || !s.session) { console.error(`family: no running background chat has job id ${b}`); process.exit(2); }
+    // Only a chat started after this launch, and by no other launch: a job id alone (`claude agents` lists them) is not a claim.
+    if (s.at == null || s.at < Date.parse(rec.at) - 1000) { console.error("family: that background chat started before this launch, so it is not this launch's child"); process.exit(2); }
+    if (launches().some((r) => r.child && r.child.pid === s.pid && r.child.start === s.start)) { console.error("family: that background chat is already some launch's child"); process.exit(2); }
     rec.child = { pane: "", pid: s.pid, start: s.start, session: s.session, job: s.job, ...(issue ? { issue } : {}), at: new Date().toISOString() };
     writeFileSync(recPath(rec.id), JSON.stringify(rec) + "\n");
     console.log(`adopted ${s.name || s.job} (claude ${s.pid})`);
