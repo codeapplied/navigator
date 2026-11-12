@@ -88,6 +88,10 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 - **Storage**: `navigator.db` (SQLite, in the data folder above, history in a private repo) holds everything captured, passwords included, until the user says otherwise. Freelance records (Gigs, Proposals, platform profiles) live in `freelance.db`: read `freelance/freelance.md` first. The schema grows on demand: ask the user what to record and when before adding a table. The exception is the career context (raw stories, Facts, narrative context, capabilities, working style, traits): it lives in `portfolio.db`, never in `navigator.db`. Read `portfolio/portfolio.md` first, before any query or write; it holds the `sent_document` exception.
 - **Live databases**: every session reads and writes the same copy, so a write is seen everywhere at once and needs no branch or merge. Opening one, a schema change, and undoing a bad write (on the user's yes): `.claude/rules/live-databases.md`.
 
+## Tooling audit
+
+- **`show the audit` message** (#962): run `bun scripts/tooling-audit/run.ts` (reads only; about 4 minutes, most of it the saved chats; `--cached` reuses the last download). It writes `.lavish/tooling-audit.html` and lists the open issues needing a verdict. Write each in `docs/audits/tooling/verdicts.json` (`issue`, `verdict` Finish/Merge/Close/Kill/Keep, `reason`, `date` IST) from the issue's body, latest comment and the Usage tab, then run it again. Open the page by `lavish.md`'s steps (`lavish-axi <file> --no-open`), then open its `localhost` URL in a new Chrome window: `bun scripts/tooling-audit/open-window.ts <url>`. Each run appends its headline numbers to `docs/audits/tooling/history.jsonl`; commit it with the verdicts.
+
 ## Environment gotchas
 
 - **Tests**: `bun test` runs every suite, the laptop's Pester tests included.
