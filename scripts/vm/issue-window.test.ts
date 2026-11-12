@@ -516,6 +516,27 @@ describe("watch", () => {
     expect(run("watch", "7", "demo", "working").out).toStartWith("stuck: ");
   });
 
+  test("paused at the limit while the signed-in account has room: the parent is told to resume it (#946)", () => {
+    buildPane();
+    mkdirSync(chats, { recursive: true });
+    const f = join(chats, "a.jsonl");
+    const now = Date.now();
+    const hit = { type: "assistant", timestamp: new Date(now - 5 * 60_000).toISOString(), isApiErrorMessage: true, error: "rate_limit", message: { content: [{ type: "text", text: "You've hit your session limit · resets 11:59pm (Asia/Kolkata)" }] } };
+    writeFileSync(f, JSON.stringify(hit) + "\n");
+    // family.ts's dry run, faked: allowed names the account; refused leaves the old states.
+    const fam = join(dir, "fake-family");
+    writeFileSync(fam, `#!/bin/bash\necho "$*" >> "${dir}/family.log"\nif [ -f "${dir}/room" ]; then echo "allowed: the resume line into your own child, paused until 11:59pm (status idle); code.studio is at 40% of its 5-hour limit, under the 90% line · tree: t"; else echo "refused: no room"; exit 2; fi\n`);
+    chmodSync(fam, 0o755);
+    extraEnv = { ...extraEnv, ISSUE_WATCH_FAMILY: fam };
+    writeFileSync(join(dir, "room"), "");
+    const out = run("watch", "7", "demo", "working").out;
+    expect(out).toStartWith("limit, room: the issue-7 chat waits out the usage limit (resets 11:59pm (Asia/Kolkata)) and code.studio has room; family.ts resume %");
+    expect(readFileSync(join(dir, "family.log"), "utf8")).toMatch(/^check %\d+ resume$/m);
+    // No room: a fresh limit hit reads as working until 30 min pass, as before.
+    rmSync(join(dir, "room"));
+    expect(run("watch", "7", "demo", "limit, room: earlier").out).toBe("working\n");
+  });
+
   test("re-armed with crashed, the watch tells it once and waits for the next change", () => {
     buildPane();
     mkdirSync(join(dir, ".cache/issue-window"), { recursive: true });

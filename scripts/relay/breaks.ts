@@ -111,6 +111,7 @@ export const BREAKS: { name: string; find: string; replace: string; file?: strin
   { name: "authority: never-list empty", file: "authority.ts", find: "export const NEVER = [\"secret\", \"payment\", \"delete\", \"step\"];", replace: "export const NEVER: string[] = [];" },
   { name: "signer: signs relays and background notices", file: "signer.ts", find: "|| NOT_TYPED.test(prompt)", replace: "" },
   { name: "signer: signs a background job's notice", file: "signer.ts", find: "cross-session-message|task-notification|", replace: "cross-session-message|" },
+  { name: "signer: signs a line opening with < (a parent's resume line, #946)", file: "signer.ts", find: "NOT_TYPED = /^\\s*<|", replace: "NOT_TYPED = /" },
   { name: "signer: binds with two waiting", file: "signer.ts", find: "return waiting.length === 1 ? waiting[0] : null;", replace: "return waiting[0] ?? null;" },
   { name: "signer: ignores named ID", file: "signer.ts", find: "if (ids.size === 1) return waiting.find((r) => ids.has(r.qid)) ?? null;", replace: "" },
   { name: "signer: registration not used up", file: "signer.ts", find: "put(join(dir(store, \"questions\"), `${chatKey(chat)}.json`), waiting.filter((w) => w !== bound));", replace: "" },
