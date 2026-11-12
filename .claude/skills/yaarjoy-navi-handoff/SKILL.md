@@ -59,7 +59,7 @@ The heading keeps the literal bold **Stopped at**: the `/exit` backstop in `scri
 </details>
 
 > [!IMPORTANT]
-> @codeapplied needs you for:
+> The job seeker needs to decide:
 > - <a question only they can answer, options, Claude's pick>
 
 **Claude can settle** <facts a tool can check, and the command>
@@ -69,7 +69,7 @@ The heading keeps the literal bold **Stopped at**: the `/exit` backstop in `scri
 **Links** Body and Decisions: this issue · Related: #<m> (how)
 ````
 
-- The 🟪 box and its line appear only when something is the job seeker's. It carries the choice marker and the `you-next` label only when the answer outlives the chat (`docs/agents/issue-tracker.md`, Asking the job seeker to choose); a one-word question stays a plain bullet.
+- The 🟪 box and its line appear only when something is the job seeker's. It tags `@codeapplied` and carries the choice marker and the `you-next` label only when the answer outlives the chat (`docs/agents/issue-tracker.md`, Asking the job seeker to choose); a one-word question stays a plain bullet.
 - A chat that stops with no commits still posts one when it learned something.
 - A pickup chat runs **First check** first and says in one line whether the problem still exists.
 
