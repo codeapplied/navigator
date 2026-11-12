@@ -124,7 +124,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `.github/workflows/assignee-follows-you-next.yml` | `codeapplied` assigned exactly when `you-next` | #168 |
 | `.github/workflows/choices.yml`, `choices-timer.yml` | run `choices.ts` on edits and comments, or hourly for reactions | #256 |
 | `.github/ISSUE_TEMPLATE/*.yml` | forms: Job lead, navigator problems | #173 |
-| Navigator board (project 6) | Status only (Track, Size and Priority deleted, #940); one view per area label | #104, #459 |
+| Navigator board (project 6) | Status; Track, Size and Priority are no longer read or set (#940) and are deleted on the board in #939 and #941, which also adds one view per area label | #104, #459 |
 | `.claude/agents/yaarjoy-navi-pr-review.md` | fresh-eyes PR review before merge: bugs and unmet Done-when boxes only | #528 |
 | `.claude/agents/whats-waiting.md` | daily check: Start now, In progress, Not labelled, Unblocked, Milestones, this map's `Map:` line | setup, #168, #498 |
 <!-- parts:end -->
