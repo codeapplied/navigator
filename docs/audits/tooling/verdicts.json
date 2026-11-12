@@ -1,0 +1,326 @@
+[
+ {
+  "issue": 939,
+  "verdict": "Finish",
+  "reason": "Heads the longest open chain (939→941→840→842→830) and it is your move (you-next).",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 952,
+  "verdict": "Finish",
+  "reason": "Actionable head of the security family: its blocker #951 closed today.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 953,
+  "verdict": "Finish",
+  "reason": "Gates 6 issues (#356 #363 #906 #955 #956 #957); everything security waits on this pick.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 955,
+  "verdict": "Finish",
+  "reason": "Path to root with no password; the fix doesn't depend on which fence #953 picks: do it first.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 956,
+  "verdict": "Finish",
+  "reason": "Any VM program can drive your signed-in Chrome tabs; after #953.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 957,
+  "verdict": "Finish",
+  "reason": "Mail tokens unguarded; a one-line deny rule once #953 picks the fence.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 363,
+  "verdict": "Finish",
+  "reason": "Same hole seen live by #951's survey; fold the fix into #953's fence.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 356,
+  "verdict": "Finish",
+  "reason": "Follows directly from #953's pick; no separate design left.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 906,
+  "verdict": "Finish",
+  "reason": "Fix comes out of #953; start-check round 1 already withdrawn.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 950,
+  "verdict": "Finish",
+  "reason": "Parent of the active threat-model work; closes when its 3 children close.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 941,
+  "verdict": "Finish",
+  "reason": "Removes gh-project (920 calls, 150 chats) and the all-scope key: the biggest cut on the list.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 840,
+  "verdict": "Finish",
+  "reason": "In progress; split into #938–#941, two of four done.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 842,
+  "verdict": "Finish",
+  "reason": "Cuts 14,523 words of how-to across 8 files once #840 lands.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 830,
+  "verdict": "Finish",
+  "reason": "Parent; closes with its children, nothing of its own left.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 855,
+  "verdict": "Finish",
+  "reason": "6 of 7 boxes ticked.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 887,
+  "verdict": "Finish",
+  "reason": "Failed live today (11:44 IST): the watch said working while the pane sat at the usage limit.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 886,
+  "verdict": "Finish",
+  "reason": "Rollout count still shows 7 asks in child panes in 11.6 h.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 895,
+  "verdict": "Finish",
+  "reason": "In progress; parent of #886.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 848,
+  "verdict": "Finish",
+  "reason": "Parent; closes with #887 and #895.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 821,
+  "verdict": "Finish",
+  "reason": "Only the Check box is left; it measures on 21 Nov.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 835,
+  "verdict": "Finish",
+  "reason": "Small, your pick (M4); 41 issues already close as not planned.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 836,
+  "verdict": "Finish",
+  "reason": "Small skill edit; 4 of 10 traced issues got a PR after their close.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 893,
+  "verdict": "Finish",
+  "reason": "Its wait is over: #952–#957 were filed with a Scene, so the count can run.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 675,
+  "verdict": "Finish",
+  "reason": "Its blocker #670 closed 28 Oct; side notes still vanish silently.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 314,
+  "verdict": "Finish",
+  "reason": "Its blocker #473 closed 19 Oct; build the check on what #473 left.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 351,
+  "verdict": "Finish",
+  "reason": "A deny rule that matches nothing is a hole; absorb #304 (same rule family).",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 637,
+  "verdict": "Finish",
+  "reason": "A one-day check now 17 days overdue; 10 minutes with slips.ts or this audit's counts.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 889,
+  "verdict": "Finish",
+  "reason": "Re-check against #942 (merged today, 'parent needs a recorded conversation'); close what it settled.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 304,
+  "verdict": "Merge",
+  "reason": "Into #351: both are deny rules for git written in a form that misfires.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 833,
+  "verdict": "Merge",
+  "reason": "Into #842: the one GitHub page is where that git text gets cut.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 841,
+  "verdict": "Merge",
+  "reason": "Into #842: tagging rules belong on the same page.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 858,
+  "verdict": "Merge",
+  "reason": "Into #953: refusing GitHub write pages is one fence per kind of chat.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 358,
+  "verdict": "Merge",
+  "reason": "Into #953 as one input: its comparison week ended 24 Oct, the sandbox call is being re-made there.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 369,
+  "verdict": "Merge",
+  "reason": "With #370 #371 #372 into one 10-minute ~/.claude leftovers cleanup.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 370,
+  "verdict": "Merge",
+  "reason": "See #369.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 371,
+  "verdict": "Merge",
+  "reason": "See #369.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 372,
+  "verdict": "Merge",
+  "reason": "See #369.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 831,
+  "verdict": "Close",
+  "reason": "Moot: #840/#939 let the board move itself (its own last comment says so).",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 849,
+  "verdict": "Close",
+  "reason": "Settled: #899 removed the cap of 5 it was about.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 474,
+  "verdict": "Close",
+  "reason": "Moot: #941 removes gh-project.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 381,
+  "verdict": "Close",
+  "reason": "pane-watch.sh (#476) shipped the wait half and is used (125 calls, 33 chats).",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 391,
+  "verdict": "Close",
+  "reason": "Check first: #834 allowed the --body-file form that failed; close if slips.ts shows no repeats.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 91,
+  "verdict": "Close",
+  "reason": "The VM has run all work since October; strike or move its 8 open boxes, detach #95.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 254,
+  "verdict": "Close",
+  "reason": "Did its job: produced #687 #688 #689; an open-ended 'compare everything' never closes.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 95,
+  "verdict": "Kill",
+  "reason": "No GPU need shown: 4 applications sent, none since 27 Sep; the parse check runs on CPU.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 119,
+  "verdict": "Kill",
+  "reason": "No task named for a local LLM in 32 days.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 147,
+  "verdict": "Kill",
+  "reason": "Milestone 23 Oct passed; 24 days idle; no recruiter has asked for WhatsApp.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 377,
+  "verdict": "Kill",
+  "reason": "The weekly slips review owns repeat slips; 24 days idle.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 384,
+  "verdict": "Kill",
+  "reason": "TZ=Asia/Kolkata date works; a helper saves nothing.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 930,
+  "verdict": "Kill",
+  "reason": "One outage; waiting it out costs less than building and guarding a second merge path.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 469,
+  "verdict": "Keep",
+  "reason": "The pinned colour key: a reference, not work. Leave it out of tooling counts.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 960,
+  "verdict": "Close",
+  "reason": "A pasted Claude Code notice (thinking from another organization), not tooling work: nothing to build; close unless the job seeker wants it tracked.",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 962,
+  "verdict": "Finish",
+  "reason": "In progress: one command refreshes this page (draft PR #963).",
+  "date": "2026-11-12"
+ },
+ {
+  "issue": 964,
+  "verdict": "Finish",
+  "reason": "The job seeker picked A on Q-953-1 (signed 2026-11-12); implements the #953 fence choice, filed today.",
+  "date": "2026-11-12"
+ }
+]
