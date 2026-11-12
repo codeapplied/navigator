@@ -1,11 +1,11 @@
 // One read of everything a start check searches (#383, feeding #855's answer check): the issue's
 // title, state and labels; its body, or an older issue's newest "Rewrite of the issue above" comment;
 // every comment, newest last; the Decisions in force and the Handover pulled out on their own; open
-// blockers; the claim (an open PR on it, claims.ts, #938); board status, Track, Size and Priority; milestone; the parent's number, its Decisions in
+// blockers; the claim (an open PR on it, claims.ts, #938); board status; milestone; the parent's number, its Decisions in
 // force and this issue's place in the parent's sub-issue order (#914).
 //
 // Run: bun scripts/vm/issue-brief.ts <issue>
-// Reads only: every GitHub read goes through gh-app (#483), the board through gh-project (Track, Size, Priority: #940).
+// Reads only: every GitHub read goes through gh-app (#483), the board status through gh-project.
 // Tests: bun test scripts/vm/issue-brief.test.ts
 
 import { claims, line, type Claim } from "./claims.ts";
@@ -61,7 +61,7 @@ export interface Brief {
   comments: Comment[];
   blockers: { number: number; open: boolean }[];
   claims: Claim[];
-  board: { status: string; track: string; size: string; priority: string };
+  board: { status: string };
   parent: null | { number: number; title: string; decisions: string[]; order: { number: number; state: string }[] };
 }
 
@@ -72,7 +72,7 @@ export function render(b: Brief): string {
   const open = b.blockers.filter((x) => x.open).map((x) => `#${x.number}`);
   L.push(`blockers: ${b.blockers.length ? `${b.blockers.length} (open: ${open.join(" ") || "none"})` : "none"}`);
   L.push(`claim: ${b.claims.length ? b.claims.map(line).join("; ") : "none"}`);
-  L.push(`board: status ${b.board.status || "not on board"} · Track ${b.board.track || "-"} · Size ${b.board.size || "-"} · Priority ${b.board.priority || "-"}`);
+  L.push(`board: status ${b.board.status || "not on board"}`);
   if (b.parent) {
     const i = b.parent.order.findIndex((x) => x.number === b.number);
     const place = i < 0 ? "not in its sub-issue list" : `place ${i + 1} of ${b.parent.order.length} in its sub-issue order: ${b.parent.order.map((x) => `#${x.number}${x.state === "open" ? "" : "✓"}`).join(" ")}`;
@@ -116,7 +116,6 @@ export function fetchBrief(n: number): Brief {
   const body: string = issue.body ?? "";
 
   const status = proj("items").split("\n").map((l) => l.split("\t")).find((f) => f[0] === `#${n}`)?.[1] ?? "";
-  const [, track = "", size = "", priority = ""] = proj("fields", String(n)).trim().split("\t");
 
   let parent: Brief["parent"] = null;
   const pr = Bun.spawnSync(["gh-app", "gh", "api", `${API}/${n}/parent`], { stdout: "pipe", stderr: "pipe" });
@@ -144,7 +143,7 @@ export function fetchBrief(n: number): Brief {
     comments,
     blockers,
     claims: claims().filter((c) => c.issue === n),
-    board: { status, track, size, priority },
+    board: { status },
     parent,
   };
 }
