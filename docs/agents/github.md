@@ -44,7 +44,7 @@ Merge commit, never squash, in both (the job seeker's call, 2026-10-20): it keep
 | Comment, label | `gh issue comment <n> --body "..."`; `gh issue edit <n> --add-label/--remove-label "..."` |
 | A `#n` | issues and PRs share numbers: `gh pr view n`, then `gh issue view n` |
 
-- **Title**: at most 60 characters, a part name like `Parking band:` first, the task or problem only; detail goes in the body (#455).
+- **Title**: at most 60 characters, a part name like `Parking band:` first, the task or problem only (#455); titles before 2026-10-19 stay.
 - **Sub-issue**: an issue too big for one PR, or past about 6 Done-when boxes, becomes a parent with one sub-issue per piece (#460): `gh issue edit <child> --parent <parent>` (`--remove-parent` undoes it). A sub-issue is only a piece of its parent; a follow-up (a security finding, a later check, a leftover) is its own issue with `Follow-up of #A` in its body, blocked-by allowed (#918). A parent can't close over an open child: close the child, or `--remove-sub-issue` it and mark it `Follow-up of`.
 - **Blocked by**: `gh issue edit <n> --add-blocked-by <m>` (`--remove-blocked-by` undoes it), with a one-line reason commented on the blocked issue. Before setting a blocker or parent, read the latest comments on both issues: the other chat may have posted a link or decision (the 765/816 loop, 2026-11-07).
 - **Order inside a family**: `bun scripts/vm/issue-order.ts <parent> <n>...`, reasons in the parent's Decisions (#914).
