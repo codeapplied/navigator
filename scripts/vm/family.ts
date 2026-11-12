@@ -21,11 +21,14 @@
 //                                                        pane (a background chat) is recorded too, pane "" (#920)
 //      bun scripts/vm/family.ts child <id> <pid>         family-launch.sh: write the child half, once; a detached
 //                                                        child-session <id> then records its conversation id
+//      bun scripts/vm/family.ts adopt <id> <job> [--issue n]
+//                                                        family-bg.sh: the parent writes the child half of a `claude --bg`
+//                                                        chat (no pane, no NAVI_LAUNCH) from its session file, by job id (#942)
 //      bun scripts/vm/family.ts check <pane|name> exit|message
 //                                                        the verdict for this chat; exit 0 allowed, 2 refused
 //      bun scripts/vm/family.ts exit <pane>              check, then type /exit into that pane
 //      bun scripts/vm/family.ts parent                   this chat's parent, checked live: "<name> <pane>" (#898)
-// Tests: bun test scripts/vm/family.test.ts
+// Tests: bun test scripts/vm/family.test.ts; the whole start-way × action grid: bun scripts/vm/family-grid.ts [--live]
 
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -110,9 +113,10 @@ function paneFromEnviron(pid: number): string | undefined {
   } catch { return undefined; }
 }
 
-export interface Session { pid: number; pane: string; status: string; name: string; start: string; session: string }
-// Claude Code's own records of running chats, kept only while their process runs.
-export function sessions(): Session[] {
+export interface Session { pid: number; pane: string; status: string; name: string; start: string; session: string; job?: string }
+// Claude Code's own records of running chats, kept only while their process runs. `loose` also lists
+// the chats with no pane (pane ""): `claude --bg` chats and headless helpers (#942).
+export function sessions(loose = false): Session[] {
   let files: string[] = [];
   try { files = readdirSync(SESSIONS).filter((f) => /^\d+\.json$/.test(f)); } catch { return []; }
   const out: Session[] = [];
@@ -120,8 +124,8 @@ export function sessions(): Session[] {
     try {
       const j = JSON.parse(readFileSync(join(SESSIONS, f), "utf8"));
       const pane = String(j.tmux ?? "").match(/(%\d+)$/)?.[1] ?? paneFromEnviron(Number(j.pid));
-      if (!pane) continue;
-      const s = { pid: Number(j.pid), pane, status: String(j.status ?? ""), name: String(j.name ?? ""), start: String(j.procStart ?? ""), session: String(j.sessionId ?? "") };
+      if (!pane && !loose) continue;
+      const s = { pid: Number(j.pid), pane: pane ?? "", status: String(j.status ?? ""), name: String(j.name ?? ""), start: String(j.procStart ?? ""), session: String(j.sessionId ?? ""), ...(j.jobId ? { job: String(j.jobId) } : {}) };
       if (alive(s)) out.push(s);
     } catch { /* a half-written file: skip */ }
   }
@@ -138,7 +142,7 @@ export const launchIn = (cmd: string) => cmd.match(/NAVI_LAUNCH=([a-z0-9]+)/)?.[
 export const issueIn = (cmd: string) => { const m = cmd.match(/issue-window\.sh run (\d+) /); return m ? Number(m[1]) : null; };
 
 // A parent with no pane (a background chat) is recorded with pane "" and its conversation (#920).
-export interface Launch { id: string; at: string; parent: { pane: string; session?: string; name?: string } & Proc; child?: { pane: string; at: string; session?: string } & Proc }
+export interface Launch { id: string; at: string; parent: { pane: string; session?: string; name?: string } & Proc; child?: { pane: string; at: string; session?: string; job?: string; issue?: number } & Proc }
 const recPath = (id: string) => join(DIR, `${id}.json`);
 export function readLaunch(id: string | null): Launch | null {
   if (!id || !/^[a-z0-9]+$/.test(id)) return null;
@@ -215,11 +219,29 @@ export function relation(me: Me, target: string): Facts {
   return base("root", `no launcher → ${who(target, there)}`);
 }
 
+// Every launch record on disk.
+function launches(): Launch[] {
+  let files: string[] = [];
+  try { files = readdirSync(DIR).filter((f) => /^[a-z0-9]+\.json$/.test(f)); } catch { return []; }
+  return files.map((f) => readLaunch(f.slice(0, -5))).filter((r): r is Launch => !!r);
+}
+
+// A chat with no pane (`claude --bg`): its parent is whoever's launch record names it, adopted by
+// `family.ts adopt` (a daemon starts it, so no NAVI_LAUNCH reaches it, #942).
+export function relationLoose(me: Me, s: Session): Facts {
+  const rec = launches().find((r) => r.child && r.child.pid === s.pid && r.child.start === s.start);
+  if (!rec) return { rel: "root", tree: `no launcher → ${s.name || s.pid} (claude ${s.pid}, no pane)` };
+  const tree = `${who(me.pane || "no pane", me.proc)} → ${s.name || s.pid} (claude ${s.pid}, no pane)`;
+  if (rec.parent.pid !== me.proc.pid || rec.parent.start !== me.proc.start) return { rel: "other", tree, broken: "that chat's launch record names another chat as its parent" };
+  if (!rec.child?.session || s.session !== rec.child.session) return { rel: "own child", tree, broken: "the chat there is not the conversation its parent adopted" };
+  return { rel: "own child", tree, issue: rec.child.issue ?? null, idle: s.status === "idle" };
+}
+
 // A pane id, or a chat's name as SendMessage addresses it; a name held by two running chats is refused.
-export function resolve(to: string): { pane: string } | { error: string } {
+export function resolve(to: string): { pane: string; loose?: Session } | { error: string } {
   if (/^%\d+$/.test(to)) return { pane: to };
-  const hits = sessions().filter((s) => s.name === to);
-  if (hits.length === 1) return { pane: hits[0].pane };
+  const hits = sessions(true).filter((s) => s.name === to);
+  if (hits.length === 1) return hits[0].pane ? { pane: hits[0].pane } : { pane: "", loose: hits[0] };
   return { error: hits.length ? `the name ${to} is held by ${hits.length} running chats (${hits.map((h) => h.pane).join(", ")}): name the pane` : `no running chat is named ${to}` };
 }
 
@@ -258,7 +280,7 @@ export function check(to: string, kind: Kind): Verdict {
   if ("error" in me) return { ok: false, line: `refused: ${me.error}` };
   const t = resolve(to);
   if ("error" in t) return { ok: false, line: `refused: ${t.error}` };
-  const f = relation(me, t.pane);
+  const f = t.loose ? relationLoose(me, t.loose) : relation(me, t.pane);
   if (kind === "exit" && f.rel === "own child" && !f.broken && f.issue != null) f.openQuestion = openQuestions(f.issue);
   return verdict(kind, f);
 }
@@ -285,6 +307,21 @@ if (import.meta.main) {
     writeFileSync(recPath(rec.id), JSON.stringify(rec) + "\n");
     // Claude writes its session file only once started: a detached helper waits for it and records the conversation.
     Bun.spawn(["setsid", "bun", import.meta.path, "child-session", rec.id], { stdio: ["ignore", "ignore", "ignore"] }).unref();
+  } else if (cmd === "adopt") {
+    // `claude --bg` starts its chat under a daemon, so NAVI_LAUNCH never reaches it: its parent writes the
+    // child half from the chat's own session file, found by the job id `claude --bg` printed (#942).
+    // family-bg.sh runs launch, `claude --bg`, then this. Once per launch, by the launch's own parent.
+    const me = selfLoose();
+    if ("error" in me) { console.error(`family: ${me.error}`); process.exit(2); }
+    const rec = readLaunch(a ?? null);
+    const issue = process.argv.includes("--issue") ? Number(process.argv[process.argv.indexOf("--issue") + 1]) : undefined;
+    if (!rec || rec.child) { console.error("family: no such unclaimed launch"); process.exit(2); }
+    if (rec.parent.pid !== me.proc.pid || rec.parent.start !== me.proc.start) { console.error("family: that launch names another chat as its parent"); process.exit(2); }
+    const s = sessions(true).find((x) => x.job === b && !x.pane);
+    if (!s || !s.session) { console.error(`family: no running background chat has job id ${b}`); process.exit(2); }
+    rec.child = { pane: "", pid: s.pid, start: s.start, session: s.session, job: s.job, ...(issue ? { issue } : {}), at: new Date().toISOString() };
+    writeFileSync(recPath(rec.id), JSON.stringify(rec) + "\n");
+    console.log(`adopted ${s.name || s.job} (claude ${s.pid})`);
   } else if (cmd === "child-session") {
     // Once: the first conversation seen in the child's process, within FAMILY_POLL_TRIES seconds (120).
     const tries = Number(process.env.FAMILY_POLL_TRIES ?? 120);
@@ -300,6 +337,14 @@ if (import.meta.main) {
     const me = self();
     if ("error" in me) { console.error(`family: ${me.error}`); process.exit(2); }
     const up = parentIn(startCmd(me.pane));
+    if (!up) {
+      // No pane to name a parent (a background child, or a build a background chat opened): the launch
+      // record that names this chat's process says who, and that parent's process must still run (#942).
+      const rec = launches().find((r) => r.child && r.child.pid === me.proc.pid && r.child.start === me.proc.start);
+      const p = rec?.parent;
+      const ps = p && sessions(true).find((x) => x.pid === p.pid && x.start === p.start);
+      if (rec && p && ps && rec.child?.session && sessions(true).find((x) => x.pid === me.proc.pid)?.session === rec.child.session) { console.log(`${ps.name || ps.pane || p.pid} ${ps.pane || "-"}`); process.exit(0); }
+    }
     if (!up) { console.error("family: no parent: this chat was not launched by another chat (the job seeker's own chat asks in its pane)"); process.exit(2); }
     const f = relation(me, up);
     const s = sessions().find((x) => x.pane === up);
@@ -311,7 +356,14 @@ if (import.meta.main) {
     if (!v.ok) process.exit(2);
     if (cmd === "exit") {
       // -l types the text as is; Enter goes on its own, so a slash menu has the whole word first.
-      const t = resolve(a!) as { pane: string };
+      const t = resolve(a!) as { pane: string; loose?: Session };
+      if (t.loose) {
+        // A background chat has no pane to type into: `claude stop` ends it the way /exit would.
+        const stop = Bun.spawnSync(["claude", "stop", t.loose.job ?? t.loose.name], { stderr: "pipe" });
+        if (stop.exitCode !== 0) { console.error(`family: claude stop failed: ${stop.stderr}`); process.exit(1); }
+        console.log(`stopped ${t.loose.name || t.loose.job}`);
+        process.exit(0);
+      }
       const send = (...k: string[]) => Bun.spawnSync(["tmux", "send-keys", "-t", t.pane, ...k], { stderr: "pipe" });
       const r = send("-l", "/exit");
       if (r.exitCode !== 0 || send("Enter").exitCode !== 0) { console.error(`family: tmux could not type into ${t.pane}: ${r.stderr}`); process.exit(1); }
