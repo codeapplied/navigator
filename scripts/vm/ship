@@ -3,10 +3,18 @@
 # the checks, wait for the merge, refresh main, delete the branch. The review (#528, #531, #535) stays
 # with Claude between `open` and `land`.
 #
-#   ship open <issue>... [--title <t>] [--note <text>]
-#                   push the current branch and open its PR with one `Closes #n` line per issue;
-#                   prints the PR number on the last line. both repos push through gh-app (#856).
-#   ship land <pr>  turn on auto-merge (merge commit), wait for the checks, wait until MERGED, refresh
+#   ship open <issue>... [--slug <s>] [--title <t>] [--note <text>]
+#                   push the branch and open its PR with one `Closes #n` line per issue; prints the PR
+#                   number on the last line. both repos push through gh-app (#856).
+#                   navigator (#938): the PR is a draft, and it is the issue's claim (claims.ts). Run at the
+#                   start, from the main folder: the branch is issue-<n>-<slug> (--slug, else a pushed or
+#                   local issue-<n>-* branch, else one made from the issue's title), made off origin/main as
+#                   one empty commit without a checkout, so issue-window.sh open builds the worktree from it
+#                   (#579). Run on a work branch with no commit of its own: an empty commit first. Refuses an
+#                   issue claimed by an open PR from another branch (#213); a PR already open from this
+#                   branch is the same claim (a resume, or the end of the work): pushed, never a second PR.
+#                   Prints "ship: #<n> claimed by draft PR #<p>" per issue.
+#   ship land <pr>  mark a draft ready, turn on auto-merge (merge commit), wait for the checks, wait until MERGED, refresh
 #                   and fast-forward main, wait out config.lock, delete the local branch. A PR already
 #                   MERGED only cleans up, so a second run continues one that ran out of time (10 min).
 #
@@ -19,6 +27,9 @@ MAIN_FF=${SHIP_MAIN_FF:-$(dirname "$(readlink -f "$0")")/main-ff.sh}
 POLL=${SHIP_POLL:-10}              # seconds between merge-state reads
 TIMEOUT=${SHIP_TIMEOUT:-600}       # seconds `land` waits for the merge
 LOCK_WAIT=${SHIP_LOCK_WAIT:-120}   # seconds to wait for .git/config.lock
+HERE=$(dirname "$(readlink -f "$0")")
+CLAIMS=${SHIP_CLAIMS:-bun $HERE/claims.ts}      # every claim: #<n> TAB PR #<p> TAB draft|ready TAB branch TAB since
+SLUG=${SHIP_SLUG:-bun $HERE/tab-name.ts slug}   # a title's slug, by tab-name.ts's word rule
 CONFIG_REPO=codeapplied/claude-config
 
 say() { echo "ship: $*"; }
@@ -31,19 +42,43 @@ if [[ "$remote" == *claude-config* ]]; then repo=claude-config; R=(-R "$CONFIG_R
 gh() { "$GH" gh "$@" "${R[@]}"; }
 
 open_pr() {
-  local issues=() title= note=
+  local issues=() title= note= slug=
   while [ $# -gt 0 ]; do
     case "$1" in
       --title) title=$2; shift 2 ;;
       --note) note=$2; shift 2 ;;
+      --slug) slug=$2; shift 2 ;;
       *) [[ "$1" =~ ^#?[0-9]+$ ]] || fail "arguments" "'$1' is not an issue number"; issues+=("${1#\#}"); shift ;;
     esac
   done
-  [ ${#issues[@]} -gt 0 ] || fail "arguments" "usage: ship open <issue>... [--title <t>] [--note <text>]"
-  local branch; branch=$($GIT branch --show-current)
+  [ ${#issues[@]} -gt 0 ] || fail "arguments" "usage: ship open <issue>... [--slug <s>] [--title <t>] [--note <text>]"
+  [ -z "$slug" ] || [[ "$slug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail "arguments" "'$slug': a slug is lowercase words joined by '-'"
+  local branch claiming=; branch=$($GIT branch --show-current)
+  if [ "$repo" = navigator ] && [ "${branch:-main}" = main ]; then
+    # The start form (#938): the claim is made from the main folder, before any worktree exists.
+    [ ${#issues[@]} -eq 1 ] || fail "arguments" "a claim from the main folder takes one issue"
+    claiming=1
+    step "refresh main"
+    refresh_origin
+    claim_branch "${issues[0]}" "$slug"; branch=$CLAIM_BRANCH
+  fi
   { [ -n "$branch" ] && [ "$branch" != main ]; } || fail "branch" "on '${branch:-a detached commit}', not a work branch"
-  [ -n "$title" ] || title=$($GIT log -1 --format=%s)
-  local body="" n
+  local n
+  if [ "$repo" = navigator ]; then
+    step "check the claims"
+    check_claims "$branch" "${issues[@]}"
+    if [ -z "$claiming" ] && [ -z "$($GIT rev-list "origin/main..$branch" 2>/dev/null)" ]; then
+      # GitHub opens no PR for a branch with no commit of its own: the claim is one empty commit.
+      out=$($GIT commit --allow-empty -q -m "$(printf '#%s ' "${issues[@]}")claimed: draft PR opened at the start (#938)" 2>&1) || fail "claim commit" "$out"
+    fi
+  fi
+  local given=$title
+  if [ -z "$title" ]; then
+    if [ -n "$claiming" ]; then
+      title=$(gh issue view "${issues[0]}" --json title --jq .title 2>&1) || fail "read #${issues[0]}" "$title"
+    else title=$($GIT log -1 --format=%s); fi
+  fi
+  local body=""
   # claude-config's own #n are other issues: its PRs name navigator's issue and leave the closing to navigator's PR.
   for n in "${issues[@]}"; do
     if [ "$repo" = navigator ]; then body+="Closes #$n"$'\n'; else body+="Part of navigator #$n"$'\n'; fi
@@ -65,12 +100,67 @@ open_pr() {
   ); then
     say "warning: upstream not recorded; the end-of-turn check may call the branch unpushed until it is"
   fi
-  step "open the PR"
-  out=$(gh pr create --head "$branch" --base main --title "$title" --body "$body" 2>&1) || fail "open the PR" "$out"
-  local pr; pr=$(grep -oE '/pull/[0-9]+' <<<"$out" | tail -1 | grep -oE '[0-9]+')
-  [ -n "$pr" ] || fail "open the PR" "no PR number in: $out"
-  say "PR #$pr: $(grep -oE 'https://\S+' <<<"$out" | tail -1)"
+  local pr= made=$claiming
+  if [ "$repo" = navigator ]; then
+    # A PR already open from this branch is this claim: a resume, a hand-off (#579) or the end of the work.
+    pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number' 2>&1) || fail "read the PR" "$pr"
+  fi
+  if [ -n "$pr" ]; then
+    step "PR #$pr is already open from $branch"
+    if [ -n "$given" ]; then out=$(gh pr edit "$pr" --title "$title" 2>&1) || fail "retitle PR #$pr" "$out"; fi
+  else
+    step "open the PR"
+    local draft=(); [ "$repo" != navigator ] || draft=(--draft)
+    out=$(gh pr create "${draft[@]}" --head "$branch" --base main --title "$title" --body "$body" 2>&1) || fail "open the PR" "$out"
+    pr=$(grep -oE '/pull/[0-9]+' <<<"$out" | tail -1 | grep -oE '[0-9]+')
+    [ -n "$pr" ] || fail "open the PR" "no PR number in: $out"
+    say "PR #$pr: $(grep -oE 'https://\S+' <<<"$out" | tail -1)"
+    made=1
+  fi
+  # "claimed by" marks a claim (order-replay.ts counts it): the start form, or a new PR; the end of the work is none.
+  if [ "$repo" = navigator ] && [ -n "$made" ]; then for n in "${issues[@]}"; do say "#$n claimed by draft PR #$pr"; done; fi
   echo "$pr"
+}
+
+# The start form's branch (#938), set in CLAIM_BRANCH: issue-<n>-<slug> by --slug, else the one issue-<n>-*
+# branch already here or on GitHub (a stopped chat's, #579), else named from the issue's title. Made when
+# missing: from its GitHub copy, else one empty commit on origin/main, with no checkout.
+claim_branch() { # <issue> [<slug>]
+  local n=$1 s=$2 name found t c
+  if [ -n "$s" ]; then name=issue-$n-$s
+  else
+    found=$( { $GIT for-each-ref --format='%(refname:short)' "refs/heads/issue-$n-*"
+               $GIT for-each-ref --format='%(refname:short)' "refs/remotes/origin/issue-$n-*" | sed 's|^origin/||'; } | sort -u)
+    [ "$(grep -c . <<<"$found")" -le 1 ] || fail "branch" "several branches for #$n ($(tr '\n' ' ' <<<"$found")): say which with --slug"
+    if [ -n "$found" ]; then name=$found
+    else
+      t=$(gh issue view "$n" --json title --jq .title 2>&1) || fail "read #$n" "$t"
+      s=$($SLUG "$t" 2>/dev/null || true)
+      [[ "$s" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail "slug" "no slug from the title '$t': give --slug"
+      name=issue-$n-$s
+    fi
+  fi
+  [[ "${name#issue-$n-}" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail "branch" "'$name' has a slug that is not lowercase words joined by '-'"
+  if ! $GIT show-ref -q --verify "refs/heads/$name"; then
+    if $GIT show-ref -q --verify "refs/remotes/origin/$name"; then
+      out=$($GIT branch --no-track "$name" "origin/$name" 2>&1) || fail "branch" "$out"
+    else
+      step "claim commit on origin/main"
+      c=$($GIT commit-tree "origin/main^{tree}" -p origin/main -m "#$n claimed: draft PR opened at the start (#938)" 2>&1) || fail "claim commit" "$c"
+      out=$($GIT branch "$name" "$c" 2>&1) || fail "claim commit" "$out"
+    fi
+  fi
+  CLAIM_BRANCH=$name
+}
+
+# One claim per issue (#213, kept by #938): an open PR for #n from another branch refuses the claim.
+check_claims() { # <branch> <issue>...
+  local b=$1 n all held; shift
+  all=$($CLAIMS 2>&1) || fail "read the claims" "$all"
+  for n; do
+    held=$(awk -F'\t' -v n="#$n" -v b="$b" '$1 == n && $4 != b { print $2 " on " $4; exit }' <<<"$all")
+    [ -z "$held" ] || fail "claim" "#$n is claimed by $held: take it over by opening that branch (issue-window.sh open $n <its slug>), or pick another issue"
+  done
 }
 
 refresh_origin() {
@@ -118,6 +208,12 @@ land_pr() {
   else
     step "check for open sub-issues"
     check_children "$pr"
+    # The claim's draft (#938) is marked ready here: GitHub never merges a draft.
+    local draft; draft=$(gh pr view "$pr" --json isDraft --jq .isDraft 2>&1) || fail "read PR #$pr" "$draft"
+    if [ "$draft" = true ]; then
+      step "mark the draft ready"
+      out=$(gh pr ready "$pr" 2>&1) || fail "mark the draft ready" "$out"
+    fi
     step "turn on auto-merge"
     local mergeflags=(--auto --merge); [ "$repo" = navigator ] || mergeflags+=(--delete-branch)
     if ! out=$(gh pr merge "$pr" "${mergeflags[@]}" 2>&1); then
