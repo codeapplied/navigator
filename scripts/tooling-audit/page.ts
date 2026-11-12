@@ -58,7 +58,7 @@ export function buildPage(p: PageInput): string {
     (function place(f: Tree, d: number) { nodes.push({ n: f.n, d, y: y++, state: f.state }); for (const s of f.subs) place(s, d + 1); })(fam, 0);
     // A tree list drawn at its real size (one indent per level, not a column), so a deep family stays readable
     // instead of shrinking to fit; a wider one scrolls sideways inside its card (#962, "its too small, i cant read").
-    const W = 420, Hh = 30, gapY = 8, indent = 30;
+    const W = 460, Hh = 30, gapY = 8, indent = 30;
     const pos = new Map(nodes.map((q) => [q.n, { x: 10 + q.d * indent, y: 10 + q.y * (Hh + gapY) }]));
     const height = 20 + nodes.length * (Hh + gapY);
     const width = 10 + Math.max(...nodes.map((q) => q.d)) * indent + W + 70;
