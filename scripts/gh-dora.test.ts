@@ -129,6 +129,12 @@ test("the report shows each word file, a missing one as missing, and the total",
   expect(out).toMatch(/missing\s+gone\.md/);
 });
 
+test("#842's five are summed apart, against its bar", () => {
+  const words = [{ file: "AGENTS.md", words: 5000 }, { file: "docs/agents/github.md", words: 2000 }, { file: "~/.claude/skills/yaarjoy-git/SKILL.md", words: 900 }];
+  expect(report({ ...empty, words }, W)).toContain("#842's five: 2900 (bar 7083, passes)");
+  expect(report({ ...empty, words: [{ file: "docs/agents/github.md", words: 7084 }] }, W)).toContain("over)");
+});
+
 test("the chat scan reads top-level chats only, skips stale files and lines with no time", () => {
   const root = mkdtempSync(`${tmpdir()}/gh-dora-`);
   try {

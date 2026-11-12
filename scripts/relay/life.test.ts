@@ -81,9 +81,11 @@ describe("the life table", () => {
     expect(sequences).toBeGreaterThan(1000);
   }, 120_000);
 
-  test("the table in docs/agents/issue-tracker.md is the one the code runs on", async () => {
+  // #842: the doc points to the command instead of holding a copy that could drift.
+  test("docs/agents/issue-tracker.md points to the command that prints the table", async () => {
     const doc = await Bun.file(`${import.meta.dir}/../../docs/agents/issue-tracker.md`).text();
-    expect(doc.includes(renderTable())).toBe(true);
+    expect(doc).toContain("`bun scripts/relay/life.ts` prints it");
+    expect(renderTable().split("\n").filter((l) => l.startsWith("| **"))).toHaveLength(STATES.length);
   });
 });
 

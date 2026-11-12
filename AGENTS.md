@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on navigator-vm. See `docs/agents/issue-tracker.md`. Every issue body and comment is laid out by its Formatting code; its key is the pinned issue #469 (#300, #458).
+Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on navigator-vm. See `docs/agents/github.md` (commands, what GitHub refuses, PRs and merges) and `docs/agents/issue-tracker.md` (writing and asking). Every issue body and comment is laid out by its Formatting code; its key is the pinned issue #469 (#300, #458).
 
 ### Issue order
 
@@ -14,7 +14,7 @@ Every open issue sits on the `Navigator` board; inside a family, the order of su
 - **Filing an issue**: work that won't be finished in this chat becomes an issue; other work finished in this chat needs none. Setup work that changes the VM or `~/.claude` gets an issue when it starts, finished in this chat or not, so its record lives in this tracker (#182). Before filing, load the `yaarjoy-navi-issue-file` skill: one change per issue, search all issues first and link close-by ones, then the labels and links (#251, #293).
 - **A new ask while an issue is open**: same test. Needed to finish that issue: it goes in. Otherwise: done in this chat, or a new issue linked to it.
 - **A step fails**: when a check, tool, hook, the sandbox or an outside service fails, or a doc's instruction proves wrong, search open issues for it and read the hits: a shared word isn't a match.
-  - A match: name the issue in chat in the same message, and comment on it once per chat (`docs/agents/issue-tracker.md`, Failure comment). These comments need no yes.
+  - A match: name the issue in chat in the same message, and comment on it once per chat (`docs/agents/github.md`, Failure comment). These comments need no yes.
   - No match: show it as a 🔔 side note ending `· 💡 <suggestion>` and carry on; the job seeker files it from the catch tray (`~/.claude/rules/catch-tray.md`, #413).
   - Claude's own slip (the instructions were right): say it in one line in chat, naming the instruction it missed, and carry on. The weekly slips review finds it in the saved chats and fixes repeats (`docs/agents/slips.md`).
 - **A security review finding** (the security-guidance commit review, or any review that names a hole): filed in the same turn by `yaarjoy-navi-issue-file`, as its own issue, named `Follow-up of #A` when the hole is in open issue `#A`'s work (blocked-by allowed), never as its sub-issue: a sub-issue is only a piece of its parent, and a parent can't close over an open child (#918, reversing #338's sub-issue line). The fix goes inside the open issue when that issue's change isn't safe without it, and the finding closes naming the fix; otherwise it waits its turn on the board. The job seeker asked for every finding on record (2026-10-16, #338).

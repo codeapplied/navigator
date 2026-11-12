@@ -1,7 +1,8 @@
 // A Question's life (#864, parent #860 R2): every state against every event, each cell allowed, refused or
 // impossible, with why. The table is data: stateOf() below replays GitHub's record of a question through it,
 // useAnswer (answer.ts) acts only when its cell allows, choices.ts reads a Question choice's state from it, and
-// docs/agents/issue-tracker.md shows it rendered by renderTable() (a test keeps the two the same).
+// docs/agents/issue-tracker.md shows it rendered by renderTable() (a test keeps the two the same);
+// each cell's why prints with `bun scripts/relay/life.ts cells`.
 //
 //   allowed     the event happens and moves the question to `to`
 //   refused     the event can be tried; the rule turns it down and the question stays where it is
@@ -105,25 +106,19 @@ export function renderTable(): string {
   const short = (c: Cell, from: State) => c.verdict === "allowed" ? (c.to === from ? "✅ stays" : `✅ → ${c.to}`) : c.verdict === "refused" ? "⛔" : "—";
   const head = `| state \\ event | ${EVENTS.join(" | ")} |\n|---|${EVENTS.map(() => "---").join("|")}|`;
   const rows = STATES.map((s) => `| **${s}** | ${EVENTS.map((e) => short(step(s, e), s)).join(" | ")} |`);
+  return ["✅ allowed · ⛔ refused, stays · — impossible", "", head, ...rows].join("\n");
+}
+
+// Every cell with why, one row each: `bun scripts/relay/life.ts cells` (#842: printed here, no longer in the doc).
+export function renderCells(): string {
   const why = STATES.flatMap((s) => EVENTS.map((e) => {
     const c = step(s, e);
     return `| ${s} | ${e} | ${c.verdict}${c.verdict === "allowed" && c.to !== s ? ` → ${c.to}` : ""} | ${c.why} |`;
   }));
-  return [
-    "✅ allowed · ⛔ refused, stays · — impossible",
-    "",
-    head,
-    ...rows,
-    "",
-    "<details><summary>Every cell, with why</summary>",
-    "",
-    "| state | event | cell | why |",
-    "|---|---|---|---|",
-    ...why,
-    "",
-    "</details>",
-  ].join("\n");
+  return ["| state | event | cell | why |", "|---|---|---|---|", ...why].join("\n");
 }
+
+if (import.meta.main) console.log(process.argv[2] === "cells" ? renderCells() : renderTable());
 
 // --- Reading a question's life from GitHub's record ---------------------------------------------------------
 
