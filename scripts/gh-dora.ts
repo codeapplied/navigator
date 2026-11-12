@@ -1,7 +1,7 @@
 // gh-dora (#968): #830's GitHub-use numbers for any window, counted the way #830 counted them on 2026-11-07
 // with one-off code, so Proof 3 on #830 and the checks of #836 and #849 compare like with like.
 //
-// Run: bun scripts/gh-dora.ts [--since D] [--until D]   (default: the last 14 days)
+// Run: bun scripts/gh-dora.ts [--since D] [--until D] [--nav-ref R] [--cc-ref R]   (default: the last 14 days; refs default to origin/main)
 //   D is YYYY-MM-DD, read in IST: --since from 00:00, --until to 23:59:59. A full ISO time is used as given,
 //   e.g. --until 2026-11-07T15:40:00+05:30 for #830's own window. Fetch origin/main first: git is read there.
 // GitHub goes through gh-app (GH_DORA_GH overrides it); saved chats are read from ~/.claude/projects
@@ -45,9 +45,13 @@ export const WORD_FILES = [
   ".claude/skills/yaarjoy-navi-issue-file/SKILL.md",
   ".claude/skills/yaarjoy-navi-handoff/SKILL.md",
   "docs/issue-anatomy.md",
+  "docs/agents/github.md",
 ];
 export const CLAUDE_WORD_FILES = ["skills/yaarjoy-git/SKILL.md"];
 export const WORD_BASELINE = 14_523;
+// #842's Check: the files it changed plus github.md, at most half the 4 files' 14,165 at its claim (#842 D1).
+export const PAGE_FILES = ["docs/agents/issue-tracker.md", "docs/agents/triage-labels.md", "docs/issue-anatomy.md", "docs/agents/github.md", "~/.claude/skills/yaarjoy-git/SKILL.md"];
+export const PAGE_BAR = 7_083;
 
 export interface Window { since: number; until: number }
 export interface Commit { at: number; subject: string }
@@ -207,6 +211,7 @@ export function report(x: Inputs, w: Window): string {
     ["reverts", `${x.reverts}`],
   ];
   const total = x.words.reduce((s, f) => s + (f.words ?? 0), 0);
+  const page = x.words.filter((f) => PAGE_FILES.includes(f.file)).reduce((s, f) => s + (f.words ?? 0), 0);
   const out = [
     `gh-dora: ${ist(w.since)} – ${ist(w.until)} IST (${days.toFixed(1)} days)`,
     "",
@@ -224,6 +229,7 @@ export function report(x: Inputs, w: Window): string {
     "",
     `## How-to words: ${total} (#830's baseline ${WORD_BASELINE})`,
     ...x.words.map((f) => `${String(f.words ?? "missing").padStart(7)}  ${f.file}`),
+    `#842's five: ${page} (bar ${PAGE_BAR}, ${page <= PAGE_BAR ? "passes" : "over"})`,
   );
   return out.join("\n");
 }
@@ -311,7 +317,8 @@ export function readChats(root: string, w: Window): { starts: Record<number, num
   return { starts, fails };
 }
 
-function readWords(w: Window): Words[] {
+// --nav-ref / --cc-ref count a branch before it merges (#842); the default is origin/main at the window's end.
+function readWords(w: Window, navRef?: string, ccRef?: string): Words[] {
   const at = (repo: string) => run(["git", "-C", repo, "rev-list", "-1", "--first-parent", `--before=${new Date(w.until).toISOString()}`, "origin/main"]).trim();
   const count = (repo: string, rev: string, file: string, label: string): Words => {
     const r = Bun.spawnSync(["git", "-C", repo, "show", `${rev}:${file}`], { stdout: "pipe", stderr: "pipe" });
@@ -319,8 +326,8 @@ function readWords(w: Window): Words[] {
   };
   const nav = process.cwd();
   const cc = `${process.env.HOME}/.claude`;
-  const navRev = at(nav);
-  const ccRev = at(cc);
+  const navRev = navRef ?? at(nav);
+  const ccRev = ccRef ?? at(cc);
   return [
     ...WORD_FILES.map((f) => count(nav, navRev, f, f)),
     ...CLAUDE_WORD_FILES.map((f) => count(cc, ccRev, f, `~/.claude/${f}`)),
@@ -337,7 +344,7 @@ if (import.meta.main) {
     const w = parseWindow(arg("--since"), arg("--until"));
     const { prs, issues } = readGitHub(w);
     const { starts, fails } = readChats(process.env.GH_DORA_CHATS ?? `${process.env.HOME}/.claude/projects`, w);
-    console.log(report({ merges: readMerges(w), reverts: readReverts(w), prs, issues, starts, fails, words: readWords(w) }, w));
+    console.log(report({ merges: readMerges(w), reverts: readReverts(w), prs, issues, starts, fails, words: readWords(w, arg("--nav-ref"), arg("--cc-ref")) }, w));
   } catch (e) {
     console.error((e as Error).message);
     process.exit(1);
