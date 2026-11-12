@@ -32,7 +32,7 @@ A plain markdown table holds anything with links. GitHub strips borders and inli
 |---|---|
 | **Why** | the job seeker's ask quoted word for word (#242), then one line of the problem |
 | **Scene** | below |
-| **Found so far** | a fold of what the filing chat saw: commands and the output lines that matter, dated; what was checked; the unchecked marked unverified, a cause or fix unconfirmed |
+| **Found so far** | a fold of what the filing chat saw, dated: commands, key output, what was checked; the rest marked unverified or unconfirmed |
 | **Done when** | task list (`- [ ]`); the last box is the Check line |
 | **Decisions** | below |
 | **Handover** | below |
@@ -52,7 +52,7 @@ A plain markdown table holds anything with links. GitHub strips borders and inli
 
 A **choice** is a question that outlives the chat asking it: a lasting record any later chat reads, both sides tick (#256). Chat stays the main way to talk. On the issue: start-check questions, In/Out picks, one-of-several. In chat: "go", a yes before a change, "unclear", Submit, and how Claude runs the work (model, window, tool), whose answer goes in the rewrite comment (#257).
 
-**Lavish or the issue**: the issue by default, a flow, causes or options as Mermaid or code-block mockups and a table (#395). Lavish only for what text can't show: real colours, a page a browser draws, a clickable prototype, notes pinned on a draft (`~/.claude/lavish.md`).
+**Lavish or the issue**: the issue by default, as Mermaid or code-block mockups and a table (#395); Lavish only for what text can't show (`~/.claude/CLAUDE.md`, Showing options).
 
 **The way to answer**, picked per question by what is easiest for the job seeker (#260); one round may mix ways, each with its own marker:
 
@@ -91,7 +91,7 @@ It posts a way-A Question (one mention, yes/no boxes unless `--option`s, at most
 
 - **Refused**: a missing or unknown `--kind`; the kinds Claude holds (`how`, `start`, `merge`: Alone; `housekeeping`: Act then tell; `docs/agents/decision-rights.md`); `step`, `delete`, `secret`, `payment`, and any password, payment or delete word in the text (typed where needed, #860 Q6); anything but one plain ASCII line. Asked kinds: `reversal`, `bot`, `cost`, `install`, `pick`, `round`, `portfolio`, `send`, `change` (a call the list doesn't name).
 - **Waiting** (#869): right after, `bun /home/joy/navigator/scripts/relay/wait.ts <issue> <Q-id>` as a background job (the main folder's copy, which its allow rule names); `ask.ts` refuses another post while one has no wait running (#880). `answered`: re-read GitHub, act through `useAnswer`, wait again; `ended`: stop; `error:` or `timeout`: say so, wait again. A ping from the launching chat means `answered`.
-- **When nobody acts** (#870): `scripts/relay/reconcile.ts`, every 5 min (`relay-reconcile` timer), reads GitHub alone. An answer unspent 10 min on an open issue with no live chat or unsaved work is an Orphaned answer: it opens one fresh chat and posts a **Reopened** comment (`<!-- relay-reopened id=<Q-id> -->`) once, retrying a failed open. Such issues carry `answer-waiting` (`triage-labels.md`); a too-late or refused answer stays listed until `reconcile.ts dismiss <Q-id>` on the job seeker's word.
+- **When nobody acts** (#870): `scripts/relay/reconcile.ts`, every 5 min (`relay-reconcile` timer), reads GitHub alone. An answer unspent 10 min on an open issue with no live chat or unsaved work is an Orphaned answer: it opens one fresh chat and posts a **Reopened** comment (`<!-- relay-reopened id=<Q-id> -->`) once, retrying a failed open. Such issues carry `answer-waiting`, not Assigned to me (`triage-labels.md`), listed by what's-waiting (`reconcile.ts show`); a too-late or refused answer stays listed until `reconcile.ts dismiss <Q-id>` on the job seeker's word.
 - **Own issue only**: the chat's `issue-<n>` worktree or branch, or a bot test issue with `<!-- relay-test-of=<n> -->` first.
 - **Its life**: `look`, `withdraw`, `supersede` (a new question linking the old) and `tidy` (run on the next look: a **Stopped at** per expired question, the claim freed once nothing waits).
 - **Asking-side attacks**: `ATTACKS` in `ask.ts`, each a test.
@@ -119,7 +119,7 @@ A finish line over issues: a deadline goal (10 applications by a date), a releas
 - **Due date**: GitHub keeps the day only, read in a zone behind UTC. Send `due_on=YYYY-MM-DDT18:29:00Z` (the IST end of the day; `T00:00:00Z` was stored as the day before, 2026-10-13) and read it back: it returns as the day at `T00:00:00Z`. The deadline's time goes in the title or description, IST with UTC beside it.
 - **Database goals** (Applications reaching `applied`): one issue per Job once picked, closed when its row reaches the goal.
 - **Watching** (whats-waiting, and on starting or closing an issue in one): due soon with open issues, flag the count and time left; overdue, ask to push the date, carry the issues over, or close with the count reached; all closed, ask whether the goal is met before closing, or add an issue for what's left (2026-10-13); an issue dropped, ask to replace it or shrink the goal.
-- **Commands** (`gh-app gh`): list `api "repos/codeapplied/navigator/milestones?state=open"`; create `api --write --method POST repos/codeapplied/navigator/milestones -f title=... -f description=... -f due_on=...`; change or close `--method PATCH .../milestones/<m>` with the fields or `-f state=closed`; add an issue `issue edit <n> --milestone "<title>"` (`--remove-milestone`).
+- **Commands**: `gh-app gh api repos/codeapplied/navigator/milestones` (`?state=open` to list; `--write --method POST` with `-f title description due_on` to create; `PATCH .../<m>` to change, `-f state=closed` to close); `gh issue edit <n> --milestone "<title>"` (`--remove-milestone`).
 - **Work in progress** (#149): a case that doesn't fit: tell the job seeker, propose the change, update on their ok.
 
 ## Pull requests as a triage surface

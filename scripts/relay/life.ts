@@ -1,8 +1,8 @@
 // A Question's life (#864, parent #860 R2): every state against every event, each cell allowed, refused or
 // impossible, with why. The table is data: stateOf() below replays GitHub's record of a question through it,
 // useAnswer (answer.ts) acts only when its cell allows, choices.ts reads a Question choice's state from it, and
-// docs/agents/issue-tracker.md shows it rendered by renderTable() (a test keeps the two the same);
-// each cell's why prints with `bun scripts/relay/life.ts cells`.
+// `bun scripts/relay/life.ts` prints it (renderTable()), `... cells` each cell's why; docs/agents/issue-tracker.md
+// points to that command (#842).
 //
 //   allowed     the event happens and moves the question to `to`
 //   refused     the event can be tried; the rule turns it down and the question stays where it is

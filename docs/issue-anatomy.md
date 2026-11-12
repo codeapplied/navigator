@@ -15,14 +15,14 @@ flowchart TD
   C -- no --> Catch["🤖 🔔 side note → 🪝 catch tray"]
   C -- "no, and asked" --> File
   Catch -- "🧑 File" --> Helper["🪝 helper files it"] --> File
-  File["🤖 yaarjoy-navi-issue-file: one change,<br/>search first, labels, links"] --> Board["🐙 board: Open"]
-  Board --> Pick["🧑 'issue n', or 🤖 Next up;<br/>in a family, the parent's order"]
-  Pick --> Claim["🤖 yaarjoy-navi-issue-start:<br/>blockers, choices, ship open = claim"]
+  File["🤖 yaarjoy-navi-issue-file"] --> Board["🐙 board: Open"]
+  Board --> Pick["🧑 'issue n', or 🤖 Next up"]
+  Pick --> Claim["🤖 yaarjoy-navi-issue-start:<br/>ship open = claim"]
   Claim --> Grill["🤖↔🧑 start check: still needed?<br/>read-back + answer check (#855)"]
   Grill -- "lasting choice" --> Choice["🤖 choice, you-next<br/>🐙 choices.yml → claude-next"] --> Grill
   Grill -- "go" --> Body["🤖 body rewritten, 'body updated'"]
   Body --> Pane["🤖 issue-window.sh open:<br/>worktree + pane, told 'issue n'"]
-  Pane -. parent .-> Watch["🤖 issue-window.sh watch:<br/>answered, waiting, red, merged,<br/>crashed, stuck, limit (#873, #887, #946)"]
+  Pane -. parent .-> Watch["🤖 issue-window.sh watch"]
   Pane --> Build["🤖 build: commit per step, tick boxes"]
   Build --> Review["🤖 bun test, review-model.ts,<br/>yaarjoy-navi-pr-review"]
   Review --> PR["🤖 ship open / ship land<br/>🐙 test check, auto-merge"]
@@ -63,7 +63,7 @@ flowchart TD
 | `~/.claude/skills/yaarjoy-git` | git policy: merge when complete, short branches, still the user's call | setup, #528 |
 | `grilling`, `domain-modeling` (mattpocock-skills) | the full start check's questioning | plugin |
 | **Scripts** | | |
-| `scripts/vm/gh-app` | `gh` and `git` with the App key, as `navi-keys`; `--body-file`; `--write` for `gh api` writes; refuses loop links and closes over open children; review mode posts as `codeapplied-reviewer[bot]` | #104, #337, #531, #827, #834, #918 |
+| `scripts/vm/gh-app` | `gh` and `git` with the App key, as `navi-keys`; its refusals and review mode: `github.md` | #104, #337, #531, #827, #834, #918 |
 | `scripts/vm/ship` | `open`: push, draft PR as the claim; `land`: auto-merge, checks, cleanup | #382, #918, #938 |
 | `scripts/vm/claims.ts` | the one reader of claims (open PRs) | #938 |
 | `scripts/vm/issue-window.sh` | `open` worktree and pane; `run` Claude and the `/exit` save; `watch` the build's states; `open --after` once per done | #340, #510, #559, #873, #883, #920, #924, #946 |
