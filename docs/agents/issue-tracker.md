@@ -18,7 +18,7 @@ Run every `gh` command below as `/home/joy/.local/bin/gh-app gh <args>`: the ful
 
 - **Layout of a body or comment**: every body and comment follows the Formatting code below.
 - **Title**: at most 60 characters, a part name like `Parking band:` included: the task or the problem only, so a list or the board reads at a glance; the detail goes in the body (#455). Titles written before 2026-10-19 stay as they are.
-- **Sub-issue**: an issue too big for one PR, or with more than about 6 Done-when boxes (Size XL), is a parent with one sub-issue per piece (#460). Link each child: `gh-app gh issue edit <child> --parent <parent>` (`--remove-parent` undoes it). The parent shows their progress. A sub-issue is only a piece of its parent: a follow-up (a security finding at close, a check a day on, a leftover) is its own issue with `Follow-up of #A` in its body, blocked-by allowed (#918). A parent can't close over an open child: `ship land` and `gh-app gh issue close` refuse, naming each child and the two ways out (close it, or `--remove-sub-issue` it and mark it `Follow-up of`); `scripts/orphan-subs.ts` lists any open issue under a closed parent.
+- **Sub-issue**: an issue too big for one PR, or with more than about 6 Done-when boxes, is a parent with one sub-issue per piece (#460). Link each child: `gh-app gh issue edit <child> --parent <parent>` (`--remove-parent` undoes it). The parent shows their progress. A sub-issue is only a piece of its parent: a follow-up (a security finding at close, a check a day on, a leftover) is its own issue with `Follow-up of #A` in its body, blocked-by allowed (#918). A parent can't close over an open child: `ship land` and `gh-app gh issue close` refuse, naming each child and the two ways out (close it, or `--remove-sub-issue` it and mark it `Follow-up of`); `scripts/orphan-subs.ts` lists any open issue under a closed parent.
 - **Links that close a loop** (#827): `gh-app gh issue edit` with `--add-blocked-by`, `--add-blocking`, `--parent` or `--add-sub-issue` (one issue, one link per command) walks the open issues' blocked-by links and parent → sub-issue links first, and refuses a link that closes a loop, naming it (a parent can't close before its sub-issue, which GitHub's own blocked-by list leaves out; #826, cause 3). `gh api --write` to the link endpoints (REST or GraphQL) and `gh issue create --blocked-by/--blocking` are refused too. `bun scripts/issue-loops.ts` lists any loop already on the repo.
 - **News for another chat** (#827): a chat that changes another chat's issue (a blocker, the scope, a merge it waits on) posts the news as a comment on that issue first, then sends `SendMessage` as a nudge holding only the comment's link. The receiver reads GitHub, never the message: a message is lost when the chat is closed, a comment is not.
 - **Before setting a blocker or parent**: read the latest comments on both issues (`gh issue view <n> --comments`), since the other chat may already have posted a link or a decision that changes it (the 765/816 loop came from a missed #765 comment, 2026-11-07).
@@ -263,26 +263,6 @@ Commands:
 - **Create**, once the job seeker agrees: `gh api --write --method POST repos/codeapplied/navigator/milestones -f title="..." -f description="..." -f due_on=YYYY-MM-DDT18:29:00Z` (the IST end of the due day). GitHub keeps only a day and reads it in a timezone behind UTC: `2026-10-23T00:00:00Z` was stored as 22 Oct, `2026-10-23T18:29:00Z` as 23 Oct (2026-10-13). Read the stored `due_on` back after every create or change: it comes back as the stored day at `T00:00:00Z`, so the due day itself is right (`2026-10-23T00:00:00Z` for 23 Oct) and the day before means it was sent too early in UTC. The deadline's time goes in the title or description.
 - **Add an issue**: `gh issue edit <number> --milestone "<title>"`; remove it with `--remove-milestone`.
 - **Change or close**: `gh api --write --method PATCH repos/codeapplied/navigator/milestones/<m> -f title="..." -f description="..." -f due_on=...` or `-f state=closed`.
-
-## Size and Priority
-
-The one home for what each board value means (#479, #459). `gh-project init` writes this text onto the board's options, so the board shows it beside each value; change the wording here and in `SIZE_MEANINGS` / `PRIORITY_MEANINGS` in `scripts/vm/gh-project` together, then run `init`.
-
-| Size | Means |
-|---|---|
-| XS | A line |
-| S | A small PR |
-| M | A PR with a decision |
-| L | Several PRs |
-| XL | Too big: split it (#460) |
-
-| Priority | Means |
-|---|---|
-| P0 | Blocks the hunt, or broken: this week |
-| P1 | Next up |
-| P2 | Some day |
-
-Priority sorts only issues with no parent. Inside a family, the parent's sub-issue order comes first, and an issue's own Priority plays no part in it (#914).
 
 ## Pull requests as a triage surface
 

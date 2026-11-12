@@ -16,9 +16,9 @@ flowchart TD
   C -- "no, and the job seeker asked" --> File
   Catch -- "🧑 presses File" --> Helper["🪝 background Sonnet helper files it"] --> File
   Catch -- "🧑 Drop / Watch" --> Gone["stays out, or watched"]
-  File["🤖 yaarjoy-navi-issue-file:<br/>one change per issue, search all issues,<br/>title ≤ 60, body by the Formatting code"] --> Place["🤖 labels (move + area), Track,<br/>Size, Priority, blocked-by links"]
+  File["🤖 yaarjoy-navi-issue-file:<br/>one change per issue, search all issues,<br/>title ≤ 60, body by the Formatting code"] --> Place["🤖 labels (move + area),<br/>blocked-by links"]
   Place --> Board["🐙 board auto-add → Status Open"]
-  Board --> Pick["🧑 'issue n', or 🤖 picks Next up:<br/>claude-next, unblocked, P0 → P2, most unblocking;<br/>in a family: the parent's sub-issue order"]
+  Board --> Pick["🧑 'issue n', or 🤖 picks Next up:<br/>claude-next, unblocked, no parent, most unblocking;<br/>in a family: the parent's sub-issue order"]
   Pick --> Claim["🤖 yaarjoy-navi-issue-start:<br/>blockers check, choices read,<br/>ship open: draft PR = the claim"]
   Claim --> Grill["🤖↔🧑 start check: still-needed check first (settled? close on your yes); then a read-back of the issue's own words and an answer check (#855);<br/>no open decision: two lines + trace.ts history; open decisions: grilling + domain-modeling on those only"]
   Grill -- "a choice that outlives the chat" --> Choice["🤖 posts a choice, you-next<br/>🐙 assignee follows you-next<br/>🐙 choices.yml flips to claude-next when met"]
@@ -71,7 +71,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `~/.claude/rules/catch-tray.md` | when and how to write a 🔔 side note so the tray shows it | #413, #570, #573 |
 | `~/.claude/rules/parking-band.md` | when and how to write a 📍 line | #397, #407 |
 | **Skills** | | |
-| `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, Track, Size, Priority, links; filing a catch; the Scene block; a security finding as a `Follow-up of` issue | #293, #251, #507, #891 |
+| `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search first, labels, links; filing a catch; the Scene block; a security finding as a `Follow-up of` issue | #293, #251, #507, #891 |
 | `.claude/skills/yaarjoy-navi-handoff` | where a chat's state goes (Stopped at, touched issue, new issue, tray, repo file) and the Stopped at template | #668 |
 | `.claude/skills/yaarjoy-navi-issue-start` | claim, start check (a new role on GitHub gets its own bot), body rewrite, own pane, worktree refusals, building, change map, next up | #293, #340, #446, #507, #531, #891 |
 | `~/.claude/skills/yaarjoy-git` | branch, commit, push, review, PR, auto-merge, clean up | setup (2026-10-11), #528 |
@@ -79,7 +79,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | **Scripts** | | |
 | `scripts/vm/gh-app` | runs `gh` and `git` with the GitHub App key, as `navi-keys`; `--body-file <relative path>` reads one single-name file in the project checkout or a fork and hands it to gh as `--body`; a `gh api` write runs only tagged `--write`, which an ask rule boxes; `issue edit` with `--add-blocked-by`, `--add-blocking`, `--parent` or `--add-sub-issue` refuses a link that closes a loop (blocked-by and parent → sub-issue links); `scripts/issue-loops.ts` scans the repo for one; `issue close` refuses while the issue has an open sub-issue | #104, #337, #837, #827, #834, #918 |
 | `scripts/vm/claims.ts` | the one reader of claims: each open PR claims the issues it closes and the one its `issue-<n>-*` branch names; read by `ship open`, `next-issue.ts`, `issue-brief.ts`, the work guard, `whats-waiting` | #938 |
-| `scripts/vm/gh-project` | the board: `start`, `release`, `set` Track, `size`, `priority`, `items`, `fields` (one issue's Track, Size, Priority, read by the catch tray), `views` | #104, #459, #481 |
+| `scripts/vm/gh-project` | the board: `start`, `release`, `items` (Status), `views`; its `set`, `size`, `priority` and `fields` go with it in #941 | #104, #459, #481 |
 | `scripts/vm/issue-window.sh` | `open`: worktree + split pane beside the pane of the chat that opened it, in its window, whatever the line of work (#920, reversing #520/#595/#614); an opener with no pane (a background chat) opens it in the line's tab and is recorded as its parent (`family.ts launch` writes the session and name); `run`: Claude in it; on `/exit` saves leftovers as a WIP commit (key/password shapes skipped), pushes, opens a draft PR if unmerged, keeps the folder and lists them when git-ignored files exist (not `node_modules/`, `.venv/`; #924), else removes worktree and local branch, deletes other merged branches; `watch`: the launching chat's background job, printing each change of the build (a Question answered, waiting, check red, merged) until it ends at the change map, the pane closing, a crash or 30 min with no saved line; on `answered` it pings the build; `open --after <done>` opens the next issue once per done, and stamps the opener's pane as `NAVI_PARENT`; each open writes a launch record (`family.ts launch`) and the child's first Claude start completes it (`family-launch.sh`) | #340, #453, #510, #519, #559, #595, #614, #869, #873, #883, #920, #924 |
 | `scripts/vm/next-issue.ts` | the parent's next pick after a done child: the first ready issue in its own sub-issue family, by the parent's sub-issue order, with the reason; `none:` and why when nothing is ready | #873 |
 | `scripts/vm/issue-brief.ts` | one read of all a start check searches: title, state, labels, the body or an older issue's rewrite comment, every comment, Decisions in force and Handover, blockers, board fields, milestone, the parent's number, Decisions and this issue's place in its order | #383 |
@@ -117,16 +117,16 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `~/.claude/hooks/branch-report.sh` | SessionStart: branches with work not on `origin/main` | #118 |
 | `~/.claude/hooks/stop-check.sh` | Stop: uncommitted or unpushed work sends Claude back (unpushed = commits GitHub itself lacks; "couldn't check GitHub" when unreachable); the VM map behind shows a notice once per chat | setup (2026-10-12), #181, #501, #776 |
 | `~/.claude/hooks/workaround-check.ts` | Stop: names blocks Claude went around | #252 |
-| `plugins/catch-tray` | the tray in the band: File (a helper files it; ✓ #n once GitHub shows it, ⚠ beside it for any Track, Size, Priority or labels missing), Drop, Watch | #413, #438, #481 |
+| `plugins/catch-tray` | the tray in the band: File (a helper files it; ✓ #n once GitHub shows it, ⚠ beside it for labels missing), Drop, Watch | #413, #438, #481 |
 | `plugins/parking-band` | the 📍 trail in the band | #397, #401 |
 | **GitHub** | | |
 | `.github/workflows/test.yml` | the `test` check every PR to `main` must pass | #169, #170 |
 | `.github/workflows/assignee-follows-you-next.yml` | `codeapplied` assigned exactly when `you-next` | #168 |
 | `.github/workflows/choices.yml`, `choices-timer.yml` | run `choices.ts` on edits and comments, or hourly for reactions | #256 |
 | `.github/ISSUE_TEMPLATE/*.yml` | forms: Job lead, navigator problems | #173 |
-| Navigator board (project 6) | Status, Track, Size, Priority; views My turn and Next up | #104, #459 |
+| Navigator board (project 6) | Status; Track, Size and Priority are no longer read or set (#940) and are deleted on the board in #939 and #941, which also adds one view per area label | #104, #459 |
 | `.claude/agents/yaarjoy-navi-pr-review.md` | fresh-eyes PR review before merge: bugs and unmet Done-when boxes only | #528 |
-| `.claude/agents/whats-waiting.md` | daily check: Start now, In progress, Not placed, Unblocked, Milestones, this map's `Map:` line | setup, #168, #498 |
+| `.claude/agents/whats-waiting.md` | daily check: Start now, In progress, Not labelled, Unblocked, Milestones, this map's `Map:` line | setup, #168, #498 |
 <!-- parts:end -->
 
 ## Writing style
@@ -137,7 +137,7 @@ The rules: `docs/agents/issue-tracker.md` (Conventions, Formatting code) and the
 |---|---|
 | Title | ≤ 60 characters, part name first (`Issue map:`), the task or problem only (#455) |
 | Body | bold labels, not headings: **Why** (the job seeker's words quoted word for word, then one line) · **Scene** (on an issue filed from a chat: the moment, what bugged them, the screen record; the start check reads it back, #891) · **Done when** (task list, last box the Check line, #527) · **Links**; **Not included**, **Decisions** (IDs `D1`…, a Status each, superseded both ways, #855), **Handover** (Stands at, Next step, Waiting on, #855), **Result** only when they carry something (#456) |
-| Start check | first a still-needed check on both paths (#669); then a read-back of the Why or Scene and an answer check that quotes the issue for each question it settles; small with no open decision left, full with one or more, Size aside (#855, reversing #425's Size); both rewrite the body itself; a `body updated` comment notifies (#457) |
+| Start check | first a still-needed check on both paths (#669); then a read-back of the Why or Scene and an answer check that quotes the issue for each question it settles; small with no open decision left, full with one or more (#855, reversing #425's Size); both rewrite the body itself; a `body updated` comment notifies (#457) |
 | Colored boxes | 🟦 NOTE facts · 🟩 TIP Claude's pick · 🟪 IMPORTANT job seeker's turn · 🟨 WARNING risk · 🟥 CAUTION can't undo (#241) |
 | Line tables | solid: checks · double: decisions · dotted: before/after; ≤ 40 chars wide for a phone |
 | Folds, diagrams | `<details>` for logs; Mermaid only when order or flow matters |
@@ -152,9 +152,6 @@ The **Navigator** board (GitHub Projects, board 6 on `codeapplied`), reached onl
 | Field | Values | Set by | Means |
 |---|---|---|---|
 | Status | Open · In progress · Done | 🐙 auto-add (Open), close (Done); 🤖 `gh-project start` until #938, then 🐙 the draft PR once #939 is on; 🪝 work guard `board-release` (only an open issue with no open PR) | whether a Claude chat is on it, not whose turn (#168); the claim itself is the draft PR (`claims.ts`, #938) |
-| Track | Job hunt · Elocity evidence · VM & tools · Repo upkeep | 🤖 `gh-project set` at filing | a line of work moving in parallel |
-| Size | XS · S · M · L · XL | 🤖 `gh-project size` | meanings in `issue-tracker.md`, Size and Priority (#459, #479) |
-| Priority | P0 · P1 · P2 | 🤖 `gh-project priority` | meanings in `issue-tracker.md`, Size and Priority (#459, #479) |
 | Iteration | unused so far | — | a time box, when one is needed (`issue-tracker.md`, Milestones) |
 | Parent issue, Sub-issues progress | from GitHub's sub-issues | 🤖 `gh issue edit --parent` | a parent's progress (#460) |
 
