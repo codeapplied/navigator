@@ -378,6 +378,7 @@ case "$cmd" in
     # Answered questions on the issue, one "answered Q-<n>-<k>" line each (relay/wait.ts --once). ISSUE_WATCH_ANSWERS overrides it (tests).
     # No quoted words in it: $ANSWERS runs unquoted, split on spaces. wait.ts reads GitHub through gh-app by itself.
     ANSWERS=${ISSUE_WATCH_ANSWERS:-bun $(dirname "$SELF")/../relay/wait.ts}
+    FAMILY=${ISSUE_WATCH_FAMILY:-bun $(dirname "$SELF")/family.ts}
     # Any check that failed or never finished counts as red; no PR yet, or gh failing, is "working".
     jq='.[0] | if . == null then "none" else "\(.state) \(.number) \([.statusCheckRollup[]? | (.conclusion // .state // "") | select(test("FAILURE|ERROR|TIMED_OUT|CANCELLED|ACTION_REQUIRED"))] | if length > 0 then "red" else "ok" end)" end'
     while :; do
@@ -401,6 +402,11 @@ case "$cmd" in
       # chat pings the build. Ahead of red and waiting: it is the one the build can act on at once.
       elif answered=$($ANSWERS "$n" --once 2>/dev/null | head -1) && [ -n "$answered" ]; then now=$answered
       elif [ "${pr_checks:-}" = red ]; then now="check red on #$pr"
+      # Paused at the usage limit while the signed-in account has room (#946): after the job seeker's own swap, or
+      # once the window reset. Only family.ts's dry run, under the parent's chat; the watch never types.
+      elif reset=$(limit_reset; [ $? -ne 1 ]) && room=$($FAMILY check "$pane" resume 2>/dev/null); then
+        acct=$(printf '%s' "$room" | sed -n 's/.*; \([A-Za-z0-9._+-]*\) is at .*/\1/p')
+        now="limit, room: the issue-$n chat waits out the usage limit (resets ${reset:-soon}) and ${acct:-the signed-in account} has room; family.ts resume $pane carries it on"
       elif [ -n "$waiting" ]; then now="waiting on you"
       elif idle=$(idle_min) && [ "$idle" -ge "${ISSUE_STUCK_MIN:-30}" ]; then
         # The same words while it lasts, so a re-armed watch tells it once. A chat at the usage limit is

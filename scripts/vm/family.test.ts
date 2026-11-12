@@ -2,7 +2,7 @@ import { test, expect, afterAll, beforeEach, describe } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { verdict } from "./family.ts";
+import { istClock, roomOf, screenReset, verdict } from "./family.ts";
 
 const SCRIPT = join(import.meta.dir, "family.ts");
 const LAUNCHER = join(import.meta.dir, "family-launch.sh");
@@ -11,6 +11,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const bin = join(dir, "bin"), proc = join(dir, "proc"), sess = join(dir, "sessions"), recs = join(dir, "family");
 const panes = join(dir, "panes"), log = join(dir, "calls.log"), qs = join(dir, "questions");
+const projects = join(dir, "projects"), alertsLog = join(dir, "alerts.log"), usageLog = join(dir, "rate-limits.log");
 
 // Fake tmux: a pane's start command is the file panes/<pane>; send-keys is logged.
 // Fake open-Question reader (FAMILY_OPEN_CMD, what `wait.ts <n> --open` is): the lines of questions/<n>, else none.
@@ -19,16 +20,21 @@ mkdirSync(bin, { recursive: true });
 writeFileSync(join(bin, "tmux"), fake(`echo "tmux $*" >> "${log}"
 case "$1" in
   display-message) cat "${panes}/$4" 2>/dev/null ;;
+  capture-pane) cat "${panes}/$4.screen" 2>/dev/null ;;
   send-keys) exit 0 ;;
 esac`));
 writeFileSync(join(bin, "open-q"), fake(`echo "open-q $*" >> "${log}"
 cat "${qs}/$1" 2>/dev/null || true`));
-chmodSync(join(bin, "tmux"), 0o755);
-chmodSync(join(bin, "open-q"), 0o755);
+// Fake resume reads (#946): the saved chat's limit check (exit code in limit-code, default 1: not at the limit),
+// the signed-in account and the alert line.
+writeFileSync(join(bin, "at-limit"), fake(`exit $(cat "${dir}/limit-code" 2>/dev/null || echo 1)`));
+writeFileSync(join(bin, "account"), fake(`cat "${dir}/account" 2>/dev/null`));
+writeFileSync(join(bin, "alert"), fake(`echo 90`));
+for (const f of ["tmux", "open-q", "at-limit", "account", "alert"]) chmodSync(join(bin, f), 0o755);
 
 beforeEach(() => {
-  for (const d of [proc, sess, recs, panes, qs]) { rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); }
-  rmSync(log, { force: true });
+  for (const d of [proc, sess, recs, panes, qs, projects]) { rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); }
+  for (const f of [log, join(dir, "limit-code"), join(dir, "account"), alertsLog, usageLog]) rmSync(f, { force: true });
 });
 
 // A running process in the fake /proc: its comm, parent and start time (stat field 22).
@@ -48,7 +54,9 @@ const gone = (pid: number) => { rmSync(join(proc, String(pid)), { recursive: tru
 function fam(selfPid: number, args: string[], extra: Record<string, string> = {}) {
   const p = Bun.spawnSync(["bun", SCRIPT, ...args], {
     env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, FAMILY_DIR: recs, FAMILY_SESSIONS: sess,
-      FAMILY_PROC: proc, FAMILY_SELF_PID: String(selfPid), FAMILY_POLL_TRIES: "0", FAMILY_OPEN_CMD: join(bin, "open-q"), ...extra },
+      FAMILY_PROC: proc, FAMILY_SELF_PID: String(selfPid), FAMILY_POLL_TRIES: "0", FAMILY_OPEN_CMD: join(bin, "open-q"),
+      FAMILY_PROJECTS: projects, FAMILY_LIMIT_CMD: join(bin, "at-limit"), FAMILY_ACCOUNT_CMD: join(bin, "account"),
+      FAMILY_ALERT_CMD: join(bin, "alert"), FAMILY_ALERTS_LOG: alertsLog, FAMILY_USAGE_LOG: usageLog, ...extra },
     stdout: "pipe", stderr: "pipe",
   });
   return { code: p.exitCode, out: p.stdout.toString().trim(), err: p.stderr.toString().trim() };
@@ -289,7 +297,7 @@ test("a verdict with the Question row unread is refused, not allowed", () => {
   expect(verdict("exit", { rel: "own child", tree: "t", issue: 1, idle: true }).ok).toBe(false);
 });
 
-test("typed keys other than a parent's /exit are always refused", () => {
+test("typed keys other than a parent's /exit or resume line are always refused", () => {
   expect(verdict("keys", { rel: "own child", tree: "t", issue: 1, openQuestion: "", idle: true }).ok).toBe(false);
 });
 
@@ -401,4 +409,151 @@ describe("a background parent closes its own child (#924)", () => {
     writeFileSync(join(sess, "3000.json"), JSON.stringify({ pid: 3000, procStart: "30000", tmux: "main:@1.%30", status: "busy", name: "c", sessionId: "s-3000" }));
     expect(fam(500, ["exit", "%30"]).code).toBe(2);
   });
+});
+
+describe("a parent resumes its own child paused at the usage limit (#946)", () => {
+  const now = Date.now();
+  const oldReset = Math.floor(now / 1000) + 3 * 3600 - ((Math.floor(now / 1000) + 3 * 3600) % 60); // the paused window
+  const newReset = oldReset + 3600;
+  const ist = (ms: number) => new Date(ms + 330 * 60000).toISOString().slice(0, 16).replace("T", " ");
+  const usage = (rows: [number, number, number][]) =>
+    rows.map(([ago, pct, reset]) => `${new Date(now - ago * 60000).toISOString()} s-x ${pct} ${reset} 50 ${reset + 86400}`).join("\n") + "\n";
+  const screenOf = (limitLine: string, below = 6) =>
+    ["● working on it", ...Array(20).fill("old output"), limitLine, "", ...Array(below).fill("│ > │"), "Usage 5h 40% │ VM ✓"].join("\n");
+
+  // B (%2, #12) waits out the limit on online.nav's window; the job seeker swapped to code.studio 10 min ago,
+  // and a chat's reply 5 min ago read code.studio at 40%.
+  function paused(over: { screen?: string; limit?: string; account?: string; usage?: string; alerts?: string } = {}) {
+    abcd();
+    writeFileSync(join(panes, "%2.screen"), over.screen ?? screenOf(`  ⎿  Usage limit reached · Continuing automatically at ${istClock(oldReset)}`));
+    mkdirSync(join(projects, "-wt"), { recursive: true });
+    writeFileSync(join(projects, "-wt", "s-200.jsonl"), "{}\n");
+    writeFileSync(join(dir, "limit-code"), over.limit ?? "0");
+    writeFileSync(join(dir, "account"), over.account ?? "code.studio");
+    writeFileSync(alertsLog, over.alerts ?? `${ist(now - 30 * 60000)} IST  near     online.nav at 90% of its 5-hour limit\n${ist(now - 10 * 60000)} IST  swapped  Claude moved to code.studio (was online.nav). For Remote Control, open code.studio\n`);
+    writeFileSync(usageLog, over.usage ?? usage([[20, 95, oldReset], [12, 99, oldReset], [5, 40, newReset]]));
+  }
+  const resumeKeys = [`tmux send-keys -t %2 Escape`, `tmux send-keys -t %2 -l <parent-resume account="code.studio"/> continue`, `tmux send-keys -t %2 Enter`];
+
+  test("allowed: Esc, then the tagged line, then Enter, naming the account with room", () => {
+    paused();
+    const r = fam(100, ["resume", "%2"]);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain(`allowed: the resume line into your own child, paused until ${istClock(oldReset)}`);
+    expect(r.out).toContain("code.studio is at 40% of its 5-hour limit, under the 90% line");
+    expect(sent()).toEqual(resumeKeys);
+  });
+
+  test("check resume is the same verdict and types nothing (the watch's dry run)", () => {
+    paused();
+    expect(fam(100, ["check", "%2", "resume"]).code).toBe(0);
+    expect(sent()).toEqual([]);
+  });
+
+  test("a grandchild is its own parent's to resume", () => {
+    paused();
+    writeFileSync(join(panes, "%3.screen"), screenOf(`Usage limit reached · Continuing automatically at ${istClock(oldReset)}`));
+    const r = fam(100, ["resume", "%3"]);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("a grandchild: its own parent resumes it");
+    expect(sent()).toEqual([]);
+  });
+
+  test("a child is never resumed upward, nor a sibling, nor the job seeker's own chat", () => {
+    paused();
+    opens(100, "%1", "%5", 500, 15);
+    expect(fam(200, ["resume", "%1"]).out).toContain("your parent");
+    expect(fam(200, ["resume", "%5"]).out).toContain("refused");
+    expect(sent()).toEqual([]);
+  });
+
+  test("a broken launch record refuses before anything is read", () => {
+    paused();
+    gone(200);
+    chat("%2", 201, 2010, readFileSync(join(panes, "%2"), "utf8"));
+    const r = fam(100, ["resume", "%2"]);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("is not the one its parent started");
+    expect(sent()).toEqual([]);
+  });
+
+  test("a working chat quoting the limit line mid-screen is not paused", () => {
+    paused({ screen: [`> issue says: Usage limit reached · Continuing automatically at 2:40pm`, ...Array(30).fill("● Bash(bun test)"), "│ > │"].join("\n") });
+    const r = fam(100, ["resume", "%2"]);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("shows no \"Usage limit reached");
+  });
+
+  test("the line near the bottom but a saved chat that does not end on the limit error: refused", () => {
+    paused({ limit: "1" });
+    const r = fam(100, ["resume", "%2"]);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("does not end on the limit error");
+    expect(sent()).toEqual([]);
+  });
+
+  test("a saved chat past its reset with no carry-on still counts as paused", () => {
+    paused({ limit: "2" });
+    expect(fam(100, ["resume", "%2"]).code).toBe(0);
+  });
+
+  test("no reading on the new account since the swap: refused, the next check retries", () => {
+    paused({ usage: usage([[20, 95, oldReset], [8, 99, oldReset]]) });
+    const r = fam(100, ["resume", "%2"]);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("no usage reading on code.studio since the swap yet");
+    expect(sent()).toEqual([]);
+  });
+
+  test("the new account at or over the alert line: refused", () => {
+    paused({ usage: usage([[20, 95, oldReset], [5, 91, newReset]]) });
+    expect(fam(100, ["resume", "%2"]).out).toContain("code.studio is at 91% of its 5-hour limit, at or over the 90% line");
+    expect(sent()).toEqual([]);
+  });
+
+  test("no swap since the pause: only a reading on a new window (the old one reset) counts", () => {
+    const alerts = `${ist(now - 30 * 60000)} IST  near     online.nav at 90% of its 5-hour limit\n`;
+    paused({ alerts, account: "online.nav", usage: usage([[20, 95, oldReset], [12, 99, oldReset]]) });
+    expect(fam(100, ["resume", "%2"]).out).toContain("no usage reading on online.nav since the pause yet");
+    writeFileSync(usageLog, usage([[20, 95, oldReset], [2, 3, newReset]]));
+    expect(fam(100, ["resume", "%2"]).code).toBe(0);
+  });
+
+  test("the newest reading back on the paused window is no room, whatever an older window read (review of #946)", () => {
+    paused({ usage: usage([[20, 95, oldReset], [8, 50, newReset - 6 * 3600], [2, 100, oldReset]]) });
+    expect(fam(100, ["resume", "%2"]).out).toContain("no usage reading on code.studio since the swap yet");
+    expect(sent()).toEqual([]);
+  });
+
+  test("the signed-in account is not the one the last swap went to: refused", () => {
+    paused({ account: "online.nav" });
+    expect(fam(100, ["resume", "%2"]).out).toContain("the last swap on record went to code.studio");
+  });
+});
+
+test("roomOf: a reading whose window has already reset counts as 0%", () => {
+  const now = Date.parse("2026-11-12T10:00:00Z");
+  const r = roomOf({ account: "a", line: 90, alerts: "", paused: "9:00am", now,
+    usage: `2026-11-12T09:50:00Z s 99 ${now / 1000 - 60} 50 0\n` });
+  expect(r).toEqual({ ok: true, account: "a", why: "a is at 0% of its 5-hour limit, under the 90% line" });
+  expect(roomOf({ account: "", line: 90, alerts: "", usage: "", paused: "", now }).why).toContain("no signed-in account");
+});
+
+test("screenReset reads the limit line only near the bottom, and istClock names it as the screen does", () => {
+  expect(istClock(Date.parse("2026-11-12T09:10:00Z") / 1000)).toBe("2:40pm");
+  expect(istClock(Date.parse("2026-11-12T03:30:00Z") / 1000)).toBe("9am");
+  expect(screenReset("x\nUsage limit reached · Continuing automatically at 2:40pm\n> ")).toBe("2:40pm");
+  expect(screenReset(["Usage limit reached · Continuing automatically at 2:40pm", ...Array(20).fill("work")].join("\n"))).toBeNull();
+});
+
+test("a resume verdict refuses whenever one read is missing", () => {
+  const room = { ok: true, account: "a", why: "a has room" };
+  const base = { rel: "own child" as const, tree: "t", issue: 1 };
+  expect(verdict("resume", { ...base, paused: { screen: "2pm", saved: true, room } }).ok).toBe(true);
+  expect(verdict("resume", base).ok).toBe(false);
+  expect(verdict("resume", { ...base, paused: { screen: null, saved: true, room } }).ok).toBe(false);
+  expect(verdict("resume", { ...base, paused: { screen: "2pm", saved: null, room } }).ok).toBe(false);
+  expect(verdict("resume", { ...base, paused: { screen: "2pm", saved: true, room: { ...room, ok: false } } }).ok).toBe(false);
+  expect(verdict("resume", { ...base, rel: "grandchild", paused: { screen: "2pm", saved: true, room } }).ok).toBe(false);
+  expect(verdict("resume", { ...base, broken: "x", paused: { screen: "2pm", saved: true, room } }).ok).toBe(false);
 });

@@ -1,7 +1,16 @@
 // Which chat may reach which, by the family access matrix (#883). A chat opens a child chat in a
-// pane; the child may open its own. The one key a chat may type into another chat's pane is /exit,
-// into its own child, on a Clean stop (same chat, idle, no open Question of its own; #924); work words travel by SendMessage,
+// pane; the child may open its own. A chat types into another chat's pane only into its own child, and only
+// two things: /exit on a Clean stop (same chat, idle, no open Question of its own; #924), and the resume line
+// after an account switch (#946, below); work words travel by SendMessage,
 // and only up or down the family line, never to a sibling or the job seeker's own chat.
+//
+// The resume line (#946, Q-945-2 A): Esc, then `<parent-resume account="<name>"/> continue`, into an own child
+// paused at the usage limit, once the signed-in account has room. Three live checks: the child's screen shows
+// "Usage limit reached · Continuing automatically at …" near its bottom, its saved chat's last turn is that
+// limit error (limit-replay.ts, so a chat quoting the line is not paused), and the newest usage reading since
+// the last swap is the signed-in account's (not the paused window's) and under the alert line. The line opens
+// with "<", so the signer never signs it (signer.ts NOT_TYPED): it never stands as the job seeker's words, and
+// carries no decision, only "carry on". Nothing here swaps accounts (#945 D1, #927 D8).
 //
 // Identity, checked live right before each send, never trusted from a name or a pane id alone:
 //   tree     the target pane's start command: NAVI_PARENT=<pane> (issue-window.sh open) or
@@ -14,20 +23,21 @@
 //            pane and status) and /proc/<pid>/stat's start time; tmux's pane_current_command reads
 //            bash while Claude runs, so it is never used
 // Limit: every chat runs as the same Linux user and can write a fake record; this stops accidents,
-// not a hijacked chat.
+// not a hijacked chat. A faked record now gets a paused chat Esc and "continue" as well as /exit (#946).
 //
 // Run: bun scripts/vm/family.ts launch                   in the parent's tool call: write the
 //                                                        parent half, print the launch id; a chat with no
 //                                                        pane (a background chat) is recorded too, pane "" (#920)
 //      bun scripts/vm/family.ts child <id> <pid>         family-launch.sh: write the child half, once; a detached
 //                                                        child-session <id> then records its conversation id
-//      bun scripts/vm/family.ts check <pane|name> exit|message
+//      bun scripts/vm/family.ts check <pane|name> exit|message|resume
 //                                                        the verdict for this chat; exit 0 allowed, 2 refused
 //      bun scripts/vm/family.ts exit <pane>              check, then type /exit into that pane
+//      bun scripts/vm/family.ts resume <pane>            check, then type Esc and the resume line into that pane (#946)
 //      bun scripts/vm/family.ts parent                   this chat's parent, checked live: "<name> <pane>" (#898)
 // Tests: bun test scripts/vm/family.test.ts
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 
@@ -38,7 +48,13 @@ const PROC = process.env.FAMILY_PROC ?? "/proc";
 
 // --- the decision ----------------------------------------------------------------
 export type Rel = "own child" | "grandchild" | "parent" | "sibling" | "root" | "other";
-export type Kind = "exit" | "message" | "keys";
+export type Kind = "exit" | "message" | "keys" | "resume";
+// What the resume check read (#946): each null/absent when not read.
+export interface Paused {
+  screen: string | null;   // the reset the child's screen names ("2:40pm"), null when no limit line near its bottom
+  saved: boolean | null;   // its saved chat's last turn is the limit error; null when the saved chat could not be found
+  room: { ok: boolean; account: string; why: string };
+}
 export interface Facts {
   rel: Rel;
   tree: string;          // what was checked, named in every verdict
@@ -46,14 +62,25 @@ export interface Facts {
   openQuestion?: string | null; // own child's issue: "" none open, "Q-n-k, ..." open, null/absent not read
   issue?: number | null; // own child's issue, null for a chat on no issue
   idle?: boolean;        // own child's chat waits for input
+  status?: string;       // own child's status as Claude Code records it, named in a resume verdict
+  paused?: Paused;
 }
-export interface Verdict { ok: boolean; line: string }
+export interface Verdict { ok: boolean; line: string; account?: string }
 
 export function verdict(kind: Kind, f: Facts): Verdict {
   const no = (why: string): Verdict => ({ ok: false, line: `refused: ${why} · tree: ${f.tree}` });
   const yes = (why: string): Verdict => ({ ok: true, line: `allowed: ${why} · tree: ${f.tree}` });
   if (f.broken) return no(f.broken);
-  if (kind === "keys") return no("no chat types into another chat's pane but a parent's /exit; send work words by SendMessage");
+  if (kind === "keys") return no("no chat types into another chat's pane but a parent's /exit or resume line; send work words by SendMessage");
+  if (kind === "resume") {
+    if (f.rel !== "own child") return no(`the resume line goes only into your own child, and this is ${f.rel === "grandchild" ? "a grandchild: its own parent resumes it" : f.rel === "other" ? "not in your family line" : f.rel === "root" ? "a chat no chat opened" : `your ${f.rel}`}`);
+    const p = f.paused;
+    if (!p) return no("the child's pause was not read");
+    if (!p.screen) return no("the child's screen shows no \"Usage limit reached · Continuing automatically at …\" near its bottom");
+    if (p.saved !== true) return no(p.saved === null ? "the child's saved chat could not be found, so its pause is unconfirmed" : "the child's saved chat does not end on the limit error: a chat quoting the line is not paused");
+    if (!p.room.ok) return no(p.room.why);
+    return { ...yes(`the resume line into your own child, paused until ${p.screen} (status ${f.status || "unknown"}); ${p.room.why}`), account: p.room.account };
+  }
   if (kind === "message") {
     if (f.rel === "own child" || f.rel === "grandchild" || f.rel === "parent") return yes(`SendMessage to your ${f.rel}`);
     if (f.rel === "sibling") return no("a sibling: ask your parent to pass it on");
@@ -182,7 +209,7 @@ export function relation(me: Me, target: string): Facts {
   if (tParent === me.pane || byRecord) {
     const tree = `${who(me.pane, me.proc)} → ${who(target, there)}`;
     const f = base("own child", tree, holds(target, tCmd, me.proc, live));
-    return { ...f, issue: issueIn(tCmd), idle: there ? there.status === "idle" : undefined };
+    return { ...f, issue: issueIn(tCmd), idle: there ? there.status === "idle" : undefined, status: there?.status };
   }
   if (myParent === target) {
     const tree = `${who(target, there)} → ${who(me.pane, me.proc)}`;
@@ -233,6 +260,95 @@ function openQuestions(n: number): string | null {
   return p.stdout.toString().split("\n").map((l) => l.match(/^open (Q-\d+-\w+)/)?.[1]).filter(Boolean).join(", ");
 }
 
+// --- the resume reads (#946) -----------------------------------------------------------
+// Claude Code's line while a chat waits out its usage limit, as the #938 pane showed it (2026-11-12). Read only in
+// the last LIMIT_TAIL non-blank lines of the pane's visible area: the input box and status rows sit under it.
+export const LIMIT_SCREEN = /Usage limit reached · Continuing automatically at (\d{1,2}(?::\d\d)?\s*[ap]m)/i;
+const LIMIT_TAIL = 15;
+export function screenReset(screen: string): string | null {
+  const tail = screen.split("\n").filter((l) => l.trim()).slice(-LIMIT_TAIL);
+  for (const l of tail.reverse()) { const m = l.match(LIMIT_SCREEN); if (m) return m[1].replace(/\s+/g, "").toLowerCase(); }
+  return null;
+}
+
+// Its saved chat ends on the limit error: limit-replay.ts --at-limit exits 0 while the reset is ahead, 2 once it
+// passed with no carry-on (both paused), 1 not at the limit. null: no saved chat found for the conversation.
+function savedAtLimit(session: string): boolean | null {
+  if (!/^[A-Za-z0-9-]+$/.test(session)) return null;
+  const root = process.env.FAMILY_PROJECTS ?? join(HOME, ".claude/projects");
+  let dirs: string[] = [];
+  try { dirs = readdirSync(root); } catch { return null; }
+  const file = dirs.map((d) => join(root, d, `${session}.jsonl`)).find((f) => existsSync(f));
+  if (!file) return null;
+  const argv = process.env.FAMILY_LIMIT_CMD ? [process.env.FAMILY_LIMIT_CMD, file] : ["bun", join(import.meta.dir, "../limit-replay.ts"), "--at-limit", file];
+  const code = Bun.spawnSync(argv, { stdout: "pipe", stderr: "pipe" }).exitCode;
+  return code === 0 || code === 2;
+}
+
+// "2:40pm" in IST, from a time in seconds since 1970: how Claude Code names a reset on screen.
+export const istClock = (sec: number) => {
+  const d = new Date(sec * 1000 + 330 * 60000);
+  const h = d.getUTCHours(), m = d.getUTCMinutes();
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+};
+const sameClock = (a: string, b: string) => a.replace(/:00(?=[ap]m)/, "") === b.replace(/:00(?=[ap]m)/, "");
+
+export interface RoomIn {
+  account: string;   // claude-account current, read live
+  line: number;      // account-alert at; "off" counts as 90: the alert is off, the limit is not
+  alerts: string;    // alerts.log: "<YYYY-MM-DD HH:MM> IST  swapped  Claude moved to <to> (was <from>)…"
+  usage: string;     // the status line's rate-limits.log: "<ISO> <session> <5h %> <5h reset s> <7d %> <7d reset s>"
+  paused: string;    // the reset the child's screen names: a reading on that window is the paused account's
+  now: number;       // ms
+}
+// Does the signed-in account have room? The usage log names no account, so a reading counts as the signed-in
+// one's only when written after the last swap, on another 5-hour window than the one the account before it was on
+// at the swap and than the one the child is paused on. A reply begun before a swap still lands on the old account
+// (the account mod's ownerOf, #927), hence the window test. No such reading: refused, and the next check retries.
+export function roomOf(i: RoomIn): { ok: boolean; account: string; why: string } {
+  const no = (why: string) => ({ ok: false, account: i.account, why });
+  if (!/^[A-Za-z0-9._+-]+$/.test(i.account)) return no("no signed-in account could be read (claude-account current)");
+  let swapAt = 0, swapTo = "";
+  for (const l of i.alerts.split("\n")) {
+    const m = l.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d) IST\s+swapped\s+Claude moved to (\S+) \(was (\S+)\)/);
+    if (m) { swapAt = Date.parse(`${m[1]}T${m[2]}:00+05:30`); swapTo = m[3]; }
+  }
+  if (swapTo && swapTo !== i.account) return no(`the signed-in account is ${i.account}, but the last swap on record went to ${swapTo}: no reading can be told apart`);
+  const rows = i.usage.split("\n").map((l) => l.trim().split(/\s+/)).filter((r) => r.length >= 4 && !isNaN(Date.parse(r[0])))
+    .map((r) => ({ at: Date.parse(r[0]), pct: Number(r[2]), reset: Number(r[3]) })).filter((r) => !isNaN(r.pct) && r.reset > 0);
+  const before = rows.filter((r) => r.at < swapAt).at(-1);
+  // Only the newest reading counts: an older one on another window says nothing of the account now (review of #946).
+  const mine = rows.filter((r) => r.at >= swapAt).at(-1);
+  const passed = !!mine && mine.reset * 1000 <= i.now;
+  const old = !!mine && (mine.reset === before?.reset || sameClock(istClock(mine.reset), i.paused));
+  if (!mine || (old && !passed)) return no(`no usage reading on ${i.account} since ${swapAt ? "the swap" : "the pause"} yet: the next check retries once any chat replies`);
+  const pct = passed ? 0 : mine.pct;
+  if (pct >= i.line) return no(`${i.account} is at ${pct}% of its 5-hour limit, at or over the ${i.line}% line`);
+  return { ok: true, account: i.account, why: `${i.account} is at ${pct}% of its 5-hour limit, under the ${i.line}% line` };
+}
+
+function out(argv: string[]): string {
+  try { const p = Bun.spawnSync(argv, { stdout: "pipe", stderr: "pipe" }); return p.exitCode === 0 ? p.stdout.toString().trim() : ""; } catch { return ""; }
+}
+const readOr = (f: string) => { try { return readFileSync(f, "utf8"); } catch { return ""; } };
+function roomNow(paused: string) {
+  const at = out([process.env.FAMILY_ALERT_CMD ?? "account-alert", "at"]);
+  return roomOf({
+    account: out([process.env.FAMILY_ACCOUNT_CMD ?? "claude-account", "current"]),
+    line: /^\d+$/.test(at) ? Number(at) : 90,
+    alerts: readOr(process.env.FAMILY_ALERTS_LOG ?? join(HOME, ".local/state/claude-accounts/alerts.log")),
+    usage: readOr(process.env.FAMILY_USAGE_LOG ?? join(HOME, ".cache/claude-usage/rate-limits.log")),
+    paused, now: Date.now(),
+  });
+}
+
+function pausedNow(pane: string, session: string): Paused {
+  const screen = screenReset(tmux("capture-pane", "-p", "-t", pane));
+  if (!screen) return { screen, saved: null, room: { ok: false, account: "", why: "not read" } };
+  const saved = savedAtLimit(session);
+  return { screen, saved, room: saved ? roomNow(screen) : { ok: false, account: "", why: "not read" } };
+}
+
 // This chat's Claude and, when it has none, no pane: `launch` records a background chat all the same (#920).
 function selfLoose(): { pane: string; proc: Proc; session?: string; name?: string } | { error: string } {
   const proc = myClaude();
@@ -260,6 +376,7 @@ export function check(to: string, kind: Kind): Verdict {
   if ("error" in t) return { ok: false, line: `refused: ${t.error}` };
   const f = relation(me, t.pane);
   if (kind === "exit" && f.rel === "own child" && !f.broken && f.issue != null) f.openQuestion = openQuestions(f.issue);
+  if (kind === "resume" && f.rel === "own child" && !f.broken) f.paused = pausedNow(t.pane, sessions().find((s) => s.pane === t.pane)?.session ?? "");
   return verdict(kind, f);
 }
 
@@ -305,20 +422,25 @@ if (import.meta.main) {
     const s = sessions().find((x) => x.pane === up);
     if (f.rel !== "parent" || f.broken || !s) { console.error(`family: parent ${up} does not hold: ${f.broken ?? f.tree}`); process.exit(2); }
     console.log(`${s.name || up} ${up}`);
-  } else if ((cmd === "check" && a && (b === "exit" || b === "message")) || (cmd === "exit" && a)) {
-    const v = check(a!, cmd === "exit" ? "exit" : (b as Kind));
+  } else if ((cmd === "check" && a && (b === "exit" || b === "message" || b === "resume")) || ((cmd === "exit" || cmd === "resume") && a)) {
+    const v = check(a!, cmd === "check" ? (b as Kind) : cmd);
     console.log(v.line);
     if (!v.ok) process.exit(2);
-    if (cmd === "exit") {
+    if (cmd !== "check") {
       // -l types the text as is; Enter goes on its own, so a slash menu has the whole word first.
       const t = resolve(a!) as { pane: string };
       const send = (...k: string[]) => Bun.spawnSync(["tmux", "send-keys", "-t", t.pane, ...k], { stderr: "pipe" });
-      const r = send("-l", "/exit");
-      if (r.exitCode !== 0 || send("Enter").exitCode !== 0) { console.error(`family: tmux could not type into ${t.pane}: ${r.stderr}`); process.exit(1); }
-      console.log(`typed /exit into ${t.pane}`);
+      // The resume line names the account the check found room on (#946).
+      const text = cmd === "exit" ? "/exit" : `<parent-resume account="${v.account}"/> continue`;
+      const steps: string[][] = cmd === "exit" ? [["-l", text], ["Enter"]] : [["Escape"], ["-l", text], ["Enter"]];
+      for (const k of steps) {
+        const r = send(...k);
+        if (r.exitCode !== 0) { console.error(`family: tmux could not type into ${t.pane}: ${r.stderr}`); process.exit(1); }
+      }
+      console.log(`typed ${cmd === "exit" ? "/exit" : `Esc and ${text}`} into ${t.pane}`);
     }
   } else {
-    console.error("usage: family.ts launch | child <id> <pid> | check <pane|name> exit|message | exit <pane> | parent");
+    console.error("usage: family.ts launch | child <id> <pid> | check <pane|name> exit|message|resume | exit <pane> | resume <pane> | parent");
     process.exit(2);
   }
 }
