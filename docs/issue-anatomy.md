@@ -111,7 +111,7 @@ Every file and tool taking part, grouped by stage. "Made by" is the issue in the
 | `scripts/slips.ts`, `docs/agents/slips.md` | Claude's own slips, from saved chats | #220 |
 | `scripts/waits.ts`, `docs/agents/decision-rights.md`, `scripts/decision-log.ts` | every wait on the job seeker from saved chats; which calls Claude makes alone, makes then tells, or leaves to the job seeker; the log of calls made alone (`~/navigator-data/decision-log.md`), by row, with overrides, the digest and the rows moved to ask-me | #822, #898 |
 | **Hooks and mods** | | |
-| `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start (a claim whose chat no longer runs passes to the chat started there, or is dropped with its issues set back to Open; a claim under a minute old is never dead), lists other running chats' claims | setup (2026-10-12), #142, #168, #340, #355, #360, #435, #448, #941 |
+| `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start (a claim whose chat no longer runs passes to the chat started there, or is dropped; a claim under a minute old is never dead), lists other running chats' claims | setup (2026-10-12), #142, #168, #340, #355, #360, #435, #448, #941 |
 | `~/.claude/hooks/navigator-refresh.sh` | SessionStart: refreshes `origin/main` | setup (2026-10-12) |
 | `~/.claude/hooks/branch-report.sh` | SessionStart: branches with work not on `origin/main` | #118 |
 | `~/.claude/hooks/stop-check.sh` | Stop: uncommitted or unpushed work sends Claude back (unpushed = commits GitHub itself lacks; "couldn't check GitHub" when unreachable); the VM map behind shows a notice once per chat | setup (2026-10-12), #181, #501, #776 |
