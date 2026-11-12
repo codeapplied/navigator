@@ -63,6 +63,8 @@ open_pr() {
     claim_branch "${issues[0]}" "$slug"; branch=$CLAIM_BRANCH
   fi
   { [ -n "$branch" ] && [ "$branch" != main ]; } || fail "branch" "on '${branch:-a detached commit}', not a work branch"
+  # --slug names a claim's new branch: on a work branch it would claim the issue on that branch's PR instead.
+  [ -z "$slug" ] || [ -n "$claiming" ] || [ "$repo" != navigator ] || fail "arguments" "--slug is the start form: run it from the main folder, not on $branch"
   local n
   if [ "$repo" = navigator ]; then
     step "check the claims"
@@ -108,7 +110,14 @@ open_pr() {
   fi
   if [ -n "$pr" ]; then
     step "PR #$pr is already open from $branch"
-    if [ -n "$given" ]; then out=$(gh pr edit "$pr" --title "$title" 2>&1) || fail "retitle PR #$pr" "$out"; fi
+    # The body keeps what is there; a `Closes #n` it lacks and the note are added, so every issue closes at the merge.
+    local old new edit=(); old=$(gh pr view "$pr" --json body --jq .body 2>&1) || fail "read PR #$pr" "$old"
+    new=$old
+    for n in "${issues[@]}"; do grep -qiE "(^|[^0-9A-Za-z])closes #$n([^0-9]|$)" <<<"$new" || new="Closes #$n"$'\n'"$new"; done
+    [ -z "$note" ] || new+=$'\n\n'"$note"
+    [ "$new" = "$old" ] || edit+=(--body "$new")
+    [ -z "$given" ] || edit+=(--title "$title")
+    if [ ${#edit[@]} -gt 0 ]; then out=$(gh pr edit "$pr" "${edit[@]}" 2>&1) || fail "update PR #$pr" "$out"; fi
   else
     step "open the PR"
     local draft=(); [ "$repo" != navigator ] || draft=(--draft)

@@ -29,6 +29,7 @@ case "$1 $2" in
       create) echo "https://github.com/codeapplied/navigator/pull/77" ;;
       view)
         if [[ "$*" == *closingIssuesReferences* ]]; then cat "${f("closing")}" 2>/dev/null
+        elif [[ "$*" == *"--json body"* ]]; then cat "${f("pr-body")}" 2>/dev/null
         elif [[ "$*" == *isDraft* ]]; then cat "${f("draft")}" 2>/dev/null || echo false
         elif [[ "$*" == *headRefName* ]]; then echo issue-382-ship-command; else
           s=$(head -1 "${f("states")}"); [ "$(wc -l < "${f("states")}")" -gt 1 ] && sed -i 1d "${f("states")}"; echo "$s"; fi ;;
@@ -64,7 +65,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "pr-open", "heads", "remotes", "refs"]) rmSync(f(n), { force: true });
+  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "pr-open", "pr-body", "heads", "remotes", "refs"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -184,6 +185,7 @@ test("end form: the PR already open from this branch is pushed, never a second o
   writeFileSync(f("branch"), "issue-938-draft-pr-claims\n");
   writeFileSync(f("claims"), "#938\tPR #77\tdraft\tissue-938-draft-pr-claims\t2026-11-12T06:00:00Z\n");
   writeFileSync(f("pr-open"), "77\n");
+  writeFileSync(f("pr-body"), "Closes #938\n");
   const r = run(["open", "938", "--title", "Claims are draft PRs"]);
   expect(r.code).toBe(0);
   expect(r.out.split("\n").pop()).toBe("77");
@@ -387,4 +389,32 @@ test("the end of the work prints no claim line, so order-replay counts each clai
   writeFileSync(f("branch"), "issue-938-draft-pr-claims\n");
   writeFileSync(f("pr-open"), "77\n");
   expect(run(["open", "938"]).out).not.toContain("claimed by");
+});
+
+test("end form: a second issue and the note reach the open PR's body, keeping what is there (review of #938)", () => {
+  writeFileSync(f("branch"), "issue-938-draft-pr-claims\n");
+  writeFileSync(f("pr-open"), "77\n");
+  writeFileSync(f("pr-body"), "Closes #938\n\nThe job seeker's words.\n");
+  expect(run(["open", "938", "939", "--note", "Review: none"]).code).toBe(0);
+  const edit = readFileSync(log, "utf8").split("\n").find((l) => l.includes("pr edit 77"))!;
+  expect(edit).toContain("Closes #939");
+  expect(edit).toContain("The job seeker's words.");
+  expect(edit).toContain("Review: none");
+  expect(edit.match(/Closes #938/g)).toHaveLength(1);
+});
+
+test("end form: nothing new leaves the PR untouched", () => {
+  writeFileSync(f("branch"), "issue-938-draft-pr-claims\n");
+  writeFileSync(f("pr-open"), "77\n");
+  writeFileSync(f("pr-body"), "Closes #938\n");
+  expect(run(["open", "938"]).code).toBe(0);
+  expect(calls().some((l) => l.includes("pr edit"))).toBe(false);
+});
+
+test("--slug on a work branch refuses: it is the start form, run from the main folder (review of #938)", () => {
+  writeFileSync(f("branch"), "issue-840-board\n");
+  const r = run(["open", "939", "--slug", "x"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at arguments: --slug is the start form");
+  expect(calls().some((l) => l.includes("git push") || l.startsWith("git commit "))).toBe(false);
 });
