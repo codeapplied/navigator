@@ -429,8 +429,8 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `bun` | link to ~/.bun/bin/bun | — |
 | `claude` | link to ~/.local/share/claude/versions/2.1.311 | — |
 | `claude-account` | claude-account: keep one saved login per Claude account and swap between them (#478). | — |
-| `gh-app` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | — |
-| `gh-public` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | — |
+| `gh-app` | ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can read the key… | — |
+| `gh-public` | ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can read the key… | — |
 | `node` | link to ~/.local/node-v24.21.0/bin/node | — |
 | `npm` | link to ~/.local/node-v24.21.0/bin/npm | — |
 | `npx` | link to ~/.local/node-v24.21.0/bin/npx | — |
