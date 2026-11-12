@@ -39,6 +39,7 @@ test("loadCalls counts main chats and subagent files, each id once", () => {
   writeFileSync(join(root, "proj", "sess1", "subagents", "agent-x.jsonl"), entry("c", 3) + "\n" + entry("b", 2) + "\n");
   const calls = loadCalls(root, 0);
   expect(calls.map((c) => c.id).sort()).toEqual(["a", "b", "c"]);
+  expect(calls.find((c) => c.id === "b")!.agent).toBe("subagent");
   expect(calls.find((c) => c.id === "c")!.agent).toBe("subagent");
   expect(calls.find((c) => c.id === "c")!.chat).toBe("sess1");
   expect(calls.find((c) => c.id === "a")!.chat).toBe("sess1");
