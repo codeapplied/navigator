@@ -287,15 +287,16 @@ Tried and dropped (#478): one config folder per account (`CLAUDE_CONFIG_DIR`, li
 
 | The chat when the swap lands | What happens |
 |---|---|
-| Idle, waiting for a prompt | its next request goes on the new account. The prompt cache may not carry over, so that request may re-send the chat's history at full price (*unverified*: 1 of 3 past swaps shows a full miss) |
+| Idle, waiting for a prompt | its next request goes on the new account, and the prompt cache does **not** carry over: that request re-sends the chat's whole history at the cache-write price. Measured 2026-11-12 (#927 live run): a long build chat wrote 308,973 tokens in one request, taking online.nav from 5% to 11% of its 5-hour budget; a short chat costs little. Every open chat pays this once, on its next request |
 | Mid-reply (a request being answered) | the request was built with the old login and finishes on the old account; its usage figures are the old account's, and the account mod files them there (`ownerOf`, by the 5-hour window's end). The next request goes on the new one |
-| Mid-tool (a command or edit running) | the tool runs on; no request is made. The request carrying its result goes on the new account; the tool is not run again (*unverified*) |
-| A subagent running | the same process and the same check: each of its next requests goes on the new account (*unverified*) |
+| Mid-tool (a command or edit running) | the tool runs on; no request is made. The request carrying its result goes on the new account; the tool is not run again (seen in the #927 live run: a 150 s command ran across the swap, once) |
+| A subagent running | the same process and the same check: each of its next requests goes on the new account (*unverified*: the #927 live run's helper ended before the press) |
 | A background job or watch | makes no request; the turn its notice starts goes on the new account |
 | Waiting on the job seeker's yes | no request until they answer; then the new account |
 | Parked at the limit, auto-continue armed | ⚠ stays armed for the old account's reset (above); a typed prompt cancels it and goes at once on the new account |
 | Remote Control on | drops: "Remote Control disconnected · signed-in claude.ai account or organization changed" |
 | Renewing its login token at that moment | Claude Code saves a renewed token only if the file still holds the refresh token it renewed (a compare-and-swap under its lock, `~/.claude/.storage-write.lock`), so it never writes the old account back over the new one. `claude-account` holds the same lock while it writes (#927), so the two take turns. ⚠ The old account's renewed token is then dropped, and its saved copy keeps the one before; if that one no longer works, swapping back asks for a `/login` |
+| Swapped onto an account already at its limit (seen 2026-11-12 02:50 IST: online.nav at 94% swapped to code.studio at 100%) | every chat's next request hits the limit within seconds, and every chat waits for that account's reset. The 90% alert never names such an account (D6), but a Switch pressed by hand, `/account <name>` or `claude-account use` makes no room check: look at the other card's bar in `/account` first |
 | Two swaps at once (two chats, or a chat and a person) | they take turns on the lock; the second finds the account already swapped (`already <name>`) or swaps on from it. Logins never cross accounts (`claude-account.test.ts`) |
 
 Not set up on the laptop: its login token sits in its settings `env` block; if that is `CLAUDE_CODE_OAUTH_TOKEN`, it outranks a `/login` (Claude Code's authentication docs, precedence list). Not checked yet.
