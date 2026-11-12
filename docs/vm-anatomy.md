@@ -266,8 +266,8 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `navigator-refresh.sh` | SessionStart hook: refreshes navigator's origin/* from GitHub, so a new worktree (settings worktree.baseRef "fresh") starts from GitHub's latest main… | — | 2: ~/.claude/settings.json, docs/issue-anatomy.md |
 | `settings-history.sh` | Stop hook: keeps the history of navigator's project settings files (.claude/settings.local.json, and settings.json if Claude Code ever writes one), w… | #91 #249 #311 | 4: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-git/SKILL.md |
 | `stop-check.sh` | Stop hook: before Claude ends a turn, it checks for work that would be left behind, and asks instead of guessing when the work isn't its own (CLAUDE.… | #181 #501 #118 #776 | 4: ~/.claude/settings.json, AGENTS.md |
-| `work-guard.ts` | Work guard: tells parallel Claude sessions which navigator worktrees other chats hold (yaarjoy-git, "One session, one worktree"). | #360 #142 #340 #168 | 3: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/issue-anatomy.md |
-| `workaround-check.ts` | Stop hook: when a hook, a helper (gh-app, gh-project), auto mode's reviewer or a deny rule blocked a tool call this turn and Claude's final message h… | #252 #339 #373 | 2: ~/.claude/settings.json, docs/issue-anatomy.md |
+| `work-guard.ts` | Work guard: tells parallel Claude sessions which navigator worktrees other chats hold (yaarjoy-git, "One session, one worktree"). | #360 #142 #340 #938 | 3: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/issue-anatomy.md |
+| `workaround-check.ts` | Stop hook: when a hook, a helper (gh-app), auto mode's reviewer or a deny rule blocked a tool call this turn and Claude's final message has no 🔔 sid… | #252 #339 #373 | 2: ~/.claude/settings.json, docs/issue-anatomy.md |
 <!-- /vm-anatomy:hook-files -->
 
 ### Navigator scripts
@@ -289,7 +289,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/disk-space.ts` | Warns before the VM's disk fills (#214): free space under 10 GB, or the trash over 5 GB, with the biggest trash items. | #214 #195 #547 | 4: ~/.claude/settings.json, .claude/agents/whats-waiting.md |
 | `scripts/documents/applications-waiting.ts` | Applications waiting on the job seeker's next move: a prospect left 3+ days (apply or skip), and an applied one silent 7+ days (follow up) or 28+ day… | — | 1: .claude/agents/whats-waiting.md |
 | `scripts/documents/fit-page.ts` | The Fit check page (#237): one Job's needs against the Base Resume, on a Lavish page instead of in chat. | #237 | 2: .claude/skills/yaarjoy-navi-write/resume.md, docs/resume-pipeline.md |
-| `scripts/documents/log.ts` | The Sent-Document log (spec decision 3): one sent_document row per Sent Document the job seeker approved, tied to its Application, recording what it … | — | 21: ~/.claude/hooks/work-guard.ts, .claude/skills/yaarjoy-navi-ingest/SKILL.md |
+| `scripts/documents/log.ts` | The Sent-Document log (spec decision 3): one sent_document row per Sent Document the job seeker approved, tied to its Application, recording what it … | — | 20: .claude/skills/yaarjoy-navi-ingest/SKILL.md, .claude/skills/yaarjoy-navi-write/SKILL.md |
 | `scripts/documents/market-batch.ts` | A batch of market-sample jobs for the job seeker to judge (#714, target-role map step 3). | #714 #234 | nothing found |
 | `scripts/documents/market-check.ts` | The Resume check on a market batch card (#714): each line a market-sample posting asks for, sorted into On your Resume / Silently ignored (in the Por… | #714 | 1: scripts/documents/market-batch.ts |
 | `scripts/documents/market-tags.ts` | Tags for the market codes (#715, target-role map step 4). | #715 | nothing found |
@@ -377,7 +377,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/account-alert` | account-alert: tells the job seeker when the signed-in Claude account nears its usage limit, and after each account swap (navigator #927). | #927 | 3: .claude/skills/yaarjoy-navi-issue-start/SKILL.md, docs/vm-setup.md |
 | `scripts/vm/ansi-svg.ts` | A picture of a tmux tab (#890): `tmux capture-pane -e` output drawn as an SVG, in full colour as tmux draws it with RGB on (tmux.conf, #890), or roun… | #890 | nothing found |
 | `scripts/vm/band-update.sh` | After a parking band or catch tray change merges (#411, #413): bring the main folder up to origin/main, so the mods on screen are the merged ones. | #411 #413 | 3: CLAUDE.md, docs/issue-anatomy.md |
-| `scripts/vm/claims.ts` | The one reader of claims (#938, part of #840): an issue is claimed while an open PR works on it, the draft PR `ship open <n>` makes at the start. | #938 #840 #168 #213 | 14: ~/.claude/hooks/work-guard.ts, ~/.claude/skills/.trash/1792405237960-3281638-NmKWXg/skill-creator/agents/grader.md |
+| `scripts/vm/claims.ts` | The one reader of claims (#938, part of #840): an issue is claimed while an open PR works on it, the draft PR `ship open <n>` makes at the start. | #938 #840 #168 #213 | 14: ~/.claude/skills/.trash/1792405237960-3281638-NmKWXg/skill-creator/agents/grader.md, ~/.claude/skills/.trash/1792405237960-3281638-NmKWXg/skill-creator/references/schemas.md |
 | `scripts/vm/claude-account` | claude-account: keep one saved login per Claude account and swap between them (#478). | #478 #927 | 5: docs/vm-setup.md, scripts/review-model.ts |
 | `scripts/vm/claude-pane-place.sh` | Puts a new Claude pane on screen (#335, #520): a pane started with CLAUDE_PANE=1 in a window of its own moves in as a split beside the pane the job s… | #335 #520 #615 #873 | 9: CLAUDE.md, docs/issue-anatomy.md |
 | `scripts/vm/close-claude-panes.sh` | Close Claude's helper panes (started as "CLAUDE_PANE=1 bash -l") in one tmux window. | — | 2: docs/vm-setup.md, scripts/vm/tmux.conf |
@@ -423,9 +423,8 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `bun` | link to ~/.bun/bin/bun | — |
 | `claude` | link to ~/.local/share/claude/versions/2.1.311 | — |
 | `claude-account` | claude-account: keep one saved login per Claude account and swap between them (#478). | — |
-| `gh-app` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | — |
-| `gh-project` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | — |
-| `gh-public` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | — |
+| `gh-app` | ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can read the key… | — |
+| `gh-public` | ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can read the key… | — |
 | `node` | link to ~/.local/node-v24.21.0/bin/node | — |
 | `npm` | link to ~/.local/node-v24.21.0/bin/npm | — |
 | `npx` | link to ~/.local/node-v24.21.0/bin/npx | — |
