@@ -239,7 +239,8 @@ const launchedBy = (child: Proc, parent: Proc) => launches().find((r) => r.child
 // A chat with no pane (`claude --bg`): its parent is whoever's launch record names it, adopted by
 // `family.ts adopt` (a daemon starts it, so no NAVI_LAUNCH reaches it, #942).
 export function relationLoose(me: Me, s: Session): Facts {
-  if (launchedBy(me.proc, s)?.child?.session === me.session) return { rel: "parent", tree: `${s.name || s.pid} (claude ${s.pid}, no pane) → ${who(me.pane || "no pane", me.proc)}` };
+  const lb = launchedBy(me.proc, s);
+  if (lb?.child?.session && lb.child.session === me.session) return { rel: "parent", tree: `${s.name || s.pid} (claude ${s.pid}, no pane) → ${who(me.pane || "no pane", me.proc)}` };
   const rec = launches().find((r) => r.child && r.child.pid === s.pid && r.child.start === s.start);
   if (!rec) return { rel: "root", tree: `no launcher → ${s.name || s.pid} (claude ${s.pid}, no pane)` };
   const tree = `${who(me.pane || "no pane", me.proc)} → ${s.name || s.pid} (claude ${s.pid}, no pane)`;
