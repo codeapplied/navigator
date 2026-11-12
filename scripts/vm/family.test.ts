@@ -271,6 +271,20 @@ test("family.ts exit types /exit on exactly the Clean stop (every combination, f
   }
 });
 
+test("a chat whose session record has no tmux field is found by its process's TMUX_PANE (#924)", () => {
+  chat("%1", 100, 1000, "bash -l");
+  opens(100, "%1", "%2", 200, 12);
+  // Claude Code wrote no tmux field for the child; its pane is only in its environment.
+  const rec = JSON.parse(readFileSync(join(sess, "200.json"), "utf8"));
+  delete rec.tmux;
+  writeFileSync(join(sess, "200.json"), JSON.stringify(rec));
+  expect(fam(100, ["exit", "%2"]).code).toBe(2); // no environ: still not found
+  expect(sent().length).toBe(0);
+  writeFileSync(join(proc, "200", "environ"), "HOME=/x\0TMUX_PANE=%2\0PATH=/bin\0");
+  const r = fam(100, ["exit", "%2"]);
+  expect([r.code, sent().length]).toEqual([0, 2]);
+});
+
 test("a verdict with the Question row unread is refused, not allowed", () => {
   expect(verdict("exit", { rel: "own child", tree: "t", issue: 1, idle: true }).ok).toBe(false);
 });

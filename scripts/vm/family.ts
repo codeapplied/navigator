@@ -101,6 +101,15 @@ export function myClaude(from = Number(process.env.FAMILY_SELF_PID ?? process.pi
   return null;
 }
 
+// Some chats' records carry no tmux field (#933's build, pid 3179776): the pane is then the
+// process's own TMUX_PANE, read from its environment (#924).
+function paneFromEnviron(pid: number): string | undefined {
+  try {
+    const v = readFileSync(join(PROC, String(pid), "environ"), "utf8").split("\0").find((e) => e.startsWith("TMUX_PANE="));
+    return v?.slice("TMUX_PANE=".length).match(/^(%\d+)$/)?.[1];
+  } catch { return undefined; }
+}
+
 export interface Session { pid: number; pane: string; status: string; name: string; start: string; session: string }
 // Claude Code's own records of running chats, kept only while their process runs.
 export function sessions(): Session[] {
@@ -110,7 +119,7 @@ export function sessions(): Session[] {
   for (const f of files) {
     try {
       const j = JSON.parse(readFileSync(join(SESSIONS, f), "utf8"));
-      const pane = String(j.tmux ?? "").match(/(%\d+)$/)?.[1];
+      const pane = String(j.tmux ?? "").match(/(%\d+)$/)?.[1] ?? paneFromEnviron(Number(j.pid));
       if (!pane) continue;
       const s = { pid: Number(j.pid), pane, status: String(j.status ?? ""), name: String(j.name ?? ""), start: String(j.procStart ?? ""), session: String(j.sessionId ?? "") };
       if (alive(s)) out.push(s);
