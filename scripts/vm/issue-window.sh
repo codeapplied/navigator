@@ -48,7 +48,10 @@
 #                                     build's chat saved no line for ISSUE_STUCK_MIN (30) minutes while
 #                                     working. Reads only.
 #
-# open also fast-forwards the main folder to origin/main first (main-ff.sh, #480).
+# open also fast-forwards the main folder to origin/main first (main-ff.sh, #480), and makes sure the issue is
+# claimed (#938): `ship open <n> --slug <slug>` from the main folder pushes the branch and opens its draft PR
+# when none is open, takes up a claim whose PR is on this branch, and refuses an issue claimed from another
+# branch, so open refuses too.
 #
 # Everything below sits in one { } group: bash reads the whole group before running any of it, so a
 # fast-forward of this file while a pane is running it can't mix old and new lines in its exit step (#480).
@@ -60,6 +63,7 @@ set -euo pipefail
 ROOT=${ISSUE_WINDOW_ROOT:-/home/joy/navigator}
 SELF=$(readlink -f "$0")
 PLACE=$(dirname "$SELF")/claude-pane-place.sh
+SHIP=${ISSUE_WINDOW_SHIP:-$(dirname "$SELF")/ship}
 
 refuse() { echo "issue-window: $*" >&2; exit 2; }
 
@@ -218,15 +222,18 @@ case "$cmd" in
       name=$pushed slug=${pushed#issue-$n-}
       wt="$ROOT/.claude/worktrees/$name"
     fi
+    # The claim (#938): the draft PR on this branch; a branch made here is one empty commit on origin/main.
+    claim=$(cd "$ROOT" && "$SHIP" open "$n" --slug "$slug" 2>&1) || refuse "no claim on #$n: $(grep -m1 FAILED <<< "$claim" || tail -1 <<< "$claim")"
+    echo "claim: draft PR #$(tail -1 <<< "$claim")"
     if [ -d "$wt" ]; then
       echo "worktree $name exists: reusing it"
-    elif [ -n "$pushed" ] && [ "$pushed" = "$name" ]; then
+    elif git -C "$ROOT" show-ref -q --verify "refs/heads/$name" || { [ -n "$pushed" ] && [ "$pushed" = "$name" ]; }; then
       if git -C "$ROOT" show-ref -q --verify "refs/heads/$name"; then
         git -C "$ROOT" worktree add --quiet "$wt" "$name"
       else
         git -C "$ROOT" worktree add --quiet --no-track -b "$name" "$wt" "origin/$name"
       fi
-      echo "worktree $name made from the pushed branch origin/$name"
+      echo "worktree $name made from its branch, on GitHub as origin/$name"
     else
       # --no-track: the branch gets its own upstream at its first push, never main's.
       git -C "$ROOT" worktree add --quiet --no-track -b "$name" "$wt" origin/main
@@ -371,6 +378,7 @@ case "$cmd" in
     # Answered questions on the issue, one "answered Q-<n>-<k>" line each (relay/wait.ts --once). ISSUE_WATCH_ANSWERS overrides it (tests).
     # No quoted words in it: $ANSWERS runs unquoted, split on spaces. wait.ts reads GitHub through gh-app by itself.
     ANSWERS=${ISSUE_WATCH_ANSWERS:-bun $(dirname "$SELF")/../relay/wait.ts}
+    FAMILY=${ISSUE_WATCH_FAMILY:-bun $(dirname "$SELF")/family.ts}
     # Any check that failed or never finished counts as red; no PR yet, or gh failing, is "working".
     jq='.[0] | if . == null then "none" else "\(.state) \(.number) \([.statusCheckRollup[]? | (.conclusion // .state // "") | select(test("FAILURE|ERROR|TIMED_OUT|CANCELLED|ACTION_REQUIRED"))] | if length > 0 then "red" else "ok" end)" end'
     while :; do
@@ -394,6 +402,11 @@ case "$cmd" in
       # chat pings the build. Ahead of red and waiting: it is the one the build can act on at once.
       elif answered=$($ANSWERS "$n" --once 2>/dev/null | head -1) && [ -n "$answered" ]; then now=$answered
       elif [ "${pr_checks:-}" = red ]; then now="check red on #$pr"
+      # Paused at the usage limit while the signed-in account has room (#946): after the job seeker's own swap, or
+      # once the window reset. Only family.ts's dry run, under the parent's chat; the watch never types.
+      elif reset=$(limit_reset; [ $? -ne 1 ]) && room=$($FAMILY check "$pane" resume 2>/dev/null); then
+        acct=$(printf '%s' "$room" | sed -n 's/.*; \([A-Za-z0-9._+-]*\) is at .*/\1/p')
+        now="limit, room: the issue-$n chat waits out the usage limit (resets ${reset:-soon}) and ${acct:-the signed-in account} has room; family.ts resume $pane carries it on"
       elif [ -n "$waiting" ]; then now="waiting on you"
       elif idle=$(idle_min) && [ "$idle" -ge "${ISSUE_STUCK_MIN:-30}" ]; then
         # The same words while it lasts, so a re-armed watch tells it once. A chat at the usage limit is

@@ -111,6 +111,7 @@ export const BREAKS: { name: string; find: string; replace: string; file?: strin
   { name: "authority: never-list empty", file: "authority.ts", find: "export const NEVER = [\"secret\", \"payment\", \"delete\", \"step\"];", replace: "export const NEVER: string[] = [];" },
   { name: "signer: signs relays and background notices", file: "signer.ts", find: "|| NOT_TYPED.test(prompt)", replace: "" },
   { name: "signer: signs a background job's notice", file: "signer.ts", find: "cross-session-message|task-notification|", replace: "cross-session-message|" },
+  { name: "signer: signs a line opening with < (a parent's resume line, #946)", file: "signer.ts", find: "NOT_TYPED = /^\\s*<|", replace: "NOT_TYPED = /" },
   { name: "signer: binds with two waiting", file: "signer.ts", find: "return waiting.length === 1 ? waiting[0] : null;", replace: "return waiting[0] ?? null;" },
   { name: "signer: ignores named ID", file: "signer.ts", find: "if (ids.size === 1) return waiting.find((r) => ids.has(r.qid)) ?? null;", replace: "" },
   { name: "signer: registration not used up", file: "signer.ts", find: "put(join(dir(store, \"questions\"), `${chatKey(chat)}.json`), waiting.filter((w) => w !== bound));", replace: "" },
@@ -138,7 +139,8 @@ export function runBreaks(source = import.meta.dir, breaks = BREAKS): { name: st
     cpSync(join(source, "..", "vm", "family.ts"), join(tmp, "scripts", "vm", "family.ts"));
     // The decision log authority.ts and brief.ts read the moved rows from, and next-issue.ts's family (#898).
     for (const f of ["decision-log.ts", "data-dir.ts", "data-snapshot.ts"]) cpSync(join(source, "..", f), join(tmp, "scripts", f));
-    cpSync(join(source, "..", "vm", "next-issue.ts"), join(tmp, "scripts", "vm", "next-issue.ts"));
+    // next-issue.ts reads the claims (#938).
+    for (const f of ["next-issue.ts", "claims.ts"]) cpSync(join(source, "..", "vm", f), join(tmp, "scripts", "vm", f));
     for (const f of ["issue-tracker.md", "decision-rights.md"]) cpSync(join(source, "..", "..", "docs", "agents", f), join(tmp, "docs", "agents", f));
     const tests = ["bun", "test", "scripts/relay", "scripts/choices.test.ts"];
     // The unbroken copy must pass, or every break would look caught.

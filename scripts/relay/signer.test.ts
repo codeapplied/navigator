@@ -74,6 +74,13 @@ describe("binding a typed line", () => {
     expect(NOT_TYPED.test("yes, merge it")).toBe(false);
   });
 
+  test("a parent's resume line is never signed, so it never stands as the job seeker's words (#946)", () => {
+    register(top, "Q-897-2", FP, NOW, store);
+    expect(hook(typed(`<parent-resume account="code.studio"/> continue`), top, later(1), store)).toBeNull();
+    expect(hook(typed(`<parent-resume account="code.studio"/> continue Q-897-2`), top, later(1), store)).toBeNull();
+    expect(registered(top, later(1), store)).toHaveLength(1);
+  });
+
   test("a registration past its day is gone", () => {
     register(top, "Q-897-2", FP, NOW, store);
     expect(hook(typed("yes"), top, later(24 * 60 + 1), store)).toBeNull();

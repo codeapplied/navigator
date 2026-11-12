@@ -75,7 +75,7 @@ The heading keeps the literal bold **Stopped at**: the `/exit` backstop in `scri
 
 ## New issue from a chat
 
-Body by the Formatting code: **Why** (with `Caught in the chat on #<n> (<date>)`) · **Found so far** · **Done when** ending in the Check line · **Open for the job seeker** · **Not included** · **Links**. No **Stopped at** heading: nothing has stopped. Propose the title, Track, Size and links in chat; file on the job seeker's yes.
+Body by the Formatting code: **Why** (with `Caught in the chat on #<n> (<date>)`) · **Found so far** · **Done when** ending in the Check line · **Open for the job seeker** · **Not included** · **Links**. No **Stopped at** heading: nothing has stopped. Propose the title, labels and links in chat; file on the job seeker's yes.
 
 ## After posting
 

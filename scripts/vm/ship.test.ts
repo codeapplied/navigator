@@ -29,10 +29,14 @@ case "$1 $2" in
       create) echo "https://github.com/codeapplied/navigator/pull/77" ;;
       view)
         if [[ "$*" == *closingIssuesReferences* ]]; then cat "${f("closing")}" 2>/dev/null
+        elif [[ "$*" == *"--json body"* ]]; then cat "${f("pr-body")}" 2>/dev/null
+        elif [[ "$*" == *isDraft* ]]; then cat "${f("draft")}" 2>/dev/null || echo false
         elif [[ "$*" == *headRefName* ]]; then echo issue-382-ship-command; else
           s=$(head -1 "${f("states")}"); [ "$(wc -l < "${f("states")}")" -gt 1 ] && sed -i 1d "${f("states")}"; echo "$s"; fi ;;
       checks) cat "${f("checks")}"; exit $(cat "${f("checks-rc")}") ;;
+      list) cat "${f("pr-open")}" 2>/dev/null ;;
     esac ;;
+  "gh issue") echo "Claims are draft PRs: ship open at the start" ;;
   "gh api") cat "${f("subs")}" 2>/dev/null ;;
 esac
 exit 0`);
@@ -42,13 +46,18 @@ case "$1" in
   branch) if [ "$2" = --show-current ]; then cat "${f("branch")}"; else cat "${f("branch-out")}"; exit $(cat "${f("branch-rc")}"); fi ;;
   log) echo "Add the thing (#382)" ;;
   rev-parse) echo "${dir}/gitdir" ;;
+  rev-list) cat "${f("ahead")}" 2>/dev/null ;;
+  for-each-ref) [[ "$*" == *refs/heads/* ]] && cat "${f("heads")}" 2>/dev/null; [[ "$*" == *refs/remotes/* ]] && cat "${f("remotes")}" 2>/dev/null; true ;;
+  show-ref) grep -qxF "\${@: -1}" "${f("refs")}" 2>/dev/null; exit $? ;;
+  commit-tree) echo c1a1m ;;
 esac
 exit 0`);
+fake("slug", `echo claims-are`);
 fake("main-ff", `echo "main-ff $*" >> "${log}"; echo "main-ff: the main folder is current"`);
 chmodSync(f("main-ff"), 0o644); // like the real main-ff.sh (git mode 100644): ship must run it through bash
 
 const env = { PATH: "/usr/bin:/bin", SHIP_GH: f("gh-app"), SHIP_GIT: f("git"), SHIP_MAIN_FF: f("main-ff"),
-  SHIP_POLL: "0", SHIP_TIMEOUT: "0", SHIP_LOCK_WAIT: "0" };
+  SHIP_POLL: "0", SHIP_TIMEOUT: "0", SHIP_LOCK_WAIT: "0", SHIP_CLAIMS: `cat ${f("claims")}`, SHIP_SLUG: f("slug") };
 function run(args: string[], extra: Record<string, string> = {}) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], { env: { ...env, ...extra }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
   return { code: p.exitCode, out: p.stdout.toString().trim(), err: p.stderr.toString().trim() };
@@ -56,7 +65,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs"]) rmSync(f(n), { force: true });
+  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "pr-open", "pr-body", "heads", "remotes", "refs"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -66,6 +75,8 @@ beforeEach(() => {
   writeFileSync(f("checks-rc"), "0");
   writeFileSync(f("branch-out"), "Deleted branch issue-382-ship-command (was abc).\n");
   writeFileSync(f("branch-rc"), "0");
+  writeFileSync(f("claims"), "");
+  writeFileSync(f("ahead"), "abc\n");
 });
 
 test("open: pushes through gh-app, opens the PR with a Closes line per issue, prints the number last", () => {
@@ -109,11 +120,117 @@ test("open: a failed push stops before the PR and names the step", () => {
   expect(calls().some((l) => l.includes("pr create"))).toBe(false);
 });
 
-test("open: refuses main and a missing issue number", () => {
+test("open: claude-config refuses main; both refuse a missing issue number", () => {
+  writeFileSync(f("origin"), "https://github.com/codeapplied/claude-config.git\n");
   writeFileSync(f("branch"), "main\n");
   expect(run(["open", "382"]).out).toContain("FAILED at branch");
   writeFileSync(f("branch"), "issue-382-x\n");
   expect(run(["open"]).out).toContain("FAILED at arguments");
+  writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
+  expect(run(["open"]).out).toContain("FAILED at arguments");
+});
+
+// The start form (#938): the claim is a draft PR, made from the main folder before any worktree.
+test("start form: from main, one empty commit on origin/main, no checkout, a draft PR named for the issue", () => {
+  writeFileSync(f("branch"), "main\n");
+  const r = run(["open", "938"]);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("ship: #938 claimed by draft PR #77");
+  expect(r.out.split("\n").pop()).toBe("77");
+  const c = calls();
+  const tree = c.findIndex((l) => l.startsWith("git commit-tree origin/main^{tree} -p origin/main"));
+  expect(tree).toBeGreaterThan(c.findIndex((l) => l.startsWith("git fetch /var/lib/navi-keys")));
+  expect(c).toContain("git branch issue-938-claims-are c1a1m");
+  expect(c.some((l) => l.startsWith("git checkout") || l.startsWith("git switch") || l.startsWith("git commit "))).toBe(false);
+  expect(c).toContain("gh-app git push navigator origin issue-938-claims-are");
+  const create = c.find((l) => l.includes("pr create"))!;
+  expect(create).toContain("pr create --draft --head issue-938-claims-are --base main --title Claims are draft PRs: ship open at the start");
+  expect(create).toContain("Closes #938");
+  expect(c.findIndex((l) => l.includes("pr create"))).toBeGreaterThan(c.findIndex((l) => l.includes("git push")));
+});
+
+test("start form: --slug names the branch; one claim from the main folder takes one issue", () => {
+  writeFileSync(f("branch"), "main\n");
+  expect(run(["open", "938", "--slug", "draft-pr-claims"]).code).toBe(0);
+  expect(calls()).toContain("git branch issue-938-draft-pr-claims c1a1m");
+  expect(run(["open", "938", "939"]).out).toContain("FAILED at arguments: a claim from the main folder takes one issue");
+  expect(run(["open", "938", "--slug", "Bad_Slug"]).out).toContain("FAILED at arguments");
+});
+
+test("start form: a stopped chat's pushed branch is taken up, never a new one (#579)", () => {
+  writeFileSync(f("branch"), "main\n");
+  writeFileSync(f("remotes"), "origin/issue-938-old-slug\n");
+  writeFileSync(f("refs"), "refs/remotes/origin/issue-938-old-slug\n");
+  writeFileSync(f("pr-open"), "51\n");
+  const r = run(["open", "938"]);
+  expect(r.code).toBe(0);
+  const c = calls();
+  expect(c).toContain("git branch --no-track issue-938-old-slug origin/issue-938-old-slug");
+  expect(c.some((l) => l.includes("commit-tree") || l.includes("pr create"))).toBe(false);
+  expect(r.out).toContain("ship: #938 claimed by draft PR #51");
+  writeFileSync(f("remotes"), "origin/issue-938-old-slug\norigin/issue-938-other\n");
+  expect(run(["open", "938"]).out).toContain("FAILED at branch: several branches for #938");
+});
+
+test("refuses an issue claimed by an open PR from another branch (#213), before any push", () => {
+  writeFileSync(f("claims"), "#938\tPR #60\tdraft\tissue-938-someone-else\t2026-11-12T06:00:00Z\n");
+  writeFileSync(f("branch"), "main\n");
+  const r = run(["open", "938", "--slug", "mine"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at claim: #938 is claimed by PR #60 on issue-938-someone-else");
+  expect(calls().some((l) => l.includes("git push") || l.includes("pr create") || l.includes("commit-tree") || /^git branch issue-/.test(l))).toBe(false);
+});
+
+test("end form: the PR already open from this branch is pushed, never a second one; --title retitles it", () => {
+  writeFileSync(f("branch"), "issue-938-draft-pr-claims\n");
+  writeFileSync(f("claims"), "#938\tPR #77\tdraft\tissue-938-draft-pr-claims\t2026-11-12T06:00:00Z\n");
+  writeFileSync(f("pr-open"), "77\n");
+  writeFileSync(f("pr-body"), "Closes #938\n");
+  const r = run(["open", "938", "--title", "Claims are draft PRs"]);
+  expect(r.code).toBe(0);
+  expect(r.out.split("\n").pop()).toBe("77");
+  const c = calls();
+  expect(c).toContain("gh-app git push navigator origin issue-938-draft-pr-claims");
+  expect(c.some((l) => l.includes("pr create") || l.startsWith("git commit "))).toBe(false);
+  expect(c).toContain("gh-app gh pr edit 77 --title Claims are draft PRs");
+});
+
+test("a work branch with no commit of its own gets the empty claim commit first", () => {
+  writeFileSync(f("ahead"), "");
+  const r = run(["open", "382"]);
+  expect(r.code).toBe(0);
+  const c = calls();
+  const commit = c.findIndex((l) => l.startsWith("git commit --allow-empty -q -m #382 claimed"));
+  expect(commit).toBeGreaterThan(-1);
+  expect(commit).toBeLessThan(c.findIndex((l) => l.includes("git push")));
+  expect(c.find((l) => l.includes("pr create"))).toContain("--draft");
+});
+
+test("claude-config: no claims read, no draft", () => {
+  writeFileSync(f("origin"), "https://github.com/codeapplied/claude-config.git\n");
+  writeFileSync(f("claims"), "#382\tPR #60\tdraft\tissue-382-other\tx\n");
+  writeFileSync(f("ahead"), "");
+  const r = run(["open", "382"]);
+  expect(r.code).toBe(0);
+  const c = calls();
+  expect(c.find((l) => l.includes("pr create"))).not.toContain("--draft");
+  expect(c.some((l) => l.startsWith("git commit "))).toBe(false);
+  expect(r.out).not.toContain("claimed by");
+});
+
+test("land: a draft is marked ready before auto-merge", () => {
+  writeFileSync(f("draft"), "true");
+  const r = run(["land", "77"], { SHIP_TIMEOUT: "100" });
+  expect(r.code).toBe(0);
+  const c = calls();
+  const ready = c.findIndex((l) => l.includes("pr ready 77"));
+  expect(ready).toBeGreaterThan(-1);
+  expect(ready).toBeLessThan(c.findIndex((l) => l.includes("pr merge 77")));
+  writeFileSync(f("draft"), "false");
+  rmSync(log, { force: true });
+  writeFileSync(f("states"), "OPEN\nMERGED\n");
+  run(["land", "77"], { SHIP_TIMEOUT: "100" });
+  expect(calls().some((l) => l.includes("pr ready"))).toBe(false);
 });
 
 test("land: auto-merge, checks, wait for MERGED, refresh, ff main, delete branch, in that order", () => {
@@ -266,4 +383,38 @@ test("land: a sub-issue the same PR closes does not block it; no sub-issues land
   rmSync(f("subs"), { force: true });
   writeFileSync(f("states"), "OPEN\nMERGED\n");
   expect(run(["land", "77"]).code).toBe(0);
+});
+
+test("the end of the work prints no claim line, so order-replay counts each claim once", () => {
+  writeFileSync(f("branch"), "issue-938-draft-pr-claims\n");
+  writeFileSync(f("pr-open"), "77\n");
+  expect(run(["open", "938"]).out).not.toContain("claimed by");
+});
+
+test("end form: a second issue and the note reach the open PR's body, keeping what is there (review of #938)", () => {
+  writeFileSync(f("branch"), "issue-938-draft-pr-claims\n");
+  writeFileSync(f("pr-open"), "77\n");
+  writeFileSync(f("pr-body"), "Closes #938\n\nThe job seeker's words.\n");
+  expect(run(["open", "938", "939", "--note", "Review: none"]).code).toBe(0);
+  const edit = readFileSync(log, "utf8").split("\n").find((l) => l.includes("pr edit 77"))!;
+  expect(edit).toContain("Closes #939");
+  expect(edit).toContain("The job seeker's words.");
+  expect(edit).toContain("Review: none");
+  expect(edit.match(/Closes #938/g)).toHaveLength(1);
+});
+
+test("end form: nothing new leaves the PR untouched", () => {
+  writeFileSync(f("branch"), "issue-938-draft-pr-claims\n");
+  writeFileSync(f("pr-open"), "77\n");
+  writeFileSync(f("pr-body"), "Closes #938\n");
+  expect(run(["open", "938"]).code).toBe(0);
+  expect(calls().some((l) => l.includes("pr edit"))).toBe(false);
+});
+
+test("--slug on a work branch refuses: it is the start form, run from the main folder (review of #938)", () => {
+  writeFileSync(f("branch"), "issue-840-board\n");
+  const r = run(["open", "939", "--slug", "x"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at arguments: --slug is the start form");
+  expect(calls().some((l) => l.includes("git push") || l.startsWith("git commit "))).toBe(false);
 });

@@ -42,7 +42,7 @@ test("meaning is the body, unless an older issue's rewrite comment is newer than
 const brief = (o: Partial<Brief> = {}): Brief => ({
   number: 383, title: "t", state: "OPEN", labels: ["setup"], milestone: null,
   meaning: { text: "BODY", from: "body" }, decisions: ["D1 | x | in force | me"], handover: "H",
-  comments: [c("first"), c("second")], blockers: [], board: { status: "In progress", track: "Setup", size: "S", priority: "" },
+  comments: [c("first"), c("second")], blockers: [], claims: [], board: { status: "In progress" },
   parent: { number: 830, title: "p", decisions: ["D2 | y | in force | me"], order: [{ number: 855, state: "closed" }, { number: 383, state: "open" }, { number: 839, state: "open" }] },
   ...o,
 });
@@ -50,7 +50,7 @@ const brief = (o: Partial<Brief> = {}): Brief => ({
 test("render shows blockers, board, the place in the parent's order and both Decision sets", () => {
   const out = render(brief({ blockers: [{ number: 9, open: true }, { number: 8, open: false }] }));
   expect(out).toContain("blockers: 2 (open: #9)");
-  expect(out).toContain("board: status In progress · Track Setup · Size S · Priority -");
+  expect(out).toContain("board: status In progress");
   expect(out).toContain("place 2 of 3 in its sub-issue order: #855✓ #383 #839");
   expect(out).toContain("## Decisions in force (own, by ID)\nD1 | x | in force | me");
   expect(out).toContain("## Decisions in force (parent #830)\nD2 | y | in force | me");
@@ -58,9 +58,15 @@ test("render shows blockers, board, the place in the parent's order and both Dec
 });
 
 test("render handles no parent, no blockers, nothing on the board", () => {
-  const out = render(brief({ parent: null, decisions: [], handover: "", board: { status: "", track: "", size: "", priority: "" } }));
+  const out = render(brief({ parent: null, decisions: [], handover: "", board: { status: "" } }));
   expect(out).toContain("blockers: none");
   expect(out).toContain("board: status not on board");
+  expect(out).toContain("claim: none");
   expect(out).toContain("parent: none");
   expect(out).toContain("## Handover\nnone");
+});
+
+test("render shows the claim: the open PR on the issue (#938)", () => {
+  const out = render(brief({ claims: [{ issue: 1, pr: 950, branch: "issue-1-x", draft: true, since: "2026-11-12T06:00:00Z" }] }));
+  expect(out).toContain("claim: PR #950 (draft) on issue-1-x, since 2026-11-12T06:00:00Z");
 });
