@@ -45,7 +45,7 @@ flowchart LR
   CC --> Nav
   Nav --> Mail -- OAuth, send needs a yes --> Mailboxes
   Nav -- scripts/data-dir.ts --> Data
-  CC -- gh-app, gh-project, gh-public --> Keys --> GH
+  CC -- gh-app, gh-public --> Keys --> GH
   Data -- Stop hook snapshot --> RData
   Home -- autocommit hook --> RCfg
   CC <--> Claude
@@ -91,7 +91,7 @@ sequenceDiagram
   J->>C: types "issue 366"
   C->>H: UserPromptSubmit: claude-waiting clear
   C->>C: Skill yaarjoy-navi-issue-start → start check (grilling, domain-modeling)
-  C->>G: gh-app gh issue view, gh-project start
+  C->>G: gh-app gh issue view, ship open (draft PR claim)
   loop each tool call
     C->>H: PreToolUse (Edit/Write): claude-autocommit commits ~/.claude edits
     C-->>J: a Yes/No box → Notification: claude-waiting set (tmux bar flashes)
@@ -121,7 +121,7 @@ sequenceDiagram
 | Service | Used for | Reached by |
 |---|---|---|
 | Azure | the VM itself, started and stopped by hand from the laptop | `az`, Azure portal (`docs/azure-vm-guide.html`) |
-| GitHub | issues, PRs, the Navigator board, three private repos, forks | `gh-app` (App key as `codeapplied-navigator[bot]`; `gh-app review`, PR review comments as `codeapplied-reviewer[bot]`, #531), `gh-project` (board key), `gh-public` (public-repo key), run as `navi-keys` (#337) |
+| GitHub | issues, PRs, the Navigator board, three private repos, forks | `gh-app` (App key as `codeapplied-navigator[bot]`; `gh-app review`, PR review comments as `codeapplied-reviewer[bot]`, #531), `gh-public` (public-repo key), run as `navi-keys` (#337) |
 | claude.ai / Anthropic | the model, usage limits, Remote Control, connectors (Gmail, Calendar, Drive, Docs, job boards) | Claude Code login, `~/.claude.json` |
 | Parallel | web search and fetch (plugin `parallel`) | MCP |
 | Laptop Chrome | job-site forms, LinkedIn | Playwright MCP over the SSH tunnel (`yaarjoy-navi-browser`) |
@@ -157,7 +157,7 @@ From all saved chats, 2026-10-09 to 2026-10-17 (1581 typed prompts, 512 chat fil
 - [x] **`~/.claude` commits by hand** (54 chats), though `claude-autocommit.sh` exists → check which files the hook skips, then widen it or add a commit helper. Filed: #386
 - [x] **Worktree toggling** (65 chats): `EnterWorktree` / `ExitWorktree` to dodge refusals → make `issue-window.sh` the only way into issue work (#340 started this). Filed: #387
 
-Leave as is, already a skill, script or agent and used: the start check (`grilling`, `domain-modeling`, 74-77 chats), `gh-project`, `bun test`, `browser-doctor.ts`, `trace.ts`, `whats-waiting`, `lavish-axi`, `sqlite3 -readonly`.
+Leave as is, already a skill, script or agent and used: the start check (`grilling`, `domain-modeling`, 74-77 chats), `bun test`, `browser-doctor.ts`, `trace.ts`, `whats-waiting`, `lavish-axi`, `sqlite3 -readonly`.
 
 ## Parts
 
@@ -205,7 +205,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 <!-- vm-anatomy:agents -->
 | Name | What | Why | Used by |
 |---|---|---|---|
-| `whats-waiting` | Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, unspent answers, Milestones, Dependabot alerts, leftove… | #88 #553 #838 #918 | 6: ~/.claude/settings.json, docs/agents/issue-tracker.md |
+| `whats-waiting` | Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, unspent answers, Milestones, Dependabot alerts, leftove… | #88 #553 #838 #918 | 5: ~/.claude/settings.json, docs/agents/issue-tracker.md |
 | `yaarjoy-navi-blind-recompute` | Recomputes one Resume line's number from raw data, knowing only what the number measures, so it can be checked against the line. | — | 1: docs/agents/line-drill.md |
 | `yaarjoy-navi-mock-interviewer` | Cross-examines one Resume line cold, as a hiring manager would, then grades it hold, soften or cut. | — | 1: docs/agents/line-drill.md |
 | `yaarjoy-navi-pr-review` | Reviews a navigator or claude-config PR with fresh eyes for bugs and unmet Done-when boxes, before it merges. | — | 4: ~/.claude/skills/yaarjoy-git/SKILL.md, docs/issue-anatomy.md |
@@ -350,7 +350,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/relay/life.ts` | A Question's life (#864, parent #860 R2): every state against every event, each cell allowed, refused or impossible, with why. | #864 #860 | 13: docs/agents/issue-tracker.md, docs/issue-anatomy.md |
 | `scripts/relay/lint.ts` | The lint over saved chats after the rollout (#861, parent #852; widened by #898): what the relay promises, read from the raw saved lines (~/.claude/p… | #861 #852 #898 #860 | 4: docs/agents/issue-tracker.md, docs/issue-anatomy.md |
 | `scripts/relay/queue.ts` | The parent's queue (#898, parent #895): one list of what needs the job seeker across the parent chat's whole family, oldest first, so they answer in … | #898 #895 | 4: .claude/skills/yaarjoy-navi-issue-start/SKILL.md, docs/agents/issue-tracker.md |
-| `scripts/relay/reconcile.ts` | The reconciler (#870, parent #865): a missed wake-up makes an answer slow, never lost. | #870 #865 | 8: .claude/agents/whats-waiting.md, docs/agents/issue-tracker.md |
+| `scripts/relay/reconcile.ts` | The reconciler (#870, parent #865): a missed wake-up makes an answer slow, never lost. | #870 #865 #938 | 8: .claude/agents/whats-waiting.md, docs/agents/issue-tracker.md |
 | `scripts/relay/record-choices.ts` | Saves GitHub's own record of every past 🟪 choice (#864): each issue or PR whose body or a comment holds a choice marker, read with check.ts's THREAD… | #864 | 5: scripts/relay/agree.ts, scripts/relay/audit.ts |
 | `scripts/relay/replay-authority.ts` | The replay by authority (#896, parent #895): every question a child chat (one another chat started, chats.ts) put to the job seeker in a window, sort… | #896 #895 #822 | nothing found |
 | `scripts/relay/replay-refuse.ts` | The refuse rule over the real questions (#864): every question a build chat (a chat started in an issue-<n> worktree) asked the job seeker in the las… | #864 #861 | 5: scripts/relay/ask.ts, scripts/relay/breaks.ts |
@@ -382,7 +382,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/claude-pane-place.sh` | Puts a new Claude pane on screen (#335, #520): a pane started with CLAUDE_PANE=1 in a window of its own moves in as a split beside the pane the job s… | #335 #520 #615 #873 | 9: CLAUDE.md, docs/issue-anatomy.md |
 | `scripts/vm/close-claude-panes.sh` | Close Claude's helper panes (started as "CLAUDE_PANE=1 bash -l") in one tmux window. | — | 2: docs/vm-setup.md, scripts/vm/tmux.conf |
 | `scripts/vm/exit-picker.sh` | Ctrl+b w after exit (#781): run on every client-session-changed. | #781 | 2: docs/vm-setup.md, scripts/vm/tmux.conf |
-| `scripts/vm/family-bg.sh` | Starts a background chat (`claude --bg`) as this chat's child (#942). | #942 | 2: scripts/vm/family-grid.ts, scripts/vm/family.ts |
+| `scripts/vm/family-bg.sh` | Starts a background chat (`claude --bg`) as this chat's child (#942). | #942 | 3: ~/.claude/skills/yaarjoy-claude-pane/SKILL.md, scripts/vm/family-grid.ts |
 | `scripts/vm/family-check.ts` | The family check (#890): every pane's strip, as pane-where.sh draws it, against the pane's launch record. | #890 | 1: docs/vm-setup.md |
 | `scripts/vm/family-demo.ts` | The live look-book for #890: each way of colouring the pane family, drawn by real tmux on a planted family 3 generations deep, so the job seeker pick… | #890 | nothing found |
 | `scripts/vm/family-grid.ts` | The family grid (#942): every way a chat starts × every family action, each cell with the verdict the family access matrix expects (#883, #924). | #942 #883 #924 | 1: scripts/vm/family.ts |
@@ -390,20 +390,19 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/family-look.ts` | The pane family by colour (#890): which chat opened which, readable at a glance. | #890 #848 #873 #615 | 6: docs/issue-anatomy.md, docs/vm-setup.md |
 | `scripts/vm/family-replay.ts` | The family access matrix (#883) replayed on past saved chats: every key a chat typed into another chat's pane, and every time a chat asked the job se… | #883 #924 | 1: docs/issue-anatomy.md |
 | `scripts/vm/family.ts` | Which chat may reach which, by the family access matrix (#883). | #883 #924 #946 #945 | 23: ~/.claude/rules/safe-execution.md, ~/.claude/skills/yaarjoy-claude-pane/SKILL.md |
-| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on 4 repositories of the personal account codeappli… | #837 #531 #834 #337 | 61: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
-| `scripts/vm/gh-project` | gh with the board key: a classic GitHub token (every scope, the job seeker's choice), for the Navigator board (GitHub Projects) that shows which line… | #481 #479 #459 #899 | 18: ~/.claude/settings.json, CLAUDE.md |
-| `scripts/vm/gh-public` | gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91). | #91 #337 | 10: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-git/SKILL.md |
+| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on 4 repositories of the personal account codeappli… | #837 #531 #834 #337 | 60: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
+| `scripts/vm/gh-public` | gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91). | #91 #337 | 9: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-git/SKILL.md |
 | `scripts/vm/issue-brief.ts` | One read of everything a start check searches (#383, feeding #855's answer check): the issue's title, state and labels; its body, or an older issue's… | #383 #855 #938 #914 | 2: .claude/skills/yaarjoy-navi-issue-start/SKILL.md, docs/issue-anatomy.md |
 | `scripts/vm/issue-order.ts` | Sets the order of a parent's sub-issues on its GitHub page: the one source of order inside a family (#914 D4). | #914 #837 #827 | 3: AGENTS.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
 | `scripts/vm/issue-window.sh` | An issue's own chat: its worktree made with plain git, and Claude started inside it in a pane beside the chat that opened it (#340, #920; between #52… | #340 #920 #520 #335 | 27: CLAUDE.md, ~/.claude/rules/safe-execution.md |
 | `scripts/vm/main-ff.sh` | Fast-forward the main folder's main to origin/main (#480), so a chat or a build started there reads current rules, skills and scripts. | #480 | 4: ~/.claude/hooks/navigator-refresh.sh, docs/issue-anatomy.md |
-| `scripts/vm/navi-keys-forward` | ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can … | #337 | 5: docs/vm-setup.md, scripts/review-model.ts |
+| `scripts/vm/navi-keys-forward` | ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can read the key… | #337 | 4: docs/vm-setup.md, scripts/review-model.ts |
 | `scripts/vm/navi-tab.sh` | The VS Code `navi-tab` terminal profile (#520): the + button joins the oldest line of work whose tab is waiting (a notice file from claude-pane-place… | #520 | 5: CLAUDE.md, docs/issue-anatomy.md |
 | `scripts/vm/next-issue.ts` | The parent chat's next move after a child issue is done (#873): which issue it opens next. | #873 #938 #914 #899 | 11: .claude/agents/whats-waiting.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
-| `scripts/vm/order-replay.ts` | Replays every issue claim of the last N days against the one source of order inside a family (#914): the parent's sub-issue order. | #914 #938 #168 | 1: scripts/vm/ship |
+| `scripts/vm/order-replay.ts` | Replays every issue claim of the last N days against the one source of order inside a family (#914): the parent's sub-issue order. | #914 #938 | 1: scripts/vm/ship |
 | `scripts/vm/pane-watch.sh` | Claude's follow-through on its own pane (#476): re-reads the pane every 2 s and ends printing one line. | #476 #473 | 4: ~/.claude/settings.json, CLAUDE.md |
 | `scripts/vm/pane-where.sh` | Pane location strip (#389): the title line on top of every tmux pane, saying which folder kind and branch the pane is in. | #389 #890 #848 #396 | 6: CLAUDE.md, docs/issue-anatomy.md |
-| `scripts/vm/ship` | One command for the ship steps Claude hand-typed in 60-72 chats (#382): push, open the PR, wait for the checks, wait for the merge, refresh main, del… | #382 #528 #531 #535 | 20: AGENTS.md, ~/.claude/skills/.trash/1792405238202-3281638-A1nJtr/xlsx/SKILL.md |
+| `scripts/vm/ship` | One command for the ship steps Claude hand-typed in 60-72 chats (#382): push, open the PR, wait for the checks, wait for the merge, refresh main, del… | #382 #528 #531 #535 | 21: AGENTS.md, ~/.claude/skills/.trash/1792405238202-3281638-A1nJtr/xlsx/SKILL.md |
 | `scripts/vm/tab-name.ts` | Work names (#583): the tmux tab (session), window and VS Code tab title follow the work, renamed live. | #583 | 8: ~/.claude/settings.json, ~/.claude/rules/tab-names.md |
 | `scripts/vm/tabs.ts` | Work tabs (#520): one tmux session (a VS Code tab) per line of work, named line-<n> after the top issue. | #520 #514 | 8: CLAUDE.md, docs/issue-anatomy.md |
 | `scripts/vm/workmap.ts` | Work map (#521): Ctrl+b W opens a tmux pop-up of every tab, then the hidden sessions, each pane with the worktree it is in and its Claude chat; one v… | #521 #519 #253 | 5: docs/issue-anatomy.md, docs/vm-setup.md |
