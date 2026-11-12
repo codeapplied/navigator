@@ -132,7 +132,7 @@ function tmux(...a: string[]): string {
   const p = Bun.spawnSync(["tmux", ...a], { stdout: "pipe", stderr: "pipe" });
   return p.exitCode === 0 ? p.stdout.toString().trim() : "";
 }
-export const startCmd = (pane: string) => tmux("display-message", "-p", "-t", pane, "#{pane_start_command}");
+export const startCmd = (pane: string) => !pane ? "" : tmux("display-message", "-p", "-t", pane, "#{pane_start_command}");
 export const parentIn = (cmd: string) => cmd.match(/(?:NAVI_PARENT|CLAUDE_FROM)=(%\d+)/)?.[1] ?? null;
 export const launchIn = (cmd: string) => cmd.match(/NAVI_LAUNCH=([a-z0-9]+)/)?.[1] ?? null;
 export const issueIn = (cmd: string) => { const m = cmd.match(/issue-window\.sh run (\d+) /); return m ? Number(m[1]) : null; };
@@ -175,7 +175,11 @@ export function relation(me: Me, target: string): Facts {
   const base = (rel: Rel, tree: string, broken?: string | null): Facts => ({ rel, tree, ...(broken ? { broken } : {}) });
 
   if (target === me.pane) return base("other", `${who(me.pane, me.proc)} is this chat`, "that pane is this chat's own");
-  if (tParent === me.pane) {
+  // A chat with no pane (a background chat) opens children stamped NAVI_PARENT=none: only the launch
+  // record, naming this chat's process and start time, makes the pane its child (#924).
+  const rec = me.pane ? null : readLaunch(launchIn(tCmd));
+  const byRecord = !!rec && rec.parent.pane === "" && rec.parent.pid === me.proc.pid && rec.parent.start === me.proc.start;
+  if (tParent === me.pane || byRecord) {
     const tree = `${who(me.pane, me.proc)} → ${who(target, there)}`;
     const f = base("own child", tree, holds(target, tCmd, me.proc, live));
     return { ...f, issue: issueIn(tCmd), idle: there ? there.status === "idle" : undefined };
@@ -245,9 +249,8 @@ function selfLoose(): { pane: string; proc: Proc; session?: string; name?: strin
 function self(): Me | { error: string } {
   const proc = myClaude();
   if (!proc) return { error: "this command runs under no Claude chat" };
-  const pane = sessions().find((s) => s.pid === proc.pid)?.pane ?? process.env.TMUX_PANE;
-  if (!pane) return { error: "this chat's pane is unknown" };
-  return { pane, proc };
+  // No pane is a background chat: its children are found by their launch record (#924).
+  return { pane: sessions().find((s) => s.pid === proc.pid)?.pane ?? process.env.TMUX_PANE ?? "", proc };
 }
 
 export function check(to: string, kind: Kind): Verdict {
