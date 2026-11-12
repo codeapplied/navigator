@@ -29,8 +29,8 @@ export interface Takeover {
 }
 
 // A Bash command that changes the work: a commit or push, a post or edit on GitHub, a pane opened, a Question
-// posted, a file moved or removed. The board claim (`gh-project start`) is the start itself, not its first act.
-export const CHANGES = /\bgit\s+(-C\s+\S+\s+)?(commit|push|switch -c|checkout -b|merge|rebase|reset)\b|\bgh\s+(issue|pr)\s+(comment|edit|create|close|reopen|merge|review)\b|\bgh\s+api\b.*(-X\s*(POST|PATCH|PUT|DELETE)|--method)|gh-project\s+(?!start\b|items\b|--help)\w+|issue-window\.sh\s+open|relay\/ask\.ts\s+post|\btrash-put\b|\brm\s+-|\bmv\s|decision-log\.ts add|\bsqlite3\b(?!.*-readonly)/;
+// posted, a file moved or removed. The claim (`ship open`) is the start itself, not its first act.
+export const CHANGES = /\bgit\s+(-C\s+\S+\s+)?(commit|push|switch -c|checkout -b|merge|rebase|reset)\b|\bgh\s+(issue|pr)\s+(comment|edit|create|close|reopen|merge|review)\b|\bgh\s+api\b.*(-X\s*(POST|PATCH|PUT|DELETE)|--method)|issue-window\.sh\s+open|relay\/ask\.ts\s+post|\btrash-put\b|\brm\s+-|\bmv\s|decision-log\.ts add|\bsqlite3\b(?!.*-readonly)/;
 const ACTS = new Set(["Edit", "Write", "NotebookEdit"]);
 
 export function whatOf(p: any): string {

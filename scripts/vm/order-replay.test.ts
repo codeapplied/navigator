@@ -33,7 +33,7 @@ test("who chose: a typed number is the job seeker's, a matching picker line the 
   expect(chooserOf({ issue: 871, lastUser: "[peer]", lastPicker: "" })).toBe("Claude");
 });
 
-test("readChats counts a ship open claim (#938) beside the board's, and only a claim ship reports", () => {
+test("readChats counts a ship open claim (#938), and only a claim ship reports", () => {
   const { mkdtempSync, mkdirSync, writeFileSync } = require("node:fs");
   const root = mkdtempSync(`${require("node:os").tmpdir()}/replay-`);
   mkdirSync(`${root}/p`);
@@ -42,13 +42,11 @@ test("readChats counts a ship open claim (#938) beside the board's, and only a c
   writeFileSync(`${root}/p/c.jsonl`, [
     use("a", "/home/joy/navigator/scripts/vm/ship open 938 --slug x", "2026-11-12T06:00:00Z"),
     res("a", "ship: #938 claimed by draft PR #950\n950", "2026-11-12T06:00:01Z"),
-    use("b", "gh-project start 939", "2026-11-12T06:01:00Z"),
-    res("b", "#939: In progress", "2026-11-12T06:01:01Z"),
     use("c", "ship open 940", "2026-11-12T06:02:00Z"),
     res("c", "ship: FAILED at claim: #940 is claimed by PR #9 on issue-940-y", "2026-11-12T06:02:01Z"),
     use("d", "ship open 938", "2026-11-12T07:00:00Z"),
     res("d", "ship: PR #950 is already open from issue-938-x\n950", "2026-11-12T07:00:01Z"),
   ].join("\n"));
-  expect(readChats(root, "2026-11-01T00:00:00Z").map((r) => [r.kind, r.issue])).toEqual([["start", 938], ["start", 939]]);
+  expect(readChats(root, "2026-11-01T00:00:00Z").map((r) => [r.kind, r.issue])).toEqual([["start", 938]]);
   require("node:fs").rmSync(root, { recursive: true, force: true });
 });

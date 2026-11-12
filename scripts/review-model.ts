@@ -19,7 +19,7 @@ export const RISKY: Place[] = [
   { place: "the work guard", match: (f) => /(^|\/)work-guard\.ts$/.test(f) },
   { place: "the deny and ask rules", match: (f) => /(^|\/)managed-settings\.json$/.test(f) },
   { place: "`gh-app`", match: (f) => /^scripts\/vm\/gh-app$/.test(f) },
-  { place: "the keys account", match: (f) => /^scripts\/vm\/(navi-keys[^/]*|gh-project|gh-public)$/.test(f) },
+  { place: "the keys account", match: (f) => /^scripts\/vm\/(navi-keys[^/]*|gh-public)$/.test(f) },
 ];
 
 // Places the rule names that are actions, not files a PR changes.

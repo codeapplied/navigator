@@ -27,10 +27,10 @@ test('a 🔔 side note makes a row: topic, sentence, 💡 tip; 🪤 catch starts
 })
 
 test('a side note keeps the reply text around it, cut to 2000 characters, as data for the filing helper (#670)', () => {
-  const one = trapLines(`I ran \`gh-project start 474\` and it printed "no such field".\n${note('Board', 'start failed')}\nThe board was last synced at 09:00.`)
+  const one = trapLines(`I ran \`ship open 474\` and it printed "no such field".\n${note('Board', 'start failed')}\nThe board was last synced at 09:00.`)
   expect(one).toHaveLength(1)
   const c = (one[0] as { context?: string }).context!
-  expect(c).toBe('I ran \`gh-project start 474\` and it printed no such field . [the side note stood here] The board was last synced at 09:00.')
+  expect(c).toBe('I ran \`ship open 474\` and it printed no such field . [the side note stood here] The board was last synced at 09:00.')
   const long = trapLines(`${'x'.repeat(5000)}END\n${note('Long')}\n${'y'.repeat(900)}`)[0] as { context?: string }
   expect(long.context!.length).toBeLessThanOrEqual(2040)
   expect(long.context).toContain('xEND')
@@ -313,7 +313,6 @@ test('the cleared chat takes them back once, merged by name; an old hand-over is
 test("the helper is asked for labels, and a STEPS line before its RESULT (#481, #940)", () => {
   const p = helperPrompt({ name: 'x' }, '')
   expect(p).toContain('then labels and links')
-  expect(p).not.toContain('gh-project')
   expect(p).toContain('STEPS: labels done (or: labels failed <reason>)')
   expect(p).toContain('After a comment, no STEPS line')
 })

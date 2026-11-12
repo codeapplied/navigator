@@ -4,12 +4,12 @@
 //
 //   answered    answered, under 10 min ago: the asking chat's wake-up (wait.ts) has that long to act
 //   orphaned    answered, unspent 10 min, issue open, no live chat in issue-<n>'s worktree, worktree saved:
-//               the reconciler claims the issue (gh-project start; a dead chat's claim is released
-//               first), opens a fresh chat (issue-window.sh open, or a restart of the crashed build pane that waits
-//               for r), then posts a relay-reopened marker. Once per Question: the marker is on GitHub; a refused
-//               claim or failed open posts none and is tried again next run
+//               the reconciler opens a fresh chat (issue-window.sh open, or a restart of the crashed build pane that
+//               waits for r), then posts a relay-reopened marker. The issue's draft PR is its claim and outlives the
+//               chat (#938), so nothing is claimed or released here. Once per Question: the marker is on GitHub; a
+//               failed open posts none and is tried again next run
 //   listed      answered and unspent, but not opened, with why: a live chat holds the issue, the worktree holds
-//               unsaved work, the issue is closed, it was already reopened, the claim was refused, the open failed
+//               unsaved work, the issue is closed, it was already reopened, the open failed
 //   too late    ticked or replied after its end, or answered and left until its end
 //   refused     answered, then refused for good (a second answer, a changed question); ask again
 //
@@ -18,7 +18,7 @@
 // heartbeat what's-waiting reads (`show`): a last run over 15 min old is a stopped checker, never "nothing missed".
 //
 // "The chat ended" is judged by a visibility timeout (10 min after the answer, unspent), not by how it ended:
-// GitHub keeps no board-status history (checked 2026-11-09). The spend (answer.ts) stops a double action.
+// GitHub keeps no history of who held a chat (checked 2026-11-09). The spend (answer.ts) stops a double action.
 //
 //   bun scripts/relay/reconcile.ts run              one pass: list, label, reopen (the timer's command)
 //   bun scripts/relay/reconcile.ts run --dry-run    the same pass, writing nothing anywhere
@@ -104,15 +104,14 @@ export interface Facts {
   issueOpen: boolean;
   chat: Chat;                 // alive: a running Claude chat sits in issue-<n>'s worktree
   crashedPane?: string;       // the build pane waiting for r, when chat is crashed
-  inProgress: boolean;        // the board says In progress
   worktree: "none" | "clean" | "unsaved";
   unsavedWhy?: string;
 }
 export type Kind = "answered" | "orphaned" | "listed" | "too late" | "refused" | "unreadable";
 export interface Item { issue: number; q: string; kind: Kind; since: number; why: string }
-export interface Open { issue: number; q: string; reclaim: boolean; respawn?: string }
+export interface Open { issue: number; q: string; respawn?: string }
 
-// The facts (tmux, worktrees, the board) are read only for an answer past its 10 min on an open issue.
+// The facts (tmux, worktrees) are read only for an answer past its 10 min on an open issue.
 export function decide(v: QView, facts: Facts | (() => Facts), now: number): { item?: Item; open?: Open } {
   const base = { issue: v.issue, q: v.q };
   const fx = () => (typeof facts === "function" ? facts() : facts);
@@ -128,7 +127,7 @@ export function decide(v: QView, facts: Facts | (() => Facts), now: number): { i
     if (f.worktree === "unsaved") return listed(`the worktree holds unsaved work (${f.unsavedWhy ?? "uncommitted"}): look before opening`);
     return {
       item: { ...base, kind: "orphaned", since, why: "unspent 10 min, no live chat: reopening" },
-      open: { ...base, reclaim: f.inProgress, ...(f.chat === "crashed" && f.crashedPane && { respawn: f.crashedPane }) },
+      open: { ...base, ...(f.chat === "crashed" && f.crashedPane && { respawn: f.crashedPane }) },
     };
   }
   if (v.lateAt !== undefined && !v.dismissed) {
@@ -147,7 +146,7 @@ export function plan(views: QView[], facts: (issue: number) => Facts, now: numbe
     try {
       d = decide(v, () => facts(v.issue), now);
     } catch (e) {
-      // A failed read of the board or tmux costs this Question one run, never the whole run.
+      // A failed read of tmux or the worktrees costs this Question one run, never the whole run.
       d = { item: { issue: v.issue, q: v.q, kind: "unreadable", since: v.answeredAt ?? now, why: `facts unreadable: ${(e as Error).message.slice(0, 160)}` } };
     }
     if (d.item) items.push(d.item);
@@ -169,7 +168,7 @@ export function reopenNote(o: Open, answeredAt: number | undefined): string {
   ].join("\n\n");
 }
 
-// --- The world: GitHub, the board, tmux, the worktrees ----------------------------------------------------------
+// --- The world: GitHub, tmux, the worktrees ----------------------------------------------------------
 
 export interface Deps {
   candidates: (since: Date) => number[];      // issues with a Question comment updated since, or the label
@@ -178,8 +177,6 @@ export interface Deps {
   facts: (n: number) => Facts;
   post: (n: number, body: string) => void;
   label: (n: number, on: boolean) => void;
-  start: (n: number) => { ok: boolean; why: string };
-  release: (n: number) => void;
   open: (n: number) => { ok: boolean; why: string };
   respawn: (pane: string) => { ok: boolean; why: string };
   save: (state: Saved) => void;
@@ -214,19 +211,12 @@ export function run(deps: Deps, dryRun = false): Saved {
     const item = p.items.find((i) => i.q === o.q)!;
     const fail = (why: string) => { item.kind = "listed"; item.why = why; };
     if (dryRun) { deps.log(`would reopen #${o.issue} for ${o.q}${o.respawn ? ` by restarting pane ${o.respawn}` : ""}`); continue; }
-    // The marker goes on GitHub only once a chat has opened: a refused claim or a failed open posts none, so the
+    // The marker goes on GitHub only once a chat has opened: a failed open posts none, so the
     // next run tries again. A second open is stopped by the live chat the first one left (the next run lists it)
     // and by issue-window.sh open, which reuses a build pane already open.
-    if (o.reclaim) {
-      try { deps.release(o.issue); } catch (e) { fail(`release of a dead chat's claim failed: ${(e as Error).message.slice(0, 160)}`); continue; }
-    }
-    const s = deps.start(o.issue);
-    if (!s.ok) { fail(`the claim was refused; the next run tries again: ${s.why}`); continue; }
     const r = o.respawn ? deps.respawn(o.respawn) : deps.open(o.issue);
     if (!r.ok) {
-      // No chat holds the claim: free the claim so no empty one stays.
-      try { deps.release(o.issue); } catch { /* listed below either way */ }
-      fail(`the chat did not open (claim released); the next run tries again: ${r.why}`);
+      fail(`the chat did not open; the next run tries again: ${r.why}`);
       continue;
     }
     item.why = `reopened: ${r.why}`;
@@ -273,7 +263,6 @@ const ROOT = process.env.RELAY_ROOT ?? "/home/joy/navigator";
 const STATE = process.env.RELAY_STATE ?? `${process.env.HOME}/.cache/relay/reconcile.json`;
 const REOPENS = STATE.replace(/[^/]+$/, "reopens.log");
 const GH = (process.env.RELAY_GH ?? "/home/joy/.local/bin/gh-app gh").split(" ");
-const GH_PROJECT = process.env.RELAY_GH_PROJECT ?? "/home/joy/.local/bin/gh-project";
 const ISSUE_WINDOW = `${ROOT}/scripts/vm/issue-window.sh`;
 const SESSIONS = process.env.RELAY_SESSIONS ?? `${process.env.HOME}/.claude/sessions`;
 const WINDOW_STATE = `${process.env.HOME}/.cache/issue-window`;
@@ -304,16 +293,6 @@ const liveCwds = (): string[] => {
     } catch { /* half-written */ }
   }
   return out;
-};
-// Each issue's board Status, read once a run (gh-project items: 1 point per 100 items).
-let board: Map<number, string> | null = null;
-const boardStatus = () => {
-  if (!board) {
-    const r = sh([GH_PROJECT, "items"]);
-    if (!r.ok) throw new Error(`gh-project items: ${r.err}`);
-    board = new Map(r.out.split("\n").filter(Boolean).map((l) => { const [n, s] = l.split("\t"); return [Number(n.slice(1)), s]; }));
-  }
-  return board;
 };
 // The build pane of issue n waiting for r after a crash (issue-window.sh run's crashed-<n> marker).
 const crashedPane = (n: number): string | undefined => {
@@ -353,20 +332,12 @@ export const vm: Deps = {
         unsavedWhy = [dirty && `${dirty.split("\n").length} changed files`, ahead !== "0" && `${ahead} commits not pushed`].filter(Boolean).join(", ") + ` in ${w}`;
       } else if (worktree === "none") worktree = "clean";
     }
-    return { issueOpen: true, chat: alive ? "alive" : pane ? "crashed" : "ended", ...(pane && { crashedPane: pane }), inProgress: boardStatus().get(n) === "In progress", worktree, ...(unsavedWhy && { unsavedWhy }) };
+    return { issueOpen: true, chat: alive ? "alive" : pane ? "crashed" : "ended", ...(pane && { crashedPane: pane }), worktree, ...(unsavedWhy && { unsavedWhy }) };
   },
   post: (n, body) => { gh(["api", "--write", "-X", "POST", `repos/${REPO}/issues/${n}/comments`, "-f", `body=${body}`]); },
   label: (n, on) => {
     if (on) gh(["api", "--write", "-X", "POST", `repos/${REPO}/issues/${n}/labels`, "-f", `labels[]=${LABEL}`]);
     else gh(["api", "--write", "-X", "DELETE", `repos/${REPO}/issues/${n}/labels/${LABEL}`]);
-  },
-  start: (n) => {
-    const r = sh([GH_PROJECT, "start", String(n)]);
-    return { ok: r.ok, why: (r.ok ? r.out : r.err).split("\n").pop() ?? "" };
-  },
-  release: (n) => {
-    const r = sh([GH_PROJECT, "release", String(n)]);
-    if (!r.ok) throw new Error(r.err);
   },
   open: (n) => {
     // open needs origin fresh (yaarjoy-git, Repo access) and a slug: the existing worktree's or pushed branch's,

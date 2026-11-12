@@ -1,5 +1,5 @@
 // The one reader of claims (#938, part of #840): an issue is claimed while an open PR works on it, the draft
-// PR `ship open <n>` makes at the start. Reverses #168's board claim (`gh-project start`, In progress) and
+// PR `ship open <n>` makes at the start. Reverses #168's board claim (In progress) and
 // keeps #213's one claim per issue: `ship open` refuses an issue claimed from another branch.
 //
 // A PR claims each issue it closes (`Closes #n`, GitHub's closingIssuesReferences) and the issue its head

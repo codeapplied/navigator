@@ -29,7 +29,6 @@ test("each risky place picks opus and names the file", () => {
     ["navi-claude/managed-settings.json", "the deny and ask rules"],
     ["scripts/vm/gh-app", "gh-app"],
     ["scripts/vm/navi-keys.sudoers", "the keys account"],
-    ["scripts/vm/gh-project", "the keys account"],
   ];
   for (const [file, place] of cases) {
     const out = pickModel(["README.md", file]);

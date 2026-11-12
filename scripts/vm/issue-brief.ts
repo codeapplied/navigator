@@ -1,11 +1,11 @@
 // One read of everything a start check searches (#383, feeding #855's answer check): the issue's
 // title, state and labels; its body, or an older issue's newest "Rewrite of the issue above" comment;
 // every comment, newest last; the Decisions in force and the Handover pulled out on their own; open
-// blockers; the claim (an open PR on it, claims.ts, #938); board status; milestone; the parent's number, its Decisions in
+// blockers; the claim (an open PR on it, claims.ts, #938); milestone; the parent's number, its Decisions in
 // force and this issue's place in the parent's sub-issue order (#914).
 //
 // Run: bun scripts/vm/issue-brief.ts <issue>
-// Reads only: every GitHub read goes through gh-app (#483), the board status through gh-project.
+// Reads only: every GitHub read goes through gh-app (#483); the board is out of its reach (#941).
 // Tests: bun test scripts/vm/issue-brief.test.ts
 
 import { claims, line, type Claim } from "./claims.ts";
@@ -61,7 +61,6 @@ export interface Brief {
   comments: Comment[];
   blockers: { number: number; open: boolean }[];
   claims: Claim[];
-  board: { status: string };
   parent: null | { number: number; title: string; decisions: string[]; order: { number: number; state: string }[] };
 }
 
@@ -72,7 +71,6 @@ export function render(b: Brief): string {
   const open = b.blockers.filter((x) => x.open).map((x) => `#${x.number}`);
   L.push(`blockers: ${b.blockers.length ? `${b.blockers.length} (open: ${open.join(" ") || "none"})` : "none"}`);
   L.push(`claim: ${b.claims.length ? b.claims.map(line).join("; ") : "none"}`);
-  L.push(`board: status ${b.board.status || "not on board"}`);
   if (b.parent) {
     const i = b.parent.order.findIndex((x) => x.number === b.number);
     const place = i < 0 ? "not in its sub-issue list" : `place ${i + 1} of ${b.parent.order.length} in its sub-issue order: ${b.parent.order.map((x) => `#${x.number}${x.state === "open" ? "" : "✓"}`).join(" ")}`;
@@ -93,12 +91,6 @@ function gh(...args: string[]): string {
   return p.stdout.toString();
 }
 
-function proj(...args: string[]): string {
-  const p = Bun.spawnSync(["gh-project", ...args], { stdout: "pipe", stderr: "pipe" });
-  if (p.exitCode !== 0) throw new Error(`gh-project ${args.join(" ")}: ${p.stderr.toString().trim()}`);
-  return p.stdout.toString();
-}
-
 const API = "repos/codeapplied/navigator/issues";
 
 // One page of up to 100 (--paginate on a list glues arrays together); a full page is said out loud.
@@ -114,8 +106,6 @@ export function fetchBrief(n: number): Brief {
   const comments: Comment[] = list(`${API}/${n}/comments`).map((c) => ({ author: c.user?.login ?? "?", at: c.created_at, body: c.body ?? "" }));
   const blockers = list(`${API}/${n}/dependencies/blocked_by`).map((b) => ({ number: b.number, open: b.state === "open" }));
   const body: string = issue.body ?? "";
-
-  const status = proj("items").split("\n").map((l) => l.split("\t")).find((f) => f[0] === `#${n}`)?.[1] ?? "";
 
   let parent: Brief["parent"] = null;
   const pr = Bun.spawnSync(["gh-app", "gh", "api", `${API}/${n}/parent`], { stdout: "pipe", stderr: "pipe" });
@@ -143,7 +133,6 @@ export function fetchBrief(n: number): Brief {
     comments,
     blockers,
     claims: claims().filter((c) => c.issue === n),
-    board: { status },
     parent,
   };
 }

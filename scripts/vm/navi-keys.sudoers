@@ -6,4 +6,4 @@
 # Installed with 'sudo visudo -cf scripts/vm/navi-keys.sudoers', then
 # 'sudo install -o root -g root -m 440 scripts/vm/navi-keys.sudoers /etc/sudoers.d/95-navi-keys'.
 Defaults:joy timestamp_timeout=0
-joy ALL=(navi-keys) NOPASSWD: /usr/local/lib/navi-keys/gh-app, /usr/local/lib/navi-keys/gh-project, /usr/local/lib/navi-keys/gh-public
+joy ALL=(navi-keys) NOPASSWD: /usr/local/lib/navi-keys/gh-app, /usr/local/lib/navi-keys/gh-public

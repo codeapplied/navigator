@@ -1,5 +1,5 @@
 #!/bin/sh
-# ~/.local/bin/gh-app, gh-project and gh-public are each a copy of this file: it runs the tool of its
+# ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its
 # own name as navi-keys, the only account that can read the keys, through that tool's sudo rule
 # (scripts/vm/navi-keys.sudoers, #337). Commands, permission rules and docs keep their paths.
 # Installed with 'install -m 755 scripts/vm/navi-keys-forward ~/.local/bin/<tool>'. Inside the sandbox
