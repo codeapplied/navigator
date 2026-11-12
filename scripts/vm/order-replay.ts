@@ -7,8 +7,7 @@
 // Run: bun scripts/vm/order-replay.ts [--days 14]
 // Reads only: the saved chats (~/.claude/projects), GitHub's link history and today's sub-issue order.
 // Limits: GitHub keeps no history of sub-issue order, so today's order stands for the whole window;
-// Claimed is rebuilt from the chats' claims and releases, a claim ending with its chat's last line: `ship open <n>`
-// (#938) and the board claims before it (`gh-project start|release <n>`, #168), kept for the window's older chats.
+// Claimed is rebuilt from the chats' claims, a claim ending with its chat's last line: `ship open <n>` (#938).
 // Tests: bun test scripts/vm/order-replay.test.ts
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -52,7 +51,7 @@ function gh(args: string[]): string {
 
 interface Raw { kind: "start" | "release"; ts: string; issue: number; ok: boolean; lastUser: string; lastPicker: string; chatEnd: string; ship?: boolean }
 
-// Every claim and release the saved chats ran (`ship open <n>`, `gh-project start|release <n>`), with the user line and picker output before it.
+// Every claim the saved chats ran (`ship open <n>`), with the user line and picker output before it.
 export function readChats(root: string, since: string): Raw[] {
   const out: Raw[] = [];
   const text = (c: any) => typeof c === "string" ? c : Array.isArray(c) ? c.filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n") : "";
@@ -77,10 +76,8 @@ export function readChats(root: string, since: string): Raw[] {
         for (const b of c) {
           if (b.type === "tool_use" && b.name === "Bash") {
             const cmd = String(b.input?.command ?? "");
-            const board = cmd.match(/gh-project\s+(start|release)\s+#?(\d+)/);
             const ship = cmd.match(/\bship\s+open\s+#?(\d+)\b/);
-            if (board) pending.set(b.id, { kind: board[1] as Raw["kind"], ts: j.timestamp, issue: Number(board[2]), ok: false, lastUser, lastPicker, chatEnd: "" });
-            else if (ship) pending.set(b.id, { kind: "start", ts: j.timestamp, issue: Number(ship[1]), ok: false, lastUser, lastPicker, chatEnd: "", ship: true });
+            if (ship) pending.set(b.id, { kind: "start", ts: j.timestamp, issue: Number(ship[1]), ok: false, lastUser, lastPicker, chatEnd: "", ship: true });
           }
           if (b.type === "tool_result") {
             const txt = typeof b.content === "string" ? b.content : JSON.stringify(b.content);

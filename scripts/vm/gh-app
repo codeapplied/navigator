@@ -44,7 +44,7 @@ API=https://api.github.com
 
 APP_ID=5267191
 # An app key works only inside the install it came from: the personal account's. The app can't reach
-# the Projects board (GitHub keeps personal-account boards out of an app's reach); gh-project does.
+# the Projects board (GitHub keeps personal-account boards out of an app's reach); the board needs no key since #941.
 OWNER=codeapplied
 OWNER_INSTALLATION=170077555
 STATE="$HOME/gh-app"

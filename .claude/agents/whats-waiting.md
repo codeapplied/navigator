@@ -76,7 +76,7 @@ Issues
 - Milestone: 10 applications by 13 Oct EOD IST: 3 of 10 closed, due today → tell the job seeker the count and time left
 - Fork: codeapplied/cli (PR https://github.com/cli/cli/pull/123 merged) → delete it: https://github.com/codeapplied/cli/settings
 - Clone: ~/forks/lavish-axi, its fork is gone → Claude moves it to the trash, on the job seeker's yes
-- Key: Board key and `gh-project`: expires 2027-10-04, 12d left → renew: docs/vm-setup.md, Board key and `gh-project`; the job seeker regenerates it on GitHub, then Claude walks them through saving it
+- Key: GitHub key: expires 2027-04-10, 12d left → renew: docs/vm-setup.md, GitHub key; the job seeker regenerates it on GitHub, then Claude walks them through saving it
 - Disk: 8.2 GB free, under 10.0 GB → find what grew: docs/vm-setup.md, Disk space
 - Trash: 18.7 GB, over 5.0 GB; biggest: issue-97 6.0 GB, .venv 5.9 GB, .venv_2 5.8 GB → Claude empties them on the job seeker's yes
 - Map: docs/vm-anatomy.md out of date, 1 new on disk (yaarjoy-new-skill) → Claude runs bun scripts/vm-anatomy.ts --write and updates the map's drawings, on the job seeker's yes

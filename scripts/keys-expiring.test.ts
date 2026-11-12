@@ -4,7 +4,7 @@ import { istDate, keysExpiring, setExpires, VM_SETUP } from "./keys-expiring";
 const DOC = [
   "- **GitHub key**: a token, created 2026-10-10, **expires 2027-04-10**. It reaches...",
   "  - Renew: ... then update **expires YYYY-MM-DD** above.",
-  "- **Board key and `gh-project`**: a token, **expires 2027-10-04**.",
+  "- **Mail key and `gh-mail`**: a token, **expires 2027-10-04**.",
   "- **Public key and `gh-public`**: a token, **no expiry**.",
 ].join("\n");
 
@@ -23,7 +23,7 @@ test("days count in IST: 19:00 UTC is already the next day", () => {
 test("an expired key stays listed, soonest first", () => {
   expect(keysExpiring(DOC, at("2027-09-20T00:00:00Z")).map((k) => [k.name, k.days])).toEqual([
     ["GitHub key", -163],
-    ["Board key and `gh-project`", 14],
+    ["Mail key and `gh-mail`", 14],
   ]);
 });
 
@@ -34,9 +34,9 @@ test("a key with no expiry and the renew step's placeholder are never listed", (
 });
 
 // The GitHub key (2027-04-10) is gone: #856 deleted it, and a date left in the doc would tell the job seeker to renew it.
-test("the real doc holds the board key's date checked on GitHub 2026-10-14, and the Gmail sign-in", async () => {
+test("the real doc holds the Gmail sign-in's date (the board key's line went in #941)", async () => {
   const keys = keysExpiring(await Bun.file(VM_SETUP).text(), at("2030-01-01T00:00:00Z"));
-  expect(keys.map((k) => k.expires).sort()).toEqual(["2026-11-09", "2027-10-04"]);
+  expect(keys.map((k) => k.expires).sort()).toEqual(["2026-11-09"]);
 });
 
 test("the Gmail sign-in warns 2 days ahead, other keys keep 30 (#741)", () => {
