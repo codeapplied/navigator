@@ -3,7 +3,7 @@ import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { migrate } from "./migrate";
 import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, QUESTION_BANK_SQL, SENT_DOCUMENT_SQL } from "./schema";
-import { approve, findStart, markSent, recordReply, recordRound, type Round } from "./question-bank";
+import { approve, findStart, markSent, movesList, recordReply, recordRound, type Round } from "./question-bank";
 
 function bank(): Database {
   const db = new Database(":memory:");
@@ -134,4 +134,15 @@ test("approve marks a round once, and it is then offered as a starting point", (
   approve(db, versionId);
   expect(findStart(db, { type: "motivation" })?.versionId).toBe(versionId);
   expect(() => approve(db, versionId)).toThrow(/already approved/);
+});
+
+test("moves list: only rounds with a note, by type, newest first", () => {
+  const db = bank();
+  recordRound(db, { ...base, text: "a" });
+  recordRound(db, { ...base, text: "b", movesNote: "open on the number" });
+  recordRound(db, { ...base, text: "c", movesNote: "close on the next step" });
+  recordRound(db, { ...base, question: "Tell us about a bug", type: "behaviour", text: "d", movesNote: "name the fix" });
+  const list = movesList(db);
+  expect(list.map((m) => m.note)).toEqual(["name the fix", "close on the next step", "open on the number"]);
+  expect(list[0].type).toBe("behaviour");
 });

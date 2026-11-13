@@ -175,7 +175,9 @@ Done when:
 
 ## 6. Write
 
-A Resume follows [resume.md](resume.md). Every other kind is a
+A Resume follows [resume.md](resume.md). A Form answer follows
+[form-answer.md](form-answer.md): scorecard first, rounds with the blind reader,
+motivation lines confirmed "true for me", a moves note per round. Every other kind is a
 `DocumentContent` (`resume/document.ts`): a `heading`, a `signoff`, and
 `parts`. Each part is one paragraph or sentence group, carrying what it
 rests on:
