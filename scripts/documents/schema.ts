@@ -182,6 +182,16 @@ export const MARKET_REVIEW_SQL = `CREATE TABLE market_review (
   UNIQUE (batch, rank)
 )`;
 
+// The job scorecard (#982, parent #980 D10): one per Application, the outcomes
+// and weighted traits with 1-5 anchors in the company's own words, each anchor
+// quoting the page it came from. Saved with the Application so every round of
+// every answer is read against the same card.
+export const JOB_SCORECARD_SQL = `CREATE TABLE job_scorecard (
+  application_id INTEGER PRIMARY KEY REFERENCES applications(id),
+  scorecard      TEXT NOT NULL,     -- JSON, shape and rules in scripts/documents/scorecard.ts
+  created_at     TEXT NOT NULL      -- UTC ISO, read from the clock at write time
+)`;
+
 // The Question bank (#981, parent #980 D2, D7, D8, D11): every form question
 // word for word, and every round of its answer. question is one row per
 // question per Application; answer_version is one row per round, kept, never
@@ -206,8 +216,10 @@ export const QUESTION_BANK_SQL = [
   changed          TEXT,            -- what changed since the previous round
   why              TEXT,            -- why it changed
   inferred_traits  TEXT NOT NULL DEFAULT '[]',  -- JSON: the traits the blind reader named
-  scores           TEXT NOT NULL DEFAULT '{}',  -- JSON: the reader's score per trait (1-5)
-  score            REAL,            -- the scores' mean; the reuse search's tie-break
+  scores           TEXT NOT NULL DEFAULT '{}',  -- JSON: the reader's score per trait (0 = no action shown, 1-5 by the scorecard's anchors)
+  score            REAL,            -- the scores' mean (weighted by the scorecard when the reader ran); the reuse search's tie-break
+  adjective_count  INTEGER,         -- self-praising adjectives the blind reader counted (#982, parent D3); NULL = not read yet
+  review           TEXT,            -- JSON: the reader's full output, evidence quotes and the adjectives found
   approved_at      TEXT,            -- UTC ISO: when the job seeker approved this round; NULL = not yet
   moves_note       TEXT,            -- private "why it's worded this way" (parent D5); never sent
   sent_document_id INTEGER REFERENCES sent_document(id),  -- set when this version went out

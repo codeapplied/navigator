@@ -24,7 +24,10 @@ answer: text, what changed and why, the reader's traits and scores, the job
 seeker's approval, the private moves note, sent or not, the Application's
 reply, and the tags question type, Title family, company stage, industry).
 It holds the job seeker's own answers, not career context. Write a round and
-find a starting version with `scripts/documents/question-bank.ts`.
+find a starting version with `scripts/documents/question-bank.ts`. `job_scorecard`
+(#982) holds each Application's scorecard the blind reader scores against, and
+the reader's adjective count and full output sit on `answer_version`; read and
+write them with `scripts/documents/scorecard.ts` (`docs/agents/answer-review.md`).
 
 ## The confirm rule
 

@@ -62,6 +62,10 @@ _Avoid_: Answer library, FAQ
 One round of the answer to one question: its text, what changed and why, the traits a blind reader named and its scores, the job seeker's approval, a private note on why it is worded that way, whether it was sent, and the reply the Application got. Every round is kept; a Draft still holds only the latest file.
 _Avoid_: Draft, revision
 
+**Job scorecard**:
+A per-Application card the blind reader scores Form answers against: the outcomes the role is hired for and 4-6 weighted traits (curious, ownership, handles ambiguity and learns fast are always in), each with 1-5 behavioural anchors written in the company's own words and quoting the page they came from. It is built from the posting's full text and the company's own pages and saved with the Application (`job_scorecard`), so every round of every answer is read against the same card. A trait earns credit only from an action the answer shows; a claimed adjective earns 0.
+_Avoid_: Rubric, checklist
+
 **Private Document**:
 A Document only the job seeker reads: a Story card or Gap report. It is written for preparation, so it tells the full truth — Claim limits don't bind it, and it may show Self-assessment and learnings. It isn't logged.
 _Avoid_: Internal document, notes
