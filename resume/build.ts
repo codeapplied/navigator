@@ -103,6 +103,19 @@ export interface ResumeContent {
   // as SOURCE_DATE_EPOCH, so the same Selection builds the same PDF bytes and
   // the Approve press's sha256 still matches after a rebuild (#798).
   builtAt?: string;
+  // What the job seeker chose to keep on the page, in their words (#765). A
+  // rebuild starts from the last Base Resume's Selection, so these carry over:
+  // dropping one needs the job seeker's yes. Quality bar K1, W2 and D2 let a
+  // kept item through where they would otherwise leave it off.
+  keeps?: Keep[];
+}
+
+// item: a Skills or Tools name exactly as printed, or a short label for a
+// Bullet or a list item; said: the job seeker's words; on: the date (IST).
+export interface Keep {
+  item: string;
+  said: string;
+  on: string;
 }
 
 // The template macro each Section type renders through.

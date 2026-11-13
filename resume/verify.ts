@@ -329,9 +329,12 @@ export function verifyLinks(db: Database, links: { where: string; url: string }[
 // thinking, social interaction, or attitudes and values) never prints as a
 // word. A Tool prints only when a Bullet on the page cites a confirmed Fact it
 // is linked to; the Bullet shows the work it did, so its name need not appear.
-// A Summary is not a Bullet: it restates what the Bullets show.
+// A Summary is not a Bullet: it restates what the Bullets show. A Tool the
+// job seeker kept (content.keeps, #765) needs its linked confirmed Fact but no
+// Bullet: they chose it knowing a Tool shown only in Skills ranks lower.
 export function verifySkills(db: Database, content: ResumeContent): Finding[] {
   const findings: Finding[] = [];
+  const kept = new Set((content.keeps ?? []).map((k) => k.item));
   const bulletFacts = new Set(claimsOf(content).filter((c) => c.where.includes(", bullet ")).flatMap((c) => c.facts));
   for (const s of content.sections) {
     if (s.type !== "skills") continue;
@@ -349,7 +352,7 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
         } else {
           const facts = (db.query("SELECT fact_id FROM builder_skill WHERE name = ? AND kind = 'tool'").all(item) as { fact_id: number }[]).map((r) => r.fact_id);
           if (!facts.length) add("skill-not-linked", `"${item}" is not a tool linked to a confirmed Fact`);
-          else if (!facts.some((f) => bulletFacts.has(f))) add("skill-not-shown", `"${item}" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to`);
+          else if (!facts.some((f) => bulletFacts.has(f)) && !kept.has(item)) add("skill-not-shown", `"${item}" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to`);
         }
       }
     }
