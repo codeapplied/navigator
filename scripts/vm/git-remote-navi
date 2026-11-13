@@ -1,0 +1,48 @@
+#!/bin/sh
+# Installed as ~/.local/bin/git-remote-navi (#391, chosen on Q-391-1). Git runs it only for a remote whose
+# address starts with navi::, which this line in ~/.gitconfig sets for each of the four repos:
+#   [url "navi::navigator"]  insteadOf = https://github.com/codeapplied/navigator.git
+# so plain `git fetch` and `git push` on origin go through gh-app and no key reaches this account. The clones'
+# own config keeps the https address, which gh-app reads. Nothing shadows git; every other remote is untouched.
+#   fetch: gh-app git fetch <repo> <remote> fills the mirror, then git-upload-pack serves it over stdio.
+#   push:  each pushed branch goes through gh-app git push <repo> <remote> <branch>.
+GHAPP=${NAVI_GHAPP:-/home/joy/.local/bin/gh-app}
+MIRRORS=${NAVI_MIRRORS:-/var/lib/navi-keys/mirrors}
+remote=${1:-}
+repo=${2:-}; repo=${repo#navi::}
+case "$repo" in navigator|navigator-data|claude-config|learn-vm) ;; *) echo "git-remote-navi: '$repo' is not one of navigator, navigator-data, claude-config, learn-vm" >&2; exit 1 ;; esac
+mirror="$MIRRORS/$repo.git"
+
+while read -r cmd arg; do
+  case "$cmd" in
+    capabilities) printf 'connect\npush\n\n' ;;
+    connect)
+      # A push asks to connect to git-receive-pack: "fallback" sends git to the push command below instead.
+      [ "$arg" = git-upload-pack ] || { printf 'fallback\n'; continue; }
+      "$GHAPP" git fetch "$repo" "$remote" >/dev/null || exit 1
+      printf '\n'
+      exec git-upload-pack "$mirror" ;;
+    list)
+      # for-push: the mirror's branches, so git can tell a fast-forward from a rewrite.
+      "$GHAPP" git fetch "$repo" "$remote" >/dev/null || exit 1
+      git --git-dir="$mirror" for-each-ref --format='%(objectname) %(refname)' refs/heads
+      printf '\n' ;;
+    push)
+      # git sends every `push <src>:<dst>` line, then a blank line, and waits for one answer per branch.
+      specs=$arg
+      while read -r more && [ -n "$more" ]; do specs="$specs
+${more#push }"; done
+      echo "$specs" | while read -r spec; do
+        [ -n "$spec" ] || continue
+        dst=${spec#*:}; src=${spec%%:*}
+        case "$dst" in refs/heads/*) ;; *) echo "error $dst only branches go through gh-app"; continue ;; esac
+        force=; case "$src" in +*) force=+; src=${src#+} ;; esac
+        branch=${dst#refs/heads/}; local_branch=${src#refs/heads/}
+        [ -n "$local_branch" ] || { echo "error $dst deleting a branch goes through gh-api, not push"; continue; }
+        if "$GHAPP" git push "$repo" "$remote" "$force$local_branch:$branch" >&2; then echo "ok $dst"; else echo "error $dst push refused"; fi
+      done
+      printf '\n' ;;
+    '') exit 0 ;;
+    *) echo "git-remote-navi: unsupported command $cmd" >&2; exit 1 ;;
+  esac
+done
