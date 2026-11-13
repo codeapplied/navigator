@@ -13,7 +13,7 @@ const log = join(dir, "calls.log");
 const wt = join(root, ".claude/worktrees/issue-7-demo");
 
 // Fake tmux logs each call; list-clients answers from $dir/clients, list-panes from $dir/panes,
-// split-window and new-session print the new pane %9, has-session says yes when $dir/tab-exists is there, display-message gives pane %N the address u:0.N.
+// pane %77 is gone, any other pane answers its own id; split-window and new-session print the new pane %9, has-session says yes when $dir/tab-exists is there, display-message gives pane %N the address u:0.N.
 // claude-pane-place.sh has its own tests on real tmux.
 // Fake claude logs its folder and prompt, and writes $dir/claude-writes into the worktree if present.
 // It exits with the first line of $dir/claude-codes (each call takes one line), else 0.
@@ -26,7 +26,7 @@ case "$1" in
   split-window|new-session) echo %9 ;;
   has-session) [ -e "${dir}/tab-exists" ] ;;
   list-sessions) [ -e "${dir}/tab-exists" ] && printf '$3\\t514\\t514-work-tabs\\n' ;;
-  display-message) case "$*" in *@line*) cat "${dir}/opener" ;; *) echo "u:0.\${4#%}" ;; esac ;;
+  display-message) case "$*" in *@line*) cat "${dir}/opener" ;; *'#{pane_id}'*) [ "$4" = %77 ] || echo "$4" ;; *'#{session_name}') echo "opener-tab" ;; *) echo "u:0.\${4#%}" ;; esac ;;
 esac`));
 writeFileSync(join(bin, "claude"), fake(`echo "claude cwd=$PWD prompt=$*" >> "${log}"
 [ -e "${dir}/claude-writes" ] && cp "${dir}/claude-writes" "$PWD/unsaved.txt"
@@ -56,6 +56,11 @@ head -1 "${dir}/answered"
 [ "$(wc -l < "${dir}/answered")" -gt 1 ] && sed -i 1d "${dir}/answered"
 exit 0`));
 chmodSync(join(bin, "answers"), 0o755);
+// Fake ship (#938): logs the claim and answers a PR number, or fails as $dir/ship-fail says.
+writeFileSync(join(bin, "ship"), fake(`echo "ship cwd=$PWD $*" >> "${log}"
+if [ -s "${dir}/ship-fail" ]; then cat "${dir}/ship-fail"; exit 1; fi
+echo "ship: #$2 claimed by draft PR #943"; echo 943`));
+chmodSync(join(bin, "ship"), 0o755);
 const waitingDir = join(dir, "waiting");
 
 let extraEnv: Record<string, string> = {};
@@ -66,7 +71,7 @@ function run(...args: string[]) { return runWith(undefined, ...args); }
 function runWith(keys: string | undefined, ...args: string[]) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], {
     env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
-      FAMILY_PROC: join(dir, "no-proc"), ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", ISSUE_WATCH_ANSWERS: join(bin, "answers"), ...extraEnv, NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
+      FAMILY_PROC: join(dir, "no-proc"), ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", ISSUE_WATCH_ANSWERS: join(bin, "answers"), ISSUE_WINDOW_SHIP: join(bin, "ship"), ...extraEnv, NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
       GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
       GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
     stdin: keys === undefined ? "ignore" : Buffer.from(keys), stdout: "pipe", stderr: "pipe",
@@ -90,6 +95,7 @@ beforeEach(() => {
   rmSync(join(dir, "push-code"), { force: true });
   rmSync(join(dir, "tab-exists"), { force: true });
   rmSync(join(dir, "opener"), { force: true });
+  rmSync(join(dir, "ship-fail"), { force: true });
   extraEnv = {};
   rmSync(waitingDir, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
@@ -112,6 +118,25 @@ test("open makes the worktree from origin/main with no upstream and a background
   expect(r.out).toContain("issue-7 opened in pane %9 (u:0.9), in tab line-514 (line of work #514), on Sonnet");
 });
 
+test("open claims the issue first, from the main folder: ship open with the slug (#938)", () => {
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("claim: draft PR #943");
+  const c = calls();
+  const ship = c.indexOf(`ship cwd=${root} open 7 --slug demo\n`);
+  expect(ship).toBeGreaterThan(-1);
+  expect(ship).toBeLessThan(c.indexOf("tmux new-session"));
+});
+
+test("open refuses, making no worktree, when another branch holds the claim (#938, #213)", () => {
+  writeFileSync(join(dir, "ship-fail"), "ship: check the claims\nship: FAILED at claim: #7 is claimed by PR #60 on issue-7-other\n");
+  const r = run("open", "7", "demo");
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("no claim on #7: ship: FAILED at claim: #7 is claimed by PR #60 on issue-7-other");
+  expect(existsSync(wt)).toBe(false);
+  expect(calls()).not.toMatch(/tmux (new-session|split-window)/);
+});
+
 test("open adds a build of a line already in its tab as a pane there, not beside the job seeker's pane (#520)", () => {
   writeFileSync(join(dir, "tab-exists"), "");
   const r = run("open", "7", "demo");
@@ -128,7 +153,7 @@ test("open starts from a pushed branch of the issue, whatever its slug (#579)", 
   const r = run("open", "7", "demo");
   const earlier = join(root, ".claude/worktrees/issue-7-earlier");
   expect(r.code).toBe(0);
-  expect(r.out).toContain("made from the pushed branch origin/issue-7-earlier");
+  expect(r.out).toContain("made from its branch, on GitHub as origin/issue-7-earlier");
   expect(existsSync(earlier)).toBe(true);
   expect(existsSync(wt)).toBe(false);
   expect(git("-C", earlier, "log", "-1", "--format=%s").stdout.toString().trim()).toBe("earlier chat");
@@ -188,7 +213,7 @@ test("run starts Claude inside the worktree, then removes it and its merged bran
   run("open", "7", "demo");
   const r = run("run", "7", "demo");
   expect(r.code).toBe(0);
-  expect(calls()).toContain(`claude cwd=${wt} prompt=--name 7-demo --model sonnet issue 7`);
+  expect(calls()).toContain(`claude cwd=${wt} prompt=--settings {"remoteControlAtStartup":false} --name 7-demo --model sonnet issue 7`);
   expect(existsSync(wt)).toBe(false);
   expect(git("rev-parse", "--verify", "issue-7-demo").exitCode).not.toBe(0);
   expect(calls()).not.toContain("pr create");
@@ -200,8 +225,8 @@ test("run with opus starts and resumes the chat on Opus", () => {
   writeFileSync(join(chats, "abc.jsonl"), "{}\n");
   writeFileSync(join(dir, "claude-codes"), "1\n0\n");
   runWith("r", "run", "7", "demo", "opus");
-  expect(calls()).toContain(`claude cwd=${wt} prompt=--name 7-demo --model opus issue 7`);
-  expect(calls()).toContain("prompt=--model opus -c");
+  expect(calls()).toContain(`claude cwd=${wt} prompt=--settings {"remoteControlAtStartup":false} --name 7-demo --model opus issue 7`);
+  expect(calls()).toContain(`prompt=--settings {"remoteControlAtStartup":false} --model opus -c`);
 });
 
 test("run saves leftovers as a work-in-progress commit, pushes, opens a draft PR, then clears worktree and branch", () => {
@@ -252,6 +277,33 @@ test("run skips a file with a key or password shape: nothing committed, folder k
   expect(git("-C", wt, "status", "--porcelain").stdout.toString()).toContain("unsaved.txt");
 });
 
+// #924 (D5, extends #519): git ignores scratch/, .lavish/, .env: `git status` never lists them and
+// `worktree remove --force` deletes them, so /exit keeps the folder and names them.
+test("run keeps the folder when git-ignored files exist, naming them; nothing is deleted", () => {
+  run("open", "7", "demo");
+  writeFileSync(join(wt, ".gitignore"), "scratch/\n.env\n");
+  mkdirSync(join(wt, "scratch"), { recursive: true });
+  writeFileSync(join(wt, "scratch/notes.txt"), "keep me\n");
+  writeFileSync(join(wt, ".env"), "x=1\n");
+  const r = run("run", "7", "demo");
+  expect(existsSync(wt)).toBe(true);
+  expect(existsSync(join(wt, "scratch/notes.txt"))).toBe(true);
+  expect(r.out).toContain("worktree issue-7-demo kept");
+  expect(r.out).toContain("git-ignored files");
+  expect(r.out).toContain("scratch/");
+  expect(r.out).toContain(".env");
+  expect(git("rev-parse", "--verify", "issue-7-demo").exitCode).toBe(0);
+});
+
+test("run still removes the folder when the only ignored files are rebuildable node_modules/ and .venv/", () => {
+  run("open", "7", "demo");
+  writeFileSync(join(wt, ".gitignore"), "node_modules/\n.venv/\n");
+  for (const d of ["node_modules/x", "tools/parse-check/.venv/y"]) { mkdirSync(join(wt, dirname(d)), { recursive: true }); writeFileSync(join(wt, d), "z\n"); }
+  const r = run("run", "7", "demo");
+  expect(r.out).toContain("worktree issue-7-demo removed");
+  expect(existsSync(wt)).toBe(false);
+});
+
 test("run checks a file whose name has a space too", () => {
   run("open", "7", "demo");
   writeFileSync(join(wt, "my notes.txt"), "api_key=abcdefgh12345678\n");
@@ -295,7 +347,7 @@ test("r resumes the newest chat in the folder; a later /exit then closes as usua
   const r = runWith("rr", "run", "7", "demo");
   expect(r.out).toContain("exit code 130");
   expect(r.out).toContain("exit code 137");
-  expect(calls().match(/prompt=--model sonnet -c/g)?.length).toBe(2);
+  expect(calls().match(/prompt=--settings \{"remoteControlAtStartup":false\} --model sonnet -c/g)?.length).toBe(2);
   expect(existsSync(wt)).toBe(false);
 });
 
@@ -312,7 +364,7 @@ test("r starts the chat again when none was saved to resume", () => {
   run("open", "7", "demo");
   writeFileSync(join(dir, "claude-codes"), "143\n0\n");
   runWith("r", "run", "7", "demo");
-  expect(calls().match(/prompt=--name 7-demo --model sonnet issue 7/g)?.length).toBe(2);
+  expect(calls().match(/prompt=--settings \{"remoteControlAtStartup":false\} --name 7-demo --model sonnet issue 7/g)?.length).toBe(2);
   expect(calls()).not.toContain("prompt=-c");
   expect(existsSync(wt)).toBe(false);
 });
@@ -440,6 +492,51 @@ describe("watch", () => {
     expect(run("watch", "7", "demo", stuck).out).toBe("merged #12\n");
   });
 
+  test("a chat whose last saved line is the usage-limit error is at the limit, not stuck (#887)", () => {
+    buildPane();
+    mkdirSync(chats, { recursive: true });
+    const f = join(chats, "a.jsonl");
+    // The reset as Claude Code words it, in IST: "2:30pm".
+    const ist = (ms: number) => { const d = new Date(ms + 330 * 60_000); const h = d.getUTCHours(), m = d.getUTCMinutes(); return `${h % 12 || 12}:${String(m).padStart(2, "0")}${h < 12 ? "am" : "pm"}`; };
+    const chat = (hitAt: number, resetAt: number) => {
+      const hit = { type: "assistant", timestamp: new Date(hitAt).toISOString(), isApiErrorMessage: true, error: "rate_limit", message: { content: [{ type: "text", text: `You've hit your session limit · resets ${ist(resetAt)} (Asia/Kolkata)` }] } };
+      writeFileSync(f, `{"type":"user","timestamp":"${new Date(hitAt - 60_000).toISOString()}","message":{"content":"go"}}\n${JSON.stringify(hit)}\n{"type":"last-prompt"}\n`);
+      utimesSync(f, new Date(hitAt), new Date(hitAt));
+    };
+    const now = Date.now();
+    chat(now - 45 * 60_000, now + 60 * 60_000);
+    expect(run("watch", "7", "demo", "working").out).toBe(`limit: the issue-7 chat hit the usage limit, resets ${ist(now + 60 * 60_000)} (Asia/Kolkata); a build chat carries on by itself after it\n`);
+    // Past the reset with no carry-on: stuck, naming the limit.
+    chat(now - 3 * 3600_000, now - 60 * 60_000);
+    expect(run("watch", "7", "demo", "working").out).toBe(`stuck: the issue-7 chat hit the usage limit and did not carry on after its ${ist(now - 60 * 60_000)} (Asia/Kolkata) reset, not waiting on you\n`);
+    const old = new Date(now - 45 * 60_000);
+    // A quoted limit line is not the error entry: still stuck.
+    writeFileSync(f, `{"type":"assistant","message":{"content":[{"type":"text","text":"hit your session limit · resets 2:30pm"}]}}\n`);
+    utimesSync(f, old, old);
+    expect(run("watch", "7", "demo", "working").out).toStartWith("stuck: ");
+  });
+
+  test("paused at the limit while the signed-in account has room: the parent is told to resume it (#946)", () => {
+    buildPane();
+    mkdirSync(chats, { recursive: true });
+    const f = join(chats, "a.jsonl");
+    const now = Date.now();
+    const hit = { type: "assistant", timestamp: new Date(now - 5 * 60_000).toISOString(), isApiErrorMessage: true, error: "rate_limit", message: { content: [{ type: "text", text: "You've hit your session limit · resets 11:59pm (Asia/Kolkata)" }] } };
+    writeFileSync(f, JSON.stringify(hit) + "\n");
+    // family.ts's dry run, faked: allowed names the account; refused leaves the old states.
+    const fam = join(dir, "fake-family");
+    writeFileSync(fam, `#!/bin/bash\necho "$*" >> "${dir}/family.log"\nif [ -f "${dir}/room" ]; then echo "allowed: the resume line into your own child, paused until 11:59pm (status idle); code.studio is at 40% of its 5-hour limit, under the 90% line · tree: t"; else echo "refused: no room"; exit 2; fi\n`);
+    chmodSync(fam, 0o755);
+    extraEnv = { ...extraEnv, ISSUE_WATCH_FAMILY: fam };
+    writeFileSync(join(dir, "room"), "");
+    const out = run("watch", "7", "demo", "working").out;
+    expect(out).toStartWith("limit, room: the issue-7 chat waits out the usage limit (resets 11:59pm (Asia/Kolkata)) and code.studio has room; family.ts resume %");
+    expect(readFileSync(join(dir, "family.log"), "utf8")).toMatch(/^check %\d+ resume$/m);
+    // No room: a fresh limit hit reads as working until 30 min pass, as before.
+    rmSync(join(dir, "room"));
+    expect(run("watch", "7", "demo", "limit, room: earlier").out).toBe("working\n");
+  });
+
   test("re-armed with crashed, the watch tells it once and waits for the next change", () => {
     buildPane();
     mkdirSync(join(dir, ".cache/issue-window"), { recursive: true });
@@ -469,12 +566,12 @@ describe("watch", () => {
 
 // The parent opens the next issue (#873).
 describe("open --after", () => {
-  test("stamps the opening chat's pane as NAVI_PARENT, leaving placement to the line's tab", () => {
+  test("stamps the opening chat's pane as NAVI_PARENT and splits beside that pane (#920)", () => {
     extraEnv = { TMUX_PANE: "%5" };
     writeFileSync(join(dir, "opener"), "$1|514|chat\n");
     writeFileSync(join(dir, "tab-exists"), "");
     expect(run("open", "7", "demo", "--after", "6").code).toBe(0);
-    expect(calls()).toContain("-t $3: -c " + wt + " CLAUDE_PANE=1 NAVI_PARENT=%5 bash -lc");
+    expect(calls()).toContain("-t %5 -c " + wt + " CLAUDE_PANE=1 NAVI_PARENT=%5 bash -lc");
   });
 
   test("run under a Claude chat, open writes the launch record and the pane carries its id (#883)", () => {
@@ -542,50 +639,37 @@ test("a sub-issue opening a new line names the tab <top n>-<top slug> from the t
   expect(r.out).toContain("in tab 514-work-tabs (line of work #514)");
 });
 
-test("a main chat's tab (no @line) becomes the line's tab, and the build opens beside the chat (#595)", () => {
+test("a build opens beside the pane of the chat that opened it, in its window, tagging no tab (#920, reversing #595)", () => {
   writeFileSync(join(dir, "opener"), "$5||main-chat\n");
   extraEnv = { TMUX_PANE: "%4" };
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
   const c = calls();
-  expect(c).toContain("tmux set-option -t $5 @line 514");
-  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $5: -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=%4 bash -lc`);
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t %4 -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=%4 bash -lc`);
+  expect(c).not.toContain("set-option");
   expect(c).not.toContain("new-session");
-  expect(r.out).toContain("in tab main-chat (line of work #514)");
+  expect(r.out).toContain("in tab opener-tab, beside its opener %4");
 });
 
-test("a tab still holding a build pane of its tagged line keeps its tag; the new line gets its own tab (#595, #614)", () => {
+test("the opener's tab holding another line's build, or the line's tab existing elsewhere, change nothing (#920, reversing #614)", () => {
   writeFileSync(join(dir, "opener"), "$5|600|600-other\n");
+  writeFileSync(join(dir, "tab-exists"), "");
   writeFileSync(join(dir, "panes"), `%4 \n%6 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 600 other sonnet'\n`);
   extraEnv = { TMUX_PANE: "%4" };
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
   const c = calls();
-  expect(c).not.toContain("set-option -t $5");
-  expect(c).toContain("new-session -d -P -F #{pane_id} -s line-514");
+  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t %4 -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=%4 bash -lc`);
+  expect(c).not.toContain("-t $3:");
+  expect(c).not.toContain("new-session");
 });
 
-test("a tab whose tagged line has no build pane left is stale: it joins the new line, the build opens beside the chat (#614)", () => {
-  writeFileSync(join(dir, "opener"), "$5|417|tabs-panes-band\n");
-  writeFileSync(join(dir, "panes"), `%4 \n%6 CLAUDE_PANE=1 bash -lc '${SCRIPT} run 9 other sonnet'\n`);
-  extraEnv = { TMUX_PANE: "%4" };
+test("an opener whose pane is gone is treated as an opener with no pane: the line's tab (#920)", () => {
+  extraEnv = { TMUX_PANE: "%77" };
+  writeFileSync(join(dir, "tab-exists"), "");
   const r = run("open", "7", "demo");
   expect(r.code).toBe(0);
-  const c = calls();
-  expect(c).toContain("tmux set-option -t $5 @line 514");
-  expect(c).toContain(`tmux split-window -d -h -P -F #{pane_id} -t $5: -c ${wt} CLAUDE_PANE=1 NAVI_PARENT=%4 bash -lc`);
-  expect(c).not.toContain("new-session");
-  expect(r.out).toContain("in tab tabs-panes-band (line of work #514)");
-});
-
-test("a later build of the line goes to the tab the first one tagged, not the opener's (#595)", () => {
-  writeFileSync(join(dir, "tab-exists"), "");
-  writeFileSync(join(dir, "opener"), "$5||main-chat\n");
-  extraEnv = { TMUX_PANE: "%4" };
-  run("open", "7", "demo");
-  const c = calls();
-  expect(c).toContain("split-window -d -h -P -F #{pane_id} -t $3:");
-  expect(c).not.toContain("set-option");
+  expect(calls()).toContain("tmux split-window -d -h -P -F #{pane_id} -t $3:");
 });
 
 test("open fast-forwards the main folder to origin/main before it makes the worktree (#480)", () => {

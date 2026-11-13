@@ -1,5 +1,5 @@
 import { test, expect, afterAll, beforeEach } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -50,6 +50,12 @@ esac
 `,
   gh: `#!/bin/bash
 [ -z "$(cat)" ] || echo "STDIN NOT EMPTY" >> "${log}"
+# The loop check's reads (#827): the answer a --jq would give, from a fixture file per issue and link kind.
+if [ "$1" = api ]; then
+  n=\${2#repos/*/issues/}; n=\${n%%/*}
+  case "$2" in */dependencies/blocked_by*) f=${dir}/graph/$n.blocked_by ;; */sub_issues*) f=${dir}/graph/$n.sub_issues ;; *) f= ;; esac
+  if [ -n "$f" ]; then echo "gh $*" >> "${log}"; [ ! -e "$f" ] || cat "$f"; exit 0; fi
+fi
 { echo "gh $*"; echo "cwd=$PWD GH_TOKEN=\${GH_TOKEN:-} GH_REPO=\${GH_REPO:-} GH_BROWSER=\${GH_BROWSER:-} GH_CONFIG_DIR=\${GH_CONFIG_DIR:-} GH_HOST=\${GH_HOST:-}"; } >> "${log}"
 `,
   git: `#!/bin/bash
@@ -76,13 +82,14 @@ beforeEach(() => {
   writeFileSync(join(dir, "token-answer"), '{"token":"ghs_APPKEY","expires_at":"2026-10-11T00:00:00Z"}');
   writeFileSync(join(dir, "refresh-answer"), '{"access_token":"ghu_NEW","expires_in":28800,"refresh_token":"ghr_NEW","refresh_token_expires_in":15897600}');
   rmSync(join(dir, "polled"), { force: true });
+  rmSync(join(dir, "graph"), { recursive: true, force: true });
   rmSync(log, { force: true });
 });
 
-const run = (args: string[]) => {
+const run = (args: string[], cwd = dir) => {
   // Variables a caller could leave behind; the shebang's env -i must drop them all.
   const r = Bun.spawnSync([SCRIPT, ...args], {
-    cwd: dir,
+    cwd,
     env: { HOME: "/nonexistent", PATH: "/usr/bin:/bin", GH_HOST: "evil.example", GH_TOKEN: "other", HTTPS_PROXY: "http://evil.example",
       GIT_CONFIG_PARAMETERS: "'core.hooksPath'='/x'", BASH_ENV: join(dir, "bash-env") },
   });
@@ -203,6 +210,43 @@ test("a title or body that starts with a slash is text, not a path; file inputs 
     rmSync(log, { force: true });
     expect(run(args)).toMatchObject({ code: 2, log: "" });
   }
+});
+
+test("--body-file with a relative path inside the repo reaches gh as --body; anything else refuses (#834)", () => {
+  const proj = join(home, "navigator");
+  const wt = join(proj, ".claude", "worktrees", "issue-1-x");
+  mkdirSync(join(wt, "scratch"), { recursive: true });
+  mkdirSync(join(wt, ".git"), { recursive: true });
+  mkdirSync(join(home, "forks", "c", "scratch"), { recursive: true });
+  const text = "# Hi\n\n/not a path\n@nor this\n\n";
+  writeFileSync(join(wt, "scratch", "a.md"), text);
+  writeFileSync(join(wt, ".git", "secret"), "x");
+  writeFileSync(join(home, "outside.md"), "x");
+  writeFileSync(join(home, "forks", "c", "scratch", "b.md"), "fork");
+  symlinkSync(join(home, "outside.md"), join(wt, "scratch", "link.md"));
+  writeFileSync(join(wt, "scratch", "big.md"), "x".repeat(65537));
+  linkSync(join(home, "outside.md"), join(wt, "scratch", "hard.md"));
+  const ok = run(["gh", "issue", "comment", "5", "--body-file", "scratch/a.md"], wt);
+  expect(ok.code).toBe(0);
+  expect(ok.log).toContain(`gh issue comment --body ${text} 5\n`);
+  expect(run(["gh", "issue", "comment", "5", "--body-file=scratch/a.md", "-R", "o/r"], wt).log).toContain(`gh issue comment --body ${text} 5 -R o/r\n`);
+  // A switch before the flag, and the project folder's own files, work too.
+  expect(run(["gh", "issue", "create", "--title", "t", "--draft", "--body-file", "scratch/a.md"], wt).code).toBe(0);
+  expect(run(["gh", "issue", "comment", "5", "--body-file", "scratch/b.md"], join(home, "forks", "c")).log).toContain("--body fork");
+  for (const [args, cwd] of [
+    [["--body-file", "/etc/passwd"], wt], [["--body-file", join(wt, "scratch", "a.md")], wt], [["--body-file=~/x"], wt],
+    [["--body-file", "../outside.md"], join(wt, "scratch")], [["--body-file", "scratch/../scratch/a.md"], wt],
+    [["--body-file", "scratch/missing.md"], wt], [["--body-file", "scratch"], wt], [["--body-file", "scratch/link.md"], wt], [["--body-file", "scratch/hard.md"], wt],
+    [["--body-file", "scratch/big.md"], wt], [["--body-file", ".git/secret"], wt], [["--body-file", "-"], wt], [["--body-file"], wt],
+    [["--body-file", "scratch/a.md", "--body-file", "scratch/a.md"], wt], [["--body-file", "scratch/a.md", "--body", "x"], wt],
+    [["--body-file", "outside.md"], home], [["-F", "scratch/a.md"], wt], [["--notes-file", "scratch/a.md"], wt],
+  ] as [string[], string][]) {
+    rmSync(log, { force: true });
+    expect(run(["gh", "issue", "comment", "5", ...args], cwd)).toMatchObject({ code: 2, log: "" });
+  }
+  // Not for the reviewer, and the text after --body is never taken for the flag.
+  expect(run(["review", "gh", "pr", "comment", "5", "--body-file", "scratch/a.md"], wt)).toMatchObject({ code: 2, log: "" });
+  expect(run(["gh", "issue", "comment", "5", "--body", "--body-file"], wt).code).toBe(0);
 });
 
 test("gh runs with a fresh app key from a signed JWT, its own folder and config, and a clean environment", () => {
@@ -394,6 +438,17 @@ test("git fetch fills a mirror only the helper writes, and runs no git in the cl
   expect(run(["git", "fetch", "navigator", "origin"])).toMatchObject({ code: 2 });
 });
 
+// #391: 'git fetch origin main' typed with the remote where the clone name goes names the form that works.
+test("git fetch and push with a remote name first print the clone-first form", () => {
+  makeClone("", "https://github.com/codeapplied/navigator.git", join(home, "navigator"));
+  for (const sub of ["fetch", "push"]) {
+    const r = run(["git", sub, "origin", "main"]);
+    expect(r.code).toBe(2);
+    expect(r.err).toContain(`clone first: /home/joy/.local/bin/gh-app git ${sub} navigator origin${sub === "push" ? " main" : ""}`);
+  }
+  expect(run(["git", "fetch", "nowhere", "main"]).err).toContain("no clone at");
+});
+
 test("git's credential helper replaces every other and answers only github.com over HTTPS", () => {
   makeClone();
   run(["git", "push", "w", "origin", "master"]);
@@ -457,4 +512,119 @@ test("review gh needs its own private key, not the builder's", () => {
   const r = run(["review", "gh", "pr", "view", "5"]);
   expect(r).toMatchObject({ code: 2, log: "" });
   expect(r.err).toContain("reviewer.pem");
+});
+
+// Fixtures for the loop check: what each issue waits on, as the open links GitHub lists.
+const graph = (links: Record<string, string[]>) => {
+  mkdirSync(join(dir, "graph"), { recursive: true });
+  for (const [file, lines] of Object.entries(links)) writeFileSync(join(dir, "graph", file), lines.join("\n") + "\n");
+};
+
+test("a blocked-by link that closes a loop through a sub-issue link is refused, naming the loop (#827)", () => {
+  // The 2026-11-07 shape: #765 is blocked by #812, #812 can't close before its sub-issue #816, #816 is blocked by #765.
+  graph({ "812.sub_issues": ["816 sub-issue"], "816.blocked_by": ["765 blocked-by"] });
+  const r = run(["gh", "issue", "edit", "765", "--add-blocked-by", "812"]);
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("would close a loop");
+  expect(r.err).toContain("#812 has sub-issue #816");
+  expect(r.err).toContain("#816 is blocked by #765");
+  expect(r.err).toContain("#765 is blocked by #812");
+  expect(r.log).not.toContain("issue edit");
+});
+
+test("a plain blocked-by loop, a --parent loop and an --add-blocking loop are refused; a link with no loop runs (#827)", () => {
+  graph({ "2.blocked_by": ["1 blocked-by"] });
+  for (const args of [["edit", "1", "--add-blocked-by", "2"], ["edit", "1", "--add-blocked-by=2"], ["edit", "1", "--add-blocked-by", "#2"],
+    ["edit", "1", "--add-blocked-by", "9,2"], ["edit", "1", "--add-blocked-by", "https://github.com/codeapplied/navigator/issues/2"],
+    ["edit", "1", "-t", "x", "--add-blocked-by", "2"], ["edit", "--add-blocked-by", "2", "1"], ["edit", "1", "--add-blocked-by", "1"]]) {
+    rmSync(log, { force: true });
+    const r = run(["gh", "issue", ...args]);
+    expect([r.code, r.log.includes("issue edit")]).toEqual([2, false]);
+  }
+  // #816 is blocked by #765, which is blocked by #812: making #812 the parent of #816 closes the loop.
+  graph({ "816.blocked_by": ["765 blocked-by"], "765.blocked_by": ["812 blocked-by"] });
+  expect(run(["gh", "issue", "edit", "816", "--parent", "812"])).toMatchObject({ code: 2 });
+  // #1 waits on #2: making #1 block #2 is the same loop.
+  graph({ "1.blocked_by": ["2 blocked-by"] });
+  expect(run(["gh", "issue", "edit", "1", "--add-blocking", "2"])).toMatchObject({ code: 2 });
+  // Links with no loop, and edits with no link flag, reach gh with every argument.
+  rmSync(log, { force: true });
+  graph({ "2.blocked_by": ["3 blocked-by"] });
+  const ok = run(["gh", "issue", "edit", "1", "--add-blocked-by", "2", "--title", "x"]);
+  expect(ok.code).toBe(0);
+  expect(ok.log).toContain("gh issue edit 1 --add-blocked-by 2 --title x\n");
+  rmSync(log, { force: true });
+  const plain = run(["gh", "issue", "edit", "1", "--title", "x"]);
+  expect(plain.code).toBe(0);
+  expect(plain.log).not.toContain("dependencies");
+});
+
+test("the loop check can't be skipped with gh api writes to the link endpoints; reads still run (#827)", () => {
+  for (const w of [["x/issues/1/dependencies/blocked_by", "-f", "issue_id=5"], ["x/issues/1/sub_issues", "-f", "sub_issue_id=5"]]) {
+    rmSync(log, { force: true });
+    const r = run(["gh", "api", "--write", ...w]);
+    expect([r.code, r.err.includes("gh issue edit")]).toEqual([2, true]);
+  }
+  const read = run(["gh", "api", "repos/o/r/issues/1/dependencies/blocked_by"]);
+  expect(read.code).toBe(0);
+});
+
+test("--add-sub-issue is checked like --parent; one issue and one link per edit; a failed read stops the run; graphql and create routes are refused (#827)", () => {
+  // #812 has sub-issue #816 would close: #816 is blocked by #765, #765 by #812.
+  graph({ "816.blocked_by": ["765 blocked-by"], "765.blocked_by": ["812 blocked-by"] });
+  for (const args of [["--add-sub-issue", "816"], ["--add-sub-issue=816"]]) {
+    const r = run(["gh", "issue", "edit", "812", ...args]);
+    expect([r.code, r.err.includes("would close a loop"), r.log.includes("issue edit")]).toEqual([2, true, false]);
+  }
+  graph({});
+  for (const args of [["edit", "1", "--add-blocked-by", "2", "--add-blocking", "2"], ["edit", "1", "5", "--add-blocked-by", "2"],
+    ["edit", "1", "--add-blocked-by", "2,3"], ["create", "--title", "t", "--blocking", "2"], ["create", "--title", "t", "--blocked-by=2"]]) {
+    rmSync(log, { force: true });
+    const r = run(["gh", "issue", ...args]);
+    expect([r.code, r.log.includes("gh issue ")]).toEqual([2, false]);
+  }
+  for (const q of ["mutation { addSubIssue(input: {}) { x } }", "mutation { addBlockedBy(input: {}) { x } }"]) {
+    expect(run(["gh", "api", "--write", "graphql", "-f", `query=${q}`]).code).toBe(2);
+  }
+  // A read GitHub fails stops the edit, with a non-zero exit.
+  const fail = join(bin, "gh");
+  writeFileSync(fail, readFileSync(fail, "utf8").replace('if [ "$1" = api ]; then', 'if [ "$1" = api ]; then\n  echo "gh $*" >> "' + log + '"; exit 1'));
+  rmSync(log, { force: true });
+  const r = run(["gh", "issue", "edit", "1", "--add-blocked-by", "2"]);
+  expect([r.code, r.err.includes("couldn't read"), r.log.includes("gh issue edit")]).toEqual([2, true, false]);
+});
+
+test("removing a link, and a batch edit with no link flag, still run; a value-taking flag's number is no second issue (#827)", () => {
+  graph({});
+  for (const args of [["edit", "812", "--remove-blocked-by", "816"], ["edit", "812", "--remove-blocking", "816"], ["edit", "812", "--remove-sub-issue", "816"],
+    ["edit", "101", "102", "--add-label", "x"], ["edit", "1", "--add-blocked-by", "2", "--milestone", "7"]]) {
+    rmSync(log, { force: true });
+    const r = run(["gh", "issue", ...args]);
+    expect([r.code, r.log.includes("gh issue edit " + args.slice(1).join(" "))]).toEqual([0, true]);
+  }
+});
+
+test("gh issue close is refused while the issue has an open sub-issue, naming each and the two ways out (#918)", () => {
+  // the fake answers the endpoint with the lines the --jq would print
+  graph({ "830.sub_issues": ["  #918 Follow-ups never sub-issues", "  #919 another"] });
+  for (const args of [["close", "830"], ["close", "#830", "-c", "done"], ["close", "-r", "completed", "830"], ["close", "https://github.com/codeapplied/navigator/issues/830"]]) {
+    rmSync(log, { force: true });
+    const r = run(["gh", "issue", ...args]);
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("#830 has open sub-issues");
+    expect(r.err).toContain("#918 Follow-ups never sub-issues");
+    expect(r.err).toContain("#919 another");
+    expect(r.err).toContain("close it first");
+    expect(r.err).toContain("follow-up");
+    expect(r.log).not.toContain("issue close");
+  }
+});
+
+test("gh issue close runs when the issue has no open sub-issue; two issues at once are refused (#918)", () => {
+  const r = run(["gh", "issue", "close", "830"]);
+  expect(r.code).toBe(0);
+  expect(r.log).toContain("gh issue close 830");
+  expect(run(["gh", "issue", "close", "1", "2"]).code).toBe(2);
+  // --duplicate-of takes a number that is no second issue to close
+  expect(run(["gh", "issue", "close", "830", "-r", "duplicate", "--duplicate-of", "7"]).code).toBe(0);
 });

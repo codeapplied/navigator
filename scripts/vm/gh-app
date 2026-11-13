@@ -22,7 +22,8 @@
 # Claude runs this outside its sandbox (sandbox.excludedCommands), so like gh-public it trusts nothing a
 # sandboxed command can write: the shebang's 'env -i' starts bash with an empty environment, gh gets its
 # own config and an empty working folder, and git never runs with a key inside a folder the sandbox can
-# write. It refuses anything that could print a key, read a local file into GitHub, or start another program.
+# write. It refuses anything that could print a key, read a local file into GitHub, or start another program;
+# the one file it reads is a '--body-file' text inside the repo (body_text, #834).
 #
 # It runs as navi-keys, the only account that can read the keys (#337): ~/.local/bin/gh-app is
 # scripts/vm/navi-keys-forward, which runs the copy in /usr/local/lib/navi-keys through its own sudo
@@ -43,7 +44,7 @@ API=https://api.github.com
 
 APP_ID=5267191
 # An app key works only inside the install it came from: the personal account's. The app can't reach
-# the Projects board (GitHub keeps personal-account boards out of an app's reach); gh-project does.
+# the Projects board (GitHub keeps personal-account boards out of an app's reach); the board needs no key since #941.
 OWNER=codeapplied
 OWNER_INSTALLATION=170077555
 STATE="$HOME/gh-app"
@@ -134,7 +135,7 @@ check_gh() {
       # file input: -F/--body-file/--notes-file/--recover/--template/--input/--env-file and any @file
       # value. -[!-]*F* and -[!-]*T* catch short flags bundled with F or T, such as -wF.
       -F*|--body-file*|--notes-file*|--recover*|-T*|--template*|-[!-]*F*|-[!-]*T*|--input*|--env-file*|@*|*=@*)
-        refuse "'$a': file input is not allowed; pass the text with --body or -f" ;;
+        refuse "'$a': file input is not allowed; pass the text with --body or -f, or '--body-file scratch/x.md' (a relative path inside the repo, #834)" ;;
       # A path argument (release assets, and anything a missed flag would read) can only name files
       # in the empty working folder: absolute, home and parent paths are refused. API endpoints go
       # without the leading slash ('gh api user', not 'gh api /user').
@@ -144,6 +145,61 @@ check_gh() {
     # For secret and variable, -f is --env-file.
     case "$sub $a" in "secret set -f"*|"variable set -f"*) refuse "'$a': file input is not allowed; pass the value with --body" ;; esac
   done
+}
+
+# '--body-file <path>' (#834, reverses #104's blanket refusal) is read here and handed to gh as
+# '--body <text>', so gh never opens a file and the folder it runs in doesn't matter. Only the long
+# flag, and only a relative path: absolute, ~ and .. paths keep refusing in check_gh. The file is opened
+# once; its real path (links resolved, read from the open file, so a swap after the check changes
+# nothing) must sit under the project checkout or a clone in $FORKS, outside .git and every dot
+# folder but the project's own worktrees. $DATA is left out: it holds the logins. Not for 'review'.
+BODY_MAX=65536
+body_text() { # <relative path>: prints the file's text
+  local rel=$1 fd real root rest
+  [[ $rel != "" && $rel != /* && $rel != ~* && $rel != -* && $rel != ../* && $rel != */../* && $rel != */.. && $rel != .. ]] ||
+    refuse "'--body-file $rel': only a path inside the working folder is allowed, relative to it (scratch/x.md), no /, ~ or .."
+  { exec {fd}<"$rel"; } 2>/dev/null || refuse "'--body-file $rel': no readable file there"
+  real=$(readlink "/proc/self/fd/$fd") || refuse "'--body-file $rel': no readable file there"
+  root=
+  case "$real" in
+    "$PROJECT"/*) root=$PROJECT ;;
+    "$FORKS"/*/*) root=${real#"$FORKS"/}; root=$FORKS/${root%%/*} ;;
+  esac
+  [ -n "$root" ] || refuse "'--body-file $rel': the file is outside the repo (it is $real); file input is allowed only inside the project checkout or a clone in $FORKS"
+  rest=${real#"$root"/}
+  [ "$root" != "$PROJECT" ] || rest=${rest#.claude/worktrees/*/}
+  [[ $rest != .* && $rest != */.* ]] || refuse "'--body-file $rel': a path inside .git or another dot folder is not allowed"
+  [ -f "/proc/self/fd/$fd" ] || refuse "'--body-file $rel': not a regular file"
+  # A second name (hard link) hides where the file really lives: readlink gives only the name it was opened by.
+  [ "$(stat -L -c %h "/proc/self/fd/$fd")" = 1 ] || refuse "'--body-file $rel': a file with a second name (hard link) is not allowed"
+  [ "$(stat -L -c %s "/proc/self/fd/$fd")" -le "$BODY_MAX" ] || refuse "'--body-file $rel': longer than $BODY_MAX bytes, GitHub's body limit"
+  cat <&"$fd"
+  exec {fd}<&-
+}
+# Sets 'rewritten' to the words with a '--body-file' swapped for '--body <text>', moved to just after
+# the subcommand: check_gh reads a body as text only when the word before it is no flag.
+body_files() {
+  local a prev= text= found=
+  # Sets text and found. The x keeps the file's trailing newlines through the substitution; a refusal inside it ends the run.
+  load_body() { text=$(body_text "$1" && echo x) || exit 2; text=${text%x}; found=1; }
+  rewritten=()
+  for a in "$@"; do
+    if [ "$found" = next ]; then load_body "$a"; prev=$a; continue; fi
+    # The words after --title/--body/-t/-b are text, even one spelled --body-file.
+    case "$prev" in --title|--body|-t|-b) rewritten+=("$a"); prev=; continue ;; esac
+    case "$a" in
+      --body-file) [ -z "$found" ] || refuse "'--body-file' given twice"; found=next ;;
+      --body-file=*) [ -z "$found" ] || refuse "'--body-file' given twice"; load_body "${a#*=}" ;;
+      *) rewritten+=("$a") ;;
+    esac
+    prev=$a
+  done
+  [ "$found" != next ] || refuse "'--body-file' needs a path"
+  if [ -n "$found" ]; then
+    # gh reads a body as one word, trailing newlines kept; a body flag already there would clash.
+    for a in "${rewritten[@]}"; do case "$a" in --body|-b|--body=*|-b?*) refuse "'--body-file' with --body: pick one" ;; esac; done
+    rewritten=("${rewritten[0]}" "${rewritten[1]:-}" --body "$text" "${rewritten[@]:2}")
+  fi
 }
 
 # A gh api call that changes something must say so, as 'gh api --write <args>': the ask rule on
@@ -257,6 +313,138 @@ for i in "${!pins[@]}"; do
   export "GIT_CONFIG_KEY_$i=${pins[$i]%%=*}" "GIT_CONFIG_VALUE_$i=${pins[$i]#*=}"
 done
 
+# A link that closes a loop is refused (#827). Two links mean "A cannot finish before B": A is blocked
+# by B, and a parent has a sub-issue (GitHub's blocked-by list leaves the second out, which is how
+# #765, #812 and #816 closed a loop on 2026-11-07, #826). 'gh issue edit' with --add-blocked-by,
+# --add-blocking or --parent walks both links from the new edge's far end; reaching the near end
+# means the new link closes a loop. Only open issues count: a closed one gates nothing.
+# gh api writes to the two link endpoints are refused, so this check can't be skipped.
+loop_nodes=0
+waits_on() { # <repo> <n>: the open issues <n> waits on, one 'number kind' line each
+  local r=$1 n=$2 out
+  out=$(GH_TOKEN=$key GH_REPO=$r gh api "repos/$r/issues/$n/dependencies/blocked_by?per_page=100" \
+    --jq '.[] | select(.state == "open") | "\(.number) blocked-by"' </dev/null) || refuse "couldn't read #$n's blockers, so the loop check can't run"
+  [ -z "$out" ] || printf '%s\n' "$out"
+  out=$(GH_TOKEN=$key GH_REPO=$r gh api "repos/$r/issues/$n/sub_issues?per_page=100" \
+    --jq '.[] | select(.state == "open") | "\(.number) sub-issue"' </dev/null) || refuse "couldn't read #$n's sub-issues, so the loop check can't run"
+  [ -z "$out" ] || printf '%s\n' "$out"
+}
+# Refuses when <to> already waits on <from>, directly or through other issues, as the new link is
+# '<from> waits on <to>'; <kind> is blocked-by or sub-issue.
+refuse_loop() { # <repo> <from> <to> <kind>
+  local r=$1 from=$2 to=$3 kind=$4 cur num k line path= step edges
+  [ "$from" != "$to" ] || refuse "#$from can't be linked to itself"
+  local -A prev=() how=() seen=([$to]=1)
+  local queue=("$to") i=0
+  while [ "$i" -lt "${#queue[@]}" ]; do
+    cur=${queue[$i]}; i=$((i + 1))
+    [ "$i" -le 200 ] || refuse "the loop check passed 200 issues and stopped; check #$from and #$to by hand"
+    # Read first, so a failed read stops the run: a refusal inside <(...) would only end that helper.
+    edges=$(waits_on "$r" "$cur") || exit 2
+    while read -r num k; do
+      [ -n "$num" ] || continue
+      [ -z "${seen[$num]:-}" ] || continue
+      seen[$num]=1 prev[$num]=$cur how[$num]=$k
+      if [ "$num" = "$from" ]; then
+        # The way back from <from> to <to>, one line per link, then the new link that closes it.
+        step=$num
+        while [ "$step" != "$to" ]; do
+          line="#${prev[$step]} ${how[$step]/blocked-by/is blocked by} #$step"
+          path="${line/sub-issue/has sub-issue}"$'\n'"$path"
+          step=${prev[$step]}
+        done
+        refuse "that link would close a loop, so nothing was changed. The loop:
+$(printf '%s' "$path" | sed 's/^/  /')
+  and the new link: #$from $([ "$kind" = blocked-by ] && echo "is blocked by" || echo "has sub-issue") #$to"
+      fi
+      queue+=("$num")
+    done <<<"$edges"
+  done
+}
+# Reads the link flags of 'gh issue edit <n> ...' and checks each new link.
+check_loops() { # <gh args after 'issue edit'>
+  local r="$OWNER/navigator" n= a next= flag= v extra=
+  local -a links=()
+  for a in "$@"; do
+    if [ -n "$next" ]; then
+      case "$next" in
+        repo) r=$a ;;
+        skip) ;;
+        *) links+=("$next $a") ;;
+      esac
+      next=; continue
+    fi
+    case "$a" in
+      -R|--repo) next=repo ;;
+      --repo=*) r=${a#*=} ;;
+      -R?*) r=${a#-R} ;;
+      --add-blocked-by|--add-blocking|--parent|--add-sub-issue) next=$a ;;
+      --add-blocked-by=*|--add-blocking=*|--parent=*|--add-sub-issue=*) links+=("${a%%=*} ${a#*=}") ;;
+      # Flags that take a value: the value is no issue, even when it is a number (--remove-blocked-by 816).
+      --remove-blocked-by|--remove-blocking|--remove-sub-issue|-m|--milestone|--add-label|--remove-label|--add-assignee|--remove-assignee|--add-project|--remove-project|--type|-t|--title|-b|--body|-F|--body-file) next=skip ;;
+      -*) ;;
+      # Only a number or issue URL is an issue; other words are flag values. A second one is noted and
+      # refused below only when a link flag is present, so a plain batch edit still runs.
+      *) [[ "$a" =~ ^#?[0-9]+$ || "$a" == https://*/issues/* ]] || continue
+         if [ -z "$n" ]; then n=$a; else extra=$a; fi ;;
+    esac
+  done
+  [ ${#links[@]} -gt 0 ] || return 0
+  [ -z "$extra" ] || refuse "link one issue at a time: 'gh issue edit' with a link flag takes a single issue number"
+  # Each link is walked against GitHub as it is now, so two new links in one command could close a loop together.
+  [ ${#links[@]} -eq 1 ] && [[ "${links[0]#* }" != *,* ]] || refuse "add one link per command, so each is checked against the links before it"
+  [[ "$r" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || refuse "'$r' is not <owner>/<repo>"
+  [[ "$n" =~ ^#?([0-9]+)$ ]] || refuse "name the issue by its number to link it, not '$n'"
+  n=${BASH_REMATCH[1]}
+  for a in "${links[@]}"; do
+    flag=${a%% *}
+    local -a nums
+    IFS=, read -ra nums <<<"${a#* }"
+    for v in "${nums[@]}"; do
+      v=${v//[[:space:]]/}
+      [[ "$v" =~ ^#?([0-9]+)$ || "$v" =~ ^https://github\.com/[^/]+/[^/]+/issues/([0-9]+)$ ]] || refuse "name a linked issue by its number, not '$v'"
+      v=${BASH_REMATCH[1]}
+      case "$flag" in
+        --add-blocked-by) refuse_loop "$r" "$n" "$v" blocked-by ;;
+        --add-blocking) refuse_loop "$r" "$v" "$n" blocked-by ;;
+        --parent) refuse_loop "$r" "$v" "$n" sub-issue ;;
+        --add-sub-issue) refuse_loop "$r" "$n" "$v" sub-issue ;;
+      esac
+    done
+  done
+}
+
+# 'gh issue close <n>' is refused while <n> has an open sub-issue (#918): the child would sit under a
+# closed parent, where next-issue.ts never offers it again. A sub-issue is a piece of its parent, so it
+# closes first; a follow-up is its own issue linked 'Follow-up of #A', never a sub-issue.
+check_close() { # <gh args after 'issue close'>
+  local r="$OWNER/navigator" n= a next= open
+  for a in "$@"; do
+    if [ -n "$next" ]; then
+      [ "$next" != repo ] || r=$a
+      next=; continue
+    fi
+    case "$a" in
+      -R|--repo) next=repo ;;
+      --repo=*) r=${a#*=} ;;
+      -R?*) r=${a#-R} ;;
+      -c|--comment|-r|--reason|--duplicate-of) next=skip ;;
+      -*) ;;
+      *) [[ "$a" =~ ^#?[0-9]+$ || "$a" == https://*/issues/* ]] || continue
+         [ -z "$n" ] || refuse "close one issue at a time, so each is checked for open sub-issues"
+         n=$a ;;
+    esac
+  done
+  [ -n "$n" ] || return 0
+  [[ "$r" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || refuse "'$r' is not <owner>/<repo>"
+  n=${n##*/}; n=${n#\#}
+  open=$(GH_TOKEN=$key GH_REPO=$r gh api "repos/$r/issues/$n/sub_issues?per_page=100" \
+    --jq '.[] | select(.state == "open") | "  #\(.number) \(.title)"' </dev/null) || refuse "couldn't read #$n's sub-issues, so the close check can't run"
+  [ -z "$open" ] || refuse "#$n has open sub-issues, so it isn't closed (a child left under a closed parent is never offered again, #918):
+$open
+Two ways out for each: close it first, or move it out as a follow-up: gh issue edit $n --remove-sub-issue <child>, then name 'Follow-up of #$n' in the child's body."
+}
+
 start() {
   mkdir -p -m 700 "$STATE/gh" "$STATE/cwd"
   [ -z "$(ls -A "$STATE/cwd")" ] || refuse "$STATE/cwd must be empty"
@@ -308,6 +496,8 @@ if [ "$cmd" = gh ] && [ "${1:-}" = api ]; then
   write=
   if [ "${2:-}" = --write ]; then write=1; set -- api "${@:3}"; fi
   for a in "$@"; do [ "$a" != --write ] || refuse "--write goes right after 'api': gh-app gh api --write <args>"; done
+  # A write to the link endpoints skips the loop check in 'gh issue edit' (#827).
+  [ -z "$write" ] || [[ "$*" != *dependencies/blocked_by* && "$*" != *sub_issue* && "${*,,}" != *addsubissue* && "${*,,}" != *addblockedby* ]] || refuse "link issues with 'gh issue edit --add-blocked-by' or '--parent', which refuse a loop (#827); gh api doesn't"
   if [ -z "$write" ] && api_write "${@:2}"; then
     retry=() put=
     for a in "${typed[@]}"; do
@@ -323,9 +513,17 @@ branch_re='^[A-Za-z0-9_][A-Za-z0-9._/-]*$'
 case "$cmd" in
   gh)
     [ "$mode" != review ] || check_review "$@"
+    if [ "$mode" != review ]; then body_files "$@"; set -- "${rewritten[@]}"; fi
     check_gh "$@"
     key=$(app_token)
     start
+    [ "$1 ${2:-}" != "issue edit" ] || check_loops "${@:3}"
+    [ "$1 ${2:-}" != "issue close" ] || check_close "${@:3}"
+    if [ "$1 ${2:-}" = "issue create" ]; then
+      for a in "${@:3}"; do
+        case "$a" in --blocked-by|--blocking|--blocked-by=*|--blocking=*) refuse "link a new issue with 'gh issue edit --add-blocked-by' after creating it, which checks for a loop (#827)" ;; esac
+      done
+    fi
     # Commands that need a repo get navigator unless they name one; the working folder holds no clone.
     # stdin is closed: a redirect on the caller's command line runs outside the sandbox and could feed
     # gh a file the sandbox can't read ('--body-file -', 'secret set' with no --body).
@@ -367,7 +565,13 @@ case "$cmd" in
         # The destination is read from the clone's config as plain data and must be one of the job
         # seeker's own repos on github.com, where the app is installed.
         conf="$src_dir/.git/config"
-        [ -f "$conf" ] || refuse "no clone at $src_dir"
+        if [ ! -f "$conf" ]; then
+          # A remote name where the clone name goes ('git fetch origin main'): name the form that works (#391).
+          if [ -f "$PROJECT/.git/config" ] && git config --file "$PROJECT/.git/config" --get "remote.$clone.url" >/dev/null; then
+            refuse "$sub takes <clone> <remote>, clone first: /home/joy/.local/bin/gh-app git $sub navigator $clone$([ "$sub" = push ] && echo " $remote $*")"
+          fi
+          refuse "no clone at $src_dir"
+        fi
         [ -z "$(git config --file "$conf" --get "remote.$remote.pushurl" || true)" ] || refuse "remote '$remote' has a pushurl; $sub refuses it"
         url=$(git config --file "$conf" --get "remote.$remote.url") || refuse "no remote '$remote' in $clone"
         [[ "$url" =~ ^https://github\.com/$OWNER/([A-Za-z0-9_.-]+)$ ]] ||

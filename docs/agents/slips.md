@@ -22,7 +22,7 @@ Due when what's-waiting shows `Slips review: weekly report due`, or when the job
    - **Slow finds**: in each most-searched chat, read the searches and what followed. Each file or fact Claude hunted for gets a **navigation pointer**: one line, in the doc Claude was reading at the time, naming where it lives.
    - **No-ops**: read `~/.claude/CLAUDE.md`, `~/.claude/rules/*.md`, navigator `CLAUDE.md` and `AGENTS.md` sentence by sentence. A no-op is a sentence that changes nothing versus Claude's default, repeats another line, or names something that no longer exists; propose deleting the whole sentence.
 8. **Write the report** to `docs/slips/<YYYY-MM-DD>.md` (IST date), in the shape below. Quote error text, never a token, key or password.
-9. **Propose the fixes and removals** to the job seeker in plain words. Each yes becomes its own issue with a Track (`AGENTS.md`, Filing an issue).
+9. **Propose the fixes and removals** to the job seeker in plain words. Each yes becomes its own issue with its labels (`AGENTS.md`, Filing an issue).
 10. **Close the insights pane** (Claude's own) and commit the report.
 
 Done when the report is committed, every repeated kind and every `/insights` finding sits in it as a slip or a tool problem, every costly call and most-searched chat has a verdict, every always-loaded file was read for no-ops, and each proposal has the job seeker's yes or no.

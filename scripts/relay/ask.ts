@@ -122,7 +122,6 @@ export interface Deps {
   edit: (commentId: number, body: string) => void;
   label: (issue: number) => void;      // set you-next
   relabel: (issue: number) => void;    // let the Choices check move the label once nothing waits
-  release: (issue: number) => void;    // free the board claim
   testOf: (issue: number) => number | null; // the issue a test issue was opened for
   ownIssue: () => number | null;
   armed: (q: string) => boolean;       // a wait.ts for the question is running (#880)
@@ -147,10 +146,6 @@ export const github: Deps = {
   relabel: (issue) => {
     const r = Bun.spawnSync(["bun", `${import.meta.dir}/../choices.ts`, "check", String(issue), "--apply"], { env: { ...process.env, CHOICES_GH: GH.join(" ") } });
     if (r.exitCode !== 0) throw new Error(`choices check: ${r.stderr.toString().trim()}`);
-  },
-  release: (issue) => {
-    const r = Bun.spawnSync(["/home/joy/.local/bin/gh-project", "release", String(issue)]);
-    if (r.exitCode !== 0) throw new Error(`gh-project release: ${r.stderr.toString().trim()}`);
   },
   testOf: (issue) => {
     const r = JSON.parse(gh(["api", `repos/${OWNER}/${NAME}/issues/${issue}`]));
@@ -269,14 +264,10 @@ export function tidy(issue: number, deps: Deps = github) {
     done.push(l.id);
   }
   const waiting = lives.filter((l) => WAITING.includes(l.state as State));
-  const lastEnd = Math.max(0, ...lives.flatMap((l) => l.history.filter((h) => h.event === "end").map((h) => h.at)));
-  const botSince = comments.some((c) => is(c.author, ASKER) && c.createdAt > lastEnd && !/<!-- relay-(tidied|dismissed|reopened) /.test(c.body));
-  let released = false;
-  // Every tidy with an expired question retries the release and the label, so one that failed is not left stuck.
+  // Every tidy with an expired question retries the label, so one that failed is not left stuck.
   const expired = lives.some((l) => l.state === "expired");
-  if (expired && !waiting.length && !botSince) { deps.release(issue); released = true; }
   if (expired) deps.relabel(issue);
-  return { tidied: done, released, waiting: waiting.map((l) => l.id) };
+  return { tidied: done, waiting: waiting.map((l) => l.id) };
 }
 
 export function look(issue: number, deps: Deps = github) {
@@ -343,7 +334,7 @@ if (import.meta.main) {
       console.log(`${idArg} superseded by ${q.id}: ${q.url}\nfingerprint ${q.fp}\nexpires ${q.expires}`);
     } else if (cmd === "tidy" && issue) {
       const r = tidy(issue);
-      console.log(`tidied: ${r.tidied.join(", ") || "none"}; claim ${r.released ? "freed" : "kept"}; waiting: ${r.waiting.join(", ") || "none"}`);
+      console.log(`tidied: ${r.tidied.join(", ") || "none"}; waiting: ${r.waiting.join(", ") || "none"}`);
     } else {
       console.error("usage: bun scripts/relay/ask.ts post|look|withdraw|supersede|tidy <issue> [Q-id] [--kind k --action \"...\" --option \"...\" --minutes N]");
       process.exit(2);

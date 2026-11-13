@@ -4,7 +4,7 @@ import { test, expect } from 'bun:test'
 // and drawing run in Claude Code's test kit: plugins/catch-tray/tests (claude plugin test).
 
 import {
-  EMPTY, addNote, applyText as applyAll, contextNote, drop, chatOf, checks, helperPrompt, helperResult, markFiling, proofCommand, settle, helperSteps, labelsOf, boardCommand, boardOf, stepsWarning, nudged, numbered, phoneCommand, phoneList,
+  EMPTY, addNote, applyText as applyAll, contextNote, drop, chatOf, checks, helperPrompt, helperResult, markFiling, proofCommand, settle, helperSteps, labelsOf, stepsWarning, nudged, numbered, phoneCommand, phoneList,
   reopen, trapLines, clean, waiting, watch, type Tray, CARRY_MS, carried, leftOnClear,
 } from '../../plugins/catch-tray/hooks/tray'
 import { unpinnedFilings } from '../../plugins/parking-band/hooks/trail'
@@ -27,10 +27,10 @@ test('a 🔔 side note makes a row: topic, sentence, 💡 tip; 🪤 catch starts
 })
 
 test('a side note keeps the reply text around it, cut to 2000 characters, as data for the filing helper (#670)', () => {
-  const one = trapLines(`I ran \`gh-project start 474\` and it printed "no such field".\n${note('Board', 'start failed')}\nThe board was last synced at 09:00.`)
+  const one = trapLines(`I ran \`ship open 474\` and it printed "no such field".\n${note('Board', 'start failed')}\nThe board was last synced at 09:00.`)
   expect(one).toHaveLength(1)
   const c = (one[0] as { context?: string }).context!
-  expect(c).toBe('I ran \`gh-project start 474\` and it printed no such field . [the side note stood here] The board was last synced at 09:00.')
+  expect(c).toBe('I ran \`ship open 474\` and it printed no such field . [the side note stood here] The board was last synced at 09:00.')
   const long = trapLines(`${'x'.repeat(5000)}END\n${note('Long')}\n${'y'.repeat(900)}`)[0] as { context?: string }
   expect(long.context!.length).toBeLessThanOrEqual(2040)
   expect(long.context).toContain('xEND')
@@ -310,54 +310,38 @@ test('the cleared chat takes them back once, merged by name; an old hand-over is
   expect(carried([], [], undefined, 0)).toEqual({ here: [], seen: [] })
 })
 
-test("the helper is asked for Track, Size, Priority and labels, and a STEPS line before its RESULT (#481)", () => {
+test("the helper is asked for labels, and a STEPS line before its RESULT (#481, #940)", () => {
   const p = helperPrompt({ name: 'x' }, '')
-  expect(p).toContain('Track, Size, Priority, labels and links')
-  expect(p).toContain('/home/joy/.local/bin/gh-project')
-  expect(p).toContain('STEPS: track done · size done · priority failed <reason> · labels done')
+  expect(p).toContain('then labels and links')
+  expect(p).toContain('STEPS: labels done (or: labels failed <reason>)')
   expect(p).toContain('After a comment, no STEPS line')
 })
 
-test("the STEPS line is read step by step, done or failed with its reason; none is undefined (#481)", () => {
-  const a = 'Filed.\nSTEPS: track done · size done · priority failed unknown owner type · labels failed: label "x" not found\nRESULT: filed https://github.com/codeapplied/navigator/issues/77'
-  expect(helperSteps(a)).toEqual({
-    track: { done: true, reason: '' }, size: { done: true, reason: '' },
-    priority: { done: false, reason: 'unknown owner type' }, labels: { done: false, reason: 'label x not found' },
-  })
-  expect(helperSteps('STEPS: Track done; Size failed limit')).toMatchObject({ track: { done: true }, size: { done: false, reason: 'limit' } })
+test("the STEPS line is read for labels, done or failed with its reason; none is undefined (#481, #940)", () => {
+  const a = 'Filed.\nSTEPS: labels failed: label "x" not found\nRESULT: filed https://github.com/codeapplied/navigator/issues/77'
+  expect(helperSteps(a)).toEqual({ labels: { done: false, reason: 'label x not found' } })
+  expect(helperSteps('STEPS: Labels done')).toMatchObject({ labels: { done: true } })
   expect(helperSteps('RESULT: filed x')).toBeUndefined()
   expect(labelsOf('2026-10-19T05:02:10Z\tsetup,claude-next\n')).toEqual(['setup', 'claude-next'])
   expect(labelsOf('2026-10-19T05:02:10Z\t\n')).toEqual([])
 })
 
-test("gh-project fields is read as the board; exit 3 is the spent budget, anything else unread (#481)", () => {
-  expect(boardCommand(77)).toEqual(['/home/joy/.local/bin/gh-project', 'fields', '77'])
-  expect(boardOf({ exitCode: 0, stdout: '#77\tVM & tools\tS\tP2\n' })).toEqual({ track: 'VM & tools', size: 'S', priority: 'P2' })
-  expect(boardOf({ exitCode: 0, stdout: '#77\t\t\t\n' })).toEqual({ track: '', size: '', priority: '' })
-  expect(boardOf({ exitCode: 3, stdout: '' })).toBe('spent')
-  expect(boardOf({ exitCode: 1, stdout: '' })).toBe('unread')
-  expect(boardOf(undefined)).toBe('unread')
-})
-
-test("GitHub decides what is missing; the STEPS line only gives the reason (#481)", () => {
-  const all = { track: 'VM & tools', size: 'S', priority: 'P2' }
-  const said = helperSteps('STEPS: track done · size done · priority failed unknown owner type · labels done')
-  expect(stepsWarning(said, ['setup'], all)).toBeUndefined()
+test("GitHub decides what is missing; the STEPS line only gives the reason (#481, #940)", () => {
+  const said = helperSteps('STEPS: labels done')
+  expect(stepsWarning(said, ['setup'])).toBeUndefined()
   // A failed step GitHub shows done anyway: no ⚠.
-  expect(stepsWarning(helperSteps('STEPS: track failed x · size failed x · priority failed x · labels failed x'), ['setup'], all)).toBeUndefined()
-  expect(stepsWarning(said, ['setup'], { ...all, priority: '' })).toBe('Priority not set: unknown owner type')
-  expect(stepsWarning(said, [], { ...all, track: '' })).toBe('Track not set (the helper said done) · labels not set (the helper said done)')
-  expect(stepsWarning(undefined, ['setup'], all)).toBe('steps not reported')
-  expect(stepsWarning(undefined, [], { track: '', size: '', priority: '' })).toBe('steps not reported · Track not set · Size not set · Priority not set · labels not set')
-  expect(stepsWarning(said, ['setup'], 'spent')).toBe("board not checked: GitHub's hourly limit is used up")
-  expect(stepsWarning(said, ['setup'], 'unread')).toBe('board not checked')
+  expect(stepsWarning(helperSteps('STEPS: labels failed x'), ['setup'])).toBeUndefined()
+  expect(stepsWarning(said, [])).toBe('labels not set (the helper said done)')
+  expect(stepsWarning(helperSteps('STEPS: labels failed unknown label'), [])).toBe('labels not set: unknown label')
+  expect(stepsWarning(undefined, ['setup'])).toBe('steps not reported')
+  expect(stepsWarning(undefined, [])).toBe('steps not reported · labels not set')
 })
 
 test("a filed row keeps the steps ⚠ beside ✓ #n, on the phone list too (#481)", () => {
   const t = markFiling(applyText(EMPTY, CATCH, 'c1'), 'here', G)
-  const done = settle(t, 'here', G, { kind: 'filed', issue: 77, warn: 'Priority not set: unknown owner type' })
-  expect(done.here[0]).toMatchObject({ status: 'filed', issue: 77, warn: 'Priority not set: unknown owner type' })
-  expect(phoneList(done, [])).toContain(`✓ #77 ${G} ⚠ Priority not set: unknown owner type`)
+  const done = settle(t, 'here', G, { kind: 'filed', issue: 77, warn: 'labels not set: unknown label' })
+  expect(done.here[0]).toMatchObject({ status: 'filed', issue: 77, warn: 'labels not set: unknown label' })
+  expect(phoneList(done, [])).toContain(`✓ #77 ${G} ⚠ labels not set: unknown label`)
   expect(settle(t, 'here', G, { kind: 'filed', issue: 77 }).here[0]!.warn).toBeUndefined()
 })
 

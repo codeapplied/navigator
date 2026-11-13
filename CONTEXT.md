@@ -266,8 +266,12 @@ The SHA-256 a Question's choice marker carries as `fp=`: `fingerprint()` in `scr
 _Avoid_: Hash, checksum, plan ID
 
 **Parent chat**:
-The chat the job seeker asked to work on an issue: it opens the build panes for that issue's family, watches each to its end, pings a build on an answered Question, and opens the next issue's pane, up to the cap of 5 (#873, #869). When it is gone, the reconciler (`scripts/relay/reconcile.ts`, every 5 min) reopens an answered Question no chat spent in 10 min (#870).
+The chat the job seeker asked to work on an issue: it opens the build panes for that issue's family, watches each to its end, pings a build on an answered Question, and opens the next issue's pane (#873, #869). When it is gone, the reconciler (`scripts/relay/reconcile.ts`, every 5 min) reopens an answered Question no chat spent in 10 min (#870).
 _Avoid_: Commander (its old name, #848, #851, #860), launcher, orchestrator
+
+**Clean stop**:
+The state in which a parent may `/exit` its own child: still the chat the launch record names, idle, and no open Question of its own (asked, nudged, or answered and not yet spent). `family.ts` reads all three live right before typing; any failing row refuses and names it. No change map is needed. Unsaved, unpushed and git-ignored files are the `/exit` backstop's job, for every `/exit` (#924, reversing #883's change-map row).
+_Avoid_: Done, finished (a child on an open issue may be clean with work left)
 
 **Orphaned answer**:
 A Question answered by the job seeker that no chat spent within 10 min, on an open issue with no live chat in its worktree. The reconciler claims the issue, opens one fresh chat for it and posts a `relay-reopened` marker, once per Question; one it may not open (unsaved work, a live chat, a closed issue, a full cap) stays on what's-waiting's list with why (#870).

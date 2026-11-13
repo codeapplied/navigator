@@ -98,6 +98,21 @@ test("a pane naming CLAUDE_FROM joins that chat's window, not the job seeker's; 
   expect(O("capture-pane", "-p")).not.toContain("Claude pane opened: from-tab3");
 });
 
+// An issue's build names its opener as NAVI_PARENT (#873) and sits beside it the same way (#920).
+test("a pane naming NAVI_PARENT joins that chat's window, not the job seeker's; NAVI_PARENT=none falls back", () => {
+  const chat = T("new-window", "-d", "-P", "-F", "#{pane_id}", "-n", "tab4", "bash");
+  const mineBefore = userWindow().length;
+  T("new-window", "-d", "-n", "build-of-tab4", `CLAUDE_PANE=1 NAVI_PARENT=${chat} bash`);
+  settle();
+  expect(panes().filter((p) => p.window === "tab4").length).toBe(2);
+  expect(panes().some((p) => p.window === "build-of-tab4")).toBe(false);
+  expect(userWindow().length).toBe(mineBefore);
+  expect(O("capture-pane", "-p")).not.toContain("Claude pane opened: build-of-tab4");
+  T("new-window", "-d", "-n", "no-opener", "CLAUDE_PANE=1 NAVI_PARENT=none bash");
+  settle();
+  expect(userWindow().length).toBe(mineBefore + 1);
+});
+
 test("CLAUDE_FROM naming a pane that is gone falls back to beside the job seeker's pane", () => {
   const before = userWindow().length;
   T("new-window", "-d", "-n", "orphan", "CLAUDE_PANE=1 CLAUDE_FROM=%9999 bash");

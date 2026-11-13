@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# account-alert: tells the job seeker when the signed-in Claude account nears its usage limit, and after
+# each account swap (navigator #927). A person presses Switch; nothing here swaps (#927 D8).
+#
+#   account-alert near <from> <pct> <window end, ISO> [<to>]   once per 5-hour window, however many chats ask
+#   account-alert swapped <from> <to>                          after claude-account use
+#   account-alert at                                           the alert line in %, or "off"
+#   account-alert log [n]                                      the last n alerts and swaps (default 20)
+#
+# Each alert flashes every attached tmux client for 6 s and is written to the log. Only the line after a
+# swap goes to the phone, by ntfy (#927 D9; the limit alert stays on the VM screen, Q-927-4), when
+# ~/.config/claude-accounts/ntfy-topic holds a topic name. The topic name works as a password: never
+# print it. Settings, ~/.config/claude-accounts/alert.conf, one per line:
+#   alert=off        turns every alert and notice off (default on)
+#   at=90            the alert line in % (default 90, from #927's readings)
+# Tests: bun test scripts/vm/account-alert.test.ts
+set -euo pipefail
+umask 077
+
+store=${CLAUDE_ACCOUNTS_DIR:-$HOME/.local/state/claude-accounts}
+conf_dir=${CLAUDE_ALERT_DIR:-$HOME/.config/claude-accounts}
+conf=$conf_dir/alert.conf
+topic_file=$conf_dir/ntfy-topic
+server=${CLAUDE_NTFY_URL:-https://ntfy.sh}
+log=$store/alerts.log
+
+die() { printf 'account-alert: %s\n' "$1" >&2; exit "${2:-1}"; }
+valid_name() { [[ $1 =~ ^[A-Za-z0-9._+-]+$ && $1 != . && $1 != .. ]]; }
+
+setting() { # <key> <default>
+  local v=
+  [ -f "$conf" ] && v=$(sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\([A-Za-z0-9]*\)[[:space:]]*$/\1/p" "$conf" | tail -1)
+  printf '%s\n' "${v:-$2}"
+}
+on() { [ "$(setting alert on)" != off ]; }
+at() {
+  local a
+  a=$(setting at 90)
+  [[ $a =~ ^[0-9]+$ ]] && [ "$a" -ge 50 ] && [ "$a" -le 100 ] || a=90
+  printf '%s\n' "$a"
+}
+
+ist() { TZ=Asia/Kolkata date -d "$1" '+%H:%M'; }
+
+write_log() { # <kind> <text>
+  mkdir -p -m 700 "$store"
+  printf '%s IST  %-7s  %s\n' "$(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M')" "$1" "$2" >> "$log"
+}
+
+flash() {
+  local c text=${1//#/##} # display-message reads its text as a format: ## shows a plain # (navigator #279)
+  command -v tmux >/dev/null || return 0
+  for c in $(tmux list-clients -F '#{client_name}' 2>/dev/null); do
+    tmux display-message -c "$c" -d 6000 "👤 $text" 2>/dev/null || true
+  done
+}
+
+phone() { # <text>; quiet when no topic is set up
+  local topic
+  [ -f "$topic_file" ] || return 0
+  topic=$(tr -d '[:space:]' < "$topic_file"); topic=${topic#NTFY_TOPIC=} # the file holds NTFY_TOPIC=<topic> (the secret hand-off) or the topic alone
+  [ -n "$topic" ] || return 0 # not pasted yet
+  [[ $topic =~ ^[A-Za-z0-9_-]{16,64}$ ]] || { write_log error "the ntfy topic file holds no usable topic name"; return 0; }
+  curl -fsS -m 10 -H 'Title: Claude accounts' -d "$1" "$server/$topic" >/dev/null 2>&1 \
+    || write_log error "the phone notice did not go out (ntfy unreachable)"
+}
+
+near() {
+  local from=${1:-} pct=${2:-} end=${3:-} to=${4:-} secs mark text
+  valid_name "$from" || die "not an account name: $from"
+  [[ $pct =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "not a percent: $pct"
+  secs=$(date -d "$end" +%s 2>/dev/null) || die "not a time: $end"
+  [ -z "$to" ] || valid_name "$to" || die "not an account name: $to"
+  on || return 0
+  # Once per account and window: mkdir succeeds for one caller only, however many chats ask at once.
+  mkdir -p -m 700 "$store/alerted"
+  find "$store/alerted" -mindepth 1 -maxdepth 1 -mtime +2 -exec rmdir {} + 2>/dev/null || true
+  mark="$store/alerted/$from@$secs"
+  mkdir "$mark" 2>/dev/null || return 0
+  pct=$(printf '%.0f' "$pct")
+  if [ -n "$to" ]; then
+    text="$from at $pct% of its 5-hour limit (resets $(ist "@$secs") IST). Switch: /account $to in any chat, or Switch in /account"
+  else
+    text="$from at $pct% of its 5-hour limit, and no other account has room: chats wait for its reset at $(ist "@$secs") IST"
+  fi
+  write_log near "$text"
+  flash "$text"
+  printf '%s\n' "$text"
+}
+
+swapped() {
+  local from=${1:-} to=${2:-} text
+  valid_name "$to" || die "not an account name: $to"
+  [ -z "$from" ] || [ "$from" = none ] || valid_name "$from" || die "not an account name: $from"
+  on || return 0
+  text="Claude moved to $to (was ${from:-none}). For Remote Control, open $to in the Claude app"
+  write_log swapped "$text"
+  flash "$text"
+  phone "$text"
+  printf '%s\n' "$text"
+}
+
+case ${1:-} in
+  near) shift; near "$@" ;;
+  swapped) shift; swapped "$@" ;;
+  at) if on; then at; else echo off; fi ;;
+  log) n=${2:-20}; [[ $n =~ ^[0-9]+$ ]] || die "not a count: $n"; [ -f "$log" ] && tail -n "$n" "$log" || echo "no alerts yet" ;;
+  -h|--help|help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) die "unknown command: ${1:-none} (near, swapped, at, log)" 2 ;;
+esac

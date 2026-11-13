@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { eventsIn, judge, kindOf } from "./family-replay.ts";
+import { eventsIn, judge, kindOf, changeMapRule } from "./family-replay.ts";
 
 // A saved chat: one Bash tool call and its result, or one reply text, per line.
 const call = (id: string, command: string, at: string) =>
@@ -32,12 +32,24 @@ test("finds typed keys and asks, linking a pane to the launch that printed it", 
   ]);
 });
 
-test("judges each by the matrix: /exit only after the change map, work words by SendMessage", () => {
+test("judges each by the matrix: /exit on a Clean stop, work words by SendMessage", () => {
   const ev = eventsIn(chat, "main/x");
   const before = (_: number) => Date.parse("2026-11-01T11:02:30Z");
-  expect(ev.map((e) => judge(e, before).ok)).toEqual([false, false, false, true, true, false]);
-  expect(judge(ev[0], before).line).toContain("#12 has no change map yet");
+  // idle and open Questions are not in a saved chat: the replay assumes a Clean stop and says so in its report.
+  expect(ev.map((e) => judge(e, before).ok)).toEqual([true, false, false, true, true, false]);
+  expect(judge(ev[0], before).line).toContain("Clean stop");
   expect(judge(ev[1], before).line).toContain("no launch record links the two");
   expect(kindOf("reopen 871")).toBe("message");
   expect(kindOf("y")).toBe("keys");
+});
+
+test("the Clean stop column sits beside what #883's change-map rule said", () => {
+  const ev = eventsIn(chat, "main/x");
+  const after = (_: number) => Date.parse("2026-11-01T11:02:30Z"); // the map came after the /exit at 11:00
+  const late = (_: number) => Date.parse("2026-11-01T10:30:00Z");  // the map came before it
+  expect(changeMapRule(ev[0], after)).toBe(false);
+  expect(changeMapRule(ev[0], () => null)).toBe(false);
+  expect(changeMapRule(ev[0], () => Date.parse("2026-11-01T12:00:00Z"))).toBe(false);
+  expect(changeMapRule(ev[0], late)).toBe(true);
+  expect(changeMapRule(ev[1], late)).toBe(false);
 });

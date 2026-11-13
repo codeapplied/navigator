@@ -3,7 +3,7 @@ import { test, expect } from 'bun:test'
 // The account switch's logic (#478), run by plain bun so the repo's own test run covers it. The mod's
 // hooks run in Claude Code's test kit: plugins/account-switch/tests (claude plugin test).
 
-import { accounts, argv, atLabel, barText, cards, cells, datesLine, detailLine, infos, level, limitToast, logLines, logSwitch, moreRoom, nextReset, parse, phoneNote, planLabel, reminderText, renewsLabel, reply, resetLabel, sinceLabel, statusText, usedNow, weekLine, NEAR, type Info } from '../../plugins/account-switch/hooks/account'
+import { accounts, argv, atLabel, barText, cards, cells, datesLine, detailLine, infos, level, alertSetting, failoverPlan, limitToast, nearAlert, logLines, logSwitch, moreRoom, nextReset, ownerOf, parse, SWITCH_AT, phoneNote, planLabel, reminderText, renewsLabel, reply, resetLabel, sinceLabel, statusText, usedNow, weekLine, NEAR, type Info } from '../../plugins/account-switch/hooks/account'
 
 const five = (percentUsed: number, resetsAt = '2026-10-19T15:00:00Z') => [{ kind: 'five_hour', percentUsed, resetsAt }, { kind: 'seven_day', percentUsed: 12 }]
 
@@ -177,4 +177,65 @@ test('info output that is not a list reads as no accounts', () => {
   expect(infos('not json')).toEqual([])
   expect(infos('{}')).toEqual([])
   expect(infos('[{"name":"a"},{"x":1}]').map((i) => i.name)).toEqual(['a'])
+})
+
+test('a reading is filed under the account whose 5-hour window it carries (#927)', () => {
+  const a = { limits: five(80, '2026-11-12T03:10:00Z'), at: 1 }
+  const b = { limits: five(10, '2026-11-12T05:30:00Z'), at: 2 }
+  // signed in to b now; a reply sent on a before the swap lands with a's window end
+  expect(ownerOf('b', five(92, '2026-11-12T03:10:00Z'), { a, b })).toBe('a')
+  // b's own reading stays b's
+  expect(ownerOf('b', five(12, '2026-11-12T05:30:00Z'), { a, b })).toBe('b')
+  // a window end nobody has seen (b's new window, or no reading yet) is the signed-in account's
+  expect(ownerOf('b', five(1, '2026-11-12T10:30:00Z'), { a, b })).toBe('b')
+  expect(ownerOf('b', five(1, '2026-11-12T03:10:00Z'), { a, b: undefined })).toBe('a')
+  expect(ownerOf('b', five(1, '2026-11-12T03:10:00Z'), {})).toBe('b')
+  // no 5-hour figure: nothing to tell by
+  expect(ownerOf('b', [{ kind: 'seven_day', percentUsed: 3 }], { a, b })).toBe('b')
+})
+
+test('the failover swaps at 90% to the account with the most room, and waits when none has any (#927, D5, D6)', () => {
+  const now = Date.parse('2026-11-12T01:00:00Z')
+  const r = (p5: number, end = '2026-11-12T03:10:00Z', p7 = 20) => ({ limits: [{ kind: 'five_hour', percentUsed: p5, resetsAt: end }, { kind: 'seven_day', percentUsed: p7 }], at: now })
+  const saved = ['a', 'b', 'c']
+  expect(SWITCH_AT).toBe(90)
+  expect(failoverPlan('a', r(89).limits, saved, { b: r(10) }, now).kind).toBe('stay')
+  expect(failoverPlan('a', r(90).limits, saved, { b: r(40), c: r(10) }, now)).toMatchObject({ kind: 'swap', to: 'c' })
+  // the 7-day window counts too, on both sides
+  expect(failoverPlan('a', r(20, undefined, 95).limits, saved, { b: r(10) }, now)).toMatchObject({ kind: 'swap', to: 'b' })
+  expect(failoverPlan('a', r(95).limits, saved, { b: r(10, undefined, 99) }, now).kind).toBe('stay')
+  // both near: stay and let the built-in wait take over
+  const both = failoverPlan('a', r(97).limits, saved, { b: r(92), c: r(91) }, now)
+  expect(both).toMatchObject({ kind: 'stay' })
+  expect(both.why).toContain('waiting for reset')
+  // a window past its reset is empty again
+  expect(failoverPlan('a', r(97).limits, saved, { b: r(100, '2026-11-12T00:30:00Z') }, now)).toMatchObject({ kind: 'swap', to: 'b' })
+  // never read: unknown, not picked
+  expect(failoverPlan('a', r(97).limits, saved, {}, now).kind).toBe('stay')
+  // no reading of its own yet
+  expect(failoverPlan('a', [], saved, { b: r(1) }, now).kind).toBe('stay')
+  // the setting moves the line
+  expect(failoverPlan('a', r(85).limits, saved, { b: r(1) }, now, 80).kind).toBe('swap')
+})
+
+test('the alert line comes from account-alert at, and the alert names the account to switch to (#927)', () => {
+  expect(alertSetting('90\n')).toBe(90)
+  expect(alertSetting('80')).toBe(80)
+  expect(alertSetting('off\n')).toBeUndefined()
+  expect(alertSetting('junk')).toBe(NEAR)
+  const now = Date.parse('2026-11-12T01:00:00Z')
+  const r = (p5: number, end = '2026-11-12T05:30:00Z') => ({ limits: [{ kind: 'five_hour', percentUsed: p5, resetsAt: end }], at: now })
+  const live = r(92, '2026-11-12T03:10:00Z').limits
+  expect(nearAlert('a', live, ['a', 'b'], { b: r(10) }, now, 90)).toEqual({ key: 'a@2026-11-12T03:10:00Z', argv: ['account-alert', 'near', 'a', '92', '2026-11-12T03:10:00Z', 'b'] })
+  expect(nearAlert('a', live, ['a', 'b'], { b: r(95) }, now, 90)?.argv).toEqual(['account-alert', 'near', 'a', '92', '2026-11-12T03:10:00Z'])
+  expect(nearAlert('a', live, ['a', 'b'], { b: r(10) }, now, 95)).toBeUndefined()
+  expect(limitToast('a', live, ['b'], new Set(), 95)).toBeUndefined()
+  expect(limitToast('a', live, ['b'], new Set(), 90)?.text).toContain('/account b')
+})
+
+test('the toast names only an account with room, or says chats wait (#929 review)', () => {
+  const live = [{ kind: 'five_hour', percentUsed: 93, resetsAt: '2026-11-12T03:10:00Z' }]
+  expect(limitToast('a', live, [], new Set(), 90, 1)?.text).toBe('a is at 93% of its 5-hour limit · no other account has room: chats wait for the reset')
+  expect(limitToast('a', live, [], new Set(), 90, 0)?.text).toContain('save another account first')
+  expect(limitToast('a', live, ['b'], new Set(), 90, 2)?.text).toBe('a is at 93% of its 5-hour limit · switch: /account b')
 })

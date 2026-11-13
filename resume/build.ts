@@ -141,14 +141,16 @@ export function displayUrl(url: string): string {
   return url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
 }
 
-const linkTag = (url?: string) => (url ? ` \\LinkTag{${texUrl(url)}}` : "");
+// A link prints its short address, clickable (2026-11-13: "[URL]" read as an unfilled placeholder).
+const linkTex = (url: string) => `\\LinkTag{${texUrl(url)}}{${tex(displayUrl(url))}}`;
+const linkTag = (url?: string) => (url ? ` ${linkTex(url)}` : "");
 
 // One Entry shape for every Entry Section (issue #55 grill): a bold
 // org/title/dates line via \EntryHeader, then one \TBul paragraph per Bullet.
-// An Entry's own [URL] sits just before its dates.
+// An Entry's own link sits just before its dates.
 function entryBlock(e: EntryBlock): string {
   const bullets = e.bullets.map((b) => `\\TBul{${tex(b.text)}${linkTag(b.link)}}`).join("\n");
-  const dates = e.link ? `\\LinkTag{${texUrl(e.link)}} ${tex(e.dates)}` : tex(e.dates);
+  const dates = e.link ? `${linkTex(e.link)} ${tex(e.dates)}` : tex(e.dates);
   const about = e.about ? `\\EntryAbout{${tex(e.about.text)}}\n` : "";
   return `\\EntryHeader{${tex(e.org)}}{${tex(e.title)}}{${dates}}\n${about}${bullets}\n`;
 }

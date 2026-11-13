@@ -64,9 +64,7 @@ export const BREAKS: { name: string; find: string; replace: string; file?: strin
   { name: "ask: the post mentions twice", file: "ask.ts", find: "`@${JOB_SEEKER.login} ${id}:`", replace: "`@${JOB_SEEKER.login} @${JOB_SEEKER.login} ${id}:`" },
   { name: "ask: a superseding question mentions", file: "ask.ts", find: "const lead = replaces ? `${id} replaces", replace: "const lead = replaces ? `@codeapplied ${id} replaces" },
   { name: "ask: withdraw ignores the life", file: "ask.ts", find: "if (cell.verdict !== \"allowed\") stop(`${id} is ${life.state}: ${cell.why}`);\n  const c = questionPost", replace: "if (false) stop(`${id} is ${life.state}: ${cell.why}`);\n  const c = questionPost" },
-  { name: "ask: tidy frees the claim while a question waits", file: "ask.ts", find: "if (expired && !waiting.length && !botSince)", replace: "if (expired)" },
   { name: "ask: an HTML entity may spell a stop word", file: "ask.ts", find: "|\\\\~&]/.test(s)", replace: "|\\\\~]/.test(s)" },
-  { name: "ask: a failed release is not retried", file: "ask.ts", find: "if (expired && !waiting.length && !botSince) { deps.release(issue)", replace: "if (done.length && !waiting.length && !botSince) { deps.release(issue)" },
   { name: "ask: tidy posts Stopped at twice", file: "ask.ts", find: "if (comments.some((c) => is(c.author, ASKER) && c.body.includes(tidiedMarker(l.id)))) continue;", replace: "" },
   { name: "choices: an unreadable record ends the question", file: "../choices.ts", find: "return l.unreadable ? { state: \"asked\", unreadable: l.unreadable } : { state: l.state };", replace: "return { state: l.state, unreadable: l.unreadable };" },
   { name: "choices: an ended question is not ended", file: "../choices.ts", find: "met: false, answered: answered.has(choice.id), ended: true,", replace: "met: false, answered: answered.has(choice.id), ended: false," },
@@ -84,9 +82,6 @@ export const BREAKS: { name: string; find: string; replace: string; file?: strin
   { name: "reconcile: a live chat is opened over", file: "reconcile.ts", find: "if (f.chat === \"alive\") return listed(", replace: "if (false) return listed(" },
   { name: "reconcile: a worktree with unsaved work is opened over", file: "reconcile.ts", find: "if (f.worktree === \"unsaved\") return listed(", replace: "if (false) return listed(" },
   { name: "reconcile: a closed issue is reopened", file: "reconcile.ts", find: "if (!f.issueOpen) return listed(", replace: "if (false) return listed(" },
-  { name: "reconcile: a refused claim still opens a chat", file: "reconcile.ts", find: "if (!s.ok) { fail(", replace: "if (false) { fail(" },
-  { name: "reconcile: a failed open keeps the claim", file: "reconcile.ts", find: "try { deps.release(o.issue); } catch { /* listed below either way */ }", replace: "" },
-  { name: "reconcile: a dead chat's claim is not released first", file: "reconcile.ts", find: "if (o.reclaim) {", replace: "if (false) {" },
   { name: "reconcile: a crashed pane is not restarted", file: "reconcile.ts", find: "const r = o.respawn ? deps.respawn(o.respawn) : deps.open(o.issue);", replace: "const r = deps.open(o.issue);" },
   { name: "reconcile: two orphaned questions open two chats", file: "reconcile.ts", find: "if (d.open && !seen.has(v.issue))", replace: "if (d.open)" },
   { name: "reconcile: an unreadable record loses the label", file: "reconcile.ts", find: "views.push(...viewsOf(deps.record(n), n, now));\n      info.set(n, i);", replace: "info.set(n, i);\n      views.push(...viewsOf(deps.record(n), n, now));" },
@@ -97,6 +92,32 @@ export const BREAKS: { name: string; find: string; replace: string; file?: strin
   { name: "reconcile: anyone's marker counts", file: "reconcile.ts", find: "if (!is(c.author, ASKER) || c.versions.length !== 1) continue;", replace: "if (false) continue;" },
   { name: "reconcile: a stopped checker is not warned", file: "reconcile.ts", find: "if (age > STALE_MS)", replace: "if (false)" },
   { name: "reconcile: no run recorded reads as nothing waiting", file: "reconcile.ts", find: "if (!saved) return [", replace: "if (!saved) return []; [" },
+  // #897: the authority check and the signer
+  { name: "authority: no ancestry check", file: "authority.ts", find: "if (!deps.ancestors(input.me).some((c) => same(c, r.chat)))", replace: "if (false)" },
+  { name: "authority: no hash check", file: "authority.ts", find: "if (hashOf(words) !== r.hash)", replace: "if (false)" },
+  { name: "authority: no spend", file: "authority.ts", find: "const spent = deps.spend(id, qid);", replace: "const spent = null;" },
+  { name: "authority: no misroute check", file: "authority.ts", find: "if (qIssue !== input.issue)", replace: "if (false)" },
+  { name: "authority: no receipt-question match", file: "authority.ts", find: "if (r.qid !== qid) return no(", replace: "if (false) return no(" },
+  { name: "authority: no wording check", file: "authority.ts", find: "if (q.fp !== r.fingerprint || q.current !== q.fp)", replace: "if (false)" },
+  { name: "authority: no typed-before check", file: "authority.ts", find: "if (at < q.createdAt)", replace: "if (false)" },
+  { name: "authority: no expiry / not-waiting check", file: "authority.ts", find: "if (!WAITING.includes(q.state as any))", replace: "if (false)" },
+  { name: "authority: parent may carry Waits", file: "authority.ts", find: "if (k.right === \"Waits\") return no(\"parent\"", replace: "if (false) return no(\"parent\"" },
+  { name: "authority: no passed-off wording check", file: "authority.ts", find: "if (PASSED_OFF.test(words))", replace: "if (false)" },
+  { name: "authority: never-list empty", file: "authority.ts", find: "export const NEVER = [\"secret\", \"payment\", \"delete\", \"step\"];", replace: "export const NEVER: string[] = [];" },
+  { name: "signer: signs relays and background notices", file: "signer.ts", find: "|| NOT_TYPED.test(prompt)", replace: "" },
+  { name: "signer: signs a background job's notice", file: "signer.ts", find: "cross-session-message|task-notification|", replace: "cross-session-message|" },
+  { name: "signer: signs a line opening with < (a parent's resume line, #946)", file: "signer.ts", find: "NOT_TYPED = /^\\s*<|", replace: "NOT_TYPED = /" },
+  { name: "signer: binds with two waiting", file: "signer.ts", find: "return waiting.length === 1 ? waiting[0] : null;", replace: "return waiting[0] ?? null;" },
+  { name: "signer: ignores named ID", file: "signer.ts", find: "if (ids.size === 1) return waiting.find((r) => ids.has(r.qid)) ?? null;", replace: "" },
+  { name: "signer: registration not used up", file: "signer.ts", find: "put(join(dir(store, \"questions\"), `${chatKey(chat)}.json`), waiting.filter((w) => w !== bound));", replace: "" },
+  { name: "signer: spend not exclusive", file: "signer.ts", find: "flag: \"wx\"", replace: "flag: \"w\"" },
+  // The parent's queue and the proof (#898).
+  { name: "authority: a row moved to ask-me passes as a parent call", file: "authority.ts", find: "if (deps.demoted?.().includes(input.kind)) return", replace: "if (false) return" },
+  { name: "lint: a signed yes refused for any reason passes", file: "lint.ts", find: "if (!v.ok && !REFUSALS.some(", replace: "if (false && !REFUSALS.some(" },
+  { name: "lint: an action with no typed line passes", file: "lint.ts", find: "!typedHashes(v.receipt.session).has(v.receipt.hash)", replace: "false" },
+  { name: "stall: the /exit box counted as kept", file: "stall.ts", find: "if (a.topic === \"next issue or /exit\") return \"/exit\";", replace: "" },
+  { name: "queue: newest first", file: "queue.ts", find: "a.askedAt - b.askedAt", replace: "b.askedAt - a.askedAt" },
+  { name: "brief: a demoted row still decided alone", file: "brief.ts", find: "k.right === \"Alone\" && !demoted.includes(n)", replace: "k.right === \"Alone\"" },
 ];
 
 const run =(cmd: string[], cwd: string) => Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
@@ -109,6 +130,12 @@ export function runBreaks(source = import.meta.dir, breaks = BREAKS): { name: st
     cpSync(source, dir, { recursive: true, filter: (p) => !p.endsWith("breaks.ts") && !p.endsWith("breaks.test.ts") });
     // choices.ts and its test; the saved-chat readers replay-refuse.ts uses.
     for (const f of ["choices.ts", "choices.test.ts", "waits.ts", "chats.ts", "slips.ts"]) cpSync(join(source, "..", f), join(tmp, "scripts", f));
+    // The family line authority.ts reads (#897).
+    cpSync(join(source, "..", "vm", "family.ts"), join(tmp, "scripts", "vm", "family.ts"));
+    // The decision log authority.ts and brief.ts read the moved rows from, and next-issue.ts's family (#898).
+    for (const f of ["decision-log.ts", "data-dir.ts", "data-snapshot.ts"]) cpSync(join(source, "..", f), join(tmp, "scripts", f));
+    // next-issue.ts reads the claims (#938).
+    for (const f of ["next-issue.ts", "claims.ts"]) cpSync(join(source, "..", "vm", f), join(tmp, "scripts", "vm", f));
     for (const f of ["issue-tracker.md", "decision-rights.md"]) cpSync(join(source, "..", "..", "docs", "agents", f), join(tmp, "docs", "agents", f));
     const tests = ["bun", "test", "scripts/relay", "scripts/choices.test.ts"];
     // The unbroken copy must pass, or every break would look caught.

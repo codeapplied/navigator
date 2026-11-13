@@ -28,6 +28,7 @@ A file that a tool needs (a draft Resume, a Lavish page) stays where it lives; t
 1. Read the target issue with its comments and the draft PR (`gh-app gh pr list --head <branch> --state open`): the note holds only what is new.
 2. Check what you report in this turn; mark anything unchecked unverified.
 3. Split the open questions: **the job seeker's** (what they get, pay or risk) and **Claude can settle** (a tool answers it: name the command).
+4. Update the body's **Handover** (Stands at, Next step, Waiting on; `docs/agents/issue-tracker.md`, Formatting code, #855) to match the comment, and any **Decisions** row this chat changed (its Status, a new ID): a chat taking over cold reads the body first. Done when the Handover's Next step and the comment's say the same.
 
 ## Stopped at comment
 
@@ -58,7 +59,7 @@ The heading keeps the literal bold **Stopped at**: the `/exit` backstop in `scri
 </details>
 
 > [!IMPORTANT]
-> @codeapplied needs you for:
+> The job seeker needs to decide (add `@codeapplied` and the choice marker only for a choice that outlives the chat):
 > - <a question only they can answer, options, Claude's pick>
 
 **Claude can settle** <facts a tool can check, and the command>
@@ -68,13 +69,13 @@ The heading keeps the literal bold **Stopped at**: the `/exit` backstop in `scri
 **Links** Body and Decisions: this issue · Related: #<m> (how)
 ````
 
-- The 🟪 box and its line appear only when something is the job seeker's. It carries the choice marker and the `you-next` label only when the answer outlives the chat (`docs/agents/issue-tracker.md`, Asking the job seeker to choose); a one-word question stays a plain bullet.
+- The 🟪 box and its line appear only when something is the job seeker's. It tags `@codeapplied` and carries the choice marker and the `you-next` label only when the answer outlives the chat (`docs/agents/issue-tracker.md`, Asking the job seeker to choose); a one-word question stays a plain bullet.
 - A chat that stops with no commits still posts one when it learned something.
 - A pickup chat runs **First check** first and says in one line whether the problem still exists.
 
 ## New issue from a chat
 
-Body by the Formatting code: **Why** (with `Caught in the chat on #<n> (<date>)`) · **Found so far** · **Done when** ending in the Check line · **Open for the job seeker** · **Not included** · **Links**. No **Stopped at** heading: nothing has stopped. Propose the title, Track, Size and links in chat; file on the job seeker's yes.
+Body by the Formatting code: **Why** (with `Caught in the chat on #<n> (<date>)`) · **Found so far** · **Done when** ending in the Check line · **Open for the job seeker** · **Not included** · **Links**. No **Stopped at** heading: nothing has stopped. Propose the title, labels and links in chat; file on the job seeker's yes.
 
 ## After posting
 

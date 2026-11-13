@@ -1,0 +1,128 @@
+# GitHub for Claude
+
+What Claude does on GitHub in navigator and claude-config (#842). Writing an issue and asking the job seeker: `issue-tracker.md`; git policy: `yaarjoy-git`.
+
+## Running gh and git
+
+On navigator-vm, plain `gh` is signed out (403 since 2026-10-11; #162, #856), and so are plain `git push`/`fetch` on every repo but navigator (see the table). Every other call goes through `/home/joy/.local/bin/gh-app` by full path: it runs as `navi-keys`, the one account that reads the GitHub App's key (`docs/vm-setup.md`, "The keys account", #337).
+
+| Want | Type |
+|---|---|
+| any `gh` call | `gh-app gh <args>`; repo defaults to `codeapplied/navigator`, another of the job seeker's: `-R codeapplied/<repo>` after the subcommand |
+| refresh navigator | `git fetch origin`: `git-remote-navi` (`~/.local/bin`, `scripts/vm/git-remote-navi`, #391) runs `gh-app git fetch navigator origin` and serves the mirror. Checked 2026-11-13: it returned GitHub's `main` sha. It runs because `~/.gitconfig` rewrites navigator's https address to `navi::navigator`; the clone's own `origin` stays https, which `gh-app` reads |
+| push navigator | `git push origin <branch>`, the same helper |
+| push `claude-config`, `learn-vm`, `navigator-data` | `gh-app git push <clone> origin <branch>` (`ship` does it); no helper line for these yet |
+| fetch those three | `gh-app git fetch <clone> origin`, then `git fetch /var/lib/navi-keys/mirrors/<clone>.git '+refs/heads/*:refs/remotes/origin/*'` |
+| a wrong first word | `gh-app issue view 5` and `gh-app git fetch origin main` print the form that works (`gh-app gh issue view 5`, `gh-app git fetch navigator origin`) |
+| any other repo | plain `git` and `gh`; a fork through `gh-public` |
+
+- **Bodies**: one quoted `--body "..."`, line breaks included, or `--body-file scratch/x.md` (a relative path inside the checkout, no dot folders, up to 65536 bytes, #834); absolute, `~` and `..` paths, `-F` and other file flags are refused; `gh-app review` takes `--body` only.
+- **`gh api`**: no leading `/`; a write is tagged `--write` (an ask rule boxes it); numbers and booleans with `-F` (`-f` sends text). A list of objects with their own settings (a ruleset's `rules`) goes through `gh api --write graphql -f query='mutation { ... }'`, every value in the query (#170).
+
+## What GitHub refuses
+
+Live settings, 2026-11-12 (`gh-app gh api repos/codeapplied/<repo>/rules/branches/main`); enforced, so no step repeats them (#833).
+
+| Repo | GitHub refuses on `main` | Repo settings |
+|---|---|---|
+| navigator | a push that isn't a PR; any merge but a merge commit; a merge before the `test` check passes (`.github/workflows/test.yml`); a force push; deleting `main` | auto-merge on; the branch deleted on merge (#172) |
+| claude-config | a force push; deleting `main` | auto-merge off, no checks: `ship land` merges at once, merge commit, `--delete-branch` |
+
+Merge commit, never squash, in both (the job seeker's call, 2026-10-20): it keeps the branch's commit ids on `main`, which `git branch -d` and `stop-check.sh` rely on; a squash makes merged branches read as unsaved (`docs/research/git-and-pm-with-claude.md`, row 1).
+
+`gh-app` and `ship` refuse more:
+
+- a blocked-by, blocking, parent or sub-issue link that closes a loop (`gh issue edit`, one issue and one link per command; the `gh api --write` link endpoints and `gh issue create --blocked-by/--blocking` are refused outright; #827). `bun scripts/issue-loops.ts` lists loops already there.
+- closing an issue, or `ship land` on a PR closing one, while it has an open sub-issue, naming each child (#918). `scripts/orphan-subs.ts` lists open issues under a closed parent.
+- `ship open` when another branch's open PR already claims the issue (#938).
+
+## Issues
+
+| Do | Command or rule |
+|---|---|
+| Create | `gh issue create --title "..." --body "..." --label "<move>,<area>"`, one change per issue (`AGENTS.md`, Filing an issue) |
+| Read | `gh issue view <n> --comments`, or `bun scripts/vm/issue-brief.ts <n>` before a start |
+| List | `gh issue list --state open --json number,title,labels` (`--label` to filter) |
+| Comment, label | `gh issue comment <n> --body "..."`; `gh issue edit <n> --add-label/--remove-label "..."` |
+| A `#n` | issues and PRs share numbers: `gh pr view n`, then `gh issue view n` |
+
+- **Title**: at most 60 characters, a part name like `Parking band:` first, the task or problem only (#455); titles before 2026-10-19 stay.
+- **Sub-issue**: an issue too big for one PR, or past about 6 Done-when boxes, becomes a parent with one sub-issue per piece (#460): `gh issue edit <child> --parent <parent>` (`--remove-parent` undoes it). A sub-issue is only a piece of its parent; a follow-up (a security finding, a later check, a leftover) is its own issue with `Follow-up of #A` in its body, blocked-by allowed (#918). A parent can't close over an open child: close the child, or `--remove-sub-issue` it and mark it `Follow-up of`.
+- **Blocked by**: `gh issue edit <n> --add-blocked-by <m>` (`--remove-blocked-by` undoes it), with a one-line reason commented on the blocked issue. Before setting a blocker or parent, read the latest comments on both issues: the other chat may have posted a link or decision (the 765/816 loop, 2026-11-07).
+- **Order inside a family**: `bun scripts/vm/issue-order.ts <parent> <n>...`, reasons in the parent's Decisions (#914).
+- **News for another chat** (#827): a chat that changes another chat's issue (a blocker, the scope, a merge it waits on) comments on that issue first, then sends a `SendMessage` holding only the comment's link. The receiver reads GitHub: a message dies with its chat, a comment doesn't.
+- **Failure comment** (`AGENTS.md`, A step fails): once per chat on the matching issue: date and time IST, the issue the chat was on, what failed, what it blocked, the workaround. A repeat in that chat updates it.
+- **Close**: `gh issue close <n> --comment "..."` with a reason (#669): other work settled it, `--reason completed` and `Settled by #B: <evidence>`; the job seeker dropped it, `--reason "not planned"`. Clear evidence at the start's still-needed check: close, then tell and log it (Act then tell, #822); evidence that only suggests it: on their yes. The change map only comments "may be settled by #B".
+
+## Labels and assignee
+
+The labels: `triage-labels.md`. Claude chooses and applies every label (the job seeker's choice, 2026-10-13: confirming each was tiring), one move and one area at creation, each listed in the same message with a reason: `#112 → you-next, setup: needs your Azure login, which Claude can't do.` A label the job seeker names is swapped and listed the same way, and so is every later change, by any skill (`to-spec`, `triage`, `wayfinder`…).
+
+**Assignee** (#168): `codeapplied` is assigned exactly when an issue is open and `you-next`, so "assigned to me" is the job seeker's to-do list. `.github/workflows/assignee-follows-you-next.yml` keeps it in step on every label change; Claude changes the label and never the assignee.
+
+## Board
+
+The **Navigator** board (Projects board 6 on `codeapplied`) is fed by GitHub alone; nothing on the VM writes to it, since the App can't see a personal account's board (#941).
+
+| Field or view | Means |
+|---|---|
+| Status: Open (auto-add) · In progress (a linked PR) · Done (merge or close) | whether a chat is on it, not whose turn (#168); the claim is the draft PR (`scripts/vm/claims.ts`, #938) |
+| Iteration | unused; a time box when needed |
+| Parent issue, Sub-issues progress | from `--parent` links (#460) |
+| Views My turn (`label:you-next`), Next up (`label:claude-next`) | the job seeker's lists; an issue with a parent goes by its parent's order (#914) |
+| Insights: [Burn up](https://github.com/users/codeapplied/projects/6/insights), [Issues by label](https://github.com/users/codeapplied/projects/6/insights/2) | live numbers (#498) |
+
+Track, Size and Priority are gone (#940).
+
+## Worktrees and branches
+
+One worktree and branch per chat, from `origin/main`. The main folder only refreshes and merges: the band mods load from it (`band-update.sh`, #411); `main-ff.sh` fast-forwards it at chat start and in `issue-window.sh open` (#480).
+
+| Kind | Made by | Folder · branch | Merged | Removed |
+|---|---|---|---|---|
+| An issue's own pane | `issue-window.sh open <n> <slug> [opus]` (Sonnet unless the start check picked Opus, #551; Remote Control off, so it resumes after a usage limit, #887) | `.claude/worktrees/issue-<n>-<slug>` · same | from inside, by `ship` | on `/exit`, after leftovers are saved (WIP commit, push, draft PR); kept after a crash (`r` resumes), a failed push, a key-shaped or git-ignored file (#924) |
+| Quick work | `EnterWorktree <slug>` | `.claude/worktrees/<slug>` · `worktree-<slug>` | from the main folder (below) | `git worktree remove` right after the push, from the main folder (#225) |
+| A `~/.claude` change | `git -C ~/.claude worktree add ~/claude-wt/<branch> -b <branch>`, required for behaviour files (`yaarjoy-git`, #532) | `~/claude-wt/<branch>` | reviewed claude-config PR, then the live merge (#560) | by hand after the merge (#369) |
+
+- **Claims**: a chat started inside a worktree holds it; `work-guard.ts` lists the others' at chat start. Another chat's is left alone: ask. A claim follows a chat to the background (#142) and survives `/clear` (#435); an issue's claim is its draft PR (#938).
+- **Hand-off** goes through GitHub, never the folder (#579, #668): commit, push, keep the draft PR, post a **Stopped at** comment (`yaarjoy-navi-handoff`); `issue-window.sh open` builds the next worktree from the pushed branch. No work-guard release, no `EnterWorktree` of another chat's folder.
+- **Refusals**: a chat moved in with EnterWorktree gets Claude Code's refusal for Bash it can't show runs no git (pane typing, multi-line `gh-app` bodies, `$TMUX_PANE`; #159): step out (ExitWorktree keep) for each. A chat started inside gets none (#334).
+- **Seeing them**: `Ctrl+b W` (Work map), `bun scripts/vm/worktrees.ts list` (#521, #547).
+
+## PRs and merges
+
+| Step | What |
+|---|---|
+| Claim | `scripts/vm/ship open <n> --slug <slug>` from the main folder: an empty commit on `issue-<n>-<slug>` and a draft PR, `Closes #<n>` (#938) |
+| Test | `bun test` when code changed; red blocks the merge |
+| Open | `ship open <issue>…` pushes to that PR: `Closes #<n>` per finished issue, `Part of #<n>` for a part, `Part of navigator #<n>` from claude-config (its numbers are other issues). Boxes ticked or struck first (`AGENTS.md`, Ticking) |
+| Land | `ship land <pr>`: ready, auto-merge, waits for checks (a second "no checks reported" means none) and `MERGED` (2–6 min after green, up to 10), refreshes, fast-forwards the main folder, deletes the local branch. A red check stops it, PR open; fix it in a fresh worktree from the pushed branch if the old one is gone. A failure prints `ship: FAILED at <step>`; a re-run continues |
+
+Type the `gh-app` steps `ship` runs (`gh pr create`, `gh pr checks --watch`, `gh pr merge --auto --merge`) only when `ship` is broken.
+
+### Review (#528, #535)
+
+A reviewer that didn't write the change, for navigator and claude-config PRs, between `ship open` and `ship land`:
+
+1. `bun scripts/review-model.ts` in the worktree (the main folder's copy can lag): `skip:` (notes only) goes on; `sonnet:` or `opus:` → say `Reviewing: yaarjoy-navi-pr-review on <model> (<reason>)` and dispatch that agent with the model, worktree path and issue numbers. Its findings hold the merge like a red check.
+2. Save the report to `scratch/review-<n>.md`; post `gh-app review gh pr comment <n> --body "$(bun scripts/review-comment.ts build <n> --what "<one line>" < scratch/review-<n>.md)"` (`-R codeapplied/claude-config` for that repo); open it in the browser to check it renders.
+3. No findings: land. **Bugs**: fix each (a fresh worktree from the pushed branch if needed), re-test, post `review-comment.ts stamp <n> "<n> fixed <commit>"` the same way, land; a bug not worth fixing is a choice, never a quiet keep. **A choice** (a 🟪 box): no auto-merge, `gh-app gh pr edit <n> --add-label you-next`, tell the job seeker in one or two lines with Claude's pick; they tick one box per question on GitHub (the Choices workflow reads a navigator tick too) or answer in chat. Read ticks with `CHOICES_GH="/home/joy/.local/bin/gh-app gh" bun scripts/choices.ts check <n>` (`GITHUB_REPOSITORY=codeapplied/claude-config` in front for that repo), act, stamp `"<n> chose <option>"`, add a `## Review` section to the PR body, swap to `claude-next`, land.
+
+### claude-config into the live `~/.claude` (#560)
+
+Once a chat's claude-config PR merges, the live `~/.claude` takes it in the same chat, or the end-of-turn push (`settings-history.sh`) is refused. One Bash call each:
+
+```
+/home/joy/.local/bin/gh-app git fetch claude-config origin
+git -C ~/.claude fetch /var/lib/navi-keys/mirrors/claude-config.git '+refs/heads/*:refs/remotes/origin/*'
+git -C ~/.claude merge --no-edit origin/main
+/home/joy/.local/bin/gh-app git push claude-config origin main
+```
+
+The issue's yes covers this merge. Local autocommits make it a merge commit; untracked files don't matter. Stop and ask instead when `~/.claude` has uncommitted changes to tracked files, or the merge conflicts (`git -C ~/.claude merge --abort` first). Then remove the `~/claude-wt/<branch>` worktree.
+
+### From an EnterWorktree worktree
+
+Commit there, `ExitWorktree` keep, `ship open` and `ship land` from the main folder, then `git worktree remove`. Only after `ship open`'s "upstream not recorded" warning: refresh, then `git branch --set-upstream-to=origin/<branch> <branch>`, or the end-of-turn check counts the commits as unpushed.
+
+Inside a background session's worktree Claude Code refuses `gh-app git ...` and any `gh-app` call holding `$(...)` or the word git in its text. Fallback through the API, values pasted literally: make the branch (`gh api --write repos/codeapplied/navigator/git/refs -f ref=refs/heads/<branch> -f sha=<main's sha>`, from `gh api repos/codeapplied/navigator/branches/main --jq .commit.sha`), then `-X PUT .../contents/<path>` per file (`branch`, `message`, `content` from `base64 -w0 <path>`, and `sha` = its blob id on main unless new; `-X DELETE` for a delete), checking each reply's `.content.sha` against `git ls-tree HEAD <path>`. `ship` the PR; done when the merge commit's tree (`gh api .../commits/<merge sha> --jq .commit.tree.sha`) equals `git rev-parse 'HEAD^{tree}'` (or each file's blob, if `main` moved). Then ExitWorktree remove (`discard_changes: true`): GitHub's ids differ, so the Stop hook reads the branch as unpushed until it's gone.

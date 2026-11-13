@@ -5,7 +5,7 @@ import { test, expect, afterAll } from "bun:test";
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseFindings, verifyParse, type Reading } from "./parse-check";
+import { parseFindings, verifyParse, sharedVenv, type Reading } from "./parse-check";
 import { compile, FIXTURE, type ResumeContent } from "./build";
 import { needsTectonic } from "./needs-tectonic";
 
@@ -60,9 +60,9 @@ test("dates split from their entry, or org and title read as separate lines, are
   expect(parseFindings(CONTENT, reading(split)).map((x) => x.check + " " + x.where)).toEqual(["parse-entry experience: Fixture Corp"]);
 });
 
-test("an Entry's [URL] read just before its dates counts as its dates", () => {
+test("an Entry's short-address link read just before its dates counts as its dates", () => {
   const content: ResumeContent = { ...CONTENT, sections: [{ type: "projects", entries: [{ org: "Rebuild", title: "Solo", dates: "2026", link: "https://github.com/x/r", bullets: [{ text: "Built it.", facts: [1] }] }] }] };
-  expect(parseFindings(content, reading(["jane@example.com Pune, India +91 90000 00000", "PROJECTS AND PAPERS", "Rebuild | Solo", "[URL] 2026", "• Built it."]))).toEqual([]);
+  expect(parseFindings(content, reading(["jane@example.com Pune, India +91 90000 00000", "PROJECTS AND PAPERS", "Rebuild | Solo", "github.com/x/r 2026", "• Built it."]))).toEqual([]);
 });
 
 test("a contact line whose words run together is a parse-contact finding for each detail", () => {
@@ -91,3 +91,10 @@ needsTectonic("a compiled Resume reads back whole in docling's layout model", ()
   const result = compile(FIXTURE, join(SCRATCH, "docling"), "parse-docling");
   expect(verifyParse(FIXTURE, result.pdfPath, { docling: true }).filter((f) => f.message.startsWith("docling"))).toEqual([]);
 }, 300_000);
+
+test("sharedVenv points every worktree at the main folder's parse-check env (#839)", () => {
+  const venv = sharedVenv();
+  expect(venv).toBeDefined();
+  expect(venv!.endsWith("/tools/parse-check/.venv")).toBe(true);
+  expect(venv!.includes("/.claude/worktrees/")).toBe(false);
+});

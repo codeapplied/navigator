@@ -151,42 +151,19 @@ describe("withdraw, supersede, tidy", () => {
     expect(sim.question().body).toContain(`<!-- relay-superseded id=${sim.id} by=Q-${ISSUE}-2 -->`);
   });
 
-  test("tidy: an expired question gets one Stopped at, the claim is freed once, the label recomputed", async () => {
+  test("tidy: an expired question gets one Stopped at, the label recomputed", async () => {
     const sim = new Sim().ask();
     await sim.play("end");
     const calls: string[] = [];
-    const deps = { ...sim.askDeps(), release: () => calls.push("release"), relabel: () => calls.push("relabel") };
-    expect(tidy(ISSUE, deps)).toEqual({ tidied: [sim.id], released: true, waiting: [] });
+    const deps = { ...sim.askDeps(), relabel: () => calls.push("relabel") };
+    expect(tidy(ISSUE, deps)).toEqual({ tidied: [sim.id], waiting: [] });
     const stopped = sim.record.data.repository.issue.comments.nodes.filter((c: any) => c.body.includes(tidiedMarker(sim.id)));
     expect(stopped.length).toBe(1);
     expect(stopped[0].body).toContain("**Stopped at**");
     expect(stopped[0].body).not.toContain("@");
-    // A second tidy posts nothing new but retries the release and the label (safe to repeat), so a failed one is not stuck.
-    expect(tidy(ISSUE, deps)).toEqual({ tidied: [], released: true, waiting: [] });
-    expect(calls).toEqual(["release", "relabel", "release", "relabel"]);
-  });
-
-  test("tidy keeps the claim while another question waits, or the build posted after the end", async () => {
-    const sim = new Sim().ask();
-    await sim.play("end");
-    post(ISSUE, ok, sim.askDeps());
-    expect(tidy(ISSUE, { ...sim.askDeps(), release: () => { throw new Error("released"); } })).toMatchObject({ released: false, waiting: [`Q-${ISSUE}-2`] });
-
-    const other = new Sim().ask();
-    await other.play("end");
-    comment(other.record, "Working on the next step.", { author: bot(), at: new Date(other.clock + 60_000).toISOString() });
-    other.clock += 120_000;
-    expect(tidy(ISSUE, { ...other.askDeps(), release: () => { throw new Error("released"); } })).toMatchObject({ released: false });
-  });
-
-  test("tidy: the reconciler's dismissed and reopened markers are not the build working (#870)", async () => {
-    const sim = new Sim().ask();
-    await sim.play("end");
-    for (const kind of ["dismissed", "reopened"]) comment(sim.record, `<!-- relay-${kind} id=${sim.id} -->\n\n**${kind}** (#870)`, { author: bot(), at: new Date(sim.clock + 60_000).toISOString() });
-    sim.clock += 120_000;
-    const calls: string[] = [];
-    expect(tidy(ISSUE, { ...sim.askDeps(), release: () => calls.push("release"), relabel: () => {} })).toMatchObject({ released: true });
-    expect(calls).toEqual(["release"]);
+    // A second tidy posts nothing new but retries the label (safe to repeat), so a failed one is not stuck.
+    expect(tidy(ISSUE, deps)).toEqual({ tidied: [], waiting: [] });
+    expect(calls).toEqual(["relabel", "relabel"]);
   });
 });
 

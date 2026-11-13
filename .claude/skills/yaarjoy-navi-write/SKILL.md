@@ -365,7 +365,7 @@ as you write.
   still says it is a rebuild or an independent version, never Elocity's
   own work. Source: `docs/research/resume-master-disclosures.md`,
   conflict 2, approved with v4o on 2026-10-06.
-  A PDF shows `[URL]` inline. Plain text and markdown write the full URL.
+  A PDF shows the link's short address (`github.com/codeapplied`), clickable (2026-11-13). Plain text and markdown write the full URL.
 - **Skills and Tools**: an item prints only by Quality bar K1: a Skill on
   own work (tier a) through `builder_skill_profile`, a Tool shown by a
   Bullet on the page, each of the `kind` its Skills group names when the

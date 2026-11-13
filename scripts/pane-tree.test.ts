@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { edges, familyAt, lint, opensIn, paneRecs, mermaid, type Hist } from "./pane-tree.ts";
+import { allowed, edges, familyAt, lint, opensIn, paneProblems, paneRecs, mermaid, type Hist } from "./pane-tree.ts";
 import { chatInfo } from "./chats.ts";
 
 const T0 = Date.parse("2026-11-09T05:00:00Z");
@@ -20,6 +20,7 @@ test("finds build and chat opens; a read of the command opens nothing", () => {
   expect(opensIn(`tmux new-window -d -n issue-865 "CLAUDE_PANE=1 CLAUDE_FROM=$TMUX_PANE bash -lc 'claude --name main-865 \\"issue 865\\"; exec bash -l'"`, 2))
     .toEqual([{ at: 2, issue: 865, kind: "chat", name: "main-865" }]);
   expect(opensIn("grep 'issue-window.sh open 1 x' f", 3)).toEqual([]);
+  expect(opensIn("cd /w && bun test scripts/pane-tree.test.ts # issue-window.sh open 1 x", 4)).toEqual([]);
 });
 
 test("links a renamed child by its first typed line, and marks a build's open of another issue as a sibling open", () => {
@@ -57,4 +58,59 @@ test("the replay's family at a moment leaves out issues filed later and counts b
   ];
   expect(familyAt(h, T0 + 5).map((n) => [n.number, n.open, n.blockedBy.map((b) => b.open)])).toEqual([[2, true, []], [3, true, [true]]]);
   expect(familyAt(h, T0 + 60).map((n) => [n.number, n.open, n.blockedBy.map((b) => b.open)])).toEqual([[2, false, []], [3, true, [false]], [4, true, []]]);
+});
+
+test("a chat open whose prompt runs on past 'issue <n>' is still found and linked", () => {
+  const cmd = `tmux new-window "CLAUDE_FROM=%1 NAVI_LAUNCH=ab bash -lc '/s/family-launch.sh claude --name main-891 \\"issue 891. Its body has a Scene\\"; exec bash -l'"`;
+  expect(opensIn(cmd, 5)).toEqual([{ at: 5, issue: 891, kind: "chat", name: "main-891" }]);
+  const parent = chat("P", `${W}/issue-873-x`, [bash(0, cmd.replace("(", ""))]);
+  const kid = chat("K", "/home/joy/navigator", [typed(1, "issue 891. Its body has a Scene", "")]);
+  const es = edges([parent.info, kid.info], new Map([["P", parent.text], ["K", kid.text]]));
+  expect(es[0].child).toBe("K");
+});
+
+test("lint allows a build's own test chat and an issue filed in its chat just before; flags the rest", () => {
+  const e = (issue: number, atMin: number) => ({ at: T0 + atMin * 60_000, parent: "P", parentName: "p", parentBuild: 870,
+    open: { at: T0 + atMin * 60_000, issue, kind: "build" as const, name: "x" }, child: null, childName: null, sibling: true });
+  const issues = new Map([
+    [876, { number: 876, title: "", createdAt: T0, body: "<!-- relay-test-of=870 -->\n**Why**" }],
+    [883, { number: 883, title: "", createdAt: T0, body: "(the job seeker, 2026-11-10, in #870's chat)" }],
+    [884, { number: 884, title: "", createdAt: T0, body: "(the job seeker, in #870's chat)" }],
+    [885, { number: 885, title: "", createdAt: T0, body: "<!-- relay-test-of=999 -->" }],
+    [910, { number: 910, title: "Live run for #870: grandchild asks twice", createdAt: T0, body: "" }],
+    [912, { number: 912, title: "Design", createdAt: T0 - 3_600_000, body: "It came up in #870's live run" }],
+  ]);
+  const es = [e(876, 300), e(883, 10), e(884, 45), e(885, 5), e(886, 5), e(910, 600), e(912, 5)];
+  expect(allowed(es[0], issues.get(876))).toBe("test");
+  expect(allowed(es[1], issues.get(883))).toBe("filed");
+  expect(lint(es, T0, issues).map((x) => x.open.issue)).toEqual([884, 885, 886, 912]);
+});
+
+// A pane with no pane to name as its opener, opened by a background chat, is named by its launch record (#920).
+const BG = (id: string) => (id === "abc123abc123" ? "tooling-chat" : null);
+test("tmux records: a build opened by a background chat names that chat, not the job seeker (#920)", () => {
+  const r = paneRecs(`%11 CLAUDE_PANE=1 NAVI_PARENT=none NAVI_LAUNCH=abc123abc123 bash -lc '/s/issue-window.sh run 918 orphan-subs'
+%12 CLAUDE_PANE=1 NAVI_PARENT=none bash -lc '/s/issue-window.sh run 919 x'`, BG);
+  expect(r.map((x) => [x.pane, x.parent, x.bg])).toEqual([["%11", null, "tooling-chat"], ["%12", null, null]]);
+});
+
+test("live panes: a build with no parent, or whose parent sits in another tab, is listed; a background parent and a parent beside are not (#920)", () => {
+  const listing = `%1 $1 claude --name main
+%2 $1 CLAUDE_PANE=1 NAVI_PARENT=%1 bash -lc '/s/issue-window.sh run 1 beside'
+%3 $2 CLAUDE_PANE=1 NAVI_PARENT=%1 bash -lc '/s/issue-window.sh run 2 elsewhere'
+%4 $2 CLAUDE_PANE=1 NAVI_PARENT=none bash -lc '/s/issue-window.sh run 3 unrecorded'
+%5 $2 CLAUDE_PANE=1 NAVI_PARENT=none NAVI_LAUNCH=abc123abc123 bash -lc '/s/issue-window.sh run 4 background'
+%6 $2 CLAUDE_PANE=1 NAVI_PARENT=none NAVI_LAUNCH=ffffffffffff bash -lc '/s/issue-window.sh run 5 lost-record'
+%7 $2 CLAUDE_PANE=1 CLAUDE_FROM=%1 bash -lc 'claude --name side "issue 6"'
+%8 $1 CLAUDE_PANE=1 CLAUDE_FROM=%1 bash -lc 'claude --name side2 "issue 7"'
+%9 $2 claude --name mine
+%10 $2 CLAUDE_PANE=1 NAVI_PARENT=none NAVI_LAUNCH=dae000dae000 bash -lc '/s/issue-window.sh run 8 daemon-parent'`;
+  const BG2 = (id: string) => (id === "dae000dae000" ? "claude 379537" : BG(id));
+  expect(paneProblems(listing, BG2, (id) => id !== "dae000dae000").map((x) => [x.pane, x.problem])).toEqual([
+    ["%3", "its opener %1 is in another tab"],
+    ["%4", "no opener recorded"],
+    ["%6", "its launch record ffffffffffff is missing"],
+    ["%7", "its opener %1 is in another tab"],
+    ["%10", "its launch record dae000dae000 names a process with no session record"],
+  ]);
 });

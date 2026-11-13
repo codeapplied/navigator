@@ -33,16 +33,16 @@ below.
 ## Which verb leads
 
 Both formulas open with an action verb. Choose by the outcome's Facts:
-- **Result first (default)**: when every outcome Fact is `solo` with an
-  exact, documented number, and a Fact records that the action produced
-  it, open with the outcome verb (Converted, Removed, Cut) and put the
-  build in a "by" clause in the same sentence ("Converted 7,670 records
-  into 634 contacts… by building a lead-enrichment waterfall in Clay and
-  Hunter"). The tool stays named there: a keyword matches wherever it sits.
-- **Build first**: when the outcome number is recalled or approximate,
-  when no Fact records that the system caused the outcome, or when the
-  system itself is the point. The outcome follows in the same clause or
-  the next, and the Bullet ends on it.
+- **Build first (default)**: the job seeker's action and its tools lead,
+  and the outcome follows in the same clause or the next, so the Bullet
+  ends on it ("Built a waterfall enrichment in Clay, Hunter and Claude Code
+  that turned 7,670 projects into 634 contacts"). Recruiters skim each
+  Bullet's opening words for the work done (the job seeker, 2026-11-13,
+  adopting ApplyBuddy's review of the #765 drafts).
+- **Result first**: only when the result is the story and every outcome
+  Fact is `solo` with an exact, documented number that a Fact ties to the
+  action. Open with the outcome verb (Converted, Removed, Cut) and put the
+  build in a "by" clause in the same sentence.
 - **Shared outcome**: when any outcome Fact is `collaborated` or
   `contributed`, the job seeker's own action leads. The outcome follows in
   a plain clause using the Fact's own verb ("which led to", "drew") and
@@ -59,6 +59,8 @@ Bullet either way (Quality bar O1). Source:
 `docs/research/resume-master-bullet-order-and-credit.md`, adopted with
 Base Resume v4o, approved by the job seeker on 2026-10-06 (issue #68). It
 replaces W2 from `docs/research/resume-bullet-wording-hedges-order-outcomes.md`.
+Reverses #68's result-first default (2026-11-13): build first is the
+default; the shared-outcome rule stands.
 
 ## Endings, hedges and joins
 
@@ -189,7 +191,7 @@ experimental work: use them where that happened. For literature review and
 synthesis, use Critiqued, Extracted, Interpreted, Reviewed, Summarized,
 Authored or Synthesized.*
 
-**Technical:** Assembled, Built, Calculated, Computed, Designed, Devised, Engineered, Fabricated, Maintained, Operated, Pinpointed, Programmed, Remodeled, Repaired, Solved
+**Technical:** Assembled, Automated, Built, Calculated, Computed, Designed, Devised, Engineered, Fabricated, Maintained, Operated, Pinpointed, Programmed, Remodeled, Repaired, Solved
 
 **Teaching:** Adapted, Advised, Clarified, Coached, Communicated, Conducted, Coordinated, Developed, Enabled, Encouraged, Evaluated, Explained, Facilitated, Guided, Informed, Instructed, Lectured, Persuaded, Set goals, Stimulated, Taught, Trained
 

@@ -1,18 +1,19 @@
 // The parent chat's next move after a child issue is done (#873): which issue it opens next.
 // Next = a ready issue inside the parent's own family on GitHub: the parent's sub-issue tree,
-// open, every blocked-by link closed, not In progress on the board, and not a container whose own
-// sub-issues are still open (those are picked instead). Among the ready ones, the one that unblocks
-// the most others in the family, then the lowest number. None left, or the cap of 5 In progress
-// (#526) reached: it says so and names no issue; the parent tells the job seeker and opens nothing
-// outside the family.
+// open, every blocked-by link closed, not claimed (an open PR, claims.ts, #938), and not a container whose own
+// sub-issues are still open (those are picked instead). Among the ready ones, the first in the parent's
+// sub-issue order, the one list on its GitHub page, read depth-first: the only source of order inside a
+// family (#914 D4, reversing #873's "unblocks the most, then the lowest number"). None left: it says so and names no issue;
+// the parent tells the job seeker and opens nothing outside the family. No cap on claimed issues (#899).
 //
 // Run: bun scripts/vm/next-issue.ts <parent issue> [--after <done issue>]
 //   a done issue whose next was opened already (issue-window.sh's after-<done> lock) gets none at once;
 //   prints "next: #<n> <title> · <reason>" or "none: <reason>"; exit 0 either way, 2 on bad input.
-// Reads only: gh-app for the tree and links, gh-project items for the board.
+// Reads only: gh-app for the tree, the links and the claims.
 // Tests: bun test scripts/vm/next-issue.test.ts
 
 import { existsSync, readFileSync } from "node:fs";
+import { claimed } from "./claims.ts";
 
 export interface Node {
   number: number;
@@ -22,13 +23,9 @@ export interface Node {
   children: number[];
 }
 
-export const CAP = 5;
-
 export function pick(family: Node[], running: number[], after: number | null): string {
-  // The done issue still shows In progress until its chat's /exit; it no longer counts.
+  // The done issue keeps its claim until its PR merges; it no longer counts.
   const inProgress = running.filter((n) => n !== after);
-  if (inProgress.length >= CAP)
-    return `none: ${inProgress.length} issues In progress (${inProgress.map((n) => `#${n}`).join(" ")}), the cap is ${CAP}`;
   const byNo = new Map(family.map((n) => [n.number, n]));
   const busy = new Set(inProgress);
   const ready = family.filter((n) =>
@@ -39,21 +36,19 @@ export function pick(family: Node[], running: number[], after: number | null): s
     const open = family.filter((n) => n.open && n.number !== after);
     if (!open.length) return "none: every issue in the family is closed";
     const held = open.map((n) => {
-      if (busy.has(n.number)) return `#${n.number} In progress`;
+      if (busy.has(n.number)) return `#${n.number} claimed`;
       const b = n.blockedBy.filter((x) => x.open).map((x) => `#${x.number}`);
       if (b.length) return `#${n.number} blocked by ${b.join(" ")}`;
       return `#${n.number} waits on its sub-issues`;
     });
     return `none: nothing ready in the family (${held.join(", ")})`;
   }
-  const unblocks = (n: Node) => family.filter((m) => m.open && m.blockedBy.some((b) => b.number === n.number)).length;
-  ready.sort((a, b) => unblocks(b) - unblocks(a) || a.number - b.number);
+  // family is in page order (family() walks it so), and filter keeps that order: the first ready one goes.
   const c = ready[0];
-  const u = unblocks(c);
   const why = [
     after ? `after #${after}` : null,
     "ready: every blocker closed",
-    u ? `unblocks ${u} in the family` : null,
+    "first ready in the sub-issue order",
     ready.length > 1 ? `${ready.length - 1} other ready: ${ready.slice(1).map((n) => `#${n.number}`).join(" ")}` : null,
   ].filter(Boolean).join("; ");
   return `next: #${c.number} ${c.title} · ${why}`;
@@ -67,7 +62,8 @@ function gh(...args: string[]): string {
 
 const API = "repos/codeapplied/navigator/issues";
 
-// The parent's sub-issue tree, walked down to depth 4, with each issue's blockers.
+// The parent's sub-issue tree, walked down to depth 4, with each issue's blockers, in page order:
+// GitHub lists sub-issues in the order shown on the parent's page, and each one's own sub-issues follow it.
 export function family(parent: number): Node[] {
   const out: Node[] = [];
   const walk = (n: number, depth: number) => {
@@ -89,13 +85,6 @@ export function family(parent: number): Node[] {
   return out;
 }
 
-export function inProgress(): number[] {
-  const p = Bun.spawnSync(["gh-project", "items"], { stdout: "pipe", stderr: "pipe" });
-  if (p.exitCode !== 0) throw new Error(`gh-project items: ${p.stderr.toString().trim()}`);
-  return p.stdout.toString().split("\n").map((l) => l.split("\t"))
-    .filter((f) => f[1] === "In progress").map((f) => Number(f[0].replace("#", "")));
-}
-
 if (import.meta.main) {
   const a = process.argv.slice(2);
   const parent = Number(a[0]);
@@ -112,7 +101,7 @@ if (import.meta.main) {
     process.exit(0);
   }
   try {
-    console.log(pick(family(parent), inProgress(), after));
+    console.log(pick(family(parent), claimed(), after));
   } catch (e) {
     console.log(`none: GitHub didn't answer (${(e as Error).message.split("\n")[0]}); open nothing, tell the job seeker`);
   }
