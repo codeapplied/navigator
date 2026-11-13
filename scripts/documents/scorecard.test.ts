@@ -117,3 +117,9 @@ test("recordReview with no scorecard saved says so and writes nothing", () => {
   expect(() => recordReview(db, versionId, review())).toThrow(/no scorecard/);
   expect((db.query("SELECT adjective_count FROM answer_version WHERE id = ?").get(versionId) as { adjective_count: number | null }).adjective_count).toBeNull();
 });
+
+test("an adjective with an empty quote is refused", () => {
+  const r = review();
+  r.adjectives = [{ word: "driven", quote: "" }];
+  expect(() => checkReview(card(), answer, r)).toThrow(/not in the answer/);
+});

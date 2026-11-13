@@ -74,7 +74,7 @@ export function checkReview(card: Scorecard, answer: string, review: Review): nu
     weights += t.weight;
   }
   for (const name of Object.keys(review.scores)) if (!card.traits.some((t) => t.name === name)) throw new Error(`${name} is not a trait on the scorecard`);
-  for (const a of review.adjectives ?? []) if (!text.includes(squash(a.quote))) throw new Error(`the adjective "${a.word}" is quoted from words not in the answer`);
+  for (const a of review.adjectives ?? []) if (!a.quote?.trim() || !text.includes(squash(a.quote))) throw new Error(`the adjective "${a.word}" is quoted from words not in the answer`);
   return weighted / weights;
 }
 
