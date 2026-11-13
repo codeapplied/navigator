@@ -13,14 +13,13 @@
     {
       "type": "summary",
       "claim": {
-        "text": "GTM engineering and CRM operations builder with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA. Built the lead-enrichment, CRM and sales-reporting systems a 4-person B2B sales team used for its outbound.",
+        "text": "Revenue operations analyst with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA, doing GTM engineering work: built the CRM, reporting and lead-enrichment systems a 4-person B2B sales team ran its pipeline and outbound on.",
         "facts": [
           3,
           233,
           234,
-          243,
-          252,
-          351
+          351,
+          257
         ]
       }
     },
@@ -33,7 +32,59 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a lead-enrichment waterfall in Clay, Hunter, RocketReach and HubSpot that turned 7,670 Canadian EV-market records into 634 decision-maker contacts, in an estimated 3 hours with Claude Code against roughly one to two weeks by hand",
+              "text": "Audited all 222 Pipedrive CRM fields and built a deduplication pipeline that removed about 1,500 duplicate organizations (about 30% of organizations) and 500+ of about 10,000 contacts, cleaning the data behind CRM forecasts",
+              "facts": [
+                347,
+                262,
+                234,
+                349,
+                295
+              ]
+            },
+            {
+              "text": "Created BI dashboards and funnel reports in Pipedrive Insights for biweekly and monthly sales reviews, giving reps and the CEO stage-conversion and lead-to-deal rates and identifying stages where deals stalled",
+              "facts": [
+                351,
+                352,
+                244
+              ]
+            },
+            {
+              "text": "Extracted the app voice agent's 374-record history through the ElevenLabs API into SQLite for a 9-page analysis, finding that 107 of 295 support sessions (36%) never became a conversation",
+              "facts": [
+                298,
+                300,
+                301,
+                302,
+                303,
+                304
+              ]
+            },
+            {
+              "text": "Automated lead scoring and routing with an AI agent (Claude Code), sending each inbound lead to the right rep by pipeline and region; nurtured one municipality lead that progressed to a purchase order",
+              "facts": [
+                242,
+                257,
+                346
+              ]
+            },
+            {
+              "text": "Engineered the CEO-assigned tender system: Python scrapers on 5 Canadian portals, benchmarked against AI scraping on coverage, latency, pagination and cost; 9 of 22 tracked tenders became Pipedrive deals, about 3-4 reached bid submission",
+              "facts": [
+                363,
+                10,
+                11,
+                24,
+                339,
+                29,
+                25,
+                354,
+                23,
+                14
+              ]
+            },
+            {
+              "text": "Built a waterfall enrichment in Clay, Hunter and Claude Code that turned 7,670 Toronto pre-construction projects into 634 decision-maker contacts and 309 Pipedrive leads in an estimated 3 hours",
               "facts": [
                 233,
                 239,
@@ -45,74 +96,38 @@
               ]
             },
             {
-              "text": "Audited all 222 Pipedrive CRM fields and built a deduplication pipeline that removed about 1,500 duplicate organizations (about 30% of all) and 500+ of about 10,000 contacts, ending reps double-emailing the same company",
-              "facts": [
-                347,
-                262,
-                234,
-                349,
-                295
-              ]
-            },
-            {
-              "text": "Automated CRM workflows and integrations: call follow-ups in Pipedrive, email sent from reps’ own mailboxes through the Pipedrive and Azure APIs, and Smart BCC email sync",
-              "facts": [
-                243,
-                262,
-                290,
-                323
-              ]
-            },
-            {
-              "text": "Ran most outbound with Pipedrive sequences and marketing automation timed to buying signals; drew external replies on 61 of 132 outreach and partnership threads, which led to 3 demo sessions and an estimated 3 deal-stage opportunities",
-              "facts": [
-                254,
-                290,
-                284,
-                255,
-                252,
-                11,
-                288,
-                292,
-                345
-              ]
-            },
-            {
-              "text": "Built BI dashboards and funnel reports in Pipedrive Insights (conversion by stage, lead-to-deal rate, deals added) for the reps and CEO in biweekly and monthly sales reviews, and used them to find stuck deal stages",
-              "facts": [
-                351,
-                352,
-                244
-              ]
-            },
-            {
-              "text": "Turned the CEO’s sales-coverage, account-ownership and proposal-review structure into a Pipedrive process; wrote a 28-field CRM data dictionary and a 32-page operations reference, and gave reps pre-call research briefs",
+              "text": "Set up the CEO's sales-coverage, account-ownership and proposal-review Pipedrive process with a 28-field dictionary",
               "facts": [
                 327,
                 348,
-                320,
-                259
+                361
               ]
             },
             {
-              "text": "Scored and routed inbound leads across the lead lifecycle with an AI agent (Claude Code), by pipeline and region; as first contact, handed one municipality lead to the right rep, which ended in a purchase order",
+              "text": "Executed buying-signal-timed outbound for all but one rep from their own mailboxes via the Pipedrive and Azure APIs, leading to 3 product demos; 25 of 71 directly sent threads drew an outside reply",
               "facts": [
-                242,
-                257,
-                346
+                254,
+                290,
+                255,
+                252,
+                284,
+                288
               ]
             },
             {
-              "text": "Pulled 374 voice-agent records from the ElevenLabs API into SQL (SQLite) and found 107 of 295 support sessions (36%) never became a conversation and 0 ratings were logged; proposed 6 next steps, some of which the team acted on",
+              "text": "Ranked rep and founder requests by impact, declining some; proposed the Claude Code agent tooling for all GTM work",
               "facts": [
-                301,
-                261,
-                303,
-                304,
-                305,
-                309,
-                310,
-                360
+                260,
+                366,
+                371
+              ]
+            },
+            {
+              "text": "Ran procurement: Microsoft 365 talks with 4 IT vendors, handed to the CEO and CTO with a status table, and a one-day RFQ for 30 circuit breakers to 102 contacts at 27 distributors, with price and lead-time quotes in about a day",
+              "facts": [
+                341,
+                311,
+                312
               ]
             }
           ],
@@ -130,7 +145,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "With 1 other intern, pitched 150 new B2B accounts in Udaipur in person with a live biodegradability demonstration and set 22 meetings; prospects requested 13 samples and placed 2 orders, passed to the director",
+              "text": "As one of two interns, pitched 150 new B2B accounts in Udaipur in person with a live biodegradability demonstration and set 22 meetings; prospects requested 13 samples and placed 2 orders, passed to the director",
               "facts": [
                 103,
                 105,
@@ -143,42 +158,56 @@
               ]
             },
             {
-              "text": "Built the Amazon catalogue end to end: 10+ SKUs with pack and size variants by flat-file bulk upload, A+ content and a 5-page brand store, with titles from a Python correlation analysis of competitor listings",
-              "facts": [
-                85,
-                86,
-                87,
-                89,
-                90,
-                100,
-                73,
-                93,
-                94,
-                95,
-                96,
-                196,
-                66,
-                88
-              ]
-            },
-            {
-              "text": "Modeled the cost floor for 4 Amazon pack sizes, then set the live price from an A/B test with the director’s confirmation",
+              "text": "Modeled the cost floor for 4 Amazon pack sizes and set the live price from an A/B test with the director's confirmation; separately ran a conjoint willingness-to-pay survey on OpinionX testing 6 product attributes, with regression analysis",
               "facts": [
                 45,
                 47,
                 48,
                 49,
                 195,
-                369
+                369,
+                51,
+                52
               ]
             },
             {
-              "text": "Ran a 480-respondent conjoint survey on willingness to pay; certification carried 31% of attribute weight, price 25%",
+              "text": "Published a 10+ SKU Amazon catalogue via Seller Central flat files and 5 brand-store pages, writing listings, banners, store copy; set title keywords by Python correlation with Best Seller Rank, using Tavily, Firecrawl and Playwright",
               "facts": [
-                51,
-                238,
-                52,
-                60
+                85,
+                86,
+                87,
+                95,
+                96,
+                196,
+                66,
+                68,
+                71,
+                72,
+                73,
+                74,
+                77
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "projects",
+      "entries": [
+        {
+          "org": "Open-source versions",
+          "title": "Independent rebuilds; no Elocity code, data or branding",
+          "dates": "Aug 2026 - Sep 2026",
+          "bullets": [
+            {
+              "text": "Public rebuilds: tender tracker (55 tests, scheduled GitHub Actions CI) and enrichment pipeline (46 tests)",
+              "facts": [
+                272,
+                276,
+                267,
+                271,
+                263
               ]
             }
           ]
@@ -225,31 +254,13 @@
           "dates": "2019",
           "bullets": [
             {
-              "text": "Led Cultural Core, the closing cultural day of IIT Madras's week-long research festival, through 3 sub-teams and 150 performers on a roughly ₹300,000 budget, and secured Red Bull as an in-kind sponsor",
+              "text": "Led its closing cultural day through sub-teams: 150 performers, roughly ₹300,000 budget, Red Bull as in-kind sponsor",
               "facts": [
                 175,
                 177,
                 178,
                 181,
                 179
-              ]
-            }
-          ]
-        },
-        {
-          "org": "IIT Madras Centre for Innovation",
-          "title": "Asia Book of Records",
-          "dates": "Oct 2017",
-          "bullets": [
-            {
-              "text": "Built one of 45 cleaning robots at the student innovation lab for a 270-student Swachh Bharat (cleanliness drive) event that earned a provisional certificate from the Asia Book of Records, a regional records registry",
-              "facts": [
-                126,
-                121,
-                122,
-                123,
-                125,
-                192
               ]
             }
           ]
@@ -260,45 +271,186 @@
       "type": "skills",
       "groups": [
         {
-          "label": "GTM & Revenue",
+          "label": "Sales & revenue operations",
           "items": [
-            "Signal-based prospecting",
-            "Email sequencing",
-            "Marketing automation",
-            "Lifecycle marketing",
+            "Pipeline analysis",
             "Funnel analytics",
             "Dashboarding and reporting",
-            "A/B testing"
+            "Lead scoring and routing",
+            "Lead lifecycle management",
+            "Sales enablement",
+            "A/B testing",
+            "Vendor management",
+            "Supplier sourcing"
           ]
         },
         {
-          "label": "Sales & CRM",
+          "label": "CRM & data",
           "items": [
-            "Data enrichment",
             "CRM administration",
             "CRM data hygiene",
-            "Lead scoring and routing",
+            "Data enrichment",
+            "Waterfall enrichment",
+            "SQL",
+            "Excel",
             "Pipedrive",
             "Clay",
             "Hunter",
             "RocketReach",
             "HubSpot",
+            "LinkedIn Sales Navigator",
             "Outlook"
           ]
         },
         {
-          "label": "Automation, Data & AI",
+          "label": "Outbound",
           "items": [
+            "Signal-based prospecting",
+            "Email sequencing",
+            "Outbound personalisation",
+            "Lifecycle marketing",
+            "Digital PR"
+          ]
+        },
+        {
+          "label": "Automation",
+          "items": [
+            "Marketing automation",
             "Workflow automation",
             "Systems integration",
             "Python",
-            "SQL",
             "Claude Code",
             "Azure",
-            "ElevenLabs"
+            "Agentic workflows",
+            "Technical documentation",
+            "Playwright",
+            "Firecrawl",
+            "Exa",
+            "Tavily",
+            "Microsoft Graph API",
+            "SharePoint",
+            "Microsoft Teams"
           ]
         }
       ]
     }
-  ]
+  ],
+  "keeps": [
+    {
+      "item": "Elocity: ranking requests and the AI-agent tooling as own idea (Facts 260, 366)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Elocity: scraper-vs-AI benchmark (Fact 14)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Elocity: 3 deal-stage opportunities from outbound (Fact 292)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Elocity: proposal-review in the process Bullet (Fact 327)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Elocity: Microsoft 365 vendor talks (Fact 341)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Elocity: circuit-breaker sourcing (Fact 311)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Easy Flux: Amazon listings and keywords",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Easy Flux: Amazon brand store",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Easy Flux: willingness-to-pay survey",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "LinkedIn Sales Navigator",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Technical documentation",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "SharePoint",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Agentic workflows",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Playwright",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Digital PR",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Supplier sourcing",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Firecrawl",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Exa",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Tavily",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Microsoft Graph API",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Vendor management",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Prioritisation",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Microsoft Teams",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    }
+  ],
+  "builtAt": "2026-11-13T07:12:58.802Z"
 }
