@@ -565,7 +565,13 @@ case "$cmd" in
         # The destination is read from the clone's config as plain data and must be one of the job
         # seeker's own repos on github.com, where the app is installed.
         conf="$src_dir/.git/config"
-        [ -f "$conf" ] || refuse "no clone at $src_dir"
+        if [ ! -f "$conf" ]; then
+          # A remote name where the clone name goes ('git fetch origin main'): name the form that works (#391).
+          if [ -f "$PROJECT/.git/config" ] && git config --file "$PROJECT/.git/config" --get "remote.$clone.url" >/dev/null; then
+            refuse "$sub takes <clone> <remote>, clone first: /home/joy/.local/bin/gh-app git $sub navigator $clone$([ "$sub" = push ] && echo " $remote $*")"
+          fi
+          refuse "no clone at $src_dir"
+        fi
         [ -z "$(git config --file "$conf" --get "remote.$remote.pushurl" || true)" ] || refuse "remote '$remote' has a pushurl; $sub refuses it"
         url=$(git config --file "$conf" --get "remote.$remote.url") || refuse "no remote '$remote' in $clone"
         [[ "$url" =~ ^https://github\.com/$OWNER/([A-Za-z0-9_.-]+)$ ]] ||

@@ -1,0 +1,57 @@
+#!/bin/sh
+# Installed as ~/.local/bin/git-remote-navi (#391, chosen on Q-391-1). Git runs it only for a remote whose
+# address starts with navi::, which this line in ~/.gitconfig sets for each of the four repos:
+#   [url "navi::navigator"]  insteadOf = https://github.com/codeapplied/navigator.git
+# so plain `git fetch` and `git push` on origin go through gh-app and no key reaches this account. The clones'
+# own config keeps the https address, which gh-app reads. Nothing shadows git; every other remote is untouched.
+#   fetch: gh-app git fetch <repo> <remote> fills the mirror, then git-upload-pack serves it over stdio.
+#   push:  each pushed branch goes through gh-app git push <repo> <remote> <branch>.
+GHAPP=${NAVI_GHAPP:-/home/joy/.local/bin/gh-app}
+MIRRORS=${NAVI_MIRRORS:-/var/lib/navi-keys/mirrors}
+PROJECT=${NAVI_PROJECT:-/home/joy/navigator}
+remote=${1:-}
+repo=${2:-}; repo=${repo#navi::}
+case "$repo" in navigator|navigator-data|claude-config|learn-vm) ;; *) echo "git-remote-navi: '$repo' is not one of navigator, navigator-data, claude-config, learn-vm" >&2; exit 1 ;; esac
+mirror="$MIRRORS/$repo.git"
+
+while read -r cmd arg; do
+  case "$cmd" in
+    capabilities) printf 'connect\npush\n\n' ;;
+    connect)
+      # A push asks to connect to git-receive-pack: "fallback" sends git to the push command below instead.
+      [ "$arg" = git-upload-pack ] || { printf 'fallback\n'; continue; }
+      "$GHAPP" git fetch "$repo" "$remote" >/dev/null || exit 1
+      printf '\n'
+      exec git-upload-pack "$mirror" ;;
+    list)
+      # for-push: the mirror's branches, so git can tell a fast-forward from a rewrite.
+      "$GHAPP" git fetch "$repo" "$remote" >/dev/null || exit 1
+      git --git-dir="$mirror" for-each-ref --format='%(objectname) %(refname)' refs/heads
+      printf '\n' ;;
+    push)
+      # gh-app pushes the branches of the project folder's repo: a push from any other copy would send those, not its own.
+      here=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
+      case "$repo" in navigator) own=$PROJECT ;; navigator-data) own=${NAVI_HOME:-/home/joy}/navigator-data ;; claude-config) own=${NAVI_HOME:-/home/joy}/.claude ;; *) own=${NAVI_HOME:-/home/joy}/learn-vm ;; esac
+      [ "$here" = "$(cd "$own/.git" 2>/dev/null && pwd -P)" ] || { echo "git-remote-navi: push works only from $own and its worktrees" >&2; exit 1; }
+      # git sends every `push <src>:<dst>` line, then a blank line, and waits for one answer per branch.
+      specs=$arg
+      while read -r more && [ -n "$more" ]; do specs="$specs
+${more#push }"; done
+      echo "$specs" | while read -r spec; do
+        [ -n "$spec" ] || continue
+        dst=${spec#*:}; src=${spec%%:*}
+        case "$dst" in refs/heads/*) ;; *) echo "error $dst only branches go through gh-app"; continue ;; esac
+        force=; case "$src" in +*) force=+; src=${src#+} ;; esac
+        # `git push origin HEAD` sends HEAD: swap in the branch it is on.
+        if [ "$src" = HEAD ]; then src=$(git symbolic-ref -q HEAD) || { echo "error $dst HEAD is on no branch; name the branch"; continue; }; fi
+        [ -n "$src" ] || { echo "error $dst deleting a branch goes through gh-app gh api --write -X DELETE repos/codeapplied/$repo/git/refs/heads/<branch>, not push"; continue; }
+        case "$src" in refs/heads/*|[A-Za-z0-9_]*) ;; *) echo "error $dst name a branch, not $src"; continue ;; esac
+        case "$src" in *[!0-9a-f]*|"") ;; *) [ ${#src} -lt 40 ] || { echo "error $dst name a branch, not a commit id"; continue; } ;; esac
+        branch=${dst#refs/heads/}; local_branch=${src#refs/heads/}
+        if "$GHAPP" git push "$repo" "$remote" "$force$local_branch:$branch" >&2; then echo "ok $dst"; else echo "error $dst push refused"; fi
+      done
+      printf '\n' ;;
+    '') exit 0 ;;
+    *) echo "git-remote-navi: unsupported command $cmd" >&2; exit 1 ;;
+  esac
+done
