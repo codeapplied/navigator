@@ -568,7 +568,7 @@ case "$cmd" in
         if [ ! -f "$conf" ]; then
           # A remote name where the clone name goes ('git fetch origin main'): name the form that works (#391).
           if [ -f "$PROJECT/.git/config" ] && git config --file "$PROJECT/.git/config" --get "remote.$clone.url" >/dev/null; then
-            refuse "$sub takes <clone> <remote>, clone first: /home/joy/.local/bin/gh-app git $sub navigator $clone"
+            refuse "$sub takes <clone> <remote>, clone first: /home/joy/.local/bin/gh-app git $sub navigator $clone$([ "$sub" = push ] && echo " $remote $*")"
           fi
           refuse "no clone at $src_dir"
         fi

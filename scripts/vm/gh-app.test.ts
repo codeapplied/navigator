@@ -444,7 +444,7 @@ test("git fetch and push with a remote name first print the clone-first form", (
   for (const sub of ["fetch", "push"]) {
     const r = run(["git", sub, "origin", "main"]);
     expect(r.code).toBe(2);
-    expect(r.err).toContain(`clone first: /home/joy/.local/bin/gh-app git ${sub} navigator origin`);
+    expect(r.err).toContain(`clone first: /home/joy/.local/bin/gh-app git ${sub} navigator origin${sub === "push" ? " main" : ""}`);
   }
   expect(run(["git", "fetch", "nowhere", "main"]).err).toContain("no clone at");
 });
