@@ -4,13 +4,16 @@ What Claude does on GitHub in navigator and claude-config (#842). Writing an iss
 
 ## Running gh and git
 
-On navigator-vm, plain `gh` and `git push`/`fetch` are signed out (403 since 2026-10-11; #162, #856). Every call goes through `/home/joy/.local/bin/gh-app` by full path: it runs as `navi-keys`, the one account that reads the GitHub App's key (`docs/vm-setup.md`, "The keys account", #337).
+On navigator-vm, plain `gh` is signed out (403 since 2026-10-11; #162, #856), and so are plain `git push`/`fetch` on every repo but navigator (see the table). Every other call goes through `/home/joy/.local/bin/gh-app` by full path: it runs as `navi-keys`, the one account that reads the GitHub App's key (`docs/vm-setup.md`, "The keys account", #337).
 
 | Want | Type |
 |---|---|
 | any `gh` call | `gh-app gh <args>`; repo defaults to `codeapplied/navigator`, another of the job seeker's: `-R codeapplied/<repo>` after the subcommand |
-| refresh navigator | `gh-app git fetch navigator origin`, then `git fetch /var/lib/navi-keys/mirrors/navigator.git '+refs/heads/*:refs/remotes/origin/*'` |
-| push | `gh-app git push navigator\|claude-config\|learn-vm origin <branch>` (`ship` does it) |
+| refresh navigator | `git fetch origin`: `git-remote-navi` (`~/.local/bin`, `scripts/vm/git-remote-navi`, #391) runs `gh-app git fetch navigator origin` and serves the mirror. Checked 2026-11-13: it returned GitHub's `main` sha. It runs because `~/.gitconfig` rewrites navigator's https address to `navi::navigator`; the clone's own `origin` stays https, which `gh-app` reads |
+| push navigator | `git push origin <branch>`, the same helper |
+| push `claude-config`, `learn-vm`, `navigator-data` | `gh-app git push <clone> origin <branch>` (`ship` does it); no helper line for these yet |
+| fetch those three | `gh-app git fetch <clone> origin`, then `git fetch /var/lib/navi-keys/mirrors/<clone>.git '+refs/heads/*:refs/remotes/origin/*'` |
+| a wrong first word | `gh-app issue view 5` and `gh-app git fetch origin main` print the form that works (`gh-app gh issue view 5`, `gh-app git fetch navigator origin`) |
 | any other repo | plain `git` and `gh`; a fork through `gh-public` |
 
 - **Bodies**: one quoted `--body "..."`, line breaks included, or `--body-file scratch/x.md` (a relative path inside the checkout, no dot folders, up to 65536 bytes, #834); absolute, `~` and `..` paths, `-F` and other file flags are refused; `gh-app review` takes `--body` only.
