@@ -293,7 +293,7 @@ databases. Hand it in, then record from what it hands back:
   only the `profile` columns and Form answers that job's form asks for,
   never a site password; copy each file to upload into
   `/srv/navi-hand/resumes/`. A finalized Resume is copied there the same
-  step. Then open the browsing chat (`yaarjoy-navi-browser`, The browsing
+  step. Write each with `install -m 640`, read-only to the browsing chat. Then open the browsing chat (`yaarjoy-navi-browser`, The browsing
   chat) with an `apply` task.
 - **Hand-back**: its drop file in `/srv/navi-drop` carries `submitted_at`
   and the uploaded file names once the job seeker said go there. Read it as
