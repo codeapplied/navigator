@@ -5,6 +5,7 @@
 //      bun scripts/documents/question-bank.ts approve <version id>
 //      bun scripts/documents/question-bank.ts sent <version id> [sent_document id]
 //      bun scripts/documents/question-bank.ts reply <application id> replied|none
+//      bun scripts/documents/question-bank.ts moves
 //      bun scripts/documents/question-bank.ts start <type> [--family F] [--stage S] [--industry I] [--exclude-application N]
 import { Database } from "bun:sqlite";
 import { NAVIGATOR_DB, openDb } from "../data-dir";
@@ -117,6 +118,18 @@ export function findStart(db: Database, q: StartQuery): Start | null {
   return row ? { ...row, sent: row.sent === 1 } : null;
 }
 
+export interface Move { type: QuestionType; question: string; round: number; score: number | null; reply: string | null; note: string }
+
+/** The moves list (parent D5): every round's private moves note, by question type, newest first. Never part of a sent text. */
+export function movesList(db: Database): Move[] {
+  return db.query(
+    `SELECT v.question_type AS type, qu.text AS question, v.round, v.score, v.reply, v.moves_note AS note
+     FROM answer_version v JOIN question qu ON qu.id = v.question_id
+     WHERE v.moves_note IS NOT NULL AND TRIM(v.moves_note) <> ''
+     ORDER BY v.question_type, v.id DESC`,
+  ).all() as Move[];
+}
+
 if (import.meta.main) {
   const [cmd, ...args] = process.argv.slice(2);
   const db = openDb(NAVIGATOR_DB);
@@ -131,13 +144,16 @@ if (import.meta.main) {
   } else if (cmd === "reply") {
     if (args[1] !== "replied" && args[1] !== "none") throw new Error("reply must be replied or none");
     console.log(`${recordReply(db, Number(args[0]), args[1])} sent version(s) updated`);
+  } else if (cmd === "moves") {
+    const list = movesList(db);
+    console.log(list.length ? list.map((m) => `[${m.type}] ${m.question} (round ${m.round}, score ${m.score ?? "n/a"}, reply ${m.reply ?? "n/a"}): ${m.note}`).join("\n") : "none: no round has a moves note yet");
   } else if (cmd === "start") {
     const flag = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
     const ex = flag("exclude-application");
     const found = findStart(db, { type: args[0] as QuestionType, titleFamily: flag("family"), companyStage: flag("stage"), industry: flag("industry"), excludeApplicationId: ex ? Number(ex) : undefined });
     console.log(found ? JSON.stringify(found, null, 2) : "none: no approved version of that type in the bank");
   } else {
-    console.error("usage: question-bank.ts record (JSON on stdin) | approve <id> | sent <id> [doc id] | reply <application id> replied|none | start <type> [--family F] [--stage S] [--industry I] [--exclude-application N]");
+    console.error("usage: question-bank.ts record (JSON on stdin) | approve <id> | sent <id> [doc id] | reply <application id> replied|none | moves | start <type> [--family F] [--stage S] [--industry I] [--exclude-application N]");
     process.exit(2);
   }
   db.close();
