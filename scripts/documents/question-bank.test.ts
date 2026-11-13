@@ -3,7 +3,7 @@ import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { migrate } from "./migrate";
 import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, QUESTION_BANK_SQL, SENT_DOCUMENT_SQL } from "./schema";
-import { findStart, markSent, recordReply, recordRound, type Round } from "./question-bank";
+import { approve, findStart, markSent, recordReply, recordRound, type Round } from "./question-bank";
 
 function bank(): Database {
   const db = new Database(":memory:");
@@ -102,4 +102,36 @@ test("migrate creates the two tables on a current db and is then idempotent", ()
   const first = migrate(db);
   expect(first.some((l) => l.includes("question and answer_version"))).toBe(true);
   expect(migrate(db).some((l) => l.includes("question"))).toBe(false);
+});
+
+test("start: with only a stage given, a version with the stage and an industry beats one with the stage and none, and a wrong stage loses", () => {
+  const db = bank();
+  recordRound(db, { ...base, applicationId: 1, text: "stage only", companyStage: "seed" });
+  recordRound(db, { ...base, applicationId: 2, text: "stage+industry", companyStage: "seed", industry: "hr" });
+  recordRound(db, { ...base, applicationId: 3, text: "other stage", companyStage: "series-b", industry: "hr" });
+  // both seed versions match the stage; the newer one wins the final tie, and the wrong stage never ranks above them
+  expect(findStart(db, { type: "motivation", companyStage: "seed" })?.text).toBe("stage+industry");
+});
+
+test("start: a version with a family does not rank below one with none when the query names no family", () => {
+  const db = bank();
+  recordRound(db, { ...base, applicationId: 1, text: "no family", scores: { a: 1 } });
+  recordRound(db, { ...base, applicationId: 2, text: "some family", titleFamily: "RevOps", scores: { a: 5 } });
+  expect(findStart(db, { type: "motivation" })?.text).toBe("some family");
+});
+
+test("a later round cannot change the question's type or exceed its stored limit", () => {
+  const db = bank();
+  recordRound(db, { ...base, charLimit: 5, text: "short" });
+  expect(() => recordRound(db, { ...base, type: "skill", text: "x" })).toThrow(/stored as motivation/);
+  expect(() => recordRound(db, { ...base, charLimit: 999, text: "much too long" })).toThrow(/limit/);
+});
+
+test("approve marks a round once, and it is then offered as a starting point", () => {
+  const db = bank();
+  const { versionId } = recordRound(db, { ...base, approved: false });
+  expect(findStart(db, { type: "motivation" })).toBeNull();
+  approve(db, versionId);
+  expect(findStart(db, { type: "motivation" })?.versionId).toBe(versionId);
+  expect(() => approve(db, versionId)).toThrow(/already approved/);
 });
