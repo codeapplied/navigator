@@ -6,7 +6,8 @@
 // (decision 16), adds review_choices (#230), and creates the job-needs
 // tally's posting_share and posting_need (#234), and the target-role
 // map's market_code, market_posting and market_need (#710), and market_review
-// for the batches the job seeker reviews (#714). SQLite can't alter a
+// for the batches the job seeker reviews (#714), and the Question bank's
+// question and answer_version (#981). SQLite can't alter a
 // CHECK, so applications is rebuilt by the documented 12-step procedure
 // (foreign keys off, copy, drop, rename, foreign_key_check). Idempotent: a
 // current db returns [] and is left untouched.
@@ -15,7 +16,7 @@
 import { Database } from "bun:sqlite";
 import { backupDb } from "../backups";
 import { NAVIGATOR_DB, assertNothingRemoved, openDb, schemaSnapshot } from "../data-dir";
-import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, MARKET_REVIEW_SQL, MARKET_SQL, SENT_DOCUMENT_SQL } from "./schema";
+import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, MARKET_REVIEW_SQL, MARKET_SQL, QUESTION_BANK_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 const APPLICATION_COLUMNS =
   "id, job_url, apply_url, company, job_title, location, ats, source, status, skip_reason, applied_at, resume_path, salary_asked, notes, created_at, updated_at";
@@ -100,6 +101,10 @@ export function migrate(db: Database): string[] {
       if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'market_review'").get()) {
         db.exec(MARKET_REVIEW_SQL);
         done.push("created market_review");
+      }
+      if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'question'").get()) {
+        for (const sql of QUESTION_BANK_SQL) db.exec(sql);
+        done.push("created question and answer_version");
       }
       assertNothingRemoved(before, db);
       const broken = db.query("PRAGMA foreign_key_check").all();

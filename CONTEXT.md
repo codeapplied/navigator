@@ -54,6 +54,14 @@ _Avoid_: Output, deliverable, pitch, asset
 A Document someone other than the job seeker will read: a Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter or Platform profile. It obeys every Claim limit, carries motivation only in words the job seeker gave or confirmed, never shows Self-assessment, and is logged against the Application or Proposal it went with.
 _Avoid_: Public document, external document
 
+**Question bank**:
+Every form question the job seeker has been asked, word for word with its character limit and type (knockout, motivation, behaviour, skill, logistics), and every Answer version of it, kept in navigator.db (`question`, `answer_version`). A new question starts from the closest earlier Answer version, found by question type, then Title family, then company stage and industry, preferring one that got a reply. Form questions only; interview questions are not in it.
+_Avoid_: Answer library, FAQ
+
+**Answer version**:
+One round of the answer to one question: its text, what changed and why, the traits a blind reader named and its scores, the job seeker's approval, a private note on why it is worded that way, whether it was sent, and the reply the Application got. Every round is kept; a Draft still holds only the latest file.
+_Avoid_: Draft, revision
+
 **Private Document**:
 A Document only the job seeker reads: a Story card or Gap report. It is written for preparation, so it tells the full truth — Claim limits don't bind it, and it may show Self-assessment and learnings. It isn't logged.
 _Avoid_: Internal document, notes

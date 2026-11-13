@@ -181,3 +181,43 @@ export const MARKET_REVIEW_SQL = `CREATE TABLE market_review (
   UNIQUE (batch, posting_id),
   UNIQUE (batch, rank)
 )`;
+
+// The Question bank (#981, parent #980 D2, D7, D8, D11): every form question
+// word for word, and every round of its answer. question is one row per
+// question per Application; answer_version is one row per round, kept, never
+// replaced (the Draft rule, latest file only, is unchanged). A version
+// carries the tags the next Application's starting-version search reads:
+// question type, Title family, company stage, industry.
+export const QUESTION_BANK_SQL = [
+  `CREATE TABLE question (
+  id             INTEGER PRIMARY KEY,
+  application_id INTEGER NOT NULL REFERENCES applications(id),
+  text           TEXT NOT NULL,     -- the question word for word
+  char_limit     INTEGER CHECK (char_limit IS NULL OR char_limit >= 1),  -- NULL when the form sets none
+  type           TEXT NOT NULL CHECK (type IN ('knockout','motivation','behaviour','skill','logistics')),
+  created_at     TEXT NOT NULL,     -- UTC ISO, read from the clock at write time
+  UNIQUE (application_id, text)
+)`,
+  `CREATE TABLE answer_version (
+  id               INTEGER PRIMARY KEY,
+  question_id      INTEGER NOT NULL REFERENCES question(id),
+  round            INTEGER NOT NULL CHECK (round >= 1),
+  text             TEXT NOT NULL,
+  changed          TEXT,            -- what changed since the previous round
+  why              TEXT,            -- why it changed
+  inferred_traits  TEXT NOT NULL DEFAULT '[]',  -- JSON: the traits the blind reader named
+  scores           TEXT NOT NULL DEFAULT '{}',  -- JSON: the reader's score per trait (1-5)
+  score            REAL,            -- the scores' mean; the reuse search's tie-break
+  approved_at      TEXT,            -- UTC ISO: when the job seeker approved this round; NULL = not yet
+  moves_note       TEXT,            -- private "why it's worded this way" (parent D5); never sent
+  sent_document_id INTEGER REFERENCES sent_document(id),  -- set when this version went out
+  sent_at          TEXT,            -- UTC ISO; NULL = not sent
+  reply            TEXT CHECK (reply IN ('replied','none')),  -- the Application's reply outcome; NULL = not known yet
+  question_type    TEXT NOT NULL CHECK (question_type IN ('knockout','motivation','behaviour','skill','logistics')),
+  title_family     TEXT,
+  company_stage    TEXT,
+  industry         TEXT,
+  created_at       TEXT NOT NULL,   -- UTC ISO, read from the clock at write time
+  UNIQUE (question_id, round)
+)`,
+];
