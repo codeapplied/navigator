@@ -11,7 +11,7 @@
 // shows the PDFs beside them (same name, .pdf) on its Resume tab, and every
 // edit against the current base, before and after, on its Changes tab.
 import { Database } from "bun:sqlite";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { NAVIGATOR_DB, PORTFOLIO_DB, openDb } from "../data-dir";
@@ -330,14 +330,19 @@ function entryBlock(e: EntryView, d: ReviewData): string {
 
 // A Resume PDF as the Resume tab shows it: each page as a PNG data URI, so it
 // reads exactly as printed (pdftoppm, from poppler-utils), and the file itself
-// for its Download button.
+// for its Download button. builtAt is the PDF's file time, shown beside its
+// code (build.ts fingerprint()), so the reviewer can match the drafts on the
+// page to the codes reported in chat (#765).
 export interface Printed {
   pages: string[];
-  file: { name: string; data: string; sha256: string; json: { name: string; sha256: string } };
+  file: { name: string; data: string; sha256: string; builtAt?: string; json: { name: string; sha256: string } };
 }
 export function printed(pdf: string): Printed {
+  return { pages: pdfPages(pdf), file: printedFile(pdf) };
+}
+export function printedFile(pdf: string): Printed["file"] {
   const json = pdf.replace(/\.pdf$/, ".json");
-  return { pages: pdfPages(pdf), file: { name: basename(pdf), data: `data:application/pdf;base64,${readFileSync(pdf).toString("base64")}`, sha256: sha256File(pdf), json: { name: basename(json), sha256: sha256File(json) } } };
+  return { name: basename(pdf), data: `data:application/pdf;base64,${readFileSync(pdf).toString("base64")}`, sha256: sha256File(pdf), builtAt: statSync(pdf).mtime.toISOString(), json: { name: basename(json), sha256: sha256File(json) } };
 }
 function pdfPages(pdf: string): string[] {
   const dir = mkdtempSync(join(tmpdir(), "review-pdf-"));
@@ -390,7 +395,7 @@ function changesTab(changes: Record<Market, Change[]>, outcomes?: Outcomes): str
 export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>, changes?: Record<Market, Change[]>, outcomes?: Outcomes): string {
   const tabs: [string, string, string][] = [];
   if (pages) {
-    const col = (m: Market, name: string) => `<div><div class="flex items-center gap-3 mb-1"><span class="text-xs font-bold opacity-60">${name}</span><a class="btn btn-sm btn-primary" href="${pages[m].file.data}" download="${esc(pages[m].file.name)}">Download PDF</a></div>${pages[m].pages.map((src, i) => `<img src="${src}" alt="${name} Resume, page ${i + 1}" class="w-full shadow border border-base-300 bg-white mb-3">`).join("")}</div>`;
+    const col = (m: Market, name: string) => `<div><div class="flex items-center gap-3 mb-1"><span class="text-xs font-bold opacity-60">${name}</span><a class="btn btn-sm btn-primary" href="${pages[m].file.data}" download="${esc(pages[m].file.name)}">Download PDF</a></div>${pages[m].file.builtAt ? `<div class="text-xs opacity-70 mb-2">Resume built ${esc(ist(pages[m].file.builtAt!))} · code ${esc(pages[m].file.sha256.slice(0, 8))}</div>` : ""}${pages[m].pages.map((src, i) => `<img src="${src}" alt="${name} Resume, page ${i + 1}" class="w-full shadow border border-base-300 bg-white mb-3">`).join("")}</div>`;
     const approve = d.draft ? `<div class="flex items-center gap-3 mb-3"><button type="button" id="approve" class="btn btn-success">Approve both versions</button><span id="approve-note" class="text-sm opacity-70"></span></div>` : "";
     tabs.push(["resume", "Resume", `<div class="card bg-base-100"><div class="card-body">${approve}<div class="grid lg:grid-cols-2 gap-4">${col("india", "INDIA")}${col("international", "INTERNATIONAL")}</div></div></div>`]);
   }

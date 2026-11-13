@@ -239,7 +239,8 @@ job seeker named a trade skill (`profile_skill.trade_skill`, such as
 prospect new customers) prints as tier a. A Tool needs a Bullet on the page
 citing a Fact it is linked to in `builder_skill`; the Bullet need not name it
 (RocketReach and HubSpot under a lead-enrichment Bullet that names Clay and
-Hunter). The Summary doesn't count for a Tool. Put a Job's must-have Skills
+Hunter). The Summary doesn't count for a Tool. A Tool in the Selection's `keeps`
+(resume.md, Build the Selection) needs its confirmed Fact but no Bullet. Put a Job's must-have Skills
 into a Bullet too, since screening reads Bullets first.
 - Checked by: `verify` (`skill-not-backed`: no profile skill, or tier c;
   `skill-whole-person`; `skill-not-shown`: no Bullet cites a Tool's Fact),
@@ -293,7 +294,8 @@ against the Fact: if the bullet now claims more, it stays, in every build.
 **D2. List test.** A list of three or more parallel attributes, sub-steps or
 tools that passes D1 is a *detail list*. Keep at most the one item the Base
 Resume's Requirement list (SKILL.md step 2) names; the rest belong to
-Skills or Tools, or the Story card.
+Skills or Tools, or the Story card. An item in the Selection's `keeps` stays in
+its list.
 - Checked by: reviewer (flags lists of three or more), writer (applies D1
   before cutting)
 
@@ -334,7 +336,8 @@ source.
 space only if (a) it answers a Requirement on the Base Resume's Requirement
 list (SKILL.md step 2) or is an Outlier recognition
 (ADR 0003), and (b) it is at least as strong as the weakest item already on
-the page. Otherwise the space stays white.
+the page. Otherwise the space stays white. An item in the Selection's
+`keeps` passes both.
 - Checked by: writer, naming for each backfill item the Requirement or
   recognition and the weaker item it beats
 

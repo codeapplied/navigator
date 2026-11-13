@@ -138,6 +138,13 @@ is no Links Section.
   `bun scripts/portfolio/profile.ts trace <content.json>` shows each one's
   tier and evidence.
 
+- `keeps`: what the job seeker chose to keep, `{ item, said, on }`, their
+  words quoted. Start every rebuild from the last Base Resume's `keeps`; a
+  kept item stays on the page until the job seeker says to drop it, and
+  Quality bar K1, W2 and D2 let it through. When a kept item doesn't fit,
+  ask the job seeker what gives (#765: "Change the rules and decisions made
+  already. Adapt if needed rather than removing the rule.").
+
 Done when every Bullet passes the Honesty rules in `SKILL.md` and reads
 right by [wording.md](wording.md).
 

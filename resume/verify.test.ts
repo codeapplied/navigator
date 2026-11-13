@@ -234,6 +234,24 @@ test("a Tool prints only when a Bullet on the page cites a Fact that shows it; i
   ]);
 });
 
+test("a Tool the job seeker kept prints with no Bullet, but still needs a linked confirmed Fact (#765)", () => {
+  const db = seeded();
+  const clay = addFact(db, 1, "Built a Clay table.");
+  db.exec("INSERT INTO skill (name, kind) VALUES ('Clay', 'tool'), ('Exa', 'tool'), ('Apollo', 'tool')");
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?)").run(clay, clay);
+  const keep = (item: string) => ({ item, said: "keep 22, 23", on: "2026-11-13" });
+  const content: ResumeContent = {
+    person: PERSON,
+    sections: [{ type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Clay", "Exa", "Apollo"] }] }],
+    keeps: [keep("Clay"), keep("Apollo")],
+  };
+  // Clay: kept, so no Bullet needed. Exa: not kept, so the Bullet test stands. Apollo: kept, but no Fact backs it.
+  expect(verifySkills(db, content).map((f) => f.message)).toEqual([
+    '"Exa" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to',
+    '"Apollo" is not a tool linked to a confirmed Fact',
+  ]);
+});
+
 test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over one page", () => {
   const content: ResumeContent = {
     person: { ...PERSON, profiles: ["https://github.com/x"] },
