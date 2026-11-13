@@ -1,0 +1,63 @@
+#!/bin/sh
+# Installed as ~/.local/bin/git, ahead of /usr/bin on PATH (#391, #830 C2). Plain `git fetch` and `git push`
+# on one of the job seeker's four repos run through gh-app, so no token reaches this account; every other
+# git call goes straight to the real git. Same power as typing gh-app git ... yourself, none added.
+#   git fetch [origin [branch]]    gh-app git fetch <repo> <remote>, then fetch the mirror into refs/remotes/<remote>
+#   git push [-n] [-u] origin <branch>...   gh-app git push <repo> <remote> <branch>...
+# Anything else (other repos, other flags) is handed to the real git unchanged.
+REAL=${GIT_SHIM_REAL:-/usr/bin/git}
+GHAPP=${GIT_SHIM_GHAPP:-/home/joy/.local/bin/gh-app}
+MIRRORS=${GIT_SHIM_MIRRORS:-/var/lib/navi-keys/mirrors}
+OWNER=codeapplied
+
+dir=
+if [ "${1:-}" = -C ] && [ $# -ge 3 ]; then dir=$2; shift 2; fi
+real() { if [ -n "$dir" ]; then "$REAL" -C "$dir" "$@"; else "$REAL" "$@"; fi; }
+pass() { if [ -n "$dir" ]; then exec "$REAL" -C "$dir" "$@"; else exec "$REAL" "$@"; fi; }
+
+sub=${1:-}
+case "$sub" in fetch|push) ;; *) pass "$@" ;; esac
+shift
+
+# The remote is the first word that isn't a flag; a flag this wrapper doesn't know goes to the real git.
+remote= rest= flags=
+for a in "$@"; do
+  case "$a" in
+    -q|--quiet|-p|--prune|--no-tags) [ "$sub" = fetch ] || pass "$sub" "$@" ;;
+    -n|--dry-run|-u|--set-upstream) [ "$sub" = push ] || pass "$sub" "$@"; flags="$flags $a" ;;
+    -*) pass "$sub" "$@" ;;
+    *) if [ -z "$remote" ]; then remote=$a; else rest="$rest $a"; fi ;;
+  esac
+done
+[ -n "$remote" ] || remote=origin
+
+url=$(real remote get-url "$remote" 2>/dev/null) || pass "$sub" "$@"
+case "$url" in https://github.com/$OWNER/*) ;; *) pass "$sub" "$@" ;; esac
+repo=${url#https://github.com/$OWNER/}; repo=${repo%.git}
+case "$repo" in navigator|navigator-data|claude-config|learn-vm) ;; *) pass "$sub" "$@" ;; esac
+
+if [ "$sub" = fetch ]; then
+  "$GHAPP" git fetch "$repo" "$remote" >/dev/null || exit
+  real fetch -q "$MIRRORS/$repo.git" "+refs/heads/*:refs/remotes/$remote/*"
+  exit
+fi
+
+# push: no branch given means the current one, as plain git does with push.default=current.
+set -f; set -- $rest; set +f
+if [ $# -eq 0 ]; then
+  branch=$(real symbolic-ref --short HEAD 2>/dev/null) || { echo "git push: no branch to push (detached HEAD)" >&2; exit 1; }
+  set -- "$branch"
+fi
+dry=
+case "$flags" in *-n*|*--dry-run*) dry=1 ;; esac
+"$GHAPP" git push "$repo" "$remote" ${dry:+--dry-run} "$@"; code=$?
+[ $code -eq 0 ] || exit $code
+case "$flags" in
+  *-u*|*--set-upstream*)
+    [ -z "$dry" ] || exit 0
+    for b in "$@"; do
+      b=${b#+}; src=${b%%:*}; dst=${b#*:}
+      real config "branch.$src.remote" "$remote"
+      real config "branch.$src.merge" "refs/heads/$dst"
+    done ;;
+esac
