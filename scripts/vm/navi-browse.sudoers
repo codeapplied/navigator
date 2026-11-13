@@ -2,8 +2,9 @@
 # joy may start the browsing chat as navi-browse with no password, with no arguments, and nothing else as
 # navi-browse. A wider rule would let any joy chat run curl as navi-browse and reach Chrome once its port
 # opens to navi-browse only (#956).
-# Limit: joy owns the tmux server the browsing chat's pane runs in, so a joy chat can still type into that
-# pane; the pane, not the account, is the gap there.
+# Limit: the fence runs one way, from outside text to joy. joy chats steer the browsing chat by design (the
+# task file /srv/navi-hand/task.md, and the tmux pane joy's server holds), so a joy chat can still reach
+# Chrome through it; #956's port rule stops a raw joy curl, not that.
 # Installed with 'sudo visudo -cf scripts/vm/navi-browse.sudoers', then
 # 'sudo install -o root -g root -m 440 scripts/vm/navi-browse.sudoers /etc/sudoers.d/97-navi-browse'.
 # use_pty: the chat gets a terminal of its own, never joy's, so it can't push keystrokes into a joy shell.

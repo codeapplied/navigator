@@ -1,14 +1,20 @@
 #!/bin/sh
 # /usr/local/lib/navi-browse/start (navigator #964, docs/vm-setup.md, The browsing account): starts the
 # browsing chat, Claude running as navi-browse, the account that reads outside text (web pages, job sites,
-# mail) and is refused joy's home, panes, signer and gh-app. Takes no arguments: the sudo rule allows it
-# with none, so a joy chat can open a browsing chat but can't hand it a prompt or a command line.
-# Environment emptied but for the terminal's type; the folder is the browsing account's own home.
-# Installed with 'sudo install -o root -g root -m 755 -t /usr/local/lib/navi-browse scripts/vm/navi-browse/start'.
+# mail) and is refused joy's home, panes, signer and the GitHub keys. Takes no arguments: the sudo rule
+# allows it with none. Its task comes from /srv/navi-hand/task.md, which the top chat writes (joy writes,
+# navi-browse reads); the opening prompt below only points there. One task file, so one browsing chat at a time.
+# Everything else it runs from is root-owned and beside this file: its rules (rules.md) and its only MCP
+# server, Playwright on Chrome's port (mcp.json). Environment emptied but for the terminal's type.
+# Installed with 'sudo install -o root -g root -m 755 -t /usr/local/lib/navi-browse scripts/vm/navi-browse/start'
+# and 'sudo install -o root -g root -m 644 -t /usr/local/lib/navi-browse scripts/vm/navi-browse/rules.md scripts/vm/navi-browse/mcp.json'.
 set -eu
 [ "$#" -eq 0 ] || { echo "start: takes no arguments" >&2; exit 2; }
 home=/home/navi-browse
+lib=/usr/local/lib/navi-browse
 cd "$home"
 exec /usr/bin/env -i HOME="$home" USER=navi-browse LOGNAME=navi-browse SHELL=/bin/bash LANG=C.UTF-8 \
   TERM="${TERM:-xterm-256color}" PATH="$home/.local/bin:$home/.bun/bin:/usr/bin:/bin" \
-  "$home/.local/bin/claude"
+  "$home/.local/bin/claude" --append-system-prompt-file "$lib/rules.md" \
+  --mcp-config "$lib/mcp.json" --strict-mcp-config \
+  "Read /srv/navi-hand/task.md and do the task it holds, by your browsing rules. No such file: say so and wait."
