@@ -33,7 +33,7 @@ behaviour, not a feeling about the writer. Sources behind the method:
 
 1. Read the posting, the pages and the scorecard. Note the outcomes the role is hired for.
 2. **Before scoring**, from the question and the job alone, write down the traits this question was meant to show. This is your inferred list; do not adjust it after reading the answer.
-3. Read each answer. For every scorecard trait, find the action the answer shows: something the applicant did, with a result or a detail only someone who did it would give. Quote those words exactly.
+3. Read each answer. For every scorecard trait, find the action the answer shows: something the applicant did, with a result or a detail only someone who did it would give. Quote those words exactly, as one unbroken passage from the answer (no "[...]" or joined fragments; the checker refuses a quote that is not found word for word).
 4. Score each trait against its anchors:
    - **0**: no action shown. A trait that is only claimed ("I am curious", "a strong owner") earns 0, however well it is put.
    - **1-5**: the anchor whose behaviour matches the action quoted. A score above 0 must carry the exact quote from the answer.
