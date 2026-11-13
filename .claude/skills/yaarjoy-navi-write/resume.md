@@ -115,7 +115,7 @@ is no Links Section.
     with `kind='profile'`
 - An Entry's org, title and dates: read fresh from `builder_experience`. A
   hand-typed date once shipped wrong.
-- Every claim is `{ text, facts }`. A `link` prints as `[URL]`.
+- Every claim is `{ text, facts }`. A `link` prints as its short address (`github.com/codeapplied`), clickable.
 - Within a Section, order Entries most-recent-first (by end date, or start
   date if ongoing). Nothing else orders them.
 - Bullets per Entry scale with recency and relevance to the Requirements: the

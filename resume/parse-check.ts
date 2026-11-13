@@ -10,7 +10,7 @@
 //
 // Report-only, like verify. A finding is a Template or wording problem to
 // fix and rebuild, not something to accept.
-import type { ResumeContent, Section } from "./build";
+import { displayUrl, type ResumeContent, type Section } from "./build";
 import type { Finding } from "./verify";
 
 export interface Reading {
@@ -74,8 +74,8 @@ function entryHeads(content: ResumeContent): { where: string; head: string; date
   const out: { where: string; head: string; dates: string }[] = [];
   for (const s of content.sections) {
     if (s.type === "experience" || s.type === "projects" || s.type === "leadership") {
-      // An Entry's [URL] prints just before its dates (build.ts entryBlock).
-      for (const e of s.entries) out.push({ where: `${s.type}: ${e.org}`, head: `${e.org} | ${e.title}`, dates: e.link ? `[URL] ${e.dates}` : e.dates });
+      // An Entry's link prints its short address just before its dates (build.ts entryBlock).
+      for (const e of s.entries) out.push({ where: `${s.type}: ${e.org}`, head: `${e.org} | ${e.title}`, dates: e.link ? `${displayUrl(e.link)} ${e.dates}` : e.dates });
     }
     if (s.type === "education") {
       for (const e of s.entries) out.push({ where: `education: ${e.school}`, head: e.location ? `${e.school} | ${e.location}` : e.school, dates: e.dates });

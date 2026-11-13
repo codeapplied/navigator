@@ -80,8 +80,8 @@ test("an Entry link renders as \\LinkTag before its dates; a Bullet link after i
     { text: "Rebuilt it.", facts: [1], link: "https://github.com/x/r_2" },
     { text: "Documented it.", facts: [2] },
   ] }] }]);
-  expect(out).toContain("\\EntryHeader{Rebuild}{Solo}{\\LinkTag{https://github.com/x/r} 2026}");
-  expect(out).toContain("\\TBul{Rebuilt it. \\LinkTag{https://github.com/x/r\\_2}}\n\\TBul{Documented it.}");
+  expect(out).toContain("\\EntryHeader{Rebuild}{Solo}{\\LinkTag{https://github.com/x/r}{github.com/x/r} 2026}");
+  expect(out).toContain("\\TBul{Rebuilt it. \\LinkTag{https://github.com/x/r\\_2}{github.com/x/r\\_2}}\n\\TBul{Documented it.}");
 });
 
 test("every Entry Section renders with the same EntryHeader + TBul shape", () => {
@@ -124,7 +124,7 @@ test("Skills render one labelled, comma-separated line per group, with no grid",
 
 test("Certifications render one CertRow each, with an optional link", () => {
   const out = only([{ type: "certifications", entries: [{ name: "Analytics Cert", issuer: "Academy", dates: "2024", facts: [1], link: "https://example.com/cert" }] }]);
-  expect(out).toContain("\\CertificationsSection{%\n\\CertRow{Analytics Cert \\LinkTag{https://example.com/cert}}{Academy}{2024}}");
+  expect(out).toContain("\\CertificationsSection{%\n\\CertRow{Analytics Cert \\LinkTag{https://example.com/cert}{example.com/cert}}{Academy}{2024}}");
 });
 
 needsTectonic("compiling FIXTURE gives one page with every Section, in the Selection's order", () => {
@@ -138,7 +138,7 @@ needsTectonic("compiling FIXTURE gives one page with every Section, in the Selec
   const at = order.map((h) => text.indexOf(h));
   expect(at.every((i) => i >= 0)).toBe(true);
   expect([...at].sort((x, y) => x - y)).toEqual(at);
-  expect(text).toContain("[URL]");
+  expect(text).toContain("github.com/janefixture/template-proof");
 }, 60_000);
 
 needsTectonic("a Bullet long enough to wrap still compiles to one page", () => {
@@ -258,9 +258,9 @@ needsTectonic("finalize refuses a destination that isn't a .pdf, so the JSON can
   expect(existsSync(dest)).toBe(false);
 }, 60_000);
 
-needsTectonic("an Entry's [URL] prints just before its dates", () => {
+needsTectonic("an Entry's link prints its short address just before its dates", () => {
   const text = readFileSync(compile(FIXTURE, join(SCRATCH, "entry-link"), "entry-link").txtPath, "utf8");
-  expect(text).toContain("[URL] 2023");
+  expect(text).toContain("github.com/janefixture/template-proof 2023");
 }, 60_000);
 
 const LETTER: DocumentContent = {
@@ -276,7 +276,7 @@ const LETTER: DocumentContent = {
 test("renderLetterTex escapes text, links with \\LinkTag and breaks the sign-off into lines", () => {
   const out = renderLetterTex(LETTER, FIXTURE.person);
   expect(out).toContain("\\newcommand{\\PersonBlock}{\\Person{Jane Fixture}{Mumbai, India | ");
-  expect(out).toContain("Dear Hiring Team,\\par\nI rebuilt a tender tracker \\& published it: \\LinkTag{https://github.com/janefixture/tender\\_tracker}\\par\nI'd like to bring that to your GTM team.\\par\n\\Signoff{Sincerely,\\\\\nJane Fixture}");
+  expect(out).toContain("Dear Hiring Team,\\par\nI rebuilt a tender tracker \\& published it: \\LinkTag{https://github.com/janefixture/tender\\_tracker}{github.com/janefixture/tender\\_tracker}\\par\nI'd like to bring that to your GTM team.\\par\n\\Signoff{Sincerely,\\\\\nJane Fixture}");
   expect(() => renderLetterTex({ ...LETTER, kind: "outreach_message" }, FIXTURE.person)).toThrow(/renders a cover_letter/);
 });
 
@@ -284,7 +284,7 @@ needsTectonic("compileLetter builds a one-page PDF whose link target is exactly 
   const result = compileLetter(LETTER, FIXTURE.person, join(SCRATCH, "letter"), "letter");
   expect(result.pages).toBe(1);
   expect(result.links).toContain("https://github.com/janefixture/tender_tracker");
-  expect(readFileSync(result.txtPath, "utf8")).toContain("[URL]");
+  expect(readFileSync(result.txtPath, "utf8")).toContain("github.com/janefixture/tender_tracker");
   const dest = join(SCRATCH, "kept", "letter.pdf");
   keep(result, dest);
   expect(existsSync(dest)).toBe(true);

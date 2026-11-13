@@ -60,9 +60,9 @@ test("dates split from their entry, or org and title read as separate lines, are
   expect(parseFindings(CONTENT, reading(split)).map((x) => x.check + " " + x.where)).toEqual(["parse-entry experience: Fixture Corp"]);
 });
 
-test("an Entry's [URL] read just before its dates counts as its dates", () => {
+test("an Entry's short-address link read just before its dates counts as its dates", () => {
   const content: ResumeContent = { ...CONTENT, sections: [{ type: "projects", entries: [{ org: "Rebuild", title: "Solo", dates: "2026", link: "https://github.com/x/r", bullets: [{ text: "Built it.", facts: [1] }] }] }] };
-  expect(parseFindings(content, reading(["jane@example.com Pune, India +91 90000 00000", "PROJECTS AND PAPERS", "Rebuild | Solo", "[URL] 2026", "• Built it."]))).toEqual([]);
+  expect(parseFindings(content, reading(["jane@example.com Pune, India +91 90000 00000", "PROJECTS AND PAPERS", "Rebuild | Solo", "github.com/x/r 2026", "• Built it."]))).toEqual([]);
 });
 
 test("a contact line whose words run together is a parse-contact finding for each detail", () => {
