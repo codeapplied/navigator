@@ -16,7 +16,7 @@
 import { Database } from "bun:sqlite";
 import { backupDb } from "../backups";
 import { NAVIGATOR_DB, assertNothingRemoved, openDb, schemaSnapshot } from "../data-dir";
-import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, MARKET_REVIEW_SQL, MARKET_SQL, QUESTION_BANK_SQL, SENT_DOCUMENT_SQL } from "./schema";
+import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, MARKET_REVIEW_SQL, JOB_SCORECARD_SQL, MARKET_SQL, QUESTION_BANK_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 const APPLICATION_COLUMNS =
   "id, job_url, apply_url, company, job_title, location, ats, source, status, skip_reason, applied_at, resume_path, salary_asked, notes, created_at, updated_at";
@@ -105,6 +105,17 @@ export function migrate(db: Database): string[] {
       if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'question'").get()) {
         for (const sql of QUESTION_BANK_SQL) db.exec(sql);
         done.push("created question and answer_version");
+      }
+      if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'job_scorecard'").get()) {
+        db.exec(JOB_SCORECARD_SQL);
+        done.push("created job_scorecard");
+      }
+      const versionColumns = (db.query("PRAGMA table_info(answer_version)").all() as { name: string }[]).map((c) => c.name);
+      for (const [column, type] of [["adjective_count", "INTEGER"], ["review", "TEXT"]]) {
+        if (!versionColumns.includes(column)) {
+          db.exec(`ALTER TABLE answer_version ADD COLUMN ${column} ${type}`);
+          done.push(`answer_version: added ${column}`);
+        }
       }
       assertNothingRemoved(before, db);
       const broken = db.query("PRAGMA foreign_key_check").all();
