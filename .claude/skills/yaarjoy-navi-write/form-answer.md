@@ -48,7 +48,7 @@ Done when:
 
 ## 5. The round
 
-1. Write the round: `bun scripts/documents/question-bank.ts record` with the JSON (`Round` in `question-bank.ts`): question, limit, type, text, `changed` (what moved since the last round), `why` (the reason), `movesNote`, and the Application's `titleFamily`, `companyStage`, `industry`. Note each `versionId`.
+1. Write the round: `bun scripts/documents/question-bank.ts record` with the JSON (`Round` in `question-bank.ts`): `applicationId`, `question`, `charLimit`, `type`, `text`, `changed` (what moved since the last round), `why` (the reason), `movesNote`, and the Application's `titleFamily`, `companyStage`, `industry`. Note each `versionId`.
 2. Dispatch the reader by `answer-review.md`, "Run the reader on a round" (Sonnet, no Portfolio) and pipe its JSON to `scorecard.ts review <versionId>`.
 3. Compare its inferred traits with the traits you planned in step 3 and read its adjective list.
 4. Rewrite the answers where a planned trait scored 0 or a quote is thin, then run step 1 again as the next round.
