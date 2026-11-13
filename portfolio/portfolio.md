@@ -17,6 +17,15 @@ each cited Fact's statement and numbers as they were when the Document was
 approved, as that Document's own audit record, not a second home for career
 context.
 
+The Question bank (#981) is a second `navigator.db` exception of the same
+kind: `question` (each form question word for word, its limit and type, the
+Application it came from) and `answer_version` (one row per round of an
+answer: text, what changed and why, the reader's traits and scores, the job
+seeker's approval, the private moves note, sent or not, the Application's
+reply, and the tags question type, Title family, company stage, industry).
+It holds the job seeker's own answers, not career context. Write a round and
+find a starting version with `scripts/documents/question-bank.ts`.
+
 ## The confirm rule
 
 Nothing is a Fact, a piece of context, a Claim limit, a Self-assessment item,
