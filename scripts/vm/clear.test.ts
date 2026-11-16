@@ -373,3 +373,17 @@ test("list shows a worktree on no branch as blocked, so every leftover is seen",
   expect(d.verdict).toBe("blocked");
   expect(d.reasons[0]).toContain("detached");
 });
+
+test("a restore that stopped half-way (branch back at its tip, folder not) goes on from there", () => {
+  addWt("issue-34-half");
+  commit(wtOf("issue-34-half"), "work");
+  g(repo, "push", "-q", gh, "issue-34-half");
+  const tip = g(repo, "rev-parse", "issue-34-half").out.trim();
+  expect(cli("clear", repo, "issue-34-half").code).toBe(0);
+  g(repo, "branch", "issue-34-half", tip); // the branch came back, the worktree add never ran
+  const [e] = JSON.parse(`[${cli("clears").out.trim().split("\n").join(",")}]`);
+  const r = cli("restore", e.when);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("going on from there");
+  expect(existsSync(wtOf("issue-34-half"))).toBe(true);
+});

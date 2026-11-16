@@ -316,6 +316,7 @@ function reload(s: State, say: (s: State) => void) {
   say(s);
   const l = load();
   s.rows = l.rows;
+  s.ticked.clear(); // ticks are row numbers: on new rows they would point at others (a 👀 row never picked)
   s.sel = Math.min(s.sel, Math.max(0, s.rows.length - 1));
   s.title = "";
   if (l.note) s.note = l.note;
@@ -344,7 +345,8 @@ export function page(): Promise<void> {
   return new Promise((done) => {
     // after the first frame is out: list() blocks while it reads git and GitHub
     setTimeout(() => {
-      const l = load();
+      let l: { rows: Row[]; note: string };
+      try { l = load(); } catch (err) { l = { rows: [], note: `the leftovers couldn't be read: ${err}` }; }
       Object.assign(s, start(l.rows, l.note));
       draw(s);
       const onResize = () => draw(s);
@@ -357,7 +359,7 @@ export function page(): Promise<void> {
             process.stdout.write("\x1b[?7h\x1b[2J\x1b[H");
             return done();
           }
-          act(s, a, draw);
+          try { act(s, a, draw); } catch (err) { s.title = ""; s.note = `stopped: ${err}`; }
         }
         draw(s);
       };

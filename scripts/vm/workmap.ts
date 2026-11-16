@@ -211,12 +211,16 @@ async function popup(client: string) {
       paging = true;
       process.stdin.off("data", onData);
       process.stdout.off("resize", draw);
-      await page();
-      paging = false;
-      process.stdout.on("resize", draw);
-      process.stdin.on("data", onData);
-      await load();
-      timer = setInterval(load, 2000);
+      try {
+        await page();
+      } finally {
+        // the map comes back live even when the page failed
+        paging = false;
+        process.stdout.on("resize", draw);
+        process.stdin.on("data", onData);
+        await load();
+        timer = setInterval(load, 2000);
+      }
       return;
     }
     if (k === "\x1b" || k === "q" || k === "\x03") quit();

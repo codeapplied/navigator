@@ -176,6 +176,17 @@ test("u lists the clears from the log; y restores the selected one from its bund
   expect(page("u")).toMatch(/↩ .*issue-42-undo.*restored/);
 });
 
+test("ticks are dropped when the rows are read again, so a restore never moves a tick onto another row", () => {
+  g(repo, "branch", "issue-43-a", "main");
+  g(repo, "branch", "issue-44-b", "main");
+  page("space", "enter", "y"); // clears issue-43-a
+  // tick issue-44-b, then restore issue-43-a from the undo list: the rows shift, the tick must not
+  const after = page("space", "u", "y", "esc");
+  expect(has("issue-43-a")).toBe(true);
+  expect(after).toContain("· 0 ticked");
+  expect(after).not.toContain("[x]");
+});
+
 test("nothing left over: the page says so, and u still opens the log", () => {
   expect(page()).toContain("nothing left over");
   expect(page("u")).toContain("nothing cleared yet");

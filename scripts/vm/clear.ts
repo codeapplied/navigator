@@ -271,15 +271,20 @@ export function clears(): ClearEntry[] {
 
 // Puts one clear back from its log entry's fields (never by running the logged undo line): the branch from
 // its bundle (or at its tip, when every commit was in main), then its worktree, then the git-ignored files
-// copied aside. Refuses when the branch or the folder exists again, so nothing is written over.
+// copied aside. Refuses when the branch (at another commit) or the folder exists again, so nothing is
+// written over. A branch already back at the logged tip is a restore that stopped half-way: it goes on from
+// there.
 export function restore(e: ClearEntry): { ok: boolean; lines: string[] } {
   const no = (why: string, lines: string[] = []) => ({ ok: false, lines: [...lines, why] });
   if (e.restored) return no(`${e.branch} was already restored ${e.restored}`);
   if (!git(e.repo, "check-ref-format", "--branch", e.branch).ok || e.branch.startsWith("-")) return no(`not a branch name: ${e.branch}`);
-  if (git(e.repo, "rev-parse", "--verify", "-q", `refs/heads/${e.branch}`).ok) return no(`a branch ${e.branch} exists again; nothing restored`);
+  const now = git(e.repo, "rev-parse", "--verify", "-q", `refs/heads/${e.branch}`);
+  const halfWay = now.ok && now.out.trim() === e.tip;
+  if (now.ok && !halfWay) return no(`a branch ${e.branch} exists again; nothing restored`);
   if (e.worktree && existsSync(e.worktree)) return no(`${e.worktree} exists again; nothing restored`);
   const lines: string[] = [];
-  if (e.bundle) {
+  if (halfWay) lines.push(`branch ${e.branch} already back at ${e.tip.slice(0, 7)}: going on from there`);
+  else if (e.bundle) {
     if (!existsSync(e.bundle)) return no(`bundle ${e.bundle} is missing`);
     const f = git(e.repo, "fetch", "-q", e.bundle, `refs/heads/${e.branch}:refs/heads/${e.branch}`);
     if (!f.ok) return no(`branch not restored from ${e.bundle}: ${f.err}`);
