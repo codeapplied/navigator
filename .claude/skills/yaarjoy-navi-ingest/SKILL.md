@@ -137,8 +137,13 @@ role, a work file read for what got done).
 
 1. Read each new row for the skills it shows: one `skill_reading` per skill,
    its level on the O*NET scale of that skill's `onet_id`, set against the
-   example tasks in `onet_anchor`, and a one-line reason. Read generously: the
-   highest level the row honestly supports. A skill with no `profile_skill`
+   example tasks in `onet_anchor`, and a one-line reason. Anchor first: name
+   the highest example task the work the row shows matches, and the next one it
+   falls short of; the level sits between them, and the reason names both. Read
+   generously within that span: the highest level the row honestly supports.
+   A template, a plan or a one-line claim is read for the work it shows done
+   (#991: two blind readers scored 128 rows about 0.6 lower than one unanchored
+   pass). A skill with no `profile_skill`
    row yet: pick its ESCO entry with `bun scripts/portfolio/esco.ts search
    "<words>"`, then save it with its parents (`readTree`, then `saveTree`)
    and add the `profile_skill`, in the same `withWrite`.
