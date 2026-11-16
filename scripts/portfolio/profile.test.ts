@@ -12,7 +12,7 @@ test("one kind alone, however many rows, sets no level", () => {
 });
 
 test("two kinds stand at the higher level both support, not an average", () => {
-  const got = levelOf([r("programme", 6, 1), r("outcome", 5, 2), r("role", 3, 3)]);
+  const got = levelOf([r("programme", 6, 1), r("outcome", 5, 2), r("outcome", 5.5, 4), r("role", 3, 3)]);
   expect(got.status).toBe("stands");
   expect(got.level).toBe(5);
   expect(got.start_level).toBe(6);
@@ -34,6 +34,19 @@ test("a struck reading is ignored; a kept one ends its gap", () => {
   expect(levelOf([r("programme", 6, 1, "kept"), r("role", 3, 2)]).gap).toBeNull();
 });
 
+test("own work counts at the level two files reach; one file alone sets no level (#989 D2)", () => {
+  const one = levelOf([r("role", 3, 1), r("outcome", 5, 2)]);
+  expect(one).toMatchObject({ status: "single_source", level: null, kinds: "role 3, outcome 5 (1 file)" });
+  const two = levelOf([r("role", 3, 1), r("outcome", 5, 2), r("outcome", 4.5, 3), r("outcome", 3.5, 4)]);
+  expect(two).toMatchObject({ status: "stands", level: 3, kinds: "outcome 4.5, role 3" });
+  expect(levelOf([r("programme", 5, 1), r("outcome", 5, 2), r("outcome", 4, 3)]).level).toBe(4);
+});
+
+test("two readings of one file are one file; a struck file doesn't count toward the two (#989 D2)", () => {
+  expect(levelOf([r("role", 3, 1), r("outcome", 5, 2), r("outcome", 4, 2)]).status).toBe("single_source");
+  expect(levelOf([r("role", 3, 1), r("outcome", 5, 2), r("outcome", 4, 3, "struck")]).status).toBe("single_source");
+});
+
 function fixture(): Database {
   const db = new Database(":memory:");
   createSchema(db);
@@ -45,6 +58,7 @@ function fixture(): Database {
     INSERT INTO evidence (kind, fact_id, source, read_on, shows, made_by_job_seeker) VALUES ('programme', 1, 'u', '2026-11-04', 'x', 'unknown');
     INSERT INTO evidence (kind, experience_id, source, read_on, shows, made_by_job_seeker) VALUES ('role', 1, 'u', '2026-11-04', 'x', 'unknown');
     INSERT INTO evidence (kind, source, read_on, shows, made_by_job_seeker) VALUES ('outcome', 'p', '2026-11-04', 'x', 'yes');
+    INSERT INTO evidence (kind, source, read_on, shows, made_by_job_seeker) VALUES ('outcome', 'q', '2026-11-04', 'x', 'yes');
     INSERT INTO esco_entry (uri, label, kind, read_on) VALUES ('esco:w', 'write reports', 'skill', '2026-11-04');
     INSERT INTO onet_anchor VALUES ('2.A.1.c', 'Writing', 2, 'Write down an order', 's'), ('2.A.1.c', 'Writing', 4, 'Write an email to staff', 's'), ('2.A.1.c', 'Writing', 6, 'Write a novel', 's');
     INSERT INTO profile_skill (name, esco_uri, onet_id) VALUES ('write reports', 'esco:w', '2.A.1.c');
@@ -72,10 +86,14 @@ test("reread with nothing new moves nothing; new evidence moves the level and sa
   reread(db, "2026-11-04");
   expect(reread(db, "2026-11-05")).toHaveLength(0);
   db.exec("INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (3, 1, 6, 'report', '2026-11-05')");
+  expect(reread(db, "2026-11-05")).toHaveLength(0);
+  db.exec("INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (4, 1, 5.5, 'second report', '2026-11-05')");
   const moved = reread(db, "2026-11-05");
   expect(moved).toHaveLength(1);
   expect(moved[0]).toMatchObject({ from_level: 4.12, to_level: 5 });
+  expect(moved[0].reason).toMatch(/second-best file/);
   expect((db.query("SELECT count(*) n FROM skill_level_move").get() as any).n).toBe(2);
+  expect(check(db)).toEqual([]);
 });
 
 test("gaps lists readings still waiting on strike or keep; check flags a level with one kind", () => {
@@ -114,7 +132,7 @@ test("candidates lists an own-work skill no Resume Skill names, until one does (
   const db = fixture();
   db.exec("INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (3, 1, 4.5, 'own report', '2026-11-05')");
   reread(db, "2026-11-05");
-  expect(candidates(db)).toEqual([{ name: "write reports", level: 4.5, kinds: "programme 5, outcome 4.5, role 4.12", work_rows: 1, whole_person: null }]);
+  expect(candidates(db)).toEqual([{ name: "write reports", level: 4.12, kinds: "programme 5, role 4.12, outcome 4.5 (1 file)", work_rows: 1, whole_person: null }]);
   db.exec("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('Business writing', 'skill', 1)");
   expect(candidates(db)).toEqual([]);
 });
@@ -129,14 +147,16 @@ test("an outcome the job seeker did not make counts for nothing; unknown and yes
   expect(trace(db, { sections: [{ type: "skills", groups: [{ label: "x", items: ["Report writing"] }] }] })[0]?.evidence ?? []).toEqual([]);
   db.exec("UPDATE evidence SET made_by_job_seeker = 'yes' WHERE id = 3");
   db.exec("UPDATE skill_reading SET level = 7 WHERE id = 3");
+  db.exec("INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (4, 1, 6.5, 'report two', '2026-11-05')");
   reread(db, "2026-11-05");
-  expect(gaps(db).map((g: any) => g.evidence_id)).toEqual([3]);
+  expect(gaps(db).map((g: any) => g.evidence_id)).toEqual([3, 4]);
   db.exec("UPDATE evidence SET made_by_job_seeker = 'no' WHERE id = 3;");
   reread(db, "2026-11-05");
   expect(gaps(db)).toEqual([]);
+  expect((db.query("SELECT kinds FROM skill_level").get() as any).kinds).toMatch(/outcome 6.5 \(1 file\)/);
   db.exec("UPDATE evidence SET made_by_job_seeker = 'unknown' WHERE id = 3");
   reread(db, "2026-11-05");
-  expect((db.query("SELECT kinds FROM skill_level").get() as any).kinds).toMatch(/outcome 7/);
+  expect((db.query("SELECT kinds FROM skill_level").get() as any).kinds).toMatch(/outcome 6.5,/);
   expect(check(db)).toEqual([]);
 });
 

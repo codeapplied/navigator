@@ -209,7 +209,10 @@ no confirm step, no Read-back. Its one builder view is
   goals. `verdict` is the job seeker's strike or keep on a gap.
 - **`skill_level`** / **`skill_level_move`**: written only by
   `bun scripts/portfolio/profile.ts reread "<words>"`. Each kind
-  (programme, role, outcome) counts once, at its best reading. A level
+  (programme, role, outcome) counts once: a programme or role at its best
+  reading, own work at its second-best file, so one file alone sets no
+  level and shows in `kinds` as `outcome <n> (1 file)`, still own work
+  for printing (#989). A level
   stands where two kinds reach it, at the higher level both reach;
   `start_level` is the degree's estimate (best programme reading). One kind
   alone is `single_source`, with no level. A top kind more than 1 level
