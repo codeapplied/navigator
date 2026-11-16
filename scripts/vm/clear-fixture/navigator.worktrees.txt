@@ -1,0 +1,8 @@
+worktree /home/joy/navigator
+HEAD 34145d0eb633b3298d0eaa01e26e58d1ac105325
+branch refs/heads/main
+
+worktree /home/joy/navigator/.claude/worktrees/issue-1000-cleanup-prototype
+HEAD aab26c4345ffbbfa17cdf4dc96262d970dc27e4e
+branch refs/heads/issue-1000-cleanup-prototype
+

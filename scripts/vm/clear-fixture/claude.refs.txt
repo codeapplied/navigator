@@ -1,0 +1,10 @@
+refs/heads/issue-301-fence-helper-text	174b84278ae48f1d3f4381d2762db1e6259b1ad1	2026-10-16T01:18:39+05:30	
+refs/heads/issue-445-usage-row	33eb46d29bfdea1e2ac8addd8d498856d2e9aea6	2026-10-24T08:27:32+05:30	[gone]
+refs/heads/issue-995-stop-check-navi-url	4b656f7b57a8b3a96d63bd9096e5f42329b80375	2026-11-16T19:46:14+05:30	[gone]
+refs/heads/main	1a57b7ce8442d2095c37986ffd7ac6aaf02c110d	2026-11-16T20:55:08+05:30	
+refs/remotes/origin/issue-301-fence-helper-text	174b84278ae48f1d3f4381d2762db1e6259b1ad1	2026-10-16T01:18:39+05:30	
+refs/remotes/origin/issue-553-whats-waiting-install	a3b80b70b08f6bd86a18d4e11249122cb6a1e063	2026-10-25T19:31:38+05:30	
+refs/remotes/origin/issue-558-az-rest-box	cae4d3e5fc98af143aa97780eec7b2706d93a377	2026-10-23T18:16:00+05:30	
+refs/remotes/origin/issue-573-catch-rule	6aae739aa90c96ed5ed2a05feeb19212e08a17ee	2026-10-24T07:57:24+05:30	
+refs/remotes/origin/issue-776-stop-check-github	7e2f430dd5d0809f3eb4c925c38def5e274990f9	2026-11-05T21:28:08+05:30	
+refs/remotes/origin/main	1a57b7ce8442d2095c37986ffd7ac6aaf02c110d	2026-11-16T20:55:08+05:30	

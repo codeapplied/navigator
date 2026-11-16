@@ -67,6 +67,7 @@ flowchart TD
 | `scripts/vm/ship` | `open`: push, draft PR as the claim; `land`: auto-merge, checks, cleanup | #382, #918, #938 |
 | `scripts/vm/claims.ts` | the one reader of claims (open PRs) | #938 |
 | `scripts/vm/issue-window.sh` | `open` worktree and pane; `run` Claude and the `/exit` save; `watch` the build's states; `open --after` once per done | #340, #510, #559, #873, #883, #920, #924, #946 |
+| `scripts/vm/clear.ts` | the delete core: each leftover worktree or branch's verdict (safe, needs a look, blocked), and the one delete step (`/exit` and its sweep call it): bundle, remove, log the undo | #1001, #998 |
 | `scripts/vm/next-issue.ts` | the parent's next pick in its family | #873 |
 | `scripts/vm/issue-brief.ts` | one read of all a start check searches | #383 |
 | `scripts/vm/issue-order.ts` | sets a parent's sub-issue order | #914 |
