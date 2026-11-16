@@ -1,7 +1,7 @@
 // The delete core (#1001, #998): the one place a leftover worktree or local branch is cleared, in navigator
 // and ~/.claude (its worktrees in ~/claude-wt). issue-window.sh's /exit and its sweep call it, and the Work
-// map's clean-up page will (#1002). Each item gets a verdict first; only the delete step deletes, and it
-// checks again right before acting.
+// map's clean-up page does, and restores from its log (cleanup.ts, #1002). Each item gets a verdict first;
+// only the delete step deletes, and it checks again right before acting.
 //
 //   bun clear.ts verdict <repo dir> <branch> [--owner <n>]       the verdict and its reasons; changes nothing
 //   bun clear.ts list [--owner <n>]                              every local branch and worktree of both repos
@@ -13,6 +13,8 @@
 //                                                                Exit 0 cleared, 1 kept (the reason printed), 2 refused
 //   bun clear.ts sweep [--owner <n>]                             clear every "safe" local branch with no worktree,
 //                                                                both repos (#434's merged sweep, widened by #519 D8)
+//   bun clear.ts clears                                          the clear log, newest first, as JSON lines
+//   bun clear.ts restore <when>                                  put the clear logged at <when> back (#1002)
 //
 // --owner <n>: the chat clearing it works on issue #n, so an open PR claiming #n is its own claim, not another
 // chat's (/exit of an unfinished issue leaves its draft PR open as the claim, #938, and still clears the VM copy,
@@ -249,6 +251,59 @@ export function clear(repoDir: string, branch: string, o: { owner?: number | nul
   return { ok: true, verdict: v.verdict, reasons: v.reasons, lines };
 }
 
+// ---- undo: the clear log read back, and one clear restored ----
+
+export interface ClearEntry {
+  when: string; repo: string; branch: string; tip: string; worktree: string | null; verdict: Verdict; reasons: string[];
+  bundle: string | null; ignored: string | null; undo: string; restored?: string; // restored: when it was put back
+}
+
+// Every clear in the log, newest first, each marked with when it was restored, if it was.
+export function clears(): ClearEntry[] {
+  let text = "";
+  try { text = readFileSync(join(DIR, "clear.log"), "utf8"); } catch { return []; }
+  const all = text.split("\n").filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
+  const back = new Map(all.filter((e) => e.restoredOf).map((e) => [`${e.repo}\0${e.branch}\0${e.restoredOf}`, e.when as string]));
+  return all.filter((e) => !e.restoredOf && e.branch && e.tip)
+    .map((e) => ({ ...e, restored: back.get(`${e.repo}\0${e.branch}\0${e.when}`) }))
+    .reverse();
+}
+
+// Puts one clear back from its log entry's fields (never by running the logged undo line): the branch from
+// its bundle (or at its tip, when every commit was in main), then its worktree, then the git-ignored files
+// copied aside. Refuses when the branch or the folder exists again, so nothing is written over.
+export function restore(e: ClearEntry): { ok: boolean; lines: string[] } {
+  const no = (why: string, lines: string[] = []) => ({ ok: false, lines: [...lines, why] });
+  if (e.restored) return no(`${e.branch} was already restored ${e.restored}`);
+  if (!git(e.repo, "check-ref-format", "--branch", e.branch).ok || e.branch.startsWith("-")) return no(`not a branch name: ${e.branch}`);
+  if (git(e.repo, "rev-parse", "--verify", "-q", `refs/heads/${e.branch}`).ok) return no(`a branch ${e.branch} exists again; nothing restored`);
+  if (e.worktree && existsSync(e.worktree)) return no(`${e.worktree} exists again; nothing restored`);
+  const lines: string[] = [];
+  if (e.bundle) {
+    if (!existsSync(e.bundle)) return no(`bundle ${e.bundle} is missing`);
+    const f = git(e.repo, "fetch", "-q", e.bundle, `refs/heads/${e.branch}:refs/heads/${e.branch}`);
+    if (!f.ok) return no(`branch not restored from ${e.bundle}: ${f.err}`);
+  } else {
+    const b = git(e.repo, "branch", e.branch, e.tip);
+    if (!b.ok) return no(`branch not restored at ${e.tip.slice(0, 7)}: ${b.err}`);
+  }
+  const tip = git(e.repo, "rev-parse", `refs/heads/${e.branch}`).out.trim();
+  if (tip !== e.tip) return no(`branch ${e.branch} came back at ${tip.slice(0, 7)}, not ${e.tip.slice(0, 7)}; left as it is`, lines);
+  lines.push(`branch ${e.branch} restored (${tip.slice(0, 7)})`);
+  if (e.worktree) {
+    const w = git(e.repo, "worktree", "add", "-q", e.worktree, e.branch);
+    if (!w.ok) return no(`worktree not added: ${w.err}`, lines);
+    lines.push(`worktree ${e.worktree} added`);
+    if (e.ignored) {
+      if (!existsSync(e.ignored)) return no(`git-ignored files' copy ${e.ignored} is missing`, lines);
+      cpSync(e.ignored, e.worktree, { recursive: true, verbatimSymlinks: true });
+      lines.push(`git-ignored files copied back from ${e.ignored}`);
+    }
+  }
+  appendFileSync(join(DIR, "clear.log"), JSON.stringify({ when: new Date().toISOString(), repo: e.repo, branch: e.branch, restoredOf: e.when }) + "\n");
+  return { ok: true, lines };
+}
+
 // Every local branch of every repo with its verdict: the rows the clean-up page lists (#1002).
 export function list(owner: number | null = null) {
   return REPOS.filter((r) => existsSync(join(r, ".git"))).flatMap((repo) => {
@@ -256,7 +311,11 @@ export function list(owner: number | null = null) {
     return git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads").out.split("\n").filter(Boolean).map((b) => {
       const f = factsOf(repo, b, prs);
       return { repo: real(repo), ...f, ...verdict(f, owner) };
-    });
+    }).concat(worktreesOf(repo).filter((w) => !w.main && !w.branch).map((w) => ({
+      // a worktree on no branch (detached) can't go through the delete step: shown so every leftover is seen
+      repo: real(repo), branch: "", main: false, worktree: w.path, issue: issueOf(basename(w.path)), unsaved: [], ignored: [], onlyHere: 0, offMain: 0,
+      chat: null, claim: null, verdict: "blocked" as Verdict, reasons: ["on no branch (detached HEAD): look at it by hand"],
+    })));
   });
 }
 
@@ -293,8 +352,16 @@ if (import.meta.main) {
         if (r.ok) say(`branch ${b} cleared (${basename(repo)}): ${r.lines.at(-1)}`);
       }
     }
+  } else if (cmd === "clears" && !rest.length) {
+    for (const e of clears()) console.log(JSON.stringify(e));
+  } else if (cmd === "restore" && rest.length === 1) {
+    const e = clears().find((x) => x.when === rest[0]);
+    if (!e) { say(`no clear logged at ${rest[0]}`); process.exit(2); }
+    const r = restore(e);
+    for (const l of r.lines) say(l);
+    if (!r.ok) process.exit(1);
   } else {
-    console.error("usage: clear.ts verdict|clear <repo dir> <branch> [--owner <n>] [--look-ok] · list · sweep [--owner <n>]");
+    console.error("usage: clear.ts verdict|clear <repo dir> <branch> [--owner <n>] [--look-ok] · list · sweep [--owner <n>] · clears · restore <when>");
     process.exit(2);
   }
 }

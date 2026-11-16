@@ -1,7 +1,8 @@
 // Work map (#521): Ctrl+b W opens a tmux pop-up of every tab, then the hidden sessions, each pane with
 // the worktree it is in and its Claude chat; one view, by tab (the job seeker's pick, 2026-10-23).
-// ↑↓ move, Enter jumps to the pane, Esc closes. It only looks: closing and removing stay in #519
-// (decision 3). Each worktree's issue, PR and size: `bun worktrees.ts list`.
+// ↑↓ move, Enter jumps to the pane, Esc closes. `c` opens the clean-up page (cleanup.ts, #1002): the one
+// way the map clears a leftover worktree or branch, through the delete core (#998 D2, reversing #521 D3's
+// "it only looks"). Each worktree's issue, PR and size: `bun worktrees.ts list`.
 //
 //   bun workmap.ts open <client>    Ctrl+b W: opens the pop-up on that tmux client
 //   bun workmap.ts popup <client>   what runs inside it, redrawn every 2 s; Enter switches <client>
@@ -15,7 +16,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { crowded, crowdText, finishedPanes, notices, NOTICES, type Crowd, type Notice } from "./tabs";
-import { inside, machine, refreshIfDue, TMUX, width, type Machine, type Pane, type Row, type Session } from "./worktrees";
+import { inside, machine, refreshIfDue, REPOS, TMUX, width, type Machine, type Pane, type Row, type Session } from "./worktrees";
+import { page } from "./cleanup";
 
 const WAITING = process.env.NAVI_WT_WAITING ?? process.env.CLAUDE_WAITING_DIR ?? `${process.env.HOME}/.cache/claude-waiting`;
 
@@ -56,9 +58,23 @@ export function rowOf(dir: string, rows: Row[]): Row | null {
 const chatTitle = (p: Pane | null, s: Session) => p?.title.replace(/^[^\p{L}\p{N}]*/u, "") || s.name || "Claude";
 
 export interface PaneInfo { pane: Pane; row: Row | null; chat: Session | null; status: string; waitSince?: number }
-export interface Map { panes: PaneInfo[]; noPane: (Session & { row: Row | null })[]; rows: Row[]; ready: Notice[]; crowd: Crowd[] }
+export interface Map { panes: PaneInfo[]; noPane: (Session & { row: Row | null })[]; rows: Row[]; ready: Notice[]; crowd: Crowd[]; loose?: string[] }
 
-export function buildMap(m: Machine, waiting: Set<string>, since: globalThis.Map<string, number> = new globalThis.Map()): Map {
+// Local branches no worktree holds, main left out, both repos: the 🌱 line (#1002). Only local git, no
+// GitHub and no verdict, since the map redraws every 2 s; the verdicts are the clean-up page's.
+export function looseBranches(repos = REPOS): string[] {
+  return repos.flatMap((repo) => {
+    const g = (...a: string[]) => Bun.spawnSync(["git", "-C", repo, ...a], { stdout: "pipe", stderr: "ignore" });
+    const wl = g("worktree", "list", "--porcelain");
+    if (wl.exitCode !== 0) return [];
+    const held = new Set(wl.stdout.toString().split("\n").filter((l) => l.startsWith("branch refs/heads/")).map((l) => l.slice(18)));
+    const tag = repo.replace(/\/+$/, "").endsWith("/.claude") ? " (~/.claude)" : "";
+    return g("for-each-ref", "--format=%(refname:short)", "refs/heads").stdout.toString().split("\n")
+      .filter((b) => b && b !== "main" && !held.has(b)).map((b) => b + tag);
+  });
+}
+
+export function buildMap(m: Machine, waiting: Set<string>, since: globalThis.Map<string, number> = new globalThis.Map(), loose: string[] = []): Map {
   const ids = new Set(m.panes.map((p) => p.id));
   const panes = m.panes.map((pane) => {
     const chat = m.sessions.find((s) => s.pane === pane.id) ?? null;
@@ -68,7 +84,7 @@ export function buildMap(m: Machine, waiting: Set<string>, since: globalThis.Map
   const noPane = m.sessions.filter((s) => !s.pane || !ids.has(s.pane)).map((s) => ({ ...s, row: rowOf(s.cwd, m.rows) }));
   // #520: tabs opened in the background that nobody has visited, and tabs past the pane cap
   const chats = new Set(panes.filter((p) => p.chat).map((p) => p.pane.id));
-  return { panes, noPane, rows: m.rows, ready: notices(NOTICES, m.panes), crowd: crowded(m.panes, chats, waiting, finishedPanes(m.rows)) };
+  return { panes, noPane, rows: m.rows, ready: notices(NOTICES, m.panes), crowd: crowded(m.panes, chats, waiting, finishedPanes(m.rows)), loose };
 }
 
 // A tab is a tmux session a client shows (a VS Code tab); a session no client shows runs hidden, its
@@ -110,6 +126,7 @@ export function lines(map: Map, now = Math.floor(Date.now() / 1000)): Line[] {
   }
   const idle = map.rows.filter((r) => !r.main && !map.panes.some((p) => p.row === r && p.chat) && !map.noPane.some((s) => s.row === r));
   out.push({ text: `🌿 worktrees with no chat: ${idle.length ? idle.map((r) => r.name + (r.removable ? " 🧹" : "")).join(", ") : "none"}`, target: null, key: "idle" });
+  out.push({ text: `🌱 branches with no worktree: ${map.loose?.length ? map.loose.join(", ") : "none"} · c clean up`, target: null, key: "loose" });
   // Sessions nobody looks at, with no Claude in any pane: listed, never closed by themselves (#519).
   const quiet = hidden.filter((t) => map.panes.filter((p) => p.pane.session === t).every((p) => !p.chat));
   if (quiet.length) out.push({ text: `💤 sessions nobody sees, no Claude running: ${quiet.join(", ")}`, target: null, key: "quiet" });
@@ -151,18 +168,20 @@ export function frame(ls: Line[], sel: number, cols: number, rowsN: number): str
     const t = fit(l.text, cols);
     return top + i === sel ? `\x1b[7m${t}${" ".repeat(Math.max(0, cols - width(t)))}\x1b[0m` : t;
   });
-  return [head, "", ...body, ...Array(Math.max(0, room - body.length)).fill(""), "↑↓ move   Enter jump   Esc close"];
+  return [head, "", ...body, ...Array(Math.max(0, room - body.length)).fill(""), "↑↓ move   Enter jump   c clean up   Esc close"];
 }
 
 async function popup(client: string) {
   let ls: Line[] = [];
   let sel = -1;
   let want: string | null = null; // the selected line's key, kept across redraws
+  let paging = false; // the clean-up page is up: the map draws nothing
   const pick = (from: number, step: number) => {
     for (let i = from; i >= 0 && i < ls.length; i += step) if (ls[i].target) return i;
     return -1;
   };
   const draw = () => {
+    if (paging) return;
     const cols = process.stdout.columns || 80;
     const rowsN = process.stdout.rows || 24;
     const f = frame(ls, sel, cols, rowsN);
@@ -170,7 +189,7 @@ async function popup(client: string) {
   };
   const load = async () => {
     refreshIfDue();
-    ls = lines(buildMap(await machine(), waitingPanes(), waitingSince()));
+    ls = lines(buildMap(await machine(), waitingPanes(), waitingSince(), looseBranches()));
     const again = want ? ls.findIndex((l) => l.key === want && l.target) : -1;
     sel = again >= 0 ? again : pick(0, 1);
     want = sel >= 0 ? ls[sel].key : null;
@@ -181,11 +200,25 @@ async function popup(client: string) {
     process.exit(code);
   };
   await load();
-  setInterval(load, 2000);
+  let timer = setInterval(load, 2000);
   process.stdout.on("resize", draw);
   process.stdin.setRawMode?.(true);
-  process.stdin.on("data", (d: Buffer) => {
+  const onData = async (d: Buffer) => {
     const k = d.toString();
+    if (k === "c") {
+      // the clean-up page takes the pop-up over: no map redraws behind it, no map keys, until its Esc
+      clearInterval(timer);
+      paging = true;
+      process.stdin.off("data", onData);
+      process.stdout.off("resize", draw);
+      await page();
+      paging = false;
+      process.stdout.on("resize", draw);
+      process.stdin.on("data", onData);
+      await load();
+      timer = setInterval(load, 2000);
+      return;
+    }
     if (k === "\x1b" || k === "q" || k === "\x03") quit();
     else if (k === "\x1b[A" || k === "\x1bOA" || k === "k") { const i = pick(sel - 1, -1); if (i >= 0) sel = i; }
     else if (k === "\x1b[B" || k === "\x1bOB" || k === "j") { const i = pick(sel + 1, 1); if (i >= 0) sel = i; }
@@ -196,7 +229,8 @@ async function popup(client: string) {
     } else return;
     want = sel >= 0 ? ls[sel].key : null;
     draw();
-  });
+  };
+  process.stdin.on("data", onData);
 }
 
 if (import.meta.main) {
@@ -211,7 +245,7 @@ if (import.meta.main) {
   } else if (cmd === "popup" && arg) {
     await popup(arg);
   } else if (cmd === "print") {
-    console.log(lines(buildMap(await machine(), waitingPanes(), waitingSince())).map((l) => l.text).join("\n"));
+    console.log(lines(buildMap(await machine(), waitingPanes(), waitingSince(), looseBranches())).map((l) => l.text).join("\n"));
   } else {
     console.error("usage: workmap.ts open <client> | popup <client> | print");
     process.exit(2);
