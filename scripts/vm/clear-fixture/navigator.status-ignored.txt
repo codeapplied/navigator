@@ -1,0 +1,14 @@
+## /home/joy/navigator
+!! .claude/settings.local.json
+!! .claude/worktrees/
+!! .lavish/
+!! .playwright-mcp/
+!! data/backups/
+!! inbox/elocity/workFiles/
+!! inbox/iimu_grade_sheet_2026-11-04.pdf
+!! node_modules/
+!! scratch/
+!! tools/parse-check/.venv/
+## /home/joy/navigator/.claude/worktrees/issue-1000-cleanup-prototype
+?? scripts/vm/cleanup-PROTOTYPE/
+!! scratch/

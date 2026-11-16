@@ -1,0 +1,298 @@
+// The delete core (#1001, #998): the one place a leftover worktree or local branch is cleared, in navigator
+// and ~/.claude (its worktrees in ~/claude-wt). issue-window.sh's /exit and its sweep call it, and the Work
+// map's clean-up page will (#1002). Each item gets a verdict first; only the delete step deletes, and it
+// checks again right before acting.
+//
+//   bun clear.ts verdict <repo dir> <branch> [--owner <n>]       the verdict and its reasons; changes nothing
+//   bun clear.ts list [--owner <n>]                              every local branch and worktree of both repos
+//                                                                with its verdict, as JSON lines; changes nothing
+//   bun clear.ts clear <repo dir> <branch> [--owner <n>] [--look-ok]
+//                                                                fetch, verdict again, bundle and verify, copy
+//                                                                git-ignored files aside (--look-ok only), remove
+//                                                                the worktree, delete the local branch, log it.
+//                                                                Exit 0 cleared, 1 kept (the reason printed), 2 refused
+//   bun clear.ts sweep [--owner <n>]                             clear every "safe" local branch with no worktree,
+//                                                                both repos (#434's merged sweep, widened by #519 D8)
+//
+// --owner <n>: the chat clearing it works on issue #n, so an open PR claiming #n is its own claim, not another
+// chat's (/exit of an unfinished issue leaves its draft PR open as the claim, #938, and still clears the VM copy,
+// #519). --look-ok: the job seeker looked and said yes to a "needs a look" row (the clean-up page only).
+//
+// Clearing deletes the VM copy only: GitHub's branch, if any, stays (#998 D6). Undo: every clear writes a git
+// bundle (a one-file backup of the branch's commits off main) under ~/branch-bundles/<date IST>/ and a line in
+// ~/branch-bundles/clear.log naming the undo command.
+//
+// Every outside path is an env override, so the tests never touch the real repos, GitHub or chats:
+// NAVI_CLEAR_REPOS (repo dirs, ":"-joined), NAVI_CLEAR_DIR (bundles and log), NAVI_CLEAR_MIRRORS (the gh-app
+// mirrors), NAVI_CLEAR_PRS (a JSON file of open PRs, instead of GitHub), NAVI_CLEAR_WT (~/claude-wt),
+// NAVI_WT_SESSIONS (live chats, worktrees.ts).
+// Tests: bun test scripts/vm/clear.test.ts
+
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { inside, sessions } from "./worktrees";
+
+const HOME = process.env.HOME ?? "/home/joy";
+const env = process.env;
+export const REPOS = (env.NAVI_CLEAR_REPOS ?? `${HOME}/navigator:${HOME}/.claude`).split(":").filter(Boolean);
+export const DIR = env.NAVI_CLEAR_DIR ?? join(HOME, "branch-bundles");
+const MIRRORS = env.NAVI_CLEAR_MIRRORS ?? "/var/lib/navi-keys/mirrors";
+const CLAUDE_WT = env.NAVI_CLEAR_WT ?? join(HOME, "claude-wt");
+
+export type Verdict = "safe" | "needs a look" | "blocked";
+
+// What the verdict reads about one local branch (and its worktree, when one holds it).
+export interface Facts {
+  branch: string;
+  main: boolean; // the repo's main branch, or a worktree that is the repo's main folder
+  worktree: string | null;
+  issue: number | null; // from an issue-<n>- name
+  unsaved: string[]; // changed or new files git would commit (git status), in the worktree
+  ignored: string[]; // git-ignored files and folders, top level, node_modules/ and .venv/ left out
+  onlyHere: number; // commits on no GitHub branch and not in main, even by patch
+  offMain: number; // commits not in main, even by patch (GitHub may hold them on the branch)
+  chat: string | null; // a live Claude chat started in the worktree
+  claim: { pr: number; issue: number | null } | null; // an open PR on this branch
+  prsUnknown?: boolean; // GitHub's open PRs couldn't be read
+}
+
+// The rules (#1001; drafted in #1000's prototype and kept by #998 D6), first match wins:
+//
+//  blocked       the repo's main branch or folder: never cleared
+//  blocked       a live chat is in the worktree: someone is working there
+//  blocked       open PRs couldn't be read: a claim can't be ruled out, so nothing is cleared (fails safe)
+//  blocked       an open PR on the branch claims an issue other than the owner's (#938): another chat holds it
+//  blocked       files not committed (git status lists them): only on this VM
+//  blocked       commits only on this VM: not in GitHub's same-named branch (ancestry, so a branch behind
+//                GitHub's is held), and not in GitHub's main, even as the same change in another commit
+//                (`git cherry`). A squash of several commits matches none of them one by one, so it lands
+//                here: fails safe. Two empty commits always match each other under `git cherry`
+//  needs a look  git-ignored files (scratch/, .lavish/, .env), which no commit or push saves (#924, #998 D4);
+//                node_modules/ and .venv/ are rebuildable and don't count (issue-window.sh's ignored_files)
+//  needs a look  no issue in its name and commits off main: nothing says the work is done. A branch whose
+//                every commit is in main (by ancestry or patch) has nothing to look at
+//  safe          everything else: nothing unsaved, every commit on GitHub, no live chat or other chat's claim
+export function verdict(f: Facts, owner: number | null = null): { verdict: Verdict; reasons: string[] } {
+  const blocked: string[] = [];
+  if (f.main) blocked.push("the repo's main: never cleared");
+  if (f.chat !== null) blocked.push(`a live chat is in it (${f.chat || "unnamed"})`);
+  if (f.prsUnknown) blocked.push("GitHub's open PRs couldn't be read, so a claim can't be ruled out");
+  if (f.claim && !(owner !== null && (f.claim.issue === owner || f.issue === owner))) blocked.push(`open PR #${f.claim.pr} holds its claim`);
+  if (f.unsaved.length) blocked.push(`${f.unsaved.length} file(s) not committed: ${f.unsaved.slice(0, 3).join(", ")}${f.unsaved.length > 3 ? ", …" : ""}`);
+  if (f.onlyHere > 0) blocked.push(`${f.onlyHere} commit(s) only on this VM`);
+  if (blocked.length) return { verdict: "blocked", reasons: blocked };
+  const look: string[] = [];
+  if (f.ignored.length) look.push(`git-ignored files that no commit saves: ${f.ignored.join(" ")}`);
+  if (f.issue === null && f.offMain > 0) look.push(`no issue in its name, and ${f.offMain} commit(s) not in main: nothing says the work is done`);
+  if (look.length) return { verdict: "needs a look", reasons: look };
+  return { verdict: "safe", reasons: ["nothing unsaved, every commit on GitHub, no live chat or other claim"] };
+}
+
+// ---- reading the facts ----
+
+function git(dir: string, ...a: string[]) {
+  const p = Bun.spawnSync(["git", "-C", dir, ...a], { stdout: "pipe", stderr: "pipe" });
+  return { ok: p.exitCode === 0, out: p.stdout.toString(), err: p.stderr.toString().trim() };
+}
+const real = (p: string) => { try { return realpathSync(p); } catch { return p; } };
+
+export const issueOf = (branch: string) => {
+  const m = /^issue-(\d+)(?:-|$)/.exec(branch);
+  return m ? Number(m[1]) : null;
+};
+
+// The GitHub repo and gh-app clone name: ~/.claude is claude-config, any other folder navigator.
+export const cloneOf = (repo: string) => (real(repo) === real(join(HOME, ".claude")) ? "claude-config" : "navigator");
+
+// `git worktree list --porcelain`: every worktree with its branch, the main folder first.
+export function worktreesOf(repo: string): { path: string; branch: string; main: boolean }[] {
+  const r = git(repo, "worktree", "list", "--porcelain");
+  if (!r.ok) return [];
+  return r.out.trim().split(/\n\n+/).filter(Boolean).map((b, i) => {
+    const lines = b.split("\n");
+    return {
+      path: real(lines.find((l) => l.startsWith("worktree "))?.slice(9) ?? ""),
+      branch: (lines.find((l) => l.startsWith("branch "))?.slice(7) ?? "").replace(/^refs\/heads\//, ""),
+      main: i === 0,
+    };
+  });
+}
+
+// Git-ignored files in a worktree, as top-level names (a folder as "dir/"), rebuildable ones left out.
+export function ignoredIn(wt: string): string[] {
+  const r = git(wt, "ls-files", "-z", "--others", "--ignored", "--exclude-standard");
+  if (!r.ok) return [];
+  const names = r.out.split("\0").filter(Boolean).filter((f) => !/(^|\/)(node_modules|\.venv)\//.test(f));
+  return [...new Set(names.map((f) => (f.includes("/") ? f.split("/")[0] + "/" : f)))].sort();
+}
+
+// Commits of the branch not in main, even by patch (offMain), and of those, the ones on no GitHub branch of
+// the same name (onlyHere). Anything git can't answer counts as only here.
+export function commitsOf(repo: string, branch: string): { offMain: number; onlyHere: number } {
+  const held = git(repo, "rev-parse", "--verify", "-q", `refs/remotes/origin/${branch}`).ok;
+  const all = git(repo, "rev-list", `refs/heads/${branch}`, "^refs/remotes/origin/main");
+  const notHeld = held ? git(repo, "rev-list", `refs/heads/${branch}`, "^refs/remotes/origin/main", `^refs/remotes/origin/${branch}`) : all;
+  const ch = git(repo, "cherry", "refs/remotes/origin/main", `refs/heads/${branch}`);
+  if (!all.ok || !notHeld.ok || !ch.ok) return { offMain: Infinity, onlyHere: Infinity };
+  const inMain = new Set(ch.out.split("\n").filter((l) => l.startsWith("- ")).map((l) => l.slice(2)));
+  const count = (r: { out: string }) => r.out.split("\n").filter((s) => s && !inMain.has(s)).length;
+  return { offMain: count(all), onlyHere: count(notHeld) };
+}
+
+export interface OpenPr { number: number; headRefName: string; closingIssuesReferences?: { number: number }[] }
+// The repo's open PRs on GitHub, null when they can't be read.
+export function openPrs(repo: string): OpenPr[] | null {
+  if (env.NAVI_CLEAR_PRS) { try { return JSON.parse(readFileSync(env.NAVI_CLEAR_PRS, "utf8")); } catch { return null; } }
+  const p = Bun.spawnSync(["gh-app", "gh", "pr", "list", "--repo", `codeapplied/${cloneOf(repo)}`, "--state", "open", "--limit", "500",
+    "--json", "number,headRefName,closingIssuesReferences"], { stdout: "pipe", stderr: "pipe" });
+  if (p.exitCode !== 0) return null;
+  try { return JSON.parse(p.stdout.toString()); } catch { return null; }
+}
+
+// Refresh refs/remotes/origin/* from GitHub with prune, the way issue-window.sh's fetch_origin does: a stale
+// origin/<branch> GitHub already deleted would count as held.
+export function fetchOrigin(repo: string): boolean {
+  const clone = cloneOf(repo);
+  Bun.spawnSync(["gh-app", "git", "fetch", clone, "origin"], { stdout: "ignore", stderr: "ignore" });
+  return git(repo, "fetch", "-q", "--prune", join(MIRRORS, `${clone}.git`), "+refs/heads/*:refs/remotes/origin/*").ok;
+}
+
+export function factsOf(repo: string, branch: string, prs: OpenPr[] | null): Facts {
+  const wt = worktreesOf(repo).find((w) => w.branch === branch) ?? null;
+  const st = wt ? git(wt.path, "status", "--porcelain", "-uall") : { ok: true, out: "" };
+  const pr = prs?.find((p) => p.headRefName === branch) ?? null;
+  const chat = wt ? sessions().find((s) => s.cwd && inside(s.cwd, wt.path)) ?? null : null;
+  return {
+    branch,
+    main: branch === "main" || !!wt?.main,
+    worktree: wt?.path ?? null,
+    issue: issueOf(branch),
+    unsaved: st.ok ? st.out.split("\n").filter(Boolean).map((l) => l.slice(3)) : ["(git status failed)"],
+    ignored: wt ? ignoredIn(wt.path) : [],
+    ...commitsOf(repo, branch),
+    chat: chat ? chat.name : null,
+    claim: pr ? { pr: pr.number, issue: pr.closingIssuesReferences?.[0]?.number ?? issueOf(pr.headRefName) } : null,
+    prsUnknown: prs === null,
+  };
+}
+
+// ---- the delete step ----
+
+const istDay = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+const safeName = (s: string) => s.replace(/[^A-Za-z0-9._-]/g, "_");
+
+// A worktree this step may remove: inside the repo's .claude/worktrees or ~/claude-wt, never the main folder.
+export function removableHome(repo: string, wt: string): boolean {
+  const p = real(wt);
+  return [join(real(repo), ".claude/worktrees"), real(CLAUDE_WT)].some((root) => p.startsWith(root + "/") && dirname(p) === root);
+}
+
+export interface Cleared { ok: boolean; verdict: Verdict; reasons: string[]; lines: string[] }
+
+export function clear(repoDir: string, branch: string, o: { owner?: number | null; lookOk?: boolean; fetch?: boolean } = {}): Cleared {
+  const repo = real(repoDir);
+  const kept = (v: Verdict, reasons: string[], lines: string[] = []): Cleared => ({ ok: false, verdict: v, reasons, lines });
+  if (!git(repo, "check-ref-format", "--branch", branch).ok || branch.startsWith("-")) return kept("blocked", [`not a branch name: ${branch}`]);
+  if (o.fetch !== false && !fetchOrigin(repo)) return kept("blocked", ["GitHub's branches couldn't be refreshed, so what GitHub holds isn't known"]);
+  const sha = git(repo, "rev-parse", "--verify", "-q", `refs/heads/${branch}`);
+  if (!sha.ok) return kept("blocked", [`no local branch ${branch}`]);
+  const tip = sha.out.trim();
+  // checked again right here, after the fetch, before anything is touched
+  const f = factsOf(repo, branch, openPrs(repo));
+  const v = verdict(f, o.owner ?? null);
+  if (v.verdict === "blocked" || (v.verdict === "needs a look" && !o.lookOk)) return kept(v.verdict, v.reasons);
+  if (f.worktree && !removableHome(repo, f.worktree)) return kept("blocked", [`worktree ${f.worktree} is outside .claude/worktrees and ~/claude-wt`]);
+
+  const lines: string[] = [];
+  const day = join(DIR, istDay());
+  mkdirSync(day, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15);
+  const base = join(day, `${cloneOf(repo)}-${safeName(branch)}-${stamp}`);
+  let bundle: string | null = null;
+  let undo: string;
+  const off = git(repo, "rev-list", "--count", `refs/heads/${branch}`, "^refs/remotes/origin/main").out.trim();
+  if (off !== "0") {
+    // a thin bundle: only the commits off main; main itself is on GitHub
+    bundle = `${base}.bundle`;
+    const made = git(repo, "bundle", "create", bundle, `refs/heads/${branch}`, "^refs/remotes/origin/main");
+    if (!made.ok) return kept(v.verdict, [`bundle not written: ${made.err}`]);
+    const ok = git(repo, "bundle", "verify", "-q", bundle);
+    if (!ok.ok) return kept(v.verdict, [`bundle didn't verify: ${ok.err}`]);
+    undo = `git -C ${repo} fetch ${bundle} refs/heads/${branch}:refs/heads/${branch}`;
+    lines.push(`bundle ${bundle} written and verified`);
+  } else {
+    undo = `git -C ${repo} branch ${branch} ${tip}`; // every commit is in main: the name alone is lost
+  }
+  let ignoredCopy: string | null = null;
+  if (f.worktree && f.ignored.length) {
+    ignoredCopy = `${base}-ignored`;
+    for (const n of f.ignored) cpSync(join(f.worktree, n.replace(/\/$/, "")), join(ignoredCopy, n.replace(/\/$/, "")), { recursive: true, verbatimSymlinks: true });
+    lines.push(`git-ignored files copied to ${ignoredCopy}`);
+  }
+  if (f.worktree) {
+    undo += ` && git -C ${repo} worktree add ${f.worktree} ${branch}` + (ignoredCopy ? ` && cp -a ${ignoredCopy}/. ${f.worktree}/` : "");
+    const rm = git(repo, "worktree", "remove", ...(ignoredCopy ? ["--force"] : []), f.worktree);
+    if (!rm.ok) return kept(v.verdict, [`worktree not removed: ${rm.err}`], lines);
+    lines.push(`worktree ${f.worktree} removed`);
+  }
+  // refuses when the branch moved since the verdict
+  const del = git(repo, "update-ref", "-d", `refs/heads/${branch}`, tip);
+  if (!del.ok) return kept(v.verdict, [`branch not deleted: ${del.err}`], lines);
+  lines.push(`local branch ${branch} deleted (${tip.slice(0, 7)}); GitHub's copy, if any, stays`);
+  appendFileSync(join(DIR, "clear.log"), JSON.stringify({
+    when: new Date().toISOString(), repo, branch, tip, worktree: f.worktree, verdict: v.verdict, reasons: v.reasons,
+    bundle, ignored: ignoredCopy, undo,
+  }) + "\n");
+  lines.push(`undo: ${undo}`);
+  return { ok: true, verdict: v.verdict, reasons: v.reasons, lines };
+}
+
+// Every local branch of every repo with its verdict: the rows the clean-up page lists (#1002).
+export function list(owner: number | null = null) {
+  return REPOS.filter((r) => existsSync(join(r, ".git"))).flatMap((repo) => {
+    const prs = openPrs(repo);
+    return git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads").out.split("\n").filter(Boolean).map((b) => {
+      const f = factsOf(repo, b, prs);
+      return { repo: real(repo), ...f, ...verdict(f, owner) };
+    });
+  });
+}
+
+// ---- command line ----
+
+if (import.meta.main) {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const flag = (n: string) => { const i = rest.indexOf(n); return i < 0 ? null : rest.splice(i, 2)[1] ?? ""; };
+  const ownerArg = flag("--owner");
+  const owner = ownerArg === null ? null : /^\d+$/.test(ownerArg) ? Number(ownerArg) : NaN;
+  const lookOk = rest.includes("--look-ok") ? (rest.splice(rest.indexOf("--look-ok"), 1), true) : false;
+  const say = (s: string) => console.log(`clear: ${s}`);
+  if (Number.isNaN(owner)) { console.error("clear: --owner takes an issue number"); process.exit(2); }
+  if (cmd === "verdict" && rest.length === 2) {
+    const [repo, b] = rest;
+    fetchOrigin(repo);
+    const v = verdict(factsOf(real(repo), b, openPrs(repo)), owner);
+    say(`${b}: ${v.verdict}: ${v.reasons.join("; ")}`);
+  } else if (cmd === "list" && !rest.length) {
+    for (const r of REPOS) fetchOrigin(r);
+    for (const row of list(owner)) console.log(JSON.stringify(row));
+  } else if (cmd === "clear" && rest.length === 2) {
+    const r = clear(rest[0], rest[1], { owner, lookOk });
+    for (const l of r.lines) say(l);
+    if (!r.ok) { say(`${rest[1]} kept (${r.verdict}): ${r.reasons.join("; ")}`); process.exit(1); }
+  } else if (cmd === "sweep" && !rest.length) {
+    for (const repo of REPOS.filter((r) => existsSync(join(r, ".git")))) {
+      if (!fetchOrigin(repo)) { say(`${basename(repo)}: GitHub's branches couldn't be refreshed; nothing swept`); continue; }
+      const held = new Set(worktreesOf(repo).map((w) => w.branch));
+      const prs = openPrs(repo);
+      for (const b of git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads").out.split("\n").filter(Boolean)) {
+        if (held.has(b) || verdict(factsOf(real(repo), b, prs), owner).verdict !== "safe") continue;
+        const r = clear(repo, b, { owner, fetch: false });
+        if (r.ok) say(`branch ${b} cleared (${basename(repo)}): ${r.lines.at(-1)}`);
+      }
+    }
+  } else {
+    console.error("usage: clear.ts verdict|clear <repo dir> <branch> [--owner <n>] [--look-ok] · list · sweep [--owner <n>]");
+    process.exit(2);
+  }
+}

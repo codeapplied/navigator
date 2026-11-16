@@ -1,0 +1,19 @@
+refs/heads/issue-1000-cleanup-prototype	aab26c4345ffbbfa17cdf4dc96262d970dc27e4e	2026-11-17T02:11:13+05:30	
+refs/heads/issue-808-review-report	0134006d0be6f4bcad8a539174292642f3b203b2	2026-11-06T14:10:37+05:30	
+refs/heads/issue-808-review-three-questions	002ab488f5498fb7feda23eb9ffef150cd6c55c2	2026-11-06T13:27:08+05:30	
+refs/heads/issue-835-not-planned	4b16da5a9eba773613827d4fd3fab6c8881e7e89	2026-11-12T21:41:36+05:30	
+refs/heads/issue-960-thinking-other-org	cb38d4cdf61c12ea06398f357e3cb648fca235ad	2026-11-12T19:47:28+05:30	
+refs/heads/issue-998-workmap-cleanup	740411ae084623ad3f49602f81f31425c799b6cd	2026-11-17T02:07:20+05:30	
+refs/heads/main	34145d0eb633b3298d0eaa01e26e58d1ac105325	2026-11-16T20:56:12+05:30	
+refs/heads/research-measuring-ability	547e02021021f05cb077221746f42eb53d5ac919	2026-11-05T18:46:53+05:30	
+refs/heads/scratch-776-probe	7a983a7a0aa1dcef00b53a12cfed41b8779b0d57	2026-11-05T21:52:49+05:30	[ahead 1, behind 354]
+refs/remotes/origin/HEAD	34145d0eb633b3298d0eaa01e26e58d1ac105325	2026-11-16T20:56:12+05:30	
+refs/remotes/origin/issue-1000-cleanup-prototype	aab26c4345ffbbfa17cdf4dc96262d970dc27e4e	2026-11-17T02:11:13+05:30	
+refs/remotes/origin/issue-808-review-report	0134006d0be6f4bcad8a539174292642f3b203b2	2026-11-06T14:10:37+05:30	
+refs/remotes/origin/issue-808-review-three-questions	002ab488f5498fb7feda23eb9ffef150cd6c55c2	2026-11-06T13:27:08+05:30	
+refs/remotes/origin/issue-835-not-planned	4b16da5a9eba773613827d4fd3fab6c8881e7e89	2026-11-12T21:41:36+05:30	
+refs/remotes/origin/issue-960-thinking-other-org	cb38d4cdf61c12ea06398f357e3cb648fca235ad	2026-11-12T19:47:28+05:30	
+refs/remotes/origin/issue-964-browse-account	8c0982e6d8b3ba9806b7e0c108f3afef56cf422c	2026-11-13T07:06:18+05:30	
+refs/remotes/origin/issue-998-workmap-cleanup	740411ae084623ad3f49602f81f31425c799b6cd	2026-11-17T02:07:20+05:30	
+refs/remotes/origin/main	34145d0eb633b3298d0eaa01e26e58d1ac105325	2026-11-16T20:56:12+05:30	
+refs/remotes/origin/research-measuring-ability	547e02021021f05cb077221746f42eb53d5ac919	2026-11-05T18:46:53+05:30	
