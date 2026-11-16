@@ -180,6 +180,8 @@ export function factsOf(repo: string, branch: string, prs: OpenPr[] | null): Fac
 
 const istDay = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
 const safeName = (s: string) => s.replace(/[^A-Za-z0-9._-]/g, "_");
+// Shell-quoted, for the undo line a person pastes: a branch name may hold $ ; & ` and the like.
+const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
 // A worktree this step may remove: inside the repo's .claude/worktrees or ~/claude-wt, never the main folder.
 export function removableHome(repo: string, wt: string): boolean {
@@ -218,10 +220,10 @@ export function clear(repoDir: string, branch: string, o: { owner?: number | nul
     if (!made.ok) return kept(v.verdict, [`bundle not written: ${made.err}`]);
     const ok = git(repo, "bundle", "verify", "-q", bundle);
     if (!ok.ok) return kept(v.verdict, [`bundle didn't verify: ${ok.err}`]);
-    undo = `git -C ${repo} fetch ${bundle} refs/heads/${branch}:refs/heads/${branch}`;
+    undo = `git -C ${q(repo)} fetch ${q(bundle)} ${q(`refs/heads/${branch}:refs/heads/${branch}`)}`;
     lines.push(`bundle ${bundle} written and verified`);
   } else {
-    undo = `git -C ${repo} branch ${branch} ${tip}`; // every commit is in main: the name alone is lost
+    undo = `git -C ${q(repo)} branch ${q(branch)} ${tip}`; // every commit is in main: the name alone is lost
   }
   let ignoredCopy: string | null = null;
   if (f.worktree && f.ignored.length) {
@@ -230,7 +232,7 @@ export function clear(repoDir: string, branch: string, o: { owner?: number | nul
     lines.push(`git-ignored files copied to ${ignoredCopy}`);
   }
   if (f.worktree) {
-    undo += ` && git -C ${repo} worktree add ${f.worktree} ${branch}` + (ignoredCopy ? ` && cp -a ${ignoredCopy}/. ${f.worktree}/` : "");
+    undo += ` && git -C ${q(repo)} worktree add ${q(f.worktree)} ${q(branch)}` + (ignoredCopy ? ` && cp -a ${q(ignoredCopy + "/.")} ${q(f.worktree + "/")}` : "");
     const rm = git(repo, "worktree", "remove", ...(ignoredCopy ? ["--force"] : []), f.worktree);
     if (!rm.ok) return kept(v.verdict, [`worktree not removed: ${rm.err}`], lines);
     lines.push(`worktree ${f.worktree} removed`);

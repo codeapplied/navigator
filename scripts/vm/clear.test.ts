@@ -157,7 +157,7 @@ test("a safe worktree: bundled and verified, removed, branch deleted, a log line
   expect(l.verdict).toBe("safe");
   expect(existsSync(l.bundle)).toBe(true);
   expect(g(repo, "bundle", "verify", "-q", l.bundle).code).toBe(0);
-  expect(l.undo).toContain(`fetch ${l.bundle} refs/heads/issue-7-demo:refs/heads/issue-7-demo`);
+  expect(l.undo).toContain(`fetch '${l.bundle}' 'refs/heads/issue-7-demo:refs/heads/issue-7-demo'`);
   expect(r.out).toContain("GitHub's copy, if any, stays");
   // GitHub's branch is untouched
   expect(g(gh, "rev-parse", "--verify", "-q", "refs/heads/issue-7-demo").code).toBe(0);
@@ -210,7 +210,7 @@ test("merged as one combined commit: the patch is in main by git cherry, so safe
   expect(cli("clear", repo, "issue-11-merged").code).toBe(0);
   const [, l] = logLines();
   expect(l.bundle).toBeNull();
-  expect(l.undo).toMatch(/branch issue-11-merged [0-9a-f]{40}$/);
+  expect(l.undo).toMatch(/branch 'issue-11-merged' [0-9a-f]{40}$/);
 });
 
 test("git-ignored files: kept without the job seeker's look; with --look-ok copied aside first, then cleared", () => {
@@ -230,7 +230,7 @@ test("git-ignored files: kept without the job seeker's look; with --look-ok copi
   expect(existsSync(w)).toBe(false);
   const [l] = logLines();
   expect(readFileSync(join(l.ignored, "scratch/notes.txt"), "utf8")).toBe("keep me\n");
-  expect(l.undo).toContain(`cp -a ${l.ignored}/. ${w}/`);
+  expect(l.undo).toContain(`cp -a '${l.ignored}/.' '${w}/'`);
 });
 
 test("only rebuildable node_modules/ ignored: safe, and the plain worktree remove takes it", () => {
@@ -308,7 +308,7 @@ test("restore drill: a cleared branch comes back from its bundle in a throwaway 
   const clone = join(dir, "drill");
   rmSync(clone, { recursive: true, force: true });
   g(dir, "clone", "-q", gh, clone);
-  const back = sh(clone, "bash", "-c", l.undo.replace(`git -C ${l.repo} `, "git ").split(" && ")[0]);
+  const back = sh(clone, "bash", "-c", l.undo.replace(`git -C '${l.repo}' `, "git ").split(" && ")[0]);
   expect(back.code).toBe(0);
   expect(g(clone, "rev-parse", "issue-30-drill").out.trim()).toBe(tip);
   expect(g(clone, "log", "--format=%s", "issue-30-drill").out).toContain("b\na\nstart");
