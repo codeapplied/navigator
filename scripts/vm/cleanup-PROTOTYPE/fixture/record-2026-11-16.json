@@ -1,0 +1,16 @@
+{
+  "_source": "#998 Found so far (2026-11-17), #776's comment of 2026-11-16 18:08 IST, #995's change map; these 11 were cleared by hand on 2026-11-16 so live git can't show them",
+  "rows": [
+    { "kind": "worktree", "repo": "navigator", "name": "issue-835-not-planned", "issue": 835, "issueState": "closed, not planned", "ending": "A", "how": "Azure stopped the VM mid-chat (12 Nov 21:43 IST); nothing re-ran the clean-up", "ignored": [], "unsaved": "not recorded", "onlyHere": 0 },
+    { "kind": "worktree", "repo": "navigator", "name": "issue-842", "issue": 842, "issueState": "closed", "ending": "A", "how": "Azure stopped the VM mid-chat (12 Nov 21:43 IST); nothing re-ran the clean-up", "ignored": [], "unsaved": "not recorded", "onlyHere": 0 },
+    { "kind": "worktree", "repo": "navigator", "name": "issue-945", "issue": 945, "issueState": "closed", "ending": "B", "how": "clean /exit; folder kept for git-ignored files (#924)", "ignored": ["git-ignored files, posted to #945"], "unsaved": "none tracked", "onlyHere": 0 },
+    { "kind": "worktree", "repo": "navigator", "name": "issue-962", "issue": 962, "issueState": "closed", "ending": "B", "how": "clean /exit; folder kept for git-ignored files (#924)", "ignored": [".lavish/ page, rebuilt by tooling-audit/run.ts"], "unsaved": "none tracked", "onlyHere": 0 },
+    { "kind": "worktree", "repo": "navigator", "name": "issue-984", "issue": 984, "issueState": "closed", "ending": "B", "how": "clean /exit; folder kept for git-ignored files (#924)", "ignored": ["scratch/ files, throwaway"], "unsaved": "none tracked", "onlyHere": 0 },
+    { "kind": "worktree", "repo": "claude-config", "name": "claude-wt/issue-842", "issue": 842, "issueState": "closed", "ending": "C", "how": "~/claude-wt worktree made by hand; no chat ended inside it", "ignored": [], "unsaved": "none tracked", "onlyHere": 0 },
+    { "kind": "worktree", "repo": "claude-config", "name": "claude-wt/issue-941", "issue": 941, "issueState": "closed", "ending": "C", "how": "~/claude-wt worktree made by hand; no chat ended inside it", "ignored": [], "unsaved": "none tracked", "onlyHere": 0 },
+    { "kind": "branch", "repo": "claude-config", "name": "issue-555", "issue": 555, "issueState": "closed", "ending": "F", "how": "the sweep covers navigator only", "merged": true, "onGitHub": "not recorded", "onlyHere": 0 },
+    { "kind": "branch", "repo": "claude-config", "name": "issue-776-stop-check-github", "issue": 776, "issueState": "closed", "ending": "F", "how": "the sweep covers navigator only", "merged": true, "onGitHub": "same", "onlyHere": 0 },
+    { "kind": "branch", "repo": "claude-config", "name": "issue-881", "issue": 881, "issueState": "closed", "ending": "F", "how": "the sweep covers navigator only", "merged": true, "onGitHub": "not recorded", "onlyHere": 0 },
+    { "kind": "branch", "repo": "claude-config", "name": "issue-938", "issue": 938, "issueState": "closed", "ending": "F", "how": "the sweep covers navigator only", "merged": true, "onGitHub": "not recorded", "onlyHere": 0 }
+  ]
+}
