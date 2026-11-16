@@ -3,7 +3,8 @@
 // sent_document, then adds its section_survey column, rebuilds it so a row
 // can belong to a Proposal or a platform profile (freelance spec, decision
 // 13), adds its requirement_map column, adds profile.languages
-// (decision 16), adds review_choices (#230), and creates the job-needs
+// (decision 16), the optional form fields pronouns, gender, race,
+// hispanic_latino, veteran_status and sms_consent (#984), adds review_choices (#230), and creates the job-needs
 // tally's posting_share and posting_need (#234), and the target-role
 // map's market_code, market_posting and market_need (#710), and market_review
 // for the batches the job seeker reviews (#714), and the Question bank's
@@ -80,6 +81,11 @@ export function migrate(db: Database): string[] {
         db.exec("ALTER TABLE profile ADD COLUMN languages TEXT"); // JSON: [{language, level}], as the job seeker gave them
         done.push("profile: added languages");
       }
+      // Optional form fields, as the job seeker answered them on a form (#984): reused on later forms, never guessed
+      const formColumns = ["pronouns", "gender", "race", "hispanic_latino", "veteran_status", "sms_consent"];
+      const missing = formColumns.filter((c) => profile.length && !profile.some((p) => p.name === c));
+      for (const c of missing) db.exec(`ALTER TABLE profile ADD COLUMN ${c} TEXT`);
+      if (missing.length) done.push(`profile: added ${missing.join(", ")}`);
       if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'posting_share'").get()) {
         for (const sql of JOB_NEEDS_SQL) db.exec(sql);
         done.push("created posting_share and posting_need");
