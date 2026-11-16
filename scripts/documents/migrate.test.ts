@@ -274,10 +274,10 @@ const freelanceRow = (kind: string, column: string) =>
   `INSERT INTO sent_document (${column}, kind, created_at, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked)
    VALUES (1, '${kind}', '2026-09-28T10:00:00Z', 't', '{}', '[]', '[]', '[]', '[]', '[]', '[]')`;
 
-test("a pre-freelance sent_document is rebuilt for Proposals and platform profiles, keeping every row and its rules; profile gains languages", () => {
+test("a pre-freelance sent_document is rebuilt for Proposals and platform profiles, keeping every row and its rules; profile gains languages and the optional form fields", () => {
   const db = preFreelance();
   const before = db.query("SELECT * FROM sent_document ORDER BY id").all();
-  expect(migrate(db)).toEqual(["sent_document: can belong to a Proposal or a platform profile", "profile: added languages", "created posting_share and posting_need", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
+  expect(migrate(db)).toEqual(["sent_document: can belong to a Proposal or a platform profile", "profile: added languages", "profile: added pronouns, gender, race, hispanic_latino, veteran_status, sms_consent", "created posting_share and posting_need", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
   expect(db.prepare("SELECT * FROM sent_document ORDER BY id").all()).toEqual(
     (before as object[]).map((r) => ({ ...r, proposal_id: null, platform_profile_id: null, requirement_map: null, review_choices: null })),
   );
