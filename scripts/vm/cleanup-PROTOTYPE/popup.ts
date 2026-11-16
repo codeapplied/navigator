@@ -5,7 +5,7 @@
 //
 //   bun popup.ts open <client>          opens it as a tmux pop-up on that client
 //   bun popup.ts run                    the page itself, in this terminal
-//   bun popup.ts print [keys...]        one screen as text after the keys, for a test: space enter y a u esc j k
+//   bun popup.ts print [--size CxR] [keys...]   one screen as text after the keys: space enter y a u esc j k pgup pgdn
 //
 // Keys: ↑↓ move · space tick · Enter dry run of the ticked rows · y what would run · a the chat brief
 // (a "needs a look" row) · u undo list · Esc back, or close.
@@ -154,93 +154,180 @@ export function brief(r: Row): string[] {
 // ---- state, keys, screens ----
 
 type Screen = "list" | "dry" | "run" | "brief" | "undo";
-export interface State { rows: Row[]; sel: number; ticked: Set<number>; screen: Screen; done: number[]; note: string }
-export const start = (): State => ({ rows: allRows(), sel: 0, ticked: new Set(), screen: "list", done: [], note: "" });
+export interface State { rows: Row[]; sel: number; ticked: Set<number>; screen: Screen; done: number[]; note: string; scroll: number }
+export const start = (): State => ({ rows: allRows(), sel: 0, ticked: new Set(), screen: "list", done: [], note: "", scroll: 0 });
+
+const PAGE = 10;
 
 // One key; returns false to close.
 export function key(s: State, k: string): boolean {
   s.note = "";
   if (k === "esc") { if (s.screen === "list") return false; s.screen = "list"; return true; }
-  const through = (s.screen === "dry" && k === "y") || (s.screen === "run" && k === "u");
-  if (s.screen !== "list" && !through) { s.screen = "list"; return true; }
+  if (s.screen !== "list") {
+    // text screens scroll; y and u move on; anything else goes back to the list
+    if (k === "j" || k === "down") s.scroll++;
+    else if (k === "k" || k === "up") s.scroll = Math.max(0, s.scroll - 1);
+    else if (k === "pgdn") s.scroll += PAGE;
+    else if (k === "pgup") s.scroll = Math.max(0, s.scroll - PAGE);
+    else if (s.screen === "dry" && k === "y") { s.done = [...s.ticked].sort((a, b) => a - b); s.ticked.clear(); s.screen = "run"; s.scroll = 0; }
+    else if (s.screen === "run" && k === "u") { s.screen = "undo"; s.scroll = 0; }
+    else s.screen = "list";
+    return true;
+  }
   if (k === "j" || k === "down") s.sel = Math.min(s.rows.length - 1, s.sel + 1);
   else if (k === "k" || k === "up") s.sel = Math.max(0, s.sel - 1);
+  else if (k === "pgdn") s.sel = Math.min(s.rows.length - 1, s.sel + PAGE);
+  else if (k === "pgup") s.sel = Math.max(0, s.sel - PAGE);
   else if (k === "space") {
     const r = s.rows[s.sel];
     if (r.verdict === "blocked") s.note = `can't tick ${r.name}: ${r.reason}`;
     else if (s.ticked.has(s.sel)) s.ticked.delete(s.sel);
     else s.ticked.add(s.sel);
-  } else if (k === "enter") { s.screen = s.ticked.size ? "dry" : "list"; if (!s.ticked.size) s.note = "tick rows with space first"; }
-  else if (k === "y") {
-    if (s.screen !== "dry") { s.note = "y runs from the dry run: Enter first"; return true; }
-    s.done = [...s.ticked].sort((a, b) => a - b); s.ticked.clear(); s.screen = "run";
-  } else if (k === "a") {
-    if (s.rows[s.sel].verdict === "needs a look") s.screen = "brief";
-    else s.note = `a is for "needs a look" rows; ${s.rows[s.sel].name} is ${s.rows[s.sel].verdict}`;
-  } else if (k === "u") s.screen = "undo";
+  } else if (k === "enter") { if (s.ticked.size) { s.screen = "dry"; s.scroll = 0; } else s.note = "tick rows with space first"; }
+  else if (k === "y") s.note = "y runs from the dry run: tick rows, then Enter";
+  else if (k === "a") {
+    if (s.rows[s.sel].verdict === "needs a look") { s.screen = "brief"; s.scroll = 0; }
+    else s.note = `a is for 👀 rows; ${s.rows[s.sel].name} is ${s.rows[s.sel].verdict}`;
+  } else if (k === "u") { s.screen = "undo"; s.scroll = 0; }
   return true;
 }
 
-const W = (t: string) => [...t].length;
+// Width as the terminal draws it (an emoji takes 2 columns).
+const W = (t: string) => Bun.stringWidth(t);
 const pad = (t: string, n: number) => t + " ".repeat(Math.max(0, n - W(t)));
-const mark: Record<Verdict, string> = { safe: "✅ safe", "needs a look": "👀 needs a look", blocked: "⛔ blocked" };
+function cut(t: string, n: number): string {
+  if (W(t) <= n) return t;
+  let o = "";
+  for (const ch of t) { if (W(o + ch) > n - 1) break; o += ch; }
+  return o + "…";
+}
+// Wrapped at word gaps to n columns; later lines start with `indent`.
+function wrap(t: string, n: number, indent = ""): string[] {
+  const out: string[] = [];
+  const lead = t.match(/^ */)![0];
+  let line = lead;
+  for (const word of t.slice(lead.length).split(" ")) {
+    const next = line.trim() ? `${line} ${word}` : line + word;
+    if (W(next) > n && line) { out.push(line); line = indent + word; }
+    else line = next;
+  }
+  out.push(line);
+  return out.flatMap((l) => (W(l) > n ? [cut(l, n)] : [l]));
+}
+const icon: Record<Verdict, string> = { safe: "✅", "needs a look": "👀", blocked: "⛔" };
+const group: Record<Verdict, string> = { safe: "✅ safe: clear these as they are", "needs a look": "👀 needs a look: press a to hand one to a chat", blocked: "⛔ blocked: can't be ticked" };
+const BOLD = (t: string) => `\x1b[1m${t}\x1b[0m`;
+const DIM = (t: string) => `\x1b[2m${t}\x1b[0m`;
+const REV = (t: string, n: number) => `\x1b[7m${pad(t, n)}\x1b[0m`;
 
-export function render(s: State, cols = 120): string[] {
-  const head = `🧹 clean-up · PROTOTYPE, nothing runs · leftovers of ${DAY}`;
-  if (s.screen === "list") {
-    const out = [head, ""];
-    const nameW = Math.max(...s.rows.map((r) => W(r.name)));
-    s.rows.forEach((r, i) => {
-      if (r.extra && !s.rows[i - 1]?.extra) out.push("", "── not leftovers: two live rows, so you see \"blocked\" ──");
-      const tick = r.verdict === "blocked" ? "[-]" : s.ticked.has(i) ? "[x]" : "[ ]";
-      const line = `${tick} ${pad(r.name, nameW)}  ${pad(r.kind, 8)}  ${pad(r.repo === "navigator" ? "navigator" : "~/.claude", 9)}  ${pad(mark[r.verdict], 15)}  ${r.reason}  · ${r.source}`;
-      const cut = W(line) > cols ? [...line].slice(0, cols - 1).join("") + "…" : line;
-      out.push(i === s.sel ? `\x1b[7m${pad(cut, cols)}\x1b[0m` : cut);
-    });
-    const n = s.rows.filter((r) => !r.extra).length;
-    out.push("", `${n} leftovers · ${s.ticked.size} ticked · bundles → ${BUNDLES}/`);
-    if (s.note) out.push(`⚠ ${s.note}`);
-    out.push("↑↓ move · space tick · Enter dry run · a ask a chat (👀 rows) · u undo list · Esc close");
-    return out;
-  }
-  if (s.screen === "dry") {
-    const rs = [...s.ticked].sort((a, b) => a - b).map((i) => s.rows[i]);
-    const out = [head, "", "Dry run: nothing has run yet", ""];
-    out.push(`${pad("row", 32)}${pad("removes", 22)}${pad("only on VM", 12)}git-ignored kept`);
-    for (const r of rs) out.push(`${pad(r.name, 32)}${pad(r.kind === "worktree" ? "worktree + branch" : "local branch", 22)}${pad("0", 12)}${r.ignored.length ? r.ignored.join(", ") : "none"}`);
-    out.push("", `Each gets a bundle (a one-file backup of the branch) in ${BUNDLES}/ first.`, "Runs in order, stops at the first failure.", "", "y run · any other key back");
-    return out;
-  }
-  if (s.screen === "run") {
-    const out = [head, "", "Would run (fake: nothing ran):", ""];
-    s.done.forEach((i, n) => { out.push(`${n + 1}. ${s.rows[i].name}`); for (const l of steps(s.rows[i])) out.push(`   $ ${l}`); });
-    out.push("", "u undo list · any key back");
-    return out;
-  }
-  if (s.screen === "brief") return [head, "", ...brief(s.rows[s.sel]), "", "(fake: no pane opened) · any key back"];
-  const rs = s.done.length ? s.done.map((i) => s.rows[i]) : [s.rows[s.sel]];
-  const out = [head, "", s.done.length ? "Undo list for what y would have run:" : `Undo list (nothing run yet; shown for ${s.rows[s.sel].name}):`, ""];
-  for (const r of rs) { out.push(r.name); for (const l of undo(r)) out.push(`   $ ${l}`); }
-  out.push("", "any key back");
+// The list's lines, each with the row it shows (-1: a heading or gap).
+function listLines(s: State): { text: string; row: number }[] {
+  const out: { text: string; row: number }[] = [];
+  const nameW = Math.max(...s.rows.map((r) => W(r.name)));
+  let last = "";
+  s.rows.forEach((r, i) => {
+    const g = r.extra ? "extra" : r.verdict;
+    if (g !== last) {
+      if (out.length) out.push({ text: "", row: -1 });
+      const n = s.rows.filter((x) => (x.extra ? "extra" : x.verdict) === g).length;
+      out.push({ text: BOLD(g === "extra" ? `── not leftovers: ${n} live rows, so you see what ⛔ blocked looks like ──` : `${group[r.verdict]}  (${n})`), row: -1 });
+      last = g;
+    }
+    const tick = r.verdict === "blocked" ? "[-]" : s.ticked.has(i) ? "[x]" : "[ ]";
+    out.push({ text: `  ${tick} ${icon[r.verdict]} ${pad(r.name, nameW)}   ${pad(r.kind, 8)}   ${pad(r.repo === "navigator" ? "navigator" : "~/.claude", 9)}   ${r.source}`, row: i });
+  });
   return out;
 }
 
+// Text screens: plain lines, wrapped to fit.
+function textLines(s: State, cols: number): string[] {
+  const w = (t: string, indent = "      ") => wrap(t, cols, indent);
+  if (s.screen === "dry") {
+    const rs = [...s.ticked].sort((a, b) => a - b).map((i) => s.rows[i]);
+    const out = [BOLD(`Dry run of ${rs.length} row(s): nothing has run yet`), ""];
+    for (const r of rs) {
+      out.push(`${icon[r.verdict]} ${BOLD(r.name)}`);
+      out.push(...w(`   removes: ${r.kind === "worktree" ? "the worktree folder and its branch" : "the branch on this VM (GitHub's copy stays)"}`));
+      out.push("   commits only on this VM: 0");
+      out.push(...w(`   git-ignored files kept aside first: ${r.ignored.length ? r.ignored.join(", ") : "none"}`));
+      out.push("");
+    }
+    out.push(...w(`Each gets a bundle (a one-file backup of the branch) in ${BUNDLES}/ first. Runs in order, stops at the first failure.`, ""));
+    return out;
+  }
+  if (s.screen === "run") {
+    const out = [BOLD("Would run (fake: nothing ran):"), ""];
+    s.done.forEach((i, n) => { out.push(BOLD(`${n + 1}. ${s.rows[i].name}`)); for (const l of steps(s.rows[i])) out.push(...w(`   $ ${l}`)); out.push(""); });
+    return out;
+  }
+  if (s.screen === "brief") return [BOLD("The chat it would open (fake: no pane opened)"), "", ...brief(s.rows[s.sel]).flatMap((l) => w(l, "    "))];
+  const rs = s.done.length ? s.done.map((i) => s.rows[i]) : [s.rows[s.sel]];
+  const out = [BOLD(s.done.length ? "Undo list for what y would have run:" : `Undo list (nothing run yet; shown for ${s.rows[s.sel].name}):`), ""];
+  for (const r of rs) { out.push(BOLD(r.name)); for (const l of undo(r)) out.push(...w(`   $ ${l}`)); out.push(""); }
+  return out;
+}
+
+const KEYS: Record<Screen, string> = {
+  list: "↑↓ move · space tick · Enter dry run · a ask a chat (👀) · u undo list · Esc close",
+  dry: "↑↓ scroll · y run (fake) · any other key back",
+  run: "↑↓ scroll · u undo list · any other key back",
+  brief: "↑↓ scroll · any other key back",
+  undo: "↑↓ scroll · any other key back",
+};
+
+// One screen of exactly `rowsN` lines: the title and keys stay put, the middle scrolls.
+export function render(s: State, cols = 120, rowsN = 40): string[] {
+  const n = s.rows.filter((r) => !r.extra).length;
+  const head = [cut(`🧹 clean-up · PROTOTYPE, nothing runs · ${n} leftovers of ${DAY} · ${s.ticked.size} ticked`, cols), DIM("─".repeat(cols))];
+  const foot = [DIM("─".repeat(cols))];
+  if (s.screen === "list") {
+    const r = s.rows[s.sel];
+    foot.push(...wrap(`${icon[r.verdict]} ${r.name} (${r.kind}, ${r.source}): ${r.reason}`, cols, "   ").slice(0, 3));
+  }
+  if (s.note) foot.push(cut(`⚠ ${s.note}`, cols));
+  foot.push(cut(KEYS[s.screen], cols));
+  const room = Math.max(1, rowsN - head.length - foot.length);
+  let body: string[];
+  if (s.screen === "list") {
+    const ls = listLines(s);
+    const at = ls.findIndex((l) => l.row === s.sel);
+    // keep the selected row in view, with its group heading when it fits
+    const top = Math.max(0, Math.min(at - Math.floor(room / 2), ls.length - room));
+    body = ls.slice(top, top + room).map((l) => (l.row === s.sel ? REV(cut(l.text, cols), cols) : cut(l.text, cols)));
+    if (top > 0) body[0] = DIM(`   ↑ ${top} more above`);
+    if (top + room < ls.length) body[body.length - 1] = DIM(`   ↓ ${ls.length - top - room + 1} more below`);
+  } else {
+    const ls = textLines(s, cols);
+    s.scroll = Math.max(0, Math.min(s.scroll, ls.length - room));
+    body = ls.slice(s.scroll, s.scroll + room);
+    if (s.scroll > 0) body[0] = DIM(`   ↑ ${s.scroll} more above`);
+    if (s.scroll + room < ls.length) body[body.length - 1] = DIM(`   ↓ ${ls.length - s.scroll - room + 1} more below`);
+  }
+  return [...head, ...body, ...Array(Math.max(0, room - body.length)).fill(""), ...foot];
+}
+
 // ---- terminal ----
+
+const KEYMAP: Record<string, string> = {
+  "\x1b": "esc", q: "esc", "\x03": "esc", " ": "space", "\r": "enter", "\n": "enter",
+  "\x1b[A": "up", "\x1bOA": "up", "\x1b[B": "down", "\x1bOB": "down", "\x1b[5~": "pgup", "\x1b[6~": "pgdn",
+};
 
 function run() {
   const s = start();
   const draw = () => {
     const cols = process.stdout.columns || 120;
-    process.stdout.write("\x1b[?25l\x1b[H" + render(s, cols).map((l) => l + "\x1b[K").join("\r\n") + "\x1b[J");
+    const rowsN = process.stdout.rows || 40;
+    // no newline after the last line, so the screen never scrolls
+    process.stdout.write("\x1b[?25l\x1b[?7l\x1b[H" + render(s, cols, rowsN).map((l) => l + "\x1b[K").join("\r\n"));
   };
-  const quit = () => { process.stdout.write("\x1b[?25h\x1b[2J\x1b[H"); process.exit(0); };
+  const quit = () => { process.stdout.write("\x1b[?7h\x1b[?25h\x1b[2J\x1b[H"); process.exit(0); };
   draw();
   process.stdout.on("resize", draw);
   process.stdin.setRawMode?.(true);
   process.stdin.on("data", (d: Buffer) => {
-    const raw = d.toString();
-    const k = ({ "\x1b": "esc", q: "esc", "\x03": "esc", " ": "space", "\r": "enter", "\n": "enter", "\x1b[A": "up", "\x1bOA": "up", "\x1b[B": "down", "\x1bOB": "down" } as Record<string, string>)[raw] ?? raw;
-    if (!key(s, k)) quit();
+    // keys typed fast arrive together: split them, arrow and page keys kept whole
+    for (const raw of d.toString().match(/\x1b\[[0-9]*~|\x1b\[[A-D]|\x1bO[A-D]|\x1b|[^]/g) ?? []) if (!key(s, KEYMAP[raw] ?? raw)) quit();
     draw();
   });
 }
@@ -254,11 +341,14 @@ if (import.meta.main) {
     p.unref();
   } else if (cmd === "run") run();
   else if (cmd === "print") {
+    // print [--size COLSxROWS] keys...
+    let cols = 131, rowsN = 39;
+    if (rest[0] === "--size") { [cols, rowsN] = rest[1].split("x").map(Number); rest.splice(0, 2); }
     const s = start();
     for (const k of rest) if (!key(s, k)) break;
-    console.log(render(s, 200).join("\n").replace(/\x1b\[[0-9;]*m/g, ""));
+    console.log(render(s, cols, rowsN).join("\n").replace(/\x1b\[[0-9;]*m/g, ""));
   } else {
-    console.error("usage: popup.ts open <client> | run | print [keys...]");
+    console.error("usage: popup.ts open <client> | run | print [--size COLSxROWS] [keys...]");
     process.exit(2);
   }
 }
