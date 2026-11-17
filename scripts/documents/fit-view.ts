@@ -182,10 +182,14 @@ function placeNotes() {
       const top = Math.max(l.getBoundingClientRect().top - col.getBoundingClientRect().top, next);
       c.style.top = top + 'px'; next = top + c.offsetHeight + 8;
     }
-    col.style.minHeight = next + 'px';
+    if (Math.abs((parseFloat(col.style.minHeight) || 0) - next) > 1) col.style.minHeight = next + 'px';
   }
 }
-addEventListener('load', placeNotes); addEventListener('resize', placeNotes); setTimeout(placeNotes, 300);
+let placedWidth = 0;
+const placeOnWidth = () => { if (innerWidth === placedWidth) return; placedWidth = innerWidth; placeNotes(); };
+// Only a new width moves the notes: placing them changes the page's height, and
+// Lavish resizes its frame to fit, which must not start another placing.
+addEventListener('load', placeNotes); addEventListener('resize', placeOnWidth); setTimeout(placeNotes, 300);
 document.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('click', () => setTimeout(placeNotes, 50)));
 document.addEventListener('mouseover', (e) => {
   document.querySelectorAll('.pair').forEach(p => p.classList.remove('pair'));
