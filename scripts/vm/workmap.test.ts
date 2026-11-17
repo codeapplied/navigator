@@ -256,7 +256,7 @@ test("c in the pop-up opens the clean-up page over the map; Esc brings the map b
   run(["bun", SCRIPT, "open", client]);
   expect(until((s) => s.includes("Work map ─"))).toBeLessThan(3000);
   O("send-keys", "c");
-  expect(until((s) => s.includes("🧹 clean-up ·") && s.includes("Esc back to the map"))).toBeLessThan(8000);
+  expect(until((s) => s.includes("🧹 clean-up ·") && s.includes("Esc map"))).toBeLessThan(8000);
   // the map's 2 s redraw stays off while the page is up
   Bun.sleepSync(2500);
   expect(screen()).not.toContain("Work map ─");

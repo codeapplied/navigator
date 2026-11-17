@@ -3,10 +3,11 @@
 // 👀 needs a look, ⛔ blocked), the selected row's full reason under the list. Space ticks a row (never a
 // blocked one), Enter shows the dry run of the ticked rows, y clears them in order through clear.ts (the
 // one delete step, #998 D2), stopping at the first one kept. u lists recent clears from the log, and y there
-// restores the selected one from its bundle. Esc goes back to the map. The screen is #1000's prototype as
+// restores the selected one from its bundle. a on a 👀 row asks a Haiku chat to look inside it (look.ts, #1003),
+// its verdict shown on the row once given. Esc goes back to the map. The screen is #1000's prototype as
 // the job seeker kept it (`ba45185`): title and keys fixed, the middle scrolling.
 //
-//   bun cleanup.ts run                                  the page alone, in this terminal
+//   bun cleanup.ts run [--select <repo>:<branch>]       the page alone, in this terminal, on that row
 //   bun cleanup.ts print [--size CxR] [keys...]         one screen as text after the keys (space enter y u
 //                                                       esc j k pgup pgdn); y really runs, as on the page
 //
@@ -15,6 +16,7 @@
 
 import { basename, join } from "node:path";
 import { DIR, clear, clears, fetchOrigin, list, restore, REPOS, type ClearEntry, type Verdict } from "./clear";
+import { ask, lookKey, verdicts, type LookVerdict } from "./look";
 
 const HOME = process.env.HOME ?? "/home/joy";
 
@@ -27,6 +29,7 @@ export interface Row {
   verdict: Verdict;
   reasons: string[];
   ignored: string[];
+  look?: LookVerdict; // what an asked chat said (look.ts)
 }
 
 const ORDER: Record<Verdict, number> = { safe: 0, "needs a look": 1, blocked: 2 };
@@ -56,7 +59,7 @@ export interface State {
 export const start = (rows: Row[], note = ""): State =>
   ({ rows, sel: 0, ticked: new Set(), screen: "list", done: [], note, scroll: 0, undo: [], usel: 0, title: "" });
 
-export type Action = "close" | "run" | "restore" | "undo" | null;
+export type Action = "close" | "run" | "restore" | "undo" | "ask" | null;
 const PAGE = 10;
 
 // One key: changes the state, and names what the caller must do (close, run the ticked rows, restore the
@@ -107,6 +110,10 @@ export function key(s: State, k: string): Action {
     else s.ticked.add(s.sel);
   } else if (k === "enter") {
     if (s.ticked.size) { s.screen = "dry"; s.scroll = 0; } else s.note = "tick rows with space first";
+  } else if (k === "a") {
+    const r = s.rows[s.sel];
+    if (r.verdict === "needs a look") return "ask";
+    s.note = `a asks a chat only on 👀 rows: ${r.name} is ${r.verdict}`;
   } else if (k === "y") s.note = "y runs from the dry run: tick rows, then Enter";
   else if (k === "u") return "undo";
   return null;
@@ -193,10 +200,13 @@ function listLines(s: State): { text: string; row: number }[] {
       last = r.verdict;
     }
     const tick = r.verdict === "blocked" ? "[-]" : s.ticked.has(i) ? "[x]" : "[ ]";
-    out.push({ text: `  ${tick} ${icon[r.verdict]} ${pad(r.name, nameW)}   ${pad(r.worktree ? "worktree" : "branch", 8)}   ${r.where}`, row: i });
+    out.push({ text: `  ${tick} ${icon[r.verdict]} ${pad(r.name, nameW)}   ${pad(r.worktree ? "worktree" : "branch", 8)}   ${pad(r.where, 9)}${r.look ? `   💬 ${saidOf(r.look)}` : ""}`, row: i });
   });
   return out;
 }
+
+// The chat's verdict as the row shows it.
+const saidOf = (l: LookVerdict) => (l.said ? `chat: ${l.said}` : "chat looking …") + (l.stale ? " (stale: the branch moved since)" : "");
 
 // What clearing one row does, for the dry run.
 export function plan(r: Row): string[] {
@@ -240,7 +250,7 @@ function undoLines(s: State): { text: string; row: number }[] {
 }
 
 const KEYS: Record<Screen, string> = {
-  list: "↑↓ move · space tick · Enter dry run · u undo list · Esc back to the map",
+  list: "↑↓ move · space tick · Enter dry run · a ask a chat · u undo list · Esc map",
   dry: "↑↓ scroll · y clear them · any other key back",
   run: "↑↓ scroll · u undo list · any other key back",
   undo: "↑↓ move · y restore the selected one · any other key back",
@@ -264,6 +274,7 @@ export function render(s: State, cols = 120, rowsN = 40): string[] {
   if (s.screen === "list" && s.rows.length) {
     const r = s.rows[s.sel];
     foot.push(...wrap(`${icon[r.verdict]} ${r.name} (${r.worktree ? `worktree ${tilde(r.worktree)}` : "branch"}, ${r.where}): ${r.reasons.join("; ")}`, cols, "   ").slice(0, 3));
+    if (r.look) foot.push(...wrap(`💬 ${saidOf(r.look)}: ${r.look.reason}`, cols, "   ").slice(0, 2));
   }
   if (s.screen === "undo" && s.undo[s.usel]) foot.push(...wrap(`undo: ${s.undo[s.usel].undo}`, cols, "   ").slice(0, 3));
   if (s.note) foot.push(cut(`⚠ ${s.note}`, cols));
@@ -291,11 +302,33 @@ export function render(s: State, cols = 120, rowsN = 40): string[] {
 // Every row, read fresh: GitHub's branches refreshed first, then the verdicts.
 export function load(): { rows: Row[]; note: string } {
   const failed = REPOS.filter((r) => !fetchOrigin(r)).map((r) => basename(r));
-  return { rows: rowsOf(list()), note: failed.length ? `GitHub's branches couldn't be refreshed for ${failed.join(", ")}; y checks again anyway` : "" };
+  return { rows: withLooks(rowsOf(list())), note: failed.length ? `GitHub's branches couldn't be refreshed for ${failed.join(", ")}; y checks again anyway` : "" };
 }
 
+// Each row with what its newest asked chat said; cheap (local files only), so the page re-reads it on a timer.
+export function withLooks(rows: Row[], said = verdicts()): Row[] {
+  for (const r of rows) r.look = said.get(lookKey(r.repo, r.branch));
+  return rows;
+}
+
+// Where the page runs: in its own pane (the chat splits beside it), or in the Work map's pop-up, which no pane
+// can sit beside, so the chat opens in a new window beside a copy of the page, and the pop-up closes.
+export interface Where { pane?: string; client?: string }
+let where: Where = { pane: process.env.TMUX_PANE };
+
 // What a key's action does, outside the pure state: runs, restores, reads the log, reloads.
-export function act(s: State, a: Action, say: (s: State) => void = () => {}) {
+export function act(s: State, a: Action, say: (s: State) => void = () => {}, asker = ask): Action {
+  if (a === "ask") {
+    const r = s.rows[s.sel];
+    s.title = `🧹 preparing ${r.name}'s brief and opening a chat beside the page …`;
+    say(s);
+    const l = asker(r.repo, r.branch, where);
+    s.title = "";
+    if (typeof l === "string") { s.note = `no chat: ${l}`; return null; }
+    withLooks(s.rows);
+    s.note = `a Haiku chat is looking at ${r.name} in the pane beside; its verdict shows here`;
+    return where.pane ? null : "close";
+  }
   if (a === "run") {
     runTicked(s, clear, (k, n, r) => { s.title = `🧹 clearing ${k} of ${n}: ${r.name} …`; say(s); });
     reload(s, say);
@@ -309,6 +342,7 @@ export function act(s: State, a: Action, say: (s: State) => void = () => {}) {
     s.usel = 0;
     s.screen = "undo";
   }
+  return null;
 }
 
 function reload(s: State, say: (s: State) => void) {
@@ -331,8 +365,10 @@ const KEYMAP: Record<string, string> = {
 // Keys typed fast arrive together: split them, arrow and page keys kept whole.
 export const keysOf = (d: string) => (d.match(/\x1b\[[0-9]*~|\x1b\[[A-D]|\x1bO[A-D]|\x1b|[^]/g) ?? []).map((raw) => KEYMAP[raw] ?? raw);
 
-// Takes over the terminal until Esc on the list, then resolves; the Work map's pop-up calls it on `c`.
-export function page(): Promise<void> {
+// Takes over the terminal until Esc on the list (or a chat opened from the pop-up), then resolves with which;
+// the Work map's pop-up calls it on `c`, naming its client.
+export function page(at: Where = where, select = ""): Promise<"closed" | "asked"> {
+  where = at;
   const draw = (s: State) => {
     const cols = process.stdout.columns || 120;
     const rowsN = process.stdout.rows || 40;
@@ -348,18 +384,25 @@ export function page(): Promise<void> {
       let l: { rows: Row[]; note: string };
       try { l = load(); } catch (err) { l = { rows: [], note: `the leftovers couldn't be read: ${err}` }; }
       Object.assign(s, start(l.rows, l.note));
+      if (select) s.sel = Math.max(0, s.rows.findIndex((r) => `${r.repo}:${r.branch}` === select));
       draw(s);
       const onResize = () => draw(s);
+      // an asked chat's verdict shows up without a reload (which would fetch GitHub)
+      const timer = setInterval(() => { if (s.screen === "list" && !s.title) { withLooks(s.rows); draw(s); } }, 3000);
+      const close = (why: "closed" | "asked") => {
+        clearInterval(timer);
+        process.stdin.off("data", onData);
+        process.stdout.off("resize", onResize);
+        process.stdout.write("\x1b[?7h\x1b[2J\x1b[H");
+        done(why);
+      };
       const onData = (d: Buffer) => {
         for (const k of keysOf(d.toString())) {
           const a = key(s, k);
-          if (a === "close") {
-            process.stdin.off("data", onData);
-            process.stdout.off("resize", onResize);
-            process.stdout.write("\x1b[?7h\x1b[2J\x1b[H");
-            return done();
-          }
-          try { act(s, a, draw); } catch (err) { s.title = ""; s.note = `stopped: ${err}`; }
+          if (a === "close") return close("closed");
+          let next: Action = null;
+          try { next = act(s, a, draw); } catch (err) { s.title = ""; s.note = `stopped: ${err}`; }
+          if (next === "close") return close("asked");
         }
         draw(s);
       };
@@ -373,7 +416,7 @@ if (import.meta.main) {
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === "run") {
     process.stdin.setRawMode?.(true);
-    await page();
+    await page({ pane: process.env.TMUX_PANE }, rest[0] === "--select" ? rest[1] ?? "" : "");
     process.stdout.write("\x1b[?25h");
     process.exit(0);
   } else if (cmd === "print") {

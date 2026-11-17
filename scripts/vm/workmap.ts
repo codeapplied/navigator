@@ -212,7 +212,8 @@ async function popup(client: string) {
       process.stdin.off("data", onData);
       process.stdout.off("resize", draw);
       try {
-        await page();
+        // a chat asked from the page opens in a window of its own, beside a copy of the page: the pop-up closes
+        if ((await page({ client })) === "asked") return quit();
       } finally {
         // the map comes back live even when the page failed
         paging = false;
