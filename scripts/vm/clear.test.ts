@@ -314,3 +314,76 @@ test("restore drill: a cleared branch comes back from its bundle in a throwaway 
   expect(g(clone, "log", "--format=%s", "issue-30-drill").out).toContain("b\na\nstart");
   expect(readdirSync(dirname(l.bundle)).some((f) => f.endsWith(".bundle"))).toBe(true);
 });
+
+// ---- undo (#1002): the clean-up page's u key reads the log back and restores one clear ----
+
+test("restore puts a cleared worktree back: branch at its tip from the bundle, folder, git-ignored files; once only", () => {
+  addWt("issue-31-undo");
+  commit(wtOf("issue-31-undo"), "work");
+  g(repo, "push", "-q", gh, "issue-31-undo");
+  mkdirSync(join(wtOf("issue-31-undo"), "scratch"), { recursive: true });
+  writeFileSync(join(wtOf("issue-31-undo"), "scratch", "note.txt"), "keep me\n");
+  writeFileSync(join(wtOf("issue-31-undo"), ".gitignore"), "scratch/\n");
+  g(wtOf("issue-31-undo"), "add", ".gitignore");
+  g(wtOf("issue-31-undo"), "commit", "-q", "-m", "ignore scratch");
+  g(repo, "push", "-q", gh, "issue-31-undo");
+  const tip = g(repo, "rev-parse", "issue-31-undo").out.trim();
+  expect(cli("clear", repo, "issue-31-undo", "--look-ok").code).toBe(0);
+  expect(existsSync(wtOf("issue-31-undo"))).toBe(false);
+  const [e] = JSON.parse(`[${cli("clears").out.trim().split("\n").join(",")}]`);
+  expect(e.branch).toBe("issue-31-undo");
+  expect(e.restored).toBeUndefined();
+  const r = cli("restore", e.when);
+  expect(r.code).toBe(0);
+  expect(g(repo, "rev-parse", "issue-31-undo").out.trim()).toBe(tip);
+  expect(readFileSync(join(wtOf("issue-31-undo"), "scratch", "note.txt"), "utf8")).toBe("keep me\n");
+  expect(g(wtOf("issue-31-undo"), "status", "--porcelain").out).toBe("");
+  // marked restored, and a second restore refuses
+  expect(JSON.parse(cli("clears").out.trim().split("\n")[0]).restored).toBeTruthy();
+  expect(cli("restore", e.when).code).toBe(1);
+});
+
+test("restore of a branch whose every commit was in main: no bundle, back at its tip", () => {
+  g(repo, "branch", "issue-32-merged", "main");
+  const tip = g(repo, "rev-parse", "main").out.trim();
+  expect(cli("clear", repo, "issue-32-merged").code).toBe(0);
+  const [e] = JSON.parse(`[${cli("clears").out.trim().split("\n").join(",")}]`);
+  expect(e.bundle).toBe(null);
+  expect(cli("restore", e.when).code).toBe(0);
+  expect(g(repo, "rev-parse", "issue-32-merged").out.trim()).toBe(tip);
+});
+
+test("restore refuses when the branch exists again, and writes nothing over", () => {
+  g(repo, "branch", "issue-33-again", "main");
+  expect(cli("clear", repo, "issue-33-again").code).toBe(0);
+  commit(repo, "later");
+  g(repo, "branch", "issue-33-again", "main");
+  const later = g(repo, "rev-parse", "issue-33-again").out.trim();
+  const [e] = JSON.parse(`[${cli("clears").out.trim().split("\n").join(",")}]`);
+  const r = cli("restore", e.when);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("exists again");
+  expect(g(repo, "rev-parse", "issue-33-again").out.trim()).toBe(later);
+});
+
+test("list shows a worktree on no branch as blocked, so every leftover is seen", () => {
+  g(repo, "worktree", "add", "-q", "--detach", wtOf("detached-one"), "main");
+  const rows = cli("list").out.trim().split("\n").map((l) => JSON.parse(l));
+  const d = rows.find((x) => x.worktree?.endsWith("detached-one"));
+  expect(d.verdict).toBe("blocked");
+  expect(d.reasons[0]).toContain("detached");
+});
+
+test("a restore that stopped half-way (branch back at its tip, folder not) goes on from there", () => {
+  addWt("issue-34-half");
+  commit(wtOf("issue-34-half"), "work");
+  g(repo, "push", "-q", gh, "issue-34-half");
+  const tip = g(repo, "rev-parse", "issue-34-half").out.trim();
+  expect(cli("clear", repo, "issue-34-half").code).toBe(0);
+  g(repo, "branch", "issue-34-half", tip); // the branch came back, the worktree add never ran
+  const [e] = JSON.parse(`[${cli("clears").out.trim().split("\n").join(",")}]`);
+  const r = cli("restore", e.when);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("going on from there");
+  expect(existsSync(wtOf("issue-34-half"))).toBe(true);
+});

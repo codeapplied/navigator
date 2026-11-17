@@ -67,7 +67,8 @@ flowchart TD
 | `scripts/vm/ship` | `open`: push, draft PR as the claim; `land`: auto-merge, checks, cleanup | #382, #918, #938 |
 | `scripts/vm/claims.ts` | the one reader of claims (open PRs) | #938 |
 | `scripts/vm/issue-window.sh` | `open` worktree and pane; `run` Claude and the `/exit` save; `watch` the build's states; `open --after` once per done | #340, #510, #559, #873, #883, #920, #924, #946 |
-| `scripts/vm/clear.ts` | the delete core: each leftover worktree or branch's verdict (safe, needs a look, blocked), and the one delete step (`/exit` and its sweep call it): bundle, remove, log the undo | #1001, #998 |
+| `scripts/vm/clear.ts` | the delete core: each leftover worktree or branch's verdict (safe, needs a look, blocked), and the one delete step (`/exit`, its sweep and the clean-up page call it): bundle, remove, log the undo; `restore` puts a logged clear back | #1001, #998, #1002 |
+| `scripts/vm/cleanup.ts` | the clean-up page, `c` in the Work map: every leftover by verdict, tick, dry run, `y` clears through `clear.ts`, `u` undoes one from the log | #1002, #998 |
 | `scripts/vm/next-issue.ts` | the parent's next pick in its family | #873 |
 | `scripts/vm/issue-brief.ts` | one read of all a start check searches | #383 |
 | `scripts/vm/issue-order.ts` | sets a parent's sub-issue order | #914 |
@@ -80,7 +81,7 @@ flowchart TD
 | `scripts/vm/tabs.ts`, `scripts/vm/navi-tab.sh` | `press +` notice, `✂`, the `+` profile | #520 |
 | `scripts/vm/pane-where.sh` | the strip atop each pane | #389, #390, #890 |
 | `scripts/vm/worktrees.ts` | every worktree's state, the 🧹 segment | #547, #521 |
-| `scripts/vm/workmap.ts` | the `Ctrl+b W` Work map | #521, #563 |
+| `scripts/vm/workmap.ts` | the `Ctrl+b W` Work map; `c` opens the clean-up page, 🌱 lists branches with no worktree | #521, #563, #1002 |
 | `scripts/trace.ts` | commits and issues behind a file's lines | #248 |
 | `scripts/choices.ts` | reads choices, notes answers, flips the label | #256, #863, #864 |
 | `scripts/relay/ask.ts` | a build's one way to ask | #864 |
