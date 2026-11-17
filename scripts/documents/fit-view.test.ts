@@ -77,8 +77,7 @@ test("each Suggestion's number shows on its line and on its note, in reading ord
 test("a note shows the Job's line, why, meaning, posting counts, what was said, the move and Claude's pick (D9, D11)", () => {
   const html = renderReviewPage(data(), pages, undefined, undefined, fit());
   for (const t of ["Job says: <q>Build target lists</q>", "Why it falls short:</b> No ICP named.", "What it means:</b> Leads judged", "enrichment 8 of 27", "You said:</b> &quot;keep it role agnostic&quot;", "Reframe</span> <b>A professional would:</b> Lead with the rule.", "Claude: change it", "Claude: leave it"]) expect(html).toContain(t);
-  expect(html).toContain("Yes, weak: draft a better line");
-  expect(html).toContain("No, the line is fine");
+  for (const b of ["Show me versions", "The line is fine", "Here's what I did", "Not true, don't claim it"]) expect(html).toContain(b);
 });
 
 test("the page has no menus at all (D10), and the line left off the page is not drawn on the Resume", () => {
@@ -88,18 +87,43 @@ test("the page has no menus at all (D10), and the line left off the page is not 
   expect(tab).not.toContain("Not printed");
 });
 
-test("a drafted line shows under the original, which stays until it is confirmed and approved (D3, D8)", () => {
-  const drafted = sugg({ draft: { text: "Built an ICP-led list", facts: [248, 353] } });
-  let state = answer(emptyState(), drafted, "yes", "t1");
-  let html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [drafted], state }));
+test("each version shows with its source; a picked one shows under the original, which stays until confirmed (D3, D12)", () => {
+  const v = sugg({ variants: [
+    { text: "Built an ICP-led list", source: "fact", facts: [248, 353] },
+    { text: "Prequalified leads before outreach", source: "inferred", facts: [], basis: "the filter you tested reads as qualification" },
+  ] });
+  let state = answer(emptyState(), v, "versions", "t1");
+  let html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state }));
+  expect(html).toContain("2 versions of a better line");
+  expect(html).toContain("Version 1 · ✅ from your Facts");
+  expect(html).toContain("Version 2 · 💭 my reading between the lines");
+  expect(html).toContain("Rests on: the filter you tested reads as qualification");
+  expect(html).toContain('data-answer="pick" data-variant="1"');
+  state = answer(state, v, "pick", "t2", { variant: 0 });
+  html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state }));
   expect(html).toContain("Built a Clay waterfall");
-  expect(html).toContain("drafted, confirm?: Built an ICP-led list");
-  expect(html).toContain("Facts 248, 353");
+  expect(html).toContain("your pick, not yet confirmed: Built an ICP-led list");
   expect(html).toContain('data-answer="confirm"');
-  state = answer(state, drafted, "undo", "t2");
-  html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [drafted], state }));
-  expect(html).not.toContain("drafted, confirm?");
+  state = answer(state, v, "pick", "t3", { variant: 1 });
+  html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state }));
+  expect(html).not.toContain('data-answer="confirm"');
+  expect(html).toContain("waits for your Read-back before it can be confirmed");
+  state = answer(state, v, "undo", "t4");
+  html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state }));
+  expect(html).not.toContain("your pick, not yet confirmed");
   expect(html).toContain("undone: line stays as it is");
+});
+
+test("every line with Facts says which Job lines it answers, or none, and any line takes a note (D14)", () => {
+  const fitCheck = fit().fitCheck.map((e) => (e.requirement === "Plan a GTM strategy" ? { ...e, facts: [] } : e));
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ fitCheck }));
+  // "Built a Clay waterfall" cites Fact 2, which the Fit check entry "Build target lists" cites.
+  expect(html).toMatch(/Built a Clay waterfall<span class="badge[^"]*" title="Build target lists">answers 1 Job line<\/span>/);
+  expect(html).toMatch(/Audited 222 fields<span class="badge[^"]*">answers none of this Job's lines<\/span>/);
+  expect(html).toContain('data-line="Audited 222 fields"');
+  for (const a of ["Reword", "Move up", "Move down", "Cut", "Comment"]) expect(html).toContain(`value="${a}"`);
+  expect(html).toContain("tag: 'line-note'");
+  expect(html).toContain("A cut still waits for your confirm.");
 });
 
 test("each Gap has an I did this box that sends a gap-did prompt and writes no Fact (D6)", () => {
@@ -132,7 +156,7 @@ test("Apply / Skip and Approve keep their prompts, and the one Approve button mo
 test("an answer goes to the chat at once as a suggestion prompt", () => {
   const html = renderReviewPage(data(), pages, undefined, undefined, fit());
   expect(html).toContain("tag: 'suggestion'");
-  expect(html).toContain("data: { applicationId: APP, id, answer }");
+  expect(html).toContain("data: Object.assign({ applicationId: APP, id, answer }, extra)");
   expect(html).toContain("const COMPANY = \"Kameleoon\", APP = 30;");
 });
 

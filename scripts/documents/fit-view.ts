@@ -7,7 +7,7 @@
 import type { ReviewData } from "./review-page";
 import { esc, factRow, jsStr, lazyFacts, type FactView } from "./page-parts";
 import type { FitCheckEntry } from "./log";
-import { stateOf, type StateFile, type Suggestion } from "./suggestions";
+import { pickedOf, SOURCES, stateOf, type StateFile, type Suggestion } from "./suggestions";
 import type { RepeatWarning } from "./fit-page";
 
 export interface FitView {
@@ -44,24 +44,37 @@ const ORDER = ["Experience", "Projects and Papers", "Education", "Leadership & A
 type Hits = Map<string, { n: number; s: Suggestion }[]>;
 
 function paper(d: ReviewData, hits: Hits, v: FitView): string {
-  // One line may carry several Suggestions: each number shows on it, and each drafted line under it.
-  const line = (text: string, kind: "bullet" | "text" | "heading", label = esc(text)) => {
+  // Which of the Job's lines a printed line answers: the Fit check entries citing one of its Facts.
+  const answers = (facts: number[]) => v.fitCheck.filter((e) => e.facts.some((f) => facts.includes(f))).map((e) => e.requirement);
+  let lineNo = 0;
+  // One line may carry several Suggestions: each number shows on it, and each picked version under it.
+  const line = (text: string, kind: "bullet" | "text" | "heading", facts: number[] | null, label = esc(text)) => {
     const hs = hits.get(text) ?? [];
     const tags = hs.map((h) => `<span class="num badge badge-warning font-sans font-bold mr-1">${h.n}</span>`).join("");
     const drafts = hs.map((h) => {
-      const st = stateOf(v.state, h.s.id);
-      return h.s.draft && (st === "yes" || st === "confirmed")
-        ? `<div class="drafted mt-1 px-2 py-1 rounded bg-success/15 border-l-4 border-success font-sans text-sm font-normal">${h.n} · ${st === "confirmed" ? "✓ confirmed" : "drafted, confirm?"}: ${esc(h.s.draft.text)} <span class="opacity-60 text-xs">· Facts ${h.s.draft.facts.join(", ")}</span></div>`
+      const st = stateOf(v.state, h.s.id), i = pickedOf(v.state, h.s.id);
+      const pick = i != null ? h.s.variants?.[i] : undefined;
+      return pick && (st === "picked" || st === "confirmed")
+        ? `<div class="drafted mt-1 px-2 py-1 rounded bg-success/15 border-l-4 border-success font-sans text-sm font-normal">${h.n} · ${st === "confirmed" ? "✓ confirmed" : "your pick, not yet confirmed"}: ${esc(pick.text)} <span class="opacity-60 text-xs">· ${SOURCES[pick.source]}</span></div>`
         : "";
     }).join("");
-    const weak = hs.some((h) => ["open", "yes"].includes(stateOf(v.state, h.s.id)));
+    const weak = hs.some((h) => ["open", "asked", "picked"].includes(stateOf(v.state, h.s.id)));
     const cls = kind === "bullet" ? "pl-4 -indent-3" : kind === "heading" ? "text-sm font-bold mt-1" : "";
     const other = v.international?.[text] ? `<div class="text-xs font-sans font-normal opacity-60">International version: ${esc(v.international[text])}</div>` : "";
-    return `<div class="line rounded px-1 ${cls} ${weak ? "bg-warning/20 cursor-pointer" : ""}"${hs.length ? ` data-ss="${hs.map((h) => h.s.id).join(" ")}"` : ""}>${kind === "bullet" ? "• " : ""}${tags}${label}${other}${drafts}</div>`;
+    // Lines with Facts say which Job lines they answer; headings and Skills lines carry no Facts, so no chip.
+    const reqs = facts ? answers(facts) : null;
+    const chip = reqs == null ? "" : reqs.length
+      ? `<span class="badge badge-xs badge-success badge-outline font-sans ml-1" title="${esc(reqs.join(" · "))}">answers ${reqs.length} Job line${reqs.length > 1 ? "s" : ""}</span>`
+      : `<span class="badge badge-xs badge-ghost font-sans ml-1">answers none of this Job's lines</span>`;
+    const n = ++lineNo;
+    const plus = `<button type="button" class="btn btn-ghost btn-xs font-sans plus" title="Start a note on this line">+</button><div class="hidden linebox font-sans font-normal text-xs mt-1 p-2 rounded bg-base-200" data-line="${esc(text)}" data-no="${n}">
+      <div class="flex flex-wrap gap-2">${["Reword", "Move up", "Move down", "Cut", "Comment"].map((a) => `<label class="flex items-center gap-1"><input type="radio" class="radio radio-xs" name="l-${n}" value="${a}"${a === "Comment" ? " checked" : ""}>${a}</label>`).join("")}</div>
+      <textarea class="textarea textarea-xs w-full mt-1" placeholder="Your note: what to change, or why. A cut still waits for your confirm."></textarea><button type="button" class="btn btn-xs btn-primary mt-1 linesend">Send</button><span class="linemsg ml-2 opacity-70"></span></div>`;
+    return `<div class="line rounded px-1 ${cls} ${weak ? "bg-warning/20 cursor-pointer" : ""} ${reqs && !reqs.length ? "text-base-content/60" : ""}"${hs.length ? ` data-ss="${hs.map((h) => h.s.id).join(" ")}"` : ""}>${kind === "bullet" ? "• " : ""}${tags}${label}${chip}${plus}${other}${drafts}</div>`;
   };
   const head = (t: string) => `<div class="mt-3 font-bold tracking-wide border-b border-base-300">${esc(t.toUpperCase())}</div>`;
   const parts: string[] = [];
-  if (d.summary) parts.push(head("Summary"), line(d.summary.text, "text"));
+  if (d.summary) parts.push(head("Summary"), line(d.summary.text, "text", d.summary.facts));
   for (const section of ORDER) {
     const es = d.entries.filter((e) => e.onPage && e.section === section);
     if (section === "Education") {
@@ -76,31 +89,36 @@ function paper(d: ReviewData, hits: Hits, v: FitView): string {
     }
     if (!es.length) continue;
     parts.push(head(section));
-    for (const e of es) parts.push(line(e.org, "heading", `${esc(e.org)}${e.title ? ` | <span class="font-normal">${esc(e.title)}</span>` : ""}`), ...e.bullets.map((b) => line(b.text, "bullet")));
+    for (const e of es) parts.push(line(e.org, "heading", null, `${esc(e.org)}${e.title ? ` | <span class="font-normal">${esc(e.title)}</span>` : ""}`), ...e.bullets.map((b) => line(b.text, "bullet", b.facts)));
   }
-  if (d.skills.length) parts.push(head("Skills"), ...d.skills.map((g) => line(skillLine(g), "text")));
+  if (d.skills.length) parts.push(head("Skills"), ...d.skills.map((g) => line(skillLine(g), "text", null)));
   return parts.join("");
 }
 
 function note(s: Suggestion, n: number, v: FitView): string {
-  const st = stateOf(v.state, s.id);
+  const st = stateOf(v.state, s.id), picked = pickedOf(v.state, s.id);
   const status = {
     open: `<span class="badge badge-warning badge-sm">weak spot</span>`,
-    yes: s.draft ? `<span class="badge badge-info badge-sm">drafted: confirm?</span>` : `<span class="badge badge-info badge-sm">Claude is drafting a line</span>`,
-    no: `<span class="badge badge-ghost badge-sm">line stays as it is</span>`,
+    asked: s.variants?.length ? `<span class="badge badge-info badge-sm">pick a version</span>` : `<span class="badge badge-info badge-sm">Claude is writing versions</span>`,
+    fine: `<span class="badge badge-ghost badge-sm">line stays as it is</span>`,
+    untrue: `<span class="badge badge-ghost badge-sm">not true: nothing claimed</span>`,
+    picked: `<span class="badge badge-info badge-sm">picked: confirm?</span>`,
     confirmed: `<span class="badge badge-success badge-sm">confirmed: goes into the rebuild</span>`,
     undone: `<span class="badge badge-ghost badge-sm">undone: line stays as it is</span>`,
   }[st];
   const rec = s.rec === "change" ? `<span class="badge badge-sm badge-success badge-outline">Claude: change it</span>` : `<span class="badge badge-sm badge-ghost">Claude: leave it</span>`;
-  const btn = (answer: string, label: string, cls = "") => `<button type="button" class="btn btn-xs ${cls}" data-answer="${answer}">${label}</button>`;
-  const buttons = {
-    open: btn("yes", "Yes, weak: draft a better line", "btn-success") + btn("no", "No, the line is fine"),
-    yes: s.draft ? btn("confirm", "Confirm drafted line", "btn-success") + btn("undo", "Undo") : btn("no", "No, the line is fine"),
-    no: btn("yes", "Yes, weak after all"),
-    confirmed: btn("undo", "Undo"),
-    undone: btn("yes", "Yes, weak after all") + (s.draft ? btn("confirm", "Confirm drafted line") : ""),
-  }[st];
-  return `<div class="card bg-base-100 shadow-sm note absolute left-0 right-0 ${st === "no" || st === "undone" || st === "confirmed" ? "opacity-70" : ""}" data-s="${s.id}" data-n="${n}"><div class="card-body p-3 gap-1 text-sm">
+  const btn = (answer: string, label: string, cls = "", extra = "") => `<button type="button" class="btn btn-xs ${cls}" data-answer="${answer}"${extra}>${label}</button>`;
+  // The four answers (D13), while nothing is picked or confirmed.
+  const four = btn("versions", "Show me versions", "btn-success") + btn("fine", "The line is fine") + btn("did", "Here's what I did") + btn("untrue", "Not true, don't claim it");
+  const pickedV = picked != null ? s.variants?.[picked] : undefined;
+  const buttons = st === "confirmed" ? btn("undo", "Undo")
+    : st === "picked" ? (pickedV?.source === "fact" ? btn("confirm", "Confirm this version", "btn-success") : `<span class="text-xs opacity-70">This version waits for your Read-back before it can be confirmed.</span>`) + btn("undo", "Undo") + btn("did", "Here's what I did")
+    : four;
+  const versions = (s.variants ?? []).map((x, i) => `<div class="p-2 rounded border ${i === picked && (st === "picked" || st === "confirmed") ? "border-success bg-success/10" : "border-base-300"} variant">
+    <div class="text-xs opacity-70">Version ${i + 1} · ${SOURCES[x.source]}</div><div class="font-serif">${esc(x.text)}</div>
+    ${x.basis ? `<div class="text-xs opacity-60">Rests on: ${esc(x.basis)}</div>` : `<div class="text-xs opacity-60">Facts ${x.facts.join(", ")}</div>`}
+    ${st !== "confirmed" && st !== "untrue" ? btn("pick", "Use this one", "btn-outline mt-1", ` data-variant="${i}"`) : ""}</div>`).join("");
+  return `<div class="card bg-base-100 shadow-sm note absolute left-0 right-0 ${["fine", "untrue", "undone", "confirmed"].includes(st) ? "opacity-70" : ""}" data-s="${s.id}" data-n="${n}"><div class="card-body p-3 gap-1 text-sm">
   <div class="flex flex-wrap gap-1 items-center"><span class="num badge badge-warning font-bold">${n}</span>${status}${rec}</div>
   <div class="text-xs opacity-70">Job says: <q>${esc(s.requirement)}</q></div>
   <div><b>Why it falls short:</b> ${esc(s.why)}</div>
@@ -108,7 +126,10 @@ function note(s: Suggestion, n: number, v: FitView): string {
   ${v.postingCounts[s.id] ? `<div class="text-xs"><b>Across your saved postings:</b> ${esc(v.postingCounts[s.id])}</div>` : ""}
   ${s.said ? `<div class="text-xs"><b>You said:</b> ${esc(s.said)}</div>` : ""}
   <div class="mt-1 p-2 rounded bg-base-200"><span class="badge badge-sm badge-primary">${esc(s.move)}</span> <b>A professional would:</b> ${esc(s.pro)}</div>
-  <div class="flex flex-wrap gap-2 mt-1">${buttons}</div><div class="sent text-xs opacity-70"></div>
+  ${versions ? `<details class="versions"${st === "asked" || st === "picked" ? " open" : ""}><summary class="cursor-pointer text-xs font-bold">${s.variants!.length} versions of a better line</summary><div class="space-y-1 mt-1">${versions}</div></details>` : ""}
+  <div class="flex flex-wrap gap-1 mt-1">${buttons}</div>
+  <div class="hidden notebox"><textarea class="textarea textarea-xs w-full" placeholder="What you did, in your words. It goes to a Read-back before it becomes a Fact."></textarea><button type="button" class="btn btn-xs btn-primary mt-1 notesend">Send</button></div>
+  <div class="sent text-xs opacity-70"></div>
 </div></div>`;
 }
 
@@ -157,17 +178,41 @@ export function fitTab(d: ReviewData, v: FitView, approve: string): string {
 // send); each note sits level with its line; hovering one outlines both.
 export const FIT_SCRIPT = (a: FitView["application"]) => `
 const COMPANY = ${jsStr(a.company)}, APP = ${a.id};
-const ASK = { yes: 'yes, weak: draft a better line from my confirmed Facts (D8)', no: 'no, the line is fine', confirm: 'confirm the drafted line', undo: 'undo: keep the original line' };
+const ASK = { versions: 'show me versions of a better line (D12)', fine: 'the line is fine', did: "here's what I did", untrue: "not true, don't claim it", pick: 'use version ', confirm: 'confirm the picked version', undo: 'undo: keep the original line' };
+function send(card, answer, extra) {
+  const id = card.dataset.s, say = ASK[answer] + (answer === 'pick' ? (extra.variant + 1) : '') + (extra.note ? ': ' + extra.note : '');
+  if (window.lavish) {
+    window.lavish.queuePrompt('Suggestion ' + id + ' (' + card.dataset.n + ') for ' + COMPANY + ' (Application #' + APP + '): ' + say + '. Record it with suggestions.ts answer, then rebuild the page.', { tag: 'suggestion', text: 'Suggestion ' + card.dataset.n + ': ' + answer, element: card, data: Object.assign({ applicationId: APP, id, answer }, extra) });
+    window.lavish.sendQueuedPrompts && window.lavish.sendQueuedPrompts();
+  }
+  card.querySelectorAll('[data-answer]').forEach(x => x.disabled = true);
+  card.querySelector('.sent').textContent = 'Sent: ' + say + '. The page updates when Claude has recorded it.';
+}
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('.note [data-answer]');
   if (b) {
-    const card = b.closest('.note'), id = card.dataset.s, answer = b.dataset.answer;
+    const card = b.closest('.note');
+    if (b.dataset.answer === 'did') { card.querySelector('.notebox').classList.remove('hidden'); return; }
+    send(card, b.dataset.answer, b.dataset.answer === 'pick' ? { variant: Number(b.dataset.variant) } : {});
+    return;
+  }
+  const ns = ev.target.closest('.notesend');
+  if (ns) {
+    const card = ns.closest('.note'), note = card.querySelector('.notebox textarea').value.trim();
+    if (note) send(card, 'did', { note });
+    return;
+  }
+  const plus = ev.target.closest('.plus');
+  if (plus) { plus.nextElementSibling.classList.toggle('hidden'); return; }
+  const ls = ev.target.closest('.linesend');
+  if (ls) {
+    const box = ls.closest('.linebox'), note = box.querySelector('textarea').value.trim(), action = (box.querySelector('input[type=radio]:checked') || {}).value || 'Comment';
+    if (!note && action === 'Comment') { box.querySelector('.linemsg').textContent = 'Write your note first.'; return; }
     if (window.lavish) {
-      window.lavish.queuePrompt('Suggestion ' + id + ' (' + card.dataset.n + ') for ' + COMPANY + ' (Application #' + APP + '): ' + ASK[answer] + '. Record it with suggestions.ts answer, then rebuild the page.', { tag: 'suggestion', text: 'Suggestion ' + card.dataset.n + ': ' + answer, element: card, data: { applicationId: APP, id, answer } });
+      window.lavish.queuePrompt('Line ' + box.dataset.no + ' on the ' + COMPANY + ' Resume (Application #' + APP + '): ' + action + (note ? ': ' + note : '') + '. The line: "' + box.dataset.line + '". Act on it as a Suggestion: nothing changes until I confirm (D3, D14).', { tag: 'line-note', text: action + ': line ' + box.dataset.no, element: box, data: { applicationId: APP, line: box.dataset.line, action, note } });
       window.lavish.sendQueuedPrompts && window.lavish.sendQueuedPrompts();
     }
-    card.querySelectorAll('[data-answer]').forEach(x => x.disabled = true);
-    card.querySelector('.sent').textContent = 'Sent: ' + ASK[answer] + '. The page updates when Claude has recorded it.';
+    box.querySelector('.linemsg').textContent = 'Sent.';
     return;
   }
   const s = ev.target.closest('.didsend');
@@ -181,7 +226,7 @@ document.addEventListener('click', (ev) => {
     g.querySelector('.didmsg').textContent = 'Sent.';
     return;
   }
-  const l = ev.target.closest('.line[data-ss]');
+  const l = !ev.target.closest('.linebox') && ev.target.closest('.line[data-ss]');
   if (l) { const n = document.querySelector('.note[data-s="' + l.dataset.ss.split(' ')[0] + '"]'); n && n.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 });
 document.querySelectorAll('.did').forEach(k => k.addEventListener('change', () => k.closest('.gap').querySelector('.didbox').classList.toggle('hidden', !k.checked)));

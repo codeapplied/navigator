@@ -1,28 +1,44 @@
-// Suggestions (#1010, D8): where a Job's Fit check finds the Resume doesn't
+// Suggestions (#1010, D8, D12): where a Job's Fit check finds the Resume doesn't
 // make the case for the role. Claude writes each one into the Fit check file
-// (`suggestions`); the one review page shows it beside its line (D11), and the
-// job seeker's answer comes back as a prompt that Claude records here. Nothing
-// on the Resume changes until a drafted line is confirmed and the Draft approved (D3, D5).
+// (`suggestions`), with 2-3 versions of a better line, each labelled by where it
+// comes from. The one review page shows it beside its line (D11), the job
+// seeker's answer comes back as a prompt, and Claude records it here. Nothing
+// on the Resume changes until a version is confirmed and the Draft approved
+// (D3, D5); a version not from confirmed Facts waits for a Read-back first (D12).
 //
-//   bun scripts/documents/suggestions.ts answer <fit.json> <id> yes|no|confirm|undo
+//   bun scripts/documents/suggestions.ts answer <fit.json> <id> versions|fine|untrue
+//   bun scripts/documents/suggestions.ts answer <fit.json> <id> did "<what the job seeker did>"
+//   bun scripts/documents/suggestions.ts answer <fit.json> <id> pick <version number, from 1>
+//   bun scripts/documents/suggestions.ts answer <fit.json> <id> confirm|undo
 //   bun scripts/documents/suggestions.ts gap <fit.json> "<requirement>" "<what the job seeker did>"
 //   bun scripts/documents/suggestions.ts counts <fit.json>     (answers and undos, for box 6's measure)
 //
 // The answers sit in the Job's Drafts folder (drafts/job-30/suggestions.outcomes.json),
-// committed with the data, so a rebuild or reload keeps them and the history
-// keeps them after the Drafts are sent. A Gap note becomes a Fact only through a
-// Read-back (D6): this file only holds it.
+// committed with the data, so a rebuild, reload or send keeps them. A note from
+// the job seeker becomes a Fact only through a Read-back (D6): this file only holds it.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DRAFTS_DIR, draftTarget, draftsFolder } from "../data-dir";
 import type { FitCheckEntry } from "./log";
 
 export const MOVES = ["Reframe", "Reorder", "Add proof", "Cut", "Leave"] as const;
+export const SOURCES = { fact: "✅ from your Facts", told: "📝 from what you told me", inferred: "💭 my reading between the lines" } as const;
+
+// One version of a better line (D12). `fact`: cites confirmed Facts only.
+// `told`: rests on what the job seeker said (basis: their words and date).
+// `inferred`: Claude's reading between the lines (basis: the reasoning).
+// A told or inferred version becomes `fact` once a Read-back confirms its Facts.
+export interface Variant {
+  text: string;
+  source: keyof typeof SOURCES;
+  facts: number[];
+  basis?: string;
+}
 
 export interface Suggestion {
   id: string; // "s1", "s2", ... stable across rebuilds
   requirement: string; // the Job's line, word for word: one of the Fit check's requirements
-  line: string; // the printed Resume line it is about, word for word
+  line: string; // the printed Resume line it is about, word for word (either version's wording)
   why: string; // one plain sentence on why the line falls short (D9)
   means: string; // what the Job's line asks underneath its words (D8, D11)
   said?: string; // what the job seeker said that bears on it, with its date; left out when nothing does
@@ -30,22 +46,33 @@ export interface Suggestion {
   pro: string; // that move in one sentence, for this line
   rec: "change" | "leave"; // Claude's recommendation
   needs: string[]; // job-needs tally codes the Job's line belongs to, for the posting counts
-  draft?: { text: string; facts: number[] }; // the drafted line, from confirmed Facts only, once answered yes
+  variants?: Variant[]; // 2-3 versions of a better line (D12)
 }
 
-export type Answer = "yes" | "no" | "confirm" | "undo";
-export type SuggestionState = "open" | "yes" | "no" | "confirmed" | "undone";
+export type Answer = "versions" | "fine" | "did" | "untrue" | "pick" | "confirm" | "undo";
+export type SuggestionState = "open" | "asked" | "fine" | "untrue" | "picked" | "confirmed" | "undone";
+export interface Entry {
+  state: SuggestionState;
+  variant?: number; // the picked version, from 0
+  history: { answer: Answer | "yes" | "no"; at: string; variant?: number; note?: string }[];
+}
 export interface StateFile {
-  suggestions: Record<string, { state: SuggestionState; history: { answer: Answer; at: string }[] }>;
+  suggestions: Record<string, Entry>;
   gaps: { requirement: string; note: string; at: string }[];
 }
 
 export const statePath = (applicationId: number, root = DRAFTS_DIR) => join(draftsFolder(draftTarget("job", applicationId), root), "suggestions.outcomes.json");
 export const emptyState = (): StateFile => ({ suggestions: {}, gaps: [] });
+// Answers given before D13 (yes, no) read as asked and fine.
+const OLD: Record<string, SuggestionState> = { yes: "asked", no: "fine" };
 export function loadState(path: string): StateFile {
-  return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as StateFile) : emptyState();
+  if (!existsSync(path)) return emptyState();
+  const s = JSON.parse(readFileSync(path, "utf8")) as StateFile;
+  for (const e of Object.values(s.suggestions)) e.state = OLD[e.state] ?? e.state;
+  return s;
 }
 export const stateOf = (s: StateFile, id: string): SuggestionState => s.suggestions[id]?.state ?? "open";
+export const pickedOf = (s: StateFile, id: string): number | undefined => s.suggestions[id]?.variant;
 
 // Every way a Suggestion can be wrong, so a build refuses it rather than
 // dropping a note silently. `printed` holds the lines on the page.
@@ -63,32 +90,51 @@ export function suggestionProblems(suggestions: Suggestion[], fitCheck: FitCheck
     for (const k of ["why", "means", "pro"] as const) if (!s[k]?.trim()) out.push(`${s.id}: no ${k}`);
     if (!MOVES.includes(s.move)) out.push(`${s.id}: move must be one of ${MOVES.join(", ")}`);
     if (s.rec !== "change" && s.rec !== "leave") out.push(`${s.id}: rec must be change or leave`);
-    if (s.draft && !s.draft.facts.length) out.push(`${s.id}: a drafted line must cite its confirmed Facts (D8)`);
+    (s.variants ?? []).forEach((v, i) => {
+      const at = `${s.id} version ${i + 1}`;
+      if (!(v.source in SOURCES)) out.push(`${at}: source must be fact, told or inferred`);
+      if (!v.text?.trim()) out.push(`${at}: no text`);
+      if (v.source === "fact" && !v.facts.length) out.push(`${at}: a version from your Facts must cite them (D8)`);
+      if (v.source !== "fact" && !v.basis?.trim()) out.push(`${at}: a ${v.source} version says what it rests on (D12)`);
+    });
   }
   return out;
 }
 
-// Drafted lines may cite only confirmed Facts (D8): each one citing another is named.
+// Versions said to come from Facts may cite only confirmed ones (D8, D12).
 export function unconfirmedDraftFacts(suggestions: Suggestion[], confirmed: Set<number>): string[] {
-  return suggestions.flatMap((s) => (s.draft?.facts ?? []).filter((id) => !confirmed.has(id)).map((id) => `${s.id}: Fact ${id} is not a confirmed Fact`));
+  return suggestions.flatMap((s) => (s.variants ?? []).flatMap((v, i) => (v.source === "fact" ? v.facts.filter((id) => !confirmed.has(id)).map((id) => `${s.id} version ${i + 1}: Fact ${id} is not a confirmed Fact`) : [])));
 }
 
-// Which answers each state takes: yes or no on an open one; confirm or undo once
-// a line is drafted; a no or an undo can be reopened with yes.
+// Which answers each state takes (D13). A version can be picked whenever the
+// note has versions; confirm needs a picked version from confirmed Facts.
 const NEXT: Record<SuggestionState, Partial<Record<Answer, SuggestionState>>> = {
-  open: { yes: "yes", no: "no" },
-  yes: { confirm: "confirmed", undo: "undone", no: "no" },
-  no: { yes: "yes" },
+  open: { versions: "asked", did: "asked", fine: "fine", untrue: "untrue", pick: "picked" },
+  asked: { versions: "asked", did: "asked", fine: "fine", untrue: "untrue", pick: "picked" },
+  fine: { versions: "asked", did: "asked", pick: "picked" },
+  untrue: { versions: "asked", did: "asked" },
+  picked: { pick: "picked", confirm: "confirmed", undo: "undone", fine: "fine", did: "asked" },
   confirmed: { undo: "undone" },
-  undone: { yes: "yes", confirm: "confirmed" },
+  undone: { pick: "picked", versions: "asked", did: "asked", fine: "fine" },
 };
-export function answer(state: StateFile, s: Suggestion, a: Answer, at: string): StateFile {
+export function answer(state: StateFile, s: Suggestion, a: Answer, at: string, extra: { variant?: number; note?: string } = {}): StateFile {
   const from = stateOf(state, s.id);
   const to = NEXT[from][a];
-  if (!to) throw new Error(`${s.id} is ${from}: it takes ${Object.keys(NEXT[from]).join(" or ")}, not ${a}`);
-  if (a === "confirm" && !s.draft) throw new Error(`${s.id} has no drafted line to confirm yet`);
-  const prev = state.suggestions[s.id]?.history ?? [];
-  return { ...state, suggestions: { ...state.suggestions, [s.id]: { state: to, history: [...prev, { answer: a, at }] } } };
+  if (!to) throw new Error(`${s.id} is ${from}: it takes ${Object.keys(NEXT[from]).join(", ")}, not ${a}`);
+  const prev = state.suggestions[s.id];
+  let variant = prev?.variant;
+  if (a === "pick") {
+    if (extra.variant == null || !s.variants?.[extra.variant]) throw new Error(`${s.id} has no version ${(extra.variant ?? -1) + 1}`);
+    variant = extra.variant;
+  }
+  if (a === "confirm") {
+    const v = variant != null ? s.variants?.[variant] : undefined;
+    if (!v) throw new Error(`${s.id} has no picked version to confirm`);
+    if (v.source !== "fact") throw new Error(`${s.id}: version ${variant! + 1} rests on ${v.source === "told" ? "what you told me" : "my reading"}; it needs your Read-back before it can be confirmed (D12)`);
+  }
+  if (a === "did" && !extra.note?.trim()) throw new Error("a note needs what the job seeker did");
+  const h = { answer: a, at, ...(a === "pick" ? { variant } : {}), ...(extra.note ? { note: extra.note.trim() } : {}) };
+  return { ...state, suggestions: { ...state.suggestions, [s.id]: { state: to, ...(variant != null ? { variant } : {}), history: [...(prev?.history ?? []), h] } } };
 }
 
 export function addGapNote(state: StateFile, fitCheck: FitCheckEntry[], requirement: string, note: string, at: string): StateFile {
@@ -97,11 +143,14 @@ export function addGapNote(state: StateFile, fitCheck: FitCheckEntry[], requirem
   return { ...state, gaps: [...state.gaps, { requirement, note: note.trim(), at }] };
 }
 
-// Box 6's measure: how many answers, and how many were undone.
-export function counts(state: StateFile): { answered: number; yes: number; no: number; confirmed: number; undone: number; gapNotes: number } {
+// Box 6's measure: how many notes were answered, how, and how many undone.
+export function counts(state: StateFile): Record<SuggestionState | "answered" | "undoes" | "gapNotes", number> {
   const all = Object.values(state.suggestions);
   const n = (st: SuggestionState) => all.filter((x) => x.state === st).length;
-  return { answered: all.length, yes: n("yes"), no: n("no"), confirmed: n("confirmed"), undone: all.filter((x) => x.history.some((h) => h.answer === "undo")).length, gapNotes: state.gaps.length };
+  return {
+    answered: all.length, open: 0, asked: n("asked"), fine: n("fine"), untrue: n("untrue"), picked: n("picked"), confirmed: n("confirmed"), undone: n("undone"),
+    undoes: all.filter((x) => x.history.some((h) => h.answer === "undo")).length, gapNotes: state.gaps.length,
+  };
 }
 
 // "ownership 19 of 27 postings": how many saved postings ask each need.
@@ -113,7 +162,7 @@ export function postingCounts(needs: string[], tally: { postings: number; onList
 if (import.meta.main) {
   const [cmd, fitPath, ...rest] = process.argv.slice(2);
   const usage = () => {
-    console.error('Usage: bun scripts/documents/suggestions.ts answer <fit.json> <id> yes|no|confirm|undo | gap <fit.json> "<requirement>" "<note>" | counts <fit.json>');
+    console.error('Usage: bun scripts/documents/suggestions.ts answer <fit.json> <id> versions|fine|untrue|confirm|undo | answer <fit.json> <id> did "<note>" | answer <fit.json> <id> pick <n> | gap <fit.json> "<requirement>" "<note>" | counts <fit.json>');
     process.exit(1);
   };
   if (!fitPath) usage();
@@ -121,12 +170,14 @@ if (import.meta.main) {
   const path = statePath(fit.applicationId);
   mkdirSync(dirname(path), { recursive: true });
   const now = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  if (cmd === "answer" && rest.length === 2) {
+  if (cmd === "answer" && rest.length >= 2) {
     const s = (fit.suggestions ?? []).find((x) => x.id === rest[0]);
     if (!s) throw new Error(`no Suggestion ${rest[0]} in ${fitPath}`);
-    const next = answer(loadState(path), s, rest[1] as Answer, now);
+    const a = rest[1] as Answer;
+    const extra = a === "pick" ? { variant: Number(rest[2]) - 1 } : a === "did" ? { note: rest[2] } : {};
+    const next = answer(loadState(path), s, a, now, extra);
     writeFileSync(path, JSON.stringify(next, null, 2) + "\n");
-    console.log(`${s.id}: ${stateOf(next, s.id)}`);
+    console.log(`${s.id}: ${stateOf(next, s.id)}${pickedOf(next, s.id) != null ? `, version ${pickedOf(next, s.id)! + 1}` : ""}`);
   } else if (cmd === "gap" && rest.length === 2) {
     writeFileSync(path, JSON.stringify(addGapNote(loadState(path), fit.fitCheck, rest[0], rest[1], now), null, 2) + "\n");
     console.log(`Gap note kept for a Read-back: ${rest[0]}`);
