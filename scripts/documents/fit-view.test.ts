@@ -203,3 +203,9 @@ test("the reach chip starts over at Claude picks after Add to my list", () => {
   const html = renderReviewPage(data(), pages, undefined, undefined, fit());
   expect(html).toContain("chip.dataset.reach = 'Claude picks'; chip.textContent = 'reach: Claude picks';");
 });
+
+test("a note the job seeker started shows their words instead of a Job line (D14)", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [sugg({ requirement: "", asked: 'Cut: remove "engineer"', line: "Elocity" })] }));
+  expect(html).toContain("<b>You asked:</b> <q>Cut: remove &quot;engineer&quot;</q>");
+  expect(html).not.toContain("Job says: <q></q>");
+});

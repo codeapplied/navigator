@@ -95,3 +95,8 @@ test("the answers sit in the Job's Drafts folder, and posting counts come from t
   const tally = { postings: 27, onList: [{ need: "ownership", count: 19 }], rare: [{ need: "lead-qualification", count: 6 }] };
   expect(postingCounts(["ownership", "lead-qualification", "unknown"], tally)).toBe("ownership 19 of 27 · lead-qualification 6 of 27 · unknown 0 of 27");
 });
+
+test("a Suggestion from the job seeker's own note needs no Job line (D14)", () => {
+  expect(suggestionProblems([s({ requirement: "", asked: "Cut: remove engineer" })], fitCheck, ["Built a Clay waterfall"])).toEqual([]);
+  expect(suggestionProblems([s({ requirement: "" })], fitCheck, ["Built a Clay waterfall"]).join("\n")).toContain("is not a requirement");
+});

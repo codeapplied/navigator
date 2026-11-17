@@ -120,7 +120,7 @@ function note(s: Suggestion, n: number, v: FitView): string {
     ${st !== "confirmed" && st !== "untrue" ? btn("pick", "Use this one", "btn-outline mt-1", ` data-variant="${i}"`) : ""}</div>`).join("");
   return `<div class="card bg-base-100 shadow-sm note absolute left-0 right-0 ${["fine", "untrue", "undone", "confirmed"].includes(st) ? "opacity-70" : ""}" data-s="${s.id}" data-n="${n}"><div class="card-body p-3 gap-1 text-sm">
   <div class="flex flex-wrap gap-1 items-center"><span class="num badge badge-warning font-bold">${n}</span>${status}${rec}</div>
-  <div class="text-xs opacity-70">Job says: <q>${esc(s.requirement)}</q></div>
+  ${s.asked ? `<div class="text-xs"><b>You asked:</b> <q>${esc(s.asked)}</q></div>` : ""}${s.requirement ? `<div class="text-xs opacity-70">Job says: <q>${esc(s.requirement)}</q></div>` : ""}
   <div><b>Why it falls short:</b> ${esc(s.why)}</div>
   <div><b>What it means:</b> ${esc(s.means)}</div>
   ${v.postingCounts[s.id] ? `<div class="text-xs"><b>Across your saved postings:</b> ${esc(v.postingCounts[s.id])}</div>` : ""}

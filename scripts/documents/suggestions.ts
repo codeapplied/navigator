@@ -37,7 +37,8 @@ export interface Variant {
 
 export interface Suggestion {
   id: string; // "s1", "s2", ... stable across rebuilds
-  requirement: string; // the Job's line, word for word: one of the Fit check's requirements
+  requirement: string; // the Job's line, word for word: one of the Fit check's requirements; "" for a note of the job seeker's own
+  asked?: string; // the job seeker's own note on the line (D14), word for word, when it started this Suggestion
   line: string; // the printed Resume line it is about, word for word (either version's wording)
   why: string; // one plain sentence on why the line falls short (D9)
   means: string; // what the Job's line asks underneath its words (D8, D11)
@@ -85,7 +86,7 @@ export function suggestionProblems(suggestions: Suggestion[], fitCheck: FitCheck
     if (!/^s\d+$/.test(s.id)) out.push(`${s.id}: an id is s1, s2, ...`);
     if (ids.has(s.id)) out.push(`${s.id}: id used twice`);
     ids.add(s.id);
-    if (!reqs.has(s.requirement)) out.push(`${s.id}: "${s.requirement}" is not a requirement of this Fit check`);
+    if (s.asked ? s.requirement && !reqs.has(s.requirement) : !reqs.has(s.requirement)) out.push(`${s.id}: "${s.requirement}" is not a requirement of this Fit check`);
     if (!lines.has(s.line)) out.push(`${s.id}: the line "${s.line.slice(0, 60)}" is not printed on this Resume`);
     for (const k of ["why", "means", "pro"] as const) if (!s[k]?.trim()) out.push(`${s.id}: no ${k}`);
     if (!MOVES.includes(s.move)) out.push(`${s.id}: move must be one of ${MOVES.join(", ")}`);
