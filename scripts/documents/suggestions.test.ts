@@ -8,7 +8,7 @@ const fitCheck: FitCheckEntry[] = [
 ];
 const s = (over: Partial<Suggestion> = {}): Suggestion => ({
   id: "s1", requirement: "Build target lists in Apollo", line: "Built a Clay waterfall", why: "No ICP named.", means: "Leads judged before outreach.",
-  move: "Reframe", rec: "change", needs: ["enrichment"], ...over,
+  move: "Reframe", pro: "Lead with the rule.", rec: "change", needs: ["enrichment"], ...over,
 });
 
 test("a Suggestion must name a Fit check requirement and a printed line word for word (#1010)", () => {
@@ -19,8 +19,8 @@ test("a Suggestion must name a Fit check requirement and a printed line word for
 });
 
 test("a Suggestion needs its why and meaning, a known move, and a drafted line cites Facts (D8, D9)", () => {
-  const bad = suggestionProblems([s({ id: "x", why: "", means: " ", move: "Polish" as Suggestion["move"], rec: "maybe" as Suggestion["rec"], draft: { text: "t", facts: [] } })], fitCheck, ["Built a Clay waterfall"]);
-  for (const w of ["an id is", "no why", "no means", "move must be", "rec must be", "cite its confirmed Facts"]) expect(bad.join("\n")).toContain(w);
+  const bad = suggestionProblems([s({ id: "x", why: "", means: " ", pro: "", move: "Polish" as Suggestion["move"], rec: "maybe" as Suggestion["rec"], draft: { text: "t", facts: [] } })], fitCheck, ["Built a Clay waterfall"]);
+  for (const w of ["an id is", "no why", "no means", "no pro", "move must be", "rec must be", "cite its confirmed Facts"]) expect(bad.join("\n")).toContain(w);
   expect(suggestionProblems([s(), s()], fitCheck, ["Built a Clay waterfall"]).join("\n")).toContain("id used twice");
 });
 

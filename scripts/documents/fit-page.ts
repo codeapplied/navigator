@@ -177,7 +177,7 @@ export function renderFitPage(d: FitData): string {
   }).replace("</main>", `<div class="text-xs opacity-60">Built ${esc(ist(d.builtAt))} against Base Resume #${d.base.id}, approved ${esc(ist(d.base.createdAt))}.</div></main>`);
 }
 
-const DECIDE_SCRIPT = (a: FitData["application"]) => `
+export const DECIDE_SCRIPT = (a: FitData["application"]) => `
 function choose(decision) {
   const reason = document.getElementById('reason').value.trim();
   if (decision === 'skip' && !reason) { document.getElementById('chosen').textContent = 'Give a reason to skip.'; return; }

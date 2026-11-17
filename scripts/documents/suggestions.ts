@@ -24,6 +24,7 @@ export interface Suggestion {
   means: string; // what the Job's line asks underneath its words (D8, D11)
   said?: string; // what the job seeker said that bears on it, with its date; left out when nothing does
   move: (typeof MOVES)[number]; // the move a professional would make
+  pro: string; // that move in one sentence, for this line
   rec: "change" | "leave"; // Claude's recommendation
   needs: string[]; // job-needs tally codes the Job's line belongs to, for the posting counts
   draft?: { text: string; facts: number[] }; // the drafted line, from confirmed Facts only, once answered yes
@@ -56,7 +57,7 @@ export function suggestionProblems(suggestions: Suggestion[], fitCheck: FitCheck
     ids.add(s.id);
     if (!reqs.has(s.requirement)) out.push(`${s.id}: "${s.requirement}" is not a requirement of this Fit check`);
     if (!lines.has(s.line)) out.push(`${s.id}: the line "${s.line.slice(0, 60)}" is not printed on this Resume`);
-    for (const k of ["why", "means"] as const) if (!s[k]?.trim()) out.push(`${s.id}: no ${k}`);
+    for (const k of ["why", "means", "pro"] as const) if (!s[k]?.trim()) out.push(`${s.id}: no ${k}`);
     if (!MOVES.includes(s.move)) out.push(`${s.id}: move must be one of ${MOVES.join(", ")}`);
     if (s.rec !== "change" && s.rec !== "leave") out.push(`${s.id}: rec must be change or leave`);
     if (s.draft && !s.draft.facts.length) out.push(`${s.id}: a drafted line must cite its confirmed Facts (D8)`);
