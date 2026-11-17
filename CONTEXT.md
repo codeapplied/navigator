@@ -150,6 +150,10 @@ _Avoid_: Gap (the Fit check's word for a Requirement with no support in the Port
 Judging each of a Job's Requirements against the Base Resume, before deciding to apply or skip. Each comes out on the base, in the Portfolio but left off the base, or a Gap. It is kept with the Base Resume as sent to that Job. A Requirement found left off the base in three Fit checks is a reason to rebuild the base.
 _Avoid_: Match score, tailoring
 
+**Suggestion**:
+A place where a Fit check finds the Resume doesn't make the case for the role: one printed line, the Requirement it should answer, why it falls short, and what that Requirement means underneath its words. The job seeker answers yes (a weak spot) or no; a yes gets a line drafted from confirmed Facts only, which changes nothing until they confirm it and approve the rebuild. The posting's words are evidence of the need, never text for the Resume (#1010).
+_Avoid_: Edit, correction, keyword fix
+
 **Title family**:
 The group of Job titles that ask for much the same work (GTM engineering, RevOps, Sales Engineer). Each Application records its family, so outcomes can show whether the one Base Resume serves every family or one screens it out.
 _Avoid_: Role type, job category

@@ -33,8 +33,8 @@ For a Job, this replaces SKILL.md steps 3–9.
 - `open`: go on.
 - `unknown` (no feed, or the feed failed): read the page in the laptop Chrome
   (`yaarjoy-navi-browser`) and pipe its text to `liveness.ts <url> --page`;
-  act on that result as above. Still `unknown`: go on, and open the Fit check
-  page's summary with "couldn't confirm open".
+  act on that result as above. Still `unknown`: go on, and tell the job seeker
+  "couldn't confirm open" beside the page's link.
 
 1. **Market**: `india` when the employer hires in India (an Indian company,
    or a global company's India entity); `international` otherwise, a remote
@@ -43,7 +43,7 @@ For a Job, this replaces SKILL.md steps 3–9.
    `bun scripts/job-needs/deal-breakers.ts <market>` (`docs/agents/deal-breakers.md`).
    - `skip`: show the job seeker the quoted line; on their ok, set the Application
      `skipped` with a `skip_reason` (the rule and the quoted line) and stop. No Fit check.
-   - `flag`: one line per hit in the Fit check page's summary (quoted line and note;
+   - `flag`: one line per hit beside the page's link (quoted line and note;
      a visa flag reads "ask about sponsorship at screening"). Go on.
    - `pass`: go on.
 2. **Requirements**: list the posting's Requirements verbatim (SKILL.md
@@ -58,24 +58,47 @@ For a Job, this replaces SKILL.md steps 3–9.
      left out
    - **Gap** (`onBase: false`, no Facts)
 4. **Rebuild prompts**: check the three below.
-5. **Show the job seeker** the Fit check on its page, never in chat (#237).
-   Save the Fit check as `.lavish/fit-<applicationId>.json` (the shape is in
-   the header of `scripts/documents/fit-page.ts`; the Job's Share must be
-   saved first, `docs/agents/job-needs.md`), then
-   `bun scripts/documents/fit-page.ts build .lavish/fit-<applicationId>.json
-   .lavish/fit-<applicationId>-<first 8 of $CLAUDE_CODE_SESSION_ID>.html`
-   and open it in Lavish (`~/.claude/lavish.md`). The page holds the count on
-   the base, each left-off Requirement with its Facts, the Gaps, the rebuild
-   warning for a need left off in 3 Fit checks, and Apply or Skip. A comment
-   or Why? from the page is answered here: when the job seeker is right, fix
-   the Fit check file, rebuild the page, and say what changed.
-6. **Their choice** comes back as a decision from the page:
+5. **Suggestions** (#1010, D8): for each Requirement the base answers only
+   weakly (`adjacent` or `translated`, on the base), find the printed line
+   that should make the case and write a `Suggestion` (`CONTEXT.md`): the
+   line word for word, why it falls short in one plain sentence, what the
+   Requirement means underneath its words, what the job seeker has said that
+   bears on it (quoted, dated; left out when nothing does), the move a
+   professional would make and that move in one sentence, your
+   recommendation, and the job-needs codes for the posting counts. The
+   posting's words are evidence of the need, never text for the Resume. Shape:
+   the header of `scripts/documents/suggestions.ts`. Done when every weak
+   Requirement has a Suggestion or a reason in chat why none fits.
+6. **Show the job seeker** the Fit check on the one review page, never in
+   chat (#237, #1010). Save it as `.lavish/fit-<applicationId>.json` with its
+   `suggestions` (the shape is in the header of
+   `scripts/documents/fit-page.ts`; the Job's Share must be saved first,
+   `docs/agents/job-needs.md`), then
+   `bun scripts/documents/review-page.ts .lavish/review-<applicationId>-<first 8 of $CLAUDE_CODE_SESSION_ID>.html --fit .lavish/fit-<applicationId>.json`,
+   adding `--india <draft> --international <draft>` when Drafts exist. The
+   build refuses a Suggestion whose line is not printed. Open it in Lavish
+   (`~/.claude/lavish.md`). The page opens on the Job's tab: the Resume as
+   printed, each Suggestion numbered beside its line, the Gaps, the warning
+   for a need left off in 3 Fit checks, Apply / Skip and, for Drafts, Approve.
+7. **Answers** come back from the page as prompts, one per press:
+   - **Suggestion** (`tag: suggestion`): record it with
+     `bun scripts/documents/suggestions.ts answer <fit.json> <id> <answer>`.
+     On `yes`, draft one line from the job seeker's confirmed Facts only, by
+     this file's wording rules, put it in the Suggestion's `draft` with its
+     Facts, and rebuild the page; the original stays until `confirm`. With no
+     confirmed Fact to support a line, say so in chat and ask what to do. The
+     confirmed lines go into a Base Resume rebuild (D5), and Approve stays the
+     final yes. On `no` or `undo`, rebuild: the line stays as it is.
+   - **I did this** on a Gap (`tag: gap-did`): keep it with
+     `bun scripts/documents/suggestions.ts gap <fit.json> "<requirement>" "<note>"`,
+     then take it into a Read-back (`yaarjoy-navi-ingest`). It becomes a Fact
+     only there (D6).
    - **Apply**: `bun scripts/documents/fit-page.ts apply <file>` (the
      Application stays `prospect`), then the form is filled.
    - **Skip**: `bun scripts/documents/fit-page.ts skip <file> "<reason>"`
      sets `skipped` with its `skip_reason`. The Fit check is not kept
      (ADR 0006).
-   - A rebuild warning is shown only; a rebuild starts in chat.
+   - **Approve**, and the Changes list, as in Review below.
 
 Done when every Requirement has its verdict, its Facts and `onBase`.
 
@@ -214,7 +237,8 @@ before the review: `docs/agents/line-drill.md` (#814).
 The job seeker reviews on the **review page**, never in chat (#230): the
 Resume beside every Workstream of every Experience, In, Partly in or Out,
 with each Out's reason and who decided. It is their only window into the
-Portfolio, so it shows everything the data holds.
+Portfolio, so it shows everything the data holds. For a Job it is the same
+page opened with `--fit` (Fit check step 6), on the Job's tab first (#1010).
 
 1. **Build it**: `bun scripts/documents/review-page.ts
    .lavish/resume-review-<first 8 of $CLAUDE_CODE_SESSION_ID>.html --india
@@ -227,7 +251,8 @@ Portfolio, so it shows everything the data holds.
 3. **Answer each Why?** in the Conversation panel: the needs the item
    answers, what it beat, the rule that applied.
 4. **Work the list** the job seeker sends: account for every item. Apply
-   each action at its reach: *this item* or *this section* edits the
+   each action at its reach (*Claude picks* means yours to choose: the
+   narrowest the note reads as, D10 of #1010): *this item* or *this section* edits the
    Selection; *every Resume* is a rule, proposed as a Claim limit or a
    Quality bar line on their yes. Route each thought: a career story or
    correction goes through `/yaarjoy-navi-ingest`; an idea for Navigator
