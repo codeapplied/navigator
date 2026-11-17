@@ -467,6 +467,7 @@ export function fitViewOf(portfolio: Database, nav: Database, path: string, d: R
     state: loadState(statePath(path)),
     postingCounts: Object.fromEntries(suggestions.map((s) => [s.id, postingCounts(s.needs, t)])),
     skipReason: f.skipReason,
+    warnings: f.warnings,
     postingText: f.share.postingText,
   };
 }

@@ -8,6 +8,7 @@ import type { ReviewData } from "./review-page";
 import { esc, jsStr } from "./page-parts";
 import type { FitCheckEntry } from "./log";
 import { stateOf, type StateFile, type Suggestion } from "./suggestions";
+import type { RepeatWarning } from "./fit-page";
 
 export interface FitView {
   application: { id: number; company: string; jobTitle: string };
@@ -16,6 +17,7 @@ export interface FitView {
   state: StateFile;
   postingCounts: Record<string, string>; // by Suggestion id: "ownership 19 of 27 · ..."
   skipReason: string;
+  warnings?: RepeatWarning[]; // needs left off in 3 Fit checks, this one included (ADR 0006)
 }
 
 // Every line printed on the Resume, word for word: what a Suggestion may point at.
@@ -115,6 +117,7 @@ export function fitTab(d: ReviewData, v: FitView, approve: string): string {
   <span class="badge badge-success">${count((e) => e.verdict === "direct" && e.onBase)} strong</span><span class="badge badge-warning">${count((e) => e.verdict !== "direct" && e.verdict !== "gap" && e.onBase)} weak</span><span class="badge badge-error">${gaps.length} gaps</span><span class="badge badge-ghost">${left.length} not on the Resume</span>
   <span class="grow"></span><button type="button" id="apply" class="btn btn-primary btn-sm">Apply</button><button type="button" id="skip" class="btn btn-sm">Skip</button>
   <input id="reason" class="input input-sm w-48" placeholder="Why skip? (shown on a Skip)" value="${esc(v.skipReason)}"></div>
+  ${v.warnings?.length ? `<div class="alert alert-warning alert-soft text-sm"><span><b>Left off in 3 Fit checks: the Base Resume may need a rebuild.</b><ul class="list-disc pl-5">${v.warnings.map((w) => `<li>${esc(w.requirement)} <span class="opacity-70">· also ${w.earlier.map((e) => esc(`${e.company} (${e.jobTitle})`)).join(", ")}</span></li>`).join("")}</ul><span class="opacity-70">A yes to a Suggestion starts the rebuild; Approve stays the final yes (D5).</span></span></div>` : ""}
   <div id="chosen" class="text-xs opacity-70">Apply means go and fill the form; the Job counts as applied only when it is submitted.</div>
   ${approve}
   <div class="grid grid-cols-[1fr_22rem] gap-3"><div class="bg-white rounded shadow p-5 font-serif text-[13px] leading-snug">${paper(d, num, v)}</div>

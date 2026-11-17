@@ -1,0 +1,146 @@
+// Tests for scripts/documents/fit-view.ts: the one review page's Job tab (#1010).
+import { test, expect } from "bun:test";
+import { renderReviewPage, type FactView, type ReviewData } from "./review-page";
+
+const fact = (id: number): FactView => ({
+  id, statement: `Fact ${id}`, ownership: "sole", happenedOn: null, used: true, numbers: [], sources: [], limits: [], openQuestions: [], history: [], skills: [], traits: [], needs: [],
+});
+import { printedLines, type FitView } from "./fit-view";
+import { answer, emptyState, type Suggestion } from "./suggestions";
+
+function data(): ReviewData {
+  return {
+    builtAt: "2026-11-17T14:00:00Z",
+    draft: true,
+    bases: { india: { id: 24, createdAt: "2026-10-12T12:55:24Z", path: "p" }, international: { id: 25, createdAt: "2026-10-12T12:55:24Z", path: "q" } },
+    summary: { text: "Revenue operations analyst <and> builder", facts: [1] },
+    entries: [
+      { experienceId: 1, org: "Elocity", title: "MA", section: "Experience", onPage: true, bullets: [{ text: "Audited 222 fields", facts: [1] }, { text: "Built a Clay waterfall", facts: [2] }], workstreams: [], leftOutReason: null },
+      { experienceId: 2, org: "Hidden Co", title: null, section: "Experience", onPage: false, bullets: [{ text: "Not printed", facts: [3] }], workstreams: [], leftOutReason: { reason: "kept off", who: "job seeker" } },
+    ],
+    education: { india: [{ school: "IIM", degree: "MBA", dates: "2024" }], international: [{ school: "IIM", degree: "MBA; AACSB", dates: "2024" }] },
+    educationExtra: { india: "CAT 96.8 | AIR 175", international: "CAT 96.8 | All India Rank 175" },
+    skills: [{ label: "CRM", items: ["Pipedrive", "HubSpot"] }],
+    skillsLeftOut: [],
+    facts: { 1: fact(1), 2: fact(2), 3: fact(3) },
+    needs: [],
+  };
+}
+const sugg = (over: Partial<Suggestion> = {}): Suggestion => ({
+  id: "s1", requirement: "Build target lists", line: "Built a Clay waterfall", why: "No ICP named.", means: "Leads judged before outreach.",
+  move: "Reframe", pro: "Lead with the rule.", rec: "change", needs: ["enrichment"], ...over,
+});
+function fit(over: Partial<FitView> = {}): FitView & { postingText: string } {
+  return {
+    application: { id: 30, company: "Kameleoon", jobTitle: "Junior GTM Engineer" },
+    fitCheck: [
+      { requirement: "Build target lists", verdict: "translated", facts: [2], onBase: true },
+      { requirement: "Plan a GTM strategy", verdict: "adjacent", facts: [1], onBase: true },
+      { requirement: "Run SEA campaigns", verdict: "gap", facts: [], onBase: false },
+      { requirement: "Use HeyReach", verdict: "adjacent", facts: [], onBase: false },
+    ],
+    suggestions: [sugg(), sugg({ id: "s2", requirement: "Plan a GTM strategy", line: "Revenue operations analyst <and> builder", rec: "leave", said: '"keep it role agnostic" (2026-10-29)' })],
+    state: emptyState(),
+    postingCounts: { s1: "enrichment 8 of 27" },
+    skipReason: "",
+    postingText: "The posting <text>",
+    ...over,
+  };
+}
+const pages = {
+  india: { pages: ["data:image/png;base64,AAA"], file: { name: "Resume-I.pdf", data: "data:application/pdf;base64,PDF", sha256: "aa11", json: { name: "Resume-I.json", sha256: "cc33" } } },
+  international: { pages: ["data:image/png;base64,BBB"], file: { name: "Resume-G.pdf", data: "data:application/pdf;base64,PDF", sha256: "bb22", json: { name: "Resume-G.json", sha256: "dd44" } } },
+};
+
+test("printed lines are the summary, the bullets on the page and the skills lines, word for word", () => {
+  expect(printedLines(data())).toEqual(["Revenue operations analyst <and> builder", "Audited 222 fields", "Built a Clay waterfall", "CRM: Pipedrive, HubSpot"]);
+});
+
+test("with a Fit check the page opens on the Job's tab, and every other tab stays (#1010, D1)", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit());
+  expect(html).toContain("<title>Review for Kameleoon</title>");
+  expect(html.indexOf('data-tab="fit"')).toBeLessThan(html.indexOf('data-tab="resume"'));
+  for (const t of ["resume", "overview", "summary", "experience", "skills", "posting", "list"]) expect(html).toContain(`data-tab="${t}"`);
+  expect(html).toContain("The posting &lt;text&gt;");
+  expect(renderReviewPage(data(), pages)).not.toContain('data-tab="fit"');
+});
+
+test("each Suggestion's number shows on its line and on its note, in reading order (D11)", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit());
+  // s2 is on the summary, the first line down the page, so it is number 1.
+  expect(html).toMatch(/class="line[^"]*" data-s="s2"><span class="num[^>]*>1<\/span>Revenue operations analyst &lt;and&gt; builder/);
+  expect(html).toMatch(/class="line[^"]*" data-s="s1">• <span class="num[^>]*>2<\/span>Built a Clay waterfall/);
+  expect(html).toMatch(/class="card[^"]*note[^"]*" data-s="s2" data-n="1"/);
+  expect(html).toMatch(/class="card[^"]*note[^"]*" data-s="s1" data-n="2"/);
+});
+
+test("a note shows the Job's line, why, meaning, posting counts, what was said, the move and Claude's pick (D9, D11)", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit());
+  for (const t of ["Job says: <q>Build target lists</q>", "Why it falls short:</b> No ICP named.", "What it means:</b> Leads judged", "enrichment 8 of 27", "You said:</b> &quot;keep it role agnostic&quot;", "Reframe</span> <b>A professional would:</b> Lead with the rule.", "Claude: change it", "Claude: leave it"]) expect(html).toContain(t);
+  expect(html).toContain("Yes, weak: draft a better line");
+  expect(html).toContain("No, the line is fine");
+});
+
+test("the page has no menus at all (D10), and the line left off the page is not drawn on the Resume", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit());
+  expect(html).not.toContain("<select");
+  const tab = html.slice(html.indexOf('<section id="fit"'), html.indexOf("</section>", html.indexOf('<section id="fit"')));
+  expect(tab).not.toContain("Not printed");
+});
+
+test("a drafted line shows under the original, which stays until it is confirmed and approved (D3, D8)", () => {
+  const drafted = sugg({ draft: { text: "Built an ICP-led list", facts: [248, 353] } });
+  let state = answer(emptyState(), drafted, "yes", "t1");
+  let html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [drafted], state }));
+  expect(html).toContain("Built a Clay waterfall");
+  expect(html).toContain("drafted, confirm?: Built an ICP-led list");
+  expect(html).toContain("Facts 248, 353");
+  expect(html).toContain('data-answer="confirm"');
+  state = answer(state, drafted, "undo", "t2");
+  html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [drafted], state }));
+  expect(html).not.toContain("drafted, confirm?");
+  expect(html).toContain("undone: line stays as it is");
+});
+
+test("each Gap has an I did this box that sends a gap-did prompt and writes no Fact (D6)", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit());
+  expect(html).toContain('data-req="Run SEA campaigns"');
+  expect(html).toContain("I did this");
+  expect(html).toContain("tag: 'gap-did'");
+  expect(html).toContain("becomes a Fact only after you confirm it in a Read-back");
+  expect(html).toContain("Not on the Resume (1)");
+});
+
+test("India's Education differences show beside the international lines (D7)", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit());
+  expect(html).toContain("MBA; AACSB");
+  expect(html).toContain("India version: MBA");
+  expect(html).toContain("India version: CAT 96.8 | AIR 175");
+});
+
+test("Apply / Skip and Approve keep their prompts, and the one Approve button moves to the Job's tab (box 5)", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit());
+  expect(html.match(/id="approve"/g)).toHaveLength(1);
+  expect(html.indexOf('id="approve"')).toBeLessThan(html.indexOf('<section id="resume"'));
+  expect(html).toContain("tag: 'approve', text: 'Approve both versions', data: { pdfs: APPROVE_PDFS, lines: APPROVE_LINES, pressedAt: new Date().toISOString() }");
+  expect(html).toContain('"name":"Resume-I.pdf","sha256":"aa11"');
+  expect(html).toContain("{ tag: 'decision', text: label, queueKey: 'fit-decision', data: { decision, applicationId: 30, reason } }");
+  expect(html).toContain('id="apply"');
+  expect(html).toContain('id="skip"');
+});
+
+test("an answer goes to the chat at once as a suggestion prompt", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit());
+  expect(html).toContain("tag: 'suggestion'");
+  expect(html).toContain("data: { applicationId: APP, id, answer }");
+  expect(html).toContain("const COMPANY = \"Kameleoon\", APP = 30;");
+});
+
+test("a need left off in 3 Fit checks warns on the Job's tab, and a yes to a Suggestion starts the rebuild (ADR 0006, D5)", () => {
+  const warnings = [{ requirement: "Event marketing", earlier: [{ sendId: 1, company: "Acme", jobTitle: "AE", requirement: "Event marketing" }] }];
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ warnings }));
+  expect(html).toContain("Left off in 3 Fit checks");
+  expect(html).toContain("also Acme (AE)");
+  expect(html).toContain("A yes to a Suggestion starts the rebuild");
+  expect(renderReviewPage(data(), pages, undefined, undefined, fit())).not.toContain("Left off in 3 Fit checks");
+});
