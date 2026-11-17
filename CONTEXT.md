@@ -151,7 +151,7 @@ Judging each of a Job's Requirements against the Base Resume, before deciding to
 _Avoid_: Match score, tailoring
 
 **Suggestion**:
-A place where a Fit check finds the Resume doesn't make the case for the role: one printed line, the Requirement it should answer, why it falls short, and what that Requirement means underneath its words. The job seeker answers yes (a weak spot) or no; a yes gets a line drafted from confirmed Facts only, which changes nothing until they confirm it and approve the rebuild. The posting's words are evidence of the need, never text for the Resume (#1010).
+A place where a Fit check finds the Resume doesn't make the case for the role: one printed line, the Requirement it should answer, why it falls short, and what that Requirement means underneath its words. Each comes with versions of a better line, labelled by source: from confirmed Facts, from what the job seeker told, or Claude's reading between the lines; only a version resting on confirmed Facts can be confirmed, the others wait for a Read-back. Nothing changes until the job seeker confirms a version and approves the rebuild. The posting's words are evidence of the need, never text for the Resume (#1010).
 _Avoid_: Edit, correction, keyword fix
 
 **Title family**:

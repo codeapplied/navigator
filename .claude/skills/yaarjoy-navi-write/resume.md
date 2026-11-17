@@ -83,20 +83,31 @@ For a Job, this replaces SKILL.md steps 3–9.
    for a need left off in 3 Fit checks, Apply / Skip and, for Drafts, Approve.
 7. **Answers** come back from the page as prompts, one per press:
    - **Suggestion** (`tag: suggestion`): record it with
-     `bun scripts/documents/suggestions.ts answer <fit.json> <id> <answer>`.
-     On `yes`, draft one line from the job seeker's confirmed Facts only, by
-     this file's wording rules, put it in the Suggestion's `draft` with its
-     Facts, and rebuild the page; the original stays until `confirm`. With no
-     confirmed Fact to support a line, say so in chat and ask what to do. The
-     confirmed lines go into a Base Resume rebuild (D5), and Approve stays the
-     final yes. On `no` or `undo`, rebuild: the line stays as it is. The
-     answers live in `drafts/job-<applicationId>/suggestions.outcomes.json`;
+     `bun scripts/documents/suggestions.ts answer <fit.json> <id> <answer>`
+     (`did` and `pick` take the note or the version number). Write each
+     Suggestion's `variants` before showing it, and on `versions` when it
+     has none (#1010, D12): 2-3 versions of a better line by this file's
+     wording rules, each with its `source`: `fact` (confirmed Facts only,
+     cited), `told` (rests on the job seeker's words, quoted and dated in
+     `basis`) or `inferred` (your reading between the lines, its reasoning in
+     `basis`; leave a detail you lack as "tell me"). The posting's words stay
+     evidence, never text. A `told` or `inferred` version waits for a
+     Read-back of what it rests on (`yaarjoy-navi-ingest`); once confirmed,
+     cite the new Facts and set its source to `fact`. Only a `fact` version
+     can be confirmed; the original stays until then, and confirmed lines
+     go into a Base Resume rebuild (D5), Approve the final yes. On `did`,
+     draft the note for a Read-back and write versions from it; on `untrue`,
+     claim nothing and drop what rested on it. The answers live in
+     `drafts/job-<applicationId>/suggestions.outcomes.json`;
      before finalize, note `suggestions.ts counts <fit.json>` in chat for the
      after-review measure (#1010 box 6).
    - **I did this** on a Gap (`tag: gap-did`): keep it with
      `bun scripts/documents/suggestions.ts gap <fit.json> "<requirement>" "<note>"`,
      then take it into a Read-back (`yaarjoy-navi-ingest`). It becomes a Fact
      only there (D6).
+   - **A note on any line** (`tag: line-note`, D14): reword, move up or
+     down, cut or comment. Turn it into a Suggestion on that line with
+     versions; a cut waits for the job seeker's confirm (D3).
    - **Apply**: `bun scripts/documents/fit-page.ts apply <file>` (the
      Application stays `prospect`), then the form is filled.
    - **Skip**: `bun scripts/documents/fit-page.ts skip <file> "<reason>"`
