@@ -84,7 +84,7 @@ describe("the page's keys (#1002, #1000's screen kept by #998 D6)", () => {
     const f = plain(render(s, 80, 15));
     expect(f.length).toBe(15);
     expect(f[0]).toStartWith("🧹 clean-up · 30 worktrees and branches");
-    expect(f.at(-1)).toBe("↑↓ move · space tick · Enter dry run · u undo list · Esc back to the map");
+    expect(f.at(-1)).toBe("↑↓ move · space tick · Enter dry run · a ask a chat · u undo list · Esc map");
     expect(f.at(-2)).toBe("✅ b20 (branch, navigator): why b20");
     expect(f.some((l) => l.includes("more above"))).toBe(true);
     expect(f.some((l) => l.includes("b20"))).toBe(true);
