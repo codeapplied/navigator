@@ -24,7 +24,7 @@ import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMappi
 
 import { resumeChanges, wordDiff, type Change } from "./resume-diff";
 import { DECIDE_SCRIPT, fitData, type FitFile } from "./fit-page";
-import { FIT_CSS, FIT_SCRIPT, fitTab, printedLines, type FitView } from "./fit-view";
+import { FIT_CSS, FIT_SCRIPT, fitTab, printedLines, versionDiffs, type FitView } from "./fit-view";
 import { loadState, postingCounts, statePath, suggestionProblems, unconfirmedDraftFacts, type Suggestion } from "./suggestions";
 import { tally } from "../job-needs/job-needs";
 import { actPanel, badge, claimsOf, esc, factRow, ist, lazyFacts, listTab, loadFactViews, needTags, pageShell, whoBadge, type Claim, type FactView } from "./page-parts";
@@ -453,11 +453,12 @@ export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>,
 // A Fit check file read for the page: its Job, its Suggestions checked against
 // the lines this Resume prints (a wrong one stops the build), the answers kept
 // beside it, and each Suggestion's posting counts from the job-needs tally.
-export function fitViewOf(portfolio: Database, nav: Database, path: string, d: ReviewData): FitView & { postingText: string | null } {
+export function fitViewOf(portfolio: Database, nav: Database, path: string, d: ReviewData, content: Record<Market, unknown>): FitView & { postingText: string | null } {
   const file = JSON.parse(readFileSync(path, "utf8")) as FitFile & { suggestions?: Suggestion[] };
   const f = fitData(portfolio, nav, file);
   const suggestions = file.suggestions ?? [];
-  const problems = suggestionProblems(suggestions, file.fitCheck, printedLines(d));
+  const international = versionDiffs(claimsOf(content.india), claimsOf(content.international));
+  const problems = suggestionProblems(suggestions, file.fitCheck, printedLines(d, international));
   // builder_fact holds only confirmed Facts: a drafted line may cite nothing else (D8).
   const confirmed = new Set((portfolio.query("SELECT id FROM builder_fact").all() as { id: number }[]).map((r) => r.id));
   problems.push(...unconfirmedDraftFacts(suggestions, confirmed));
@@ -471,6 +472,7 @@ export function fitViewOf(portfolio: Database, nav: Database, path: string, d: R
     postingCounts: Object.fromEntries(suggestions.map((s) => [s.id, postingCounts(s.needs, t)])),
     skipReason: f.skipReason,
     warnings: f.warnings,
+    international,
     left: f.entries.filter((e) => e.section === "left").map((e) => ({ requirement: e.entry.requirement, verdict: e.entry.verdict, facts: e.facts })),
     postingText: f.share.postingText,
   };
@@ -500,7 +502,8 @@ if (import.meta.main) {
     international: resumeChanges(JSON.parse(readFileSync(join(root, data.bases.international.path.replace(/\.pdf$/, ".json")), "utf8")), drafts.international),
   };
   const outcomes = india ? loadOutcomes(outcomesFile ?? outcomesPath(india)) : undefined;
-  const fit = fitFile ? fitViewOf(portfolio, nav, fitFile, data) : undefined;
+  const content = drafts ?? { india: contentOf(nav, data.bases.india.id), international: contentOf(nav, data.bases.international.id) };
+  const fit = fitFile ? fitViewOf(portfolio, nav, fitFile, data, content) : undefined;
   writeFileSync(out, renderReviewPage(data, { india: printed(pdfOf("india")), international: printed(pdfOf("international")) }, changes, outcomes, fit));
   console.log(out);
 }

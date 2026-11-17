@@ -62,7 +62,7 @@ For a Job, this replaces SKILL.md steps 3–9.
    weakly (`adjacent` or `translated`, on the base), and each one left off
    the base, find the printed line that should make the case (an entry's
    name, for proof to add under it) and write a `Suggestion` (`CONTEXT.md`): the
-   line word for word, why it falls short in one plain sentence, what the
+   line word for word (either version's wording, where they differ), why it falls short in one plain sentence, what the
    Requirement means underneath its words, what the job seeker has said that
    bears on it (quoted, dated; left out when nothing does), the move a
    professional would make and that move in one sentence, your

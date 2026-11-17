@@ -19,16 +19,24 @@ export interface FitView {
   skipReason: string;
   warnings?: RepeatWarning[]; // needs left off in 3 Fit checks, this one included (ADR 0006)
   left?: { requirement: string; verdict: string; facts: FactView[] }[]; // backed by Facts, not printed (#237's Left off)
+  international?: Record<string, string>; // India's wording -> the international version's, where they differ (D7)
+}
+
+// Each line where the two versions differ, India's wording to the international
+// one, read in the same order from both Selections (claimsOf).
+export function versionDiffs(india: { text: string }[], international: { text: string }[]): Record<string, string> {
+  return Object.fromEntries(india.map((c, i) => [c.text, international[i]?.text]).filter(([a, b]) => b != null && a !== b));
 }
 
 // Every line printed on the Resume, word for word: what a Suggestion may point
 // at. An entry's heading (its org) counts, for a Suggestion that adds proof under it.
-export function printedLines(d: ReviewData): string[] {
-  return [
+export function printedLines(d: ReviewData, international: Record<string, string> = {}): string[] {
+  const india = [
     ...(d.summary ? [d.summary.text] : []),
     ...d.entries.filter((e) => e.onPage).flatMap((e) => [e.org, ...e.bullets.map((b) => b.text)]),
     ...d.skills.map(skillLine),
   ];
+  return [...india, ...india.flatMap((t) => (international[t] ? [international[t]] : []))];
 }
 const skillLine = (g: { label: string; items: string[] }) => `${g.label}: ${g.items.join(", ")}`;
 
@@ -48,7 +56,8 @@ function paper(d: ReviewData, hits: Hits, v: FitView): string {
     }).join("");
     const weak = hs.some((h) => ["open", "yes"].includes(stateOf(v.state, h.s.id)));
     const cls = kind === "bullet" ? "pl-4 -indent-3" : kind === "heading" ? "text-sm font-bold mt-1" : "";
-    return `<div class="line rounded px-1 ${cls} ${weak ? "bg-warning/20 cursor-pointer" : ""}"${hs.length ? ` data-ss="${hs.map((h) => h.s.id).join(" ")}"` : ""}>${kind === "bullet" ? "• " : ""}${tags}${label}${drafts}</div>`;
+    const other = v.international?.[text] ? `<div class="text-xs font-sans font-normal opacity-60">International version: ${esc(v.international[text])}</div>` : "";
+    return `<div class="line rounded px-1 ${cls} ${weak ? "bg-warning/20 cursor-pointer" : ""}"${hs.length ? ` data-ss="${hs.map((h) => h.s.id).join(" ")}"` : ""}>${kind === "bullet" ? "• " : ""}${tags}${label}${other}${drafts}</div>`;
   };
   const head = (t: string) => `<div class="mt-3 font-bold tracking-wide border-b border-base-300">${esc(t.toUpperCase())}</div>`;
   const parts: string[] = [];
@@ -120,10 +129,13 @@ function leftNeed(e: FitCheckEntry, v: FitView): string {
 
 export function fitTab(d: ReviewData, v: FitView, approve: string): string {
   // Numbers follow the Resume's reading order, so 1 is the first weak line down the page.
+  // A Suggestion on the international wording sits on the line India prints.
+  const onPage = new Map(Object.entries(v.international ?? {}).map(([india, intl]) => [intl, india]));
+  const at = (s: Suggestion) => onPage.get(s.line) ?? s.line;
   const order = printedLines(d);
-  const numbered = [...v.suggestions].sort((a, b) => order.indexOf(a.line) - order.indexOf(b.line)).map((s, i) => ({ n: i + 1, s }));
+  const numbered = [...v.suggestions].sort((a, b) => order.indexOf(at(a)) - order.indexOf(at(b))).map((s, i) => ({ n: i + 1, s }));
   const hits: Hits = new Map();
-  for (const h of numbered) hits.set(h.s.line, [...(hits.get(h.s.line) ?? []), h]);
+  for (const h of numbered) hits.set(at(h.s), [...(hits.get(at(h.s)) ?? []), h]);
   const count = (f: (e: FitCheckEntry) => boolean) => v.fitCheck.filter(f).length;
   const a = v.application;
   const gaps = v.fitCheck.filter((e) => e.verdict === "gap").map((e) => e.requirement);

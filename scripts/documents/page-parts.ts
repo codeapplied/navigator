@@ -219,6 +219,7 @@ document.addEventListener('click', (ev) => {
   if (ev.target.closest('.add')) {
     list.push(pick()); render();
     panel.querySelector('textarea').value = ''; panel.open = false;
+    const chip = panel.querySelector('.reach'); chip.dataset.reach = 'Claude picks'; chip.textContent = 'reach: Claude picks';
   } else if (ev.target.closest('.why') && window.lavish) {
     const c = pick();
     window.lavish.queuePrompt(${o.whyPrompt}, { tag: 'why', text: 'Why? ' + c.label, element: panel, data: { item: c.id } });

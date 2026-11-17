@@ -5,7 +5,7 @@ import { renderReviewPage, type FactView, type ReviewData } from "./review-page"
 const fact = (id: number): FactView => ({
   id, statement: `Fact ${id}`, ownership: "sole", happenedOn: null, used: true, numbers: [], sources: [], limits: [], openQuestions: [], history: [], skills: [], traits: [], needs: [],
 });
-import { printedLines, type FitView } from "./fit-view";
+import { printedLines, versionDiffs, type FitView } from "./fit-view";
 import { answer, emptyState, type Suggestion } from "./suggestions";
 
 function data(): ReviewData {
@@ -164,4 +164,18 @@ test("a need left off the Resume shows with the Facts behind it (#237's Left off
   expect(html).toContain("Not on the Resume (1)");
   expect(html).toContain("1 Fact behind it");
   expect(html).toContain("Fact 3");
+});
+
+test("where the versions differ, the international wording shows under the line, and a Suggestion on it sits there (D7)", () => {
+  expect(versionDiffs([{ text: "a" }, { text: "₹3 lakh" }], [{ text: "a" }, { text: "$3,600" }])).toEqual({ "₹3 lakh": "$3,600" });
+  const international = { "Built a Clay waterfall": "Built a Clay waterfall (international)" };
+  expect(printedLines(data(), international)).toContain("Built a Clay waterfall (international)");
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ international, suggestions: [sugg({ line: "Built a Clay waterfall (international)" })] }));
+  expect(html).toContain("International version: Built a Clay waterfall (international)");
+  expect(html).toMatch(/data-ss="s1">• <span class="num[^>]*>1<\/span>Built a Clay waterfall/);
+});
+
+test("the reach chip starts over at Claude picks after Add to my list", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit());
+  expect(html).toContain("chip.dataset.reach = 'Claude picks'; chip.textContent = 'reach: Claude picks';");
 });
