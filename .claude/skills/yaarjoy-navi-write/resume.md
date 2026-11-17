@@ -59,8 +59,9 @@ For a Job, this replaces SKILL.md steps 3–9.
    - **Gap** (`onBase: false`, no Facts)
 4. **Rebuild prompts**: check the three below.
 5. **Suggestions** (#1010, D8): for each Requirement the base answers only
-   weakly (`adjacent` or `translated`, on the base), find the printed line
-   that should make the case and write a `Suggestion` (`CONTEXT.md`): the
+   weakly (`adjacent` or `translated`, on the base), and each one left off
+   the base, find the printed line that should make the case (an entry's
+   name, for proof to add under it) and write a `Suggestion` (`CONTEXT.md`): the
    line word for word, why it falls short in one plain sentence, what the
    Requirement means underneath its words, what the job seeker has said that
    bears on it (quoted, dated; left out when nothing does), the move a
@@ -88,7 +89,10 @@ For a Job, this replaces SKILL.md steps 3–9.
      Facts, and rebuild the page; the original stays until `confirm`. With no
      confirmed Fact to support a line, say so in chat and ask what to do. The
      confirmed lines go into a Base Resume rebuild (D5), and Approve stays the
-     final yes. On `no` or `undo`, rebuild: the line stays as it is.
+     final yes. On `no` or `undo`, rebuild: the line stays as it is. The
+     answers live in `drafts/job-<applicationId>/suggestions.outcomes.json`;
+     before finalize, note `suggestions.ts counts <fit.json>` in chat for the
+     after-review measure (#1010 box 6).
    - **I did this** on a Gap (`tag: gap-did`): keep it with
      `bun scripts/documents/suggestions.ts gap <fit.json> "<requirement>" "<note>"`,
      then take it into a Read-back (`yaarjoy-navi-ingest`). It becomes a Fact

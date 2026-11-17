@@ -5,7 +5,7 @@
 // names the move a professional would make. Gaps get an "I did this" box (D6).
 // Apply / Skip keep fit-page's prompt; Approve keeps the review page's (box 5).
 import type { ReviewData } from "./review-page";
-import { esc, jsStr } from "./page-parts";
+import { esc, factRow, jsStr, lazyFacts, type FactView } from "./page-parts";
 import type { FitCheckEntry } from "./log";
 import { stateOf, type StateFile, type Suggestion } from "./suggestions";
 import type { RepeatWarning } from "./fit-page";
@@ -18,34 +18,41 @@ export interface FitView {
   postingCounts: Record<string, string>; // by Suggestion id: "ownership 19 of 27 · ..."
   skipReason: string;
   warnings?: RepeatWarning[]; // needs left off in 3 Fit checks, this one included (ADR 0006)
+  left?: { requirement: string; verdict: string; facts: FactView[] }[]; // backed by Facts, not printed (#237's Left off)
 }
 
-// Every line printed on the Resume, word for word: what a Suggestion may point at.
+// Every line printed on the Resume, word for word: what a Suggestion may point
+// at. An entry's heading (its org) counts, for a Suggestion that adds proof under it.
 export function printedLines(d: ReviewData): string[] {
   return [
     ...(d.summary ? [d.summary.text] : []),
-    ...d.entries.filter((e) => e.onPage).flatMap((e) => e.bullets.map((b) => b.text)),
+    ...d.entries.filter((e) => e.onPage).flatMap((e) => [e.org, ...e.bullets.map((b) => b.text)]),
     ...d.skills.map(skillLine),
   ];
 }
 const skillLine = (g: { label: string; items: string[] }) => `${g.label}: ${g.items.join(", ")}`;
 
 const ORDER = ["Experience", "Projects and Papers", "Education", "Leadership & Activities"];
+type Hits = Map<string, { n: number; s: Suggestion }[]>;
 
-function paper(d: ReviewData, num: Map<string, { n: number; s: Suggestion }>, v: FitView): string {
-  const line = (text: string, bullet: boolean) => {
-    const hit = num.get(text);
-    const tag = hit ? `<span class="num badge badge-warning font-sans font-bold mr-1">${hit.n}</span>` : "";
-    const st = hit ? stateOf(v.state, hit.s.id) : "open";
-    const draft = hit?.s.draft && (st === "yes" || st === "confirmed")
-      ? `<div class="drafted mt-1 px-2 py-1 rounded bg-success/15 border-l-4 border-success font-sans text-sm">${st === "confirmed" ? "✓ confirmed" : "drafted, confirm?"}: ${esc(hit.s.draft.text)} <span class="opacity-60 text-xs">· Facts ${hit.s.draft.facts.join(", ")}</span></div>`
-      : "";
-    const weak = hit && (st === "open" || st === "yes");
-    return `<div class="line rounded px-1 ${bullet ? "pl-4 -indent-3" : ""} ${weak ? "bg-warning/20 cursor-pointer" : ""}"${hit ? ` data-s="${hit.s.id}"` : ""}>${bullet ? "• " : ""}${tag}${esc(text)}${draft}</div>`;
+function paper(d: ReviewData, hits: Hits, v: FitView): string {
+  // One line may carry several Suggestions: each number shows on it, and each drafted line under it.
+  const line = (text: string, kind: "bullet" | "text" | "heading", label = esc(text)) => {
+    const hs = hits.get(text) ?? [];
+    const tags = hs.map((h) => `<span class="num badge badge-warning font-sans font-bold mr-1">${h.n}</span>`).join("");
+    const drafts = hs.map((h) => {
+      const st = stateOf(v.state, h.s.id);
+      return h.s.draft && (st === "yes" || st === "confirmed")
+        ? `<div class="drafted mt-1 px-2 py-1 rounded bg-success/15 border-l-4 border-success font-sans text-sm font-normal">${h.n} · ${st === "confirmed" ? "✓ confirmed" : "drafted, confirm?"}: ${esc(h.s.draft.text)} <span class="opacity-60 text-xs">· Facts ${h.s.draft.facts.join(", ")}</span></div>`
+        : "";
+    }).join("");
+    const weak = hs.some((h) => ["open", "yes"].includes(stateOf(v.state, h.s.id)));
+    const cls = kind === "bullet" ? "pl-4 -indent-3" : kind === "heading" ? "text-sm font-bold mt-1" : "";
+    return `<div class="line rounded px-1 ${cls} ${weak ? "bg-warning/20 cursor-pointer" : ""}"${hs.length ? ` data-ss="${hs.map((h) => h.s.id).join(" ")}"` : ""}>${kind === "bullet" ? "• " : ""}${tags}${label}${drafts}</div>`;
   };
   const head = (t: string) => `<div class="mt-3 font-bold tracking-wide border-b border-base-300">${esc(t.toUpperCase())}</div>`;
   const parts: string[] = [];
-  if (d.summary) parts.push(head("Summary"), line(d.summary.text, false));
+  if (d.summary) parts.push(head("Summary"), line(d.summary.text, "text"));
   for (const section of ORDER) {
     const es = d.entries.filter((e) => e.onPage && e.section === section);
     if (section === "Education") {
@@ -60,9 +67,9 @@ function paper(d: ReviewData, num: Map<string, { n: number; s: Suggestion }>, v:
     }
     if (!es.length) continue;
     parts.push(head(section));
-    for (const e of es) parts.push(`<div class="text-sm font-bold mt-1">${esc(e.org)}${e.title ? ` | <span class="font-normal">${esc(e.title)}</span>` : ""}</div>`, ...e.bullets.map((b) => line(b.text, true)));
+    for (const e of es) parts.push(line(e.org, "heading", `${esc(e.org)}${e.title ? ` | <span class="font-normal">${esc(e.title)}</span>` : ""}`), ...e.bullets.map((b) => line(b.text, "bullet")));
   }
-  if (d.skills.length) parts.push(head("Skills"), ...d.skills.map((g) => line(skillLine(g), false)));
+  if (d.skills.length) parts.push(head("Skills"), ...d.skills.map((g) => line(skillLine(g), "text")));
   return parts.join("");
 }
 
@@ -104,11 +111,19 @@ function gapBox(req: string, i: number, v: FitView): string {
   <div class="hidden didbox mt-1"><textarea class="textarea textarea-xs w-full" placeholder="What you did. It comes to the chat and becomes a Fact only after you confirm it in a Read-back."></textarea><button type="button" class="btn btn-xs btn-primary mt-1 didsend">Send</button><span class="text-xs opacity-70 ml-2 didmsg"></span></div></div>`;
 }
 
+// A need the Portfolio backs but the Resume leaves off, with its Facts (#237's Left off tab).
+function leftNeed(e: FitCheckEntry, v: FitView): string {
+  const facts = v.left?.find((l) => l.requirement === e.requirement)?.facts ?? [];
+  const list = facts.length ? lazyFacts(`${facts.length} Fact${facts.length > 1 ? "s" : ""} behind it`, facts.map((f) => factRow(f, "Fit check", { labels: { in: "On the base", out: "Off the base" }, act: { actions: ["Comment"], reaches: ["this need", "every Fit check (a rule)"] } })).join("")) : "";
+  return `<div><blockquote class="font-serif border-l-4 border-primary pl-2">${esc(e.requirement)}</blockquote><span class="badge badge-sm badge-outline">${esc(e.verdict)}</span>${list}</div>`;
+}
+
 export function fitTab(d: ReviewData, v: FitView, approve: string): string {
-  const num = new Map<string, { n: number; s: Suggestion }>();
   // Numbers follow the Resume's reading order, so 1 is the first weak line down the page.
   const order = printedLines(d);
-  [...v.suggestions].sort((a, b) => order.indexOf(a.line) - order.indexOf(b.line)).forEach((s, i) => num.set(s.line, { n: i + 1, s }));
+  const numbered = [...v.suggestions].sort((a, b) => order.indexOf(a.line) - order.indexOf(b.line)).map((s, i) => ({ n: i + 1, s }));
+  const hits: Hits = new Map();
+  for (const h of numbered) hits.set(h.s.line, [...(hits.get(h.s.line) ?? []), h]);
   const count = (f: (e: FitCheckEntry) => boolean) => v.fitCheck.filter(f).length;
   const a = v.application;
   const gaps = v.fitCheck.filter((e) => e.verdict === "gap").map((e) => e.requirement);
@@ -120,10 +135,10 @@ export function fitTab(d: ReviewData, v: FitView, approve: string): string {
   ${v.warnings?.length ? `<div class="alert alert-warning alert-soft text-sm"><span><b>Left off in 3 Fit checks: the Base Resume may need a rebuild.</b><ul class="list-disc pl-5">${v.warnings.map((w) => `<li>${esc(w.requirement)} <span class="opacity-70">· also ${w.earlier.map((e) => esc(`${e.company} (${e.jobTitle})`)).join(", ")}</span></li>`).join("")}</ul><span class="opacity-70">A yes to a Suggestion starts the rebuild; Approve stays the final yes (D5).</span></span></div>` : ""}
   <div id="chosen" class="text-xs opacity-70">Apply means go and fill the form; the Job counts as applied only when it is submitted.</div>
   ${approve}
-  <div class="grid grid-cols-[1fr_22rem] gap-3"><div class="bg-white rounded shadow p-5 font-serif text-[13px] leading-snug">${paper(d, num, v)}</div>
-  <div class="relative margin">${[...num.values()].map(({ n, s }) => note(s, n, v)).join("")}</div></div>
+  <div class="grid grid-cols-[1fr_22rem] gap-3"><div class="bg-white rounded shadow p-5 font-serif text-[13px] leading-snug">${paper(d, hits, v)}</div>
+  <div class="relative margin">${numbered.map(({ n, s }) => note(s, n, v)).join("")}</div></div>
   ${gaps.length ? `<h3 class="font-bold">Gaps</h3><div class="grid md:grid-cols-2 gap-2">${gaps.map((g, i) => gapBox(g, i, v)).join("")}</div>` : ""}
-  ${left.length ? `<details class="bg-base-100 rounded p-2 text-sm"><summary class="cursor-pointer">Not on the Resume (${left.length}): backed by your Facts, left off</summary><ul class="list-disc pl-5">${left.map((e) => `<li>${esc(e.requirement)} <span class="opacity-60">· ${esc(e.verdict)}</span></li>`).join("")}</ul></details>` : ""}`;
+  ${left.length ? `<details class="bg-base-100 rounded p-2 text-sm"><summary class="cursor-pointer">Not on the Resume (${left.length}): backed by your Facts, left off</summary><div class="space-y-2 mt-2">${left.map((e) => leftNeed(e, v)).join("")}</div></details>` : ""}`;
 }
 
 // The tab's script: answers and Gap notes go to the chat at once (no list to
@@ -154,15 +169,15 @@ document.addEventListener('click', (ev) => {
     g.querySelector('.didmsg').textContent = 'Sent.';
     return;
   }
-  const l = ev.target.closest('.line[data-s]');
-  if (l) { const n = document.querySelector('.note[data-s="' + l.dataset.s + '"]'); n && n.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  const l = ev.target.closest('.line[data-ss]');
+  if (l) { const n = document.querySelector('.note[data-s="' + l.dataset.ss.split(' ')[0] + '"]'); n && n.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 });
 document.querySelectorAll('.did').forEach(k => k.addEventListener('change', () => k.closest('.gap').querySelector('.didbox').classList.toggle('hidden', !k.checked)));
 function placeNotes() {
   for (const col of document.querySelectorAll('.margin')) {
     let next = 0;
     for (const c of col.querySelectorAll('.note')) {
-      const l = document.querySelector('.line[data-s="' + c.dataset.s + '"]');
+      const l = document.querySelector('.line[data-ss~="' + c.dataset.s + '"]');
       if (!l || !l.offsetParent) continue;
       const top = Math.max(l.getBoundingClientRect().top - col.getBoundingClientRect().top, next);
       c.style.top = top + 'px'; next = top + c.offsetHeight + 8;
@@ -174,7 +189,7 @@ addEventListener('load', placeNotes); addEventListener('resize', placeNotes); se
 document.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('click', () => setTimeout(placeNotes, 50)));
 document.addEventListener('mouseover', (e) => {
   document.querySelectorAll('.pair').forEach(p => p.classList.remove('pair'));
-  const x = e.target.closest('.line[data-s], .note'); if (!x) return;
-  document.querySelectorAll('[data-s="' + x.dataset.s + '"]').forEach(p => p.classList.add('pair'));
+  const x = e.target.closest('.line[data-ss], .note'); if (!x) return;
+  for (const id of (x.dataset.ss || x.dataset.s).split(' ')) document.querySelectorAll('.note[data-s="' + id + '"], .line[data-ss~="' + id + '"]').forEach(p => p.classList.add('pair'));
 });`;
 export const FIT_CSS = ".pair{outline:2px solid var(--color-warning);outline-offset:2px}";

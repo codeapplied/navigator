@@ -52,8 +52,8 @@ const pages = {
   international: { pages: ["data:image/png;base64,BBB"], file: { name: "Resume-G.pdf", data: "data:application/pdf;base64,PDF", sha256: "bb22", json: { name: "Resume-G.json", sha256: "dd44" } } },
 };
 
-test("printed lines are the summary, the bullets on the page and the skills lines, word for word", () => {
-  expect(printedLines(data())).toEqual(["Revenue operations analyst <and> builder", "Audited 222 fields", "Built a Clay waterfall", "CRM: Pipedrive, HubSpot"]);
+test("printed lines are the summary, each entry's heading and bullets on the page, and the skills lines, word for word", () => {
+  expect(printedLines(data())).toEqual(["Revenue operations analyst <and> builder", "Elocity", "Audited 222 fields", "Built a Clay waterfall", "CRM: Pipedrive, HubSpot"]);
 });
 
 test("with a Fit check the page opens on the Job's tab, and every other tab stays (#1010, D1)", () => {
@@ -68,8 +68,8 @@ test("with a Fit check the page opens on the Job's tab, and every other tab stay
 test("each Suggestion's number shows on its line and on its note, in reading order (D11)", () => {
   const html = renderReviewPage(data(), pages, undefined, undefined, fit());
   // s2 is on the summary, the first line down the page, so it is number 1.
-  expect(html).toMatch(/class="line[^"]*" data-s="s2"><span class="num[^>]*>1<\/span>Revenue operations analyst &lt;and&gt; builder/);
-  expect(html).toMatch(/class="line[^"]*" data-s="s1">• <span class="num[^>]*>2<\/span>Built a Clay waterfall/);
+  expect(html).toMatch(/class="line[^"]*" data-ss="s2"><span class="num[^>]*>1<\/span>Revenue operations analyst &lt;and&gt; builder/);
+  expect(html).toMatch(/class="line[^"]*" data-ss="s1">• <span class="num[^>]*>2<\/span>Built a Clay waterfall/);
   expect(html).toMatch(/class="card[^"]*note[^"]*" data-s="s2" data-n="1"/);
   expect(html).toMatch(/class="card[^"]*note[^"]*" data-s="s1" data-n="2"/);
 });
@@ -143,4 +143,25 @@ test("a need left off in 3 Fit checks warns on the Job's tab, and a yes to a Sug
   expect(html).toContain("also Acme (AE)");
   expect(html).toContain("A yes to a Suggestion starts the rebuild");
   expect(renderReviewPage(data(), pages, undefined, undefined, fit())).not.toContain("Left off in 3 Fit checks");
+});
+
+test("two Suggestions on one line both show: both numbers on the line, two notes (#1010)", () => {
+  const two = [sugg(), sugg({ id: "s2", requirement: "Plan a GTM strategy" })];
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: two }));
+  expect(html).toMatch(/data-ss="s1 s2">• <span class="num[^>]*>1<\/span><span class="num[^>]*>2<\/span>Built a Clay waterfall/);
+  expect(html).toMatch(/note[^"]*" data-s="s1" data-n="1"/);
+  expect(html).toMatch(/note[^"]*" data-s="s2" data-n="2"/);
+});
+
+test("a Suggestion may point at an entry's heading, to add proof under it", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [sugg({ line: "Elocity", move: "Add proof" })] }));
+  expect(html).toMatch(/data-ss="s1"><span class="num[^>]*>1<\/span>Elocity \| <span class="font-normal">MA<\/span>/);
+});
+
+test("a need left off the Resume shows with the Facts behind it (#237's Left off)", () => {
+  const left = [{ requirement: "Use HeyReach", verdict: "adjacent", facts: [fact(3)] }];
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ left }));
+  expect(html).toContain("Not on the Resume (1)");
+  expect(html).toContain("1 Fact behind it");
+  expect(html).toContain("Fact 3");
 });

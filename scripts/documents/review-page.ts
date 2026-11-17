@@ -25,7 +25,7 @@ import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMappi
 import { resumeChanges, wordDiff, type Change } from "./resume-diff";
 import { DECIDE_SCRIPT, fitData, type FitFile } from "./fit-page";
 import { FIT_CSS, FIT_SCRIPT, fitTab, printedLines, type FitView } from "./fit-view";
-import { loadState, postingCounts, statePath, suggestionProblems, type Suggestion } from "./suggestions";
+import { loadState, postingCounts, statePath, suggestionProblems, unconfirmedDraftFacts, type Suggestion } from "./suggestions";
 import { tally } from "../job-needs/job-needs";
 import { actPanel, badge, claimsOf, esc, factRow, ist, lazyFacts, listTab, loadFactViews, needTags, pageShell, whoBadge, type Claim, type FactView } from "./page-parts";
 
@@ -458,16 +458,20 @@ export function fitViewOf(portfolio: Database, nav: Database, path: string, d: R
   const f = fitData(portfolio, nav, file);
   const suggestions = file.suggestions ?? [];
   const problems = suggestionProblems(suggestions, file.fitCheck, printedLines(d));
+  // builder_fact holds only confirmed Facts: a drafted line may cite nothing else (D8).
+  const confirmed = new Set((portfolio.query("SELECT id FROM builder_fact").all() as { id: number }[]).map((r) => r.id));
+  problems.push(...unconfirmedDraftFacts(suggestions, confirmed));
   if (problems.length) throw new Error("Suggestions: " + problems.join("; "));
   const t = tally(nav);
   return {
     application: f.application,
     fitCheck: file.fitCheck,
     suggestions,
-    state: loadState(statePath(path)),
+    state: loadState(statePath(file.applicationId)),
     postingCounts: Object.fromEntries(suggestions.map((s) => [s.id, postingCounts(s.needs, t)])),
     skipReason: f.skipReason,
     warnings: f.warnings,
+    left: f.entries.filter((e) => e.section === "left").map((e) => ({ requirement: e.entry.requirement, verdict: e.entry.verdict, facts: e.facts })),
     postingText: f.share.postingText,
   };
 }

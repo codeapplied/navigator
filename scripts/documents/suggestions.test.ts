@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { addGapNote, answer, counts, emptyState, postingCounts, stateOf, statePath, suggestionProblems, type Suggestion } from "./suggestions";
+import { addGapNote, answer, counts, emptyState, postingCounts, stateOf, statePath, suggestionProblems, unconfirmedDraftFacts, type Suggestion } from "./suggestions";
 import type { FitCheckEntry } from "./log";
 
 const fitCheck: FitCheckEntry[] = [
@@ -54,8 +54,14 @@ test("a Gap note is kept only for a real Gap, with what was done, and writes no 
   expect(addGapNote(emptyState(), fitCheck, "Run SEA campaigns", " ran Google Ads ", "t").gaps).toEqual([{ requirement: "Run SEA campaigns", note: "ran Google Ads", at: "t" }]);
 });
 
-test("the state file sits beside the Fit check file, and posting counts come from the tally", () => {
-  expect(statePath("/x/.lavish/fit-30.json")).toBe("/x/.lavish/fit-30.state.json");
+test("the answers sit in the Job's Drafts folder, and posting counts come from the tally", () => {
+  expect(statePath(30, "/d/drafts")).toBe("/d/drafts/job-30/suggestions.outcomes.json");
   const tally = { postings: 27, onList: [{ need: "ownership", count: 19 }], rare: [{ need: "lead-qualification", count: 6 }] };
   expect(postingCounts(["ownership", "lead-qualification", "unknown"], tally)).toBe("ownership 19 of 27 · lead-qualification 6 of 27 · unknown 0 of 27");
+});
+
+test("a drafted line citing a Fact that is not confirmed is named, so the build refuses it (D8)", () => {
+  const drafted = [s({ draft: { text: "x", facts: [248, 999] } }), s({ id: "s2" })];
+  expect(unconfirmedDraftFacts(drafted, new Set([248]))).toEqual(["s1: Fact 999 is not a confirmed Fact"]);
+  expect(unconfirmedDraftFacts(drafted, new Set([248, 999]))).toEqual([]);
 });

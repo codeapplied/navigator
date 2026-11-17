@@ -8,10 +8,13 @@
 //   bun scripts/documents/suggestions.ts gap <fit.json> "<requirement>" "<what the job seeker did>"
 //   bun scripts/documents/suggestions.ts counts <fit.json>     (answers and undos, for box 6's measure)
 //
-// The answers sit beside the Fit check file (fit-30.json -> fit-30.state.json),
-// so a rebuild or reload keeps them. A Gap note becomes a Fact only through a
+// The answers sit in the Job's Drafts folder (drafts/job-30/suggestions.outcomes.json),
+// committed with the data, so a rebuild or reload keeps them and the history
+// keeps them after the Drafts are sent. A Gap note becomes a Fact only through a
 // Read-back (D6): this file only holds it.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { DRAFTS_DIR, draftTarget, draftsFolder } from "../data-dir";
 import type { FitCheckEntry } from "./log";
 
 export const MOVES = ["Reframe", "Reorder", "Add proof", "Cut", "Leave"] as const;
@@ -37,7 +40,7 @@ export interface StateFile {
   gaps: { requirement: string; note: string; at: string }[];
 }
 
-export const statePath = (fitPath: string) => fitPath.replace(/\.json$/, "") + ".state.json";
+export const statePath = (applicationId: number, root = DRAFTS_DIR) => join(draftsFolder(draftTarget("job", applicationId), root), "suggestions.outcomes.json");
 export const emptyState = (): StateFile => ({ suggestions: {}, gaps: [] });
 export function loadState(path: string): StateFile {
   return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as StateFile) : emptyState();
@@ -63,6 +66,11 @@ export function suggestionProblems(suggestions: Suggestion[], fitCheck: FitCheck
     if (s.draft && !s.draft.facts.length) out.push(`${s.id}: a drafted line must cite its confirmed Facts (D8)`);
   }
   return out;
+}
+
+// Drafted lines may cite only confirmed Facts (D8): each one citing another is named.
+export function unconfirmedDraftFacts(suggestions: Suggestion[], confirmed: Set<number>): string[] {
+  return suggestions.flatMap((s) => (s.draft?.facts ?? []).filter((id) => !confirmed.has(id)).map((id) => `${s.id}: Fact ${id} is not a confirmed Fact`));
 }
 
 // Which answers each state takes: yes or no on an open one; confirm or undo once
@@ -109,8 +117,9 @@ if (import.meta.main) {
     process.exit(1);
   };
   if (!fitPath) usage();
-  const fit = JSON.parse(readFileSync(fitPath, "utf8")) as { fitCheck: FitCheckEntry[]; suggestions?: Suggestion[] };
-  const path = statePath(fitPath);
+  const fit = JSON.parse(readFileSync(fitPath, "utf8")) as { applicationId: number; fitCheck: FitCheckEntry[]; suggestions?: Suggestion[] };
+  const path = statePath(fit.applicationId);
+  mkdirSync(dirname(path), { recursive: true });
   const now = new Date().toISOString().replace(/\.\d+Z$/, "Z");
   if (cmd === "answer" && rest.length === 2) {
     const s = (fit.suggestions ?? []).find((x) => x.id === rest[0]);
