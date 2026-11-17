@@ -168,7 +168,8 @@ export function ask(repo: string, branch: string, where: { pane?: string; client
 
 // ---- reading the verdict back ----
 
-export const VERDICT = /^\s*\**VERDICT:?\**\s*(safe|keep|blocked)\b\s*[—–:-]*\s*(.*)$/gim;
+// a word followed by | or a reason in <...> is the template restated, not a verdict
+export const VERDICT = /^\s*\**VERDICT:?\**\s*(safe|keep|blocked)(?![|\w])(?!.*<[^>]*>\s*$)\s*[—–:-]*\s*(.*)$/gim;
 
 // The last VERDICT line the chat wrote, from its transcript (~/.claude/projects/<its folder>/<session>.jsonl).
 export function saidIn(session: string): { said: Said; reason: string } | null {

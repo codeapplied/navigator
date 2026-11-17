@@ -78,6 +78,9 @@ describe("the ask-a-chat key (#1003)", () => {
 
   test("only VERDICT lines with a known word count", () => {
     expect([..."VERDICT: maybe — hm".matchAll(VERDICT)].length).toBe(0);
+    // the chat restating its instructions is no verdict (#1008 review)
+    expect([..."VERDICT: safe|keep|blocked — <one-line reason>".matchAll(VERDICT)].length).toBe(0);
+    expect([..."VERDICT: safe — <reason>".matchAll(VERDICT)].length).toBe(0);
     expect([..."verdict: Blocked: a chat is in it".matchAll(VERDICT)].map((m) => m[1])).toEqual(["Blocked"]);
   });
 });
