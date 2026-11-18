@@ -27,6 +27,7 @@
 │   ├── research/        cited research behind the writing rules
 │   ├── slips/           the weekly slips review, one report per week (docs/agents/slips.md)
 │   ├── fit-playbook.md  what Outcomes taught about fit; fed by /yaarjoy-navi-log-outcome
+│   ├── role-scorecards/ what each title family is hired to produce and its KPIs, quoted from saved postings; read by /yaarjoy-navi-write step 5
 │   ├── resume-pipeline.md  map of how a Resume gets built, file to file; updated with any change to a stage
 │   ├── vm-setup.md      how navigator-vm is built, step by step, to rebuild or change it
 │   ├── azure-vm-guide.html  Azure terms and account facts behind navigator-vm, the master reference vm-setup.md points to

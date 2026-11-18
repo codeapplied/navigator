@@ -156,6 +156,17 @@ rule in [wording.md](wording.md) even though no Requirement named it. When two
 Facts support the same Requirement, prefer the one that needs fewer caveats
 to state safely.
 
+**Role KPIs first** (#1015): read the scorecard of the target's title family
+in `docs/role-scorecards/` (a Job: its `applications.title_family`; the Base
+Resume or LinkedIn copy: every family its Requirement list's postings come
+from). Each Bullet (each part, for a kind without Bullets) answers one K
+row, and leads with the highest rung of the proof ladder its confirmed Facts
+reach. A K row the work touches with no outcome Fact behind it is a missing
+result: put it to the job seeker as a recall (`/yaarjoy-navi-ingest`,
+recall.md, pick-lists). Until the recalled Fact is confirmed in its
+Read-back, that K row counts as a Gap; once it is, read the survey again
+(step 4) and write the Bullet from it.
+
 Then choose the Framings, one Experience at a time
 (`scripts/portfolio/framing.ts`). `framingsOf(db, experienceId)` lists that
 Experience's saved Framings, each with its discipline, lead and Bullet order.
@@ -171,6 +182,9 @@ Done when:
 - every Requirement is direct, adjacent (with its Fact), translated
   (Requirement → category → Fact → literal substitute) or a Gap, with its
   Facts, as the list step 9 logs as the Requirement map
+- every Bullet names its K row and proof rung, and every K row the work
+  touches without an outcome Fact has its recalled Fact confirmed, or stays
+  a Gap
 - every Experience you'll use has a Framing
 
 ## 6. Write
