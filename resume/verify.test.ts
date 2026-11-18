@@ -542,6 +542,7 @@ test("a $ figure needs an INR Fact number with that year's rate range, and sits 
   expect(check("Ran a $4,000 budget")).toEqual(["unrecorded-conversion"]);
   expect(check("Ran a roughly $4,400 budget")).toEqual(["unrecorded-conversion"]);
   expect(check("Ran a roughly $2,000 budget")).toEqual(["unrecorded-conversion"]);
+});
 
 test("two Bullets of one Entry opening with the same verb are a repeated-verb finding (Quality bar V1, #1010)", () => {
   const content = { person: {}, sections: [{ type: "experience", entries: [{ org: "Elocity", bullets: [{ text: "Built a waterfall", facts: [1] }, { text: "Ran outbound", facts: [1] }, { text: "Built: lead scoring", facts: [1] }] }, { org: "Easy Flux", bullets: [{ text: "Built a catalogue", facts: [1] }] }] }] } as any;
