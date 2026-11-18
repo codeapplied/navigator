@@ -58,7 +58,9 @@ test("a version from what was told or inferred cannot be confirmed before a Read
   const st = answer(emptyState(), versions, "pick", "t1", { variant: 1 });
   expect(() => answer(st, versions, "confirm", "t2")).toThrow("needs your Read-back");
   expect(() => answer(emptyState(), versions, "pick", "t", { variant: 5 })).toThrow("no version 6");
-  expect(() => answer(emptyState(), versions, "confirm", "t")).toThrow("is open");
+  expect(() => answer(emptyState(), versions, "confirm", "t")).toThrow("has no version");
+  expect(() => answer(emptyState(), versions, "confirm", "t", { variant: 1 })).toThrow("needs your Read-back");
+  expect(stateOf(answer(emptyState(), versions, "confirm", "t", { variant: 0 }), "s1")).toBe("confirmed");
 });
 
 test("Here's what I did needs the note, and Not true and The line is fine can be reopened (D13)", () => {

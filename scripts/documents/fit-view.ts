@@ -7,7 +7,7 @@
 import type { ReviewData } from "./review-page";
 import { esc, factRow, jsStr, lazyFacts, type FactView } from "./page-parts";
 import type { FitCheckEntry } from "./log";
-import { pickedOf, SOURCES, stateOf, type StateFile, type Suggestion } from "./suggestions";
+import { pickedOf, SOURCES, stateOf, type StateFile, type Suggestion, type Variant } from "./suggestions";
 import type { RepeatWarning } from "./fit-page";
 
 export interface FitView {
@@ -20,6 +20,18 @@ export interface FitView {
   warnings?: RepeatWarning[]; // needs left off in 3 Fit checks, this one included (ADR 0006)
   left?: { requirement: string; verdict: string; facts: FactView[] }[]; // backed by Facts, not printed (#237's Left off)
   international?: Record<string, string>; // India's wording -> the international version's, where they differ (D7)
+  pending?: Record<number, { statement: string; own: boolean }>; // draft Facts the versions rest on (D15, D18)
+}
+
+// A draft Fact beside the version resting on it (D15): its sentence, and a
+// check of its own when it is reworded or inferred (D18).
+function factCheck(id: number, v: FitView): string {
+  const f = v.pending?.[id];
+  if (!f) return `<div class="text-xs text-success">✓ Fact ${id} confirmed</div>`;
+  const own = f.own ? `<span class="badge badge-xs badge-ghost">your words: confirms with the others at the top</span>` : `<span class="badge badge-xs badge-warning">reworded: check it</span>`;
+  return `<div class="factcheck text-xs p-1 rounded bg-base-200 mt-1" data-fact="${id}">I wrote down: <i>${esc(f.statement)}</i> ${own}
+    <div class="flex flex-wrap gap-1 mt-1"><button type="button" class="btn btn-xs btn-success" data-check="confirm">Confirm</button><button type="button" class="btn btn-xs" data-check="fix">Fix</button><button type="button" class="btn btn-xs" data-check="drop">Drop</button></div>
+    <div class="hidden fixbox"><textarea class="textarea textarea-xs w-full" placeholder="The right wording, in your words"></textarea><button type="button" class="btn btn-xs btn-primary mt-1 fixsend">Send</button></div><span class="checkmsg opacity-70"></span></div>`;
 }
 
 // Each line where the two versions differ, India's wording to the international
@@ -114,10 +126,16 @@ function note(s: Suggestion, n: number, v: FitView): string {
   const buttons = st === "confirmed" ? btn("undo", "Undo")
     : st === "picked" ? (pickedV?.source === "fact" ? btn("confirm", "Confirm this version", "btn-success") : `<span class="text-xs opacity-70">This version waits for your Read-back before it can be confirmed.</span>`) + btn("undo", "Undo") + btn("did", "Here's what I did")
     : four;
-  const versions = (s.variants ?? []).map((x, i) => `<div class="p-2 rounded border ${i === picked && (st === "picked" || st === "confirmed") ? "border-success bg-success/10" : "border-base-300"} variant">
-    <div class="text-xs opacity-70">Version ${i + 1} · ${SOURCES[x.source]}</div><div class="font-serif">${esc(x.text)}</div>
+  // Claude's pick shows pre-picked until the job seeker answers (D16).
+  const unanswered = ["open", "asked", "fine", "undone"].includes(st);
+  const best = s.rec === "change" && s.variants?.length ? (s.best ?? 0) : undefined;
+  const shown = unanswered ? best : picked;
+  const ready = (x: Variant) => x.source === "fact" && (x.rests ?? []).every((id) => !v.pending?.[id]);
+  const versions = (s.variants ?? []).map((x, i) => `<div class="p-2 rounded border ${i === shown && st !== "untrue" ? "border-success bg-success/10" : "border-base-300"} variant">
+    <div class="text-xs opacity-70">Version ${i + 1} · ${SOURCES[x.source]}${i === best && unanswered ? ` · <b>Claude's pick</b>` : ""}</div><div class="font-serif">${esc(x.text)}</div>
     ${x.basis ? `<div class="text-xs opacity-60">Rests on: ${esc(x.basis)}</div>` : `<div class="text-xs opacity-60">Facts ${x.facts.join(", ")}</div>`}
-    ${st !== "confirmed" && st !== "untrue" ? btn("pick", "Use this one", "btn-outline mt-1", ` data-variant="${i}"`) : ""}</div>`).join("");
+    ${(x.rests ?? []).map((id) => factCheck(id, v)).join("")}
+    ${st !== "confirmed" && st !== "untrue" ? (i === best && unanswered && ready(x) ? btn("confirm", "Confirm Claude's pick", "btn-success mt-1", ` data-variant="${i}"`) : btn("pick", i === best && unanswered ? "Use Claude's pick" : "Use this one", "btn-outline mt-1", ` data-variant="${i}"`)) : ""}</div>`).join("");
   return `<div class="card bg-base-100 shadow-sm note absolute left-0 right-0 ${["fine", "untrue", "undone", "confirmed"].includes(st) ? "opacity-70" : ""}" data-s="${s.id}" data-n="${n}"><div class="card-body p-3 gap-1 text-sm">
   <div class="flex flex-wrap gap-1 items-center"><span class="num badge badge-warning font-bold">${n}</span>${status}${rec}</div>
   ${s.asked ? `<div class="text-xs"><b>You asked:</b> <q>${esc(s.asked)}</q></div>` : ""}${s.requirement ? `<div class="text-xs opacity-70">Job says: <q>${esc(s.requirement)}</q></div>` : ""}
@@ -126,7 +144,7 @@ function note(s: Suggestion, n: number, v: FitView): string {
   ${v.postingCounts[s.id] ? `<div class="text-xs"><b>Across your saved postings:</b> ${esc(v.postingCounts[s.id])}</div>` : ""}
   ${s.said ? `<div class="text-xs"><b>You said:</b> ${esc(s.said)}</div>` : ""}
   <div class="mt-1 p-2 rounded bg-base-200"><span class="badge badge-sm badge-primary">${esc(s.move)}</span> <b>A professional would:</b> ${esc(s.pro)}</div>
-  ${versions ? `<details class="versions"${st === "asked" || st === "picked" ? " open" : ""}><summary class="cursor-pointer text-xs font-bold">${s.variants!.length} versions of a better line</summary><div class="space-y-1 mt-1">${versions}</div></details>` : ""}
+  ${versions ? `<details class="versions"${st === "asked" || st === "picked" || best != null ? " open" : ""}><summary class="cursor-pointer text-xs font-bold">${s.variants!.length} versions of a better line</summary><div class="space-y-1 mt-1">${versions}</div></details>` : ""}
   <div class="flex flex-wrap gap-1 mt-1">${buttons}</div>
   <div class="hidden notebox"><textarea class="textarea textarea-xs w-full" placeholder="What you did, in your words. It goes to a Read-back before it becomes a Fact."></textarea><button type="button" class="btn btn-xs btn-primary mt-1 notesend">Send</button></div>
   <div class="sent text-xs opacity-70"></div>
@@ -146,6 +164,14 @@ function leftNeed(e: FitCheckEntry, v: FitView): string {
   const facts = v.left?.find((l) => l.requirement === e.requirement)?.facts ?? [];
   const list = facts.length ? lazyFacts(`${facts.length} Fact${facts.length > 1 ? "s" : ""} behind it`, facts.map((f) => factRow(f, "Fit check", { labels: { in: "On the base", out: "Off the base" }, act: { actions: ["Comment"], reaches: ["this need", "every Fit check (a rule)"] } })).join("")) : "";
   return `<div><blockquote class="font-serif border-l-4 border-primary pl-2">${esc(e.requirement)}</blockquote><span class="badge badge-sm badge-outline">${esc(e.verdict)}</span>${list}</div>`;
+}
+
+function ownChecks(v: FitView): string {
+  const own = Object.entries(v.pending ?? {}).filter(([, f]) => f.own);
+  const risky = Object.values(v.pending ?? {}).filter((f) => !f.own).length;
+  if (!own.length && !risky) return "";
+  return `<div class="alert alert-info alert-soft text-sm owncheck" data-facts="${own.map(([id]) => id).join(" ")}"><div><b>I wrote down ${own.length} thing${own.length === 1 ? "" : "s"} you told me, in your own words.</b> <ul class="list-disc pl-5">${own.map(([, f]) => `<li>${esc(f.statement)}</li>`).join("")}</ul>
+  ${own.length ? `<button type="button" class="btn btn-sm btn-success mt-1 confirmown">Confirm all ${own.length}</button>` : ""} <span class="ownmsg text-xs opacity-70">${risky ? `${risky} reworded one${risky === 1 ? "" : "s"} wait${risky === 1 ? "s" : ""} for a check beside ${risky === 1 ? "its" : "their"} version.` : ""}</span></div></div>`;
 }
 
 export function fitTab(d: ReviewData, v: FitView, approve: string): string {
@@ -168,6 +194,7 @@ export function fitTab(d: ReviewData, v: FitView, approve: string): string {
   ${v.warnings?.length ? `<div class="alert alert-warning alert-soft text-sm"><span><b>Left off in 3 Fit checks: the Base Resume may need a rebuild.</b><ul class="list-disc pl-5">${v.warnings.map((w) => `<li>${esc(w.requirement)} <span class="opacity-70">· also ${w.earlier.map((e) => esc(`${e.company} (${e.jobTitle})`)).join(", ")}</span></li>`).join("")}</ul><span class="opacity-70">A yes to a Suggestion starts the rebuild; Approve stays the final yes (D5).</span></span></div>` : ""}
   <div id="chosen" class="text-xs opacity-70">Apply means go and fill the form; the Job counts as applied only when it is submitted.</div>
   ${approve}
+  ${ownChecks(v)}
   <div class="grid grid-cols-[1fr_22rem] gap-3"><div class="bg-white rounded shadow p-5 font-serif text-[13px] leading-snug">${paper(d, hits, v)}</div>
   <div class="relative margin">${numbered.map(({ n, s }) => note(s, n, v)).join("")}</div></div>
   ${gaps.length ? `<h3 class="font-bold">Gaps</h3><div class="grid md:grid-cols-2 gap-2">${gaps.map((g, i) => gapBox(g, i, v)).join("")}</div>` : ""}
@@ -202,6 +229,25 @@ document.addEventListener('click', (ev) => {
     if (note) send(card, 'did', { note });
     return;
   }
+  const ck = ev.target.closest('[data-check]');
+  if (ck) {
+    const box = ck.closest('.factcheck'), action = ck.dataset.check;
+    if (action === 'fix') { box.querySelector('.fixbox').classList.remove('hidden'); return; }
+    checkFacts([Number(box.dataset.fact)], action, '', box);
+    return;
+  }
+  const fx = ev.target.closest('.fixsend');
+  if (fx) {
+    const box = fx.closest('.factcheck'), text = box.querySelector('textarea').value.trim();
+    if (text) checkFacts([Number(box.dataset.fact)], 'fix', text, box);
+    return;
+  }
+  const co = ev.target.closest('.confirmown');
+  if (co) {
+    const box = co.closest('.owncheck');
+    checkFacts(box.dataset.facts.split(' ').map(Number), 'confirm', '', box);
+    return;
+  }
   const plus = ev.target.closest('.plus');
   if (plus) { plus.nextElementSibling.classList.toggle('hidden'); return; }
   const ls = ev.target.closest('.linesend');
@@ -230,6 +276,15 @@ document.addEventListener('click', (ev) => {
   if (l) { const n = document.querySelector('.note[data-s="' + l.dataset.ss.split(' ')[0] + '"]'); n && n.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 });
 document.querySelectorAll('.did').forEach(k => k.addEventListener('change', () => k.closest('.gap').querySelector('.didbox').classList.toggle('hidden', !k.checked)));
+// What I wrote down, checked from the page: a Read-back underneath (D15).
+function checkFacts(facts, action, text, box) {
+  if (window.lavish) {
+    window.lavish.queuePrompt('Check for ' + COMPANY + ' (Application #' + APP + '): ' + action + ' Fact ' + facts.join(', ') + (text ? ': ' + text : '') + '. Apply it as a Read-back (apply-readback.ts), then rebuild the page.', { tag: 'fact-check', text: action + ': Fact ' + facts.join(', '), element: box, data: { applicationId: APP, facts, action, text } });
+    window.lavish.sendQueuedPrompts && window.lavish.sendQueuedPrompts();
+  }
+  box.querySelectorAll('button').forEach(x => x.disabled = true);
+  const m = box.querySelector('.checkmsg, .ownmsg'); if (m) m.textContent = 'Sent: ' + action + '. The page updates when Claude has applied it.';
+}
 function placeNotes() {
   for (const col of document.querySelectorAll('.margin')) {
     let next = 0;

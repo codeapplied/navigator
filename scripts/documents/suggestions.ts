@@ -33,6 +33,15 @@ export interface Variant {
   source: keyof typeof SOURCES;
   facts: number[];
   basis?: string;
+  rests?: number[]; // the draft (unconfirmed) Facts it rests on, checked in the page (D15)
+}
+
+// A draft Fact checked inside the page (D15): `own` when it keeps the job
+// seeker's own words, so it confirms with the others in one press (D18);
+// otherwise it is reworded or inferred and asks for a check of its own.
+export interface Check {
+  id: number;
+  own: boolean;
 }
 
 export interface Suggestion {
@@ -48,6 +57,7 @@ export interface Suggestion {
   rec: "change" | "leave"; // Claude's recommendation
   needs: string[]; // job-needs tally codes the Job's line belongs to, for the posting counts
   variants?: Variant[]; // 2-3 versions of a better line (D12)
+  best?: number; // Claude's pick among the versions, pre-picked on the page (D16); 0 when left out
 }
 
 export type Answer = "versions" | "fine" | "did" | "untrue" | "pick" | "confirm" | "undo";
@@ -110,13 +120,13 @@ export function unconfirmedDraftFacts(suggestions: Suggestion[], confirmed: Set<
 // Which answers each state takes (D13). A version can be picked whenever the
 // note has versions; confirm needs a picked version from confirmed Facts.
 const NEXT: Record<SuggestionState, Partial<Record<Answer, SuggestionState>>> = {
-  open: { versions: "asked", did: "asked", fine: "fine", untrue: "untrue", pick: "picked" },
-  asked: { versions: "asked", did: "asked", fine: "fine", untrue: "untrue", pick: "picked" },
-  fine: { versions: "asked", did: "asked", pick: "picked" },
+  open: { versions: "asked", did: "asked", fine: "fine", untrue: "untrue", pick: "picked", confirm: "confirmed" },
+  asked: { versions: "asked", did: "asked", fine: "fine", untrue: "untrue", pick: "picked", confirm: "confirmed" },
+  fine: { versions: "asked", did: "asked", pick: "picked", confirm: "confirmed" },
   untrue: { versions: "asked", did: "asked" },
   picked: { pick: "picked", confirm: "confirmed", undo: "undone", fine: "fine", did: "asked" },
   confirmed: { undo: "undone" },
-  undone: { pick: "picked", versions: "asked", did: "asked", fine: "fine" },
+  undone: { pick: "picked", versions: "asked", did: "asked", fine: "fine", confirm: "confirmed" },
 };
 export function answer(state: StateFile, s: Suggestion, a: Answer, at: string, extra: { variant?: number; note?: string } = {}): StateFile {
   const from = stateOf(state, s.id);
@@ -124,7 +134,7 @@ export function answer(state: StateFile, s: Suggestion, a: Answer, at: string, e
   if (!to) throw new Error(`${s.id} is ${from}: it takes ${Object.keys(NEXT[from]).join(", ")}, not ${a}`);
   const prev = state.suggestions[s.id];
   let variant = prev?.variant;
-  if (a === "pick") {
+  if (a === "pick" || (a === "confirm" && from !== "picked")) {
     if (extra.variant == null || !s.variants?.[extra.variant]) throw new Error(`${s.id} has no version ${(extra.variant ?? -1) + 1}`);
     variant = extra.variant;
   }

@@ -25,7 +25,7 @@ import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMappi
 import { resumeChanges, wordDiff, type Change } from "./resume-diff";
 import { DECIDE_SCRIPT, fitData, type FitFile } from "./fit-page";
 import { FIT_CSS, FIT_SCRIPT, fitTab, printedLines, versionDiffs, type FitView } from "./fit-view";
-import { loadState, postingCounts, statePath, suggestionProblems, unconfirmedDraftFacts, type Suggestion } from "./suggestions";
+import { loadState, postingCounts, statePath, suggestionProblems, unconfirmedDraftFacts, type Check, type Suggestion } from "./suggestions";
 import { tally } from "../job-needs/job-needs";
 import { actPanel, badge, claimsOf, esc, factRow, ist, lazyFacts, listTab, loadFactViews, needTags, pageShell, whoBadge, type Claim, type FactView } from "./page-parts";
 
@@ -454,7 +454,7 @@ export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>,
 // the lines this Resume prints (a wrong one stops the build), the answers kept
 // beside it, and each Suggestion's posting counts from the job-needs tally.
 export function fitViewOf(portfolio: Database, nav: Database, path: string, d: ReviewData, content: Record<Market, unknown>): FitView & { postingText: string | null } {
-  const file = JSON.parse(readFileSync(path, "utf8")) as FitFile & { suggestions?: Suggestion[] };
+  const file = JSON.parse(readFileSync(path, "utf8")) as FitFile & { suggestions?: Suggestion[]; checks?: Check[] };
   const f = fitData(portfolio, nav, file);
   const suggestions = file.suggestions ?? [];
   const international = versionDiffs(claimsOf(content.india), claimsOf(content.international));
@@ -473,9 +473,23 @@ export function fitViewOf(portfolio: Database, nav: Database, path: string, d: R
     skipReason: f.skipReason,
     warnings: f.warnings,
     international,
+    pending: pendingChecks(portfolio, suggestions, file.checks ?? []),
     left: f.entries.filter((e) => e.section === "left").map((e) => ({ requirement: e.entry.requirement, verdict: e.entry.verdict, facts: e.facts })),
     postingText: f.share.postingText,
   };
+}
+
+// The draft Facts the versions rest on, still unconfirmed, with whether each
+// keeps the job seeker's own words (D15, D18). A confirmed one drops out.
+export function pendingChecks(portfolio: Database, suggestions: Suggestion[], checks: Check[]): Record<number, { statement: string; own: boolean }> {
+  const ids = [...new Set(suggestions.flatMap((s) => (s.variants ?? []).flatMap((v) => v.rests ?? [])))];
+  const out: Record<number, { statement: string; own: boolean }> = {};
+  for (const id of ids) {
+    const r = portfolio.query("SELECT statement, status FROM fact WHERE id = ?").get(id) as { statement: string; status: string } | null;
+    if (!r) throw new Error(`Fact ${id} does not exist`);
+    if (r.status !== "confirmed") out[id] = { statement: r.statement, own: checks.find((c) => c.id === id)?.own ?? false };
+  }
+  return out;
 }
 
 if (import.meta.main) {

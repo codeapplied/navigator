@@ -209,3 +209,29 @@ test("a note the job seeker started shows their words instead of a Job line (D14
   expect(html).toContain("<b>You asked:</b> <q>Cut: remove &quot;engineer&quot;</q>");
   expect(html).not.toContain("Job says: <q></q>");
 });
+
+test("Claude's pick opens pre-picked with one press to confirm it (D16)", () => {
+  const v = sugg({ best: 1, variants: [
+    { text: "Plain version", source: "fact", facts: [2] },
+    { text: "Best version", source: "fact", facts: [2] },
+  ] });
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v] }));
+  expect(html).toContain("Version 2 · ✅ from your Facts · <b>Claude's pick</b>");
+  expect(html).toContain(`data-answer="confirm" data-variant="1">Confirm Claude's pick`);
+  expect(html).toContain('data-answer="pick" data-variant="0">Use this one');
+});
+
+test("a version resting on a draft Fact shows it with Confirm, Fix and Drop; own words confirm together at the top (D15, D18)", () => {
+  const v = sugg({ variants: [{ text: "Sold HIEV with the chargers", source: "told", facts: [], basis: "your words", rests: [488, 489] }] });
+  const pending = { 488: { statement: "Elocity sells HIEV software.", own: true }, 489: { statement: "Used Pipedrive Pulse.", own: false } };
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], pending }));
+  expect(html).toContain('data-fact="488">I wrote down: <i>Elocity sells HIEV software.</i>');
+  expect(html).toContain("reworded: check it");
+  for (const a of ["confirm", "fix", "drop"]) expect(html).toContain(`data-check="${a}"`);
+  expect(html).toContain('class="alert alert-info alert-soft text-sm owncheck" data-facts="488"');
+  expect(html).toContain("Confirm all 1");
+  expect(html).toContain("1 reworded one waits for a check beside its version.");
+  expect(html).toContain("tag: 'fact-check'");
+  // A told version is never confirmed straight from the page: it is picked, then waits for its Facts.
+  expect(html).not.toContain("Confirm Claude's pick");
+});
