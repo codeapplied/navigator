@@ -5,7 +5,7 @@
 //   bun scripts/mail/gmail.ts login          print the sign-in link
 //   bun scripts/mail/gmail.ts finish         read the redirected address on stdin, save the token
 //   bun scripts/mail/gmail.ts list [n] [q]   the last n mails (default 5), newest first, each with its id; reads only
-//   bun scripts/mail/gmail.ts send --to <a> --subject <s> --body-file <f> [--ok <code>]   preview, then send on the code (#740)
+//   bun scripts/mail/gmail.ts send --to <a> --subject <s> --body-file <f> [--attach <file>] [--ok <code>]   preview, then send on the code (#740); one file up to 5 MB
 //   bun scripts/mail/gmail.ts label <id> <name>   add a label, made when missing
 //   bun scripts/mail/gmail.ts archive <id>        take the mail out of the Inbox
 //   bun scripts/mail/gmail.ts unarchive <id>      put it back in the Inbox
@@ -16,7 +16,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { GMAIL_SIGNIN, istDate, setExpires, VM_SETUP } from "../keys-expiring";
-import { checkHeaderText, checkOk, type Draft, parseSendArgs, preview } from "./send-gate";
+import { checkHeaderText, checkOk, type Draft, parseSendArgs, preview, readAttachment } from "./send-gate";
 
 export const MAIL_DIR = process.env.NAVIGATOR_MAIL_DIR ?? "/home/joy/.config/navigator-mail";
 export const SCOPE = "https://www.googleapis.com/auth/gmail.modify";
@@ -167,21 +167,44 @@ export async function listMails(n = 5, q = "", dir = MAIL_DIR): Promise<Row[]> {
 // RFC 2047: a non-ASCII subject travels as an encoded word; ASCII stays as typed.
 export const encodeSubject = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`);
 
+const b64lines = (b: Buffer) => b.toString("base64").replace(/(.{76})/g, "$1\r\n");
+const MIME_TYPES: Record<string, string> = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", txt: "text/plain", png: "image/png", jpg: "image/jpeg" };
+
 // The whole message as Gmail wants it: RFC 2822 text, base64url. The body goes
-// as base64 UTF-8 text/plain, so no body line can pose as a header.
+// as base64 UTF-8 text/plain, so no body line can pose as a header. With an
+// attachment it is multipart/mixed: the same text part, then the file.
 export function buildRaw(d: Draft): string {
-  const wrap = Buffer.from(d.body, "utf8").toString("base64").replace(/(.{76})/g, "$1\r\n");
-  const msg = [
+  const head = [
     `From: ${checkHeaderText("sender", d.from)}`,
     `To: ${checkHeaderText("recipient", d.to)}`,
     `Subject: ${encodeSubject(checkHeaderText("subject", d.subject))}`,
     "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=UTF-8",
-    "Content-Transfer-Encoding: base64",
-    "",
-    wrap,
-  ].join("\r\n");
-  return Buffer.from(msg, "utf8").toString("base64url");
+  ];
+  const text = ["Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64lines(Buffer.from(d.body, "utf8"))];
+  let msg: string[];
+  if (!d.attachment) msg = [...head, ...text];
+  else {
+    const a = d.attachment;
+    const name = checkHeaderText("attachment name", a.name);
+    const type = MIME_TYPES[name.split(".").pop()!.toLowerCase()] ?? "application/octet-stream";
+    // base64 never holds "=_", so the boundary can't appear inside a part.
+    const boundary = `=_navi_${a.sha256.slice(0, 16)}`;
+    msg = [
+      ...head,
+      `Content-Type: multipart/mixed; boundary="${boundary}"`,
+      "",
+      `--${boundary}`,
+      ...text,
+      `--${boundary}`,
+      `Content-Type: ${type}; name="${encodeSubject(name)}"`,
+      `Content-Disposition: attachment; filename="${encodeSubject(name)}"`,
+      "Content-Transfer-Encoding: base64",
+      "",
+      b64lines(a.data),
+      `--${boundary}--`,
+    ];
+  }
+  return Buffer.from(msg.join("\r\n"), "utf8").toString("base64url");
 }
 
 export type LabelInfo = { id: string; name: string; type?: string };
@@ -223,7 +246,7 @@ async function main(argv: string[], dir = MAIL_DIR) {
   } else if (cmd === "send") {
     const a = parseSendArgs(rest);
     const from = (await api("/profile", dir)).emailAddress as string;
-    const draft: Draft = { from, to: a.to, subject: a.subject, body: readFileSync(a.bodyFile, "utf8").replace(/\n$/, "") };
+    const draft: Draft = { from, to: a.to, subject: a.subject, body: readFileSync(a.bodyFile, "utf8").replace(/\n$/, ""), ...(a.attach ? { attachment: readAttachment(a.attach) } : {}) };
     buildRaw(draft); // refuse a bad header before any preview
     if (!a.ok) {
       console.log(preview(draft));
