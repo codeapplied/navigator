@@ -207,18 +207,27 @@ several links.
 
 ## Tools
 
-**T1. The category leads; the tool is named.** Every tool claim opens with
-the category a posting would recognise (CRM, lead enrichment, outbound
-sequencing, workflow automation) as its hook, and names the tool actually
-used (Pipedrive; Clay, Hunter, RocketReach) in the same Bullet, so exact-
-keyword screening still finds it. This applies to every tool, not only a
-Requirement translation.
+**T1. Bullets name the concept; tools live in Skills.** A Bullet says what
+the work was in terms any company recognises: a CRM, its pipelines and
+stages, lead enrichment, outbound sequencing, workflow automation, an
+internal system connecting separate tools, a charger-agnostic SaaS platform.
+It never names the vendor or product (Pipedrive, Clay, Hunter, HubSpot, an
+employer's own product such as HIEV). The tools actually used print in the
+Skills line (K1), where keyword screening still finds them. This applies to
+every tool and every Bullet, a Requirement translation included.
 - Checked by: reviewer
-- Source: the job seeker, 2026-09-28: "pipedrive is a CRM tool, instead of
-  using pipedrive. you can use the CRM as hook and then probably mention
-  pipedrive if needed", and, on keeping the tool named under the category:
-  "agree to this. and doesnt apply only for CRM framework. should be used
-  for others too if such things come up."
+- Source: the job seeker, 2026-11-18, on the Kameleoon review page (#1010
+  D20): "pipedrive is a crm and mentioning pipedrive narrows it down. So work
+  on that. rather than show that i know how crm works, whats stages, whats
+  pipelines and other things which will add value."; "again, pipedrive is
+  narrowing down. Since not all companies use pipedrive. But all the CRM are
+  same to an extent."; "unless the company i am applying is a ev charger
+  company they dont understand the context. example: hiev"; then "A" over
+  naming a tool only when the Job's posting names it. Reverses T1 of
+  2026-09-28 (d2bb1ad: "names the tool actually used ... in the same
+  Bullet"). The cost was put to the job seeker and accepted: about 65% of
+  keyword matches come from Bullets (the sources cited under K1), so a Job
+  that names these tools may match less.
 
 ## Skills
 
@@ -238,8 +247,7 @@ through Bullets and the Summary, never as a Skills word. A profile skill the
 job seeker named a trade skill (`profile_skill.trade_skill`, such as
 prospect new customers) prints as tier a. A Tool needs a Bullet on the page
 citing a Fact it is linked to in `builder_skill`; the Bullet need not name it
-(RocketReach and HubSpot under a lead-enrichment Bullet that names Clay and
-Hunter). The Summary doesn't count for a Tool. A Tool in the Selection's `keeps`
+(RocketReach and HubSpot under a lead-enrichment Bullet; T1). The Summary doesn't count for a Tool. A Tool in the Selection's `keeps`
 (resume.md, Build the Selection) needs its confirmed Fact but no Bullet. Put a Job's must-have Skills
 into a Bullet too, since screening reads Bullets first.
 - Checked by: `verify` (`skill-not-backed`: no profile skill, or tier c;
@@ -442,7 +450,8 @@ still sent the Base when the job seeker decides to apply.
 **B3. Skills considers the union of the target families' keywords.** The most
 frequent requirement terms across every target family, in the postings' own
 spelling, are the candidates. K1 decides which print, K2 how they are
-grouped, T1 how they read. Nothing is added for coverage alone.
+grouped, T1 that tools print here and not in Bullets. Nothing is added for
+coverage alone.
 - Checked by: writer (lists which family each Skills item serves)
 - Source: research B3, kept as the intake rule by the job seeker on
   2026-10-08 ("3a. agree"), who disagreed with dropping it.
