@@ -132,6 +132,66 @@ test("accessToken turns Google's invalid_grant into the sign-in line", async () 
   }
 });
 
+// --- --attach: one file, covered by the --ok code ---
+import { draftCode, parseSendArgs, preview, readAttachment } from "./send-gate";
+
+test("an attachment makes multipart/mixed: the text part, then the file, both decoding back", () => {
+  const dir = mkdtempSync(join(tmpdir(), "attach-"));
+  try {
+    const file = join(dir, "CV.pdf");
+    const bytes = Buffer.from("%PDF-1.4 fake ✓");
+    writeFileSync(file, bytes);
+    const msg = decode(buildRaw({ ...d, attachment: readAttachment(file) }));
+    const boundary = msg.match(/boundary="([^"]+)"/)![1];
+    const parts = msg.split(`--${boundary}`);
+    expect(parts.length).toBe(4); // head, text, file, closing "--"
+    expect(parts[3].trim()).toBe("--");
+    const [textHead, textBody] = parts[1].trim().split("\r\n\r\n");
+    expect(textHead).toContain("text/plain; charset=UTF-8");
+    expect(Buffer.from(textBody.replace(/\r\n/g, ""), "base64").toString("utf8")).toBe("Line one\nLine two");
+    const [fileHead, fileBody] = parts[2].trim().split("\r\n\r\n");
+    expect(fileHead).toContain('Content-Type: application/pdf; name="CV.pdf"');
+    expect(fileHead).toContain('Content-Disposition: attachment; filename="CV.pdf"');
+    expect(Buffer.from(fileBody.replace(/\r\n/g, ""), "base64").equals(bytes)).toBe(true);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("the --ok code covers the attached file: another file or changed bytes need a new yes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "attach-"));
+  try {
+    const file = join(dir, "CV.pdf");
+    writeFileSync(file, "one");
+    const one = draftCode({ ...d, attachment: readAttachment(file) });
+    writeFileSync(file, "two");
+    expect(draftCode({ ...d, attachment: readAttachment(file) })).not.toBe(one);
+    expect(one).not.toBe(draftCode(d));
+    expect(draftCode(d)).toBe(draftCode({ ...d })); // no attachment: the code it always was
+    expect(preview({ ...d, attachment: readAttachment(file) })).toContain("Attached: CV.pdf (1 KB, sha256 ");
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("--attach takes one file; a name with a line break or quote, or a file over 5 MB, is refused", () => {
+  const base = ["--to", "a@b.co", "--subject", "s", "--body-file", "f"];
+  expect(parseSendArgs([...base, "--attach", "x.pdf"]).attach).toBe("x.pdf");
+  expect(parseSendArgs(base).attach).toBeUndefined();
+  expect(() => parseSendArgs([...base, "--attach", "x.pdf", "--attach", "y.pdf"])).toThrow("one --attach");
+  const dir = mkdtempSync(join(tmpdir(), "attach-"));
+  try {
+    writeFileSync(join(dir, 'a"b.pdf'), "x");
+    expect(() => readAttachment(join(dir, 'a"b.pdf'))).toThrow("quote");
+    writeFileSync(join(dir, "a\nb.pdf"), "x");
+    expect(() => readAttachment(join(dir, "a\nb.pdf"))).toThrow("refused");
+    writeFileSync(join(dir, "big.pdf"), Buffer.alloc(5 * 1024 * 1024 + 1));
+    expect(() => readAttachment(join(dir, "big.pdf"))).toThrow("over 5 MB");
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
 test("recordSignIn writes the date 7 days on into the Gmail sign-in line", () => {
   const dir = mkdtempSync(join(tmpdir(), "gmail-"));
   try {

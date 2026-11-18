@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { istDate, keysExpiring, setExpires, VM_SETUP } from "./keys-expiring";
+import { GMAIL_SIGNIN, istDate, keysExpiring, setExpires, VM_SETUP } from "./keys-expiring";
 
 const DOC = [
   "- **GitHub key**: a token, created 2026-10-10, **expires 2027-04-10**. It reaches...",
@@ -36,7 +36,10 @@ test("a key with no expiry and the renew step's placeholder are never listed", (
 // The GitHub key (2027-04-10) is gone: #856 deleted it, and a date left in the doc would tell the job seeker to renew it.
 test("the real doc holds the Gmail sign-in's date (the board key's line went in #941)", async () => {
   const keys = keysExpiring(await Bun.file(VM_SETUP).text(), at("2030-01-01T00:00:00Z"));
-  expect(keys.map((k) => k.expires).sort()).toEqual(["2026-11-09"]);
+  // The date moves on each weekly renewal (`gmail.ts finish`), so check its shape, not its value.
+  expect(keys).toHaveLength(1);
+  expect(keys[0].name).toBe(GMAIL_SIGNIN);
+  expect(keys[0].expires).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
 
 test("the Gmail sign-in warns 2 days ahead, other keys keep 30 (#741)", () => {
