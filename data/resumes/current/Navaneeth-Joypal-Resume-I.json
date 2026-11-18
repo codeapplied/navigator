@@ -98,16 +98,22 @@
               ]
             },
             {
-              "text": "Created CRM dashboards and funnel reports that reps and the CEO used in biweekly and monthly reviews, pulling stage-conversion, lead-to-deal and stuck-deal figures on demand",
+              "text": "Created an estimated 7+ CRM dashboards and reports used in about 5-10 biweekly and monthly reviews; once the CRM cleanup made their stage-conversion figures usable, they led to changes in rep targets and follow-up rules",
               "facts": [
                 351,
                 352,
                 244,
-                251
+                251,
+                356,
+                500,
+                502,
+                505,
+                530,
+                533
               ]
             },
             {
-              "text": "Built AI-agent BANT lead scoring (hot, warm, cold) on an estimated 1,000 leads that reps worked first, routed into three pipelines by region",
+              "text": "Built three-tier AI-agent BANT lead scoring on an estimated 1,000 leads, routed by region into three pipelines; reps worked hot leads first, and hot leads replied or booked meetings 3+ times as often as cold",
               "facts": [
                 242,
                 358,
@@ -115,20 +121,24 @@
                 357,
                 257,
                 346,
-                255
+                255,
+                518,
+                520,
+                532
               ]
             },
             {
-              "text": "Connected enrichment and mailboxes to the CRM, routed tender-scanner output to a shared library and calendar, and used AI agents for manual steps in internal GTM systems",
+              "text": "Connected enrichment and mailboxes to the CRM, so reps stopped retyping leads and copying data between tools, saving the reps an estimated 9+ hours a week",
               "facts": [
-                260,
+                39,
                 366,
                 371,
-                39,
                 248,
                 290,
-                336,
-                338
+                487,
+                525,
+                526,
+                534
               ]
             },
             {
