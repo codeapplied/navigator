@@ -82,6 +82,11 @@ For a Job, this replaces SKILL.md steps 3–9.
    printed, each Suggestion numbered beside its line, the Gaps, the warning
    for a need left off in 3 Fit checks, Apply / Skip and, for Drafts, Approve.
 7. **Answers** come back from the page as prompts, one per press:
+   - **My picks** (`tag: review-batch`, D19): the page collects every press and
+     sends them together; act on `data.items` in order: `answer` and `react`
+     (keep, drop or edit a version, with reasons) through `suggestions.ts`, `check`
+     through `apply-readback.ts`, `line` and `gap` as below. Write the next
+     versions from the reasons and edits, then rebuild once.
    - **Suggestion** (`tag: suggestion`): record it with
      `bun scripts/documents/suggestions.ts answer <fit.json> <id> <answer>`
      (`did` and `pick` take the note or the version number). Write each

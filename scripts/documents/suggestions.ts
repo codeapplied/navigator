@@ -10,6 +10,8 @@
 //   bun scripts/documents/suggestions.ts answer <fit.json> <id> did "<what the job seeker did>"
 //   bun scripts/documents/suggestions.ts answer <fit.json> <id> pick <version number, from 1>
 //   bun scripts/documents/suggestions.ts answer <fit.json> <id> confirm|undo
+//   bun scripts/documents/suggestions.ts react <fit.json> <id> keep|drop <version> ["<reason>,<reason>"] ["<note>"]
+//   bun scripts/documents/suggestions.ts react <fit.json> <id> edit <version> "<edited text>"
 //   bun scripts/documents/suggestions.ts gap <fit.json> "<requirement>" "<what the job seeker did>"
 //   bun scripts/documents/suggestions.ts counts <fit.json>     (answers and undos, for box 6's measure)
 //
@@ -61,11 +63,15 @@ export interface Suggestion {
 }
 
 export type Answer = "versions" | "fine" | "did" | "untrue" | "pick" | "confirm" | "undo";
+// A reaction to one version (D19): kept or dropped with reasons, or edited by the
+// job seeker. It leaves the note's state as it is; Claude writes the next versions from it.
+export type Reaction = "keep" | "drop" | "edit";
+export const REASONS = ["not true", "too vague", "too long", "sounds inflated", "wrong emphasis"] as const;
 export type SuggestionState = "open" | "asked" | "fine" | "untrue" | "picked" | "confirmed" | "undone";
 export interface Entry {
   state: SuggestionState;
   variant?: number; // the picked version, from 0
-  history: { answer: Answer | "yes" | "no"; at: string; variant?: number; note?: string }[];
+  history: { answer: Answer | Reaction | "yes" | "no"; at: string; variant?: number; note?: string; reasons?: string[]; text?: string }[];
 }
 export interface StateFile {
   suggestions: Record<string, Entry>;
@@ -148,6 +154,23 @@ export function answer(state: StateFile, s: Suggestion, a: Answer, at: string, e
   return { ...state, suggestions: { ...state.suggestions, [s.id]: { state: to, ...(variant != null ? { variant } : {}), history: [...(prev?.history ?? []), h] } } };
 }
 
+export function react(state: StateFile, s: Suggestion, r: Reaction, at: string, extra: { variant: number; reasons?: string[]; note?: string; text?: string }): StateFile {
+  if (!s.variants?.[extra.variant]) throw new Error(`${s.id} has no version ${extra.variant + 1}`);
+  if (r === "edit" && !extra.text?.trim()) throw new Error("an edit needs the edited text");
+  const bad = (extra.reasons ?? []).filter((x) => !(REASONS as readonly string[]).includes(x));
+  if (bad.length) throw new Error(`unknown reason: ${bad.join(", ")}`);
+  const prev = state.suggestions[s.id] ?? { state: "open" as SuggestionState, history: [] };
+  const h = { answer: r, at, variant: extra.variant, ...(extra.reasons?.length ? { reasons: extra.reasons } : {}), ...(extra.note?.trim() ? { note: extra.note.trim() } : {}), ...(extra.text?.trim() ? { text: extra.text.trim() } : {}) };
+  return { ...state, suggestions: { ...state.suggestions, [s.id]: { ...prev, history: [...prev.history, h] } } };
+}
+
+// The job seeker's latest reaction to each version of a note.
+export function reactionsOf(state: StateFile, id: string): Record<number, { answer: Reaction; reasons?: string[]; note?: string; text?: string }> {
+  const out: Record<number, { answer: Reaction; reasons?: string[]; note?: string; text?: string }> = {};
+  for (const h of state.suggestions[id]?.history ?? []) if ((h.answer === "keep" || h.answer === "drop" || h.answer === "edit") && h.variant != null) out[h.variant] = { answer: h.answer, reasons: h.reasons, note: h.note, text: h.text };
+  return out;
+}
+
 export function addGapNote(state: StateFile, fitCheck: FitCheckEntry[], requirement: string, note: string, at: string): StateFile {
   if (!fitCheck.some((e) => e.requirement === requirement && e.verdict === "gap")) throw new Error(`"${requirement}" is not a Gap of this Fit check`);
   if (!note.trim()) throw new Error("a Gap note needs what the job seeker did");
@@ -189,6 +212,13 @@ if (import.meta.main) {
     const next = answer(loadState(path), s, a, now, extra);
     writeFileSync(path, JSON.stringify(next, null, 2) + "\n");
     console.log(`${s.id}: ${stateOf(next, s.id)}${pickedOf(next, s.id) != null ? `, version ${pickedOf(next, s.id)! + 1}` : ""}`);
+  } else if (cmd === "react" && rest.length >= 3) {
+    const s = (fit.suggestions ?? []).find((x) => x.id === rest[0]);
+    if (!s) throw new Error(`no Suggestion ${rest[0]} in ${fitPath}`);
+    const r = rest[1] as Reaction, variant = Number(rest[2]) - 1;
+    const extra = r === "edit" ? { variant, text: rest[3] } : { variant, reasons: rest[3] ? rest[3].split(",").map((x) => x.trim()).filter(Boolean) : [], note: rest[4] };
+    writeFileSync(path, JSON.stringify(react(loadState(path), s, r, now, extra), null, 2) + "\n");
+    console.log(`${s.id} version ${variant + 1}: ${r}`);
   } else if (cmd === "gap" && rest.length === 2) {
     writeFileSync(path, JSON.stringify(addGapNote(loadState(path), fit.fitCheck, rest[0], rest[1], now), null, 2) + "\n");
     console.log(`Gap note kept for a Read-back: ${rest[0]}`);

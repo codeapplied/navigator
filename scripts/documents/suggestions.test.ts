@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addGapNote, answer, counts, emptyState, loadState, pickedOf, postingCounts, stateOf, statePath, suggestionProblems, unconfirmedDraftFacts, type Suggestion } from "./suggestions";
+import { addGapNote, answer, counts, react, reactionsOf, emptyState, loadState, pickedOf, postingCounts, stateOf, statePath, suggestionProblems, unconfirmedDraftFacts, type Suggestion } from "./suggestions";
 import type { FitCheckEntry } from "./log";
 
 const fitCheck: FitCheckEntry[] = [
@@ -101,4 +101,17 @@ test("the answers sit in the Job's Drafts folder, and posting counts come from t
 test("a Suggestion from the job seeker's own note needs no Job line (D14)", () => {
   expect(suggestionProblems([s({ requirement: "", asked: "Cut: remove engineer" })], fitCheck, ["Built a Clay waterfall"])).toEqual([]);
   expect(suggestionProblems([s({ requirement: "" })], fitCheck, ["Built a Clay waterfall"]).join("\n")).toContain("is not a requirement");
+});
+
+test("keep, drop and edit a version are recorded with reasons and leave the note's state as it is (D19)", () => {
+  let st = answer(emptyState(), versions, "versions", "t1");
+  st = react(st, versions, "drop", "t2", { variant: 0, reasons: ["too long", "sounds inflated"], note: "cut the numbers" });
+  st = react(st, versions, "keep", "t3", { variant: 1 });
+  expect(stateOf(st, "s1")).toBe("asked");
+  expect(reactionsOf(st, "s1")).toEqual({ 0: { answer: "drop", reasons: ["too long", "sounds inflated"], note: "cut the numbers", text: undefined }, 1: { answer: "keep", reasons: undefined, note: undefined, text: undefined } });
+  st = react(st, versions, "edit", "t4", { variant: 0, text: "Built an ICP-led list of 634 contacts" });
+  expect(reactionsOf(st, "s1")[0]).toMatchObject({ answer: "edit", text: "Built an ICP-led list of 634 contacts" });
+  expect(() => react(st, versions, "drop", "t", { variant: 0, reasons: ["meh"] })).toThrow("unknown reason");
+  expect(() => react(st, versions, "edit", "t", { variant: 0, text: " " })).toThrow("needs the edited text");
+  expect(() => react(st, versions, "keep", "t", { variant: 7 })).toThrow("no version 8");
 });

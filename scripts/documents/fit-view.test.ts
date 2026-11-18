@@ -6,7 +6,7 @@ const fact = (id: number): FactView => ({
   id, statement: `Fact ${id}`, ownership: "sole", happenedOn: null, used: true, numbers: [], sources: [], limits: [], openQuestions: [], history: [], skills: [], traits: [], needs: [],
 });
 import { printedLines, versionDiffs, type FitView } from "./fit-view";
-import { answer, emptyState, type Suggestion } from "./suggestions";
+import { answer, emptyState, react, type Suggestion } from "./suggestions";
 
 function data(): ReviewData {
   return {
@@ -122,7 +122,7 @@ test("every line with Facts says which Job lines it answers, or none, and any li
   expect(html).toMatch(/Audited 222 fields<span class="badge[^"]*">answers none of this Job's lines<\/span>/);
   expect(html).toContain('data-line="Audited 222 fields"');
   for (const a of ["Reword", "Move up", "Move down", "Cut", "Comment"]) expect(html).toContain(`value="${a}"`);
-  expect(html).toContain("tag: 'line-note'");
+  expect(html).toContain("{ kind: 'line', line: box.dataset.line, action, note }");
   expect(html).toContain("A cut still waits for your confirm.");
 });
 
@@ -130,7 +130,7 @@ test("each Gap has an I did this box that sends a gap-did prompt and writes no F
   const html = renderReviewPage(data(), pages, undefined, undefined, fit());
   expect(html).toContain('data-req="Run SEA campaigns"');
   expect(html).toContain("I did this");
-  expect(html).toContain("tag: 'gap-did'");
+  expect(html).toContain("{ kind: 'gap', requirement: g.dataset.req, note }");
   expect(html).toContain("becomes a Fact only after you confirm it in a Read-back");
   expect(html).toContain("Not on the Resume (1)");
 });
@@ -153,10 +153,12 @@ test("Apply / Skip and Approve keep their prompts, and the one Approve button mo
   expect(html).toContain('id="skip"');
 });
 
-test("an answer goes to the chat at once as a suggestion prompt", () => {
+test("every press goes into Your picks, and one Send sends them all as a review-batch prompt (D19)", () => {
   const html = renderReviewPage(data(), pages, undefined, undefined, fit());
-  expect(html).toContain("tag: 'suggestion'");
-  expect(html).toContain("data: Object.assign({ applicationId: APP, id, answer }, extra)");
+  expect(html).toContain("tag: 'review-batch', text: 'My picks: ' + items.length, element: send, data: { applicationId: APP, items } }");
+  expect(html).toContain("Send my picks");
+  expect(html).toContain("Nothing is sent until you press Send");
+  expect(html).not.toContain("tag: 'suggestion'");
   expect(html).toContain("const COMPANY = \"Kameleoon\", APP = 30;");
 });
 
@@ -231,7 +233,24 @@ test("a version resting on a draft Fact shows it with Confirm, Fix and Drop; own
   expect(html).toContain('class="alert alert-info alert-soft text-sm owncheck" data-facts="488"');
   expect(html).toContain("Confirm all 1");
   expect(html).toContain("1 reworded one waits for a check beside its version.");
-  expect(html).toContain("tag: 'fact-check'");
+  expect(html).toContain("{ kind: 'check', facts: [Number(box.dataset.fact)], action }");
   // A told version is never confirmed straight from the page: it is picked, then waits for its Facts.
   expect(html).not.toContain("Confirm Claude's pick");
+});
+
+test("each version shows what changed against the line, its length against now, keep / drop with reasons, and an edit box (D19)", () => {
+  const long = "Built a Clay waterfall " + "that qualified many projects ".repeat(6);
+  const v = sugg({ variants: [{ text: "Built an ICP-led Clay waterfall", source: "fact", facts: [2] }, { text: long, source: "fact", facts: [2] }] });
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v] }));
+  expect(html).toContain("Built <ins>an</ins> <ins>ICP-led</ins> Clay waterfall");
+  expect(html).toContain("about 1 line, same as now");
+  expect(html).toContain("1 more than now: may push the page over");
+  for (const t of ['data-react="keep"', 'data-react="drop"', 'data-react="edit"', 'data-reason="not true"', 'data-reason="sounds inflated"', "Add to my picks", "Add my edit to my picks"]) expect(html).toContain(t);
+});
+
+test("a version's last keep, drop or edit shows under it", () => {
+  const v = sugg({ variants: [{ text: "Built an ICP-led list", source: "fact", facts: [2] }] });
+  const state = react(emptyState(), v, "drop", "t", { variant: 0, reasons: ["too long"], note: "shorter" });
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state }));
+  expect(html).toContain("You said: 👎 drop · too long · shorter");
 });
