@@ -44,7 +44,8 @@ export type Check =
   | "self-assessment-in-sent"
   | "applicant-field-unknown"
   | "layout-edge"
-  | "layout-gap";
+  | "layout-gap"
+  | "repeated-verb";
 
 export interface Finding {
   check: Check;
@@ -354,9 +355,13 @@ export function verifyLinks(db: Database, links: { where: string; url: string }[
 // A Summary is not a Bullet: it restates what the Bullets show. A Tool the
 // job seeker kept (content.keeps, #765) needs its linked confirmed Fact but no
 // Bullet: they chose it knowing a Tool shown only in Skills ranks lower.
+// A Tool the job seeker says they can use today (skill.proficiency 'can use
+// today', #1010 D23) prints on that word alone, held as a confirmed Fact: the
+// Skills line says what they can do, the Bullets what they did.
 export function verifySkills(db: Database, content: ResumeContent): Finding[] {
   const findings: Finding[] = [];
   const kept = new Set((content.keeps ?? []).map((k) => k.item));
+  const canUse = (item: string) => !!db.query("SELECT 1 FROM builder_skill WHERE name = ? AND kind = 'tool' AND proficiency = 'can use today'").get(item);
   const bulletFacts = new Set(claimsOf(content).filter((c) => c.where.includes(", bullet ")).flatMap((c) => c.facts));
   for (const s of content.sections) {
     if (s.type !== "skills") continue;
@@ -374,7 +379,7 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
         } else {
           const facts = (db.query("SELECT fact_id FROM builder_skill WHERE name = ? AND kind = 'tool'").all(item) as { fact_id: number }[]).map((r) => r.fact_id);
           if (!facts.length) add("skill-not-linked", `"${item}" is not a tool linked to a confirmed Fact`);
-          else if (!facts.some((f) => bulletFacts.has(f)) && !kept.has(item)) add("skill-not-shown", `"${item}" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to`);
+          else if (!facts.some((f) => bulletFacts.has(f)) && !kept.has(item) && !canUse(item)) add("skill-not-shown", `"${item}" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to`);
         }
       }
     }
@@ -382,10 +387,25 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
   return findings;
 }
 
+// Quality bar V1 (#1010 D21): within one Entry, no two Bullets open with the
+// same verb, so the lines stay distinct on a skim. Checked on every build.
+export function verifyVerbs(content: ResumeContent): Finding[] {
+  const findings: Finding[] = [];
+  for (const sec of content.sections as any[]) for (const e of sec.entries ?? []) {
+    const seen = new Map<string, number>();
+    (e.bullets ?? []).forEach((b: { text: string }, i: number) => {
+      const verb = b.text.trim().split(/[\s:;,]+/)[0].toLowerCase();
+      if (seen.has(verb)) findings.push({ check: "repeated-verb", where: `${sec.type}: ${e.org ?? e.school}, bullet ${i + 1}`, message: `opens with "${verb}", like bullet ${seen.get(verb)! + 1} of the same entry: give it its own verb (Quality bar V1)` });
+      else seen.set(verb, i);
+    });
+  }
+  return findings;
+}
+
 export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages: number; links: string[] }): Finding[] {
   const links = linksOf(content);
   if (pdf) for (const url of pdf.links) links.push({ where: "PDF", url });
-  const findings = [...verifyClaims(db, claimsOf(content), { lineEvidence: true }), ...verifyLinks(db, links), ...verifySkills(db, content)];
+  const findings = [...verifyClaims(db, claimsOf(content), { lineEvidence: true }), ...verifyLinks(db, links), ...verifySkills(db, content), ...verifyVerbs(content)];
   if (pdf && pdf.pages !== 1) findings.push({ check: "page-count", where: "PDF", message: `${pdf.pages} pages; every Resume is one page` });
   return findings;
 }

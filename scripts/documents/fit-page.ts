@@ -1,10 +1,8 @@
-// The Fit check page (#237): one Job's needs against the Base Resume, on a
-// Lavish page instead of in chat. Claude judges each need and writes the Fit
-// check file; this builds the page from it and the Share's saved posting text.
-// The job seeker decides Apply or Skip there; Claude then runs the matching
-// command below.
+// The Fit check (#237): one Job's needs against the Base Resume. Claude judges
+// each need and writes the Fit check file; the one review page shows it
+// (review-page.ts --fit, #1010). The job seeker decides Apply or Skip there;
+// Claude then runs the matching command below.
 //
-//   bun scripts/documents/fit-page.ts build <fit.json> [out.html]
 //   bun scripts/documents/fit-page.ts apply <fit.json>             (keeps the Application prospect)
 //   bun scripts/documents/fit-page.ts skip <fit.json> "<reason>"   (sets it skipped)
 //   bun scripts/documents/fit-page.ts submit <fit.json>            (after the form is submitted: saves the Fit check)
@@ -14,11 +12,10 @@
 //   "facts": [ids], "onBase": bool}], "translations"?: [...]}
 // A skipped Job's Fit check is not kept (ADR 0006); only submit writes it.
 import { Database } from "bun:sqlite";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
 import { backupDb } from "../backups";
-import { NAVIGATOR_DB, PORTFOLIO_DB, openDb } from "../data-dir";
-import { actPanel, esc, factRow, ist, jsStr, lazyFacts, listTab, loadFactViews, pageShell, type FactView, type Tab } from "./page-parts";
+import { NAVIGATOR_DB, openDb } from "../data-dir";
+import { jsStr, loadFactViews, type FactView } from "./page-parts";
 import { currentBase, fitCheckProblems, leftOffBase, sendBase, type FitCheckEntry, type Translation } from "./log";
 
 type Market = "india" | "international";
@@ -110,74 +107,11 @@ export function fitData(portfolio: Database, nav: Database, file: FitFile, built
   };
 }
 
-// ---------- rendering ----------
+// ---------- the page ----------
 
-const verdictBadge: Record<string, string> = { direct: "badge-success", adjacent: "badge-info", translated: "badge-warning", gap: "badge-error" };
-const ACT = { actions: ["Comment"], reaches: ["this need", "every Fit check (a rule)"], hint: "Disagree? Say why: Claude fixes the Fit check before it is saved" };
-const FACT_OPTS = { labels: { in: "On the base", out: "Off the base" }, act: ACT };
-
-function needCard(v: FitEntryView, i: number): string {
-  const { entry: e } = v;
-  const facts = v.facts.length ? lazyFacts(`${v.facts.length} Fact${v.facts.length > 1 ? "s" : ""} behind it`, v.facts.map((f) => factRow(f, "Fit check", FACT_OPTS)).join("")) : `<div class="text-xs opacity-70">No Fact backs this need.</div>`;
-  const where = v.section === "on" ? "On the Resume" : v.section === "left" ? "Left off the Resume" : "Gap";
-  return `<div class="card card-border bg-base-100 need" data-section="${v.section}"><div class="card-body p-3 gap-1">
-  <blockquote class="font-serif border-l-4 border-primary pl-2">${esc(e.requirement)}</blockquote>
-  <div class="flex flex-wrap items-center gap-2"><span class="badge badge-sm ${verdictBadge[e.verdict]}">${esc(e.verdict)}</span><span class="badge badge-sm badge-outline">${where}</span></div>
-  ${facts}
-  ${actPanel(`need-${i}`, e.requirement, where, ACT)}
-</div></div>`;
-}
-
-function sectionTab(d: FitData, s: Section, empty: string): string {
-  const cards = d.entries.map((v, i) => (v.section === s ? needCard(v, i) : "")).join("");
-  return cards || `<div class="text-sm opacity-70">${empty}</div>`;
-}
-
-export function renderFitPage(d: FitData): string {
-  const count = (s: Section) => d.entries.filter((v) => v.section === s).length;
-  const a = d.application;
-  const warn = d.warnings.length
-    ? `<div class="alert alert-warning alert-soft text-sm"><span><b>Left off in 3 Fit checks: the Base Resume may need a rebuild.</b><ul class="list-disc pl-5">${d.warnings
-        .map((w) => `<li>${esc(w.requirement)} <span class="opacity-70">· also ${w.earlier.map((e) => esc(`${e.company} (${e.jobTitle})`)).join(", ")}</span></li>`)
-        .join("")}</ul><span class="opacity-70">This only warns. A rebuild starts in chat.</span></span></div>`
-    : "";
-  const decide = `<div class="stats stats-vertical md:stats-horizontal bg-base-100 w-full">
-    <div class="stat"><div class="stat-title">On the Resume</div><div class="stat-value text-2xl text-success">${count("on")}</div></div>
-    <div class="stat"><div class="stat-title">Left off</div><div class="stat-value text-2xl text-warning">${count("left")}</div></div>
-    <div class="stat"><div class="stat-title">Gaps</div><div class="stat-value text-2xl text-error">${count("gap")}</div></div></div>
-  ${warn}
-  <div class="card bg-base-100"><div class="card-body gap-2">
-    <div class="text-sm"><b>${esc(a.company)}</b> · ${esc(a.jobTitle)} <span class="opacity-60">· ${esc(d.market)} Base Resume #${d.base.id}</span></div>
-    <div class="flex flex-wrap items-center gap-2">
-      <button type="button" id="apply" class="btn btn-primary btn-sm">Apply</button>
-      <button type="button" id="skip" class="btn btn-sm">Skip</button>
-      <input id="reason" class="input input-sm flex-1 min-w-48" placeholder="Why skip? (shown on a Skip)" value="${esc(d.skipReason)}">
-    </div>
-    <div id="chosen" class="text-sm opacity-70">Apply means go and fill the form; the Job counts as applied only when it is submitted. Press <b>Send to Agent</b> after choosing.</div>
-  </div></div>`;
-  const posting = `<div class="card bg-base-100"><div class="card-body text-sm"><div class="opacity-60">${esc(d.share.kind)} · ${esc(d.share.source)}</div>${
-    d.share.postingText ? `<div class="whitespace-pre-wrap font-serif">${esc(d.share.postingText)}</div>` : `<div class="opacity-70">No posting text was saved for this Share.</div>`
-  }</div></div>`;
-  const tabs: Tab[] = [
-    ["decide", "Decide", decide],
-    ["on", `On the Resume (${count("on")})`, sectionTab(d, "on", "Nothing in this posting is on the Base Resume.")],
-    ["left", `Left off (${count("left")})`, sectionTab(d, "left", "Nothing the Portfolio backs was left off the Resume.")],
-    ["gap", `Gaps (${count("gap")})`, sectionTab(d, "gap", "No Gaps.")],
-    ["posting", "Posting", posting],
-    ["list", "Your list (0)", listTab()],
-  ];
-  return pageShell({
-    title: `Fit check: ${a.company}`,
-    tabs,
-    script: DECIDE_SCRIPT(a),
-    listKey: "fit-list",
-    listLabel: "Fit check list:",
-    listPrompt: `Act on every comment in my Fit check list for ${a.company} (Application #${a.id}) and report each ID: fix the Fit check file where I am right, say why where it stands, and rebuild the page.`,
-    whyPrompt: `'Why is "' + c.label + '" (' + c.section + ') judged this way? Give the full reasoning: the Facts, the verdict, and what the Base Resume shows.'`,
-  }).replace("</main>", `<div class="text-xs opacity-60">Built ${esc(ist(d.builtAt))} against Base Resume #${d.base.id}, approved ${esc(ist(d.base.createdAt))}.</div></main>`);
-}
-
-const DECIDE_SCRIPT = (a: FitData["application"]) => `
+// The Fit check shows on the one review page (#1010, D1): review-page.ts --fit
+// opens on the Job's tab (fit-view.ts). DECIDE_SCRIPT is its Apply / Skip.
+export const DECIDE_SCRIPT = (a: FitData["application"]) => `
 function choose(decision) {
   const reason = document.getElementById('reason').value.trim();
   if (decision === 'skip' && !reason) { document.getElementById('chosen').textContent = 'Give a reason to skip.'; return; }
@@ -218,19 +152,13 @@ export function submitFit(db: Database, file: FitFile, sentAt: string): number {
 if (import.meta.main) {
   const [cmd, path, ...rest] = process.argv.slice(2);
   const usage = () => {
-    console.error('Usage: bun scripts/documents/fit-page.ts build <fit.json> [out.html] | apply <fit.json> | skip <fit.json> "<reason>" | submit <fit.json>');
+    console.error('Usage: bun scripts/documents/fit-page.ts apply <fit.json> | skip <fit.json> "<reason>" | submit <fit.json>\nThe page: bun scripts/documents/review-page.ts <out.html> --fit <fit.json> [--india <draft.json> --international <draft.json>]');
     process.exit(1);
   };
   if (!path) usage();
   const file = JSON.parse(readFileSync(path, "utf8")) as FitFile;
   const now = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  if (cmd === "build") {
-    const out = rest[0] ?? join(import.meta.dir, "..", "..", ".lavish", `fit-${file.applicationId}.html`);
-    const data = fitData(openDb(PORTFOLIO_DB, { readonly: true }), openDb(NAVIGATOR_DB, { readonly: true }), file);
-    mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, renderFitPage(data));
-    console.log(out);
-  } else if (cmd === "apply") {
+  if (cmd === "apply") {
     applyJob(openDb(NAVIGATOR_DB, { readonly: true }), file.applicationId);
     console.log(`Application #${file.applicationId} stays prospect`);
   } else if (cmd === "skip" && rest[0]) {

@@ -86,9 +86,13 @@ export function removeDraft(folder: string, name: string): void {
   tidyDraftsFolder(folder);
 }
 
-/** Removes a Drafts folder holding nothing but outcomes files. */
+/**
+ * Removes a Drafts folder holding nothing but outcomes files. A Job's
+ * Suggestion answers (suggestions.outcomes.json, #1010) keep it: the review
+ * page reads them back, so a send must not reset the job seeker's answers.
+ */
 export function tidyDraftsFolder(folder: string): void {
-  if (existsSync(folder) && readdirSync(folder).every((f) => f.endsWith(".outcomes.json"))) rmSync(folder, { recursive: true, force: true });
+  if (existsSync(folder) && readdirSync(folder).every((f) => f.endsWith(".outcomes.json") && f !== "suggestions.outcomes.json")) rmSync(folder, { recursive: true, force: true });
 }
 
 /** removeDraft() for a send: the Draft is named by the Document's file, or by `draft` when its name differs. */

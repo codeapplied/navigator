@@ -2,7 +2,7 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createSchema, COMPETENCY_SEED_SQL } from "../portfolio/schema";
-import { loadFactViews } from "./page-parts";
+import { actPanel, loadFactViews } from "./page-parts";
 
 test("a Fact's Claim limits include those tied to its Experience, not only those on the Fact", () => {
   const db = new Database(":memory:");
@@ -19,4 +19,12 @@ test("a Fact's Claim limits include those tied to its Experience, not only those
   nav.exec("CREATE TABLE sent_document (id INTEGER, created_at TEXT, content TEXT, kind TEXT)");
   const views = loadFactViews(db, nav, { usedFacts: new Set(), needsOf: new Map() });
   expect(views[1].limits.map((l) => l.subject)).toEqual(["Deck"]);
+});
+
+test("the act panel has no Kind or Reach menu: one note box and a reach chip starting at Claude picks (#1010 D10)", () => {
+  const html = actPanel("bullet-1-0", "Elocity bullet 1", "Experience");
+  expect(html).not.toContain("<select");
+  expect(html).toContain("<textarea");
+  expect(html).toContain('data-reach="Claude picks"');
+  expect(html).toContain("every Resume (a rule)");
 });

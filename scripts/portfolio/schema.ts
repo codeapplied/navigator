@@ -582,8 +582,9 @@ CREATE VIEW builder_party AS
   SELECT ep.id, ep.experience_id, ep.role, ep.note, p.kind, p.name
   FROM experience_party ep JOIN party p ON p.id = ep.party_id WHERE ep.status='confirmed';
 -- one row per (Skill or Tool, confirmed Fact that shows it)
+-- proficiency: 'can use today' when the job seeker's word is the evidence (#1010 D23).
 CREATE VIEW builder_skill AS
-  SELECT s.id, s.name, s.kind, sf.fact_id
+  SELECT s.id, s.name, s.kind, sf.fact_id, s.proficiency
   FROM skill s JOIN skill_fact sf ON sf.skill_id = s.id JOIN fact f ON f.id = sf.fact_id WHERE f.status='confirmed';
 -- one row per Skill or Tool with the profile skill it stands for (#756).
 -- whole_person: the transversal group (thinking, social interaction, attitudes

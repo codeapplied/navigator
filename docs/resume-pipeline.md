@@ -96,7 +96,7 @@ flowchart TD
 4. **Line drill**: each line resting on Line evidence gets a blind recompute of its number and a mock interview, with a prep card first; they answer and make each call (`docs/agents/line-drill.md`, #814).
 5. **Review**: on the Resume review page in Lavish, the page as printed sits beside every Workstream, In or Out, with the reason and who decided; each line shows its Line evidence (working, "no result yet" and "estimated" tags, a red mark when it has no record and no Fact, #813; its drill and recompute, #814); they act on any item there.
 6. **Approve**: their approval words are saved with every write; the Approve press also confirms the Line evidence of every approved line, through `finalize` (#813).
-7. **Per Job**: they see the Fit check on its own page in Lavish (`scripts/documents/fit-page.ts`, #237), then decide Apply or Skip there.
+7. **Per Job**: they see the Fit check on the one review page in Lavish, opened with `--fit` on the Job's tab (#237, #1010): the Resume as printed, each Suggestion numbered beside its line, the Gaps with an I did this box; they answer each Suggestion and decide Apply or Skip there.
 
 ## Known problems
 
@@ -121,11 +121,12 @@ Each links to its issue; a closed issue means the problem is fixed.
 | Build | `resume/build.ts`, `resume/template.tex` | Selection JSON to a one-page PDF (Tectonic) |
 | Checks | `resume/verify.ts`, `resume/layout.ts`, `resume/parse-check.ts` | Claims vs Facts or drilled Line evidence (#815), numbers, Claim limits, layout, 5 parser readings |
 | Cold reviewer | `.claude/agents/yaarjoy-navi-resume-review.md` | Recruiter-style read of the PDF |
-| Review page | `scripts/documents/review-page.ts` | The Resume beside every Workstream, In or Out, built for Lavish |
+| Review page | `scripts/documents/review-page.ts` | The Resume beside every Workstream, In or Out, built for Lavish; with `--fit`, the one page for a Job, opening on its tab (`fit-view.ts`, #1010) |
+| Suggestions | `scripts/documents/suggestions.ts` | checks each Suggestion against the printed lines; `answer` and `gap` record the job seeker's presses beside the Fit check file |
 | Workstreams | `workstream`, `workstream_fact` in portfolio.db | Each Experience's Facts grouped by piece of work |
 | Drafts | `navigator-data/drafts/issue-<n>/` or `job-<id>/` (`scripts/data-dir.ts`) | Every Document kind's Draft and its outcomes file, outside the worktree; committed with the data history; finalize or send removes that Draft's files (#774, ADR 0010) |
 | Current Resume | `data/resumes/current/` | The two PDFs to send, with their Selection JSON |
 | Logging | `scripts/documents/log.ts` | `logDocument`, `currentBase`, `sendBase`, the Fit check |
-| Fit check page | `scripts/documents/fit-page.ts` (shared parts in `page-parts.ts`) | builds one Job's page; `apply`, `skip`, `submit` act on the job seeker's choice |
+| Fit check | `scripts/documents/fit-page.ts` (shared parts in `page-parts.ts`) | reads one Job's Fit check for the review page; `apply`, `skip`, `submit` act on the job seeker's choice |
 | Outcomes | `docs/fit-playbook.md` | Patterns learned from real outcomes |
 | Shares | `navigator.db` `posting_share`, `posting_need`; `scripts/job-needs/job-needs.ts` | Each shared posting's needs in its own words; the tally that makes the Requirement list |
