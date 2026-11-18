@@ -56,8 +56,8 @@ prompt (#1015).
   dashboards" carries no claim that each review changed something (the PR
   #1020 review).
 
-Done when every activity has a picked line, a "none of these" or a "?"
-saved.
+Done when every activity that got a pick-list has a picked line, a "none of
+these" or a "?" saved.
 
 ## 2. Show a Memory prompt
 
