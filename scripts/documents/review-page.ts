@@ -3,13 +3,15 @@
 // why, and acts on any of it in Lavish. The page is the job seeker's only
 // window into the data, so it shows as much of it as it can.
 //
-//   bun scripts/documents/review-page.ts [out.html] [--india <selection.json> --international <selection.json>]
+//   bun scripts/documents/review-page.ts [out.html] [--india <selection.json> --international <selection.json>] [--fit <fit.json>]
 //
 // writes .lavish/resume-review.html by default; --outcomes <file> (default
 // <draft>.outcomes.json beside the Drafts) shows Change outcomes (#700); open it with lavish-axi. With
 // the two Draft Selections it reviews the Draft instead of the current base,
 // shows the PDFs beside them (same name, .pdf) on its Resume tab, and every
-// edit against the current base, before and after, on its Changes tab.
+// edit against the current base, before and after, on its Changes tab. With a
+// Job's Fit check file (--fit) it is the one page for that Job (#1010): it opens
+// on the Job's tab, the Resume with each Suggestion numbered beside its line.
 import { Database } from "bun:sqlite";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,6 +23,10 @@ import { lineStatus, type LineStatus } from "../portfolio/line-drill";
 import { currentBase, type CurrentBase, type ReviewChoice, type RequirementMapping, type SectionVerdict } from "./log";
 
 import { resumeChanges, wordDiff, type Change } from "./resume-diff";
+import { DECIDE_SCRIPT, fitData, type FitFile } from "./fit-page";
+import { FIT_CSS, FIT_SCRIPT, fitTab, printedLines, versionDiffs, type FitView } from "./fit-view";
+import { loadState, postingCounts, statePath, suggestionProblems, unconfirmedDraftFacts, type Check, type Suggestion } from "./suggestions";
+import { tally } from "../job-needs/job-needs";
 import { actPanel, badge, claimsOf, esc, factRow, ist, lazyFacts, listTab, loadFactViews, needTags, pageShell, whoBadge, type Claim, type FactView } from "./page-parts";
 
 export { claimsOf, type FactView };
@@ -392,12 +398,16 @@ function changesTab(changes: Record<Market, Change[]>, outcomes?: Outcomes): str
     : `${intro}<div class="text-xs font-bold opacity-60">INDIA</div>${table("india", changes.india)}<div class="text-xs font-bold opacity-60 mt-4">INTERNATIONAL</div>${table("international", changes.international)}${fold}`;
 }
 
-export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>, changes?: Record<Market, Change[]>, outcomes?: Outcomes): string {
+// fit (#1010): a Job's Fit check and its Suggestions. The page then opens on
+// that Job's tab (fit-view.ts), which holds Apply / Skip and the one Approve
+// button; every other tab stays as it was.
+export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>, changes?: Record<Market, Change[]>, outcomes?: Outcomes, fit?: FitView & { postingText?: string | null }): string {
   const tabs: [string, string, string][] = [];
+  const approve = d.draft && pages ? `<div class="flex items-center gap-3 mb-3"><button type="button" id="approve" class="btn btn-success">Approve both versions</button><span id="approve-note" class="text-sm opacity-70"></span></div>` : "";
+  if (fit) tabs.push(["fit", fit.application.company, fitTab(d, fit, approve)]);
   if (pages) {
     const col = (m: Market, name: string) => `<div><div class="flex items-center gap-3 mb-1"><span class="text-xs font-bold opacity-60">${name}</span><a class="btn btn-sm btn-primary" href="${pages[m].file.data}" download="${esc(pages[m].file.name)}">Download PDF</a></div>${pages[m].file.builtAt ? `<div class="text-xs opacity-70 mb-2">Resume built ${esc(ist(pages[m].file.builtAt!))} · code ${esc(pages[m].file.sha256.slice(0, 8))}</div>` : ""}${pages[m].pages.map((src, i) => `<img src="${src}" alt="${name} Resume, page ${i + 1}" class="w-full shadow border border-base-300 bg-white mb-3">`).join("")}</div>`;
-    const approve = d.draft ? `<div class="flex items-center gap-3 mb-3"><button type="button" id="approve" class="btn btn-success">Approve both versions</button><span id="approve-note" class="text-sm opacity-70"></span></div>` : "";
-    tabs.push(["resume", "Resume", `<div class="card bg-base-100"><div class="card-body">${approve}<div class="grid lg:grid-cols-2 gap-4">${col("india", "INDIA")}${col("international", "INTERNATIONAL")}</div></div></div>`]);
+    tabs.push(["resume", "Resume", `<div class="card bg-base-100"><div class="card-body">${fit ? "" : approve}<div class="grid lg:grid-cols-2 gap-4">${col("india", "INDIA")}${col("international", "INTERNATIONAL")}</div></div></div>`]);
   }
   if (changes) tabs.push(["changes", `Changes (${changes.india.length})`, changesTab(changes, outcomes)]);
   const unanswered = d.needs.filter((n) => !n.answered);
@@ -411,7 +421,7 @@ export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>,
   tabs.push(["overview", "Overview", `<div class="stats stats-vertical md:stats-horizontal bg-base-100 w-full">${stats.join("")}</div>${strip}
     <div class="card bg-base-100"><div class="card-body text-sm"><b>How to use this page</b><ul class="list-disc pl-5">
     <li>The <b>Resume</b> tab shows both versions exactly as printed, each with a <b>Download PDF</b> button. Each tab after it is one part of the Resume. In Experience, the page as printed sits on the left; every Workstream (a piece of work and its Facts) on the right. Click a bullet to light up its Workstreams.</li>
-    <li>Open <b>Act on this</b> on anything: bring it in, take it out, swap, reword, never use, or comment. Set the <b>reach</b> when a comment is meant for more than that one item. <b>Add to my list</b> collects it; <b>Why?</b> asks me now.</li>
+    <li>Open <b>Act on this</b> on anything: bring it in, take it out, swap, reword, never use, or comment. Tap the <b>reach</b> chip when a comment is meant for more than that one item; left at <i>Claude picks</i>, I choose. <b>Add to my list</b> collects it; <b>Why?</b> asks me now.</li>
     <li>The <b>Your list</b> tab holds everything you've added. Press <b>Send my list</b> there, then <b>Send to Agent</b>.</li></ul>
     <div class="opacity-60 mt-1">Built ${esc(ist(d.builtAt))} from ${d.draft ? "the new Draft, compared with" : ""} Base Resume #${d.bases.india.id} (India) and #${d.bases.international.id} (international), approved ${esc(ist(d.bases.india.createdAt))}.</div></div></div>`]);
   tabs.push(["summary", "Summary", d.summary ? `<div class="card bg-base-100"><div class="card-body"><div class="font-serif">${esc(d.summary.text)}</div>${actPanel("summary", "Summary", "Summary")}${lazyFacts(`Its ${d.summary.facts.length} Facts`, d.summary.facts.map((f) => factRow(d.facts[f], "Summary")).join(""))}</div></div>` : "No Summary."]);
@@ -424,19 +434,64 @@ export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>,
   tabs.push(["projects", "Projects", d.entries.filter((e) => e.section === "Projects and Papers").map((e) => entryBlock(e, d)).join("") || "None."]);
   tabs.push(["skills", "Skills", `<div class="card bg-base-100"><div class="card-body text-sm">${d.skills.map((g) => `<div><b>${esc(g.label)}:</b> ${g.items.map(esc).join(", ")}</div>`).join("")}${actPanel("skills", "Skills lines", "Skills")}</div></div>
     <div class="card bg-base-100"><div class="card-body text-sm"><b>Left off (${d.skillsLeftOut.length})</b><ul class="list-disc pl-5">${d.skillsLeftOut.map((s, i) => `<li><b>${esc(s.name)}</b>: ${esc(s.reason)} ${whoBadge(s.who)}${actPanel(`skill-out-${i}`, s.name, "Skills")}</li>`).join("")}</ul></div></div>`]);
+  if (fit) tabs.push(["posting", "Posting", `<div class="card bg-base-100"><div class="card-body text-sm">${fit.postingText ? `<div class="whitespace-pre-wrap font-serif">${esc(fit.postingText)}</div>` : `<div class="opacity-70">No posting text was saved for this Share.</div>`}</div></div>`]);
   tabs.push(["list", "Your list (0)", listTab()]);
 
 
   return pageShell({
-    title: "Resume review",
+    title: fit ? `Review for ${fit.application.company}` : "Resume review",
     tabs,
-    css: ".ws.lit{outline:3px solid var(--color-primary)}.bullet.lit{background:var(--color-base-200)}del{background:#fecaca;text-decoration:line-through}ins{background:#bbf7d0;text-decoration:none}",
-    script: `const APPROVE_LINES = ${JSON.stringify(shownLines(d))};\nconst APPROVE_PDFS = ${JSON.stringify([pages?.india, pages?.international].filter(Boolean).map((p) => ({ name: p!.file.name, sha256: p!.file.sha256, json: p!.file.json }))).replace(/</g, "\\u003c")};\n${BULLET_SCRIPT}`,
+    css: (fit ? FIT_CSS : "") + ".ws.lit{outline:3px solid var(--color-primary)}.bullet.lit{background:var(--color-base-200)}del{background:#fecaca;text-decoration:line-through}ins{background:#bbf7d0;text-decoration:none}",
+    script: `const APPROVE_LINES = ${JSON.stringify(shownLines(d))};\nconst APPROVE_PDFS = ${JSON.stringify([pages?.india, pages?.international].filter(Boolean).map((p) => ({ name: p!.file.name, sha256: p!.file.sha256, json: p!.file.json }))).replace(/</g, "\\u003c")};\n${BULLET_SCRIPT}${fit ? DECIDE_SCRIPT(fit.application) + FIT_SCRIPT(fit.application) : ""}`,
     listKey: "review-list",
     listLabel: "Review list:",
     listPrompt: "Act on every item in my review list and report each ID: apply its action at its reach, and route each idea, pain point and critique.",
     whyPrompt: `'Why is "' + c.label + '" (' + c.section + ') in or out? Give the full reasoning: the job needs it answers, what it beat, which rule applied.'`,
   });
+}
+
+// A Fit check file read for the page: its Job, its Suggestions checked against
+// the lines this Resume prints (a wrong one stops the build), the answers kept
+// beside it, and each Suggestion's posting counts from the job-needs tally.
+export function fitViewOf(portfolio: Database, nav: Database, path: string, d: ReviewData, content: Record<Market, unknown>): FitView & { postingText: string | null } {
+  const file = JSON.parse(readFileSync(path, "utf8")) as FitFile & { suggestions?: Suggestion[]; checks?: Check[] };
+  const f = fitData(portfolio, nav, file);
+  const suggestions = file.suggestions ?? [];
+  const international = versionDiffs(claimsOf(content.india), claimsOf(content.international));
+  const problems = suggestionProblems(suggestions, file.fitCheck, printedLines(d, international));
+  // builder_fact holds only confirmed Facts: a drafted line may cite nothing else (D8).
+  const confirmed = new Set((portfolio.query("SELECT id FROM builder_fact").all() as { id: number }[]).map((r) => r.id));
+  problems.push(...unconfirmedDraftFacts(suggestions, confirmed));
+  if (problems.length) throw new Error("Suggestions: " + problems.join("; "));
+  const t = tally(nav);
+  return {
+    application: f.application,
+    fitCheck: file.fitCheck,
+    suggestions,
+    state: loadState(statePath(file.applicationId)),
+    postingCounts: Object.fromEntries(suggestions.map((s) => [s.id, postingCounts(s.needs, t)])),
+    skipReason: f.skipReason,
+    warnings: f.warnings,
+    international,
+    pending: pendingChecks(portfolio, suggestions, file.checks ?? []),
+    drafted: [...claimsOf(content.international), ...claimsOf(content.india)].map((c) => c.text).concat(
+      ((content.international as any).sections as any[]).flatMap((s) => (s.entries ?? []).filter((e: any) => e.org && e.title).map((e: any) => `${e.org} | ${e.title}`))),
+    left: f.entries.filter((e) => e.section === "left").map((e) => ({ requirement: e.entry.requirement, verdict: e.entry.verdict, facts: e.facts })),
+    postingText: f.share.postingText,
+  };
+}
+
+// The draft Facts the versions rest on, still unconfirmed, with whether each
+// keeps the job seeker's own words (D15, D18). A confirmed one drops out.
+export function pendingChecks(portfolio: Database, suggestions: Suggestion[], checks: Check[]): Record<number, { statement: string; own: boolean }> {
+  const ids = [...new Set(suggestions.flatMap((s) => (s.variants ?? []).flatMap((v) => v.rests ?? [])))];
+  const out: Record<number, { statement: string; own: boolean }> = {};
+  for (const id of ids) {
+    const r = portfolio.query("SELECT statement, status FROM fact WHERE id = ?").get(id) as { statement: string; status: string } | null;
+    if (!r) throw new Error(`Fact ${id} does not exist`);
+    if (r.status !== "confirmed") out[id] = { statement: r.statement, own: checks.find((c) => c.id === id)?.own ?? false };
+  }
+  return out;
 }
 
 if (import.meta.main) {
@@ -449,6 +504,7 @@ if (import.meta.main) {
   const international = flag("--international");
   if ((india == null) !== (international == null)) throw new Error("a Draft review needs both --india and --international");
   const outcomesFile = flag("--outcomes");
+  const fitFile = flag("--fit");
   const out = args[0] ?? join(import.meta.dir, "..", "..", ".lavish", "resume-review.html");
   const portfolio = openDb(PORTFOLIO_DB, { readonly: true });
   const nav = openDb(NAVIGATOR_DB, { readonly: true });
@@ -462,6 +518,8 @@ if (import.meta.main) {
     international: resumeChanges(JSON.parse(readFileSync(join(root, data.bases.international.path.replace(/\.pdf$/, ".json")), "utf8")), drafts.international),
   };
   const outcomes = india ? loadOutcomes(outcomesFile ?? outcomesPath(india)) : undefined;
-  writeFileSync(out, renderReviewPage(data, { india: printed(pdfOf("india")), international: printed(pdfOf("international")) }, changes, outcomes));
+  const content = drafts ?? { india: contentOf(nav, data.bases.india.id), international: contentOf(nav, data.bases.international.id) };
+  const fit = fitFile ? fitViewOf(portfolio, nav, fitFile, data, content) : undefined;
+  writeFileSync(out, renderReviewPage(data, { india: printed(pdfOf("india")), international: printed(pdfOf("international")) }, changes, outcomes, fit));
   console.log(out);
 }

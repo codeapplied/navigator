@@ -150,12 +150,16 @@ _Avoid_: Gap (the Fit check's word for a Requirement with no support in the Port
 Judging each of a Job's Requirements against the Base Resume, before deciding to apply or skip. Each comes out on the base, in the Portfolio but left off the base, or a Gap. It is kept with the Base Resume as sent to that Job. A Requirement found left off the base in three Fit checks is a reason to rebuild the base.
 _Avoid_: Match score, tailoring
 
+**Suggestion**:
+A place where a Fit check finds the Resume doesn't make the case for the role: one printed line, the Requirement it should answer, why it falls short, and what that Requirement means underneath its words. Each comes with versions of a better line, labelled by source: from confirmed Facts, from what the job seeker told, or Claude's reading between the lines; only a version resting on confirmed Facts can be confirmed, the others wait for a Read-back. Nothing changes until the job seeker confirms a version and approves the rebuild. The posting's words are evidence of the need, never text for the Resume (#1010).
+_Avoid_: Edit, correction, keyword fix
+
 **Title family**:
 The group of Job titles that ask for much the same work (GTM engineering, RevOps, Sales Engineer). Each Application records its family, so outcomes can show whether the one Base Resume serves every family or one screens it out.
 _Avoid_: Role type, job category
 
 **Requirement translation**:
-Restating a Requirement's literal wording — a named tool, credential or method — as the underlying task, decision or output it actually tests for, so a Fact built on a different tool or method can support it. Valid only when the Fact demonstrates that same task, decision or output in specifics, not merely a shared category label with it; nothing bounds how far the wording can shift except that test. A translated Requirement's Bullet still names the literal substitute alongside the category, so exact-keyword screening isn't lost to the reframing.
+Restating a Requirement's literal wording — a named tool, credential or method — as the underlying task, decision or output it actually tests for, so a Fact built on a different tool or method can support it. Valid only when the Fact demonstrates that same task, decision or output in specifics, not merely a shared category label with it; nothing bounds how far the wording can shift except that test. The literal tool used prints in Skills, not in the Bullet (Quality bar T1, #1010), so exact-keyword screening still finds it.
 _Avoid_: Skill translation, transferable skills, keyword substitution
 
 **Gap**:

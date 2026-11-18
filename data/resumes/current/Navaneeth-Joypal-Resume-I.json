@@ -13,13 +13,15 @@
     {
       "type": "summary",
       "claim": {
-        "text": "Revenue operations analyst with an IIT Madras B.Tech/M.Tech and an IIM Udaipur MBA, doing GTM engineering work: built the CRM, reporting and lead-enrichment systems a 4-person B2B sales team ran its pipeline and outbound on.",
+        "text": "Revenue operations analyst (IIT Madras, IIM Udaipur) who did GTM engineering work and decided where a 4-person B2B sales team’s effort went: lead scoring, routing by pipeline and region, and the enrichment and outbound systems behind them.",
         "facts": [
           3,
           233,
           234,
           351,
-          257
+          257,
+          242,
+          371
         ]
       }
     },
@@ -28,48 +30,24 @@
       "entries": [
         {
           "org": "Elocity Technologies",
-          "title": "Management Associate - Sales & Marketing Engineer",
+          "title": "Management Associate, Sales & Marketing",
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Audited all 222 Pipedrive CRM fields and built a deduplication pipeline that removed about 1,500 duplicate organizations (about 30% of organizations) and 500+ of about 10,000 contacts, cleaning the data behind CRM forecasts",
+              "text": "Qualified 7,670 Toronto pre-construction projects down to 634 decision-maker contacts and 309 CRM leads with an AI-agent enrichment waterfall, tuned on bounce and bad-lead rates",
               "facts": [
-                347,
-                262,
-                234,
-                349,
-                295
+                233,
+                239,
+                248,
+                353,
+                5,
+                3,
+                247,
+                251
               ]
             },
             {
-              "text": "Created BI dashboards and funnel reports in Pipedrive Insights for biweekly and monthly sales reviews, giving reps and the CEO stage-conversion and lead-to-deal rates and identifying stages where deals stalled",
-              "facts": [
-                351,
-                352,
-                244
-              ]
-            },
-            {
-              "text": "Extracted the app voice agent's 374-record history through the ElevenLabs API into SQLite for a 9-page analysis, finding that 107 of 295 support sessions (36%) never became a conversation",
-              "facts": [
-                298,
-                300,
-                301,
-                302,
-                303,
-                304
-              ]
-            },
-            {
-              "text": "Automated lead scoring and routing with an AI agent (Claude Code), sending each inbound lead to the right rep by pipeline and region; nurtured one municipality lead that progressed to a purchase order",
-              "facts": [
-                242,
-                257,
-                346
-              ]
-            },
-            {
-              "text": "Engineered the CEO-assigned tender system: Python scrapers on 5 Canadian portals, benchmarked against AI scraping on coverage, latency, pagination and cost; 9 of 22 tracked tenders became Pipedrive deals, about 3-4 reached bid submission",
+              "text": "Developed the CEO-assigned tender system, scrapers on 5 Canadian portals benchmarked against AI scraping: 9 of 22 tenders became CRM deals, about 3-4 reached bid submission",
               "facts": [
                 363,
                 10,
@@ -84,47 +62,84 @@
               ]
             },
             {
-              "text": "Built a waterfall enrichment in Clay, Hunter and Claude Code that turned 7,670 Toronto pre-construction projects into 634 decision-maker contacts and 309 Pipedrive leads in an estimated 3 hours",
+              "text": "Ran buying-signal-timed outbound for all but one rep from their own mailboxes, to priority accounts chosen with reps and high-volume lists: 3 product demos; 61 of 132 own threads drew an outside reply",
               "facts": [
-                233,
-                239,
-                248,
-                353,
-                5,
-                3,
-                247
-              ]
-            },
-            {
-              "text": "Set up the CEO's sales-coverage, account-ownership and proposal-review Pipedrive process with a 28-field dictionary",
-              "facts": [
-                327,
-                348,
-                361
-              ]
-            },
-            {
-              "text": "Executed buying-signal-timed outbound for all but one rep from their own mailboxes via the Pipedrive and Azure APIs, leading to 3 product demos; 25 of 71 directly sent threads drew an outside reply",
-              "facts": [
+                485,
+                286,
                 254,
                 290,
                 255,
                 252,
                 284,
-                288
+                288,
+                345
               ]
             },
             {
-              "text": "Ranked rep and founder requests by impact, declining some; proposed the Claude Code agent tooling for all GTM work",
+              "text": "Sold the company's charger-agnostic SaaS platform alongside its chargers (load management, a driver app, payment and payout handling) to real estate managers, developers and municipalities",
+              "facts": [
+                483,
+                488,
+                499
+              ]
+            },
+            {
+              "text": "Audited all 222 CRM fields and deduplicated about 1,500 organizations (about 30%) and 500+ of about 10,000 contacts; designed the lead lifecycle around a 28-field data dictionary and review stages",
+              "facts": [
+                347,
+                262,
+                234,
+                349,
+                295,
+                327,
+                348,
+                361,
+                257
+              ]
+            },
+            {
+              "text": "Created CRM dashboards and funnel reports that reps and the CEO used in biweekly and monthly reviews, pulling stage-conversion, lead-to-deal and stuck-deal figures on demand",
+              "facts": [
+                351,
+                352,
+                244,
+                251
+              ]
+            },
+            {
+              "text": "Built AI-agent BANT lead scoring (hot, warm, cold) on an estimated 1,000 leads that reps worked first, routed into three pipelines by region",
+              "facts": [
+                242,
+                358,
+                294,
+                357,
+                257,
+                346,
+                255
+              ]
+            },
+            {
+              "text": "Connected enrichment and mailboxes to the CRM, routed tender-scanner output to a shared library and calendar, and used AI agents for manual steps in internal GTM systems",
               "facts": [
                 260,
                 366,
-                371
+                371,
+                39,
+                248,
+                290,
+                336,
+                338
               ]
             },
             {
-              "text": "Ran procurement: Microsoft 365 talks with 4 IT vendors, handed to the CEO and CTO with a status table, and a one-day RFQ for 30 circuit breakers to 102 contacts at 27 distributors, with price and lead-time quotes in about a day",
+              "text": "Analysed the voice agent's 374-record history in a 9-page report: 107 of 295 sessions (36%) never became a conversation; also ran 4-vendor licensing talks and a one-day RFQ to 102 contacts",
               "facts": [
+                298,
+                300,
+                301,
+                302,
+                303,
+                304,
                 341,
                 311,
                 312
@@ -132,10 +147,12 @@
             }
           ],
           "about": {
-            "text": "B2B EV-charger company, Canada",
+            "text": "EV-charging company: chargers and a charger-agnostic SaaS platform (load management, driver app, payments), Canada",
             "facts": [
               3,
-              332
+              332,
+              483,
+              488
             ]
           }
         },
@@ -145,7 +162,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "As one of two interns, pitched 150 new B2B accounts in Udaipur in person with a live biodegradability demonstration and set 22 meetings; prospects requested 13 samples and placed 2 orders, passed to the director",
+              "text": "As one of two interns, pitched 150 new B2B accounts in Udaipur in person with a live biodegradability demo; set 22 meetings, prompted 13 sample requests, and passed 2 placed orders to the director",
               "facts": [
                 103,
                 105,
@@ -158,7 +175,7 @@
               ]
             },
             {
-              "text": "Modeled the cost floor for 4 Amazon pack sizes and set the live price from an A/B test with the director's confirmation; separately ran a conjoint willingness-to-pay survey on OpinionX testing 6 product attributes, with regression analysis",
+              "text": "Modeled the cost floor for 4 Amazon pack sizes and set the live price by A/B test, with the director's confirmation, and it held for the rest of the internship; ran a conjoint willingness-to-pay survey on 6 attributes, with regression",
               "facts": [
                 45,
                 47,
@@ -171,7 +188,7 @@
               ]
             },
             {
-              "text": "Published a 10+ SKU Amazon catalogue via Seller Central flat files and 5 brand-store pages, writing listings, banners, store copy; set title keywords by Python correlation with Best Seller Rank, using Tavily, Firecrawl and Playwright",
+              "text": "Published a 10+ SKU Amazon catalogue and 5 brand-store pages; set title keywords by Python correlation with Best Seller Rank",
               "facts": [
                 85,
                 86,
@@ -186,28 +203,6 @@
                 73,
                 74,
                 77
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "type": "projects",
-      "entries": [
-        {
-          "org": "Open-source versions",
-          "title": "Independent rebuilds; no Elocity code, data or branding",
-          "dates": "Aug 2026 - Sep 2026",
-          "bullets": [
-            {
-              "text": "Public rebuilds: tender tracker (55 tests, scheduled GitHub Actions CI) and enrichment pipeline (46 tests)",
-              "facts": [
-                272,
-                276,
-                267,
-                271,
-                263
               ]
             }
           ]
@@ -285,51 +280,59 @@
           ]
         },
         {
-          "label": "CRM & data",
+          "label": "CRM, lead search & enrichment",
           "items": [
             "CRM administration",
             "CRM data hygiene",
-            "Data enrichment",
             "Waterfall enrichment",
-            "SQL",
-            "Excel",
             "Pipedrive",
+            "HubSpot",
             "Clay",
+            "Apollo",
             "Hunter",
             "RocketReach",
-            "HubSpot",
             "LinkedIn Sales Navigator",
+            "SQL",
+            "Excel",
+            "SQLite",
             "Outlook"
           ]
         },
         {
-          "label": "Outbound",
+          "label": "Outbound & paid marketing",
           "items": [
             "Signal-based prospecting",
             "Email sequencing",
             "Outbound personalisation",
-            "Lifecycle marketing",
-            "Digital PR"
+            "Meta Ads Manager",
+            "LinkedIn Campaign Manager",
+            "SEMrush",
+            "Google Analytics"
           ]
         },
         {
-          "label": "Automation",
+          "label": "Workflow automation & web data",
           "items": [
-            "Marketing automation",
             "Workflow automation",
             "Systems integration",
+            "Agentic workflows",
+            "Marketing automation",
+            "n8n",
+            "Zapier",
             "Python",
             "Claude Code",
+            "MCP (Model Context Protocol)",
             "Azure",
-            "Agentic workflows",
-            "Technical documentation",
+            "Microsoft Graph API",
+            "Apify",
             "Playwright",
             "Firecrawl",
             "Exa",
             "Tavily",
-            "Microsoft Graph API",
             "SharePoint",
-            "Microsoft Teams"
+            "Microsoft Teams",
+            "ElevenLabs",
+            "Technical documentation"
           ]
         }
       ]
@@ -452,5 +455,5 @@
       "on": "2026-11-13"
     }
   ],
-  "builtAt": "2026-11-13T07:12:58.802Z"
+  "builtAt": "2026-11-18T09:43:17.084Z"
 }

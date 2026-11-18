@@ -341,8 +341,9 @@ as you write.
   Experience with shared Facts can still hold real `solo` ones.
 - **Requirement translation**: a claim answering a Requirement under different
   wording cites a Fact that shows the same concrete task in specifics. It
-  names the literal substitute (Pipedrive, Hunter, Clay) alongside the
-  category it's framed under. ATS platforms still filter on literal keywords.
+  names the category it's framed under; the literal tool used (Pipedrive,
+  Hunter, Clay) prints in Skills, where ATS keyword filters still find it
+  (Quality bar T1, #1010).
 - **Claim limits (Sent only)**: read `builder_claim_limit`
   and `builder_claim_limit_fact` for every limit on a cited Fact or its
   Experience. Test a `pattern` limit's regex against your own text. Write

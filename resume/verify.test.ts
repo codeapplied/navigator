@@ -1,5 +1,6 @@
 // Tests for resume/verify.ts: a report-only check of a finished Resume
 // against the confirmed Facts it cites.
+import { verifyVerbs } from "./verify";
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createSchema, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
@@ -249,6 +250,19 @@ test("a Tool the job seeker kept prints with no Bullet, but still needs a linked
   expect(verifySkills(db, content).map((f) => f.message)).toEqual([
     '"Exa" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to',
     '"Apollo" is not a tool linked to a confirmed Fact',
+  ]);
+});
+
+test("a Tool the job seeker can use today prints with no Bullet, on their confirmed word (#1010 D23)", () => {
+  const db = seeded();
+  const word = addFact(db, 1, "Can use Apollo today.");
+  db.exec("INSERT INTO skill (name, kind, proficiency) VALUES ('Apollo', 'tool', 'can use today'), ('Exa', 'tool', NULL), ('Apify', 'tool', 'can use today')");
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?)").run(word, word);
+  const content: ResumeContent = { person: PERSON, sections: [{ type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Apollo", "Exa", "Apify"] }] }] };
+  // Apollo: the job seeker's word is enough. Exa: the Bullet test stands. Apify: no confirmed Fact holds their word.
+  expect(verifySkills(db, content).map((f) => f.message)).toEqual([
+    '"Exa" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to',
+    '"Apify" is not a tool linked to a confirmed Fact',
   ]);
 });
 
@@ -516,4 +530,12 @@ test("Claim limits on a record-backed line's Experience apply (#815)", () => {
   const r = withLine(db, { wording: "Worked as GTM Engineer on the stage report" });
   drillHold(db, r);
   expect(checks(db, r.wording)).toEqual(["claim-limit-pattern"]);
+});
+
+test("two Bullets of one Entry opening with the same verb are a repeated-verb finding (Quality bar V1, #1010)", () => {
+  const content = { person: {}, sections: [{ type: "experience", entries: [{ org: "Elocity", bullets: [{ text: "Built a waterfall", facts: [1] }, { text: "Ran outbound", facts: [1] }, { text: "Built: lead scoring", facts: [1] }] }, { org: "Easy Flux", bullets: [{ text: "Built a catalogue", facts: [1] }] }] }] } as any;
+  const f = verifyVerbs(content);
+  expect(f).toHaveLength(1);
+  expect(f[0]).toMatchObject({ check: "repeated-verb", where: "experience: Elocity, bullet 3" });
+  expect(f[0].message).toContain('opens with "built", like bullet 1');
 });
