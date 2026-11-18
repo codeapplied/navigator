@@ -26,6 +26,7 @@ export type Check =
   | "unmatched-number"
   | "missing-hedge"
   | "missing-recalled"
+  | "unrecorded-conversion"
   | "claim-limit-pattern"
   | "claim-limit-prose"
   | "link-not-linkable"
@@ -126,7 +127,23 @@ const SHARED_OWNERSHIP = new Set(["collaborated", "contributed"]);
 // stated, whatever the Fact's ownership (wording.md, "Solo work").
 const SOLO = /\b(solo|alone|single-?handedly|sole|independently|by (?:my|him|her|them)sel(?:f|ves)|on (?:my|his|her|their) own)\b/i;
 
-type FactNumber = { fact_id: number; value: number | null; precision: string; basis: string | null };
+type FactNumber = { fact_id: number; value: number | null; precision: string; basis: string | null; unit: string | null; fx_low: number | null; fx_high: number | null; fx_source: string | null };
+
+// A $ figure is a converted rupee amount (#1012, D2): a Fact number in INR holds
+// that year's lowest and highest INR per USD with a source, and the printed
+// figure sits at or below the lowest result, rounded down by under 10%, hedged
+// as an approximation.
+function convertedMoney(text: string, n: TextNumber, numbers: FactNumber[]): string | null {
+  const rates = numbers.filter((x) => x.unit === "INR" && x.value != null && x.fx_low && x.fx_high && x.fx_source);
+  if (!rates.length) return `"${n.raw}" is a converted figure, but no Fact number in INR records that year's lowest and highest USD/INR rate and its source`;
+  const ok = rates.some((x) => {
+    const lowest = x.value! / x.fx_high!;
+    return n.value <= lowest && n.value >= lowest * 0.9;
+  });
+  if (!ok) return `"${n.raw}" is not the lowest converted result rounded down (under 10%) from ${rates.map((x) => `${x.value} INR at ${x.fx_low}-${x.fx_high}`).join(" or ")}`;
+  if (!hedged(text, n, "approx")) return `"${n.raw}" is a conversion: needs ${HEDGE_NEEDED.approx}`;
+  return null;
+}
 
 // A Resume line may rest on Line evidence instead of a Fact (#812, #815): the
 // record for its exact wording, drilled and held for that wording, and its
@@ -184,10 +201,15 @@ export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLi
     const solo = c.text.match(SOLO);
     if (solo) add("solo-wording", `"${solo[0]}" says the work was done alone: state what was done, not that it was done alone`);
 
-    const numbers = db.query(`SELECT fact_id, value, precision, basis FROM builder_fact_number WHERE fact_id IN (${ph})`).all(...c.facts) as FactNumber[];
+    const numbers = db.query(`SELECT fact_id, value, precision, basis, unit, fx_low, fx_high, fx_source FROM builder_fact_number WHERE fact_id IN (${ph})`).all(...c.facts) as FactNumber[];
     const values = numbers.flatMap((x) => (x.value == null ? [] : [x.value]));
     const stated = facts.flatMap((f) => numbersIn(f.statement).map((n) => n.value));
     for (const n of numbersIn(c.text)) {
+      if (c.text[n.index - 1] === "$") {
+        const problem = convertedMoney(c.text, n, numbers);
+        if (problem) add("unrecorded-conversion", problem);
+        continue;
+      }
       const matches = numbers.filter((x) => x.value != null && same(x.value, n.value));
       if (!matches.length) {
         if (!stated.some((v) => same(v, n.value)) && !derivedShare(c.text, n, values)) {

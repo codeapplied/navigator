@@ -114,7 +114,8 @@ CREATE TABLE fact_number (
   precision TEXT NOT NULL DEFAULT 'unknown' CHECK (precision IN ('unknown','exact','approx','at_least','at_most')),
   basis TEXT CHECK (basis IS NULL OR basis IN ('documented','recalled')),
   as_of TEXT,
-  basis_note TEXT  -- where a documented number came from when no copy is held, e.g. 'company work files, not held'
+  basis_note TEXT,  -- where a documented number came from when no copy is held, e.g. 'company work files, not held'
+  fx_low REAL, fx_high REAL, fx_source TEXT  -- a money number in INR: that year's lowest and highest INR per USD and where they came from; a $ figure on a Resume rests on these (#1012)
 );
 
 -- layer 2: narrative context, one row per section so sections can grow
