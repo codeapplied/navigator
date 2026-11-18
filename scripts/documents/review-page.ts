@@ -474,6 +474,8 @@ export function fitViewOf(portfolio: Database, nav: Database, path: string, d: R
     warnings: f.warnings,
     international,
     pending: pendingChecks(portfolio, suggestions, file.checks ?? []),
+    drafted: [...claimsOf(content.international), ...claimsOf(content.india)].map((c) => c.text).concat(
+      ((content.international as any).sections as any[]).flatMap((s) => (s.entries ?? []).filter((e: any) => e.org && e.title).map((e: any) => `${e.org} | ${e.title}`))),
     left: f.entries.filter((e) => e.section === "left").map((e) => ({ requirement: e.entry.requirement, verdict: e.entry.verdict, facts: e.facts })),
     postingText: f.share.postingText,
   };

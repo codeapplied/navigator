@@ -273,3 +273,11 @@ test("Approve waits while a confirmed version is not printed in the Draft yet (D
   const ok = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [built], state: answer(emptyState(), built, "confirm", "t", { variant: 0 }) }));
   expect(ok).toContain('id="approve"');
 });
+
+test("Approve's check counts an entry's about line and its title as printed", () => {
+  const v = sugg({ line: "Elocity", variants: [{ text: "Under the name: EV-charging company, Canada", source: "fact", facts: [2] }, { text: "Elocity | Management Associate", source: "fact", facts: [2] }] });
+  const st0 = answer(emptyState(), v, "confirm", "t", { variant: 0 });
+  expect(renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state: st0, drafted: ["EV-charging company, Canada"] }))).toContain('id="approve"');
+  const st1 = answer(emptyState(), v, "confirm", "t", { variant: 1 });
+  expect(renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state: st1, drafted: ["Elocity | Management Associate"] }))).toContain('id="approve"');
+});

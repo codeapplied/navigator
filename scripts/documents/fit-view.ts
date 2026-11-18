@@ -28,6 +28,7 @@ export interface FitView {
   left?: { requirement: string; verdict: string; facts: FactView[] }[]; // backed by Facts, not printed (#237's Left off)
   international?: Record<string, string>; // India's wording -> the international version's, where they differ (D7)
   pending?: Record<number, { statement: string; own: boolean }>; // draft Facts the versions rest on (D15, D18)
+  drafted?: string[]; // every claim the Draft prints (about lines included) and each "org | title", for Approve's check
 }
 
 // A draft Fact beside the version resting on it (D15): its sentence, and a
@@ -201,7 +202,7 @@ function ownChecks(v: FitView): string {
 
 // Confirmed versions the Draft does not print yet: Approve waits for the rebuild (D5).
 export function unbuilt(d: ReviewData, v: FitView): Suggestion[] {
-  const printed = new Set(printedLines(d, v.international));
+  const printed = new Set([...printedLines(d, v.international), ...(v.drafted ?? [])]);
   return v.suggestions.filter((s) => {
     const i = pickedOf(v.state, s.id);
     const x = i != null ? s.variants?.[i] : undefined;
