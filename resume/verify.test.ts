@@ -532,6 +532,18 @@ test("Claim limits on a record-backed line's Experience apply (#815)", () => {
   expect(checks(db, r.wording)).toEqual(["claim-limit-pattern"]);
 });
 
+test("a $ figure needs an INR Fact number with that year's rate range, and sits at or below the lowest result (#1012)", () => {
+  const db = seeded();
+  const f = addFact(db, 1, "Budget of roughly ₹300,000.", [[300000, "approx"]]);
+  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }]).map((x) => x.check);
+  expect(check("Ran a roughly $4,000 budget")).toEqual(["unrecorded-conversion"]);
+  db.query("UPDATE fact_number SET unit = 'INR', fx_low = 68.38, fx_high = 72.17, fx_source = 'ValutaFX 2019 history' WHERE fact_id = ?").run(f);
+  expect(check("Ran a roughly $4,000 budget")).toEqual([]);
+  expect(check("Ran a $4,000 budget")).toEqual(["unrecorded-conversion"]);
+  expect(check("Ran a roughly $4,400 budget")).toEqual(["unrecorded-conversion"]);
+  expect(check("Ran a roughly $2,000 budget")).toEqual(["unrecorded-conversion"]);
+});
+
 test("two Bullets of one Entry opening with the same verb are a repeated-verb finding (Quality bar V1, #1010)", () => {
   const content = { person: {}, sections: [{ type: "experience", entries: [{ org: "Elocity", bullets: [{ text: "Built a waterfall", facts: [1] }, { text: "Ran outbound", facts: [1] }, { text: "Built: lead scoring", facts: [1] }] }, { org: "Easy Flux", bullets: [{ text: "Built a catalogue", facts: [1] }] }] }] } as any;
   const f = verifyVerbs(content);
