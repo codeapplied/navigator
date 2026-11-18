@@ -136,7 +136,7 @@ function note(s: Suggestion, n: number, v: FitView): string {
     ${x.basis ? `<div class="text-xs opacity-60">Rests on: ${esc(x.basis)}</div>` : `<div class="text-xs opacity-60">Facts ${x.facts.join(", ")}</div>`}
     ${(x.rests ?? []).map((id) => factCheck(id, v)).join("")}
     ${st !== "confirmed" && st !== "untrue" ? (i === best && unanswered && ready(x) ? btn("confirm", "Confirm Claude's pick", "btn-success mt-1", ` data-variant="${i}"`) : btn("pick", i === best && unanswered ? "Use Claude's pick" : "Use this one", "btn-outline mt-1", ` data-variant="${i}"`)) : ""}</div>`).join("");
-  return `<div class="card bg-base-100 shadow-sm note absolute left-0 right-0 ${["fine", "untrue", "undone", "confirmed"].includes(st) ? "opacity-70" : ""}" data-s="${s.id}" data-n="${n}"><div class="card-body p-3 gap-1 text-sm">
+  return `<div class="card bg-base-100 shadow-sm note ${["fine", "untrue", "undone", "confirmed"].includes(st) ? "opacity-70" : ""}" data-s="${s.id}" data-n="${n}"><div class="card-body p-3 gap-1 text-sm">
   <div class="flex flex-wrap gap-1 items-center"><span class="num badge badge-warning font-bold">${n}</span>${status}${rec}</div>
   ${s.asked ? `<div class="text-xs"><b>You asked:</b> <q>${esc(s.asked)}</q></div>` : ""}${s.requirement ? `<div class="text-xs opacity-70">Job says: <q>${esc(s.requirement)}</q></div>` : ""}
   <div><b>Why it falls short:</b> ${esc(s.why)}</div>
@@ -195,8 +195,8 @@ export function fitTab(d: ReviewData, v: FitView, approve: string): string {
   <div id="chosen" class="text-xs opacity-70">Apply means go and fill the form; the Job counts as applied only when it is submitted.</div>
   ${approve}
   ${ownChecks(v)}
-  <div class="grid grid-cols-[1fr_22rem] gap-3"><div class="bg-white rounded shadow p-5 font-serif text-[13px] leading-snug">${paper(d, hits, v)}</div>
-  <div class="relative margin">${numbered.map(({ n, s }) => note(s, n, v)).join("")}</div></div>
+  <div class="grid grid-cols-[1fr_22rem] gap-3"><div class="paper bg-white rounded shadow p-5 font-serif text-[13px] leading-snug h-[78vh] overflow-y-auto">${paper(d, hits, v)}</div>
+  <div class="margin h-[78vh] overflow-y-auto space-y-3 pr-1">${numbered.map(({ n, s }) => note(s, n, v)).join("")}</div></div>
   ${gaps.length ? `<h3 class="font-bold">Gaps</h3><div class="grid md:grid-cols-2 gap-2">${gaps.map((g, i) => gapBox(g, i, v)).join("")}</div>` : ""}
   ${left.length ? `<details class="bg-base-100 rounded p-2 text-sm"><summary class="cursor-pointer">Not on the Resume (${left.length}): backed by your Facts, left off</summary><div class="space-y-2 mt-2">${left.map((e) => leftNeed(e, v)).join("")}</div></details>` : ""}`;
 }
@@ -273,7 +273,9 @@ document.addEventListener('click', (ev) => {
     return;
   }
   const l = !ev.target.closest('.linebox') && ev.target.closest('.line[data-ss]');
-  if (l) { const n = document.querySelector('.note[data-s="' + l.dataset.ss.split(' ')[0] + '"]'); n && n.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  if (l) { const n = document.querySelector('.note[data-s="' + l.dataset.ss.split(' ')[0] + '"]'); n && inColumn(n); return; }
+  const num = ev.target.closest('.note .num');
+  if (num) { const line = document.querySelector('.line[data-ss~="' + num.closest('.note').dataset.s + '"]'); line && inColumn(line); }
 });
 document.querySelectorAll('.did').forEach(k => k.addEventListener('change', () => k.closest('.gap').querySelector('.didbox').classList.toggle('hidden', !k.checked)));
 // What I wrote down, checked from the page: a Read-back underneath (D15).
@@ -285,24 +287,14 @@ function checkFacts(facts, action, text, box) {
   box.querySelectorAll('button').forEach(x => x.disabled = true);
   const m = box.querySelector('.checkmsg, .ownmsg'); if (m) m.textContent = 'Sent: ' + action + '. The page updates when Claude has applied it.';
 }
-function placeNotes() {
-  for (const col of document.querySelectorAll('.margin')) {
-    let next = 0;
-    for (const c of col.querySelectorAll('.note')) {
-      const l = document.querySelector('.line[data-ss~="' + c.dataset.s + '"]');
-      if (!l || !l.offsetParent) continue;
-      const top = Math.max(l.getBoundingClientRect().top - col.getBoundingClientRect().top, next);
-      c.style.top = top + 'px'; next = top + c.offsetHeight + 8;
-    }
-    if (Math.abs((parseFloat(col.style.minHeight) || 0) - next) > 1) col.style.minHeight = next + 'px';
-  }
+// The Resume and the notes scroll separately (the job seeker, 2026-11-18): this
+// scrolls only the column holding el, so the other column stays where it is.
+function inColumn(el) {
+  const col = el.closest('.paper, .margin');
+  if (!col) return;
+  col.scrollTo({ top: el.getBoundingClientRect().top - col.getBoundingClientRect().top + col.scrollTop - col.clientHeight / 3, behavior: 'smooth' });
+  el.classList.add('pair'); setTimeout(() => el.classList.remove('pair'), 1200);
 }
-let placedWidth = 0;
-const placeOnWidth = () => { if (innerWidth === placedWidth) return; placedWidth = innerWidth; placeNotes(); };
-// Only a new width moves the notes: placing them changes the page's height, and
-// Lavish resizes its frame to fit, which must not start another placing.
-addEventListener('load', placeNotes); addEventListener('resize', placeOnWidth); setTimeout(placeNotes, 300);
-document.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('click', () => setTimeout(placeNotes, 50)));
 document.addEventListener('mouseover', (e) => {
   document.querySelectorAll('.pair').forEach(p => p.classList.remove('pair'));
   const x = e.target.closest('.line[data-ss], .note'); if (!x) return;
