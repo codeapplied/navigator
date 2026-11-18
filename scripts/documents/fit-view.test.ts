@@ -5,7 +5,7 @@ import { renderReviewPage, type FactView, type ReviewData } from "./review-page"
 const fact = (id: number): FactView => ({
   id, statement: `Fact ${id}`, ownership: "sole", happenedOn: null, used: true, numbers: [], sources: [], limits: [], openQuestions: [], history: [], skills: [], traits: [], needs: [],
 });
-import { printedLines, versionDiffs, type FitView } from "./fit-view";
+import { FIT_SCRIPT, printedLines, versionDiffs, type FitView } from "./fit-view";
 import { answer, emptyState, react, type Suggestion } from "./suggestions";
 
 function data(): ReviewData {
@@ -246,6 +246,17 @@ test("each version shows what changed against the line, its length against now, 
   expect(html).toContain("about 1 line, same as now");
   expect(html).toContain("1 more than now: may push the page over");
   for (const t of ['data-react="keep"', 'data-react="drop"', 'data-react="edit"', 'data-reason="not true"', 'data-reason="sounds inflated"', "Add to my picks", "Add my edit to my picks"]) expect(html).toContain(t);
+});
+
+// A press on Keep, Drop or Edit is stored on its version box as data-chosen:
+// stored as data-react, the box itself matched [data-react], so "Add my edit
+// to my picks" and "Add to my picks" inside it re-ran the press and added nothing
+// (job seeker, 2026-11-18: "this doesnt work, why?").
+test("Add to my picks and Add my edit to my picks are not swallowed by the version box", () => {
+  const js = FIT_SCRIPT(fit().application);
+  expect(js).not.toContain("ver.dataset.react");
+  expect(js).toContain("ver.dataset.chosen = react");
+  expect(js).toContain("closest('button[data-react]')");
 });
 
 test("a version's last keep, drop or edit shows under it", () => {

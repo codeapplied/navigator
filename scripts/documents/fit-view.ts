@@ -290,10 +290,10 @@ document.addEventListener('click', (ev) => {
     if (note) addPick('answer:' + card.dataset.s, { kind: 'answer', id: card.dataset.s, answer: 'did', note }, noteLabel(card) + ": here's what I did: " + note);
     return;
   }
-  const rx = ev.target.closest('[data-react]');
+  const rx = ev.target.closest('button[data-react]');
   if (rx) {
     const ver = rx.closest('.variant'), react = rx.dataset.react;
-    ver.dataset.react = react;
+    ver.dataset.chosen = react;
     ver.querySelector('.reasons').classList.toggle('hidden', react === 'edit');
     ver.querySelector('.editbox').classList.toggle('hidden', react !== 'edit');
     ver.querySelectorAll('[data-react]').forEach(x => x.classList.toggle('btn-active', x === rx));
@@ -303,7 +303,7 @@ document.addEventListener('click', (ev) => {
   if (chip) { chip.classList.toggle('badge-primary'); chip.classList.toggle('badge-outline'); return; }
   const ra = ev.target.closest('.reactadd');
   if (ra) {
-    const ver = ra.closest('.variant'), card = ver.closest('.note'), variant = Number(ver.dataset.variant), react = ver.dataset.react || 'keep';
+    const ver = ra.closest('.variant'), card = ver.closest('.note'), variant = Number(ver.dataset.variant), react = ver.dataset.chosen || 'keep';
     const reasons = [...ver.querySelectorAll('[data-reason].badge-primary')].map(x => x.dataset.reason), note = ver.querySelector('.why').value.trim();
     addPick('react:' + card.dataset.s + ':' + variant, { kind: 'react', id: card.dataset.s, react, variant, reasons, note }, noteLabel(card) + ', version ' + (variant + 1) + ': ' + (react === 'keep' ? '👍 keep' : '👎 drop') + (reasons.length ? ' (' + reasons.join(', ') + ')' : '') + (note ? ': ' + note : ''));
     return;
