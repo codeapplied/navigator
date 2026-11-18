@@ -1,5 +1,6 @@
 // Tests for resume/verify.ts: a report-only check of a finished Resume
 // against the confirmed Facts it cites.
+import { verifyVerbs } from "./verify";
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createSchema, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
@@ -516,4 +517,12 @@ test("Claim limits on a record-backed line's Experience apply (#815)", () => {
   const r = withLine(db, { wording: "Worked as GTM Engineer on the stage report" });
   drillHold(db, r);
   expect(checks(db, r.wording)).toEqual(["claim-limit-pattern"]);
+});
+
+test("two Bullets of one Entry opening with the same verb are a repeated-verb finding (Quality bar V1, #1010)", () => {
+  const content = { person: {}, sections: [{ type: "experience", entries: [{ org: "Elocity", bullets: [{ text: "Built a waterfall", facts: [1] }, { text: "Ran outbound", facts: [1] }, { text: "Built: lead scoring", facts: [1] }] }, { org: "Easy Flux", bullets: [{ text: "Built a catalogue", facts: [1] }] }] }] } as any;
+  const f = verifyVerbs(content);
+  expect(f).toHaveLength(1);
+  expect(f[0]).toMatchObject({ check: "repeated-verb", where: "experience: Elocity, bullet 3" });
+  expect(f[0].message).toContain('opens with "built", like bullet 1');
 });

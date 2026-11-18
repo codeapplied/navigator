@@ -248,6 +248,9 @@ as in SKILL.md step 7. With the PDF, it also measures the page. A
 `layout-edge` or `layout-gap` finding is a template bug: fix
 `resume/template.tex`, rebuild, and add the case to `resume/layout.test.ts`.
 Its resolution is that fix, never an acceptance.
+A `repeated-verb` finding (Quality bar V1) is fixed before the Draft is
+shown: give the Bullet its own verb that still fits its Fact, rebuild, and
+verify again. The job seeker is never asked about it.
 
 ## Review
 

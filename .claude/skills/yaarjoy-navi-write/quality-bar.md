@@ -229,6 +229,20 @@ every tool and every Bullet, a Requirement translation included.
   keyword matches come from Bullets (the sources cited under K1), so a Job
   that names these tools may match less.
 
+## Verbs
+
+**V1. Each Bullet of an Entry opens with its own verb.** Within one Entry no two
+Bullets start with the same verb (Built, Ran, Designed...), so each line reads as
+distinct work on a skim. The writer settles it before any Draft is shown, on every
+build or rebuild, without being asked; the verb still has to fit the Fact
+(ownership verbs, `solo` wording).
+- Checked by: `verify` (`repeated-verb`)
+- Source: the job seeker, 2026-11-18, on ApplyBuddy's suggested edits (#1010
+  D21): "i thought your taking care of working on opening verbs as nearby lines.
+  why is this coming back again?" and "in future when resume rebuilding and
+  improving resume comes into picture, i want you to take care of repeated verbs
+  issue automatically. I dont want this to be repeated again and again"
+
 ## Skills
 
 **K1. A Skill prints when own work backs it; a Tool when a Bullet on the

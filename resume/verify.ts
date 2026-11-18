@@ -43,7 +43,8 @@ export type Check =
   | "self-assessment-in-sent"
   | "applicant-field-unknown"
   | "layout-edge"
-  | "layout-gap";
+  | "layout-gap"
+  | "repeated-verb";
 
 export interface Finding {
   check: Check;
@@ -360,10 +361,25 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
   return findings;
 }
 
+// Quality bar V1 (#1010 D21): within one Entry, no two Bullets open with the
+// same verb, so the lines stay distinct on a skim. Checked on every build.
+export function verifyVerbs(content: ResumeContent): Finding[] {
+  const findings: Finding[] = [];
+  for (const sec of content.sections as any[]) for (const e of sec.entries ?? []) {
+    const seen = new Map<string, number>();
+    (e.bullets ?? []).forEach((b: { text: string }, i: number) => {
+      const verb = b.text.trim().split(/[\s:;,]+/)[0].toLowerCase();
+      if (seen.has(verb)) findings.push({ check: "repeated-verb", where: `${sec.type}: ${e.org ?? e.school}, bullet ${i + 1}`, message: `opens with "${verb}", like bullet ${seen.get(verb)! + 1} of the same entry: give it its own verb (Quality bar V1)` });
+      else seen.set(verb, i);
+    });
+  }
+  return findings;
+}
+
 export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages: number; links: string[] }): Finding[] {
   const links = linksOf(content);
   if (pdf) for (const url of pdf.links) links.push({ where: "PDF", url });
-  const findings = [...verifyClaims(db, claimsOf(content), { lineEvidence: true }), ...verifyLinks(db, links), ...verifySkills(db, content)];
+  const findings = [...verifyClaims(db, claimsOf(content), { lineEvidence: true }), ...verifyLinks(db, links), ...verifySkills(db, content), ...verifyVerbs(content)];
   if (pdf && pdf.pages !== 1) findings.push({ check: "page-count", where: "PDF", message: `${pdf.pages} pages; every Resume is one page` });
   return findings;
 }
