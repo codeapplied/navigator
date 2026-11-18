@@ -106,7 +106,7 @@ test("each version shows with its source; a picked one shows under the original,
   expect(html).toContain('data-answer="confirm"');
   state = answer(state, v, "pick", "t3", { variant: 1 });
   html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state }));
-  expect(html).not.toContain('data-answer="confirm"');
+  expect(html).not.toContain('data-answer="confirm" data-variant="1"');
   expect(html).toContain("waits for your Read-back before it can be confirmed");
   state = answer(state, v, "undo", "t4");
   html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state }));
@@ -219,8 +219,8 @@ test("Claude's pick opens pre-picked with one press to confirm it (D16)", () => 
   ] });
   const html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v] }));
   expect(html).toContain("Version 2 · ✅ from your Facts · <b>Claude's pick</b>");
-  expect(html).toContain(`data-answer="confirm" data-variant="1">Confirm Claude's pick`);
-  expect(html).toContain('data-answer="pick" data-variant="0">Use this one');
+  expect(html).toContain(`data-answer="confirm" data-variant="1">Use Claude's pick`);
+  expect(html).toContain('data-answer="confirm" data-variant="0">Use this one');
 });
 
 test("a version resting on a draft Fact shows it with Confirm, Fix and Drop; own words confirm together at the top (D15, D18)", () => {
@@ -235,7 +235,7 @@ test("a version resting on a draft Fact shows it with Confirm, Fix and Drop; own
   expect(html).toContain("1 reworded one waits for a check beside its version.");
   expect(html).toContain("{ kind: 'check', facts: [Number(box.dataset.fact)], action }");
   // A told version is never confirmed straight from the page: it is picked, then waits for its Facts.
-  expect(html).not.toContain("Confirm Claude's pick");
+  expect(html).not.toContain('data-answer="confirm" data-variant="0"');
 });
 
 test("each version shows what changed against the line, its length against now, keep / drop with reasons, and an edit box (D19)", () => {
