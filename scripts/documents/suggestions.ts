@@ -208,7 +208,7 @@ if (import.meta.main) {
     const s = (fit.suggestions ?? []).find((x) => x.id === rest[0]);
     if (!s) throw new Error(`no Suggestion ${rest[0]} in ${fitPath}`);
     const a = rest[1] as Answer;
-    const extra = a === "pick" ? { variant: Number(rest[2]) - 1 } : a === "did" ? { note: rest[2] } : {};
+    const extra = a === "pick" || (a === "confirm" && rest[2]) ? { variant: Number(rest[2]) - 1 } : a === "did" ? { note: rest[2] } : {};
     const next = answer(loadState(path), s, a, now, extra);
     writeFileSync(path, JSON.stringify(next, null, 2) + "\n");
     console.log(`${s.id}: ${stateOf(next, s.id)}${pickedOf(next, s.id) != null ? `, version ${pickedOf(next, s.id)! + 1}` : ""}`);
