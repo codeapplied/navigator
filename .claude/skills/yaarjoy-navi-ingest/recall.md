@@ -70,8 +70,9 @@ Memory prompts the held data supports, and each reply is saved.
 
 ## 3. Draft from their words
 
-- Draft Facts from the job seeker's replies only. Every number in them is
-  `basis: recalled`.
+- Draft Facts from the job seeker's replies only; a line they picked from a
+  pick-list (step 1b) is their reply, worded as the list put it. Every
+  number in them is `basis: recalled`.
 - A partial recall becomes a Fact narrowed to exactly what they remember,
   plus an `open_question` for the rest.
 - A recalled Fact carries no extra marker. When the recall is vague, offer
