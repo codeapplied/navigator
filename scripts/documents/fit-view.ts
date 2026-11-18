@@ -199,7 +199,19 @@ function ownChecks(v: FitView): string {
   ${own.length ? `<button type="button" class="btn btn-sm btn-success mt-1 confirmown">Confirm all ${own.length}</button>` : ""} <span class="ownmsg text-xs opacity-70">${risky ? `${risky} reworded one${risky === 1 ? "" : "s"} wait${risky === 1 ? "s" : ""} for a check beside ${risky === 1 ? "its" : "their"} version.` : ""}</span></div></div>`;
 }
 
+// Confirmed versions the Draft does not print yet: Approve waits for the rebuild (D5).
+export function unbuilt(d: ReviewData, v: FitView): Suggestion[] {
+  const printed = new Set(printedLines(d, v.international));
+  return v.suggestions.filter((s) => {
+    const i = pickedOf(v.state, s.id);
+    const x = i != null ? s.variants?.[i] : undefined;
+    return stateOf(v.state, s.id) === "confirmed" && x && !printed.has(x.text.replace(/^(Under the name|New bullet): /, ""));
+  });
+}
+
 export function fitTab(d: ReviewData, v: FitView, approve: string): string {
+  const waiting = unbuilt(d, v);
+  if (approve && waiting.length) approve = `<div class="alert alert-warning alert-soft text-sm"><span><b>Approve waits:</b> ${waiting.length} confirmed line${waiting.length === 1 ? " is" : "s are"} not in the Draft yet. Claude rebuilds both versions with them first; then you see every change here and Approve.</span></div>`;
   // Numbers follow the Resume's reading order, so 1 is the first weak line down the page.
   // A Suggestion on the international wording sits on the line India prints.
   const onPage = new Map(Object.entries(v.international ?? {}).map(([india, intl]) => [intl, india]));

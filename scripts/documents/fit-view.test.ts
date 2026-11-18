@@ -262,3 +262,14 @@ test("a confirmed note offers Switch to this one on its other versions", () => {
   expect(html).toContain('data-answer="confirm" data-variant="1">Switch to this one');
   expect(html).not.toContain('data-variant="0">Switch to this one');
 });
+
+test("Approve waits while a confirmed version is not printed in the Draft yet (D5)", () => {
+  const v = sugg({ variants: [{ text: "A new line", source: "fact", facts: [2] }] });
+  const state = answer(emptyState(), v, "confirm", "t", { variant: 0 });
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state }));
+  expect(html).not.toContain('id="approve"');
+  expect(html).toContain("Approve waits:</b> 1 confirmed line is not in the Draft yet");
+  const built = sugg({ variants: [{ text: "Built a Clay waterfall", source: "fact", facts: [2] }] });
+  const ok = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [built], state: answer(emptyState(), built, "confirm", "t", { variant: 0 }) }));
+  expect(ok).toContain('id="approve"');
+});
