@@ -262,7 +262,12 @@ job seeker named a trade skill (`profile_skill.trade_skill`, such as
 prospect new customers) prints as tier a. A Tool needs a Bullet on the page
 citing a Fact it is linked to in `builder_skill`; the Bullet need not name it
 (RocketReach and HubSpot under a lead-enrichment Bullet; T1). The Summary doesn't count for a Tool. A Tool in the Selection's `keeps`
-(resume.md, Build the Selection) needs its confirmed Fact but no Bullet. Put a Job's must-have Skills
+(resume.md, Build the Selection) needs its confirmed Fact but no Bullet.
+A Tool the job seeker says they can use today prints on that word alone, no
+Bullet: their word is saved as a confirmed Fact and the Tool's
+`skill.proficiency` is `can use today` (#1010 D23). The Skills line says
+what they can do; Bullets, what they did. When a Job names a Tool no Fact
+mentions, ask whether they can use it before calling it a Gap. Put a Job's must-have Skills
 into a Bullet too, since screening reads Bullets first.
 - Checked by: `verify` (`skill-not-backed`: no profile skill, or tier c;
   `skill-whole-person`; `skill-not-shown`: no Bullet cites a Tool's Fact),
@@ -282,6 +287,11 @@ into a Bullet too, since screening reads Bullets first.
   may or may not be part of the bullet points, but it needs to be there
   because [of] the bucket which I'm using as a lead enrichment tool. So
   this goes with other buckets, like CRM, Azure etc." (fillers removed)
+  The can-use-today Tool: the job seeker, 2026-11-18 (#1010 D23), "i want
+  you the resume which i am targeting role for. not with if i have
+  experience or not", then "D23 yes; can use today: Apollo, Apify, n8n,
+  Zapier, HubSpot workflows"; reverses #756's "a Tool needs a Bullet" for
+  these. Bullets and numbers stay on confirmed Facts.
 
 **K2. Skills lines are grouped by broad function.** Each line holds one
 function's Skills, then the Tools used for them ("Sales & CRM: Data

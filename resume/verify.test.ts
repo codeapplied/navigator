@@ -253,6 +253,19 @@ test("a Tool the job seeker kept prints with no Bullet, but still needs a linked
   ]);
 });
 
+test("a Tool the job seeker can use today prints with no Bullet, on their confirmed word (#1010 D23)", () => {
+  const db = seeded();
+  const word = addFact(db, 1, "Can use Apollo today.");
+  db.exec("INSERT INTO skill (name, kind, proficiency) VALUES ('Apollo', 'tool', 'can use today'), ('Exa', 'tool', NULL), ('Apify', 'tool', 'can use today')");
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?)").run(word, word);
+  const content: ResumeContent = { person: PERSON, sections: [{ type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Apollo", "Exa", "Apify"] }] }] };
+  // Apollo: the job seeker's word is enough. Exa: the Bullet test stands. Apify: no confirmed Fact holds their word.
+  expect(verifySkills(db, content).map((f) => f.message)).toEqual([
+    '"Exa" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to',
+    '"Apify" is not a tool linked to a confirmed Fact',
+  ]);
+});
+
 test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over one page", () => {
   const content: ResumeContent = {
     person: { ...PERSON, profiles: ["https://github.com/x"] },
