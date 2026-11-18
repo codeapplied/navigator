@@ -131,7 +131,7 @@ const NEXT: Record<SuggestionState, Partial<Record<Answer, SuggestionState>>> = 
   fine: { versions: "asked", did: "asked", pick: "picked", confirm: "confirmed" },
   untrue: { versions: "asked", did: "asked" },
   picked: { pick: "picked", confirm: "confirmed", undo: "undone", fine: "fine", did: "asked" },
-  confirmed: { undo: "undone" },
+  confirmed: { undo: "undone", pick: "picked", confirm: "confirmed" }, // switching to another version keeps nothing extra: the original stays until Approve
   undone: { pick: "picked", versions: "asked", did: "asked", fine: "fine", confirm: "confirmed" },
 };
 export function answer(state: StateFile, s: Suggestion, a: Answer, at: string, extra: { variant?: number; note?: string } = {}): StateFile {
@@ -140,7 +140,7 @@ export function answer(state: StateFile, s: Suggestion, a: Answer, at: string, e
   if (!to) throw new Error(`${s.id} is ${from}: it takes ${Object.keys(NEXT[from]).join(", ")}, not ${a}`);
   const prev = state.suggestions[s.id];
   let variant = prev?.variant;
-  if (a === "pick" || (a === "confirm" && from !== "picked")) {
+  if (a === "pick" || (a === "confirm" && from !== "picked" && extra.variant != null) || (a === "confirm" && from === "open")) {
     if (extra.variant == null || !s.variants?.[extra.variant]) throw new Error(`${s.id} has no version ${(extra.variant ?? -1) + 1}`);
     variant = extra.variant;
   }

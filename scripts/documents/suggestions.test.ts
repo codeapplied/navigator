@@ -115,3 +115,11 @@ test("keep, drop and edit a version are recorded with reasons and leave the note
   expect(() => react(st, versions, "edit", "t", { variant: 0, text: " " })).toThrow("needs the edited text");
   expect(() => react(st, versions, "keep", "t", { variant: 7 })).toThrow("no version 8");
 });
+
+test("a confirmed note can switch to another version from your Facts in one answer", () => {
+  let st = answer(emptyState(), versions, "confirm", "t1", { variant: 0 });
+  const three = s({ variants: [...versions.variants!, { text: "Tool-free version", source: "fact", facts: [248] }] });
+  st = answer(st, three, "confirm", "t2", { variant: 2 });
+  expect([stateOf(st, "s1"), pickedOf(st, "s1")]).toEqual(["confirmed", 2]);
+  expect(() => answer(st, three, "confirm", "t3", { variant: 1 })).toThrow("needs your Read-back");
+});

@@ -254,3 +254,11 @@ test("a version's last keep, drop or edit shows under it", () => {
   const html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state }));
   expect(html).toContain("You said: 👎 drop · too long · shorter");
 });
+
+test("a confirmed note offers Switch to this one on its other versions", () => {
+  const v = sugg({ variants: [{ text: "Old", source: "fact", facts: [2] }, { text: "New", source: "fact", facts: [2] }] });
+  const state = answer(emptyState(), v, "confirm", "t", { variant: 0 });
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({ suggestions: [v], state }));
+  expect(html).toContain('data-answer="confirm" data-variant="1">Switch to this one');
+  expect(html).not.toContain('data-variant="0">Switch to this one');
+});
