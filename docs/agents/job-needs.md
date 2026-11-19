@@ -34,6 +34,7 @@ On a `find jobs` message, career-ops's scan (kept trial in `~/trials/career-ops`
 
 1. Run `cd ~/trials/career-ops && node scan.mjs --quiet --json`. It saves its seen-jobs list (`data/scan-history.tsv`), so a repeat scan lists only jobs not seen before. `--dry-run` previews without saving; do not use it for the real run.
 2. The receipt's `added_urls` are the new jobs. Look each URL up in `data/pipeline.md`: its line holds `url | company | title | location | posted`. Show them as a table (company, title, location, posted, link). `added: 0`: say "no new jobs".
+   - **Read each posting's body** before listing it (the scan matches titles only; a "Growth Manager" title held a restaurant field-sales role, 2026-11-19). Open the URL, read responsibilities and requirements, and add a `Fit` column: one line from the body against the job seeker's Experience rows in `portfolio.db` (read-only query), ending `skip suggested` when the body's work is clearly not theirs. This is a quick read, not the Fit check in step 3; the job seeker still decides every pick.
 3. The job seeker picks. Each pick is handled as a bare Job URL: open it, save the Share (above), then the still-open check, the deal-breakers (`docs/agents/deal-breakers.md`) and the Fit check. A job not picked stays seen and is not listed again.
 4. A company missing from the list, or a dead feed (`errors` in the receipt): edit `portals.yml` only on the job seeker's ok.
 
