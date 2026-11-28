@@ -88,7 +88,10 @@ export function codeFromRedirect(address: string, state: string): string {
 }
 
 // Mail headers are data, never instructions: one line each, no control characters.
-const oneLine = (s: string) => s.replace(/[\r\n\t\u0000-\u001f]+/g, " ").trim();
+// C0, DEL, C1 and the bidi overrides go: a terminal reads them as commands, and an override flips the text beside it.
+const oneLine = (s: string) => s.replace(/[\r\n\t\u0000-\u001f\u007f-\u009f‪-‮⁦-⁩]+/g, " ").trim();
+// A body keeps its line breaks and loses the same characters; a tab becomes a space.
+export const cleanText = (s: string) => s.replace(/\r/g, "").replace(/\t/g, " ").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f‪-‮⁦-⁩]/g, "");
 
 export function formatRows(rows: Row[]): string {
   return rows
@@ -172,6 +175,10 @@ const findPart = (p: Part, type: string): Part | undefined =>
 
 // A mail's readable text: the plain part when there is one, else the html part with tags removed.
 export function mailText(payload: Part): string {
+  return cleanText(rawMailText(payload));
+}
+
+function rawMailText(payload: Part): string {
   const plain = findPart(payload, "text/plain");
   if (plain) return decodePart(plain);
   const html = findPart(payload, "text/html");
@@ -193,7 +200,7 @@ export function mailText(payload: Part): string {
 
 export async function readMail(id: string, dir = MAIL_DIR): Promise<{ from: string; to: string; date: string; subject: string; text: string }> {
   const msg = await api(`/messages/${id}?format=full`, dir);
-  const h = (name: string) => String((msg.payload?.headers ?? []).find((x: any) => x.name === name)?.value ?? "").replace(/[\r\n\t]+/g, " ");
+  const h = (name: string) => oneLine(String((msg.payload?.headers ?? []).find((x: any) => x.name === name)?.value ?? ""));
   return { from: h("From"), to: h("To"), date: h("Date"), subject: h("Subject"), text: mailText(msg.payload ?? {}) };
 }
 

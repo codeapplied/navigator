@@ -55,6 +55,16 @@ test("mailText turns the numeric space entity into a space", () => {
   expect(mailText({ mimeType: "text/html", body: { data: b64("<p>Thanks&#160;again</p>") } })).toBe("Thanks again");
 });
 
+test("mailText drops terminal escapes, C1 controls and bidi overrides but keeps line breaks", () => {
+  const evil = "ok\u001b[2J\u001b]0;pwn\u0007 line\r\nnext\u009b31m ‮evil⁦ tab\there";
+  expect(mailText({ mimeType: "text/plain", body: { data: b64(evil) } })).toBe("ok[2J]0;pwn line\nnext31m evil tab here");
+  expect(mailText({ mimeType: "text/html", body: { data: b64(`<p>${evil}</p>`) } })).toBe("ok[2J]0;pwn line\nnext31m evil tab here");
+});
+
+test("formatRows strips C1 controls and bidi overrides from headers too", () => {
+  expect(formatRows([{ date: "d", from: "a\u009bb‮c", subject: "s\u007fx" }])).toBe("d | a b c | s x");
+});
+
 test("mailText finds a plain part nested inside another multipart", () => {
   const payload = { mimeType: "multipart/mixed", parts: [
     { mimeType: "multipart/alternative", parts: [{ mimeType: "text/plain", body: { data: b64("nested") } }] },
