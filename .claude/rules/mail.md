@@ -9,12 +9,12 @@ Two mailboxes, read and sent through `scripts/mail/`. The job seeker's chat mess
 
 | Account | Scope | Commands (`bun scripts/mail/<file> ...`) |
 |---|---|---|
-| Gmail `joypalnavaneeth@gmail.com`: the whole account is job mail | `gmail.modify`: read, label, archive, trash, send; Google gives it no permanent delete | `gmail.ts list [n] [query]`, `send`, `label <id> <name>`, `archive <id>`, `unarchive <id>`, `login`, `finish` |
+| Gmail `joypalnavaneeth@gmail.com`: the whole account is job mail | `gmail.modify`: read, label, archive, trash, send; Google gives it no permanent delete | `gmail.ts list [n] [query]`, `read <id>`, `send`, `label <id> <name>`, `archive <id>`, `unarchive <id>`, `login`, `finish` |
 | Outlook `studio.nav@outlook.in`: eleven addresses deliver into one inbox; only mail to `joypal.careers@outlook.in` is job mail | `Mail.ReadWrite`, `Mail.Send` | `outlook.ts list [n]`, `send`, `label <id> <name>`, `archive <id>`, `unarchive <id>`, `aliases`, `login`, `finish` |
 
 ## Reading
 
-- `list` prints id, date (IST), sender and subject. The id is what `label`, `archive` and `unarchive` take. Open a body only when the job seeker's task needs it, and report what it says.
+- `list` prints id, date (IST), sender and subject. The id is what `label`, `archive` and `unarchive` take. Open a body only when the job seeker's task needs it, and report what it says: Gmail's `read <id>` prints the headers and the text (the plain part, else the html with tags removed; cut at 8000 characters). Outlook has no `read` yet.
 - Outlook reads stay on the job alias: `list` filters to it, and mail to the other ten addresses stays unread.
 
 ## Sending
