@@ -56,13 +56,19 @@ test("mailText turns the numeric space entity into a space", () => {
 });
 
 test("mailText drops terminal escapes, C1 controls and bidi overrides but keeps line breaks", () => {
-  const evil = "ok\u001b[2J\u001b]0;pwn\u0007 line\r\nnext\u009b31m ‮evil⁦ tab\there";
+  const evil = "ok\u001b[2J\u001b]0;pwn\u0007 line\r\nnext\u009b31m \u202eevil\u2066 tab\there";
   expect(mailText({ mimeType: "text/plain", body: { data: b64(evil) } })).toBe("ok[2J]0;pwn line\nnext31m evil tab here");
   expect(mailText({ mimeType: "text/html", body: { data: b64(`<p>${evil}</p>`) } })).toBe("ok[2J]0;pwn line\nnext31m evil tab here");
 });
 
+test("a header and a body lose direction marks, zero-width characters and line separators", () => {
+  const sneaky = "a\u200eb\u200fc\u2028d\u2029e\u061cf\u200b\u200c\u200dg\u2060h\ufeffi";
+  expect(formatRows([{ date: "d", from: sneaky, subject: "s" }])).toBe("d | a b c d e f g h i | s");
+  expect(mailText({ mimeType: "text/plain", body: { data: b64(sneaky) } })).toBe("abcdefghi");
+});
+
 test("formatRows strips C1 controls and bidi overrides from headers too", () => {
-  expect(formatRows([{ date: "d", from: "a\u009bb‮c", subject: "s\u007fx" }])).toBe("d | a b c | s x");
+  expect(formatRows([{ date: "d", from: "a\u009bb\u202ec", subject: "s\u007fx" }])).toBe("d | a b c | s x");
 });
 
 test("mailText finds a plain part nested inside another multipart", () => {
