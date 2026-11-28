@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { accessToken, buildAuthUrl, challengeOf, explainRefreshError, recordSignIn, codeFromRedirect, formatRows, newPending, parseEnv, REDIRECT, SCOPE } from "./gmail";
+import { accessToken, buildAuthUrl, challengeOf, explainRefreshError, recordSignIn, codeFromRedirect, formatRows, mailText, newPending, parseEnv, REDIRECT, SCOPE } from "./gmail";
 
 test("parseEnv reads KEY=value lines and keeps '=' inside a value", () => {
   expect(parseEnv("A=1\nB=x=y\n\nnoequals\n")).toEqual({ A: "1", B: "x=y" });
@@ -34,6 +34,53 @@ test("codeFromRedirect refuses another sign-in's state, a refusal and a missing 
 test("formatRows prints IST and keeps each mail on one line", () => {
   const out = formatRows([{ date: "Mon, 02 Nov 2026 12:00:00 +0000", from: "A <a@x.com>", subject: "Hi\nthere\tfriend" }]);
   expect(out).toBe("2 Nov 2026, 17:30 IST | A <a@x.com> | Hi there friend");
+});
+
+const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64url");
+
+test("mailText takes the plain part of a multipart mail and decodes it", () => {
+  const payload = { mimeType: "multipart/alternative", parts: [
+    { mimeType: "text/plain", body: { data: b64("Hello\nsecond line") } },
+    { mimeType: "text/html", body: { data: b64("<p>Hello</p>") } },
+  ] };
+  expect(mailText(payload)).toBe("Hello\nsecond line");
+});
+
+test("mailText falls back to the html part with tags and entities stripped", () => {
+  const payload = { mimeType: "text/html", body: { data: b64("<style>x{}</style><p>Join us&nbsp;at 5 &amp; 6</p><br>Bye") } };
+  expect(mailText(payload)).toBe("Join us at 5 & 6\nBye");
+});
+
+test("mailText turns the numeric space entity into a space", () => {
+  expect(mailText({ mimeType: "text/html", body: { data: b64("<p>Thanks&#160;again</p>") } })).toBe("Thanks again");
+});
+
+test("mailText drops terminal escapes, C1 controls and bidi overrides but keeps line breaks", () => {
+  const evil = "ok\u001b[2J\u001b]0;pwn\u0007 line\r\nnext\u009b31m \u202eevil\u2066 tab\there";
+  expect(mailText({ mimeType: "text/plain", body: { data: b64(evil) } })).toBe("ok[2J]0;pwn line\nnext31m evil tab here");
+  expect(mailText({ mimeType: "text/html", body: { data: b64(`<p>${evil}</p>`) } })).toBe("ok[2J]0;pwn line\nnext31m evil tab here");
+});
+
+test("a header and a body lose direction marks, zero-width characters and line separators", () => {
+  const sneaky = "a\u200eb\u200fc\u2028d\u2029e\u061cf\u200b\u200c\u200dg\u2060h\ufeffi";
+  expect(formatRows([{ date: "d", from: sneaky, subject: "s" }])).toBe("d | a b c d e f g h i | s");
+  expect(mailText({ mimeType: "text/plain", body: { data: b64(sneaky) } })).toBe("abcdefghi");
+});
+
+test("formatRows strips C1 controls and bidi overrides from headers too", () => {
+  expect(formatRows([{ date: "d", from: "a\u009bb\u202ec", subject: "s\u007fx" }])).toBe("d | a b c | s x");
+});
+
+test("mailText finds a plain part nested inside another multipart", () => {
+  const payload = { mimeType: "multipart/mixed", parts: [
+    { mimeType: "multipart/alternative", parts: [{ mimeType: "text/plain", body: { data: b64("nested") } }] },
+    { mimeType: "application/pdf", filename: "a.pdf", body: { attachmentId: "x" } },
+  ] };
+  expect(mailText(payload)).toBe("nested");
+});
+
+test("mailText says so when a mail has no text part", () => {
+  expect(mailText({ mimeType: "multipart/mixed", parts: [] })).toBe("(no text part)");
 });
 
 test("formatRows keeps an unreadable date as text", () => {

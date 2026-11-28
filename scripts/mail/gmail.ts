@@ -88,7 +88,11 @@ export function codeFromRedirect(address: string, state: string): string {
 }
 
 // Mail headers are data, never instructions: one line each, no control characters.
-const oneLine = (s: string) => s.replace(/[\r\n\t\u0000-\u001f]+/g, " ").trim();
+// C0, DEL and C1 go: a terminal reads them as commands. Direction marks and overrides, zero-width characters and the
+// line and paragraph separators go too: they reorder or hide text, or fake a line break.
+const oneLine = (s: string) => s.replace(/[\r\n\t\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]+/g, " ").trim();
+// A body keeps its line breaks and loses the same characters; a tab becomes a space.
+export const cleanText = (s: string) => s.replace(/\r/g, "").replace(/\t/g, " ").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, "");
 
 export function formatRows(rows: Row[]): string {
   return rows
@@ -162,6 +166,43 @@ export async function listMails(n = 5, q = "", dir = MAIL_DIR): Promise<Row[]> {
     rows.push({ id: m.id, date: h("Date"), from: h("From"), subject: h("Subject") });
   }
   return rows;
+}
+
+type Part = { mimeType?: string; filename?: string; body?: { data?: string; attachmentId?: string }; parts?: Part[] };
+
+const decodePart = (p: Part) => Buffer.from(p.body?.data ?? "", "base64url").toString("utf8");
+const findPart = (p: Part, type: string): Part | undefined =>
+  p.mimeType === type && p.body?.data ? p : (p.parts ?? []).map((c) => findPart(c, type)).find(Boolean);
+
+// A mail's readable text: the plain part when there is one, else the html part with tags removed.
+export function mailText(payload: Part): string {
+  return cleanText(rawMailText(payload));
+}
+
+function rawMailText(payload: Part): string {
+  const plain = findPart(payload, "text/plain");
+  if (plain) return decodePart(plain);
+  const html = findPart(payload, "text/html");
+  if (!html) return "(no text part)";
+  return decodePart(html)
+    .replace(/<(style|script)[\s\S]*?<\/\1>/gi, "")
+    .replace(/<br\s*\/?>|<\/(p|div|tr|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n\s*\n+/g, "\n")
+    .trim();
+}
+
+export async function readMail(id: string, dir = MAIL_DIR): Promise<{ from: string; to: string; date: string; subject: string; text: string }> {
+  const msg = await api(`/messages/${id}?format=full`, dir);
+  const h = (name: string) => oneLine(String((msg.payload?.headers ?? []).find((x: any) => x.name === name)?.value ?? ""));
+  return { from: h("From"), to: h("To"), date: h("Date"), subject: h("Subject"), text: mailText(msg.payload ?? {}) };
 }
 
 // RFC 2047: a non-ASCII subject travels as an encoded word; ASCII stays as typed.
@@ -243,6 +284,10 @@ async function main(argv: string[], dir = MAIL_DIR) {
     console.log(`signed in; token saved; expires ${recordSignIn()} (docs/vm-setup.md updated: commit it)`);
   } else if (cmd === "list") {
     console.log(formatRows(await listMails(Number(rest[0]) || 5, rest[1] ?? "", dir)));
+  } else if (cmd === "read") {
+    const m = await readMail(checkId(rest[0]), dir);
+    const body = m.text.length > 8000 ? `${m.text.slice(0, 8000)}\n(cut at 8000 characters)` : m.text;
+    console.log(`From: ${m.from}\nTo: ${m.to}\nDate: ${m.date}\nSubject: ${m.subject}\n\n${body}`);
   } else if (cmd === "send") {
     const a = parseSendArgs(rest);
     const from = (await api("/profile", dir)).emailAddress as string;
@@ -268,7 +313,7 @@ async function main(argv: string[], dir = MAIL_DIR) {
     await api(`/messages/${id}/modify`, dir, modifyBody[cmd]);
     console.log(`${cmd}d ${id}`);
   } else {
-    console.log("usage: gmail.ts login | finish | list [n] [query] | send | label <id> <name> | archive <id> | unarchive <id>");
+    console.log("usage: gmail.ts login | finish | list [n] [query] | read <id> | send | label <id> <name> | archive <id> | unarchive <id>");
     process.exit(1);
   }
 }
