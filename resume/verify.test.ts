@@ -506,7 +506,7 @@ test("a record-backed line fails when undrilled, unrecomputed, recomputed to dif
   const db = seeded();
   const text = "Cut median days in stage from 13 to 7";
   const r = withLine(db, { wording: text, result: "13 to 7 days", precision: "exact" });
-  expect(checks(db, text)).toEqual(["line-not-drilled", "line-not-recomputed"]);
+  expect(checks(db, text)).toEqual(["line-not-recomputed"]); // a number needs no drill (#1035 D5)
   drillHold(db, r);
   saveRecompute(db, r, { measures: "m", value: "13 to 11 days", working: "w", matches: false });
   expect(checks(db, text)).toEqual(["line-not-recomputed"]);
@@ -520,6 +520,7 @@ test("a record-backed line's numbers come from its result, an estimate is hedged
   saveRecompute(db, r, { measures: "m", value: "13 to 7 days", working: "w", matches: true });
   expect(checks(db, r.wording).sort()).toEqual(["missing-hedge", "missing-hedge", "ownership-verb", "unmatched-number"]);
   const scope = withLine(db, { wording: "Built the stage report reps used in reviews" });
+  expect(checks(db, scope.wording)).toEqual(["line-not-drilled"]); // no number: the drill stays
   drillHold(db, scope);
   expect(checks(db, scope.wording)).toEqual([]);
 });

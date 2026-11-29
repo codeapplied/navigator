@@ -191,7 +191,7 @@ The working behind one Bullet's exact wording: the raw data it came from, how th
 _Avoid_: Evidence (that is the agent's reading of outside checks, #754), proof, citation
 
 **Line drill**:
-The two tests a Bullet resting on Line evidence passes before it ships: a second agent recomputes its number blind from the raw data, and a cold mock interviewer cross-examines the job seeker on it, grading hold, soften or cut. The job seeker makes the call; new wording is drilled again.
+The tests a Bullet resting on Line evidence passes before it ships: a second agent recomputes its number blind from the raw data; a Bullet with no number is instead cross-examined by a cold mock interviewer, grading hold, soften or cut, and the job seeker makes the call. A number counted from the work data ships on its recompute alone (#1035 D5). New wording is checked again.
 _Avoid_: Mock interview (that is the whole interview, not one line), test
 
 **Derived figure**:

@@ -163,7 +163,9 @@ function lineRecords(db: Database): Map<string, LineEvidence> {
 function lineFindings(db: Database, c: CitedClaim, r: LineEvidence, add: (check: Check, message: string) => void): void {
   const drills = db.query("SELECT wording, decision FROM builder_line_drill WHERE line_evidence_id = ? ORDER BY id DESC").all(r.id) as { wording: string; decision: string | null }[];
   const drill = drills.find((d) => lineKey(d.wording) === lineKey(r.wording));
-  if (drill?.decision !== "hold") add("line-not-drilled", `"${c.text}" rests on Line evidence ${r.id}, which has no held drill for this wording (docs/agents/line-drill.md)`);
+  // A number needs no drill, its blind recompute checks it (#1035 D5); a line
+  // with no number does, and a drill decided soften or cut still stands.
+  if (drill?.decision !== "hold" && (r.result == null || drill?.decision)) add("line-not-drilled", `"${c.text}" rests on Line evidence ${r.id}, which has no held drill for this wording (docs/agents/line-drill.md)`);
   if (r.result != null) {
     const re = db.query("SELECT matches FROM builder_line_recompute WHERE line_evidence_id = ? AND working_sha = ? ORDER BY id DESC LIMIT 1").get(r.id, workingHash(r)) as { matches: number } | null;
     if (re?.matches !== 1) add("line-not-recomputed", `Line evidence ${r.id}'s result has ${re ? "a recompute that differs" : "no blind recompute of its current working"}: no number may print`);
