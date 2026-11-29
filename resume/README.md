@@ -23,7 +23,7 @@ LaTeX Templates and build tooling for Documents. Choosing what a Document says i
   - Skills items not in the Portfolio (`skill-not-linked`); a Skill with no profile skill, or one a degree or role only implies (`skill-not-backed`), or a whole-person ability (`skill-whole-person`); a Tool no Bullet on the page shows (`skill-not-shown`). Quality bar K1, #756
   - a page count other than 1
   - sole-credit verbs on a Fact that is `collaborated` or `contributed`
-  - for a Document: parts citing nothing, unconfirmed learnings or Self-assessment, and Self-assessment in a Sent Document (Claim limits and links are checked for Sent Documents only)
+  - for a Document: parts citing nothing, unconfirmed learnings or Self-assessment, and Self-assessment in a Sent Document (a Resume's Profile statements excepted, checked by `verifyProfile`, #1035) (Claim limits and links are checked for Sent Documents only)
   - given a Resume's PDF, its layout (`layout.ts`): a grey bar or Section rule off the 0.5in margins (`layout-edge`), or a blank line's height above a Section rule (`layout-gap`)
   - given a Resume's PDF, how parsers read it (`parse-check.ts`): a heading not on a line of its own (`parse-heading`), an entry's dates away from its heading (`parse-entry`), a contact detail that runs into its neighbours (`parse-contact`), or a Bullet, degree, Skills line or Summary that doesn't read back whole and in order (`parse-text`). This takes about a minute, most of it docling.
 - `layout.ts`: `verifyLayout(pdf)` renders page 1 to grayscale and measures it; `layoutFindings(img)` is the pure check behind it.

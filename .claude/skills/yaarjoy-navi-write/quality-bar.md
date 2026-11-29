@@ -59,6 +59,24 @@ a ___ role") and no seniority label ("Entry-level").
   with identity plus two proof points, then stop"; "update the rule"),
   reversing the 3–4 lines and earlier work of issues #64 and #130.
 
+**U3. A Profile line says what the job seeker can do, in their own kept
+words.** After the Fact-cited Summary sentence, one sentence may draw on
+Profile statements (CONTEXT.md) the job seeker kept on a Read-back: "can
+do" or "focused on" wording ("Focused on signal-driven outbound and on
+finding where a funnel leaks"). It carries no past-tense event, number,
+ownership verb ("own", "led", "accountable for"), solo wording or
+experience claim ("experienced", "years", "track record"): what happened,
+and how much, stays in the Bullets. Every Claim limit binds it. The Summary
+keeps U1's two lines where the line fits; a third line is the job seeker's
+call on the Draft.
+- Checked by: `verify` (`profile-not-confirmed`, `profile-wording`,
+  `profile-out-of-place` for a cite anywhere else, and every pattern Claim
+  limit), reviewer (the line adds what the Bullets can't say, and repeats
+  none of them)
+- Source: #1035 D1, the job seeker's "Go" on 2026-11-29 ("these should be
+  used as part of my profile"), reversing ADR 0004's Self-assessment line
+  for this wording only.
+
 **U2. A finished role reads as finished.** The Summary tells ended work in
 the past tense, and the work it names reads as done, so a reader dates each
 role by the Entry's own dates. Sequence words that cast the last role as the
@@ -252,6 +270,7 @@ same page shows it.** Each Skill links to one profile skill
 | Tier | Evidence | Where it shows |
 |---|---|---|
 | a, own work | an outcome reading: a work file, a graded course project with its file, or a confirmed Fact | the Skills line, and any Bullet |
+| a′, a Profile statement | a capability the job seeker kept on a Read-back (#1035 D1) | the Skills line only, never a Bullet; Skills, not Tools |
 | b, an episode | a confirmed Fact of one checkable moment (what, where, audience, result) | a Bullet or the Summary, through the episode |
 | c, background only | a degree, a programme or a role alone | matching and the Gap report only, marked *background only* |
 
@@ -270,7 +289,8 @@ what they can do; Bullets, what they did. When a Job names a Tool no Fact
 mentions, ask whether they can use it before calling it a Gap. Put a Job's must-have Skills
 into a Bullet too, since screening reads Bullets first.
 - Checked by: `verify` (`skill-not-backed`: no profile skill, or tier c;
-  `skill-whole-person`; `skill-not-shown`: no Bullet cites a Tool's Fact),
+  `skill-whole-person`; `skill-not-shown`: no Bullet cites a Tool's Fact;
+  `profile-out-of-place`: a Profile cite on a Tool),
   writer (each Skill's tier and evidence:
   `bun scripts/portfolio/profile.ts trace <content.json>`)
 - Source: issue #756, the job seeker: "Proven (implied) Skills print

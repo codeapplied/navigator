@@ -254,8 +254,12 @@ One contract with a Client, from its start to its close. Finished Engagements fe
 _Avoid_: Contract, project, gig
 
 **Self-assessment**:
-The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it appears only in a Private Document.
+The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it appears only in a Private Document, apart from a Profile statement.
 _Avoid_: SWOT, profile, review
+
+**Profile statement**:
+A line in the job seeker's own words on what they can do, are focused on or want, kept by them on a Read-back and stored as a confirmed viewpoint, goal or capability (never a weakness). It is the one Self-assessment a Sent Document shows: a Resume prints it in the Summary's profile line and behind a Skills item, as "can do" or "focused on" wording, with no event, number, ownership verb or experience claim, and every Claim limit binds it. What happened stays in Bullets (#1035).
+_Avoid_: Profile (alone: the skill profile is ESCO's), bio, about-me
 
 **Side note**:
 A one-cell table Claude writes in a reply, opening with 🔔 and a topic, for anything beside the main point (a hook message, a silent ignore, a problem). Each one also becomes a Catch, its `· 💡 <suggestion>` ending as the tip (#570).

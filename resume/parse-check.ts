@@ -48,6 +48,7 @@ function wholeTexts(content: ResumeContent): { where: string; text: string }[] {
     switch (s.type) {
       case "summary":
         out.push({ where: "summary", text: s.claim.text });
+        if (s.profileLine) out.push({ where: "summary: profile line", text: s.profileLine.text });
         break;
       case "experience":
       case "projects":

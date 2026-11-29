@@ -171,7 +171,10 @@ is no Links Section.
 - `leadership` ("Leadership & Activities") holds positions of
   responsibility and achievements together.
 - `summary`: the first Section, written to [Quality bar](quality-bar.md)
-  U1.
+  U1. `claim` holds the Fact-cited sentence (its opening is the headline);
+  `profileLine`, when the job seeker kept Profile statements (CONTEXT.md),
+  holds one more sentence in "can do" or "focused on" wording, citing them
+  as `viewpoints`, `goals` or `attributes` ids (Quality bar U3).
 - `skills`: `groups`, one printed line each, `{ label, items }`. Each line
   is one broad function, its Skills first, then the Tools used for them
   (Quality bar K2, K3). Leave `kind` unset so the line can mix them; set it
@@ -179,7 +182,9 @@ is no Links Section.
   Bullets (Quality bar S5), so no group lists them. A Languages group waits
   for a recorded language beyond English. Every item passes Quality bar K1:
   `bun scripts/portfolio/profile.ts trace <content.json>` shows each one's
-  tier and evidence.
+  tier and evidence. A Skill with no own work may print on a kept Profile
+  statement instead: `profileCites: { "<item>": { attributes: [id] } }` on
+  its group. A Tool never takes one.
 
 - `keeps`: what the job seeker chose to keep, `{ item, said, on }`, their
   words quoted. Start every rebuild from the last Base Resume's `keeps`; a

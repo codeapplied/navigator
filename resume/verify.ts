@@ -10,7 +10,7 @@
 //   the PDF, or a DocumentContent saved as JSON.
 import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
-import { readPdf, type Claim, type ResumeContent } from "./build";
+import { readPdf, type Claim, type ProfileCite, type ResumeContent } from "./build";
 import { APPLICANT_FIELDS, isSent, type DocumentContent } from "./document";
 import { verifyLayout } from "./layout";
 import { verifyParse } from "./parse-check";
@@ -45,7 +45,10 @@ export type Check =
   | "applicant-field-unknown"
   | "layout-edge"
   | "layout-gap"
-  | "repeated-verb";
+  | "repeated-verb"
+  | "profile-not-confirmed"
+  | "profile-wording"
+  | "profile-out-of-place";
 
 export interface Finding {
   check: Check;
@@ -373,8 +376,10 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
           { kind: "skill" | "tool"; profile_name: string | null; whole_person: string | null; own_work: number } | null;
         if (!p) add("skill-not-linked", `"${item}" is not a ${g.kind ?? "skill or tool"} in the Portfolio`);
         else if (p.kind === "skill") {
-          if (!p.profile_name) add("skill-not-backed", `"${item}" is linked to no profile skill`);
-          else if (p.whole_person) add("skill-whole-person", `"${item}" is a whole-person ability (${p.profile_name}, ESCO ${p.whole_person}): show it in a Bullet or the Summary, not the Skills line`);
+          const kept = profileCited(g.profileCites?.[item]);
+          if (p.whole_person) add("skill-whole-person", `"${item}" is a whole-person ability (${p.profile_name}, ESCO ${p.whole_person}): show it in a Bullet or the Summary, not the Skills line`);
+          else if (kept) continue; // backed by a Profile statement (#1035 D1); verifyProfile checks the cite
+          else if (!p.profile_name) add("skill-not-backed", `"${item}" is linked to no profile skill`);
           else if (!p.own_work) add("skill-not-backed", `"${item}" (${p.profile_name}) is background only (a degree or role alone): it counts for matching, not for print`);
         } else {
           const facts = (db.query("SELECT fact_id FROM builder_skill WHERE name = ? AND kind = 'tool'").all(item) as { fact_id: number }[]).map((r) => r.fact_id);
@@ -402,10 +407,115 @@ export function verifyVerbs(content: ResumeContent): Finding[] {
   return findings;
 }
 
+const profileCited = (c?: ProfileCite) => !!c && [c.viewpoints, c.goals, c.attributes].some((ids) => ids?.length);
+
+// Wording a Profile statement may not carry (#1035 D1): it says what the job
+// seeker can do or is focused on, never what happened. Past-tense events,
+// "have built" forms, ownership and solo verbs, and experience claims belong
+// to Bullets, which cite Facts or Line evidence. Adjectives that end in -ed
+// ("focused", "detail-oriented") are allowed.
+const PROFILE_ADJECTIVES = /^(experienced|focused|aligned|interested|skilled|structured|unified|automated|motivated|self-motivated|disciplined|self-disciplined|detailed|oriented|detail-oriented|data-driven|signal-driven|driven|based|related|advanced|connected|dedicated|organised|organized|need|seed|speed|feed)$/i;
+const PAST_IRREGULAR = /\b(built|led|ran|sold|grew|won|made|cut|drove|wrote|took|brought|began|did|went|set up|shipped|hired|kept)\b/i;
+const PERFECT = /\b(have|has|had)\s+(been\s+)?\w+(ed|en|t)\b/i;
+const PROFILE_OWNERSHIP = /\b((?<!\b(?:my|his|her|their|our|its|your) )own|owns|owned|owning|ownership of|accountable for|responsible for|in charge of|headed|heads|spearhead\w*|leading|leads? (?:a|an|the|teams?)|drives?|drove)\b/i;
+const EXPERIENCE_CLAIM = /\b(experienced?|years?|track record|proven|expert|veteran|seasoned)\b/i;
+
+function profileWording(text: string): string[] {
+  const out: string[] = [];
+  const past = text.match(PAST_IRREGULAR) ?? [...text.matchAll(/\b[\w-]+ed\b/gi)].find((m) => !PROFILE_ADJECTIVES.test(m[0]));
+  if (past) out.push(`"${past[0]}" tells a past event: a Profile line says what you can do or focus on; what happened goes in a Bullet`);
+  const perfect = text.match(PERFECT);
+  if (perfect && !past) out.push(`"${perfect[0]}" tells a past event: a Profile line says what you can do or focus on; what happened goes in a Bullet`);
+  for (const n of numbersIn(text)) out.push(`"${n.raw}" is a number: a Profile line cites no Fact, so it carries none`);
+  const own = text.match(PROFILE_OWNERSHIP) ?? text.match(SOLE_CREDIT);
+  if (own) out.push(`"${own[0]}" is an ownership verb: a Profile line can't claim ownership; a Bullet with its Fact can`);
+  const solo = text.match(SOLO);
+  if (solo) out.push(`"${solo[0]}" says the work was done alone: never stated (wording.md, "Solo work")`);
+  const exp = text.match(EXPERIENCE_CLAIM);
+  if (exp) out.push(`"${exp[0]}" claims experience: the Bullets show experience; a Profile line says what you can do`);
+  return out;
+}
+
+// The rows a Profile cite names must be confirmed, and no weakness prints.
+function profileCiteFindings(db: Database, c: ProfileCite, where: string): { findings: Finding[]; experiences: number[] } {
+  const findings: Finding[] = [];
+  const experiences: number[] = [];
+  const add = (message: string) => findings.push({ check: "profile-not-confirmed", where, message });
+  for (const id of c.viewpoints ?? []) {
+    const r = db.query("SELECT experience_id FROM builder_viewpoint WHERE id = ?").get(id) as { experience_id: number | null } | null;
+    if (!r) add(`viewpoint ${id} is not confirmed`);
+    else if (r.experience_id != null) experiences.push(r.experience_id);
+  }
+  for (const id of c.goals ?? []) {
+    const r = db.query("SELECT experience_id FROM builder_goal WHERE id = ?").get(id) as { experience_id: number | null } | null;
+    if (!r) add(`goal ${id} is not confirmed`);
+    else if (r.experience_id != null) experiences.push(r.experience_id);
+  }
+  for (const id of c.attributes ?? []) {
+    const r = db.query("SELECT experience_id, kind FROM builder_attribute WHERE id = ?").get(id) as { experience_id: number; kind: string } | null;
+    if (!r) add(`attribute ${id} is not a confirmed Profile statement`);
+    else if (r.kind === "weakness") add(`attribute ${id} is a weakness: a Sent Document never shows one`);
+    else experiences.push(r.experience_id);
+  }
+  return { findings, experiences };
+}
+
+// Profile statements on a Resume (#1035 D1, reversing ADR 0004's "keep
+// Self-assessment out" for this wording only). The Summary's Profile line and
+// a Skills item may cite one; nothing else may. Its text is checked for
+// wording it may not carry, and against every pattern Claim limit (a Profile
+// statement speaks for the whole person, so no Experience scopes it), with the
+// prose limits of the cited rows' Experiences listed for a hand check.
+export function verifyProfile(db: Database, content: ResumeContent): Finding[] {
+  const findings: Finding[] = [];
+  const texts: { where: string; text: string; experiences: number[] }[] = [];
+  for (const c of claimsOf(content)) {
+    if (profileCited(c as ProfileCite)) findings.push({ check: "profile-out-of-place", where: c.where, message: "cites a Profile statement: only the Summary's profile line and a Skills item may" });
+  }
+  for (const s of content.sections) {
+    if (s.type === "summary" && s.profileLine) {
+      const where = "summary: profile line";
+      if (!profileCited(s.profileLine)) findings.push({ check: "uncited", where, message: `"${s.profileLine.text}" cites no Profile statement` });
+      const { findings: f, experiences } = profileCiteFindings(db, s.profileLine, where);
+      findings.push(...f);
+      for (const m of profileWording(s.profileLine.text)) findings.push({ check: "profile-wording", where, message: m });
+      texts.push({ where, text: s.profileLine.text, experiences });
+    }
+    if (s.type === "skills") for (const g of s.groups) for (const [item, cite] of Object.entries(g.profileCites ?? {})) {
+      const where = `skills: ${g.label}, ${item}`;
+      if (!g.items.includes(item)) { findings.push({ check: "profile-out-of-place", where, message: `"${item}" is cited but not printed in this Skills line` }); continue; }
+      const kind = (db.query("SELECT kind FROM builder_skill_profile WHERE name = ?").get(item) as { kind: string } | null)?.kind;
+      if (kind === "tool") { findings.push({ check: "profile-out-of-place", where, message: `"${item}" is a Tool: a Profile statement never backs one (Quality bar K1)` }); continue; }
+      const { findings: f, experiences } = profileCiteFindings(db, cite, where);
+      findings.push(...f);
+      texts.push({ where, text: item, experiences });
+    }
+  }
+  const patterns = db.query("SELECT id, subject, must_not_say, pattern FROM builder_claim_limit WHERE pattern IS NOT NULL ORDER BY id").all() as Limit[];
+  const prose = new Map<number, { limit: Limit; wheres: string[] }>();
+  for (const t of texts) {
+    for (const l of patterns) {
+      let re: RegExp;
+      try { re = claimLimitRegex(l.pattern!); } catch { continue; } // claimLimitFindings reports a bad pattern
+      if (re.test(t.text)) findings.push({ check: "claim-limit-pattern", where: t.where, message: `matches Claim limit ${l.id} (${l.subject}): must not say ${l.must_not_say}` });
+    }
+    const ids = [...new Set(t.experiences)];
+    if (!ids.length) continue;
+    const limits = db.query(`SELECT id, subject, must_not_say, pattern FROM builder_claim_limit WHERE pattern IS NULL AND experience_id IN (${ids.map(() => "?").join(",")}) ORDER BY id`).all(...ids) as Limit[];
+    for (const l of limits) {
+      const e = prose.get(l.id) ?? { limit: l, wheres: [] };
+      e.wheres.push(t.where);
+      prose.set(l.id, e);
+    }
+  }
+  for (const { limit: l, wheres } of prose.values()) findings.push({ check: "claim-limit-prose", where: wheres.join("; "), message: `check by hand, Claim limit ${l.id} (${l.subject}): must not say ${l.must_not_say}` });
+  return findings;
+}
+
 export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages: number; links: string[] }): Finding[] {
   const links = linksOf(content);
   if (pdf) for (const url of pdf.links) links.push({ where: "PDF", url });
-  const findings = [...verifyClaims(db, claimsOf(content), { lineEvidence: true }), ...verifyLinks(db, links), ...verifySkills(db, content), ...verifyVerbs(content)];
+  const findings = [...verifyClaims(db, claimsOf(content), { lineEvidence: true }), ...verifyLinks(db, links), ...verifySkills(db, content), ...verifyVerbs(content), ...verifyProfile(db, content)];
   if (pdf && pdf.pages !== 1) findings.push({ check: "page-count", where: "PDF", message: `${pdf.pages} pages; every Resume is one page` });
   return findings;
 }

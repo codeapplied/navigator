@@ -10,5 +10,6 @@ The builder used to produce one kind of output, a Resume, and every rule bound i
 ## Consequences
 
 - Fact citation stays universal, except for Resume lines (amended by #812, 2026-11-06): a Resume line may rest on Line evidence that passed the Line drill, confirmed by the Approve press, instead of a confirmed Fact. Every other kind still cites a Fact. A Private Document can drop Claim limits but never invent. A future agent shouldn't read "Private" as "unbound".
+- Self-assessment stays out of Sent Documents, except a Resume's Profile statements (amended by #1035, 2026-11-29, D1): a line of the job seeker's own on what they can do or are focused on, kept on a Read-back, may print in the Summary's profile line and behind a Skills item, in "can do" or "focused on" wording only. It carries no past-tense event, number, ownership verb or experience claim, and every Claim limit still binds it. Bullets keep a Fact or drilled Line evidence. The job seeker asked for it: "these should be used as part of my profile."
 - A new Document kind must be classed as Sent or Private when it's added. If anyone other than the job seeker could read it, it is Sent.
 - Moving a Private Document's text into a Sent one, for example turning a Story card into a Form answer, re-applies the Sent rules to that text.

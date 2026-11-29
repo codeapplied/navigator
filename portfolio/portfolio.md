@@ -150,6 +150,18 @@ is done and has become an Experience. Sourced via **`goal_source`**.
 A viewpoint or goal is read back with the Experience its source chunk was
 told under.
 
+**Profile statements** (#1035, `CONTEXT.md`) need no table of their own
+(D4): a line of the job seeker's own on what they can do is an `attribute`
+(`capability` or `working_style`, its `attribute_evidence` quoting the line
+itself), a view on their field a `viewpoint`, a role or focus they want a
+`goal` (`kind='role'`). Notes about the whole person, not one job, are told
+under the latest job's Experience (where every viewpoint so far sits), so
+that Experience's Claim limits bind them too. Only a confirmed row, never a
+weakness, may print, and on a Resume only (`resume/verify.ts`,
+`verifyProfile`). A line no kept wording can say without a Fact (an event,
+a number, "experience at", a tool) stays a Private-only row or becomes a
+Fact through its own source.
+
 **`open_question`**: an unknown becomes a question here, never a guess.
 
 **`evidence`** (#754): what others already checked, read by the agent: a
