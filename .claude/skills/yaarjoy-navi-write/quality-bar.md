@@ -66,10 +66,12 @@ do" or "focused on" wording ("Focused on signal-driven outbound and on
 finding where a funnel leaks"). It carries no past-tense event, number,
 ownership verb ("own", "led", "accountable for"), solo wording or
 experience claim ("experienced", "years", "track record"): what happened,
-and how much, stays in the Bullets. Every Claim limit binds it. The Summary
-keeps U1's two lines where the line fits; a third line is the job seeker's
-call on the Draft.
-- Checked by: `verify` (`profile-not-confirmed`, `profile-wording`,
+and how much, stays in the Bullets. Every Claim limit binds it. Its room comes out of U1's two lines, fixed before the Summary is written:
+the Fact-cited sentence shortens to make space, never the reverse (the job
+seeker, 2026-11-29: "number of lines for summary should be
+pre-constrained").
+- Checked by: `verify` (`summary-lines`: more than two printed lines;
+  `profile-not-confirmed`, `profile-wording`,
   `profile-out-of-place` for a cite anywhere else, and every pattern Claim
   limit), reviewer (the line adds what the Bullets can't say, and repeats
   none of them)
@@ -394,8 +396,8 @@ the page. Otherwise the space stays white. An item in the Selection's
   recognition and the weaker item it beats
 
 **W3. Backfill order.** (1) A Position of Responsibility or leadership item
-with a stated scale, relevant ones first. (2) Academic distinctions (CAT
-percentile, JEE rank). (3) Skills items that pass K1.
+with a stated scale, relevant ones first. (2) Skills items that pass K1.
+Entrance-exam scores are never backfill (E3).
 - Checked by: writer
 
 **W4. No school-era activities.** Class X and XII scores follow the market
@@ -459,11 +461,12 @@ match the latest NIRF edition: recheck nirfindia.org once NIRF 2026 is out.
 Each gloss cites its ranking or accreditation Fact.
 - Checked by: reviewer (shape), writer (Fact and edition)
 
-**E3. The candidate's own standing keeps its own line.** CAT percentile and
-JEE rank stay on the scores line under the degrees, behind the dotted
-divider, in every market; an institution gloss goes on its degree line.
+**E3. No entrance-exam scores.** CAT percentile and JEE rank stay off the
+Resume in every market; an institution gloss goes on its degree line.
 - Checked by: reviewer
-- Source: research R6 (own standing before institution rank), overridden in
+- Source: the job seeker, 2026-11-29, #1035, after a recruiter roast called
+  them too detailed: "remove both, cat percentile and jee rank". Reverses
+  the scores line below. Earlier: research R6 (own standing before institution rank), overridden in
   placement by the job seeker, 2026-09-28: "CAT2023:96.8percentile &
   JEEAdvanced2016:AllIndiaRank175 moved from the line we fixed earlier. i
   dont want that. let that be in its original position"

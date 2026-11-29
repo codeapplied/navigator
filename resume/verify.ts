@@ -48,7 +48,8 @@ export type Check =
   | "repeated-verb"
   | "profile-not-confirmed"
   | "profile-wording"
-  | "profile-out-of-place";
+  | "profile-out-of-place"
+  | "summary-lines";
 
 export interface Finding {
   check: Check;
@@ -514,11 +515,30 @@ export function verifyProfile(db: Database, content: ResumeContent): Finding[] {
   return findings;
 }
 
-export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages: number; links: string[] }): Finding[] {
+// Quality bar U1: the Summary's line budget is set before it is written, two
+// printed lines, the Profile line included (the job seeker, 2026-11-29, #1035).
+// Counted from the PDF's text: the lines between the SUMMARY heading and the next
+// all-capitals Section heading.
+export const SUMMARY_MAX_LINES = 2;
+export function summaryLines(pdfText: string): number | null {
+  const lines = pdfText.split(/\r?\n/).map((l) => l.trim());
+  const start = lines.indexOf("SUMMARY");
+  if (start < 0) return null;
+  let n = 0;
+  for (const l of lines.slice(start + 1)) {
+    if (/^[A-Z&][A-Z &]+$/.test(l)) break;
+    if (l) n++;
+  }
+  return n;
+}
+
+export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages: number; links: string[]; text?: string }): Finding[] {
   const links = linksOf(content);
   if (pdf) for (const url of pdf.links) links.push({ where: "PDF", url });
   const findings = [...verifyClaims(db, claimsOf(content), { lineEvidence: true }), ...verifyLinks(db, links), ...verifySkills(db, content), ...verifyVerbs(content), ...verifyProfile(db, content)];
   if (pdf && pdf.pages !== 1) findings.push({ check: "page-count", where: "PDF", message: `${pdf.pages} pages; every Resume is one page` });
+  const n = pdf?.text ? summaryLines(pdf.text) : null;
+  if (n != null && n > SUMMARY_MAX_LINES) findings.push({ check: "summary-lines", where: "summary", message: `prints ${n} lines; the Summary, Profile line included, fits in ${SUMMARY_MAX_LINES} (Quality bar U1)` });
   return findings;
 }
 

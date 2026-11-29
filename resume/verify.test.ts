@@ -631,3 +631,10 @@ test("a background-only Skill prints when a Profile statement backs it; a whole-
   expect(verifySkills(db, { person: PERSON, sections: [{ type: "skills", groups }] }).map((f) => f.check)).toEqual(["skill-whole-person"]);
   expect(verifyProfile(db, { person: PERSON, sections: [{ type: "skills", groups }] })).toEqual([]);
 });
+
+import { summaryLines } from "./verify";
+test("the Summary's printed lines are counted up to the next Section heading (Quality bar U1, #1035)", () => {
+  expect(summaryLines("Name\nSUMMARY\nline one\nline two\nEXPERIENCE\nElocity")).toBe(2);
+  expect(summaryLines("SUMMARY\none\ntwo\nthree\nLEADERSHIP & ACTIVITIES\nx")).toBe(3);
+  expect(summaryLines("no summary here")).toBeNull();
+});
