@@ -13,7 +13,7 @@
     {
       "type": "summary",
       "claim": {
-        "text": "Revenue operations analyst (IIT Madras, IIM Udaipur) who did GTM engineering work and decided where a 4-person B2B sales team’s effort went: lead scoring, routing by pipeline and region, and the enrichment and outbound systems behind them.",
+        "text": "Revenue operations analyst (IIT Madras, IIM Udaipur) in GTM engineering: built lead scoring, routing, CRM enrichment and outbound email for a 4-person B2B sales team.",
         "facts": [
           3,
           233,
@@ -22,6 +22,15 @@
           257,
           242,
           371
+        ]
+      },
+      "profileLine": {
+        "text": "Focused on trustworthy revenue data and finding where a funnel leaks.",
+        "attributes": [
+          71,
+          73,
+          39,
+          38
         ]
       }
     },
@@ -34,7 +43,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Qualified 7,670 Toronto pre-construction projects down to 634 decision-maker contacts and 309 CRM leads with an AI-agent enrichment waterfall, tuned on bounce and bad-lead rates",
+              "text": "Narrowed 7,670 Toronto pre-construction projects down to 634 decision-maker contacts and 309 CRM leads with an AI-agent enrichment waterfall, tuned on bounce and bad-lead rates",
               "facts": [
                 233,
                 239,
@@ -47,19 +56,12 @@
               ]
             },
             {
-              "text": "Developed the CEO-assigned tender system, scrapers on 5 Canadian portals benchmarked against AI scraping: 9 of 22 tenders became CRM deals, about 3-4 reached bid submission",
-              "facts": [
-                363,
-                10,
-                11,
-                24,
-                339,
-                29,
-                25,
-                354,
-                23,
-                14
-              ]
+              "text": "Connected enrichment and mailboxes to the CRM by API: 6,763 contacts created or updated (1,340 new) and 427 organizations created, with no retyping, saving reps an estimated 9+ hours a week",
+              "facts": []
+            },
+            {
+              "text": "Designed and built the CEO-assigned tender system, scrapers on 5 Canadian portals benchmarked against AI scraping: 9 of 22 tenders became CRM deals and 1 reached the shortlist",
+              "facts": []
             },
             {
               "text": "Ran buying-signal-timed outbound for all but one rep from their own mailboxes, to priority accounts chosen with reps and high-volume lists: 3 product demos; 61 of 132 own threads drew an outside reply",
@@ -76,15 +78,7 @@
               ]
             },
             {
-              "text": "Sold the company's charger-agnostic SaaS platform alongside its chargers (load management, a driver app, payment and payout handling) to real estate managers, developers and municipalities",
-              "facts": [
-                483,
-                488,
-                499
-              ]
-            },
-            {
-              "text": "Audited all 222 CRM fields and deduplicated about 1,500 organizations (about 30%) and 500+ of about 10,000 contacts; designed the lead lifecycle around a 28-field data dictionary and review stages",
+              "text": "Audited 222 CRM fields and deduplicated about 1,500 organizations (about 30%) and 500+ of about 10,000 contacts, so reps stopped emailing a company twice",
               "facts": [
                 347,
                 262,
@@ -98,7 +92,7 @@
               ]
             },
             {
-              "text": "Created an estimated 7+ CRM dashboards and reports used in about 5-10 biweekly and monthly reviews; once the CRM cleanup made their stage-conversion figures usable, they led to changes in rep targets and follow-up rules",
+              "text": "Delivered an estimated 7+ CRM dashboards and reports for about 5-10 biweekly and monthly reviews; once the CRM cleanup made stage conversion usable, they led to changes in rep targets and follow-up rules",
               "facts": [
                 351,
                 352,
@@ -113,7 +107,7 @@
               ]
             },
             {
-              "text": "Built three-tier AI-agent BANT lead scoring on an estimated 1,000 leads, routed by region into three pipelines; reps worked hot leads first, and hot leads replied or booked meetings 3+ times as often as cold",
+              "text": "Built three-tier AI-agent BANT lead scoring on an estimated 1,000 leads, routed by region into three pipelines; hot leads replied or booked meetings 3+ times as often as cold",
               "facts": [
                 242,
                 358,
@@ -128,21 +122,7 @@
               ]
             },
             {
-              "text": "Connected enrichment and mailboxes to the CRM, so reps stopped retyping leads and copying data between tools, saving the reps an estimated 9+ hours a week",
-              "facts": [
-                39,
-                366,
-                371,
-                248,
-                290,
-                487,
-                525,
-                526,
-                534
-              ]
-            },
-            {
-              "text": "Analysed the voice agent's 374-record history in a 9-page report: 107 of 295 sessions (36%) never became a conversation; also ran 4-vendor licensing talks and a one-day RFQ to 102 contacts",
+              "text": "Found that 107 of 295 voice-agent sessions (36%) never became a conversation, in a 9-page analysis of its 374-record history; also ran 4-vendor licensing talks and a one-day RFQ to 102 contacts",
               "facts": [
                 298,
                 300,
@@ -198,7 +178,7 @@
               ]
             },
             {
-              "text": "Published a 10+ SKU Amazon catalogue and 5 brand-store pages; set title keywords by Python correlation with Best Seller Rank",
+              "text": "Published 10+ Amazon SKUs and 5 brand-store pages; set title keywords by Python correlation with Best Seller Rank",
               "facts": [
                 85,
                 86,
@@ -234,21 +214,15 @@
         },
         {
           "school": "Indian Institute of Technology Madras",
-          "degreeField": "B.Tech in Engineering Design, M.Tech in Biomedical Design",
+          "degreeField": "Dual degree: B.Tech Engineering Design & M.Tech Biomedical Design",
           "dates": "Jul 2017 - Jul 2023",
           "facts": [
-            203
+            203,
+            134
           ],
           "location": "India"
         }
-      ],
-      "scores": {
-        "text": "CAT 2023: 96.8 percentile | JEE Advanced 2016: AIR 175",
-        "facts": [
-          201,
-          203
-        ]
-      }
+      ]
     },
     {
       "type": "leadership",
@@ -283,14 +257,11 @@
             "Dashboarding and reporting",
             "Lead scoring and routing",
             "Lead lifecycle management",
-            "Sales enablement",
-            "A/B testing",
-            "Vendor management",
-            "Supplier sourcing"
+            "A/B testing"
           ]
         },
         {
-          "label": "CRM, lead search & enrichment",
+          "label": "CRM & enrichment",
           "items": [
             "CRM administration",
             "CRM data hygiene",
@@ -299,50 +270,27 @@
             "HubSpot",
             "Clay",
             "Apollo",
-            "Hunter",
-            "RocketReach",
-            "LinkedIn Sales Navigator",
-            "SQL",
-            "Excel",
-            "SQLite",
-            "Outlook"
+            "SQL"
           ]
         },
         {
-          "label": "Outbound & paid marketing",
+          "label": "Outbound",
           "items": [
             "Signal-based prospecting",
             "Email sequencing",
-            "Outbound personalisation",
-            "Meta Ads Manager",
-            "LinkedIn Campaign Manager",
-            "SEMrush",
-            "Google Analytics"
+            "Outbound personalisation"
           ]
         },
         {
-          "label": "Workflow automation & web data",
+          "label": "Automation & AI",
           "items": [
             "Workflow automation",
             "Systems integration",
             "Agentic workflows",
-            "Marketing automation",
-            "n8n",
-            "Zapier",
             "Python",
             "Claude Code",
-            "MCP (Model Context Protocol)",
-            "Azure",
-            "Microsoft Graph API",
             "Apify",
-            "Playwright",
-            "Firecrawl",
-            "Exa",
-            "Tavily",
-            "SharePoint",
-            "Microsoft Teams",
-            "ElevenLabs",
-            "Technical documentation"
+            "Playwright"
           ]
         }
       ]
@@ -395,21 +343,6 @@
       "on": "2026-11-13"
     },
     {
-      "item": "LinkedIn Sales Navigator",
-      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-      "on": "2026-11-13"
-    },
-    {
-      "item": "Technical documentation",
-      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-      "on": "2026-11-13"
-    },
-    {
-      "item": "SharePoint",
-      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-      "on": "2026-11-13"
-    },
-    {
       "item": "Agentic workflows",
       "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
       "on": "2026-11-13"
@@ -425,45 +358,10 @@
       "on": "2026-11-13"
     },
     {
-      "item": "Supplier sourcing",
-      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-      "on": "2026-11-13"
-    },
-    {
-      "item": "Firecrawl",
-      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-      "on": "2026-11-13"
-    },
-    {
-      "item": "Exa",
-      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-      "on": "2026-11-13"
-    },
-    {
-      "item": "Tavily",
-      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-      "on": "2026-11-13"
-    },
-    {
-      "item": "Microsoft Graph API",
-      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-      "on": "2026-11-13"
-    },
-    {
-      "item": "Vendor management",
-      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-      "on": "2026-11-13"
-    },
-    {
       "item": "Prioritisation",
-      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-      "on": "2026-11-13"
-    },
-    {
-      "item": "Microsoft Teams",
       "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
       "on": "2026-11-13"
     }
   ],
-  "builtAt": "2026-11-18T09:43:17.084Z"
+  "builtAt": "2026-11-29T12:57:13.737Z"
 }
