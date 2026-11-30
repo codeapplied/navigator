@@ -1,8 +1,8 @@
 // Tests for scripts/job-needs/job-needs.ts: the job-needs tally from target-family postings and Shares (#234, #717).
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
-import { APPLICATIONS_SQL, JOB_NEEDS_SQL, MARKET_SQL } from "../documents/schema";
-import { addShare, cutoff, formatTally, moveWording, regroup, tally, TARGET_FAMILIES, type ShareInput } from "./job-needs";
+import { APPLICATIONS_SQL, JOB_NEEDS_SQL, MARKET_SQL, NEED_DROPPED_SQL } from "../documents/schema";
+import { addShare, cutoff, dropNeed, formatTally, moveWording, regroup, tally, TARGET_FAMILIES, type ShareInput } from "./job-needs";
 
 const NOW = "2026-10-16T10:00:00Z";
 const CODES = ["Salesforce", "SQL", "Clay", "HubSpot", "CRM", "Data", "Dashboards"];
@@ -14,6 +14,7 @@ function freshDb(): Database {
   db.exec(APPLICATIONS_SQL);
   for (const sql of JOB_NEEDS_SQL) db.exec(sql);
   for (const sql of MARKET_SQL) db.exec(sql);
+  db.exec(NEED_DROPPED_SQL);
   for (const c of CODES) db.query("INSERT INTO market_code (code, meaning, added_at) VALUES (?, ?, ?)").run(c, c, NOW);
   return db;
 }
@@ -142,4 +143,26 @@ test("regroup and move refuse a name off the code list, even for a Share-only ne
   expect(() => regroup(db, "SQL", "Sqll")).toThrow("not a market_code code: Sqll");
   expect(() => moveWording(db, "SQL (as A says it)", "Sqll")).toThrow("not a market_code code: Sqll");
   expect(tally(db).rare.map((c) => c.need)).toEqual(["SQL"]);
+});
+
+test("a dropped need leaves the list and shows under Not aimed at; Shares and counts stay", () => {
+  const db = freshDb();
+  addShare(db, url("a", "SQL", "CRM"), NOW);
+  addShare(db, url("b", "SQL", "CRM"), NOW);
+  expect(tally(db).onList.map((c) => c.need).sort()).toEqual(["CRM", "SQL"]);
+  expect(dropNeed(db, "CRM", NOW)).toBe(true);
+  expect(dropNeed(db, "CRM", NOW)).toBe(false);
+  const t = tally(db);
+  expect(t.onList.map((c) => c.need)).toEqual(["SQL"]);
+  expect(t.rare.map((c) => c.need)).toEqual([]);
+  expect(t.dropped.map((c) => [c.need, c.count])).toEqual([["CRM", 2]]);
+  expect((db.query("SELECT count(*) AS n FROM posting_need WHERE need = 'CRM'").get() as { n: number }).n).toBe(2);
+  const text = formatTally(t);
+  expect(text.indexOf("## Not aimed at")).toBeGreaterThan(text.indexOf("## Rare"));
+  expect(text.split("## Not aimed at")[1]).toContain("| CRM |");
+  expect(text.split("## Not aimed at")[0]).not.toContain("| CRM |");
+});
+
+test("dropping a need that is no market_code code is refused", () => {
+  expect(() => dropNeed(freshDb(), "nonsense", NOW)).toThrow("not a market_code code");
 });

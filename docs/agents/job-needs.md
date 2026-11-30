@@ -44,3 +44,5 @@ A daily timer (`install-scan-schedule.sh`) is not installed; it is a separate as
 ## Fixing the grouping
 
 When the job seeker says two needs are one, merge them with `regroup <from> <to>`. When one code holds two needs, move each stray wording with `move <wording> <to>`. Both change Shares and the Market sample alike, and `<to>` must be a `market_code` code. Only the code changes: a saved wording is never edited.
+
+When the Base Resume stops aiming at a need, `drop <need>` (#1040): `list` shows it under "Not aimed at" instead of "On the list" or "Rare", and Fit checks call it "not aimed at", never a Gap. Shares, wordings and counts stay; nothing in the tally changes but the list.

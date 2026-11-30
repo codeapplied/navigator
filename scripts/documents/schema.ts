@@ -89,6 +89,12 @@ export const SENT_DOCUMENT_SQL = [
 // A share is a URL, a screenshot (its text read out into posting_text) or a
 // mention with no posting behind it; a mention still counts, marked. A share
 // may have no Application: a mention often names no company.
+// A need the Base Resume stops aiming at (#1040): kept out of the list, its Shares and counts untouched.
+export const NEED_DROPPED_SQL = `CREATE TABLE need_dropped (
+  need       TEXT PRIMARY KEY REFERENCES market_code(code),
+  dropped_at TEXT NOT NULL        -- UTC ISO, read from the clock at write time
+)`;
+
 export const JOB_NEEDS_SQL = [
   `CREATE TABLE posting_share (
   id             INTEGER PRIMARY KEY,

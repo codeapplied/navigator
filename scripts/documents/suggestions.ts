@@ -188,8 +188,8 @@ export function counts(state: StateFile): Record<SuggestionState | "answered" | 
 }
 
 // "ownership 19 of 27 postings": how many saved postings ask each need.
-export function postingCounts(needs: string[], tally: { postings: number; onList: { need: string; count: number }[]; rare: { need: string; count: number }[] }): string {
-  const by = new Map([...tally.onList, ...tally.rare].map((c) => [c.need, c.count]));
+export function postingCounts(needs: string[], tally: { postings: number; onList: { need: string; count: number }[]; rare: { need: string; count: number }[]; dropped?: { need: string; count: number }[] }): string {
+  const by = new Map([...tally.onList, ...tally.rare, ...(tally.dropped ?? [])].map((c) => [c.need, c.count]));
   return needs.map((n) => `${n} ${by.get(n) ?? 0} of ${tally.postings}`).join(" · ");
 }
 

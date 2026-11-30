@@ -72,7 +72,7 @@ const addDocument = (db: Database) => addDocumentFor(db, 1);
 test("migrate adds 'prospect', sent_document and company_url, keeps every row, and build_log still points at its Application", () => {
   const db = legacy();
   const before = db.query("SELECT * FROM applications ORDER BY id").all();
-  expect(migrate(db)).toEqual(["applications: added status 'prospect'", "created sent_document", "created posting_share and posting_need", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
+  expect(migrate(db)).toEqual(["applications: added status 'prospect'", "created sent_document", "created posting_share and posting_need", "created need_dropped", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
   // db.query() caches by SQL text; re-running the identical "before" query on
   // the same connection after applications was dropped and rebuilt with an
   // extra column returns stale, misaligned column data (a bun:sqlite
@@ -114,7 +114,7 @@ test("a db already migrated under the first rule (job_url required unless prospe
   db.exec("INSERT INTO applications (id, job_url, company, job_title, status, created_at, updated_at) VALUES (6, NULL, 'The Global Talent Co.', 'GTM Engineer', 'prospect', '2026-09-24T10:00:00Z', '2026-09-24T10:00:00Z')");
   addDocumentFor(db, 6);
   const before = db.query("SELECT * FROM applications ORDER BY id").all();
-  expect(migrate(db)).toEqual(["applications: job_url required only when applied", "created posting_share and posting_need", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
+  expect(migrate(db)).toEqual(["applications: job_url required only when applied", "created posting_share and posting_need", "created need_dropped", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
   expect(db.query("SELECT * FROM applications ORDER BY id").all()).toEqual(before);
   expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
   db.exec("UPDATE applications SET status = 'no_response' WHERE id = 6");
@@ -132,7 +132,7 @@ test("applications without company_url gains it on migrate, keeping every row", 
   db.exec("INSERT INTO applications (id, company, job_title, status, created_at, updated_at) VALUES (7, 'Swish Club', 'GTM Intern', 'prospect', '2026-09-27T10:00:00Z', '2026-09-27T10:00:00Z')");
   addDocumentFor(db, 7);
   const before = db.query("SELECT id, job_url, apply_url, company, job_title, status FROM applications ORDER BY id").all();
-  expect(migrate(db)).toEqual(["applications: added company_url", "created posting_share and posting_need", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
+  expect(migrate(db)).toEqual(["applications: added company_url", "created posting_share and posting_need", "created need_dropped", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
   expect(db.query("SELECT id, job_url, apply_url, company, job_title, status FROM applications ORDER BY id").all()).toEqual(before);
   db.query("UPDATE applications SET company_url = 'https://example.com' WHERE id = 7").run();
   expect(db.query("SELECT company_url FROM applications WHERE id = 7").get()).toEqual({ company_url: "https://example.com" });
@@ -182,7 +182,7 @@ test("a sent_document from before the Section survey gains section_survey, keeps
   db.exec("INSERT INTO applications (id, company, job_title, status) VALUES (1, 'Signzy', 'GTM Associate', 'prospect')");
   const id = addDocument(db);
   const before = db.query("SELECT * FROM sent_document").all();
-  expect(migrate(db)).toEqual(["sent_document: added section_survey", "sent_document: added requirement_map", "sent_document: added review_choices", "created posting_share and posting_need", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
+  expect(migrate(db)).toEqual(["sent_document: added section_survey", "sent_document: added requirement_map", "sent_document: added review_choices", "created posting_share and posting_need", "created need_dropped", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
   expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, section_survey: null, requirement_map: null, review_choices: null })));
   expect(() => db.query("UPDATE sent_document SET section_survey = '[]' WHERE id = ?").run(id)).toThrow(/never edited/);
   expect(migrate(db)).toEqual([]);
@@ -199,7 +199,7 @@ test("a sent_document from before the Requirement map gains requirement_map, kee
   db.exec("INSERT INTO applications (id, company, job_title, status) VALUES (1, 'Signzy', 'GTM Associate', 'prospect')");
   const id = addDocument(db);
   const before = db.query("SELECT * FROM sent_document").all();
-  expect(migrate(db)).toEqual(["sent_document: added requirement_map", "sent_document: added review_choices", "created posting_share and posting_need", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
+  expect(migrate(db)).toEqual(["sent_document: added requirement_map", "sent_document: added review_choices", "created posting_share and posting_need", "created need_dropped", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
   expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, requirement_map: null, review_choices: null })));
   expect(() => db.query("UPDATE sent_document SET requirement_map = '[]' WHERE id = ?").run(id)).toThrow(/never edited/);
   expect(migrate(db)).toEqual([]);
@@ -216,7 +216,7 @@ test("a sent_document from before the review page gains review_choices, keeps it
   db.exec("INSERT INTO applications (id, company, job_title, status) VALUES (1, 'Signzy', 'GTM Associate', 'prospect')");
   const id = addDocument(db);
   const before = db.query("SELECT * FROM sent_document").all();
-  expect(migrate(db)).toEqual(["sent_document: added review_choices", "created posting_share and posting_need", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
+  expect(migrate(db)).toEqual(["sent_document: added review_choices", "created posting_share and posting_need", "created need_dropped", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
   expect(db.prepare("SELECT * FROM sent_document").all()).toEqual((before as object[]).map((r) => ({ ...r, review_choices: null })));
   expect(() => db.query("UPDATE sent_document SET review_choices = '[]' WHERE id = ?").run(id)).toThrow(/never edited/);
   expect(migrate(db)).toEqual([]);
@@ -277,7 +277,7 @@ const freelanceRow = (kind: string, column: string) =>
 test("a pre-freelance sent_document is rebuilt for Proposals and platform profiles, keeping every row and its rules; profile gains languages and the optional form fields", () => {
   const db = preFreelance();
   const before = db.query("SELECT * FROM sent_document ORDER BY id").all();
-  expect(migrate(db)).toEqual(["sent_document: can belong to a Proposal or a platform profile", "profile: added languages", "profile: added pronouns, gender, race, hispanic_latino, veteran_status, sms_consent", "created posting_share and posting_need", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
+  expect(migrate(db)).toEqual(["sent_document: can belong to a Proposal or a platform profile", "profile: added languages", "profile: added pronouns, gender, race, hispanic_latino, veteran_status, sms_consent", "created posting_share and posting_need", "created need_dropped", "created market_code, market_posting and market_need", "created market_review", "created question and answer_version", "created job_scorecard"]);
   expect(db.prepare("SELECT * FROM sent_document ORDER BY id").all()).toEqual(
     (before as object[]).map((r) => ({ ...r, proposal_id: null, platform_profile_id: null, requirement_map: null, review_choices: null })),
   );
