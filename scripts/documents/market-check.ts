@@ -15,20 +15,20 @@ import { currentBase } from "./log";
 // here isn't shown. market-check.test.ts fails when a fragment leaves the Resume.
 export const ON_RESUME: Record<string, [1 | 2, string]> = {
   "crm-admin": [2, "Audited all 222 CRM fields"],
-  enrichment: [2, "AI-agent enrichment waterfall"],
-  outbound: [2, "buying-signal-timed outbound"],
-  "lead-qualification": [2, "three AI-agent BANT tiers"],
-  "gtm-automation": [2, "routed by region into three pipelines"],
+  enrichment: [2, "634 decision-makers and 309 sales leads"],
+  outbound: [2, "Timed outreach emails to buying signals"],
+  "lead-qualification": [2, "Scored about 1,000 leads hot, warm or cold"],
+  "gtm-automation": [2, "and routed them by region"],
   "python-sql-apis": [1, "Connected enrichment and mailboxes to the CRM"],
   "funnel-analysis": [2, "changed rep targets and follow-up rules"],
-  experiments: [2, "Set the live price by A/B test"],
-  "marketplace-growth": [2, "Published 10+ marketplace SKUs"],
+  experiments: [2, "Chose the live price by A/B test"],
+  "marketplace-growth": [2, "Published 10+ online product listings"],
   "top-school": [2, "(IIT Madras, IIM Udaipur)"],
-  "reporting-bi": [1, "Delivered 7+ CRM dashboards and reports"],
-  "financial-modelling": [1, "Modeled the cost floor for 4 marketplace pack sizes"],
-  "ai-fluency": [1, "with an AI-agent enrichment waterfall"],
-  "customer-communication": [1, "Drew outside replies on 61 of 132 own threads"],
-  "sales-experience": [1, "pitched 150 B2B accounts"],
+  "reporting-bi": [1, "Delivered 7+ dashboards"],
+  "financial-modelling": [1, "Worked out the break-even price for 4 online pack sizes"],
+  "ai-fluency": [1, "with an AI-built lookup tool"],
+  "customer-communication": [1, "61 of 132 of my own threads drew outside replies"],
+  "sales-experience": [1, "pitched 150 businesses"],
 };
 
 // Confirmed Portfolio Facts that back each code, hand-matched (#710 batch 1).
