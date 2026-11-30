@@ -161,8 +161,8 @@ is no Links Section.
 - Every claim is `{ text, facts }`. A `link` prints as its short address (`github.com/codeapplied`), clickable.
 - Within a Section, order Entries most-recent-first (by end date, or start
   date if ongoing). Nothing else orders them.
-- Bullets per Entry scale with recency and relevance to the Requirements: the
-  guideline band is Quality bar D5, and an Entry admitted by a hold-back
+- Bullets per Entry follow Quality bar C1 (every Bullet proves something no
+  other Bullet proves), with no count band (D5), and an Entry admitted by a hold-back
   path below gets one line, no XYZ. An Entry with less to say stays short.
 - Education: the market's lines per Quality bar E1 and E2. A gloss goes on the
   `degreeField` line and cites its ranking or accreditation Fact, so

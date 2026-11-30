@@ -104,7 +104,7 @@ present one ("Earlier:", "Currently", "now") are rewritten.
 
 **O1. Each bullet says what changed or what was produced, not what the role
 covered.** A bullet with no outcome Fact behind it is a **missing result**:
-the reviewer flags it, and the writer either finds the outcome Fact or
+the writer flags it, and either finds the outcome Fact or
 reports it to the job seeker as a question for a recall session (`/yaarjoy-navi-ingest`, recall.md).
 A missing result is never passed as done.
 - Checked by: writer (flags a bullet with no outcome Fact, then resolves it)
