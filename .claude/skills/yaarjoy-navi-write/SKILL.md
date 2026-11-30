@@ -203,7 +203,8 @@ rests on:
   GTM engineering means to me"), any kind.
 - `goals`: confirmed goals, stated as intent only ("what I want to learn
   next"), never as done, any kind.
-- `attributes`: Self-assessment items, Private only.
+- `attributes`: Self-assessment items, Private only. A Resume's Profile
+  statements are the exception (resume.md, `summary` and `skills`).
 - `words`: motivation, as the job seeker's own words verbatim. When a Sent
   Document needs motivation you don't have in their words or a goal, ask
   them for it.
@@ -362,7 +363,8 @@ as you write.
   and `builder_claim_limit_fact` for every limit on a cited Fact or its
   Experience. Test a `pattern` limit's regex against your own text. Write
   within a prose limit's `must_not_say` on purpose, and record how.
-- **Self-assessment (Private only)**: an Attribute's real `kind`
+- **Self-assessment (Private only, apart from a Resume's Profile
+  statements)**: an Attribute's real `kind`
   (capability, working style, trait or weakness), `evidenced` and
   `limit_offer` (`builder_attribute`) are the only source of truth for what it
   says about the job seeker. Your own sense of how strong the case reads is

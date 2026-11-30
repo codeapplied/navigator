@@ -16,6 +16,19 @@ other. The rule behind this file is ADR 0008
   cite only the job seeker's reply. A Memory prompt is never a
   `fact_source` and never gives a `fact_number`.
 
+## Claude digs, the job seeker remembers
+
+Every number starts as the job seeker's own or as a count from held data.
+Before asking for a number, count what the data can count (a count of the
+job seeker's own records goes through Line evidence and a blind recompute,
+`docs/agents/line-drill.md`); ask only for what is left, as a blank or a
+range list (step 1b), with what the data showed beside it. A single
+guessed figure to confirm anchors the answer, so it is never shown (the
+job seeker, 2026-11-29, #1035, agreeing with: "I'd rather not hand you
+made-up figures to confirm. Shown a number like "10% to 30%", most people
+anchor on it, and "looks about right" turns a guess into a claim." and
+"you do heavy lifting").
+
 ## 1. Ask first
 
 Before showing any Memory prompt, ask about each activity:

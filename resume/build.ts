@@ -72,13 +72,32 @@ export interface SkillGroup {
   label: string;
   kind?: "skill" | "tool";
   items: string[];
+  // A Skill (never a Tool) backed by a Profile statement instead of own work
+  // (#1035 D1), keyed by the item as printed.
+  profileCites?: Record<string, ProfileCite>;
+}
+
+// A Profile statement (CONTEXT.md, #1035 D1): a line of the job seeker's own
+// on what they can do, focus on or want, kept on a Read-back, so a confirmed
+// viewpoint, goal or attribute (never a weakness). It prints only in the
+// Summary's Profile line and behind a Skills item, as "can do" or "focused
+// on" wording; Bullets keep Facts or Line evidence.
+export interface ProfileCite {
+  viewpoints?: number[];
+  goals?: number[];
+  attributes?: number[];
+}
+export interface ProfileClaim extends ProfileCite {
+  text: string;
 }
 
 // leadership holds positions of responsibility and achievements alike, in
 // one Section (grilled 2026-09-29): a parser drops a heading it doesn't
 // recognize, and "Positions of Responsibility" is one.
 export type Section =
-  | { type: "summary"; claim: Claim }
+  // profileLine: the Summary's Profile wording, printed after its Fact-cited
+  // claim and checked on its own (#1035 D1); the headline is the claim's opening.
+  | { type: "summary"; claim: Claim; profileLine?: ProfileClaim }
   | { type: "experience" | "projects" | "leadership"; entries: EntryBlock[] }
   // other: de-emphasized incomplete/withdrawn programs, one line (issue #38).
   // sideNote: right-aligned on the title bar (issue #37), e.g. a CAT percentile.
@@ -175,7 +194,7 @@ function entriesBlock(entries: EntryBlock[]): string {
 function sectionBody(s: Section): string {
   switch (s.type) {
     case "summary":
-      return `${tex(s.claim.text)}\\par`;
+      return `${tex([s.claim.text, s.profileLine?.text].filter(Boolean).join(" "))}\\par`;
     case "experience":
     case "projects":
     case "leadership":

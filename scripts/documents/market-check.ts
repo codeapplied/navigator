@@ -14,17 +14,17 @@ import { currentBase } from "./log";
 // fragment of the Resume line that shows it, copied verbatim. A code absent
 // here isn't shown. market-check.test.ts fails when a fragment leaves the Resume.
 export const ON_RESUME: Record<string, [1 | 2, string]> = {
-  "crm-admin": [2, "Audited all 222 CRM fields"],
+  "crm-admin": [2, "Audited 222 CRM fields"],
   enrichment: [2, "AI-agent enrichment waterfall"],
   outbound: [2, "Ran buying-signal-timed outbound"],
   "lead-qualification": [2, "Built three-tier AI-agent BANT lead scoring"],
   "gtm-automation": [2, "routed by region into three pipelines"],
   "python-sql-apis": [1, "Connected enrichment and mailboxes to the CRM"],
-  "funnel-analysis": [2, "their stage-conversion figures usable"],
+  "funnel-analysis": [2, "made stage conversion usable"],
   experiments: [2, "set the live price by A/B test"],
-  "marketplace-growth": [2, "Published a 10+ SKU Amazon catalogue"],
+  "marketplace-growth": [2, "Published 10+ Amazon SKUs"],
   "top-school": [2, "(IIT Madras, IIM Udaipur)"],
-  "reporting-bi": [1, "Created an estimated 7+ CRM dashboards and reports"],
+  "reporting-bi": [1, "Delivered an estimated 7+ CRM dashboards and reports"],
   "financial-modelling": [1, "Modeled the cost floor for 4 Amazon pack sizes"],
   "ai-fluency": [1, "with an AI-agent enrichment waterfall"],
   "customer-communication": [1, "own threads drew an outside reply"],

@@ -506,7 +506,7 @@ test("a record-backed line fails when undrilled, unrecomputed, recomputed to dif
   const db = seeded();
   const text = "Cut median days in stage from 13 to 7";
   const r = withLine(db, { wording: text, result: "13 to 7 days", precision: "exact" });
-  expect(checks(db, text)).toEqual(["line-not-drilled", "line-not-recomputed"]);
+  expect(checks(db, text)).toEqual(["line-not-recomputed"]); // a number needs no drill (#1035 D5)
   drillHold(db, r);
   saveRecompute(db, r, { measures: "m", value: "13 to 11 days", working: "w", matches: false });
   expect(checks(db, text)).toEqual(["line-not-recomputed"]);
@@ -520,6 +520,7 @@ test("a record-backed line's numbers come from its result, an estimate is hedged
   saveRecompute(db, r, { measures: "m", value: "13 to 7 days", working: "w", matches: true });
   expect(checks(db, r.wording).sort()).toEqual(["missing-hedge", "missing-hedge", "ownership-verb", "unmatched-number"]);
   const scope = withLine(db, { wording: "Built the stage report reps used in reviews" });
+  expect(checks(db, scope.wording)).toEqual(["line-not-drilled"]); // no number: the drill stays
   drillHold(db, scope);
   expect(checks(db, scope.wording)).toEqual([]);
 });
@@ -550,4 +551,91 @@ test("two Bullets of one Entry opening with the same verb are a repeated-verb fi
   expect(f).toHaveLength(1);
   expect(f[0]).toMatchObject({ check: "repeated-verb", where: "experience: Elocity, bullet 3" });
   expect(f[0].message).toContain('opens with "built", like bullet 1');
+});
+
+// Profile statements (#1035 D1): the Summary's profile line and a Skills item
+// may cite a confirmed viewpoint, goal or attribute; nothing else may.
+import { verifyProfile } from "./verify";
+
+function profiled(): Database {
+  const db = seeded();
+  db.exec("INSERT INTO viewpoint (statement, experience_id, status, readback_id) VALUES ('signal-driven outbound', 1, 'confirmed', 1), ('draft view', 1, 'unconfirmed', NULL)");
+  db.exec("INSERT INTO goal (kind, statement, status, readback_id) VALUES ('role', 'join a unified GTM team', 'confirmed', 1)");
+  db.exec("INSERT INTO attribute (experience_id, kind, competency, statement, status, readback_id) VALUES (1, 'capability', 'problem_solving', 'finds where a process breaks', 'inferred', 1), (1, 'weakness', 'execution', 'rushes', 'inferred', 1)");
+  db.exec("INSERT INTO attribute_evidence (attribute_id, chunk_id, quote) VALUES (1, 1, 'I can find where the process is breaking')");
+  db.exec("UPDATE attribute SET status = 'confirmed'");
+  return db;
+}
+const summary = (text: string, cite: object = { viewpoints: [1] }): ResumeContent => ({
+  person: PERSON,
+  sections: [{ type: "summary", claim: { text: "Revenue operations analyst.", facts: [] }, profileLine: { text, ...cite } }],
+});
+const profileChecks = (db: Database, c: ResumeContent) => verifyProfile(db, c).map((f) => f.check);
+
+test("a Profile line in 'can do' or 'focused on' wording, citing confirmed rows, has no findings", () => {
+  const db = profiled();
+  expect(profileChecks(db, summary("Focused on signal-driven outbound and finding where a process breaks.", { viewpoints: [1], goals: [1], attributes: [1] }))).toEqual([]);
+});
+
+test("a Profile line citing an unconfirmed row, a weakness, or nothing is reported", () => {
+  const db = profiled();
+  expect(profileChecks(db, summary("Focused on outbound.", { viewpoints: [2] }))).toEqual(["profile-not-confirmed"]);
+  expect(profileChecks(db, summary("Focused on outbound.", { attributes: [2] }))).toEqual(["profile-not-confirmed"]);
+  expect(profileChecks(db, summary("Focused on outbound.", {}))).toEqual(["uncited"]);
+});
+
+test("a Profile line may not tell a past event, a number, ownership, solo work or experience", () => {
+  const db = profiled();
+  const msg = (t: string) => verifyProfile(db, summary(t)).filter((f) => f.check === "profile-wording").map((f) => f.message.split('"')[1]);
+  expect(msg("Built production LLM workflows.")).toEqual(["Built"]);
+  expect(msg("Improved data quality across the CRM.")).toEqual(["Improved"]);
+  expect(msg("Have shipped tools for sales.")).toEqual(["shipped"]);
+  expect(msg("Can help a team grow 10x.")).toEqual(["10x"]);
+  expect(msg("Can own outcomes, not activities.")).toEqual(["own"]);
+  expect(msg("Can run outbound on my own.")).toEqual(["on my own"]);
+  expect(msg("Experienced at PLG companies.")).toEqual(["Experienced"]);
+  expect(msg("Detail-oriented and focused on clean, automated CRM data.")).toEqual([]);
+});
+
+test("a Profile line is checked against every pattern Claim limit, and lists its rows' prose limits", () => {
+  const db = profiled();
+  db.exec(`INSERT INTO claim_limit (experience_id, subject, must_not_say, pattern, status, readback_id) VALUES
+    (2, 'Title', 'GTM Engineer', 'GTM engineer', 'confirmed', 1),
+    (1, 'Sales', 'that the sales team used it', NULL, 'confirmed', 1)`);
+  expect(profileChecks(db, summary("Focused on GTM engineer work."))).toEqual(["claim-limit-pattern", "claim-limit-prose"]);
+});
+
+test("a Profile cite outside the Summary's profile line and Skills is reported; a Tool never takes one", () => {
+  const db = profiled();
+  db.exec("INSERT INTO skill (name, kind) VALUES ('Clay', 'tool')");
+  const content: ResumeContent = {
+    person: PERSON,
+    sections: [
+      { type: "experience", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [{ text: "Finds broken processes.", facts: [], attributes: [1] } as any] }] },
+      { type: "skills", groups: [{ label: "Tools", items: ["Clay"], profileCites: { Clay: { attributes: [1] }, Gong: { attributes: [1] } } }] },
+    ],
+  };
+  expect(verifyProfile(db, content).map((f) => [f.check, f.where])).toEqual([
+    ["profile-out-of-place", "experience: Elocity, bullet 1"],
+    ["profile-out-of-place", "skills: Tools, Clay"],
+    ["profile-out-of-place", "skills: Tools, Gong"],
+  ]);
+});
+
+test("a background-only Skill prints when a Profile statement backs it; a whole-person one still doesn't", () => {
+  const db = profiled();
+  const cad = addProfileSkill(db, "use CAD software", "programme 5");
+  const empathy = addProfileSkill(db, "show empathy", "programme 4.5", { uri: "esco:consider", group: "attitudes and values" });
+  db.query("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('CAD', 'skill', ?), ('Customer empathy', 'skill', ?)").run(cad, empathy);
+  const groups = [{ label: "Data", items: ["CAD", "Customer empathy"], profileCites: { CAD: { attributes: [1] }, "Customer empathy": { attributes: [1] } } }];
+  expect(verifySkills(db, { person: PERSON, sections: [{ type: "skills", groups }] }).map((f) => f.check)).toEqual(["skill-whole-person"]);
+  expect(verifyProfile(db, { person: PERSON, sections: [{ type: "skills", groups }] })).toEqual([]);
+});
+
+import { summaryLines } from "./verify";
+test("the Summary's printed lines are counted up to the next Section heading (Quality bar U1, #1035)", () => {
+  expect(summaryLines("Name\nSUMMARY\nline one\nline two\nEXPERIENCE\nElocity")).toBe(2);
+  expect(summaryLines("SUMMARY\none\ntwo\nthree\nLEADERSHIP & ACTIVITIES\nx")).toBe(3);
+  expect(summaryLines("no summary here")).toBeNull();
+  expect(summaryLines("SUMMARY\nline one about\nGTM and\nCRM\nEXPERIENCE\nx")).toBe(3); // an acronym-only line is no heading
 });

@@ -59,6 +59,26 @@ a ___ role") and no seniority label ("Entry-level").
   with identity plus two proof points, then stop"; "update the rule"),
   reversing the 3–4 lines and earlier work of issues #64 and #130.
 
+**U3. A Profile line says what the job seeker can do, in their own kept
+words.** After the Fact-cited Summary sentence, one sentence may draw on
+Profile statements (CONTEXT.md) the job seeker kept on a Read-back: "can
+do" or "focused on" wording ("Focused on signal-driven outbound and on
+finding where a funnel leaks"). It carries no past-tense event, number,
+ownership verb ("own", "led", "accountable for"), solo wording or
+experience claim ("experienced", "years", "track record"): what happened,
+and how much, stays in the Bullets. Every Claim limit binds it. Its room comes out of U1's two lines, fixed before the Summary is written:
+the Fact-cited sentence shortens to make space, never the reverse (the job
+seeker, 2026-11-29: "number of lines for summary should be
+pre-constrained").
+- Checked by: `verify` (`summary-lines`: more than two printed lines;
+  `profile-not-confirmed`, `profile-wording`,
+  `profile-out-of-place` for a cite anywhere else, and every pattern Claim
+  limit), reviewer (the line adds what the Bullets can't say, and repeats
+  none of them)
+- Source: #1035 D1, the job seeker's "Go" on 2026-11-29 ("these should be
+  used as part of my profile"), reversing ADR 0004's Self-assessment line
+  for this wording only.
+
 **U2. A finished role reads as finished.** The Summary tells ended work in
 the past tense, and the work it names reads as done, so a reader dates each
 role by the Entry's own dates. Sequence words that cast the last role as the
@@ -252,6 +272,7 @@ same page shows it.** Each Skill links to one profile skill
 | Tier | Evidence | Where it shows |
 |---|---|---|
 | a, own work | an outcome reading: a work file, a graded course project with its file, or a confirmed Fact | the Skills line, and any Bullet |
+| a′, a Profile statement | a capability the job seeker kept on a Read-back (#1035 D1) | the Skills line only, never a Bullet; Skills, not Tools |
 | b, an episode | a confirmed Fact of one checkable moment (what, where, audience, result) | a Bullet or the Summary, through the episode |
 | c, background only | a degree, a programme or a role alone | matching and the Gap report only, marked *background only* |
 
@@ -270,7 +291,8 @@ what they can do; Bullets, what they did. When a Job names a Tool no Fact
 mentions, ask whether they can use it before calling it a Gap. Put a Job's must-have Skills
 into a Bullet too, since screening reads Bullets first.
 - Checked by: `verify` (`skill-not-backed`: no profile skill, or tier c;
-  `skill-whole-person`; `skill-not-shown`: no Bullet cites a Tool's Fact),
+  `skill-whole-person`; `skill-not-shown`: no Bullet cites a Tool's Fact;
+  `profile-out-of-place`: a Profile cite on a Tool),
   writer (each Skill's tier and evidence:
   `bun scripts/portfolio/profile.ts trace <content.json>`)
 - Source: issue #756, the job seeker: "Proven (implied) Skills print
@@ -374,8 +396,8 @@ the page. Otherwise the space stays white. An item in the Selection's
   recognition and the weaker item it beats
 
 **W3. Backfill order.** (1) A Position of Responsibility or leadership item
-with a stated scale, relevant ones first. (2) Academic distinctions (CAT
-percentile, JEE rank). (3) Skills items that pass K1.
+with a stated scale, relevant ones first. (2) Skills items that pass K1.
+Entrance-exam scores are never backfill (E3).
 - Checked by: writer
 
 **W4. No school-era activities.** Class X and XII scores follow the market
@@ -439,11 +461,12 @@ match the latest NIRF edition: recheck nirfindia.org once NIRF 2026 is out.
 Each gloss cites its ranking or accreditation Fact.
 - Checked by: reviewer (shape), writer (Fact and edition)
 
-**E3. The candidate's own standing keeps its own line.** CAT percentile and
-JEE rank stay on the scores line under the degrees, behind the dotted
-divider, in every market; an institution gloss goes on its degree line.
+**E3. No entrance-exam scores.** CAT percentile and JEE rank stay off the
+Resume in every market; an institution gloss goes on its degree line.
 - Checked by: reviewer
-- Source: research R6 (own standing before institution rank), overridden in
+- Source: the job seeker, 2026-11-29, #1035, after a recruiter roast called
+  them too detailed: "remove both, cat percentile and jee rank". Reverses
+  the scores line below. Earlier: research R6 (own standing before institution rank), overridden in
   placement by the job seeker, 2026-09-28: "CAT2023:96.8percentile &
   JEEAdvanced2016:AllIndiaRank175 moved from the line we fixed earlier. i
   dont want that. let that be in its original position"

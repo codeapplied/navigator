@@ -27,6 +27,17 @@ test("a line ships once drilled, held by the job seeker, and its number recomput
   expect(lineStatus(d, r)).toMatchObject({ numberMayPrint: true, ships: true });
 });
 
+test("a data-counted number ships on its matching recompute with no drill; a drill decided cut still stands (#1035 D5)", () => {
+  const d = db();
+  const r = rec(d);
+  saveRecompute(d, r, { measures: "median days deals sat per stage", value: "13 to 7 days", working: "steps", matches: true });
+  expect(lineStatus(d, r)).toMatchObject({ numberMayPrint: true, ships: true });
+  const open = drill(d, r); // a drill started and not yet decided
+  expect(lineStatus(d, r).ships).toBe(false);
+  decideDrill(d, open, "cut");
+  expect(lineStatus(d, r).ships).toBe(false);
+});
+
 test("a mismatched recompute blocks the number, and the line ships only as scope", () => {
   const d = db();
   const r = rec(d);
