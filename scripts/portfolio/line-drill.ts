@@ -90,7 +90,7 @@ export function lineStatus(db: Database, r: LineEvidence): LineStatus {
   // A number counted from the work data ships on its matching blind recompute
   // alone: the job seeker's "skip the drill for data-counted numbers" (#1035 D5,
   // reversing #812's drill for that case). A line with no number keeps the
-  // drill, and a drill the job seeker did decide (soften, cut) still stands.
-  const drillOk = drill?.decision === "hold" || (r.result != null && !drill?.decision);
+  // drill, and a drill once started binds until held (open, soften, cut).
+  const drillOk = drill?.decision === "hold" || (r.result != null && !drill);
   return { drill, recompute, numberMayPrint, ships: drillOk && (r.result == null || numberMayPrint) };
 }

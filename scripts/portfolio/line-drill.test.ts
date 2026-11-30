@@ -32,7 +32,9 @@ test("a data-counted number ships on its matching recompute with no drill; a dri
   const r = rec(d);
   saveRecompute(d, r, { measures: "median days deals sat per stage", value: "13 to 7 days", working: "steps", matches: true });
   expect(lineStatus(d, r)).toMatchObject({ numberMayPrint: true, ships: true });
-  decideDrill(d, drill(d, r, "cut"), "cut");
+  const open = drill(d, r); // a drill started and not yet decided
+  expect(lineStatus(d, r).ships).toBe(false);
+  decideDrill(d, open, "cut");
   expect(lineStatus(d, r).ships).toBe(false);
 });
 

@@ -164,9 +164,9 @@ function lineRecords(db: Database): Map<string, LineEvidence> {
 function lineFindings(db: Database, c: CitedClaim, r: LineEvidence, add: (check: Check, message: string) => void): void {
   const drills = db.query("SELECT wording, decision FROM builder_line_drill WHERE line_evidence_id = ? ORDER BY id DESC").all(r.id) as { wording: string; decision: string | null }[];
   const drill = drills.find((d) => lineKey(d.wording) === lineKey(r.wording));
-  // A number needs no drill, its blind recompute checks it (#1035 D5); a line
-  // with no number does, and a drill decided soften or cut still stands.
-  if (drill?.decision !== "hold" && (r.result == null || drill?.decision)) add("line-not-drilled", `"${c.text}" rests on Line evidence ${r.id}, which has no held drill for this wording (docs/agents/line-drill.md)`);
+  // A number needs no drill, its blind recompute checks it (#1035 D6); a line
+  // with no number does, and a drill once started binds until it is held.
+  if (drill?.decision !== "hold" && (r.result == null || drill)) add("line-not-drilled", `"${c.text}" rests on Line evidence ${r.id}, which has no held drill for this wording (docs/agents/line-drill.md)`);
   if (r.result != null) {
     const re = db.query("SELECT matches FROM builder_line_recompute WHERE line_evidence_id = ? AND working_sha = ? ORDER BY id DESC LIMIT 1").get(r.id, workingHash(r)) as { matches: number } | null;
     if (re?.matches !== 1) add("line-not-recomputed", `Line evidence ${r.id}'s result has ${re ? "a recompute that differs" : "no blind recompute of its current working"}: no number may print`);
@@ -518,15 +518,17 @@ export function verifyProfile(db: Database, content: ResumeContent): Finding[] {
 // Quality bar U1: the Summary's line budget is set before it is written, two
 // printed lines, the Profile line included (the job seeker, 2026-11-29, #1035).
 // Counted from the PDF's text: the lines between the SUMMARY heading and the next
-// all-capitals Section heading.
+// Section heading, the template's own titles (template.tex), so a wrapped line
+// that is only an acronym ("CRM") is still counted.
 export const SUMMARY_MAX_LINES = 2;
+const SECTION_HEADINGS = new Set(["EXPERIENCE", "PROJECTS AND PAPERS", "EDUCATION", "LEADERSHIP & ACTIVITIES", "SKILLS", "CERTIFICATIONS"]);
 export function summaryLines(pdfText: string): number | null {
   const lines = pdfText.split(/\r?\n/).map((l) => l.trim());
   const start = lines.indexOf("SUMMARY");
   if (start < 0) return null;
   let n = 0;
   for (const l of lines.slice(start + 1)) {
-    if (/^[A-Z&][A-Z &]+$/.test(l)) break;
+    if (SECTION_HEADINGS.has(l) || l.startsWith("EDUCATION ")) break; // EDUCATION may carry a side note
     if (l) n++;
   }
   return n;
