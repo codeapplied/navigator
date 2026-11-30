@@ -42,7 +42,7 @@ flowchart TD
     PDF[/"navigator-data/drafts/issue-&lt;n&gt;/ .pdf .txt .json"/]
     CUT["Over 1 page? cut the weakest<br>bullets, rebuild"]
     VF["verify.ts: every claim has a Fact<br>or drilled Line evidence, numbers match,<br>Claim limits, layout, 5 parser readings"]
-    CR["Cold reviewer agent<br>reads PDF + Quality bar + job needs"]
+    CR["Cold reviewer agent<br>reads PDF + the page-only Quality bar rules"]
     BT --> PDF --> CUT --> BT
     PDF --> VF
     PDF --> CR
@@ -120,7 +120,7 @@ Each links to its issue; a closed issue means the problem is fixed.
 | Skill profile | `scripts/portfolio/profile.ts`, `builder_skill_profile` | Each Skill's profile skill and tier: own work prints, a degree or role alone only implies (`profile.ts trace`, #756) |
 | Build | `resume/build.ts`, `resume/template.tex` | Selection JSON to a one-page PDF (Tectonic) |
 | Checks | `resume/verify.ts`, `resume/layout.ts`, `resume/parse-check.ts` | Claims vs Facts or drilled Line evidence (#815), numbers, Claim limits, layout, 5 parser readings |
-| Cold reviewer | `.claude/agents/yaarjoy-navi-resume-review.md` | Recruiter-style read of the PDF |
+| Cold reviewer | `.claude/agents/yaarjoy-navi-resume-review.md` | Recruiter-style read of the PDF, judging only the 12 page-only Quality bar rules (#1039); every other rule is the writer's or `verify`'s |
 | Review page | `scripts/documents/review-page.ts` | The Resume beside every Workstream, In or Out, built for Lavish; with `--fit`, the one page for a Job, opening on its tab (`fit-view.ts`, #1010) |
 | Suggestions | `scripts/documents/suggestions.ts` | checks each Suggestion against the printed lines; `answer` and `gap` record the job seeker's presses beside the Fit check file |
 | Workstreams | `workstream`, `workstream_fact` in portfolio.db | Each Experience's Facts grouped by piece of work |

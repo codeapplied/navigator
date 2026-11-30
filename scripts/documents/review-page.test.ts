@@ -9,7 +9,7 @@ import { workingHash, type LineEvidence } from "../portfolio/line-evidence";
 
 test("deciderOf reads who left an entry out from the reason the build wrote", () => {
   expect(deciderOf("Claim limit 48: the job seeker keeps Subject Representative off every Resume")).toBe("job seeker");
-  expect(deciderOf("school-era score; W4 and E1-E4 keep school records off the base")).toBe("rule");
+  expect(deciderOf("school-era score; W4 and E1 keep school records off the base")).toBe("rule");
   expect(deciderOf("S2/ADR 0002: creative-direction trait fits no GTM engineering trait")).toBe("rule");
   expect(deciderOf("one year of a programme left; school-era")).toBe("Claude");
 });

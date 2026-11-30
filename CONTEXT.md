@@ -155,7 +155,7 @@ A place where a Fit check finds the Resume doesn't make the case for the role: o
 _Avoid_: Edit, correction, keyword fix
 
 **Title family**:
-The group of Job titles that ask for much the same work (GTM engineering, RevOps, Sales Engineer). Each Application records its family, so outcomes can show whether the one Base Resume serves every family or one screens it out.
+The group of Job titles that ask for much the same work (GTM engineering / RevOps, Founder's Office / BizOps). Each Application records its family, so outcomes can show whether the one Base Resume serves every family or one screens it out.
 _Avoid_: Role type, job category
 
 **Requirement translation**:
