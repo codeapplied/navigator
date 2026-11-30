@@ -13,7 +13,7 @@
     {
       "type": "summary",
       "claim": {
-        "text": "Revenue operations analyst (IIT Madras, IIM Udaipur) in GTM engineering: ran lead scoring, routing, CRM data quality and outbound; 7,670 records became 309 CRM leads.",
+        "text": "Revenue operations and GTM engineering analyst (IIT Madras, IIM Udaipur): built systems that find, score and reach buyers; 7,670 projects became 309 sales leads.",
         "facts": [
           3,
           233,
@@ -43,7 +43,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Narrowed 7,670 Toronto projects to 634 decision-maker contacts and 309 CRM leads with an AI-agent enrichment waterfall",
+              "text": "Turned 7,670 Toronto building projects into 634 decision-makers and 309 sales leads with an AI-built lookup tool",
               "facts": [
                 233,
                 239,
@@ -70,14 +70,14 @@
               "facts": []
             },
             {
-              "text": "Benchmarked AI scraping against per-portal scrapers and kept the scrapers, which won on pagination and cost",
+              "text": "Tested AI web-scraping against purpose-built scrapers and kept those: better on multi-page results, cheaper",
               "facts": [
                 14,
                 41
               ]
             },
             {
-              "text": "Drew outside replies on 61 of 132 own threads with buying-signal-timed outbound, run for all but one rep",
+              "text": "Timed outreach emails to buying signals, sent for every rep but one: 61 of 132 of my own threads drew outside replies",
               "facts": [
                 485,
                 286,
@@ -90,23 +90,18 @@
               ]
             },
             {
-              "text": "Booked 3 product demos and 3 deal-stage opportunities from that outreach",
+              "text": "Those emails booked 3 product demos and moved 3 opportunities to the deal stage",
               "facts": [
                 288,
                 292
               ]
             },
             {
-              "text": "Audited all 222 CRM fields",
+              "text": "Audited all 222 CRM fields; removed about 1,500 duplicate companies (about 30%) and 500+ duplicate contacts",
               "facts": [
                 347,
                 262,
-                348
-              ]
-            },
-            {
-              "text": "Deduplicated about 1,500 organizations (about 30%) and 500+ of about 10,000 contacts",
-              "facts": [
+                348,
                 234,
                 349,
                 295,
@@ -114,7 +109,7 @@
               ]
             },
             {
-              "text": "Delivered 7+ CRM dashboards and reports for biweekly and monthly reviews that changed rep targets and follow-up rules",
+              "text": "Delivered 7+ dashboards showing where deals stall; they changed rep targets and follow-up rules",
               "facts": [
                 351,
                 352,
@@ -129,7 +124,7 @@
               ]
             },
             {
-              "text": "Scored about 1,000 leads in three AI-agent BANT tiers, routed by region into three pipelines",
+              "text": "Scored about 1,000 leads hot, warm or cold and routed them by region; hot ones replied 3+ times as often",
               "facts": [
                 242,
                 358,
@@ -137,20 +132,14 @@
                 357,
                 257,
                 346,
-                255
-              ]
-            },
-            {
-              "text": "Tested the scores: hot leads replied or booked meetings 3+ times as often as cold",
-              "facts": [
+                255,
                 518,
                 520,
-                532,
-                242
+                532
               ]
             },
             {
-              "text": "Found that 107 of 295 voice-agent sessions (36%) never became a conversation, in a 9-page analysis",
+              "text": "Found 107 of 295 voice-assistant chats (36%) never became a conversation, in a 9-page analysis",
               "facts": [
                 298,
                 301,
@@ -160,7 +149,7 @@
               ]
             },
             {
-              "text": "Moved 4 IT vendors past first contact in licensing talks, then passed them to the CEO and CTO",
+              "text": "Moved 4 software vendors past first contact in licensing talks, then handed them to the CEO and CTO",
               "facts": [
                 341
               ]
@@ -174,17 +163,10 @@
               "facts": [
                 260
               ]
-            },
-            {
-              "text": "Proposed building the enrichment, CRM cleanup, scoring, outreach and analysis work with Claude Code agents",
-              "facts": [
-                366,
-                371
-              ]
             }
           ],
           "about": {
-            "text": "EV-charging company: chargers and a charger-agnostic SaaS platform (load management, driver app, payments), Canada",
+            "text": "Canadian electric-vehicle charging company: chargers, charging-management software, a driver app and payments",
             "facts": [
               3,
               332,
@@ -199,7 +181,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "As one of two interns, pitched 150 B2B accounts: 22 meetings set, 13 sample requests, 2 orders passed on",
+              "text": "As one of two interns, pitched 150 businesses with a live biodegradability demo: 22 meetings, 13 samples, 2 orders",
               "facts": [
                 103,
                 105,
@@ -212,7 +194,7 @@
               ]
             },
             {
-              "text": "Modeled the cost floor for 4 marketplace pack sizes",
+              "text": "Worked out the break-even price for 4 online pack sizes",
               "facts": [
                 45,
                 47,
@@ -225,7 +207,7 @@
               ]
             },
             {
-              "text": "Set the live price by A/B test, with the director's confirmation",
+              "text": "Chose the live price by A/B test (two prices shown to shoppers), with the director's confirmation",
               "facts": [
                 45,
                 47,
@@ -238,7 +220,7 @@
               ]
             },
             {
-              "text": "Ran a conjoint willingness-to-pay survey on 6 attributes, with regression",
+              "text": "Surveyed buyers on 6 product features to learn what they would pay for each",
               "facts": [
                 45,
                 47,
@@ -251,7 +233,7 @@
               ]
             },
             {
-              "text": "Published 10+ marketplace SKUs and 5 brand-store pages",
+              "text": "Published 10+ online product listings and 5 brand-store pages",
               "facts": [
                 85,
                 86,
@@ -269,7 +251,7 @@
               ]
             },
             {
-              "text": "Chose title keywords by Python correlation with best-seller rank",
+              "text": "Selected title keywords using Python to see which words tracked best-seller rank",
               "facts": [
                 85,
                 86,
