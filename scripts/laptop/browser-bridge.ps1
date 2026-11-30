@@ -27,6 +27,8 @@
 # Tests: pwsh -c 'Invoke-Pester scripts/laptop'
 param(
   [int]$Port = 9222,
+  [int]$PwPort = 9224,
+  [string]$PwProfileDir = "$env:LOCALAPPDATA\navigator-chrome-pw",
   [int[]]$LavishPorts = @(4900, 4903, 4904, 4905),
   [int]$LlmPort = 4901,
   [int]$WakePort = 4902,
@@ -88,6 +90,7 @@ function Reset-SshLog {
 # need to do anything, is it safe to close this window.
 $script:Rows = [ordered]@{
   'Chrome'     = @{ Mark = '..'; Text = 'Checking Chrome.'; Hint = '' }
+  'Claude Chrome' = @{ Mark = '..'; Text = 'Checking Claude''s own Chrome.'; Hint = '' }
   'Link to VM' = @{ Mark = '..'; Text = 'Not connected yet.'; Hint = '' }
   'Pages'      = @{ Mark = 'OK'; Text = 'No problems.'; Hint = '' }
 }
@@ -208,8 +211,32 @@ function Get-BlockedHint([string]$Owner, [int]$Port) {
   return "Close $Owner (or end it in Task Manager), then run this again."
 }
 
-function Start-NavigatorChrome {
-  Start-Process -FilePath $ChromePath -ArgumentList "--remote-debugging-port=$Port", "--user-data-dir=`"$ProfileDir`""
+function Start-NavigatorChrome([int]$OnPort = $Port, [string]$Dir = $ProfileDir) {
+  Start-Process -FilePath $ChromePath -ArgumentList "--remote-debugging-port=$OnPort", "--user-data-dir=`"$Dir`""
+}
+
+# The second Chrome (#1050): its own port and profile, no human tabs, driven only
+# by Playwright. The first Chrome keeps the job seeker's tabs; a tab of it that
+# Playwright never finishes attaching to stalled every call (#1050), so Playwright
+# no longer attaches there. Opens it when it doesn't answer, never touches the
+# first. Returns $true when it answers; a failure is a board row, not a stop.
+function Initialize-PwChrome {
+  if (Get-ChromeVersion $PwPort) { Set-Row 'Claude Chrome' 'OK' 'Claude''s own Chrome is open.'; return $true }
+  $owner = Get-PortOwner $PwPort
+  if ($owner -and $owner -ne 'chrome') {
+    Write-Status chrome "FAIL: laptop port $PwPort is held by $owner, not Chrome."
+    Set-Row 'Claude Chrome' '!!' "Another program ($owner) is using the spot Claude's Chrome needs." (Get-BlockedHint $owner $PwPort)
+    return $false
+  }
+  if (-not $owner) {
+    Write-Status chrome "starting Claude's Chrome (profile $PwProfileDir, port $PwPort)"
+    Set-Row 'Claude Chrome' '..' 'Opening Claude''s own Chrome.'
+    Start-NavigatorChrome $PwPort $PwProfileDir
+  }
+  if (Wait-ChromeVersion $PwPort) { Set-Row 'Claude Chrome' 'OK' 'Claude''s own Chrome is open.'; return $true }
+  Write-Status chrome "FAIL: Claude's Chrome didn't open port $PwPort within 20 s."
+  Set-Row 'Claude Chrome' '!!' 'Claude''s own Chrome did not start.' 'Nothing to do: it tries again on the next connection.'
+  return $false
 }
 
 function Wait-ChromeVersion([int]$Port, [int]$Seconds = 20) {
@@ -298,6 +325,7 @@ function Receive-WakeRequest($Listener) {
       Set-Row 'Chrome' '..' 'Claude asked for Chrome; opening it.'
       $status = if (Initialize-Chrome) { '200 OK' } else { '503 Service Unavailable' }
       $body = $script:chromeStatus
+      [void](Initialize-PwChrome)
     } else {
       $status = '404 Not Found'
       $body = 'POST /wake to open Chrome'
@@ -332,7 +360,7 @@ function Get-SshArgs {
   # Quoted: Windows PowerShell 5.1's Start-Process joins arguments with spaces,
   # so a folder name with a space would split the path.
   if ($script:UseLogFile -ne $false) { $a += '-E', "`"$SshLogPath`"" }
-  $a += @('-R', "${Port}:127.0.0.1:${Port}", '-R', "${WakePort}:127.0.0.1:${WakePort}")
+  $a += @('-R', "${Port}:127.0.0.1:${Port}", '-R', "${PwPort}:127.0.0.1:${PwPort}", '-R', "${WakePort}:127.0.0.1:${WakePort}")
   foreach ($p in $LavishPorts) { $a += '-L', "${p}:127.0.0.1:${p}" }
   $a += '-L', "${LlmPort}:127.0.0.1:${LlmPort}",
     '-o', 'ExitOnForwardFailure=yes', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3',
@@ -346,6 +374,7 @@ function Start-Tunnel($Listener) {
   $failingSince = $null
   while ($true) {
     if (-not (Get-ChromeVersion $Port)) { [void](Initialize-Chrome) }
+    if (-not (Get-ChromeVersion $PwPort)) { [void](Initialize-PwChrome) }
     Limit-Log
     Reset-SshLog
     Write-Status tunnel "connecting to $SshHost"

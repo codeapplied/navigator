@@ -40,7 +40,13 @@ export interface Probes {
   tabs: Tabs | null; // null: not tried
   bindFailures: number[]; // epoch ms of sshd "bind ...:<port>: Address already in use"
   otherSessions: Session[]; // Claude sessions, other than this one, whose Playwright MCP holds a connection to the port
+  playwright?: PlaywrightProbe | null; // Playwright's own browser_tabs call; null or absent: not tried
 }
+
+// Playwright's own server asked for browser_tabs list (#1050). The CDP probes above
+// can all answer while this call never does: one page never gets Playwright's
+// Page.createIsolatedWorld, and the list waits on it. stalled names those pages.
+export interface PlaywrightProbe { ok: boolean; ms: number; detail: string; stalled: string[] }
 
 export interface Tabs { total: number; woken: string[]; sleeping: string[] } // addresses of the tabs woken, and of those still asleep
 
@@ -140,6 +146,16 @@ export function diagnose(p: Probes): Step[] {
     const woke = p.tabs.woken.length ? `; woke ${p.tabs.woken.length} sleeping: ${p.tabs.woken.join(", ")}` : "";
     steps.push({ hop: "tabs", ok: true, detail: `${p.tabs.total} tab(s) answer${woke}` });
   }
+
+  if (p.playwright && !p.playwright.ok) {
+    const named = p.playwright.stalled.length ? ` Tab(s) Playwright never finished attaching to: ${p.playwright.stalled.join(", ")}.` : "";
+    steps.push({ hop: "playwright", ok: false, detail: `${p.playwright.detail}.${named}`,
+      fix: p.playwright.stalled.length
+        ? "Playwright waits on that tab, so every call hangs. Use the dedicated Playwright Chrome (port 9224, no human tabs), or close that tab."
+        : "Run the doctor again; if it repeats, run Playwright's server with DEBUG=pw:protocol and look for a page with no Page.createIsolatedWorld." });
+    return steps;
+  }
+  if (p.playwright) steps.push({ hop: "playwright", ok: true, detail: `browser_tabs list answered in ${(p.playwright.ms / 1000).toFixed(1)} s` });
 
   if (p.otherSessions.length) {
     const list = p.otherSessions.map((s) => `claude pid ${s.claudePid} in ${s.cwd}, started ${ist(s.startedMs)}`).join("; ");
@@ -259,6 +275,48 @@ export async function probeTabs(port: number, wsUrl: string, answerMs = 2500, se
   }
 }
 
+// Pages of a pw:protocol trace that were attached but never got createIsolatedWorld:
+// the ones a browser_tabs list is still waiting on. Each is "title | url".
+export function parseStalledPages(trace: string): string[] {
+  const pages = new Map<string, string>();
+  const done = new Set<string>();
+  for (const l of trace.split("\n")) {
+    const a = /attachedToTarget","params":\{"sessionId":"(\w+)","targetInfo":\{"targetId":"\w+","type":"(\w+)","title":"([^"]*)","url":"([^"]*)"/.exec(l);
+    if (a && a[2] === "page") pages.set(a[1], `${a[3]} | ${a[4]}`.slice(0, 120));
+    if (l.includes("createIsolatedWorld")) { const s = /"sessionId":"(\w+)"/.exec(l); if (s) done.add(s[1]); }
+  }
+  return [...pages].filter(([id]) => !done.has(id)).map(([, t]) => t);
+}
+
+// Runs Playwright's own MCP server against the port and asks it for browser_tabs
+// list, as a chat does. No tab is navigated or changed.
+export async function probePlaywright(port: number, timeoutMs = 20_000): Promise<PlaywrightProbe> {
+  const started = Date.now();
+  const proc = Bun.spawn(["bunx", "@playwright/mcp@0.0.83", "--cdp-endpoint", `http://127.0.0.1:${port}`], {
+    stdin: "pipe", stdout: "pipe", stderr: "pipe", env: { ...process.env, DEBUG: "pw:protocol" },
+  });
+  let trace = "";
+  let out = "";
+  const drain = async (stream: ReadableStream<Uint8Array>, into: (t: string) => void) => {
+    const dec = new TextDecoder();
+    try { for await (const c of stream as any) into(dec.decode(c)); } catch {}
+  };
+  void drain(proc.stderr as ReadableStream<Uint8Array>, (t) => { trace += t; });
+  const answered = new Promise<boolean>((res) => {
+    void drain(proc.stdout as ReadableStream<Uint8Array>, (t) => { out += t; if (/"id":2[,}]/.test(out)) res(true); });
+  });
+  const send = (o: object) => proc.stdin.write(JSON.stringify(o) + "\n");
+  send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "browser-doctor", version: "1" } } });
+  send({ jsonrpc: "2.0", method: "notifications/initialized" });
+  send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "browser_tabs", arguments: { action: "list" } } });
+  proc.stdin.flush();
+  const ok = await Promise.race([answered, new Promise<boolean>((r) => setTimeout(() => r(false), timeoutMs))]);
+  const ms = Date.now() - started;
+  const stalled = ok ? [] : parseStalledPages(trace);
+  try { proc.kill(); } catch {}
+  return { ok, ms, stalled, detail: ok ? "answered" : `Playwright's browser_tabs list gave no answer in ${timeoutMs / 1000} s although every CDP probe answered` };
+}
+
 export function parseBindFailures(journal: string, port: number): number[] {
   const re = new RegExp(`^(\\d+)\\.\\d+ .*sshd.*bind \\[[^\\]]*\\]:${port}: Address already in use`);
   return journal.split("\n").flatMap((line) => {
@@ -372,7 +430,8 @@ export async function probe(port: number): Promise<Probes> {
   const cdp = ws ? await probeCdp(port, ws) : null;
   const tabs = ws && cdp?.ok ? await probeTabs(port, ws).catch(() => null) : null;
   const portHolder = tcpOpen ? probePortHolder(port) : null;
-  return { sandboxed: process.env.SANDBOX_RUNTIME === "1", port, mcpEndpoint, tcpOpen, portHolder, http, cdp, tabs, bindFailures: parseBindFailures(readJournal(), port), otherSessions: probeOtherSessions(port) };
+  const playwright = tabs && !tabs.sleeping.length ? await probePlaywright(port).catch(() => null) : null;
+  return { sandboxed: process.env.SANDBOX_RUNTIME === "1", port, mcpEndpoint, tcpOpen, portHolder, http, cdp, tabs, playwright, bindFailures: parseBindFailures(readJournal(), port), otherSessions: probeOtherSessions(port) };
 }
 
 if (import.meta.main) {
@@ -381,7 +440,7 @@ if (import.meta.main) {
   const steps = await check(port, WAKE_PORT);
   console.log(`browser bridge, ${ist(Date.now())}`);
   for (const s of steps) {
-    console.log(`${s.ok ? "ok  " : "FAIL"} ${s.hop.padEnd(8)}${s.detail}`);
+    console.log(`${s.ok ? "ok  " : "FAIL"} ${s.hop.padEnd(11)}${s.detail}`);
     if (s.fix) console.log(s.fix.split("\n").map((l) => `     fix: ${l}`).join("\n"));
   }
   const failed = steps.some((s) => !s.ok);

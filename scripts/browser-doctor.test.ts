@@ -2,7 +2,7 @@ import { test, expect, afterAll } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, claudeAncestor, diagnose, parseBindFailures, parsePortHolder, parseSsClients, probeCdp, probeHttp, probeTabs, probeTcp, readMcpEndpoint, wake, type Probes, type Wake } from "./browser-doctor";
+import { check, claudeAncestor, diagnose, parseBindFailures, parseStalledPages, parsePortHolder, parseSsClients, probeCdp, probeHttp, probeTabs, probeTcp, readMcpEndpoint, wake, type Probes, type Wake } from "./browser-doctor";
 
 const dir = mkdtempSync(join(tmpdir(), "navigator-browser-doctor-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -258,4 +258,24 @@ test("probeTabs wakes nothing when every tab answers", async () => {
   expect(tabs).toEqual({ total: 3, woken: [], sleeping: [] });
   expect(activated).toEqual([]);
   server.stop(true);
+});
+
+// #1050: CDP answers on every tab, yet Playwright's own browser_tabs list never does.
+const attach = (id: string, type: string, title: string, url: string) =>
+  `x pw:protocol RECV ◀ {"method":"Target.attachedToTarget","params":{"sessionId":"${id}","targetInfo":{"targetId":"T${id}","type":"${type}","title":"${title}","url":"${url}","attached":true}}}`;
+const world = (id: string) => `x pw:protocol SEND ► {"id":9,"method":"Page.createIsolatedWorld","sessionId":"${id}"}`;
+
+test("parseStalledPages names a page that never got createIsolatedWorld", () => {
+  const trace = [attach("A1", "page", "Resume", "https://a.test/"), attach("B2", "page", "about:blank", "about:blank"),
+    attach("C3", "browser_ui", "Omnibox", "chrome://omnibox"), world("A1")].join("\n");
+  expect(parseStalledPages(trace)).toEqual(["about:blank | about:blank"]);
+  expect(parseStalledPages(attach("A1", "page", "R", "https://a.test/") + "\n" + world("A1"))).toEqual([]);
+});
+
+test("diagnose fails the playwright hop naming the stalled tab, and passes when it answers", () => {
+  const stalled = firstFail({ playwright: { ok: false, ms: 20000, detail: "no answer in 20 s", stalled: ["about:blank | about:blank"] } });
+  expect(stalled?.hop).toBe("playwright");
+  expect(stalled?.detail).toContain("about:blank | about:blank");
+  expect(diagnose({ ...healthy, playwright: { ok: true, ms: 800, detail: "answered", stalled: [] } }).map((s) => s.hop)).toContain("playwright");
+  expect(firstFail({ playwright: { ok: true, ms: 800, detail: "answered", stalled: [] } })).toBeUndefined();
 });
