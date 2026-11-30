@@ -1,11 +1,11 @@
 # Quality bar
 
-Whether a Resume reads strong to a recruiter. Whether a claim is *allowed*
+Whether a Resume reads strong to a reader (#1046 D2, D10). Whether a claim is *allowed*
 is the Honesty rules in `SKILL.md`; how a sentence reads is
 [wording.md](wording.md). This file judges the whole page, and binds
 Resumes only.
 
-The bar serves one goal (#1037 D2): a recruiter should see someone who owns a
+The bar serves one goal (#1037 D2): a reader should see someone who owns a
 revenue system end to end, whose scope is growing faster than their tenure,
 and who you'd be glad to have hired a level up. The Resume names no rung
 (D3); each Fit check decides which rung to apply for.

@@ -83,8 +83,16 @@ The one approved Resume, got right once and sent unchanged with every Applicatio
 _Avoid_: Master resume, template (the Template is the layout), standalone resume
 
 **Quality bar**:
-The written rules for whether a Resume reads strong to a recruiter, as opposed to whether its claims are allowed. Each rule comes from a critique the job seeker confirmed in their own words or from cited research, and every Resume is reviewed against it before the job seeker sees it.
+The written rules for whether a Resume reads strong to a reader, as opposed to whether its claims are allowed. Each rule comes from a critique the job seeker confirmed in their own words or from cited research, and every Resume is reviewed against it before the job seeker sees it.
 _Avoid_: Rubric, checklist, standards
+
+**Reader**:
+Anyone who reads the Resume: a founder or co-founder who decides (the primary Reader, #1046 D6), a manager from another function, an HR generalist, a recruiter. The Resume is written so each can say what the job seeker does and what changed because of it, without knowing sales-tool words.
+_Avoid_: Recruiter (one kind of Reader, not the only one)
+
+**Screener**:
+The keyword or parse check a Resume passes before a person reads it, such as an applicant tracking system. Specialist words the Screener looks for live in Skills, so the Bullets can stay plain for a Reader.
+_Avoid_: ATS bot, filter
 
 **Artifact**:
 Something that exists outside the job seeker's own words and shows an Experience happened or what it produced: a file, a URL, a published post, a deck, a news article, a video. An Artifact can be the source a Fact is drawn from, or a link a Document points a reader to. A Sent Document links only a public Artifact of the job seeker's own work, never a company's private file, and never someone else's work such as a forked repo or a research source.
