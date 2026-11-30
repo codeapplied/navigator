@@ -15,3 +15,7 @@ Every Job gets the Base Resume unchanged, in its India or international version;
 - Each send is a copy of the base's `sent_document` row on the Job's Application (`sendBase()`), carrying that Job's Fit check as its Requirement map. The table holds one Application per row, and the copy keeps every downstream query working without a link table.
 - The base is the only way the Resume improves. A rebuild is raised, for the job seeker to decide, when one need is left off the base in three Fit checks, when an outcome pattern bearing on the Resume is confirmed, or when new Facts would beat something on the base. A rebuild replaces both versions together.
 - The Requirement-translation and curation tooling now serves the base's builds only.
+
+## Update 2026-11-30 (#1037 D9, #1039)
+
+Sales Engineer is no longer one of the Base Resume's target titles: the job seeker said "sales engineeer shouldnt be included. thats completely different job." The title list in the first paragraph above stands as written on 2026-10-08; read it without "Sales Engineer". The Base aims at two title families, GTM engineering / RevOps and Founder's Office / BizOps. The rest of this decision is unchanged.

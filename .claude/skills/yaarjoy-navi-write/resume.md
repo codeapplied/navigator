@@ -10,7 +10,7 @@ sees it.
 The Base Resume is the one Resume built (ADR 0006). GTM engineering, sales,
 marketing and similar titles ask for much the same work, so every Job gets
 it unchanged. It comes in an `india` and an `international` version that
-differ only in Education ([Quality bar](quality-bar.md) E1–E4). Both are
+differ only in Education ([Quality bar](quality-bar.md) E1, E2). Both are
 logged against `standingApplication(db, "standalone_resume", <now>)`;
 `currentBase(db, market)` (`scripts/documents/log.ts`) returns the current
 one.
@@ -161,10 +161,10 @@ is no Links Section.
 - Every claim is `{ text, facts }`. A `link` prints as its short address (`github.com/codeapplied`), clickable.
 - Within a Section, order Entries most-recent-first (by end date, or start
   date if ongoing). Nothing else orders them.
-- Bullets per Entry scale with recency and relevance to the Requirements: the
-  guideline band is Quality bar D5, and an Entry admitted by a hold-back
+- Bullets per Entry follow Quality bar C1 (every Bullet proves something no
+  other Bullet proves), with no count band (D5), and an Entry admitted by a hold-back
   path below gets one line, no XYZ. An Entry with less to say stays short.
-- Education: the market's lines per Quality bar E1–E4. A gloss goes on the
+- Education: the market's lines per Quality bar E1 and E2. A gloss goes on the
   `degreeField` line and cites its ranking or accreditation Fact, so
   `verify` checks its numbers. `location` is its own field, never part of
   `school`.
@@ -177,7 +177,7 @@ is no Links Section.
   as `viewpoints`, `goals` or `attributes` ids (Quality bar U3).
 - `skills`: `groups`, one printed line each, `{ label, items }`. Each line
   is one broad function, its Skills first, then the Tools used for them
-  (Quality bar K2, K3). Leave `kind` unset so the line can mix them; set it
+  (Quality bar K2). Leave `kind` unset so the line can mix them; set it
   only for a line that must be all `skill` or all `tool`. Traits show inside
   Bullets (Quality bar S5), so no group lists them. A Languages group waits
   for a recorded language beyond English. Every item passes Quality bar K1:
@@ -211,7 +211,7 @@ label (#768; a Draft's name reaches any service it is uploaded to). When the bui
 page, or something new needs room, make it in this order:
 
 1. **Tighten spills.** Reword each Bullet whose last line holds a word or
-   two until it fits one line less. Shortening follows Quality bar D1–D4:
+   two until it fits one line less. Shortening follows Quality bar D1–D3 and Build rules D4 below:
    truth qualifiers and numbers stay whole, detail lists go.
 2. **Cut Bullets, weakest first**, each to its Experience's Story card:
    1. Bullets mapped to no Requirement.
@@ -243,8 +243,52 @@ rather than a bare name.
 
 ## Leftover space
 
-Leftover space is filled only by Quality bar W2–W3, and a page that still
-looks sparse is reported to the job seeker (W5), never padded.
+Leftover space is filled only by Quality bar W2 and Build rules W3, and a page
+that still looks sparse is reported to the job seeker (W5), never padded.
+
+## Build rules
+
+These eight rules moved here from the Quality bar (#1039, #1037 D8, 2026-11-30:
+"Yes to all merges and moves"). They govern how a Draft is built, not how the
+page reads, so no reviewer or `verify` check read them. Their ids and wording
+are unchanged except where noted. Every one is checked by the writer.
+
+- **P4. Every story gets a bullet-quality Framing; the page carries only the
+  ones that answer the Base Resume's thesis.** Writing a story to bullet
+  quality is never skipped. A Framing left off the page is routed, by name,
+  to a Story card, a Case study or LinkedIn copy. The build report lists each
+  confirmed story not on the page and the channel it is kept for. Source:
+  research P4, reworded against ADR 0006; the job seeker, 2026-10-08
+  ("agree").
+- **D4. Cut a bullet, not a qualifier.** When space is short, drop the
+  weakest whole bullet before shortening any bullet past Quality bar D1.
+- **W3. Backfill order.** (1) A Position of Responsibility or leadership item
+  with a stated scale, relevant ones first. (2) Skills items that pass
+  Quality bar K1. Entrance-exam scores are never backfill (Quality bar E1).
+- **W5. Report a sparse page; never pad it.** When the page still looks sparse
+  after Quality bar W2 and W3, show the job seeker the items W2 rejected and
+  why, and let them choose between white space and a weaker item.
+- **S4. No age cutoff for a college-era entry.** It is cut for failing a
+  gate, not for its year; school-era entries follow Quality bar W4.
+- **S6. Flag an entry whose date against college enrollment is unknown,**
+  rather than including or excluding it silently.
+- **B3. Skills considers the union of the target families' keywords.** The
+  most frequent requirement terms across both target families, in the
+  postings' own spelling, are the candidates. Quality bar K1 decides which
+  print, K2 how they are grouped, T1 that tools print here and not in
+  Bullets. Nothing is added for coverage alone. List which family each Skills
+  item serves. Source: research B3, kept as the intake rule by the job
+  seeker on 2026-10-08 ("3a. agree"), who disagreed with dropping it.
+- **B7. Each Application records its title family.** Every Application
+  carries the `title_family` of its posting (GTM engineering / RevOps, or
+  Founder's Office / BizOps), so `/yaarjoy-navi-log-outcome` can compare
+  screening by family and show whether one Base serves both of them. The
+  `applications` row has `title_family` before it is `applied`. The Cover
+  letter, Form answers and Outreach message carry the posting's own title and
+  top Requirements (ADR 0006). Source: research B7, title-family half only;
+  the job seeker, 2026-10-08 ("agree"). Sales Engineer left the families on
+  2026-11-30 (#1037 D9: "sales engineeer shouldnt be included. thats
+  completely different job.").
 
 ## Verify
 
@@ -358,8 +402,6 @@ on purpose. Then, for each item in its report:
 
 - **Flag**: fix the wording and rebuild, or, when the flag rests on a
   Portfolio fact the reviewer can't see, write down why it stands.
-- **Missing result**: find the outcome Fact. If none is confirmed, keep the
-  Bullet and add the question to step 8's list for a recall session (`/yaarjoy-navi-ingest`, recall.md).
 
 Re-review after each fix to a Bullet, an Entry, the Summary or which
 Sections appear, at most 3 rounds. A minor change (a Skills label, item

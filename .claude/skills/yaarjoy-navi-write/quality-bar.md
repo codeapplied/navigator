@@ -5,11 +5,19 @@ is the Honesty rules in `SKILL.md`; how a sentence reads is
 [wording.md](wording.md). This file judges the whole page, and binds
 Resumes only.
 
+The bar serves one goal (#1037 D2): a recruiter should see someone who owns a
+revenue system end to end, whose scope is growing faster than their tenure,
+and who you'd be glad to have hired a level up. The Resume names no rung
+(D3); each Fit check decides which rung to apply for.
+
 Each rule is checked by the **reviewer** (the `yaarjoy-navi-resume-review`
 agent, which reads the PDF cold, as a recruiter would) or by the
-**writer** (you, holding the Portfolio). A rule the reviewer can't see from
-the page is the writer's. Where a rule says a Fact must say so, a line resting
-on Line evidence needs its record to say so instead (#815).
+**writer** (you, holding the Portfolio). Only a rule that a cold read of the
+page alone can judge names the reviewer; every other rule is the writer's or
+`verify`'s. Where a rule says a Fact must say so, a line resting on Line
+evidence needs its record to say so instead (#815). The rules that govern how
+a Draft is built, not how the page reads, are in [resume.md](resume.md),
+Build rules (#1039).
 
 ## Adding a rule
 
@@ -21,28 +29,28 @@ A rule comes from one of two sources, named on its `Source` line:
 
 ## Summary
 
-**U1. The Resume opens with a 2-line Summary of what the job seeker
-brings.** In this order: a role noun phrase built from function terms that
-target postings use ("GTM engineering and CRM operations builder"), never a
-coined phrase alone; the degrees as its descriptor ("with an IIT Madras
-B.Tech/M.Tech and an IIM Udaipur MBA"); then two things built, as the scope
-the Bullets below cover (the systems, for whom), and it stops there: the
-earlier work is told by its own Entries. It
-adds scope rather than reprinting a Bullet's numbers, and names no
-employer, market or tool. It states value, so it carries no goal ("Seeking
-a ___ role") and no seniority label ("Entry-level").
-- Checked by: reviewer (present, 2 lines, the order above, no Bullet's
-  numbers repeated, no employer, market or tool name, value rather than
-  goal), writer (GTM engineering named
+**U1. The Resume opens with a Summary of at most two lines of what the job
+seeker brings.** In this order: a role noun phrase built from function terms
+that target postings use ("GTM engineering and CRM operations builder"),
+never a coined phrase alone, and short sentences with the role-fit terms
+first; the degrees as its descriptor ("with an IIT Madras B.Tech/M.Tech and
+an IIM Udaipur MBA"); then the scope the work grew to: what was owned, for
+whom, how much (the systems the Bullets below cover). The earlier work is
+told by its own Entries. It adds scope rather than reprinting a Bullet's
+numbers, and names no employer, market or tool. It states value, so it
+carries no goal ("Seeking a ___ role"), no seniority label ("Entry-level")
+and no rung (#1037 D3).
+- Checked by: writer (present, at most 2 lines, the order above, role-fit
+  terms first, no Bullet's numbers repeated, no employer, market or tool
+  name, value rather than goal; GTM engineering named
   as the discipline, never "GTM Engineer" as a title, per Claim limits 39
   and 40; RevOps, sales ops or another function named only when its Facts
   cover that function's scope; each number from a confirmed Fact; the role
   noun's function term appears in postings of at least two target families,
-  from the repo's posting scans)
-- Also checked by: reviewer (a cold reader can name, from the Summary alone,
-  what joins the engineering degree, the MBA and the GTM role; the Summary
-  carries no prose bridge, "career changer" label or objective). The *why* of
-  each move belongs in the Cover letter and Story card.
+  from the repo's posting scans; a cold reader can name, from the Summary
+  alone, what joins the engineering degree, the MBA and the GTM role, and the
+  Summary carries no prose bridge, "career changer" label or objective). The
+  *why* of each move belongs in the Cover letter and Story card.
 - Source: `docs/research/resume-summary-skills-sections.md` §1 (keep a
   Summary, written as value, not an objective), adopted in issue #68's
   Section shape on 2026-09-29; `docs/research/resume-summary-structure.md`,
@@ -54,10 +62,14 @@ a ___ role") and no seniority label ("Entry-level").
   in place of reprinted results, and no employer, market or tool names: the
   job seeker, 2026-10-12, Base Resume v5 review (issue #130), ticking R1
   "Summary adds scope and never reprints a Bullet's numbers" and R2 "No
-  employer, market or tool names in the Summary". Two lines, two things
-  built and no earlier work: the job seeker, 2026-10-28, issue #157 ("Lead
-  with identity plus two proof points, then stop"; "update the rule"),
-  reversing the 3–4 lines and earlier work of issues #64 and #130.
+  employer, market or tool names in the Summary". Two lines and no earlier
+  work: the job seeker, 2026-10-28, issue #157 ("Lead with identity plus two
+  proof points, then stop"; "update the rule"), reversing the 3-4 lines and
+  earlier work of issues #64 and #130. The direct opening, role-fit terms
+  first in short sentences, is the old C2 (#130, 2026-10-12), merged here.
+  **Loosened 2026-11-30** (#1037 D4, "Loosen U1 and D5, keep C1 and W2"):
+  #157's "two things built, then stop" cap is gone, so the Summary may show
+  the scope the work grew to; the two-line limit stays (#1035).
 
 **U3. A Profile line says what the job seeker can do, in their own kept
 words.** After the Fact-cited Summary sentence, one sentence may draw on
@@ -92,16 +104,17 @@ present one ("Earlier:", "Currently", "now") are rewritten.
 
 **O1. Each bullet says what changed or what was produced, not what the role
 covered.** A bullet with no outcome Fact behind it is a **missing result**:
-the reviewer flags it, and the writer either finds the outcome Fact or
+the writer flags it, and either finds the outcome Fact or
 reports it to the job seeker as a question for a recall session (`/yaarjoy-navi-ingest`, recall.md).
 A missing result is never passed as done.
-- Checked by: reviewer (flags), writer (resolves)
+- Checked by: writer (flags a bullet with no outcome Fact, then resolves it)
 - Source: the job seeker, 2026-09-28, critique (a) "tasks, not results",
   confirmed as this rule.
 
 **O2. Every figure is countable and named against its base.** Each number
 says what it counts out of ("61 of 132 threads", "about 30% of all
-organizations"). A line may end on adoption (P2 rung 2) only when the
+organizations"), and the line names what it counts before the number ("132
+threads ...; 61 of them"). A line may end on adoption (P2 rung 2) only when the
 adoption is counted against its base ("used in N of N reviews", from a
 Fact); a bare "used by the CEO" ends instead on the countable change it
 led to, drops to rung 3–5, or is deleted. A recalled figure is never
@@ -112,9 +125,9 @@ matters ("built in about 3 hours, against an estimated 1–2 weeks by hand").
 When the Facts lack that base or baseline, the writer asks the job seeker
 for it before the build; the figure stays out only by the job seeker's
 choice.
-- Checked by: reviewer (a number with no base, a bare ending on "used", an
-  estimate with no base or baseline), writer (each `recalled` figure has its
-  hedge and its base or baseline)
+- Checked by: writer (a number with no base, a bare ending on "used", an
+  estimate with no base or baseline; each `recalled` figure has its hedge and
+  its base or baseline)
 - Source: the job seeker, 2026-10-12, Base Resume v5 review (issue #130),
   ticking R3 "No line ends on adoption alone (used); use the countable
   change or delete the claim" and R4 "Every number names its base (61 of
@@ -125,7 +138,8 @@ choice.
   or delete it"): "The estimates might mean something. And hiding or
   ignoring them doesnt make any sense. Use them. The estimates need to mean
   something and make complete sense", then "I am saying to make it
-  meaningful", confirmed on the wording ("R1 yes").
+  meaningful", confirmed on the wording ("R1 yes"). Naming what a number
+  counts before the number was C4 (#130, 2026-10-12), merged here (#1037 D8).
 
 **O3. The verb matches the result already in the sentence.** "Deduplicated
 the CRM" over "Administered the CRM" when the line counts duplicates
@@ -139,26 +153,27 @@ credits.
 **O4. Month and year on every date**, Education included ("Jul 2024 - Apr
 2026"), read from `builder_experience`. An entry whose month isn't on
 record keeps its year and goes on the recall list.
-- Checked by: reviewer (one date system across the page), writer
+- Checked by: writer (one date system across the page)
 - Source: the job seeker, 2026-10-12, Base Resume v5 review (issue #130),
   ticking R6 "Month and year on every date, education included".
 
 ## Line checks
 
-A critique of one line is a check on **every** line: run each of C1–C8
+A critique of one line is a check on **every** line: run each line check
 across the whole page, not only where the reader flagged it. The job
 seeker, 2026-10-12: "when i mentioned 'Why this matters' part of my
 comments. it doesnt just apply to the bullet i meantioned. it applies to
 the whole resume." Saved on "yes, save C1-C8" (Base Resume v5 review,
-issue #130). Checked by: reviewer and writer, every line.
+issue #130); C2, C4 and C8 merged into U1, O2 and C3 (#1037 D8, 2026-11-30).
+Checked by: writer, every line.
 
 - **C1. Distinct evidence.** No two lines show the same work; overlapping
   lines are merged or split by what each one proves.
-- **C2. A direct Summary.** Role-fit terms first, short sentences (U1).
-- **C3. Action, then scope, then result** ("Audited all 222 CRM fields
-  ... removed about 1,500 duplicates").
-- **C4. Name what a number counts before the number** ("132 threads ...;
-  61 of them"), with O2's base.
+- **C3. Action, then scope, then result**, with the method in its own
+  clause and never buried mid-phrase ("Audited all 222 CRM fields ...
+  removed about 1,500 duplicates"; "Ranked title keywords with a Python
+  correlation analysis ..., and used the list across each product line's
+  titles").
 - **C5. Cause, then what followed**, in one tight sequence ("timed to
   buying signals ...; the outreach led to 3 demo sessions").
 - **C6. Technical work apart from findings**: the build or data pull in
@@ -166,9 +181,6 @@ issue #130). Checked by: reviewer and writer, every line.
 - **C7. Outcome verbs that show the job seeker's part** while a shared
   result stays shared ("set 22 meetings; prospects placed 2 orders"), under
   the ownership rules in [wording.md](wording.md).
-- **C8. Action, method, result, in that order**, with no method buried
-  mid-phrase ("Ranked title keywords with a Python correlation analysis
-  ..., and used the list across each product line's titles").
 
 ## Potential
 
@@ -181,7 +193,7 @@ learner", "quick to ramp", "high-potential", "aspiring" or "eager to learn" in
 the Summary or a Bullet; the Fact behind the trait (time to build, tool
 learned and used, scope taken) carries it. S5 keeps bare trait words on
 non-work entries; P1 keeps potential words on the whole page.
-- Checked by: reviewer (flags any self-description of learning, potential or
+- Checked by: writer (flags any self-description of learning, potential or
   drive with no Fact-backed anchor in the same sentence)
 - Source: research P1; the job seeker, 2026-10-08, kept P1, S5 and B5's flag
   as separate rules, each with its own word list ("agree"). B5 is parked.
@@ -193,8 +205,8 @@ highest rung its Facts support: (1) measured change, (2) adoption or use,
 purpose clause ("to ..."), never as a result. Rungs 2–5 satisfy O1; D1
 qualifiers stay at every rung.
 - Checked by: writer (names the rung per Bullet in the build report; below
-  rung 2, adds the recall question that could lift it), reviewer (flags a
-  result phrased past its Fact)
+  rung 2, adds the recall question that could lift it; flags a result
+  phrased past its Fact)
 - Source: research P2; the job seeker, 2026-10-08 ("agree").
 
 **P3. Show at least one potential signal per Experience where a Fact
@@ -206,21 +218,12 @@ and go to the recall session, not the page.
   or reports "none supported" with the question to ask)
 - Source: research P3; the job seeker, 2026-10-08 ("agree").
 
-**P4. Every story gets a bullet-quality Framing; the page carries only the
-ones that answer the Base Resume's thesis.** Writing a story to bullet
-quality is never skipped. A Framing left off the page is routed, by name, to a
-Story card, a Case study or LinkedIn copy.
-- Checked by: writer (the build report lists each confirmed story not on the
-  page and the channel it is kept for)
-- Source: research P4, reworded against ADR 0006 (no per-Job Resumes); the
-  job seeker, 2026-10-08 ("agree").
-
 **P5. A self-initiated project counts as a potential signal only with a
 public link to the work itself.** The Projects line names what was built, that
 it was the job seeker's own initiative (if a Fact says so), and a working
 public link to each piece of work, not only to a profile. One entry may carry
 several links.
-- Checked by: `verify` or reviewer (a Projects entry has a resolvable link to
+- Checked by: `verify` (a Projects entry has a resolvable link to
   the job seeker's own public work)
 - Source: research P5; the job seeker, 2026-10-08, chose one entry with one
   link per project ("agree"). This settles the open Projects-link question.
@@ -319,20 +322,18 @@ into a Bullet too, since screening reads Bullets first.
 function's Skills, then the Tools used for them ("Sales & CRM: Data
 enrichment, CRM data hygiene, ..., Pipedrive, Clay"), so a reader sees what
 work each tool did. A task name such as CRM may sit beside a broader word
-("Sales & CRM"), never as the whole label ("CRM", "Lead enrichment").
+("Sales & CRM"), never as the whole label ("CRM", "Lead enrichment"). No two
+labels share a word: each names its own area, so a reader never sees the same
+category twice.
 - Checked by: reviewer
 - Source: the job seeker, 2026-10-07, choosing to group Tools: "the
   category doesnt need to be at granualar level like CRM, lead enrichment",
   and on a reviewer's flag against "Sales & CRM tools": "Sales & CRM Tools
   is workable". Skills and Tools share a line: the job seeker's own layout,
   2026-10-07 ("Sales & CRM - Data enrichment, CRM Data hygiene, lead scoring
-  and routing, pipedrive, clay, hunter, ...")
-
-**K3. No two Skills labels share a word.** Each label names its own area,
-so a reader never sees the same category twice.
-- Checked by: reviewer
-- Source: the job seeker, 2026-10-07: "the skills are repeated. the
-  category is repeated. should not happen."
+  and routing, pipedrive, clay, hunter, ..."). No shared label word was K3
+  (the job seeker, 2026-10-07: "the skills are repeated. the category is
+  repeated. should not happen."), merged here (#1037 D8).
 
 ## Density
 
@@ -350,30 +351,24 @@ tools that passes D1 is a *detail list*. Keep at most the one item the Base
 Resume's Requirement list (SKILL.md step 2) names; the rest belong to
 Skills or Tools, or the Story card. An item in the Selection's `keeps` stays in
 its list.
-- Checked by: reviewer (flags lists of three or more), writer (applies D1
-  before cutting)
+- Checked by: writer (flags lists of three or more, applying D1 before
+  cutting)
 
 **D3. Specifics stay.** Every bullet keeps at least one checkable anchor: a
 number, a scale, a result or a named tool.
 - Checked by: reviewer
 
-**D4. Cut a bullet, not a qualifier.** When space is short, drop the weakest
-whole bullet before shortening any bullet past D1.
-- Checked by: writer
-
-**D5. Bullet count (guideline), and no crowded bullet.** The count follows
-C1: every Bullet proves something no other Bullet proves. About 3–5 for the
-most recent relevant role and 2–3 for a secondary one; beyond that the
-writer proposes merges (keeping-bullet-value rules) and the job seeker
-decides. Each Bullet carries one idea and runs at most 2 printed lines.
-Evidence for any count is Folk, so the reviewer mentions a count outside
-the band and never fails a draft on it.
-- Checked by: reviewer (count: mention only; a Bullet over 2 lines or
-  carrying two ideas: flag)
-- Source: `docs/research/resume-rules-evidence-audit.md` (D5, no outcome
-  evidence for any count) and `docs/research/resume-solid-bullets-and-polish.md`
-  (1–2 lines per Bullet); the job seeker, 2026-10-29: "Yes and the bullet
-  shouldnt be crowded", then "yes" to the wording.
+**D5. No crowded bullet.** Each Bullet carries one idea and runs at most 2
+printed lines. There is no count band: the number of Bullets follows C1, since
+every Bullet proves something no other Bullet proves, so an Entry shows the
+whole scope it held (#1037 D2).
+- Checked by: reviewer (a Bullet over 2 lines or carrying two ideas: flag)
+- Source: `docs/research/resume-solid-bullets-and-polish.md` (1-2 lines per
+  Bullet); the job seeker, 2026-10-29: "Yes and the bullet shouldnt be
+  crowded", then "yes" to the wording. **Loosened 2026-11-30** (#1037 D4,
+  "Loosen U1 and D5, keep C1 and W2"): the 2026-10-29 band of about 3-5
+  Bullets for the latest role and 2-3 for a secondary one is gone; its
+  evidence for any count was Folk (`docs/research/resume-rules-evidence-audit.md`).
 
 ## Space
 
@@ -395,19 +390,9 @@ the page. Otherwise the space stays white. An item in the Selection's
 - Checked by: writer, naming for each backfill item the Requirement or
   recognition and the weaker item it beats
 
-**W3. Backfill order.** (1) A Position of Responsibility or leadership item
-with a stated scale, relevant ones first. (2) Skills items that pass K1.
-Entrance-exam scores are never backfill (E3).
-- Checked by: writer
-
 **W4. No school-era activities.** Class X and XII scores follow the market
 (E1).
 - Checked by: reviewer
-
-**W5. Report a sparse page; never pad it.** When the page still looks sparse
-after W2–W3, show the job seeker the items W2 rejected and why, and let them
-choose between white space and a weaker item.
-- Checked by: writer
 
 ## Non-work entries
 
@@ -432,84 +417,60 @@ stays in the Story card.
 non-work entry, recognitions included.
 - Checked by: reviewer
 
-**S4. No age cutoff for a college-era entry.** It is cut for failing a gate,
-not for its year; school-era entries follow W4.
-- Checked by: writer
-
 **S5. No bare trait words.** "Leadership", "team player" and the like never
 stand alone on an entry; the described action carries the trait.
 - Checked by: reviewer
 
-**S6. Flag an entry whose date against college enrollment is unknown,**
-rather than including or excluding it silently.
-- Checked by: writer
-
 ## Education by market
 
-From `docs/research/resume-institution-rankings.md`, rules R1–R4, R6 and R8.
+From `docs/research/resume-institution-rankings.md`, rules R1-R4, R6 and R8.
 Confirmed by the job seeker on 2026-09-28. A Base Resume is built for one
 `market`, `india` or `international`, and the two versions differ only here.
 
-**E1. India: names only.** "Indian Institute of Technology Madras" and
-"Indian Institute of Management Udaipur", with no rank or accreditation.
-- Checked by: reviewer
+**E1. Education by market.** *India:* names only, "Indian Institute of
+Technology Madras" and "Indian Institute of Management Udaipur", with no rank
+or accreditation. *International:* full name, country and one gloss from an
+official body: IIT Madras `ranked #1 in India (Govt. of India NIRF,
+2019–2025)`, IIM Udaipur `AACSB-accredited`; the range must include the
+degree year and match the latest NIRF edition (recheck nirfindia.org once
+NIRF 2026 is out), and each gloss cites its ranking or accreditation Fact.
+*Both:* no entrance-exam scores (CAT percentile, JEE rank), and an institution
+gloss goes on its degree line.
+- Checked by: reviewer (shape and market), writer (Fact and edition)
+- Source: three rules merged (#1037 D8, 2026-11-30, "Yes to all merges and
+  moves") from E1 India names only, E2 International gloss (both the job
+  seeker, 2026-09-28) and E3 no entrance-exam scores: the job seeker,
+  2026-11-29, #1035, after a recruiter roast called them too detailed:
+  "remove both, cat percentile and jee rank". Reverses the scores line
+  below. Earlier: research R6 (own standing before institution rank),
+  overridden in placement by the job seeker, 2026-09-28:
+  "CAT2023:96.8percentile & JEEAdvanced2016:AllIndiaRank175 moved from the
+  line we fixed earlier. i dont want that. let that be in its original
+  position"
 
-**E2. International: full name, country, one gloss from an official body.**
-IIT Madras: `ranked #1 in India (Govt. of India NIRF, 2019–2025)`. IIM
-Udaipur: `AACSB-accredited`. The range must include the degree year and
-match the latest NIRF edition: recheck nirfindia.org once NIRF 2026 is out.
-Each gloss cites its ranking or accreditation Fact.
-- Checked by: reviewer (shape), writer (Fact and edition)
-
-**E3. No entrance-exam scores.** CAT percentile and JEE rank stay off the
-Resume in every market; an institution gloss goes on its degree line.
-- Checked by: reviewer
-- Source: the job seeker, 2026-11-29, #1035, after a recruiter roast called
-  them too detailed: "remove both, cat percentile and jee rank". Reverses
-  the scores line below. Earlier: research R6 (own standing before institution rank), overridden in
-  placement by the job seeker, 2026-09-28: "CAT2023:96.8percentile &
-  JEEAdvanced2016:AllIndiaRank175 moved from the line we fixed earlier. i
-  dont want that. let that be in its original position"
-
-**E4. Official bodies only.** Never an aggregator, a media ranking, an
+**E2. Official bodies only.** Never an aggregator, a media ranking, an
 institution's own superlative, or an edition that doesn't cover the degree
-year.
+year (was E4).
 - Checked by: writer
 
 ## One Base Resume
 
 From `docs/research/resume-dimensions-and-storytelling.md`, "What this means
 for the rules", and ADR 0006. Each rule was confirmed by the job seeker on
-2026-10-08 (issue #83) by "agree" to the wording below. B5 is parked until
-the job seeker defines "Relationships & well-being"; B2 and B6 are checks
-inside U1; B4 was dropped (strongest result stays first).
+2026-10-08 (issue #83) by "agree" to the wording below. B3 and B7 moved to
+[resume.md](resume.md), Build rules (#1037 D8). B5 is parked until the job
+seeker defines "Relationships & well-being"; B2 and B6 are checks inside U1;
+B4 was dropped (strongest result stays first).
 
 **B1. The Base Resume goes unchanged to every title.** The Fit check shows
 how much of a posting's core is a Gap. A Fact is never reworded to close a
-Gap, and a posting that is mostly Gap (a presales Sales Engineer posting) is
-still sent the Base when the job seeker decides to apply.
+Gap, and a posting that is mostly Gap is still sent the Base when the job
+seeker decides to apply.
 - Checked by: writer (the Fit check names each Requirement as on the base,
   left off the base, or a Gap)
-- Source: research B1, reworded: the job seeker decided on 2026-10-08 to
-  apply to Sales Engineer postings with the Base, so "flag edge postings"
-  became "show the Gaps"; agreed 2026-10-08 ("agree").
-
-**B3. Skills considers the union of the target families' keywords.** The most
-frequent requirement terms across every target family, in the postings' own
-spelling, are the candidates. K1 decides which print, K2 how they are
-grouped, T1 that tools print here and not in Bullets. Nothing is added for
-coverage alone.
-- Checked by: writer (lists which family each Skills item serves)
-- Source: research B3, kept as the intake rule by the job seeker on
-  2026-10-08 ("3a. agree"), who disagreed with dropping it.
-
-**B7. Each Application records its title family.** Every Application carries
-the `title_family` of its posting (GTM engineering, RevOps, Sales Engineer),
-so `/yaarjoy-navi-log-outcome` can compare screening by family and show
-whether one Base serves all of them. The Cover letter, Form answers and
-Outreach message carry the posting's own title and top Requirements (ADR
-0006).
-- Checked by: writer (the `applications` row has `title_family` before it is
-  `applied`)
-- Source: research B7, title-family half only; the job seeker, 2026-10-08
-  ("agree").
+- Source: research B1, reworded: the job seeker decided on 2026-10-08 that a
+  mostly-Gap posting still gets the Base, so "flag edge postings" became
+  "show the Gaps"; agreed 2026-10-08 ("agree"). Sales Engineer postings were
+  the example then; the job seeker, 2026-11-30 (#1037 D9): "sales engineeer
+  shouldnt be included. thats completely different job." The Base aims at
+  GTM engineering / RevOps and Founder's Office / BizOps only.
