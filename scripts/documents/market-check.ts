@@ -26,7 +26,7 @@ export const ON_RESUME: Record<string, [1 | 2, string]> = {
   "top-school": [2, "(IIT Madras, IIM Udaipur)"],
   "reporting-bi": [1, "Delivered 7+ dashboards"],
   "financial-modelling": [1, "Worked out the break-even price for 4 online pack sizes"],
-  "ai-fluency": [1, "a contact-finding tool I built using AI"],
+  "ai-fluency": [1, "a contact-finding tool with AI"],
   "customer-communication": [1, "61 of 132 of my own threads drew outside replies"],
   "sales-experience": [1, "pitched 150 businesses"],
 };
