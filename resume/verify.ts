@@ -26,6 +26,8 @@ export type Check =
   | "unmatched-number"
   | "missing-hedge"
   | "missing-recalled"
+  | "recalled-word"
+  | "bullet-lines"
   | "unrecorded-conversion"
   | "claim-limit-pattern"
   | "claim-limit-prose"
@@ -91,7 +93,9 @@ export function numbersIn(text: string): TextNumber[] {
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
 // Words that tell the reader a number comes from memory. "Estimated", put
-// before the number, is the Resume's form (wording.md, "Endings, hedges and joins").
+// before the number, was the Resume's form until #1043; a Resume now carries none
+// of these words (Quality bar O2), so RECALLED_WORD finds them there.
+const RECALLED_WORD = /\bestimated\b|\brecalled\b|\bfrom memory\b/i;
 const RECALLED_SAID = /\brecalled\b|\bfrom memory\b|\bestimated?\b/i;
 
 const HEDGE_BEFORE: Record<string, RegExp> = {
@@ -208,6 +212,7 @@ export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLi
     const solo = c.text.match(SOLO);
     if (solo) add("solo-wording", `"${solo[0]}" says the work was done alone: state what was done, not that it was done alone`);
 
+    if (opts.lineEvidence && RECALLED_WORD.test(c.text)) add("recalled-word", `"${c.text.match(RECALLED_WORD)![0]}" tells the reader a figure is recalled: print the figure with its precision hedge only (Quality bar O2)`);
     const numbers = db.query(`SELECT fact_id, value, precision, basis, unit, fx_low, fx_high, fx_source FROM builder_fact_number WHERE fact_id IN (${ph})`).all(...c.facts) as FactNumber[];
     const values = numbers.flatMap((x) => (x.value == null ? [] : [x.value]));
     const stated = facts.flatMap((f) => numbersIn(f.statement).map((n) => n.value));
@@ -227,7 +232,7 @@ export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLi
       if (!matches.some((x) => hedged(c.text, n, x.precision))) {
         add("missing-hedge", `"${n.raw}" is ${matches[0].precision} in Fact ${matches[0].fact_id}: needs ${HEDGE_NEEDED[matches[0].precision]}`);
       }
-      if (matches.every((x) => x.basis === "recalled") && !RECALLED_SAID.test(c.text)) {
+      if (!opts.lineEvidence && matches.every((x) => x.basis === "recalled") && !RECALLED_SAID.test(c.text)) {
         add("missing-recalled", `"${n.raw}" is recalled in Fact ${matches[0].fact_id}: say so ("estimated" before it, or recalled / from memory)`);
       }
     }
@@ -534,6 +539,22 @@ export function summaryLines(pdfText: string): number | null {
   return n;
 }
 
+// Quality bar D5: a Bullet runs on one printed line. Counted from the PDF's text:
+// the lines from a "•" up to the next "•", Section heading or entry line (org | title | dates).
+export function bulletLines(pdfText: string): { start: string; lines: number }[] {
+  const out: { start: string; lines: number }[] = [];
+  let cur: { start: string; lines: number } | null = null;
+  for (const raw of pdfText.split(/\r?\n/)) {
+    const l = raw.trim();
+    if (l.startsWith("•")) {
+      cur = { start: l.slice(1).trim().slice(0, 50), lines: 1 };
+      out.push(cur);
+    } else if (!l || SECTION_HEADINGS.has(l) || l.startsWith("EDUCATION ") || l.includes(" | ")) cur = null;
+    else if (cur) cur.lines++;
+  }
+  return out;
+}
+
 export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages: number; links: string[]; text?: string }): Finding[] {
   const links = linksOf(content);
   if (pdf) for (const url of pdf.links) links.push({ where: "PDF", url });
@@ -541,6 +562,9 @@ export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages
   if (pdf && pdf.pages !== 1) findings.push({ check: "page-count", where: "PDF", message: `${pdf.pages} pages; every Resume is one page` });
   const n = pdf?.text ? summaryLines(pdf.text) : null;
   if (n != null && n > SUMMARY_MAX_LINES) findings.push({ check: "summary-lines", where: "summary", message: `prints ${n} lines; the Summary, Profile line included, fits in ${SUMMARY_MAX_LINES} (Quality bar U1)` });
+  if (pdf?.text) {
+    for (const b of bulletLines(pdf.text)) if (b.lines > 1) findings.push({ check: "bullet-lines", where: `bullet "${b.start}"`, message: `prints ${b.lines} lines; a Bullet runs on one printed line (Quality bar D5)` });
+  }
   return findings;
 }
 
