@@ -17,7 +17,7 @@
 import { Database } from "bun:sqlite";
 import { backupDb } from "../backups";
 import { NAVIGATOR_DB, assertNothingRemoved, openDb, schemaSnapshot } from "../data-dir";
-import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, MARKET_REVIEW_SQL, JOB_SCORECARD_SQL, MARKET_SQL, QUESTION_BANK_SQL, SENT_DOCUMENT_SQL } from "./schema";
+import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, MARKET_REVIEW_SQL, NEED_DROPPED_SQL, JOB_SCORECARD_SQL, MARKET_SQL, QUESTION_BANK_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 const APPLICATION_COLUMNS =
   "id, job_url, apply_url, company, job_title, location, ats, source, status, skip_reason, applied_at, resume_path, salary_asked, notes, created_at, updated_at";
@@ -89,6 +89,10 @@ export function migrate(db: Database): string[] {
       if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'posting_share'").get()) {
         for (const sql of JOB_NEEDS_SQL) db.exec(sql);
         done.push("created posting_share and posting_need");
+      }
+      if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'need_dropped'").get()) {
+        db.exec(NEED_DROPPED_SQL);
+        done.push("created need_dropped");
       }
       if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'market_posting'").get()) {
         for (const sql of MARKET_SQL) db.exec(sql);

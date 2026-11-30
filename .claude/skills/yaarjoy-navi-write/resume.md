@@ -57,6 +57,9 @@ For a Job, this replaces SKILL.md steps 3–9.
    - **left off the base** (`onBase: false`): backed only by Facts the base
      left out
    - **Gap** (`onBase: false`, no Facts)
+   - **Not aimed at**: a Requirement whose need is under "Not aimed at" in
+     `bun scripts/job-needs/job-needs.ts list` (#1040, #1037 D7) is shown as
+     "not aimed at", never as a Gap and never as a rebuild prompt.
 4. **Rebuild prompts**: check the three below.
 5. **Suggestions** (#1010, D8): for each Requirement the base answers only
    weakly (`adjacent` or `translated`, on the base), and each one left off

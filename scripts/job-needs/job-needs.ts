@@ -15,6 +15,7 @@
 //   bun scripts/job-needs/job-needs.ts list               prints the list as a markdown table
 //   bun scripts/job-needs/job-needs.ts regroup <from> <to> files every wording under <from> as <to>
 //   bun scripts/job-needs/job-needs.ts move <wording> <to>  files one wording (on every posting) under <to>
+//   bun scripts/job-needs/job-needs.ts drop <need>         the Base Resume stops aiming at <need> (#1040): listed as Not aimed at, Shares and counts untouched
 //
 // share.json: {"kind": "url" | "screenshot" | "mention", "source": "...",
 //   "company"?, "jobTitle"?, "applicationId"?, "postingText"?,
@@ -51,7 +52,7 @@ export type NeedCount = {
   postings: Posting[];
 };
 
-export type Tally = { postings: number; shares: number; cutoff: number; ready: boolean; onList: NeedCount[]; rare: NeedCount[] };
+export type Tally = { postings: number; shares: number; cutoff: number; ready: boolean; onList: NeedCount[]; rare: NeedCount[]; dropped: NeedCount[] };
 
 export function cutoff(postings: number): number {
   return Math.max(MIN_COUNT, Math.ceil(SHARE_OF_POSTINGS * postings));
@@ -93,6 +94,12 @@ export function moveWording(db: Database, wording: string, to: string): number {
     db.query("UPDATE market_need SET code = ? WHERE wording = ?").run(to, wording).changes)();
 }
 
+// A need the Base Resume stops aiming at (#1040). Only the list changes: no Share, wording or count is touched.
+export function dropNeed(db: Database, need: string, now: string): boolean {
+  assertCode(db, need);
+  return db.query("INSERT OR IGNORE INTO need_dropped (need, dropped_at) VALUES (?, ?)").run(need, now).changes > 0;
+}
+
 type Row = { need: string; wording: string } & Posting;
 
 export function tally(db: Database, families: string[] = TARGET_FAMILIES): Tally {
@@ -131,7 +138,9 @@ export function tally(db: Database, families: string[] = TARGET_FAMILIES): Tally
     if (!c.wordings.includes(r.wording)) c.wordings.push(r.wording);
     byNeed.set(r.need, c);
   }
-  const sorted = [...byNeed.values()].sort((a, b) => b.count - a.count || a.need.localeCompare(b.need));
+  const droppedCodes = new Set((db.query("SELECT need FROM need_dropped").all() as { need: string }[]).map((r) => r.need));
+  const dropped = [...droppedCodes].sort().map((need) => byNeed.get(need) ?? { need, count: 0, mentions: 0, wordings: [], postings: [] });
+  const sorted = [...byNeed.values()].filter((c) => !droppedCodes.has(c.need)).sort((a, b) => b.count - a.count || a.need.localeCompare(b.need));
   const cut = cutoff(all.length);
   const shareCount = all.filter((p) => p.kind !== "market").length;
   return {
@@ -141,6 +150,7 @@ export function tally(db: Database, families: string[] = TARGET_FAMILIES): Tally
     ready: all.length >= READY_AT,
     onList: sorted.filter((c) => c.count >= cut),
     rare: sorted.filter((c) => c.count < cut),
+    dropped,
   };
 }
 
@@ -169,6 +179,7 @@ export function formatTally(t: Tally): string {
     "",
     head,
     ...t.rare.map((c) => row(c, t.postings)),
+    ...(t.dropped.length ? ["", "## Not aimed at", "", head, ...t.dropped.map((c) => row(c, t.postings))] : []),
   ];
   return lines.join("\n");
 }
@@ -193,8 +204,12 @@ if (import.meta.main) {
     backupDb(NAVIGATOR_DB, "navigator");
     const db = openDb(NAVIGATOR_DB);
     console.log(`${moveWording(db, args[0], args[1])} wordings "${args[0]}" moved to "${args[1]}"`);
+  } else if (cmd === "drop" && args.length === 1) {
+    backupDb(NAVIGATOR_DB, "navigator");
+    const db = openDb(NAVIGATOR_DB);
+    console.log(dropNeed(db, args[0], new Date().toISOString().replace(/\.\d+Z$/, "Z")) ? `"${args[0]}" dropped: not aimed at` : `"${args[0]}" was already dropped`);
   } else {
-    console.error("Usage: bun scripts/job-needs/job-needs.ts add < share.json | list | regroup <from> <to> | move <wording> <to>");
+    console.error("Usage: bun scripts/job-needs/job-needs.ts add < share.json | list | regroup <from> <to> | move <wording> <to> | drop <need>");
     process.exit(2);
   }
 }
