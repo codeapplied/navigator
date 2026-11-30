@@ -354,12 +354,10 @@ Your list holds items. The press reaches you as a prompt tagged `approve`,
 apart from the list's `tracked-batch`. Take it as the job seeker's yes for
 both versions: finalize, log, PR (Finalize, below), then report in chat. Word
 every write's approval as "approve (review page)". A chat reply of "approved"
-no longer finalizes: finalize needs the press's hashes (#783), or with the tunnel down the job seeker's `approve <code> <code>` (Tunnel down, below). Ask the job
-seeker to press Approve on a page rebuilt from the current Drafts, and never
+no longer finalizes: finalize needs the press's hashes (#783), or the job seeker's `approve <code> <code>` (Approve in chat, below). The job seeker approves either way, by the press on a page rebuilt from the current Drafts or in chat (#1043, 2026-11-30: "change it, i can approve from here too if i want to"); when they say "approve" alone, send the two fingerprints and ask for the codes. Never
 build a press from the files yourself.
 
-**Tunnel down** (#775): when `bun scripts/browser-doctor.ts` fails, review in
-chat, skipping the page and its Approve press:
+**Approve in chat** (#775, #1043): the codes bind the approval to the exact PDFs, with the tunnel up or down. With the tunnel down (`bun scripts/browser-doctor.ts` fails) the page and its Approve press are skipped as well:
 1. Send both PDFs with `SendUserFile`, each with its 8-character fingerprint
    (`fingerprint(pdfPath)` in `resume/build.ts`: the first 8 characters of
    `sha256File`), and its absolute path.
@@ -384,9 +382,9 @@ when the press was made (IST), and removes it once no PDF it names is left.
 issue #709: "after every small change and when i need to still work on the
 resume. you ask for approve. i want to change that"). Apply each edit, rebuild,
 verify and say what changed, without asking for approval or ending the reply
-on the Approve button. Finalize only on the Approve press, or the job seeker's `approve <code> <code>` with the tunnel down.
+on the Approve button. Finalize only on the Approve press, or the job seeker's `approve <code> <code>` in chat (Approve in chat).
 
-Done when the job seeker approves on the page (or in chat, tunnel down), with every list item
+Done when the job seeker approves on the page (or in chat, by codes), with every list item
 accounted for.
 
 **Work in progress** (2026-10-14, "approved for now. i need you to adapt

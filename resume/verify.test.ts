@@ -88,12 +88,23 @@ test("a recalled number needs the claim to say it is recalled", () => {
   expect(check("Managed a roughly ₹3 lakh budget.")).toEqual(["missing-recalled"]);
 });
 
-test("'estimated' before a recalled number both hedges it and says it is recalled (wording.md, Endings, hedges and joins)", () => {
+test("a Resume carries no 'estimated' or 'recalled' word: the precision hedge alone covers a recalled figure (Quality bar O2, #1043)", () => {
   const db = seeded();
   const f = addFact(db, 1, "Built it in about 3 hours; by hand it would take 1-2 weeks.", [[3, "approx", "recalled"], [1, "approx", "recalled"], [2, "approx", "recalled"]]);
-  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }]).map((x) => x.check);
-  expect(check("Built it in an estimated 3 hours versus roughly 1-2 weeks by hand.")).toEqual([]);
-  expect(check("Built it in about 3 hours versus roughly 1-2 weeks by hand.")).toEqual(["missing-recalled", "missing-recalled", "missing-recalled"]);
+  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }], { lineEvidence: true }).map((x) => x.check);
+  expect(check("Built it in about 3 hours versus roughly 1-2 weeks by hand.")).toEqual([]);
+  expect(check("Built it in an estimated 3 hours versus roughly 1-2 weeks by hand.")).toEqual(["recalled-word"]);
+  expect(check("Built it in about 3 hours (recalled) versus roughly 1-2 weeks by hand.")).toEqual(["recalled-word"]);
+  expect(check("Built it in 3 hours versus roughly 1-2 weeks by hand.")).toEqual(["missing-hedge"]);
+});
+
+test("a Bullet over one printed line is a finding (Quality bar D5, #1043)", () => {
+  const text = "Name\nEXPERIENCE\nElocity | Associate | Apr 2026 - Aug 2026\nAbout line\n• Short bullet\n• Long bullet that wraps\nonto a second line\nEasy Flux | Intern | 2025\n• Another\nSKILLS\nA: b";
+  expect(bulletLines(text)).toEqual([
+    { start: "Short bullet", lines: 1 },
+    { start: "Long bullet that wraps", lines: 2 },
+    { start: "Another", lines: 1 },
+  ]);
 });
 
 test("a hedge before a range covers both of its ends", () => {
@@ -632,7 +643,7 @@ test("a background-only Skill prints when a Profile statement backs it; a whole-
   expect(verifyProfile(db, { person: PERSON, sections: [{ type: "skills", groups }] })).toEqual([]);
 });
 
-import { summaryLines } from "./verify";
+import { summaryLines, bulletLines } from "./verify";
 test("the Summary's printed lines are counted up to the next Section heading (Quality bar U1, #1035)", () => {
   expect(summaryLines("Name\nSUMMARY\nline one\nline two\nEXPERIENCE\nElocity")).toBe(2);
   expect(summaryLines("SUMMARY\none\ntwo\nthree\nLEADERSHIP & ACTIVITIES\nx")).toBe(3);

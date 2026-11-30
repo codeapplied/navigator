@@ -67,8 +67,9 @@ default; the shared-outcome rule stands.
 From `docs/research/resume-links-and-status-labels.md`, confirmed by the
 job seeker on 2026-09-30. Readers stress what ends a sentence, so a Bullet
 ends on its result or the evidence for it.
-- **Hedges go before the number** ("about 1,500", "an estimated 3 hours",
-  "roughly 1-2 weeks"), never as a tag after the claim.
+- **Hedges go before the number** ("about 1,500", "about 3 hours",
+  "roughly 1-2 weeks"), never as a tag after the claim. A Resume never says
+  "estimated" or "recalled" (Quality bar O2, #1043).
 - **Brackets**: at most one pair per Bullet, and only for a gloss ("the CRM
   (Pipedrive)"). Scale and evidence go into the sentence: "across 45 runs
   with no logged errors".

@@ -35,14 +35,14 @@ that target postings use ("GTM engineering and CRM operations builder"),
 never a coined phrase alone, and short sentences with the role-fit terms
 first; the degrees as its descriptor ("with an IIT Madras B.Tech/M.Tech and
 an IIM Udaipur MBA"); then the scope the work grew to: what was owned, for
-whom, how much (the systems the Bullets below cover). The earlier work is
-told by its own Entries. It adds scope rather than reprinting a Bullet's
-numbers, and names no employer, market or tool. It states value, so it
-carries no goal ("Seeking a ___ role"), no seniority label ("Entry-level")
-and no rung (#1037 D3).
+whom, how much (the systems the Bullets below cover), then one headline result, the
+strongest outcome Fact on the page, so the opener answers "so what". The
+earlier work is told by its own Entries. It names no employer, market or
+tool. It states value, so it carries no goal ("Seeking a ___ role"), no
+seniority label ("Entry-level") and no rung (#1037 D3).
 - Checked by: writer (present, at most 2 lines, the order above, role-fit
-  terms first, no Bullet's numbers repeated, no employer, market or tool
-  name, value rather than goal; GTM engineering named
+  terms first, one headline result from a Bullet's own Fact, no employer,
+  market or tool name, value rather than goal; GTM engineering named
   as the discipline, never "GTM Engineer" as a title, per Claim limits 39
   and 40; RevOps, sales ops or another function named only when its Facts
   cover that function's scope; each number from a confirmed Fact; the role
@@ -70,6 +70,12 @@ and no rung (#1037 D3).
   **Loosened 2026-11-30** (#1037 D4, "Loosen U1 and D5, keep C1 and W2"):
   #157's "two things built, then stop" cap is gone, so the Summary may show
   the scope the work grew to; the two-line limit stays (#1035).
+  **Changed 2026-11-30** (#1043, the Weekday roast: "Your summary is vague and
+  jargon-heavy ... doesn't tell me what you actually accomplished"): one headline
+  result now opens the Summary's scope, reversing #130 R1 ("Summary adds scope
+  and never reprints a Bullet's numbers", 2026-10-12). The job seeker: "even if
+  its my decision, readdress and change it. My decisions are old and might be
+  expired."
 
 **U3. A Profile line says what the job seeker can do, in their own kept
 words.** After the Fact-cited Summary sentence, one sentence may draw on
@@ -104,12 +110,20 @@ present one ("Earlier:", "Currently", "now") are rewritten.
 
 **O1. Each bullet says what changed or what was produced, not what the role
 covered.** A bullet with no outcome Fact behind it is a **missing result**:
-the writer flags it, and either finds the outcome Fact or
-reports it to the job seeker as a question for a recall session (`/yaarjoy-navi-ingest`, recall.md).
-A missing result is never passed as done.
-- Checked by: writer (flags a bullet with no outcome Fact, then resolves it)
+the writer mines the Facts it already holds for the result first (quotes,
+status, counts), and asks the job seeker for what is still missing in the
+same reply that finds it, all questions in one message. The job seeker's
+answer backs the line and is saved as a confirmed Fact that turn (as #1010 D23
+saves a can-use-today Tool), so "no confirmed Fact" is never where the work
+stops. A missing result is never passed as done, and a result nobody stated is
+never printed.
+- Checked by: writer (flags a bullet with no outcome Fact, then asks in the
+  same reply and resolves it)
 - Source: the job seeker, 2026-09-28, critique (a) "tasks, not results",
-  confirmed as this rule.
+  confirmed as this rule. **Changed 2026-11-30** (#1043): "dont rely on the
+  confirmed facts (i should not find this reason again, change this solve the
+  problem i am facing here)", after the Weekday roast flagged three bullets
+  with no result.
 
 **O2. Every figure is countable and named against its base.** Each number
 says what it counts out of ("61 of 132 threads", "about 30% of all
@@ -119,15 +133,16 @@ adoption is counted against its base ("used in N of N reviews", from a
 Fact); a bare "used by the CEO" ends instead on the countable change it
 led to, drops to rung 3–5, or is deleted. A recalled figure is never
 dropped for being an estimate: the writer makes it meaningful. It prints
-with "an estimated" right before it (the Precision hedges rule), says what
-it counts, and stands against its base or baseline, so a reader sees why it
-matters ("built in about 3 hours, against an estimated 1–2 weeks by hand").
-When the Facts lack that base or baseline, the writer asks the job seeker
-for it before the build; the figure stays out only by the job seeker's
+as a plain figure with its precision hedge ("about", "~", "+"), never the
+word "estimated" or "recalled", says what it counts, and stands against its
+base or baseline, so a reader sees why it matters ("built in about 3 hours,
+against about 1–2 weeks by hand"). The basis (recalled) stays in the Fact and
+the log. When the Facts lack that base or baseline, the writer asks the job
+seeker for it before the build; the figure stays out only by the job seeker's
 choice.
 - Checked by: writer (a number with no base, a bare ending on "used", an
-  estimate with no base or baseline; each `recalled` figure has its hedge and
-  its base or baseline)
+  estimate with no base or baseline; each `recalled` figure has its precision
+  hedge and its base or baseline, and no "estimated" or "recalled" word)
 - Source: the job seeker, 2026-10-12, Base Resume v5 review (issue #130),
   ticking R3 "No line ends on adoption alone (used); use the countable
   change or delete the claim" and R4 "Every number names its base (61 of
@@ -140,6 +155,11 @@ choice.
   something and make complete sense", then "I am saying to make it
   meaningful", confirmed on the wording ("R1 yes"). Naming what a number
   counts before the number was C4 (#130, 2026-10-12), merged here (#1037 D8).
+  **Changed 2026-11-30** (#1043, the Weekday roast: "\"Estimated\" also sounds
+  unprofessional and uncertain"): the word "estimated" leaves the page,
+  reversing 2026-10-29's "an estimated" wording. The job seeker: "\"recalled
+  figure\" do you think the resume should sound like this is recalled figure.
+  change it. i dont want hear this again."
 
 **O3. The verb matches the result already in the sentence.** "Deduplicated
 the CRM" over "Administered the CRM" when the line counts duplicates
@@ -234,10 +254,13 @@ several links.
 the work was in terms any company recognises: a CRM, its pipelines and
 stages, lead enrichment, outbound sequencing, workflow automation, an
 internal system connecting separate tools, a charger-agnostic SaaS platform.
-It never names the vendor or product (Pipedrive, Clay, Hunter, HubSpot, an
-employer's own product such as HIEV). The tools actually used print in the
-Skills line (K1), where keyword screening still finds them. This applies to
-every tool and every Bullet, a Requirement translation included.
+It never names a CRM or sales-tool vendor or product (Pipedrive, Clay,
+Hunter, HubSpot, an employer's own product such as HIEV). A programming
+language or general tool that is the method of the work (Python, SQL, an API,
+Claude Code) may be named once in the Bullet it is the method of, so the
+Skills line's entry is shown at work, not only listed. The vendors actually
+used print in the Skills line (K1), where keyword screening still finds them.
+This applies to every Bullet, a Requirement translation included.
 - Checked by: reviewer
 - Source: the job seeker, 2026-11-18, on the Kameleoon review page (#1010
   D20): "pipedrive is a crm and mentioning pipedrive narrows it down. So work
@@ -250,7 +273,11 @@ every tool and every Bullet, a Requirement translation included.
   2026-09-28 (d2bb1ad: "names the tool actually used ... in the same
   Bullet"). The cost was put to the job seeker and accepted: about 65% of
   keyword matches come from Bullets (the sources cited under K1), so a Job
-  that names these tools may match less.
+  that names these tools may match less. **Narrowed 2026-11-30** (#1043, the
+  Weekday roast: "you list \"Python\" and \"Claude Code\" but your experience
+  doesn't show projects or results using these"): languages and general tools
+  may name themselves in the Bullet they are the method of; CRM and
+  sales-tool vendors stay in Skills, for the 2026-11-18 reason above.
 
 ## Verbs
 
@@ -358,17 +385,25 @@ its list.
 number, a scale, a result or a named tool.
 - Checked by: reviewer
 
-**D5. No crowded bullet.** Each Bullet carries one idea and runs at most 2
-printed lines. There is no count band: the number of Bullets follows C1, since
-every Bullet proves something no other Bullet proves, so an Entry shows the
-whole scope it held (#1037 D2).
-- Checked by: reviewer (a Bullet over 2 lines or carrying two ideas: flag)
+**D5. No crowded bullet.** Each Bullet carries one idea and runs on one
+printed line. A Bullet that will not fit splits by idea, or drops its
+secondary number; a D1 qualifier never goes (Build rules D4). There is no
+count band: the number of Bullets follows C1, since every Bullet proves
+something no other Bullet proves, so an Entry shows the whole scope it held
+(#1037 D2).
+- Checked by: `verify` (`bullet-lines`: a Bullet over one printed line),
+  reviewer (a Bullet carrying two ideas: flag)
 - Source: `docs/research/resume-solid-bullets-and-polish.md` (1-2 lines per
   Bullet); the job seeker, 2026-10-29: "Yes and the bullet shouldnt be
   crowded", then "yes" to the wording. **Loosened 2026-11-30** (#1037 D4,
   "Loosen U1 and D5, keep C1 and W2"): the 2026-10-29 band of about 3-5
   Bullets for the latest role and 2-3 for a secondary one is gone; its
   evidence for any count was Folk (`docs/research/resume-rules-evidence-audit.md`).
+  **Tightened 2026-11-30** (#1043, the Weekday roast: "Many bullets are overly
+  long and could be split for clarity"): the 2-line limit becomes one line,
+  checked by `verify`. The job seeker: "if the roast results say bullets too
+  long. that means earlier decisions needs to change. for example, in this
+  context d5 says within 2 lines. But change it".
 
 ## Space
 
