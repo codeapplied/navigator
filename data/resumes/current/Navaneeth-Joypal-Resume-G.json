@@ -13,7 +13,7 @@
     {
       "type": "summary",
       "claim": {
-        "text": "Revenue operations and GTM engineering analyst (IIT Madras, IIM Udaipur): built systems that find, score and reach buyers; 7,670 projects became 309 sales leads.",
+        "text": "Revenue operations and GTM engineering analyst (IIT Madras, IIM Udaipur): built systems that find, score and reach buyers; 7,670 projects became about 98 kept sales leads.",
         "facts": [
           3,
           233,
@@ -21,7 +21,8 @@
           257,
           234,
           254,
-          371
+          371,
+          543
         ]
       },
       "profileLine": {
@@ -43,7 +44,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Turned 7,670 Toronto building projects into 634 decision-makers and 309 sales leads with an AI-built lookup tool",
+              "text": "Turned 7,670 Toronto building projects into 634 decision-makers and about 98 sales leads the rep kept, with a contact-finding tool I built using AI",
               "facts": [
                 233,
                 239,
@@ -52,7 +53,9 @@
                 5,
                 3,
                 247,
-                251
+                251,
+                543,
+                364
               ]
             },
             {
