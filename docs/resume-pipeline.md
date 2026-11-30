@@ -119,7 +119,7 @@ Each links to its issue; a closed issue means the problem is fixed.
 | Framings | `scripts/portfolio/framing.ts` | A role told for one discipline: lead and bullet order |
 | Skill profile | `scripts/portfolio/profile.ts`, `builder_skill_profile` | Each Skill's profile skill and tier: own work prints, a degree or role alone only implies (`profile.ts trace`, #756) |
 | Build | `resume/build.ts`, `resume/template.tex` | Selection JSON to a one-page PDF (Tectonic) |
-| Checks | `resume/verify.ts`, `resume/layout.ts`, `resume/parse-check.ts` | Claims vs Facts or drilled Line evidence (#815), numbers, Claim limits, layout, 5 parser readings |
+| Checks | `resume/verify.ts`, `resume/layout.ts`, `resume/parse-check.ts` | Claims vs Facts or drilled Line evidence (#815), numbers, Claim limits, no "estimated" word and one-line Bullets (#1043), layout, 5 parser readings |
 | Cold reviewer | `.claude/agents/yaarjoy-navi-resume-review.md` | Recruiter-style read of the PDF, judging only the 12 page-only Quality bar rules (#1039); every other rule is the writer's or `verify`'s |
 | Review page | `scripts/documents/review-page.ts` | The Resume beside every Workstream, In or Out, built for Lavish; with `--fit`, the one page for a Job, opening on its tab (`fit-view.ts`, #1010) |
 | Suggestions | `scripts/documents/suggestions.ts` | checks each Suggestion against the printed lines; `answer` and `gap` record the job seeker's presses beside the Fit check file |

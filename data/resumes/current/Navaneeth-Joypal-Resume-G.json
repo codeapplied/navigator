@@ -13,14 +13,14 @@
     {
       "type": "summary",
       "claim": {
-        "text": "Revenue operations analyst (IIT Madras, IIM Udaipur) in GTM engineering: built lead scoring, routing, CRM enrichment and outbound email for a 4-person B2B sales team.",
+        "text": "Revenue operations analyst (IIT Madras, IIM Udaipur) in GTM engineering: ran lead scoring, routing, CRM data quality and outbound; 7,670 records became 309 CRM leads.",
         "facts": [
           3,
           233,
-          234,
-          351,
-          257,
           242,
+          257,
+          234,
+          254,
           371
         ]
       },
@@ -43,7 +43,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Narrowed 7,670 Toronto pre-construction projects down to 634 decision-maker contacts and 309 CRM leads with an AI-agent enrichment waterfall, tuned on bounce and bad-lead rates",
+              "text": "Narrowed 7,670 Toronto projects to 634 decision-maker contacts and 309 CRM leads with an AI-agent enrichment waterfall",
               "facts": [
                 233,
                 239,
@@ -56,15 +56,28 @@
               ]
             },
             {
-              "text": "Connected enrichment and mailboxes to the CRM by API: 6,763 contacts created or updated (1,340 new) and 427 organizations created, with no retyping, saving reps an estimated 9+ hours a week",
+              "text": "Connected enrichment and mailboxes to the CRM by API: 6,763 contacts created or updated, 427 organizations created",
               "facts": []
             },
             {
-              "text": "Designed and built the CEO-assigned tender system, scrapers on 5 Canadian portals benchmarked against AI scraping: 9 of 22 tenders became CRM deals and 1 reached the shortlist",
+              "text": "Saved reps 9+ hours a week of retyping by connecting enrichment and mailboxes to the CRM",
+              "facts": [
+                534
+              ]
+            },
+            {
+              "text": "Built the CEO-assigned tender system, scrapers on 5 Canadian portals: 9 of 22 tenders became CRM deals, 1 shortlisted",
               "facts": []
             },
             {
-              "text": "Ran buying-signal-timed outbound for all but one rep from their own mailboxes, to priority accounts chosen with reps and high-volume lists: 3 product demos; 61 of 132 own threads drew an outside reply",
+              "text": "Benchmarked AI scraping against per-portal scrapers and kept the scrapers, which won on pagination and cost",
+              "facts": [
+                14,
+                41
+              ]
+            },
+            {
+              "text": "Drew outside replies on 61 of 132 own threads with buying-signal-timed outbound, run for all but one rep",
               "facts": [
                 485,
                 286,
@@ -73,26 +86,35 @@
                 255,
                 252,
                 284,
-                288,
                 345
               ]
             },
             {
-              "text": "Audited 222 CRM fields and deduplicated about 1,500 organizations (about 30%) and 500+ of about 10,000 contacts, so reps stopped emailing a company twice",
+              "text": "Booked 3 product demos and 3 deal-stage opportunities from that outreach",
               "facts": [
-                347,
-                262,
-                234,
-                349,
-                295,
-                327,
-                348,
-                361,
-                257
+                288,
+                292
               ]
             },
             {
-              "text": "Delivered an estimated 7+ CRM dashboards and reports for about 5-10 biweekly and monthly reviews; once the CRM cleanup made stage conversion usable, they led to changes in rep targets and follow-up rules",
+              "text": "Audited all 222 CRM fields",
+              "facts": [
+                347,
+                262,
+                348
+              ]
+            },
+            {
+              "text": "Deduplicated about 1,500 organizations (about 30%) and 500+ of about 10,000 contacts",
+              "facts": [
+                234,
+                349,
+                295,
+                362
+              ]
+            },
+            {
+              "text": "Delivered 7+ CRM dashboards and reports for biweekly and monthly reviews that changed rep targets and follow-up rules",
               "facts": [
                 351,
                 352,
@@ -107,7 +129,7 @@
               ]
             },
             {
-              "text": "Built three-tier AI-agent BANT lead scoring on an estimated 1,000 leads, routed by region into three pipelines; hot leads replied or booked meetings 3+ times as often as cold",
+              "text": "Scored about 1,000 leads in three AI-agent BANT tiers, routed by region into three pipelines",
               "facts": [
                 242,
                 358,
@@ -115,24 +137,49 @@
                 357,
                 257,
                 346,
-                255,
-                518,
-                520,
-                532
+                255
               ]
             },
             {
-              "text": "Found that 107 of 295 voice-agent sessions (36%) never became a conversation, in a 9-page analysis of its 374-record history; also ran 4-vendor licensing talks and a one-day RFQ to 102 contacts",
+              "text": "Tested the scores: hot leads replied or booked meetings 3+ times as often as cold",
+              "facts": [
+                518,
+                520,
+                532,
+                242
+              ]
+            },
+            {
+              "text": "Found that 107 of 295 voice-agent sessions (36%) never became a conversation, in a 9-page analysis",
               "facts": [
                 298,
-                300,
                 301,
                 302,
                 303,
-                304,
-                341,
-                311,
-                312
+                304
+              ]
+            },
+            {
+              "text": "Moved 4 IT vendors past first contact in licensing talks, then passed them to the CEO and CTO",
+              "facts": [
+                341
+              ]
+            },
+            {
+              "text": "Sourced a hard-to-find circuit breaker: 102 emails drew replies from 12 distributors within a day, 4+ with price and lead time",
+              "facts": []
+            },
+            {
+              "text": "Ranked requests from the reps and the founder by impact and declined some",
+              "facts": [
+                260
+              ]
+            },
+            {
+              "text": "Proposed building the enrichment, CRM cleanup, scoring, outreach and analysis work with Claude Code agents",
+              "facts": [
+                366,
+                371
               ]
             }
           ],
@@ -152,7 +199,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "As one of two interns, pitched 150 new B2B accounts in Udaipur in person with a live biodegradability demo; set 22 meetings, prompted 13 sample requests, and passed 2 placed orders to the director",
+              "text": "As one of two interns, pitched 150 B2B accounts: 22 meetings set, 13 sample requests, 2 orders passed on",
               "facts": [
                 103,
                 105,
@@ -165,7 +212,7 @@
               ]
             },
             {
-              "text": "Modeled the cost floor for 4 Amazon pack sizes and set the live price by A/B test, with the director's confirmation, and it held for the rest of the internship; ran a conjoint willingness-to-pay survey on 6 attributes, with regression",
+              "text": "Modeled the cost floor for 4 marketplace pack sizes",
               "facts": [
                 45,
                 47,
@@ -178,7 +225,51 @@
               ]
             },
             {
-              "text": "Published 10+ Amazon SKUs and 5 brand-store pages; set title keywords by Python correlation with Best Seller Rank",
+              "text": "Set the live price by A/B test, with the director's confirmation",
+              "facts": [
+                45,
+                47,
+                48,
+                49,
+                195,
+                369,
+                51,
+                52
+              ]
+            },
+            {
+              "text": "Ran a conjoint willingness-to-pay survey on 6 attributes, with regression",
+              "facts": [
+                45,
+                47,
+                48,
+                49,
+                195,
+                369,
+                51,
+                52
+              ]
+            },
+            {
+              "text": "Published 10+ marketplace SKUs and 5 brand-store pages",
+              "facts": [
+                85,
+                86,
+                87,
+                95,
+                96,
+                196,
+                66,
+                68,
+                71,
+                72,
+                73,
+                74,
+                77
+              ]
+            },
+            {
+              "text": "Chose title keywords by Python correlation with best-seller rank",
               "facts": [
                 85,
                 86,
@@ -235,7 +326,7 @@
           "dates": "2019",
           "bullets": [
             {
-              "text": "Led its closing cultural day through sub-teams: 150 performers, roughly $4,000 budget, Red Bull as in-kind sponsor",
+              "text": "Headed Cultural Core, the festival's closing Cultural Day: 150 performers, about $4,000 budget, Red Bull in-kind sponsor",
               "facts": [
                 175,
                 177,
@@ -263,7 +354,7 @@
           ]
         },
         {
-          "label": "CRM & enrichment",
+          "label": "CRM & lead data",
           "items": [
             "CRM administration",
             "CRM data hygiene",
@@ -271,16 +362,16 @@
             "Pipedrive",
             "HubSpot",
             "Clay",
-            "Apollo",
-            "SQL"
+            "Apollo"
           ]
         },
         {
-          "label": "Outbound",
+          "label": "Marketing & outreach",
           "items": [
             "Signal-based prospecting",
             "Email sequencing",
-            "Outbound personalisation"
+            "Outbound personalisation",
+            "Digital PR"
           ]
         },
         {
@@ -292,7 +383,8 @@
             "Python",
             "Claude Code",
             "Apify",
-            "Playwright"
+            "Playwright",
+            "SQL"
           ]
         }
       ]

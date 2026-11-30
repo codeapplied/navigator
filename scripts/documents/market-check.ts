@@ -14,22 +14,21 @@ import { currentBase } from "./log";
 // fragment of the Resume line that shows it, copied verbatim. A code absent
 // here isn't shown. market-check.test.ts fails when a fragment leaves the Resume.
 export const ON_RESUME: Record<string, [1 | 2, string]> = {
-  "crm-admin": [2, "Audited 222 CRM fields"],
+  "crm-admin": [2, "Audited all 222 CRM fields"],
   enrichment: [2, "AI-agent enrichment waterfall"],
-  outbound: [2, "Ran buying-signal-timed outbound"],
-  "lead-qualification": [2, "Built three-tier AI-agent BANT lead scoring"],
+  outbound: [2, "buying-signal-timed outbound"],
+  "lead-qualification": [2, "three AI-agent BANT tiers"],
   "gtm-automation": [2, "routed by region into three pipelines"],
   "python-sql-apis": [1, "Connected enrichment and mailboxes to the CRM"],
-  "funnel-analysis": [2, "made stage conversion usable"],
-  experiments: [2, "set the live price by A/B test"],
-  "marketplace-growth": [2, "Published 10+ Amazon SKUs"],
+  "funnel-analysis": [2, "changed rep targets and follow-up rules"],
+  experiments: [2, "Set the live price by A/B test"],
+  "marketplace-growth": [2, "Published 10+ marketplace SKUs"],
   "top-school": [2, "(IIT Madras, IIM Udaipur)"],
-  "reporting-bi": [1, "Delivered an estimated 7+ CRM dashboards and reports"],
-  "financial-modelling": [1, "Modeled the cost floor for 4 Amazon pack sizes"],
+  "reporting-bi": [1, "Delivered 7+ CRM dashboards and reports"],
+  "financial-modelling": [1, "Modeled the cost floor for 4 marketplace pack sizes"],
   "ai-fluency": [1, "with an AI-agent enrichment waterfall"],
-  "customer-communication": [1, "own threads drew an outside reply"],
-  "sales-experience": [1, "pitched 150 new B2B accounts"],
-  "cross-team": [1, "4-person B2B sales team"],
+  "customer-communication": [1, "Drew outside replies on 61 of 132 own threads"],
+  "sales-experience": [1, "pitched 150 B2B accounts"],
 };
 
 // Confirmed Portfolio Facts that back each code, hand-matched (#710 batch 1).
