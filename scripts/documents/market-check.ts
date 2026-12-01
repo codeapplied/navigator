@@ -21,7 +21,7 @@ export const ON_RESUME: Record<string, [1 | 2, string]> = {
   "gtm-automation": [2, "and routed them by region"],
   "python-sql-apis": [1, "Connected enrichment and mailboxes to the CRM"],
   "funnel-analysis": [2, "changed rep targets and follow-up rules"],
-  experiments: [2, "Chose the live price by A/B test"],
+  experiments: [2, "settled the live price by A/B test"],
   "marketplace-growth": [2, "Published 10+ online product listings"],
   "top-school": [2, "(IIT Madras, IIM Udaipur)"],
   "reporting-bi": [1, "Delivered 7+ dashboards"],

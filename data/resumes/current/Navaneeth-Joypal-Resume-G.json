@@ -13,7 +13,7 @@
     {
       "type": "summary",
       "claim": {
-        "text": "Revenue operations and GTM engineering analyst (IIT Madras, IIM Udaipur): built systems that find, score and reach buyers; 7,670 projects became about 98 kept sales leads.",
+        "text": "Revenue operations and GTM engineering analyst (IIT Madras, IIM Udaipur). Built systems that find and reach buyers. 7,670 building projects became about 98 sales leads the rep kept.",
         "facts": [
           3,
           233,
@@ -26,7 +26,7 @@
         ]
       },
       "profileLine": {
-        "text": "Focused on trustworthy revenue data and finding where a funnel leaks.",
+        "text": "Focused on trustworthy revenue data and where funnels leak.",
         "attributes": [
           71,
           73,
@@ -44,7 +44,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a contact-finding tool with AI that turned 7,670 Toronto building projects into 634 decision-makers and about 98 sales leads the rep kept",
+              "text": "Built a contact-finding tool with AI that combines several data sources and turned 7,670 Toronto building projects into 634 decision-makers and about 98 sales leads the rep kept",
               "facts": [
                 233,
                 239,
@@ -55,21 +55,19 @@
                 247,
                 251,
                 543,
-                364
+                364,
+                242,
+                282
               ]
             },
             {
-              "text": "Connected enrichment and mailboxes to the CRM by API: 6,763 contacts created or updated, 427 organizations created",
-              "facts": []
-            },
-            {
-              "text": "Saved reps 9+ hours a week of retyping by connecting enrichment and mailboxes to the CRM",
+              "text": "Connected enrichment and mailboxes to the CRM by API: 6,763 contacts created or updated, 427 organizations created; saved reps 9+ hours a week of retyping",
               "facts": [
                 534
               ]
             },
             {
-              "text": "Made the CEO-assigned tender system, scrapers on 5 Canadian portals: 9 of 22 tenders became CRM deals, 1 shortlisted",
+              "text": "Created the CEO-assigned system that tracks EV-charger tenders on 5 Canadian portals: 9 of 22 opened as CRM deals, 1 shortlisted",
               "facts": []
             },
             {
@@ -152,7 +150,7 @@
               ]
             },
             {
-              "text": "Moved 4 software vendors past first contact in licensing talks, then handed them to the CEO and CTO",
+              "text": "Ran Microsoft 365 procurement talks with 4 IT vendors over 18 days: calls with all four, per-user rates from one, an Elocity account opened with another; handed the CEO and CTO a status table of contact, status, next step, open item",
               "facts": [
                 341
               ]
@@ -197,7 +195,7 @@
               ]
             },
             {
-              "text": "Worked out the break-even price for 4 online pack sizes",
+              "text": "Worked out the break-even price for 4 online pack sizes and settled the live price by A/B test with the director's confirmation; it stayed unchanged to the end of the internship",
               "facts": [
                 45,
                 47,
@@ -210,7 +208,7 @@
               ]
             },
             {
-              "text": "Chose the live price by A/B test (two prices shown to shoppers), with the director's confirmation",
+              "text": "Surveyed buyers on 6 product features to learn what they would pay for each: certification mattered most (31% of importance), ahead of price (25%)",
               "facts": [
                 45,
                 47,
@@ -219,20 +217,8 @@
                 195,
                 369,
                 51,
-                52
-              ]
-            },
-            {
-              "text": "Surveyed buyers on 6 product features to learn what they would pay for each",
-              "facts": [
-                45,
-                47,
-                48,
-                49,
-                195,
-                369,
-                51,
-                52
+                52,
+                60
               ]
             },
             {
@@ -254,7 +240,7 @@
               ]
             },
             {
-              "text": "Selected title keywords using Python to see which words tracked best-seller rank",
+              "text": "Selected title keywords using Python to see which words tracked best-seller rank: one list served every product in the line",
               "facts": [
                 85,
                 86,
@@ -311,7 +297,7 @@
           "dates": "2019",
           "bullets": [
             {
-              "text": "Headed Cultural Core, the festival's closing Cultural Day: 150 performers, about $4,000 budget, Red Bull in-kind sponsor",
+              "text": "Sole organizer of the closing Cultural Day at IIT Madras's Research Scholars Day: a multi-stage show for 150 performers; negotiated Red Bull in as an in-kind sponsor for branding and stall space",
               "facts": [
                 175,
                 177,
