@@ -218,7 +218,7 @@ function Start-NavigatorChrome([int]$OnPort = $Port, [string]$Dir = $ProfileDir,
 # Flags for Claude's own Chrome (#1050): a background tab of the first Chrome stopped
 # answering Page.enable while Playwright attached (two tabs in one run, none in
 # another), so browser_tabs never finished. These keep tabs of this Chrome awake.
-$script:PwChromeFlags = @('--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling,Frozen')
+$script:PwChromeFlags = @('--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling,Frozen')
 
 # The second Chrome (#1050): its own port and profile, no human tabs, driven only
 # by Playwright. The first Chrome keeps the job seeker's tabs; a tab of it that
