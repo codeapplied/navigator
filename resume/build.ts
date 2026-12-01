@@ -124,7 +124,7 @@ export interface ResumeContent {
   builtAt?: string;
   // What the job seeker chose to keep on the page, in their words (#765). A
   // rebuild starts from the last Base Resume's Selection, so these carry over:
-  // dropping one needs the job seeker's yes. Quality bar K1, W2 and D2 let a
+  // dropping one needs the job seeker's yes. Quality bar H7 lets a
   // kept item through where they would otherwise leave it off.
   keeps?: Keep[];
 }

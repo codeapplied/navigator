@@ -55,7 +55,7 @@ Both formulas open with an action verb. Choose by the outcome's Facts:
 Before a Bullet is final, list each outcome Fact's `ownership` and its
 number's `precision` and `basis`, and for each verb in a series ask
 whether it is true of the subject on its own. The outcome stays in the
-Bullet either way (Quality bar O1). Source:
+Bullet either way (Quality bar R3). Source:
 `docs/research/resume-master-bullet-order-and-credit.md`, adopted with
 Base Resume v4o, approved by the job seeker on 2026-10-06 (issue #68). It
 replaces W2 from `docs/research/resume-bullet-wording-hedges-order-outcomes.md`.
@@ -69,7 +69,7 @@ job seeker on 2026-09-30. Readers stress what ends a sentence, so a Bullet
 ends on its result or the evidence for it.
 - **Hedges go before the number** ("about 1,500", "about 3 hours",
   "roughly 1-2 weeks"), never as a tag after the claim. A Resume never says
-  "estimated" or "recalled" (Quality bar O2, #1043).
+  "estimated" or "recalled" (Quality bar H6, #1043).
 - **Brackets**: at most one pair per Bullet, and only for a gloss ("the CRM
   (Pipedrive)"). Scale and evidence go into the sentence: "across 45 runs
   with no logged errors".
@@ -89,6 +89,19 @@ ends on its result or the evidence for it.
   all organizations").
 - **Characters**: numerals for every count ("2 interns"), a hyphen for
   ranges, no em dashes.
+
+## Truth qualifiers
+
+Moved unchanged from the Quality bar (#1045): they guard what a claim
+says, not how the page reads. From `docs/research/resume-density-and-white-space.md`,
+confirmed by the job seeker on 2026-09-28 (#63).
+
+- **D1. Qualifier test.** A phrase is a *truth qualifier* when deleting it
+  widens the claim's scope, role, certainty or precision ("about", "as one
+  of two interns", "with the director's confirmation"). Delete it and reread
+  against the Fact: if the Bullet now claims more, it stays, in every build.
+- **D4. Cut a Bullet, not a qualifier.** When space is short, drop the
+  weakest whole Bullet before shortening any Bullet past D1.
 
 ## Spelling
 
@@ -129,7 +142,7 @@ function>, though I haven't owned <the part I haven't done>."
 
 Source: `docs/research/resume-summary-adjacent-capability.md` (the adjacency
 ladder, sections 1 and 4); the job seeker, 2026-10-30 ("D1-D5 yes", D1-D5
-being that research file's decisions, not Quality bar Density D1-D4).
+being that research file's decisions, not the Truth qualifiers D1 and D4 above).
 Reversed for the Resume by #773: the job seeker, 2026-11-05, "4 U1" (#771)
 and "yes to all".
 

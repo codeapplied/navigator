@@ -83,7 +83,7 @@ The one approved Resume, got right once and sent unchanged with every Applicatio
 _Avoid_: Master resume, template (the Template is the layout), standalone resume
 
 **Quality bar**:
-The written rules for whether a Resume reads strong to a reader, as opposed to whether its claims are allowed. Each rule comes from a critique the job seeker confirmed in their own words or from cited research, and every Resume is reviewed against it before the job seeker sees it.
+The written rules for whether a Resume would be rejected for its page, as opposed to whether its claims are allowed: a hard core that `verify` or the parse check catches, and three standard-reading rules with interview or hire evidence that the cold reviewer judges. Every other page preference is a suggestion, which nothing checks (#1045).
 _Avoid_: Rubric, checklist, standards
 
 **Reader**:
