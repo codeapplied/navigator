@@ -35,7 +35,7 @@ words.
 | H2 | Every parser reads every Section | parse check (`resume/parse-check.ts`) | commit 540fff7 |
 | H3 | Layout floors: margins of 0.5in, Section bars on the margins, no stray blank line above a rule | `layout-edge`, `layout-gap` | #63 (was W1's floors) |
 | H4 | No long block: the Summary, Profile line included, at most 2 printed lines; a Bullet at most 2 | `summary-lines`, `bullet-lines` | #157, #1035 (was U1, U3's length); #63, #1043 (was D5) |
-| H5 | Every link opens, and a Projects entry links to the work itself | `link-not-linkable` | #83 (was P5) |
+| H5 | Every link opens | `link-not-linkable` | #83 (was P5) |
 | H6 | No "estimated" or "recalled" word: a recalled figure prints with its precision hedge only | `recalled-word` | #1043 (was O2's word half) |
 | H7 | A Skill prints when own work backs it; a Tool when a Bullet on the page cites its Fact, or the job seeker can use it today | `skill-not-backed`, `skill-whole-person`, `skill-not-shown`, `profile-out-of-place` | #756, #773, #1010 D23 (was K1) |
 | H8 | No two Bullets of one Entry open with the same verb | `repeated-verb` | #1010 D21 (was V1) |
@@ -119,6 +119,7 @@ before the cut: `git show b75beee:.claude/skills/yaarjoy-navi-write/quality-bar.
 - **P1** Potential shown by a Fact, never claimed ("fast learner") (#83)
 - **P2** Outcome ladder: state the highest rung the Facts support: measured change, adoption, scale, speed against a baseline, the deliverable (#83)
 - **P3** One potential signal per Experience where a Fact supports it (#83)
+- **P5** A Projects entry links to the work itself, not only a profile; H5 checks only that each link opens (#83)
 - **T1** Bullets name the concept, CRM and sales-tool vendors print in Skills; a language or general tool may name itself in the Bullet it is the method of (#1010 D20, #1043)
 - **K2** Skills lines grouped by broad function, no two labels sharing a word (commit c1afad9)
 - **D2** A list of three or more cuts to the item the Requirement list names (#63)

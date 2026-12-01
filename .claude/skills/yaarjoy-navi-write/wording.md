@@ -142,7 +142,7 @@ function>, though I haven't owned <the part I haven't done>."
 
 Source: `docs/research/resume-summary-adjacent-capability.md` (the adjacency
 ladder, sections 1 and 4); the job seeker, 2026-10-30 ("D1-D5 yes", D1-D5
-being that research file's decisions, not the Truth qualifiers D1 and D4 below).
+being that research file's decisions, not the Truth qualifiers D1 and D4 above).
 Reversed for the Resume by #773: the job seeker, 2026-11-05, "4 U1" (#771)
 and "yes to all".
 
