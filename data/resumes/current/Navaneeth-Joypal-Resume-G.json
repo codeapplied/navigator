@@ -333,7 +333,8 @@
             "Pipedrive",
             "HubSpot",
             "Clay",
-            "Apollo"
+            "Apollo",
+            "LinkedIn Sales Navigator"
           ]
         },
         {
@@ -350,6 +351,8 @@
           "items": [
             "Workflow automation",
             "Systems integration",
+            "Zapier",
+            "n8n",
             "Agentic workflows",
             "Python",
             "Claude Code",
