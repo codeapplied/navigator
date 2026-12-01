@@ -15,19 +15,19 @@ import { currentBase } from "./log";
 // here isn't shown. market-check.test.ts fails when a fragment leaves the Resume.
 export const ON_RESUME: Record<string, [1 | 2, string]> = {
   "crm-admin": [2, "Audited all 222 CRM fields"],
-  enrichment: [2, "634 decision-makers and about 98 sales leads"],
-  outbound: [2, "Timed outreach emails to buying signals"],
+  enrichment: [2, "634 decision-makers and 98 leads the sales director kept"],
+  outbound: [2, "Timed outreach to buying signals"],
   "lead-qualification": [2, "Scored about 1,000 leads hot, warm or cold"],
   "gtm-automation": [2, "and routed them by region"],
   "python-sql-apis": [1, "Connected enrichment and mailboxes to the CRM"],
   "funnel-analysis": [2, "changed rep targets and follow-up rules"],
-  experiments: [2, "settled the live price by A/B test"],
+  experiments: [2, "set the live price by A/B test"],
   "marketplace-growth": [2, "Published 10+ online product listings"],
   "top-school": [2, "(IIT Madras, IIM Udaipur)"],
   "reporting-bi": [1, "Delivered 7+ dashboards"],
-  "financial-modelling": [1, "Worked out the break-even price for 4 online pack sizes"],
+  "financial-modelling": [1, "Calculated the break-even price for 4 online pack sizes"],
   "ai-fluency": [1, "a contact-finding tool with AI"],
-  "customer-communication": [1, "61 of 132 of my own threads drew outside replies"],
+  "customer-communication": [1, "61 (46%) drew an outside reply"],
   "sales-experience": [1, "pitched 150 businesses"],
 };
 

@@ -13,14 +13,11 @@
     {
       "type": "summary",
       "claim": {
-        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur). Turned 7,670 projects into 309 leads, a supplier request into quotes in about a day, and 5 tender portals into a daily run.",
+        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur). Built a lead pipeline turning 7,670 Toronto building projects into 634 decision-makers and 98 leads the sales director kept.",
         "facts": [
           3,
           233,
-          312,
-          19,
-          21,
-          24
+          543
         ]
       },
       "profileLine": {
@@ -45,7 +42,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a contact-finding tool with AI that combines several data sources and turned 7,670 Toronto building projects into 634 decision-makers and about 98 sales leads the rep kept",
+              "text": "Built a contact-finding tool with AI that combines several data sources and turned 7,670 Toronto building projects into 634 decision-makers and 98 leads the sales director kept",
               "facts": [
                 233,
                 239,
@@ -55,14 +52,14 @@
                 3,
                 247,
                 251,
-                543,
                 364,
                 242,
-                282
+                282,
+                543
               ]
             },
             {
-              "text": "Connected enrichment and mailboxes to the CRM by API: 6,763 contacts created or updated, 427 organizations created; saved reps 9+ hours a week of retyping",
+              "text": "Connected enrichment and mailboxes to the CRM by API: created 1,340 contacts and 427 organizations; saved reps 9+ hours a week of retyping",
               "facts": [
                 534
               ]
@@ -79,20 +76,14 @@
               ]
             },
             {
-              "text": "Timed outreach emails to buying signals, sent for every rep but one: 61 of 132 of my own threads drew outside replies",
+              "text": "Timed outreach to buying signals, sent from my own mailbox: 132 threads to 65 contacts at 38 organizations, 61 (46%) drew an outside reply",
               "facts": [
-                485,
-                286,
-                254,
-                290,
-                255,
                 252,
-                284,
                 345
               ]
             },
             {
-              "text": "Those emails booked 3 product demos and moved 3 opportunities to the deal stage",
+              "text": "Booked 3 product demos and moved 3 opportunities to the deal stage",
               "facts": [
                 288,
                 292
@@ -161,7 +152,7 @@
               "facts": []
             },
             {
-              "text": "Ranked requests from the reps and the founder by impact and declined some",
+              "text": "Prioritized requests from the reps and the founder by impact and declined some",
               "facts": [
                 260
               ]
@@ -196,7 +187,7 @@
               ]
             },
             {
-              "text": "Worked out the break-even price for 4 online pack sizes and settled the live price by A/B test with the director's confirmation; it stayed unchanged to the end of the internship",
+              "text": "Calculated the break-even price for 4 online pack sizes and set the live price by A/B test with the director's approval; it stayed unchanged to the end of the internship",
               "facts": [
                 45,
                 47,
@@ -350,16 +341,13 @@
         {
           "label": "Automation & AI",
           "items": [
-            "Workflow automation",
-            "Systems integration",
-            "Zapier",
-            "n8n",
-            "Agentic workflows",
-            "Python",
             "Claude Code",
-            "Apify",
+            "Python",
+            "SQL",
             "Playwright",
-            "SQL"
+            "Pipedrive API",
+            "Workflow automation",
+            "Systems integration"
           ]
         }
       ]
