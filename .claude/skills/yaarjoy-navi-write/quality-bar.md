@@ -104,7 +104,9 @@ a result or a named method) and a result or a produced thing, not a duty.
 ## Suggestions
 
 No longer rules (#1045). The writer may use them; nothing checks them. Each
-keeps its id and the issue that added it.
+keeps its id and the issue that added it. Every rule's full wording and
+Source (the job seeker's quoted words, dates, research ids) is in the file
+before the cut: `git show b75beee:.claude/skills/yaarjoy-navi-write/quality-bar.md`.
 
 - **U1** Summary content: a role noun from the target postings' function terms, the degrees as descriptor, the scope the work grew to, one headline result; no employer, market or tool name; value, not a goal (#68, #130, #157, #1037, #1043). GTM engineering is a discipline, never "GTM Engineer" as a title (Claim limits 39, 40)
 - **U2** A finished role reads finished in the Summary (#157)
