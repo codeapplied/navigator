@@ -279,3 +279,9 @@ test("diagnose fails the playwright hop naming the stalled tab, and passes when 
   expect(diagnose({ ...healthy, playwright: { ok: true, ms: 800, detail: "answered", stalled: [] } }).map((s) => s.hop)).toContain("playwright");
   expect(firstFail({ playwright: { ok: true, ms: 800, detail: "answered", stalled: [] } })).toBeUndefined();
 });
+
+test("the stalled-tab advice differs on the dedicated Playwright Chrome (9224) (#1050)", () => {
+  const stall = { ok: false, ms: 20000, detail: "no answer", stalled: ["x | y"] };
+  expect(firstFail({ playwright: stall })?.fix).toContain("Use the dedicated Playwright Chrome");
+  expect(firstFail({ port: 9224, mcpEndpoint: "http://localhost:9224", playwright: stall })?.fix).toContain("Even the dedicated Playwright Chrome stalled");
+});

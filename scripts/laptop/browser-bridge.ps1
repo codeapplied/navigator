@@ -116,8 +116,8 @@ function Format-Board($Rows, [string]$Time, [string]$Footer) {
     $row = $Rows[$name]
     $first = $true
     foreach ($part in @(Split-Words $row.Text 56) + @(if ($row.Hint) { Split-Words $row.Hint 56 })) {
-      if ($first) { $out += ('  {0,-12}{1,-4}{2}' -f $name, $row.Mark, $part); $first = $false }
-      else { $out += (' ' * 18) + $part }
+      if ($first) { $out += ('  {0,-14}{1,-4}{2}' -f $name, $row.Mark, $part); $first = $false }
+      else { $out += (' ' * 20) + $part }
     }
   }
   $out += ''
@@ -218,7 +218,7 @@ function Start-NavigatorChrome([int]$OnPort = $Port, [string]$Dir = $ProfileDir,
 # Flags for Claude's own Chrome (#1050): a background tab of the first Chrome stopped
 # answering Page.enable while Playwright attached (two tabs in one run, none in
 # another), so browser_tabs never finished. These keep tabs of this Chrome awake.
-$script:PwChromeFlags = @('--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling,Frozen')
+$script:PwChromeFlags = @('--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling')
 
 # The second Chrome (#1050): its own port and profile, no human tabs, driven only
 # by Playwright. The first Chrome keeps the job seeker's tabs; a tab of it that
@@ -330,7 +330,7 @@ function Receive-WakeRequest($Listener) {
       Set-Row 'Chrome' '..' 'Claude asked for Chrome; opening it.'
       $status = if (Initialize-Chrome) { '200 OK' } else { '503 Service Unavailable' }
       $body = $script:chromeStatus
-      [void](Initialize-PwChrome)
+      $body += if (Initialize-PwChrome) { "; claude chrome ok on port $PwPort" } else { "; claude chrome FAIL on port $PwPort" }
     } else {
       $status = '404 Not Found'
       $body = 'POST /wake to open Chrome'
@@ -424,6 +424,7 @@ function Start-Bridge {
     Read-Host 'Press Enter to close'
     return
   }
+  [void](Initialize-PwChrome)  # sets its board row before any early return below
   if (-not (Lock-Bridge)) {
     Write-Status tunnel 'already running in another Navigator browser window'
     Set-Row 'Link to VM' 'OK' 'Already connected from another Navigator browser window.'

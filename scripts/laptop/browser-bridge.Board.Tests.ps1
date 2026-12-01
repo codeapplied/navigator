@@ -12,6 +12,7 @@ BeforeAll {
   Mock Write-Host {}
   Mock Clear-Host {}
   Mock Start-NavigatorChrome {}
+  Mock Initialize-PwChrome { Set-Row 'Claude Chrome' 'OK' 'Claude''s own Chrome is open.'; $true }
   # The VM has a real Chrome on 9222 through the bridge: never ask it for tabs.
   Mock Get-ForwardedTabs { @() }
   Mock Get-Date { $d = [datetime]'2026-11-06 00:49:00'; if ($Format) { $d.ToString($Format) } else { $d } }
@@ -20,6 +21,7 @@ BeforeAll {
   function Reset-Board {
     $script:Rows = [ordered]@{
       'Chrome'     = @{ Mark = '..'; Text = 'Checking Chrome.'; Hint = '' }
+      'Claude Chrome' = @{ Mark = '..'; Text = 'Checking Claude''s own Chrome.'; Hint = '' }
       'Link to VM' = @{ Mark = '..'; Text = 'Not connected yet.'; Hint = '' }
       'Pages'      = @{ Mark = 'OK'; Text = 'No problems.'; Hint = '' }
     }
@@ -179,7 +181,7 @@ Describe 'Link to VM row' {
     Assert-Screen 'chrome-closed' (@(Get-Boards)[-1])
     Mock Get-ChromeVersion { 'Chrome/156.0.8078.80' }
     Update-Chrome
-    (@(Get-Boards)[-1]) | Should -BeLike '*Chrome      OK  Chrome is open.*'
+    (@(Get-Boards)[-1]) | Should -BeLike '*Chrome        OK  Chrome is open.*'
   }
 }
 
@@ -214,7 +216,7 @@ Describe 'Pages row' {
     Update-Pages
     Mock Get-ForwardedTabs { @() }
     Update-Pages
-    (@(Get-Boards)[-1]) | Should -BeLike '*Pages       OK  No problems.*'
+    (@(Get-Boards)[-1]) | Should -BeLike '*Pages         OK  No problems.*'
   }
   It 'is checked right after connecting' {
     Mock Get-ForwardedTabs { @([pscustomobject]@{ title = 'Resume review - Lavish'; url = 'http://127.0.0.1:4900/session/9f56' }) }

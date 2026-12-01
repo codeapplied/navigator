@@ -1,10 +1,11 @@
 Navigator browser                              updated 00:49
 
-  Chrome      OK  Chrome is open.
-  Link to VM  ..  Not connected yet.
-  Pages       !!  A tab points at a page that is no longer open: "Resume
-                  review - Lavish".
-                  Close it in Chrome. Nothing is broken.
+  Chrome        OK  Chrome is open.
+  Claude Chrome ..  Checking Claude's own Chrome.
+  Link to VM    ..  Not connected yet.
+  Pages         !!  A tab points at a page that is no longer open: "Resume
+                    review - Lavish".
+                    Close it in Chrome. Nothing is broken.
 
 Keep this window open. Closing it stops Claude using Chrome; Chrome stays
 open.

@@ -57,6 +57,7 @@ export interface Step { hop: string; ok: boolean; detail: string; fix?: string }
 const LAUNCHER = "double-click Navigator browser (scripts/laptop/browser-bridge.ps1)";
 
 export const WAKE_PORT = 4902;
+export const PW_PORT = 9224; // the Chrome only Playwright drives (#1050)
 
 export function ist(ms: number): string {
   return new Date(ms + 330 * 60_000).toISOString().slice(0, 16).replace("T", " ") + " IST";
@@ -151,7 +152,9 @@ export function diagnose(p: Probes): Step[] {
     const named = p.playwright.stalled.length ? ` Tab(s) Playwright never finished attaching to: ${p.playwright.stalled.join(", ")}.` : "";
     steps.push({ hop: "playwright", ok: false, detail: `${p.playwright.detail}.${named}`,
       fix: p.playwright.stalled.length
-        ? "Chrome gave no answer to Playwright for those background tabs (which tabs varies between runs), so every call hangs. Use the dedicated Playwright Chrome (port 9224, no human tabs, tabs kept awake by launch flags)."
+        ? p.port === PW_PORT
+          ? "Even the dedicated Playwright Chrome stalled on those tabs: close its window (the launcher reopens it on the next wake), then run the doctor again."
+          : "Chrome gave no answer to Playwright for those background tabs (which tabs varies between runs), so every call hangs. Use the dedicated Playwright Chrome (port 9224, no human tabs, tabs kept awake by launch flags)."
         : "Run the doctor again; if it repeats, run Playwright's server with DEBUG=pw:protocol and look for a page with no Page.createIsolatedWorld." });
     return steps;
   }
@@ -392,7 +395,7 @@ const COPY_LAUNCHER = `Copy scripts/laptop/browser-bridge.ps1 to %USERPROFILE%\\
 
 // Asks the launcher to open Chrome. It replies once Chrome answers (up to
 // 20 s): 200, or 503 with its chrome line saying why not.
-export async function wake(port: number, timeoutMs = 30_000): Promise<Wake> {
+export async function wake(port: number, timeoutMs = 50_000): Promise<Wake> {
   try {
     const res = await fetch(`http://127.0.0.1:${port}/wake`, { method: "POST", signal: AbortSignal.timeout(timeoutMs) });
     const text = (await res.text()).trim();

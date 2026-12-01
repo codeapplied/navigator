@@ -131,7 +131,7 @@ Describe 'wake listener' {
     Receive-WakeRequest $listener
     $reply = Read-Reply $client
     $reply | Should -BeLike 'HTTP/1.1 200 OK*'
-    $reply | Should -BeLike '*ok: Chrome/155.0.8059.40 on port 9222'
+    $reply | Should -BeLike '*ok: Chrome/155.0.8059.40 on port 9222; claude chrome ok on port 9224'
     Should -Invoke Initialize-Chrome -Times 1
   }
   It 'replies 503 with the reason when Chrome does not open' {

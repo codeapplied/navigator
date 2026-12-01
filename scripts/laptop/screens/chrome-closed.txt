@@ -1,9 +1,10 @@
 Navigator browser                              updated 00:49
 
-  Chrome      !!  Chrome is closed.
-                  Nothing to do: Claude opens it again when needed.
-  Link to VM  ..  Not connected yet.
-  Pages       OK  No problems.
+  Chrome        !!  Chrome is closed.
+                    Nothing to do: Claude opens it again when needed.
+  Claude Chrome ..  Checking Claude's own Chrome.
+  Link to VM    ..  Not connected yet.
+  Pages         OK  No problems.
 
 Keep this window open. Closing it stops Claude using Chrome; Chrome stays
 open.
