@@ -13,25 +13,26 @@
     {
       "type": "summary",
       "claim": {
-        "text": "Revenue operations and GTM engineering analyst (IIT Madras, IIM Udaipur). Built systems that find and reach buyers. 7,670 building projects became about 98 sales leads the rep kept.",
+        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur). Turned 7,670 projects into 309 leads, a supplier request into quotes in about a day, and 5 tender portals into a daily run.",
         "facts": [
           3,
           233,
-          242,
-          257,
-          234,
-          254,
-          371,
-          543
+          312,
+          19,
+          21,
+          24
         ]
       },
       "profileLine": {
-        "text": "Focused on trustworthy revenue data and where funnels leak.",
+        "text": "Focused on trustworthy revenue data, funnel leaks and speed.",
         "attributes": [
           71,
           73,
           39,
           38
+        ],
+        "viewpoints": [
+          27
         ]
       }
     },
