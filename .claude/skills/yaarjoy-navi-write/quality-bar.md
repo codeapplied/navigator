@@ -37,7 +37,7 @@ words.
 | H4 | No long block: the Summary, Profile line included, at most 2 printed lines; a Bullet at most 2 | `summary-lines`, `bullet-lines` | #157, #1035 (was U1, U3's length); #63, #1043 (was D5) |
 | H5 | Every link opens | `link-not-linkable` | #83 (was P5) |
 | H6 | No "estimated" or "recalled" word: a recalled figure prints with its precision hedge only | `recalled-word` | #1043 (was O2's word half) |
-| H7 | A Skill prints when own work backs it; a Tool when a Bullet on the page cites its Fact, or the job seeker can use it today | `skill-not-backed`, `skill-whole-person`, `skill-not-shown`, `profile-out-of-place` | #756, #773, #1010 D23 (was K1) |
+| H7 | A Skill or a Tool prints when a confirmed Fact is linked to it; a Tool also on the job seeker's "can use today" | `skill-not-linked`, `skill-not-backed`, `skill-whole-person`, `profile-out-of-place` | #756, #773, #1010 D23 (was K1), #1056 |
 | H8 | No two Bullets of one Entry open with the same verb | `repeated-verb` | #1010 D21 (was V1) |
 
 **H4** reverses #1043's one-line Bullet (#1045, Q-1045-1): research finds
@@ -52,17 +52,20 @@ this again."
 
 | Tier | Evidence | Where it shows |
 |---|---|---|
-| a, own work | an outcome reading: a work file, a graded course project with its file, or a confirmed Fact | the Skills line, and any Bullet |
+| a, a linked Fact | a confirmed Fact linked to the Skill or Tool (`skill_fact`) | the Skills line, and any Bullet |
 | a′, a Profile statement | a capability the job seeker kept on a Read-back (#1035 D1) | the Skills line only, never a Bullet; Skills, not Tools |
 | b, an episode | a confirmed Fact of one checkable moment | a Bullet or the Summary, through the episode |
 | c, background only | a degree, a programme or a role alone | matching and the Gap report only |
 
-A whole-person ability (empathy, persuasion, leading a team) shows through
-Bullets, never as a Skills word. A Tool the job seeker says they can use
-today prints on that word, saved as a confirmed Fact with `skill.proficiency`
-`can use today` (#1010 D23). A Tool in the Selection's `keeps` needs its
-confirmed Fact but no Bullet. When a Job names a Tool no Fact mentions, ask
-whether they can use it before calling it a Gap. The writer traces each
+No Bullet on the page needs to show a printed term, and no outcome reading
+needs to back a Skill (#1056 D2): the linked Fact is what an interviewer's
+probe lands on, and a term with nothing behind it stays off (#1056 D5). A
+Tool the job seeker says they can use today prints on that word, saved as a
+confirmed Fact with `skill.proficiency` `can use today` (#1010 D23). A Skill
+needs its profile skill, so a whole-person ability (empathy, persuasion,
+leading a team) is caught: it shows through Bullets, never as a Skills word.
+When a Job names a Tool no Fact mentions, ask whether they can use it before
+calling it a Gap. The writer traces each
 Skill's tier: `bun scripts/portfolio/profile.ts trace <content.json>`.
 
 **H8** is fixed by the writer before any Draft is shown, without asking: the

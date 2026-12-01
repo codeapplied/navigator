@@ -115,10 +115,9 @@ refuses a `pattern` that doesn't compile and writes nothing.
 
 **`skill`** / **`skill_fact`**: `kind` is `skill` (an ability: CRM data
 hygiene) or `tool` (a named product: Pipedrive). `profile_skill_id` names
-the one profile skill a Skill stands for (#756). A Skill prints on own work
-through the profile; a Tool once a Bullet on the page cites a confirmed Fact
-it is linked to via `skill_fact` (Quality bar H7). `proficiency` is never
-printed.
+the one profile skill a Skill stands for (#756). A Skill or a Tool prints
+once a confirmed Fact is linked to it via `skill_fact` (Quality bar H7,
+#1056). `proficiency` is never printed.
 
 **`tag`** / **`experience_tag`**: domain tags (EV, e-commerce, procurement).
 The agent's own labels, no confirm step.
@@ -241,7 +240,7 @@ no confirm step, no Read-back. Its one builder view is
 **Printing (#756)**: `builder_skill_profile` gives each Skill or Tool its
 profile skill, `whole_person` (its group, unless a trade skill) and
 `own_work` (an outcome reading backs it). Quality bar H7 holds the three
-tiers: own work prints, an episode shows in a Bullet, a degree or role alone
+tiers: a linked confirmed Fact prints (#1056), an episode shows in a Bullet, a degree or role alone
 is background only (`docs/research/resume-implied-skills.md`).
 
 `profile.ts gaps` lists the readings waiting on strike or keep, `single`

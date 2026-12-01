@@ -213,14 +213,14 @@ is no Links Section.
   Bullets (Quality bar S5), so no group lists them. A Languages group waits
   for a recorded language beyond English. Every item passes Quality bar H7:
   `bun scripts/portfolio/profile.ts trace <content.json>` shows each one's
-  tier and evidence. A Skill with no own work may print on a kept Profile
+  tier and evidence. A Skill with no linked Fact may print on a kept Profile
   statement instead: `profileCites: { "<item>": { attributes: [id] } }` on
   its group. A Tool never takes one.
 
 - `keeps`: what the job seeker chose to keep, `{ item, said, on }`, their
   words quoted. Start every rebuild from the last Base Resume's `keeps`; a
   kept item stays on the page until the job seeker says to drop it, and
-  Quality bar H7 lets it through, and suggestions W2 and D2 never cut it. When a kept item doesn't fit,
+  it still needs a linked confirmed Fact (Quality bar H7), and suggestions W2 and D2 never cut it. When a kept item doesn't fit,
   ask the job seeker what gives (#765: "Change the rules and decisions made
   already. Adapt if needed rather than removing the rule.").
 

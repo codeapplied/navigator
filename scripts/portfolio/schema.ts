@@ -591,9 +591,9 @@ CREATE VIEW builder_skill AS
 -- and values) the entry or a parent sits in; such a Skill never prints as a word,
 -- unless the job seeker named it a trade skill (profile_skill.trade_skill).
 -- own_work: an outcome reading backs it (a work file, a graded course project
--- with its file, or a confirmed Fact), so it may print (tier a). A degree or a
--- role alone only implies it (tier c): matching and the Gap report, never
--- printed (docs/research/resume-implied-skills.md). The evidence rows stay out (#754).
+-- with its file, or a confirmed Fact). Printing needs a linked confirmed Fact
+-- instead (builder_skill, Quality bar H7, #1056). A degree or a role alone only
+-- implies it (tier c): matching and the Gap report (docs/research/resume-implied-skills.md). The evidence rows stay out (#754).
 CREATE VIEW builder_skill_profile AS
   WITH RECURSIVE up(skill_id, uri) AS (
     SELECT s.id, ps.esco_uri FROM skill s JOIN profile_skill ps ON ps.id = s.profile_skill_id

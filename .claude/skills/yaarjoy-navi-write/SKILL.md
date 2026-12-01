@@ -114,8 +114,9 @@ named product: Pipedrive) with the confirmed Fact that shows it;
 `builder_skill_profile` gives each one's profile skill and tier (Quality bar
 H7). The profile drives the Skills line: `bun scripts/portfolio/profile.ts
 candidates` lists each skill own work backs that no Skill names yet; propose
-a Skill for each (in the target postings' words), or show a whole-person one
-through Bullets. For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
+a Skill for each (in the target postings' words), linked to the confirmed
+Fact that shows it, since only a linked Fact prints it; or show a
+whole-person one through Bullets. For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
 a skill there is background only (tier c), so it is no Gap, and its line asks the job seeker
 for an episode that would show it. Also read
 `builder_attribute` in full, the learnings (`builder_context`,
@@ -391,7 +392,6 @@ as you write.
   own work. Source: `docs/research/resume-master-disclosures.md`,
   conflict 2, approved with v4o on 2026-10-06.
   A PDF shows the link's short address (`github.com/codeapplied`), clickable (2026-11-13). Plain text and markdown write the full URL.
-- **Skills and Tools**: an item prints only by Quality bar H7: a Skill on
-  own work (tier a) through `builder_skill_profile`, a Tool shown by a
-  Bullet on the page, each of the `kind` its Skills group names when the
-  group sets one.
+- **Skills and Tools**: an item prints only by Quality bar H7: a Skill or a
+  Tool with a confirmed Fact linked to it (`builder_skill`), each of the
+  `kind` its Skills group names when the group sets one.

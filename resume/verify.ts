@@ -33,7 +33,6 @@ export type Check =
   | "claim-limit-prose"
   | "link-not-linkable"
   | "skill-not-linked"
-  | "skill-not-shown"
   | "skill-not-backed"
   | "skill-whole-person"
   | "page-count"
@@ -356,44 +355,35 @@ export function verifyLinks(db: Database, links: { where: string; url: string }[
   return findings;
 }
 
-// Quality bar H7 (was K1, #756). A Skill prints when the profile backs it by own work:
-// an outcome reading (a work file, a graded course project with its file, a
-// confirmed Fact). A degree or a role alone only implies it: it counts for
-// matching and the Gap report, never for print. A whole-person ability (under ESCO's
-// thinking, social interaction, or attitudes and values) never prints as a
-// word. A Tool prints only when a Bullet on the page cites a confirmed Fact it
-// is linked to; the Bullet shows the work it did, so its name need not appear.
-// A Summary is not a Bullet: it restates what the Bullets show. A Tool the
-// job seeker kept (content.keeps, #765) needs its linked confirmed Fact but no
-// Bullet: they chose it knowing a Tool shown only in Skills ranks lower.
-// A Tool the job seeker says they can use today (skill.proficiency 'can use
-// today', #1010 D23) prints on that word alone, held as a confirmed Fact: the
-// Skills line says what they can do, the Bullets what they did.
+// Quality bar H7 (#1056, was K1, #756): one rule for Skills and Tools. An item
+// prints when a confirmed Fact is linked to it (builder_skill, the skill_fact
+// link). A Tool the job seeker says they can use today (skill.proficiency 'can
+// use today', #1010 D23) prints on that word, itself held as a confirmed Fact.
+// No Bullet on the page needs to show it and no outcome reading needs to back
+// a Skill (#1056 D2, reversing part of #756, #773, #1010 D23): the Fact is what
+// an interviewer's probe lands on (#1056 D5). A Skill still needs its profile
+// skill, so a whole-person ability (under ESCO's thinking, social interaction,
+// or attitudes and values) is caught: it shows through Bullets, never as a word.
+// A Skill with no linked Fact may print on a kept Profile statement instead
+// (tier a′, #1035 D1); a Tool never takes one.
 export function verifySkills(db: Database, content: ResumeContent): Finding[] {
   const findings: Finding[] = [];
-  const kept = new Set((content.keeps ?? []).map((k) => k.item));
-  const canUse = (item: string) => !!db.query("SELECT 1 FROM builder_skill WHERE name = ? AND kind = 'tool' AND proficiency = 'can use today'").get(item);
-  const bulletFacts = new Set(claimsOf(content).filter((c) => c.where.includes(", bullet ")).flatMap((c) => c.facts));
+  const linked = (item: string, kind: string) => !!db.query("SELECT 1 FROM builder_skill WHERE name = ? AND kind = ?").get(item, kind);
   for (const s of content.sections) {
     if (s.type !== "skills") continue;
     for (const g of s.groups) {
       const where = `skills: ${g.label}`;
       const add = (check: Check, message: string) => findings.push({ check, where, message });
       for (const item of g.items) {
-        const p = db.query("SELECT kind, profile_name, whole_person, own_work FROM builder_skill_profile WHERE name = ?1 AND (?2 IS NULL OR kind = ?2)").get(item, g.kind ?? null) as
-          { kind: "skill" | "tool"; profile_name: string | null; whole_person: string | null; own_work: number } | null;
+        const p = db.query("SELECT kind, profile_name, whole_person FROM builder_skill_profile WHERE name = ?1 AND (?2 IS NULL OR kind = ?2)").get(item, g.kind ?? null) as
+          { kind: "skill" | "tool"; profile_name: string | null; whole_person: string | null } | null;
         if (!p) add("skill-not-linked", `"${item}" is not a ${g.kind ?? "skill or tool"} in the Portfolio`);
         else if (p.kind === "skill") {
-          const kept = profileCited(g.profileCites?.[item]);
           if (p.whole_person) add("skill-whole-person", `"${item}" is a whole-person ability (${p.profile_name}, ESCO ${p.whole_person}): show it in a Bullet or the Summary, not the Skills line`);
-          else if (kept) continue; // backed by a Profile statement (#1035 D1); verifyProfile checks the cite
+          else if (profileCited(g.profileCites?.[item])) continue; // backed by a Profile statement (#1035 D1); verifyProfile checks the cite
           else if (!p.profile_name) add("skill-not-backed", `"${item}" is linked to no profile skill`);
-          else if (!p.own_work) add("skill-not-backed", `"${item}" (${p.profile_name}) is background only (a degree or role alone): it counts for matching, not for print`);
-        } else {
-          const facts = (db.query("SELECT fact_id FROM builder_skill WHERE name = ? AND kind = 'tool'").all(item) as { fact_id: number }[]).map((r) => r.fact_id);
-          if (!facts.length) add("skill-not-linked", `"${item}" is not a tool linked to a confirmed Fact`);
-          else if (!facts.some((f) => bulletFacts.has(f)) && !kept.has(item) && !canUse(item)) add("skill-not-shown", `"${item}" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to`);
-        }
+          else if (!linked(item, "skill")) add("skill-not-backed", `"${item}" is linked to no confirmed Fact`);
+        } else if (!linked(item, "tool")) add("skill-not-linked", `"${item}" is not a tool linked to a confirmed Fact`);
       }
     }
   }
