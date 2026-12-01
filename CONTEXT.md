@@ -187,11 +187,11 @@ The `attribute` table's competencies, read as counts of Episodes and Settings in
 _Avoid_: Personality score
 
 **Skill**:
-An ability the Resume names in its own words (CRM data hygiene), standing for one entry of ESCO, the shared skill list, in the job seeker's profile. It prints only when the job seeker's own work backs it: a work file, a graded course project with its file, or a confirmed Fact. A Skill that a degree or a role alone backs is "background only" (tier c): it counts for matching and the Gap report, never for print. The three tiers are a, own work (prints in the Skills line), b, an episode (shows in a Bullet or the Summary), and c, background only. A whole-person ability (empathy, street smarts) shows through Bullets, never as a Skill word.
+An ability the Resume names in its own words (CRM data hygiene), standing for one entry of ESCO, the shared skill list, in the job seeker's profile. It prints when a confirmed Fact is linked to it (Quality bar H7, #1056). A Skill that a degree or a role alone backs, with no Fact, is "background only" (tier c): it counts for matching and the Gap report, never for print. The three tiers are a, a linked Fact (prints in the Skills line), b, an episode (shows in a Bullet or the Summary), and c, background only. A whole-person ability (empathy, street smarts) shows through Bullets, never as a Skill word.
 _Avoid_: Competency, keyword, soft skill
 
 **Tool**:
-A named product the job seeker used (Pipedrive, Clay, Claude Code). It prints only when a Bullet on the same page shows the work it did.
+A named product the job seeker used (Pipedrive, Clay, Claude Code). It prints when a confirmed Fact is linked to it, or on the job seeker's word that they can use it today, itself saved as a confirmed Fact (Quality bar H7, #1056). No Bullet needs to show it.
 _Avoid_: Software skill, platform
 
 **Line evidence**:

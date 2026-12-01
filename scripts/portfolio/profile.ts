@@ -186,25 +186,28 @@ export function implied(db: Database) {
 }
 
 type SkillsContent = { sections: { type: string; groups?: { label: string; items: string[] }[] }[] };
-// Each Skills item of a Resume with its tier and the evidence behind it: own
-// work (outcome rows) for a Skill, the cited Facts for a Tool.
+// Each Skills item of a Resume with its tier and the evidence behind it: the
+// linked confirmed Facts that print it (Quality bar H7, #1056), then for a
+// Skill its own-work outcome rows. Tier a, "linked Fact", is what prints; an
+// own-work Skill with no Fact needs one linked before it can.
 export function trace(db: Database, content: SkillsContent) {
   const out: { item: string; kind: string; profile: string | null; tier: string; evidence: string[] }[] = [];
   for (const s of content.sections) for (const g of s.groups ?? []) for (const item of g.items) {
     const p = db.query("SELECT kind, profile_skill_id, profile_name, whole_person, own_work FROM builder_skill_profile WHERE name = ?").get(item) as
       { kind: string; profile_skill_id: number | null; profile_name: string | null; whole_person: string | null; own_work: number } | null;
     if (!p) { out.push({ item, kind: "?", profile: null, tier: "not in the Portfolio", evidence: [] }); continue; }
+    const facts = (db.query("SELECT f.id, f.statement FROM skill s JOIN skill_fact sf ON sf.skill_id = s.id JOIN fact f ON f.id = sf.fact_id WHERE s.name = ? AND f.status = 'confirmed'").all(item) as { id: number; statement: string }[])
+      .map((f) => `fact ${f.id}: ${f.statement}`);
     if (p.kind === "tool") {
-      const facts = db.query("SELECT f.id, f.statement FROM skill s JOIN skill_fact sf ON sf.skill_id = s.id JOIN fact f ON f.id = sf.fact_id WHERE s.name = ? AND f.status = 'confirmed'").all(item) as { id: number; statement: string }[];
-      out.push({ item, kind: "tool", profile: null, tier: "Bullet on the page", evidence: facts.map((f) => `fact ${f.id}: ${f.statement}`) });
+      out.push({ item, kind: "tool", profile: null, tier: facts.length ? "a: linked Fact" : "no confirmed Fact", evidence: facts });
       continue;
     }
-    const tier = !p.profile_skill_id ? "no profile skill" : p.whole_person ? `whole-person (${p.whole_person})` : p.own_work ? "a: own work" : "c: background only";
+    const tier = !p.profile_skill_id ? "no profile skill" : p.whole_person ? `whole-person (${p.whole_person})` : facts.length ? "a: linked Fact" : p.own_work ? "own work, no linked Fact" : "c: background only";
     const rows = p.profile_skill_id ? db.query(
       `SELECT e.source, r.level, r.reason FROM skill_reading r JOIN evidence e ON e.id = r.evidence_id
        WHERE r.profile_skill_id = ? AND e.kind = 'outcome' AND ${COUNTS} AND r.verdict IS NOT 'struck' ORDER BY r.level DESC`,
     ).all(p.profile_skill_id) as { source: string; level: number; reason: string }[] : [];
-    out.push({ item, kind: "skill", profile: p.profile_name, tier, evidence: rows.map((r) => `${r.level} ${r.reason} (${r.source})`) });
+    out.push({ item, kind: "skill", profile: p.profile_name, tier, evidence: [...facts, ...rows.map((r) => `${r.level} ${r.reason} (${r.source})`)] });
   }
   return out;
 }

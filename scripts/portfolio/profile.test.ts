@@ -121,11 +121,16 @@ test("a degree and a role only imply a skill; an outcome reading lifts it to own
     INSERT INTO skill (name, kind) VALUES ('Pipedrive', 'tool');
     INSERT INTO skill_fact VALUES (2, 1);`);
   const content = { sections: [{ type: "skills", groups: [{ label: "Ops", items: ["Report writing", "Pipedrive", "Excel"] }] }] };
-  expect(trace(db, content).map((t) => t.tier)).toEqual(["c: background only", "Bullet on the page", "not in the Portfolio"]);
+  expect(trace(db, content).map((t) => t.tier)).toEqual(["c: background only", "no confirmed Fact", "not in the Portfolio"]);
   db.exec("INSERT INTO skill_reading (evidence_id, profile_skill_id, level, reason, read_on) VALUES (3, 1, 4, 'own report', '2026-11-05')");
   reread(db, "2026-11-05");
   expect(implied(db)).toEqual([]);
-  expect(trace(db, content)[0]).toMatchObject({ tier: "a: own work", evidence: ["4 own report (p)"] });
+  expect(trace(db, content)[0]).toMatchObject({ tier: "own work, no linked Fact", evidence: ["4 own report (p)"] });
+  // a linked confirmed Fact is what prints it (Quality bar H7, #1056)
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-12-01')");
+  db.exec("UPDATE fact SET status = 'confirmed', readback_id = 1, ownership = 'solo', happened_precision = 'within_experience' WHERE id = 1");
+  db.exec("INSERT INTO skill_fact VALUES (1, 1)");
+  expect(trace(db, content)[0]?.tier).toBe("a: linked Fact");
 });
 
 test("candidates lists an own-work skill no Resume Skill names, until one does (#756)", () => {

@@ -201,86 +201,71 @@ test("a Skills item is checked as its group's kind, and must be in the Portfolio
   ]);
 });
 
-test("a Skill prints when own work backs it, anywhere in the Portfolio; never when a degree or role only implies it, or as a whole-person ability (Quality bar H7)", () => {
+test("a Skill prints when a confirmed Fact is linked to it, with no outcome reading needed; never with no Fact, no profile skill, or as a whole-person ability (Quality bar H7, #1056)", () => {
   const db = seeded();
+  const fact = addFact(db, 1, "Deduplicated the Pipedrive workspace.");
+  const draft = addFact(db, 1, "Drew a part in CAD.", [], false);
   const hygiene = addProfileSkill(db, "implement data quality processes", "outcome 5");
-  const analysis = addProfileSkill(db, "perform data analysis", "programme 5, outcome 5");
   const cad = addProfileSkill(db, "use CAD software", "programme 5");
-  const present = addProfileSkill(db, "give live presentation", "programme 5, role 4");
+  const analysis = addProfileSkill(db, "perform data analysis", "programme 5, outcome 5");
   const empathy = addProfileSkill(db, "show empathy", "programme 4.5, role 3.12", { uri: "esco:consider", group: "attitudes and values" });
-  const python = addProfileSkill(db, "Python", "outcome 4.5", { uri: "esco:programming", group: "application of knowledge" });
-  db.query("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('CRM data hygiene', 'skill', ?), ('Funnel analytics', 'skill', ?), ('CAD', 'skill', ?), ('Customer empathy', 'skill', ?), ('Python', 'skill', ?), ('SQL', 'skill', NULL), ('Presentations', 'skill', ?)")
-    .run(hygiene, analysis, cad, empathy, python, present);
+  db.query("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('CRM data hygiene', 'skill', ?), ('CAD', 'skill', ?), ('Funnel analytics', 'skill', ?), ('Customer empathy', 'skill', ?), ('SQL', 'skill', NULL), ('Drafting', 'skill', ?)")
+    .run(hygiene, cad, analysis, empathy, cad);
+  // CRM data hygiene: own work and a Fact. CAD: background only, but a Fact is linked, so it prints (#1056 D2).
+  // Funnel analytics: an outcome reading alone, no Fact. Customer empathy: a Fact, but whole-person.
+  // SQL: a Fact, but no profile skill. Drafting: its Fact is not confirmed.
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?), (4, ?), (5, ?), (6, ?)").run(fact, fact, fact, fact, draft);
   const content: ResumeContent = {
     person: PERSON,
-    // no Bullet names or cites any of them: the profile is what backs a Skill
-    sections: [{ type: "skills", groups: [{ label: "Data", items: ["CRM data hygiene", "Funnel analytics", "CAD", "Customer empathy", "Python", "SQL", "Presentations"] }] }],
+    // no Bullet names or cites any of them: the linked Fact is what backs a Skill
+    sections: [{ type: "skills", groups: [{ label: "Data", items: ["CRM data hygiene", "CAD", "Funnel analytics", "Customer empathy", "SQL", "Drafting"] }] }],
   };
   expect(verifySkills(db, content).map((f) => [f.check, f.message])).toEqual([
-    ["skill-not-backed", '"CAD" (use CAD software) is background only (a degree or role alone): it counts for matching, not for print'],
+    ["skill-not-backed", '"Funnel analytics" is linked to no confirmed Fact'],
     ["skill-whole-person", '"Customer empathy" is a whole-person ability (show empathy, ESCO attitudes and values): show it in a Bullet or the Summary, not the Skills line'],
     ["skill-not-backed", '"SQL" is linked to no profile skill'],
-    ["skill-not-backed", '"Presentations" (give live presentation) is background only (a degree or role alone): it counts for matching, not for print'],
+    ["skill-not-backed", '"Drafting" is linked to no confirmed Fact'],
   ]);
 });
 
 test("a trade skill the job seeker named prints though ESCO files it under a whole-person group (#756)", () => {
   const db = seeded();
+  const fact = addFact(db, 1, "Booked 3 meetings from signal-led outbound.");
   const prospect = addProfileSkill(db, "prospect new customers", "outcome 4", { uri: "esco:opportunities", group: "thinking" });
   const persuade = addProfileSkill(db, "persuade others", "programme 4.5, outcome 4.5", { uri: "esco:opportunities", group: "thinking" });
   db.query("UPDATE profile_skill SET trade_skill = 'a sales task, not a trait' WHERE id = ?").run(prospect);
   db.query("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('Signal-based prospecting', 'skill', ?), ('Persuasion', 'skill', ?)").run(prospect, persuade);
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?)").run(fact, fact);
   const content: ResumeContent = { person: PERSON, sections: [{ type: "skills", groups: [{ label: "GTM", items: ["Signal-based prospecting", "Persuasion"] }] }] };
   expect(verifySkills(db, content).map((f) => f.check)).toEqual(["skill-whole-person"]);
 });
 
-test("a Tool prints only when a Bullet on the page cites a Fact that shows it; its name need not be in the Bullet (Quality bar H7)", () => {
-  const db = seeded();
-  const enrich = addFact(db, 1, "Found contacts with Hunter, RocketReach and HubSpot.");
-  const unshown = addFact(db, 1, "Built a Clay table.");
-  db.exec("INSERT INTO skill (name, kind) VALUES ('Hunter', 'tool'), ('HubSpot', 'tool'), ('Clay', 'tool')");
-  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?), (3, ?)").run(enrich, enrich, unshown);
-  const content: ResumeContent = {
-    person: PERSON,
-    sections: [
-      // a Summary is not a Bullet: citing the Clay Fact there doesn't show it
-      { type: "summary", claim: { text: "Built a Clay table.", facts: [unshown] } },
-      { type: "leadership", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [{ text: "Built a lead-enrichment waterfall in Hunter", facts: [enrich] }] }] },
-      { type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Hunter", "HubSpot", "Clay"] }] },
-    ],
-  };
-  expect(verifySkills(db, content)).toEqual([
-    { check: "skill-not-shown", where: "skills: Tools", message: '"Clay" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to' },
-  ]);
-});
-
-test("a Tool the job seeker kept prints with no Bullet, but still needs a linked confirmed Fact (#765)", () => {
+test("a Tool prints when a confirmed Fact is linked to it, with no Bullet on the page needed; never with none (Quality bar H7, #1056)", () => {
   const db = seeded();
   const clay = addFact(db, 1, "Built a Clay table.");
-  db.exec("INSERT INTO skill (name, kind) VALUES ('Clay', 'tool'), ('Exa', 'tool'), ('Apollo', 'tool')");
-  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?)").run(clay, clay);
-  const keep = (item: string) => ({ item, said: "keep 22, 23", on: "2026-11-13" });
+  const draft = addFact(db, 1, "Tried Exa.", [], false);
+  db.exec("INSERT INTO skill (name, kind) VALUES ('Clay', 'tool'), ('Exa', 'tool'), ('Gong', 'tool')");
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?)").run(clay, draft);
   const content: ResumeContent = {
     person: PERSON,
-    sections: [{ type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Clay", "Exa", "Apollo"] }] }],
-    keeps: [keep("Clay"), keep("Apollo")],
+    // no Bullet cites the Clay Fact: the link alone prints it
+    sections: [{ type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Clay", "Exa", "Gong"] }] }],
   };
-  // Clay: kept, so no Bullet needed. Exa: not kept, so the Bullet test stands. Apollo: kept, but no Fact backs it.
-  expect(verifySkills(db, content).map((f) => f.message)).toEqual([
-    '"Exa" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to',
-    '"Apollo" is not a tool linked to a confirmed Fact',
+  // Exa: its only Fact is not confirmed. Gong: no Fact at all.
+  expect(verifySkills(db, content)).toEqual([
+    { check: "skill-not-linked", where: "skills: Tools", message: '"Exa" is not a tool linked to a confirmed Fact' },
+    { check: "skill-not-linked", where: "skills: Tools", message: '"Gong" is not a tool linked to a confirmed Fact' },
   ]);
 });
 
-test("a Tool the job seeker can use today prints with no Bullet, on their confirmed word (#1010 D23)", () => {
+test("a Tool the job seeker can use today prints on their word, held as a confirmed Fact (#1010 D23)", () => {
   const db = seeded();
   const word = addFact(db, 1, "Can use Apollo today.");
-  db.exec("INSERT INTO skill (name, kind, proficiency) VALUES ('Apollo', 'tool', 'can use today'), ('Exa', 'tool', NULL), ('Apify', 'tool', 'can use today')");
-  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?)").run(word, word);
-  const content: ResumeContent = { person: PERSON, sections: [{ type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Apollo", "Exa", "Apify"] }] }] };
-  // Apollo: the job seeker's word is enough. Exa: the Bullet test stands. Apify: no confirmed Fact holds their word.
+  db.exec("INSERT INTO skill (name, kind, proficiency) VALUES ('Apollo', 'tool', 'can use today'), ('Apify', 'tool', 'can use today')");
+  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?)").run(word);
+  const content: ResumeContent = { person: PERSON, sections: [{ type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Apollo", "Apify"] }] }] };
+  // Apollo: the job seeker's word is enough. Apify: no confirmed Fact holds their word.
   expect(verifySkills(db, content).map((f) => f.message)).toEqual([
-    '"Exa" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to',
     '"Apify" is not a tool linked to a confirmed Fact',
   ]);
 });

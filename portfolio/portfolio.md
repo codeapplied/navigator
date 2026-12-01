@@ -115,10 +115,9 @@ refuses a `pattern` that doesn't compile and writes nothing.
 
 **`skill`** / **`skill_fact`**: `kind` is `skill` (an ability: CRM data
 hygiene) or `tool` (a named product: Pipedrive). `profile_skill_id` names
-the one profile skill a Skill stands for (#756). A Skill prints on own work
-through the profile; a Tool once a Bullet on the page cites a confirmed Fact
-it is linked to via `skill_fact` (Quality bar H7). `proficiency` is never
-printed.
+the one profile skill a Skill stands for (#756). A Skill or a Tool prints
+once a confirmed Fact is linked to it via `skill_fact` (Quality bar H7,
+#1056). `proficiency` is never printed.
 
 **`tag`** / **`experience_tag`**: domain tags (EV, e-commerce, procurement).
 The agent's own labels, no confirm step.

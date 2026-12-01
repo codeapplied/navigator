@@ -213,7 +213,7 @@ is no Links Section.
   Bullets (Quality bar S5), so no group lists them. A Languages group waits
   for a recorded language beyond English. Every item passes Quality bar H7:
   `bun scripts/portfolio/profile.ts trace <content.json>` shows each one's
-  tier and evidence. A Skill with no own work may print on a kept Profile
+  tier and evidence. A Skill with no linked Fact may print on a kept Profile
   statement instead: `profileCites: { "<item>": { attributes: [id] } }` on
   its group. A Tool never takes one.
 
