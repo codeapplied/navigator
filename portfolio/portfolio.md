@@ -240,7 +240,7 @@ no confirm step, no Read-back. Its one builder view is
 **Printing (#756)**: `builder_skill_profile` gives each Skill or Tool its
 profile skill, `whole_person` (its group, unless a trade skill) and
 `own_work` (an outcome reading backs it). Quality bar H7 holds the three
-tiers: own work prints, an episode shows in a Bullet, a degree or role alone
+tiers: a linked confirmed Fact prints (#1056), an episode shows in a Bullet, a degree or role alone
 is background only (`docs/research/resume-implied-skills.md`).
 
 `profile.ts gaps` lists the readings waiting on strike or keep, `single`
