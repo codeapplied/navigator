@@ -112,7 +112,7 @@ Summary, Skills and Certifications sit outside this table.
 `builder_skill` lists each Skill (an ability: CRM data hygiene) and Tool (a
 named product: Pipedrive) with the confirmed Fact that shows it;
 `builder_skill_profile` gives each one's profile skill and tier (Quality bar
-K1). The profile drives the Skills line: `bun scripts/portfolio/profile.ts
+H7). The profile drives the Skills line: `bun scripts/portfolio/profile.ts
 candidates` lists each skill own work backs that no Skill names yet; propose
 a Skill for each (in the target postings' words), or show a whole-person one
 through Bullets. For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
@@ -311,6 +311,12 @@ record the send in the same step, with one `<now>` for every write:
   check ([resume.md](resume.md))
 - if the Application was `prospect` and this was the application itself,
   set its status to `applied` and its `applied_at` to `<now>`
+- **B7. Each Application records its title family** (moved unchanged from
+  the Quality bar, #1045; research B7, the job seeker, 2026-10-08, #83): the
+  row has `title_family` (GTM engineering / RevOps, or Founder's Office /
+  BizOps) before it is `applied`, so `/yaarjoy-navi-log-outcome` can compare
+  screening by family. The Cover letter, Form answers and Outreach message
+  carry the posting's own title and top Requirements (ADR 0006).
 
 An Application set to `applied` with no Document marked sent on it is a
 send left unrecorded: find what went out and record it before moving on.
@@ -347,7 +353,7 @@ as you write.
   nearly / estimated / ~ right before it; a hedge before a range covers both
   ends. `at_least` takes "+" or "at least". A `recalled` basis needs the
   precision hedge in every kind; a Resume carries no "estimated" or
-  "recalled" word (Quality bar O2, #1043), and other kinds may say "recalled"
+  "recalled" word (Quality bar H6, #1043), and other kinds may say "recalled"
   or "from memory".
 - **Ownership ceiling**: when any cited Fact's `ownership` is `collaborated` or
   `contributed`, the claim can't use a sole-credit verb (led, owned,
@@ -358,7 +364,7 @@ as you write.
   wording cites a Fact that shows the same concrete task in specifics. It
   names the category it's framed under; the literal tool used (Pipedrive,
   Hunter, Clay) prints in Skills, where ATS keyword filters still find it
-  (Quality bar T1, #1010).
+  (Quality bar suggestion T1, #1010).
 - **Claim limits (Sent only)**: read `builder_claim_limit`
   and `builder_claim_limit_fact` for every limit on a cited Fact or its
   Experience. Test a `pattern` limit's regex against your own text. Write
@@ -385,7 +391,7 @@ as you write.
   own work. Source: `docs/research/resume-master-disclosures.md`,
   conflict 2, approved with v4o on 2026-10-06.
   A PDF shows the link's short address (`github.com/codeapplied`), clickable (2026-11-13). Plain text and markdown write the full URL.
-- **Skills and Tools**: an item prints only by Quality bar K1: a Skill on
+- **Skills and Tools**: an item prints only by Quality bar H7: a Skill on
   own work (tier a) through `builder_skill_profile`, a Tool shown by a
   Bullet on the page, each of the `kind` its Skills group names when the
   group sets one.

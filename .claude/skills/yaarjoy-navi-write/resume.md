@@ -1,19 +1,38 @@
 # Resume
 
 The Resume branch of `/yaarjoy-navi-write` steps 6–9. Every Resume is one
-page. That's a Build rule, and `finalize()` refuses more. Every Resume is
-reviewed against the [Quality bar](quality-bar.md) before the job seeker
-sees it.
+page ([Quality bar](quality-bar.md) H1), and `finalize()` refuses more.
+Every Resume passes the Quality bar's hard core before the job seeker sees
+it.
 
 ## Base Resume
 
 The Base Resume is the one Resume built (ADR 0006). GTM engineering, sales,
 marketing and similar titles ask for much the same work, so every Job gets
 it unchanged. It comes in an `india` and an `international` version that
-differ only in Education ([Quality bar](quality-bar.md) E1, E2). Both are
+differ only in Education (E1, E2 below). Both are
 logged against `standingApplication(db, "standalone_resume", <now>)`;
 `currentBase(db, market)` (`scripts/documents/log.ts`) returns the current
 one.
+
+Moved unchanged from the Quality bar (#1045): they define the two versions
+and keep a ranking honest, not judge the page. From
+`docs/research/resume-institution-rankings.md`, confirmed by the job seeker
+on 2026-09-28 (#63).
+
+- **E1. Education by market.** *India:* names only, "Indian Institute of
+  Technology Madras" and "Indian Institute of Management Udaipur", with no
+  rank or accreditation. *International:* full name, country and one gloss
+  from an official body: IIT Madras `ranked #1 in India (Govt. of India NIRF,
+  2019–2025)`, IIM Udaipur `AACSB-accredited`; the range must include the
+  degree year and match the latest NIRF edition (recheck nirfindia.org once
+  NIRF 2026 is out), and each gloss cites its ranking or accreditation Fact.
+  *Both:* no entrance-exam scores (CAT percentile, JEE rank: the job seeker,
+  2026-11-29, #1035, "remove both, cat percentile and jee rank"), and an
+  institution gloss goes on its degree line.
+- **E2. Official bodies only.** Never an aggregator, a media ranking, an
+  institution's own superlative, or an edition that doesn't cover the
+  degree year.
 
 - **Building the base**: follow the sections below Fit check, with the
   base's Requirement list (SKILL.md step 2) in place of a posting. A rebuild
@@ -24,6 +43,14 @@ one.
 ## Fit check
 
 For a Job, this replaces SKILL.md steps 3–9.
+
+**B1. The Base Resume goes unchanged to every title** (moved unchanged from
+the Quality bar, #1045; research B1, the job seeker, 2026-10-08, #83). The
+Fit check shows how much of a posting's core is a Gap. A Fact is never
+reworded to close a Gap, and a posting that is mostly Gap is still sent the
+Base when the job seeker decides to apply. The Base aims at GTM engineering /
+RevOps and Founder's Office / BizOps only (#1037 D9: "sales engineeer
+shouldnt be included. thats completely different job.").
 
 **Step 0, still open?** (#688) Before step 1, run `bun scripts/job-needs/liveness.ts <url>`
 (`docs/agents/job-needs.md`, Still-open check). The Share is saved either way.
@@ -164,17 +191,18 @@ is no Links Section.
 - Every claim is `{ text, facts }`. A `link` prints as its short address (`github.com/codeapplied`), clickable.
 - Within a Section, order Entries most-recent-first (by end date, or start
   date if ongoing). Nothing else orders them.
-- Bullets per Entry follow Quality bar C1 (every Bullet proves something no
-  other Bullet proves), with no count band (D5), and an Entry admitted by a hold-back
-  path below gets one line, no XYZ. An Entry with less to say stays short.
-- Education: the market's lines per Quality bar E1 and E2. A gloss goes on the
+- Bullets per Entry: no count band; each proves something no other Bullet
+  proves (Quality bar suggestion C1) and prints on at most 2 lines (H4), and
+  an Entry admitted by a hold-back path below gets one line, no XYZ. An Entry
+  with less to say stays short.
+- Education: the market's lines per E1 and E2 (Base Resume, above). A gloss goes on the
   `degreeField` line and cites its ranking or accreditation Fact, so
   `verify` checks its numbers. `location` is its own field, never part of
   `school`.
 - `leadership` ("Leadership & Activities") holds positions of
   responsibility and achievements together.
-- `summary`: the first Section, written to [Quality bar](quality-bar.md)
-  U1. `claim` holds the Fact-cited sentence (its opening is the headline);
+- `summary`: the first Section, at most 2 printed lines ([Quality bar](quality-bar.md)
+  H4), its content by suggestion U1. `claim` holds the Fact-cited sentence (its opening is the headline);
   `profileLine`, when the job seeker kept Profile statements (CONTEXT.md),
   holds one more sentence in "can do" or "focused on" wording, citing them
   as `viewpoints`, `goals` or `attributes` ids (Quality bar U3).
@@ -183,7 +211,7 @@ is no Links Section.
   (Quality bar K2). Leave `kind` unset so the line can mix them; set it
   only for a line that must be all `skill` or all `tool`. Traits show inside
   Bullets (Quality bar S5), so no group lists them. A Languages group waits
-  for a recorded language beyond English. Every item passes Quality bar K1:
+  for a recorded language beyond English. Every item passes Quality bar H7:
   `bun scripts/portfolio/profile.ts trace <content.json>` shows each one's
   tier and evidence. A Skill with no own work may print on a kept Profile
   statement instead: `profileCites: { "<item>": { attributes: [id] } }` on
@@ -192,7 +220,7 @@ is no Links Section.
 - `keeps`: what the job seeker chose to keep, `{ item, said, on }`, their
   words quoted. Start every rebuild from the last Base Resume's `keeps`; a
   kept item stays on the page until the job seeker says to drop it, and
-  Quality bar K1, W2 and D2 let it through. When a kept item doesn't fit,
+  Quality bar H7 lets it through, and suggestions W2 and D2 never cut it. When a kept item doesn't fit,
   ask the job seeker what gives (#765: "Change the rules and decisions made
   already. Adapt if needed rather than removing the rule.").
 
@@ -214,7 +242,7 @@ label (#768; a Draft's name reaches any service it is uploaded to). When the bui
 page, or something new needs room, make it in this order:
 
 1. **Tighten spills.** Reword each Bullet whose last line holds a word or
-   two until it fits one line less. Shortening follows Quality bar D1–D3 and Build rules D4 below:
+   two until it fits one line less. Shortening follows D1 and D4 ([wording.md](wording.md), Truth qualifiers):
    truth qualifiers and numbers stay whole, detail lists go.
 2. **Cut Bullets, weakest first**, each to its Experience's Story card:
    1. Bullets mapped to no Requirement.
@@ -246,52 +274,32 @@ rather than a bare name.
 
 ## Leftover space
 
-Leftover space is filled only by Quality bar W2 and Build rules W3, and a page
-that still looks sparse is reported to the job seeker (W5), never padded.
+Leftover space is filled by suggestions W2 (Quality bar) and W3 (below), and
+a page that still looks sparse is reported to the job seeker (W5), never
+padded.
 
-## Build rules
+## Build suggestions
 
-These eight rules moved here from the Quality bar (#1039, #1037 D8, 2026-11-30:
-"Yes to all merges and moves"). They govern how a Draft is built, not how the
-page reads, so no reviewer or `verify` check read them. Their ids and wording
-are unchanged except where noted. Every one is checked by the writer.
+How a Draft is built, not how the page reads. Suggestions since #1045 (sort
+approved 2026-12-01, Q-1045-1): nothing checks them and none blocks a Draft.
+Their ids are kept. D4 moved to [wording.md](wording.md), Truth qualifiers;
+B7 to `SKILL.md`, step 9.
 
-- **P4. Every story gets a bullet-quality Framing; the page carries only the
-  ones that answer the Base Resume's thesis.** Writing a story to bullet
-  quality is never skipped. A Framing left off the page is routed, by name,
-  to a Story card, a Case study or LinkedIn copy. The build report lists each
-  confirmed story not on the page and the channel it is kept for. Source:
-  research P4, reworded against ADR 0006; the job seeker, 2026-10-08
-  ("agree").
-- **D4. Cut a bullet, not a qualifier.** When space is short, drop the
-  weakest whole bullet before shortening any bullet past Quality bar D1.
-- **W3. Backfill order.** (1) A Position of Responsibility or leadership item
-  with a stated scale, relevant ones first. (2) Skills items that pass
-  Quality bar K1. Entrance-exam scores are never backfill (Quality bar E1).
-- **W5. Report a sparse page; never pad it.** When the page still looks sparse
-  after Quality bar W2 and W3, show the job seeker the items W2 rejected and
-  why, and let them choose between white space and a weaker item.
-- **S4. No age cutoff for a college-era entry.** It is cut for failing a
-  gate, not for its year; school-era entries follow Quality bar W4.
-- **S6. Flag an entry whose date against college enrollment is unknown,**
-  rather than including or excluding it silently.
-- **B3. Skills considers the union of the target families' keywords.** The
-  most frequent requirement terms across both target families, in the
-  postings' own spelling, are the candidates. Quality bar K1 decides which
-  print, K2 how they are grouped, T1 that tools print here and not in
-  Bullets. Nothing is added for coverage alone. List which family each Skills
-  item serves. Source: research B3, kept as the intake rule by the job
-  seeker on 2026-10-08 ("3a. agree"), who disagreed with dropping it.
-- **B7. Each Application records its title family.** Every Application
-  carries the `title_family` of its posting (GTM engineering / RevOps, or
-  Founder's Office / BizOps), so `/yaarjoy-navi-log-outcome` can compare
-  screening by family and show whether one Base serves both of them. The
-  `applications` row has `title_family` before it is `applied`. The Cover
-  letter, Form answers and Outreach message carry the posting's own title and
-  top Requirements (ADR 0006). Source: research B7, title-family half only;
-  the job seeker, 2026-10-08 ("agree"). Sales Engineer left the families on
-  2026-11-30 (#1037 D9: "sales engineeer shouldnt be included. thats
-  completely different job.").
+- **P4.** Every story gets a bullet-quality Framing; one left off the page
+  is routed by name to a Story card, a Case study or LinkedIn copy, and the
+  build report lists it (#83).
+- **W3. Backfill order:** a leadership item with a stated scale, then Skills
+  items that pass Quality bar H7. Entrance-exam scores are never backfill
+  (E1) (#63).
+- **W5.** A page still sparse after W2 and W3: show the job seeker the items
+  W2 rejected and why, and let them choose (#63).
+- **S4.** A college-era entry is cut for failing a gate, not for its year
+  (commit ec21a86).
+- **S6.** Flag an entry whose date against college enrollment is unknown
+  (commit ec21a86).
+- **B3.** Skills candidates are the most frequent requirement terms across
+  both target families, in the postings' own spelling; H7 decides which
+  print. Nothing is added for coverage alone (#83).
 
 ## Verify
 
@@ -300,7 +308,7 @@ as in SKILL.md step 7. With the PDF, it also measures the page. A
 `layout-edge` or `layout-gap` finding is a template bug: fix
 `resume/template.tex`, rebuild, and add the case to `resume/layout.test.ts`.
 Its resolution is that fix, never an acceptance.
-A `repeated-verb` finding (Quality bar V1) is fixed before the Draft is
+A `repeated-verb` finding (Quality bar H8) is fixed before the Draft is
 shown: give the Bullet its own verb that still fits its Fact, rebuild, and
 verify again. The job seeker is never asked about it.
 
@@ -328,8 +336,8 @@ page opened with `--fit` (Fit check step 6), on the Job's tab first (#1010).
 4. **Work the list** the job seeker sends: account for every item. Apply
    each action at its reach (*Claude picks* means yours to choose: the
    narrowest the note reads as, D10 of #1010): *this item* or *this section* edits the
-   Selection; *every Resume* is a rule, proposed as a Claim limit or a
-   Quality bar line on their yes. Route each thought: a career story or
+   Selection; *every Resume* is proposed as a Claim limit, or by the Quality
+   bar's Adding a rule test as a rule or a suggestion, on their yes. Route each thought: a career story or
    correction goes through `/yaarjoy-navi-ingest`; an idea for Navigator
    becomes a proposed issue; a critique of a choice is answered, and a
    repeat becomes a proposed rule. Rebuild, verify, rebuild the page, and
@@ -398,8 +406,10 @@ Off until the job-needs tally reaches 10 Shares and the job seeker confirms
 its list (SKILL.md step 2, #234): the old list holds needs cut to the job
 seeker's own history, which biased the reviewer (#230, R5). After that it is optional: the job seeker asks
 for it. Then dispatch the `yaarjoy-navi-resume-review` agent with the PDF path, the
-target (the base's Requirement list and market) and the Quality bar path. Pass nothing from the Portfolio: its read is cold
-on purpose. Then, for each item in its report:
+target (the base's Requirement list and market) and the Quality bar path. It
+judges the three standard-reading rules (R1–R3) and nothing else: the hard
+core is `verify`'s, and suggestions bind no one (#1045). Pass nothing from the
+Portfolio: its read is cold on purpose. Then, for each item in its report:
 
 - **Flag**: fix the wording and rebuild, or, when the flag rests on a
   Portfolio fact the reviewer can't see, write down why it stands.

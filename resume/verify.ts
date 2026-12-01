@@ -94,7 +94,7 @@ const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
 // Words that tell the reader a number comes from memory. "Estimated", put
 // before the number, was the Resume's form until #1043; a Resume now carries none
-// of these words (Quality bar O2), so RECALLED_WORD finds them there.
+// of these words (Quality bar H6), so RECALLED_WORD finds them there.
 const RECALLED_WORD = /\bestimated\b|\brecalled\b|\bfrom memory\b/i;
 const RECALLED_SAID = /\brecalled\b|\bfrom memory\b|\bestimated?\b/i;
 
@@ -212,7 +212,7 @@ export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLi
     const solo = c.text.match(SOLO);
     if (solo) add("solo-wording", `"${solo[0]}" says the work was done alone: state what was done, not that it was done alone`);
 
-    if (opts.lineEvidence && RECALLED_WORD.test(c.text)) add("recalled-word", `"${c.text.match(RECALLED_WORD)![0]}" tells the reader a figure is recalled: print the figure with its precision hedge only (Quality bar O2)`);
+    if (opts.lineEvidence && RECALLED_WORD.test(c.text)) add("recalled-word", `"${c.text.match(RECALLED_WORD)![0]}" tells the reader a figure is recalled: print the figure with its precision hedge only (Quality bar H6)`);
     const numbers = db.query(`SELECT fact_id, value, precision, basis, unit, fx_low, fx_high, fx_source FROM builder_fact_number WHERE fact_id IN (${ph})`).all(...c.facts) as FactNumber[];
     const values = numbers.flatMap((x) => (x.value == null ? [] : [x.value]));
     const stated = facts.flatMap((f) => numbersIn(f.statement).map((n) => n.value));
@@ -356,7 +356,7 @@ export function verifyLinks(db: Database, links: { where: string; url: string }[
   return findings;
 }
 
-// Quality bar K1 (#756). A Skill prints when the profile backs it by own work:
+// Quality bar H7 (was K1, #756). A Skill prints when the profile backs it by own work:
 // an outcome reading (a work file, a graded course project with its file, a
 // confirmed Fact). A degree or a role alone only implies it: it counts for
 // matching and the Gap report, never for print. A whole-person ability (under ESCO's
@@ -400,7 +400,7 @@ export function verifySkills(db: Database, content: ResumeContent): Finding[] {
   return findings;
 }
 
-// Quality bar V1 (#1010 D21): within one Entry, no two Bullets open with the
+// Quality bar H8 (was V1, #1010 D21): within one Entry, no two Bullets open with the
 // same verb, so the lines stay distinct on a skim. Checked on every build.
 export function verifyVerbs(content: ResumeContent): Finding[] {
   const findings: Finding[] = [];
@@ -408,7 +408,7 @@ export function verifyVerbs(content: ResumeContent): Finding[] {
     const seen = new Map<string, number>();
     (e.bullets ?? []).forEach((b: { text: string }, i: number) => {
       const verb = b.text.trim().split(/[\s:;,]+/)[0].toLowerCase();
-      if (seen.has(verb)) findings.push({ check: "repeated-verb", where: `${sec.type}: ${e.org ?? e.school}, bullet ${i + 1}`, message: `opens with "${verb}", like bullet ${seen.get(verb)! + 1} of the same entry: give it its own verb (Quality bar V1)` });
+      if (seen.has(verb)) findings.push({ check: "repeated-verb", where: `${sec.type}: ${e.org ?? e.school}, bullet ${i + 1}`, message: `opens with "${verb}", like bullet ${seen.get(verb)! + 1} of the same entry: give it its own verb (Quality bar H8)` });
       else seen.set(verb, i);
     });
   }
@@ -493,7 +493,7 @@ export function verifyProfile(db: Database, content: ResumeContent): Finding[] {
       const where = `skills: ${g.label}, ${item}`;
       if (!g.items.includes(item)) { findings.push({ check: "profile-out-of-place", where, message: `"${item}" is cited but not printed in this Skills line` }); continue; }
       const kind = (db.query("SELECT kind FROM builder_skill_profile WHERE name = ?").get(item) as { kind: string } | null)?.kind;
-      if (kind === "tool") { findings.push({ check: "profile-out-of-place", where, message: `"${item}" is a Tool: a Profile statement never backs one (Quality bar K1)` }); continue; }
+      if (kind === "tool") { findings.push({ check: "profile-out-of-place", where, message: `"${item}" is a Tool: a Profile statement never backs one (Quality bar H7)` }); continue; }
       const { findings: f, experiences } = profileCiteFindings(db, cite, where);
       findings.push(...f);
       texts.push({ where, text: item, experiences });
@@ -520,7 +520,7 @@ export function verifyProfile(db: Database, content: ResumeContent): Finding[] {
   return findings;
 }
 
-// Quality bar U1: the Summary's line budget is set before it is written, two
+// Quality bar H4 (was U1): the Summary's line budget is set before it is written, two
 // printed lines, the Profile line included (the job seeker, 2026-11-29, #1035).
 // Counted from the PDF's text: the lines between the SUMMARY heading and the next
 // Section heading, the template's own titles (template.tex), so a wrapped line
@@ -539,8 +539,10 @@ export function summaryLines(pdfText: string): number | null {
   return n;
 }
 
-// Quality bar D5: a Bullet runs on one printed line. Counted from the PDF's text:
+// Quality bar H4 (was D5): a Bullet runs on at most BULLET_MAX_LINES printed lines (#1045,
+// reversing #1043's one line). Counted from the PDF's text:
 // the lines from a "•" up to the next "•", Section heading or entry line (org | title | dates).
+export const BULLET_MAX_LINES = 2;
 export function bulletLines(pdfText: string): { start: string; lines: number }[] {
   const out: { start: string; lines: number }[] = [];
   let cur: { start: string; lines: number } | null = null;
@@ -561,9 +563,9 @@ export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages
   const findings = [...verifyClaims(db, claimsOf(content), { lineEvidence: true }), ...verifyLinks(db, links), ...verifySkills(db, content), ...verifyVerbs(content), ...verifyProfile(db, content)];
   if (pdf && pdf.pages !== 1) findings.push({ check: "page-count", where: "PDF", message: `${pdf.pages} pages; every Resume is one page` });
   const n = pdf?.text ? summaryLines(pdf.text) : null;
-  if (n != null && n > SUMMARY_MAX_LINES) findings.push({ check: "summary-lines", where: "summary", message: `prints ${n} lines; the Summary, Profile line included, fits in ${SUMMARY_MAX_LINES} (Quality bar U1)` });
+  if (n != null && n > SUMMARY_MAX_LINES) findings.push({ check: "summary-lines", where: "summary", message: `prints ${n} lines; the Summary, Profile line included, fits in ${SUMMARY_MAX_LINES} (Quality bar H4)` });
   if (pdf?.text) {
-    for (const b of bulletLines(pdf.text)) if (b.lines > 1) findings.push({ check: "bullet-lines", where: `bullet "${b.start}"`, message: `prints ${b.lines} lines; a Bullet runs on one printed line (Quality bar D5)` });
+    for (const b of bulletLines(pdf.text)) if (b.lines > BULLET_MAX_LINES) findings.push({ check: "bullet-lines", where: `bullet "${b.start}"`, message: `prints ${b.lines} lines; a Bullet runs on at most ${BULLET_MAX_LINES} printed lines (Quality bar H4)` });
   }
   return findings;
 }

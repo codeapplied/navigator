@@ -88,7 +88,7 @@ test("a recalled number needs the claim to say it is recalled", () => {
   expect(check("Managed a roughly ₹3 lakh budget.")).toEqual(["missing-recalled"]);
 });
 
-test("a Resume carries no 'estimated' or 'recalled' word: the precision hedge alone covers a recalled figure (Quality bar O2, #1043)", () => {
+test("a Resume carries no 'estimated' or 'recalled' word: the precision hedge alone covers a recalled figure (Quality bar H6, #1043)", () => {
   const db = seeded();
   const f = addFact(db, 1, "Built it in about 3 hours; by hand it would take 1-2 weeks.", [[3, "approx", "recalled"], [1, "approx", "recalled"], [2, "approx", "recalled"]]);
   const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }], { lineEvidence: true }).map((x) => x.check);
@@ -98,7 +98,15 @@ test("a Resume carries no 'estimated' or 'recalled' word: the precision hedge al
   expect(check("Built it in 3 hours versus roughly 1-2 weeks by hand.")).toEqual(["missing-hedge"]);
 });
 
-test("a Bullet over one printed line is a finding (Quality bar D5, #1043)", () => {
+test("a Bullet over two printed lines is a finding; two lines pass (Quality bar H4, #1045 reversing #1043's one)", () => {
+  const content: ResumeContent = { person: PERSON, sections: [] };
+  const text = (wraps: number) => "EXPERIENCE\nElocity | Associate | 2026\n• Long bullet\n" + "more\n".repeat(wraps) + "SKILLS\nA: b";
+  const bulletFindings = (wraps: number) => verifyResume(seeded(), content, { pages: 1, links: [], text: text(wraps) }).filter((f) => f.check === "bullet-lines");
+  expect(bulletFindings(1)).toHaveLength(0);
+  expect(bulletFindings(2)).toHaveLength(1);
+});
+
+test("a Bullet's printed lines are counted up to the next Bullet, Section or entry line", () => {
   const text = "Name\nEXPERIENCE\nElocity | Associate | Apr 2026 - Aug 2026\nAbout line\n• Short bullet\n• Long bullet that wraps\nonto a second line\nEasy Flux | Intern | 2025\n• Another\nSKILLS\nA: b";
   expect(bulletLines(text)).toEqual([
     { start: "Short bullet", lines: 1 },
@@ -193,7 +201,7 @@ test("a Skills item is checked as its group's kind, and must be in the Portfolio
   ]);
 });
 
-test("a Skill prints when own work backs it, anywhere in the Portfolio; never when a degree or role only implies it, or as a whole-person ability (Quality bar K1)", () => {
+test("a Skill prints when own work backs it, anywhere in the Portfolio; never when a degree or role only implies it, or as a whole-person ability (Quality bar H7)", () => {
   const db = seeded();
   const hygiene = addProfileSkill(db, "implement data quality processes", "outcome 5");
   const analysis = addProfileSkill(db, "perform data analysis", "programme 5, outcome 5");
@@ -226,7 +234,7 @@ test("a trade skill the job seeker named prints though ESCO files it under a who
   expect(verifySkills(db, content).map((f) => f.check)).toEqual(["skill-whole-person"]);
 });
 
-test("a Tool prints only when a Bullet on the page cites a Fact that shows it; its name need not be in the Bullet (Quality bar K1)", () => {
+test("a Tool prints only when a Bullet on the page cites a Fact that shows it; its name need not be in the Bullet (Quality bar H7)", () => {
   const db = seeded();
   const enrich = addFact(db, 1, "Found contacts with Hunter, RocketReach and HubSpot.");
   const unshown = addFact(db, 1, "Built a Clay table.");
@@ -556,7 +564,7 @@ test("a $ figure needs an INR Fact number with that year's rate range, and sits 
   expect(check("Ran a roughly $2,000 budget")).toEqual(["unrecorded-conversion"]);
 });
 
-test("two Bullets of one Entry opening with the same verb are a repeated-verb finding (Quality bar V1, #1010)", () => {
+test("two Bullets of one Entry opening with the same verb are a repeated-verb finding (Quality bar H8, #1010)", () => {
   const content = { person: {}, sections: [{ type: "experience", entries: [{ org: "Elocity", bullets: [{ text: "Built a waterfall", facts: [1] }, { text: "Ran outbound", facts: [1] }, { text: "Built: lead scoring", facts: [1] }] }, { org: "Easy Flux", bullets: [{ text: "Built a catalogue", facts: [1] }] }] }] } as any;
   const f = verifyVerbs(content);
   expect(f).toHaveLength(1);
@@ -644,7 +652,7 @@ test("a background-only Skill prints when a Profile statement backs it; a whole-
 });
 
 import { summaryLines, bulletLines } from "./verify";
-test("the Summary's printed lines are counted up to the next Section heading (Quality bar U1, #1035)", () => {
+test("the Summary's printed lines are counted up to the next Section heading (Quality bar H4, #1035)", () => {
   expect(summaryLines("Name\nSUMMARY\nline one\nline two\nEXPERIENCE\nElocity")).toBe(2);
   expect(summaryLines("SUMMARY\none\ntwo\nthree\nLEADERSHIP & ACTIVITIES\nx")).toBe(3);
   expect(summaryLines("no summary here")).toBeNull();
