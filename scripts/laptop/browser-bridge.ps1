@@ -211,9 +211,14 @@ function Get-BlockedHint([string]$Owner, [int]$Port) {
   return "Close $Owner (or end it in Task Manager), then run this again."
 }
 
-function Start-NavigatorChrome([int]$OnPort = $Port, [string]$Dir = $ProfileDir) {
-  Start-Process -FilePath $ChromePath -ArgumentList "--remote-debugging-port=$OnPort", "--user-data-dir=`"$Dir`""
+function Start-NavigatorChrome([int]$OnPort = $Port, [string]$Dir = $ProfileDir, [string[]]$Extra = @()) {
+  Start-Process -FilePath $ChromePath -ArgumentList (@("--remote-debugging-port=$OnPort", "--user-data-dir=`"$Dir`"") + $Extra)
 }
+
+# Flags for Claude's own Chrome (#1050): a background tab of the first Chrome stopped
+# answering Page.enable while Playwright attached (two tabs in one run, none in
+# another), so browser_tabs never finished. These keep tabs of this Chrome awake.
+$script:PwChromeFlags = @('--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling,Frozen')
 
 # The second Chrome (#1050): its own port and profile, no human tabs, driven only
 # by Playwright. The first Chrome keeps the job seeker's tabs; a tab of it that
@@ -231,7 +236,7 @@ function Initialize-PwChrome {
   if (-not $owner) {
     Write-Status chrome "starting Claude's Chrome (profile $PwProfileDir, port $PwPort)"
     Set-Row 'Claude Chrome' '..' 'Opening Claude''s own Chrome.'
-    Start-NavigatorChrome $PwPort $PwProfileDir
+    Start-NavigatorChrome $PwPort $PwProfileDir $script:PwChromeFlags
   }
   if (Wait-ChromeVersion $PwPort) { Set-Row 'Claude Chrome' 'OK' 'Claude''s own Chrome is open.'; return $true }
   Write-Status chrome "FAIL: Claude's Chrome didn't open port $PwPort within 20 s."

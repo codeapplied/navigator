@@ -151,7 +151,7 @@ export function diagnose(p: Probes): Step[] {
     const named = p.playwright.stalled.length ? ` Tab(s) Playwright never finished attaching to: ${p.playwright.stalled.join(", ")}.` : "";
     steps.push({ hop: "playwright", ok: false, detail: `${p.playwright.detail}.${named}`,
       fix: p.playwright.stalled.length
-        ? "Playwright waits on that tab, so every call hangs. Use the dedicated Playwright Chrome (port 9224, no human tabs), or close that tab."
+        ? "Chrome gave no answer to Playwright for those background tabs (which tabs varies between runs), so every call hangs. Use the dedicated Playwright Chrome (port 9224, no human tabs, tabs kept awake by launch flags)."
         : "Run the doctor again; if it repeats, run Playwright's server with DEBUG=pw:protocol and look for a page with no Page.createIsolatedWorld." });
     return steps;
   }
