@@ -69,14 +69,14 @@
               "facts": []
             },
             {
-              "text": "Tested AI web-scraping against purpose-built scrapers and kept those: better on multi-page results, cheaper",
+              "text": "Compared AI web-scraping with purpose-built scrapers and kept the scrapers for better multi-page results at lower cost",
               "facts": [
                 14,
                 41
               ]
             },
             {
-              "text": "Timed outreach to buying signals, sent from my own mailbox: 132 threads to 65 contacts at 38 organizations, 61 (46%) drew an outside reply",
+              "text": "Timed outreach to buying signals: 132 threads to 65 contacts at 38 organizations, 61 (46%) drew an outside reply",
               "facts": [
                 252,
                 345
@@ -142,7 +142,7 @@
               ]
             },
             {
-              "text": "Ran Microsoft 365 procurement talks with 4 IT vendors over 18 days: calls with all four, per-user rates from one, an Elocity account opened with another; handed the CEO and CTO a status table of contact, status, next step, open item",
+              "text": "Ran Microsoft 365 procurement talks with 4 IT vendors over 18 days (calls with all four, per-user rates from one, an Elocity account with another) and handed the CEO and CTO a status table",
               "facts": [
                 341
               ]
@@ -150,12 +150,6 @@
             {
               "text": "Sourced a hard-to-find circuit breaker: 102 emails drew replies from 12 distributors within a day, 4+ with price and lead time",
               "facts": []
-            },
-            {
-              "text": "Prioritized requests from the reps and the founder by impact and declined some",
-              "facts": [
-                260
-              ]
             }
           ],
           "about": {
@@ -313,7 +307,11 @@
             "Dashboarding and reporting",
             "Lead scoring and routing",
             "Lead lifecycle management",
-            "A/B testing"
+            "A/B testing",
+            "Pipeline forecasting",
+            "Marketing attribution",
+            "Territory planning",
+            "Revenue operations strategy"
           ]
         },
         {
@@ -324,6 +322,7 @@
             "Waterfall enrichment",
             "Pipedrive",
             "HubSpot",
+            "Salesforce",
             "Clay",
             "Apollo",
             "LinkedIn Sales Navigator"
@@ -355,7 +354,7 @@
   ],
   "keeps": [
     {
-      "item": "Elocity: ranking requests and the AI-agent tooling as own idea (Facts 260, 366)",
+      "item": "Elocity: the AI-agent tooling as own idea (Fact 366)",
       "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
       "on": "2026-11-13"
     },
