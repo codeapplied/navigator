@@ -218,7 +218,7 @@ CREATE TABLE workstream_fact (workstream_id INTEGER REFERENCES workstream(id), f
 -- 'believe' (their own view), 'quoting' (someone else's words, speaker_party_id
 -- and source_artifact_id required, viewpoint_quoting_gate_*). No 'did': what
 -- they did is a Fact. NULL = not read back yet (the rows made before #1076).
--- Never feeds a Bullet (#1075 D2).
+-- Never backs a Resume Bullet (#1075 D2).
 CREATE TABLE viewpoint (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   statement TEXT NOT NULL,

@@ -145,7 +145,8 @@ one Experience's own work stays a `context` row, `section='learned'`.
 row made before #1076). `quoting` needs `speaker_party_id` (a `party` row) and
 `source_artifact_id` (an `artifact` row holding the speaker's own words): the
 `viewpoint_quoting_gate_*` triggers refuse it otherwise. A `did` claim is a
-`fact`, so `stance` has no `did`; a viewpoint never feeds a Bullet (#1075 D2).
+`fact`, so `stance` has no `did`; a viewpoint never backs a Resume Bullet,
+only the profile line (`resume/verify.ts`, `verifyProfile`; #1075 D2).
 
 **`goal`**: something the job seeker wants to `learn`, `build` or become
 (`role`), with `progress` open/done/dropped; `experience_id` is set once it
