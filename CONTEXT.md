@@ -226,7 +226,7 @@ _Avoid_: Block, group
 A Resume's record, per Section, of every confirmed Experience (or Skill) it used and every one it left out, each left-out one with its reason and the Facts behind it. Logged with the Resume, so a Section passed over unread shows in the log.
 
 **Viewpoint**:
-A view the job seeker holds on their field, confirmed in their own words. It is an opinion, not something that happened, so it is never a Fact; a Document may state it as their view, and ties it to the Facts that show it in practice.
+A view the job seeker holds on their field, confirmed in their own words. It is an opinion, not something that happened, so it is never a Fact; a Document may state it as their view, and ties it to the Facts that show it in practice. Its **stance** says how they hold it: *saw* (watched it happen), *believe* (their own view) or *quoting* (someone else's words, naming who said it and where). A *did* claim is a Fact, never a Viewpoint, and a Bullet rests on Facts, never on a Viewpoint (#1075 D2).
 _Avoid_: Belief, philosophy, learning (a learning comes from one Experience's own work)
 
 **Goal**:
