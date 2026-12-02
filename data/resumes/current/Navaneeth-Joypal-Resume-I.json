@@ -226,7 +226,7 @@
               ]
             },
             {
-              "text": "Selected title keywords using Python to see which words tracked best-seller rank: one list served every product in the line",
+              "text": "Ran a Python correlation of title keywords against Best Seller Rank and reviews; one ranked list served every product in the line",
               "facts": [
                 85,
                 86,
@@ -278,7 +278,7 @@
         {
           "org": "Research Scholars Day, IIT Madras",
           "title": "Cultural Core (Head/Organizer)",
-          "dates": "2019",
+          "dates": "Jan 2019",
           "bullets": [
             {
               "text": "Organized the closing Cultural Day at IIT Madras's Research Scholars Day: a multi-stage show for 150 performers; negotiated Red Bull in as an in-kind sponsor for branding and stall space",
@@ -287,7 +287,8 @@
                 177,
                 178,
                 181,
-                179
+                179,
+                549
               ]
             }
           ]
