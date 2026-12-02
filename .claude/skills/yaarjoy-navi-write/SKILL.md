@@ -243,8 +243,9 @@ Done when every part cites something and passes every Honesty rule.
 
 Then run `bun resume/verify.ts <content.json> [the PDF]`. It reports and never
 blocks. Read every finding, then fix the Document or accept the finding and
-write down why. A `claim-limit-prose` line is a limit only you can check:
-write down how you checked it.
+write down why. The one `claim-limit-prose` line is a count of limits only you can check: run
+`bun resume/verify.ts --limits <content.json>`, read the whole list before any
+Draft is shown, and write down how you checked it (#1073).
 
 Done when every finding is fixed, or has a written resolution.
 

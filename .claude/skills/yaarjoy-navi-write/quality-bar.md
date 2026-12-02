@@ -9,7 +9,8 @@ So only two kinds of rule remain (#1045 D1, sort approved 2026-12-01, Q-1045-1
 "yes, as posted"):
 
 - **Hard core**: `verify` or the parse check catches it, and failing it is a
-  reason to reject. A finding is fixed before any Draft is shown.
+  reason to reject. A finding is fixed before any Draft is shown. The prose
+  Claim limits print as one summary line; `verify --limits` lists them (#1073).
 - **Standard reading**: the three rules with interview or hire evidence
   (`docs/research/resume-first-screen-reading.md`). The cold reviewer
   (`yaarjoy-navi-resume-review`) judges these and nothing else; the writer
