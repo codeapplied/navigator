@@ -24,7 +24,7 @@ the same three ingredients in another order. Which verb leads is the rule
 below.
 
 - Open with an action verb from the bank below.
-- 1–2 lines.
+- 1–3 lines (H4, #1071).
 - No first-person pronouns (a Resume; letters and messages are first person).
 - Active voice: "shipped projects ahead of schedule".
 - State what changed, not what the role covered.
@@ -229,7 +229,7 @@ answer to the ownership ceiling in `SKILL.md`.
 - US spelling.
 - Active voice, and specific: a real count, never "various".
 - Quantified where a real metric exists, and never invented.
-- 1–2 lines.
+- 1–3 lines (H4, #1071).
 - Its verb and its point aren't repeated by another Bullet in the Entry.
 - Its ownership matches what the cited Fact's `ownership` says, or, for a
   line resting on Line evidence, the record's `ownership` (#815).

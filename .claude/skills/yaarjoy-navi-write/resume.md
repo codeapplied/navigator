@@ -192,9 +192,12 @@ is no Links Section.
 - Within a Section, order Entries most-recent-first (by end date, or start
   date if ongoing). Nothing else orders them.
 - Bullets per Entry: no count band; each proves something no other Bullet
-  proves (Quality bar suggestion C1) and prints on at most 2 lines (H4), and
-  an Entry admitted by a hold-back path below gets one line, no XYZ. An Entry
-  with less to say stays short.
+  proves (Quality bar suggestion C1) and prints on at most 3 lines (H4, #1071),
+  and an Entry admitted by a hold-back path below gets one line, no XYZ. An
+  Entry with less to say stays short. The longer a Section's Bullets run, the
+  fewer it keeps: Claude picks each Section's count so the Resume fits one page
+  and the Summary keeps its line budget, and the job seeker corrects it on the
+  review page (#1071 D2, D3; no fixed numbers).
 - Education: the market's lines per E1 and E2 (Base Resume, above). A gloss goes on the
   `degreeField` line and cites its ranking or accreditation Fact, so
   `verify` checks its numbers. `location` is its own field, never part of
