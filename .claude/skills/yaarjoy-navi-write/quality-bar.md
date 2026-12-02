@@ -37,7 +37,7 @@ words.
 | H4 | No long block: the Summary, Profile line included, at most 2 printed lines; a Bullet at most 2 | `summary-lines`, `bullet-lines` | #157, #1035 (was U1, U3's length); #63, #1043 (was D5) |
 | H5 | Every link opens | `link-not-linkable` | #83 (was P5) |
 | H6 | No "estimated" or "recalled" word: a recalled figure prints with its precision hedge only | `recalled-word` | #1043 (was O2's word half) |
-| H7 | A Skill or a Tool prints when a confirmed Fact is linked to it; a Tool also on the job seeker's "can use today" | `skill-not-linked`, `skill-not-backed`, `skill-whole-person`, `profile-out-of-place` | #756, #773, #1010 D23 (was K1), #1056 |
+| H7 | A Skill or a Tool prints when a confirmed Fact is linked to it; a Tool also on the job seeker's "can use today" | `skill-not-linked`, `skill-not-backed`, `skill-whole-person`, `profile-out-of-place` | #756, #773, #1010 D23 (was K1), #1056, #1066 |
 | H8 | No two Bullets of one Entry open with the same verb | `repeated-verb` | #1010 D21 (was V1) |
 
 **H4** reverses #1043's one-line Bullet (#1045, Q-1045-1): research finds
@@ -59,7 +59,27 @@ this again."
 
 No Bullet on the page needs to show a printed term, and no outcome reading
 needs to back a Skill (#1056 D2): the linked Fact is what an interviewer's
-probe lands on, and a term with nothing behind it stays off (#1056 D5). A
+probe lands on.
+
+**The family step** (#1066 D1, the job seeker, 2026-12-02: "bring the logic
+into and do the heavy lifting"): a keyword (from a posting, a review tool's
+list or a Gap report) with no linked Fact is first mapped to the confirmed
+Facts of the same job family, never searched only for its exact words. A CRM
+Fact (Pipedrive, HubSpot administration) backs a CRM product (Salesforce);
+routing and account-ownership Facts back territory planning; stage
+conversion and velocity Facts back pipeline analytics. For each keyword the
+family backs, draft one Fact and one Skill that name the Facts they rest on
+and their honest limit, and put all of them to the job seeker in one
+Read-back. A confirmed one prints; a declined one stays off. A confirmed
+Fact is never rewritten to say the opposite of what happened (D2): the
+family Fact sits beside it and states the limit ("built no forecast model",
+Fact 352 unchanged), because the Resume check traces every claim to a Fact.
+The statement is a Skills-line word, never a Bullet, unless an episode backs
+a Bullet (D3; tier a, b unchanged).
+
+Only after the family step finds nothing, a term with nothing behind it
+stays off (#1056 D5, reversed in part by #1066 D1: it now holds after the
+family step has been tried). A
 Tool the job seeker says they can use today prints on that word, saved as a
 confirmed Fact with `skill.proficiency` `can use today` (#1010 D23). A Skill
 needs its profile skill, so a whole-person ability (empathy, persuasion,

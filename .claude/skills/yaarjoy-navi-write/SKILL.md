@@ -116,7 +116,11 @@ H7). The profile drives the Skills line: `bun scripts/portfolio/profile.ts
 candidates` lists each skill own work backs that no Skill names yet; propose
 a Skill for each (in the target postings' words), linked to the confirmed
 Fact that shows it, since only a linked Fact prints it; or show a
-whole-person one through Bullets. For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
+whole-person one through Bullets. Before declining any keyword a posting or a
+review tool lists, run the family step (Quality bar H7, #1066): map it to the
+confirmed Facts of the same job family, draft its Fact and Skill with the
+limit, and put them in one Read-back; a keyword is Gap or "stays off" only
+after that finds nothing. For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
 a skill there is background only (tier c), so it is no Gap, and its line asks the job seeker
 for an episode that would show it. Also read
 `builder_attribute` in full, the learnings (`builder_context`,
