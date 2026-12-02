@@ -98,12 +98,13 @@ test("a Resume carries no 'estimated' or 'recalled' word: the precision hedge al
   expect(check("Built it in 3 hours versus roughly 1-2 weeks by hand.")).toEqual(["missing-hedge"]);
 });
 
-test("a Bullet over two printed lines is a finding; two lines pass (Quality bar H4, #1045 reversing #1043's one)", () => {
+test("a Bullet over three printed lines is a finding; three lines pass (Quality bar H4, #1071 reversing #1045's two)", () => {
   const content: ResumeContent = { person: PERSON, sections: [] };
   const text = (wraps: number) => "EXPERIENCE\nElocity | Associate | 2026\n• Long bullet\n" + "more\n".repeat(wraps) + "SKILLS\nA: b";
   const bulletFindings = (wraps: number) => verifyResume(seeded(), content, { pages: 1, links: [], text: text(wraps) }).filter((f) => f.check === "bullet-lines");
   expect(bulletFindings(1)).toHaveLength(0);
-  expect(bulletFindings(2)).toHaveLength(1);
+  expect(bulletFindings(2)).toHaveLength(0);
+  expect(bulletFindings(3)).toHaveLength(1);
 });
 
 test("a Bullet's printed lines are counted up to the next Bullet, Section or entry line", () => {

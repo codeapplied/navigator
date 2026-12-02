@@ -34,7 +34,7 @@ words.
 | H1 | One page | `page-count` | spec decision 5 (commit 258a694) |
 | H2 | Every parser reads every Section | parse check (`resume/parse-check.ts`) | commit 540fff7 |
 | H3 | Layout floors: margins of 0.5in, Section bars on the margins, no stray blank line above a rule | `layout-edge`, `layout-gap` | #63 (was W1's floors) |
-| H4 | No long block: the Summary, Profile line included, at most 2 printed lines; a Bullet at most 2 | `summary-lines`, `bullet-lines` | #157, #1035 (was U1, U3's length); #63, #1043 (was D5) |
+| H4 | No long block: the Summary, Profile line included, at most 2 printed lines; a Bullet at most 3 | `summary-lines`, `bullet-lines` | #157, #1035 (was U1, U3's length); #63, #1043 (was D5); #1071 (Bullet 2 to 3) |
 | H5 | Every link opens | `link-not-linkable` | #83 (was P5) |
 | H6 | No "estimated" or "recalled" word: a recalled figure prints with its precision hedge only | `recalled-word` | #1043 (was O2's word half) |
 | H7 | A Skill or a Tool prints when a confirmed Fact is linked to it; a Tool also on the job seeker's "can use today" | `skill-not-linked`, `skill-not-backed`, `skill-whole-person`, `profile-out-of-place` | #756, #773, #1010 D23 (was K1), #1056, #1066 |
@@ -42,7 +42,12 @@ words.
 
 **H4** reverses #1043's one-line Bullet (#1045, Q-1045-1): research finds
 1-2 lines per Bullet (`docs/research/resume-solid-bullets-and-polish.md`) and
-no evidence for one; one line stays a suggestion (D5).
+no evidence for one; one line stays a suggestion (D5). #1071 D1 reverses #1045's
+2-line Bullet cap to 3, on the job seeker's word, 2026-12-02: "3 lines are fine,
+note that from now on" (the research above finds 3+ too long; the job seeker
+decided against it). The Summary stays at 2. Because a Bullet may run longer,
+fewer Bullets fit a Section: the build picks each Section's Bullet count to fit
+one page (#1071 D2, D3; `resume.md`, Bullets per Entry).
 
 **H6** keeps the job seeker's word, 2026-11-30 (#1043): "do you think the
 resume should sound like this is recalled figure. change it. i dont want hear

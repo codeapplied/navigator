@@ -529,10 +529,10 @@ export function summaryLines(pdfText: string): number | null {
   return n;
 }
 
-// Quality bar H4 (was D5): a Bullet runs on at most BULLET_MAX_LINES printed lines (#1045,
-// reversing #1043's one line). Counted from the PDF's text:
+// Quality bar H4 (was D5): a Bullet runs on at most BULLET_MAX_LINES printed lines (#1071
+// reversing #1045's two; #1045 reversed #1043's one). Counted from the PDF's text:
 // the lines from a "•" up to the next "•", Section heading or entry line (org | title | dates).
-export const BULLET_MAX_LINES = 2;
+export const BULLET_MAX_LINES = 3;
 export function bulletLines(pdfText: string): { start: string; lines: number }[] {
   const out: { start: string; lines: number }[] = [];
   let cur: { start: string; lines: number } | null = null;
