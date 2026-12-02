@@ -310,6 +310,26 @@ test("viewpoint and goal confirm only through a confirmed read-back; their build
   expect(blocked(() => db.exec("INSERT INTO goal (kind, statement) VALUES ('wish', 'x')"))).toBeTruthy();
 });
 
+test("viewpoint stance is saw, believe or quoting (no did); quoting needs a speaker and a source; builder_viewpoint shows them", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO party (kind, name) VALUES ('person', 'April Dunford')");
+  db.exec("INSERT INTO artifact (kind, title, location) VALUES ('article', 'Obviously Awesome', 'https://example.com/book')");
+  db.exec("INSERT INTO viewpoint (statement) VALUES ('no stance yet')");
+  expect((db.query("SELECT stance FROM viewpoint WHERE id=1").get() as any).stance).toBeNull();
+  expect(blocked(() => db.exec("INSERT INTO viewpoint (statement, stance) VALUES ('x', 'did')"))).toBeTruthy();
+  db.exec("INSERT INTO viewpoint (statement, stance) VALUES ('saw it', 'saw'), ('my view', 'believe')");
+  expect(blocked(() => db.exec("INSERT INTO viewpoint (statement, stance) VALUES ('q', 'quoting')"))).toContain("quoting needs a speaker and a source");
+  expect(blocked(() => db.exec("INSERT INTO viewpoint (statement, stance, speaker_party_id) VALUES ('q', 'quoting', 1)"))).toContain("quoting needs a speaker and a source");
+  expect(blocked(() => db.exec("UPDATE viewpoint SET stance='quoting' WHERE id=1"))).toContain("quoting needs a speaker and a source");
+  db.exec("INSERT INTO viewpoint (statement, stance, speaker_party_id, source_artifact_id) VALUES ('positioning comes first', 'quoting', 1, 1)");
+  expect(blocked(() => db.exec("UPDATE viewpoint SET source_artifact_id=NULL WHERE stance='quoting'"))).toContain("quoting needs a speaker and a source");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-12-02T00:00:00Z')");
+  db.exec("UPDATE viewpoint SET status='confirmed', readback_id=1 WHERE stance='quoting'");
+  expect(db.query("SELECT statement, stance, speaker_party_id, source_artifact_id FROM builder_viewpoint").get()).toEqual({
+    statement: "positioning comes first", stance: "quoting", speaker_party_id: 1, source_artifact_id: 1,
+  });
+});
+
 test("fact_dependents includes a viewpoint that cites the Fact", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement) VALUES ('s')");

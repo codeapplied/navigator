@@ -141,6 +141,11 @@ manual, not the important"), not something that happened. `experience_id`
 optionally names where it formed. Sourced via **`viewpoint_source`**;
 **`viewpoint_fact`** links the Facts that show it in practice. A lesson from
 one Experience's own work stays a `context` row, `section='learned'`.
+`stance` (#1076) is `saw`, `believe` or `quoting`; NULL until read back (every
+row made before #1076). `quoting` needs `speaker_party_id` (a `party` row) and
+`source_artifact_id` (an `artifact` row holding the speaker's own words): the
+`viewpoint_quoting_gate_*` triggers refuse it otherwise. A `did` claim is a
+`fact`, so `stance` has no `did`; a viewpoint never feeds a Bullet (#1075 D2).
 
 **`goal`**: something the job seeker wants to `learn`, `build` or become
 (`role`), with `progress` open/done/dropped; `experience_id` is set once it
@@ -301,7 +306,7 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_experience_tag`: an Experience's domain tags
 - `builder_framing`: a saved Framing's Bullets, confirmed Facts only
 - `builder_workstream`: a Workstream's confirmed Facts
-- `builder_viewpoint`, `builder_goal`: confirmed viewpoints and goals
+- `builder_viewpoint`, `builder_goal`: confirmed viewpoints (with `stance`, speaker and source) and goals
 - `builder_line_evidence`, `builder_line_drill`, `builder_line_recompute`: every
   Line evidence record and its drills and recomputes, confirmed or not: the
   Approve press confirms a record after `verify` runs, so `verify` checks the

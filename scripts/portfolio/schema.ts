@@ -213,13 +213,21 @@ CREATE TABLE workstream (
 CREATE TABLE workstream_fact (workstream_id INTEGER REFERENCES workstream(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (workstream_id, fact_id));
 
 -- the job seeker's own view on their field, not tied to what happened in one
--- Experience; experience_id optionally names where it was formed
+-- Experience; experience_id optionally names where it was formed.
+-- stance (#1076): how the job seeker holds it -- 'saw' (watched it happen),
+-- 'believe' (their own view), 'quoting' (someone else's words, speaker_party_id
+-- and source_artifact_id required, viewpoint_quoting_gate_*). No 'did': what
+-- they did is a Fact. NULL = not read back yet (the rows made before #1076).
+-- Never feeds a Bullet (#1075 D2).
 CREATE TABLE viewpoint (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   statement TEXT NOT NULL,
   experience_id INTEGER REFERENCES experience(id),
   status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
-  readback_id INTEGER REFERENCES readback(id)
+  readback_id INTEGER REFERENCES readback(id),
+  stance TEXT CHECK (stance IS NULL OR stance IN ('saw','believe','quoting')),
+  speaker_party_id INTEGER REFERENCES party(id),
+  source_artifact_id INTEGER REFERENCES artifact(id)
 );
 CREATE TABLE viewpoint_source (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -502,6 +510,13 @@ END;
 CREATE TRIGGER viewpoint_confirm_gate BEFORE UPDATE OF status ON viewpoint WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
     OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+END;
+-- a quoted view names who said it and where (#1076, #1075 D6)
+CREATE TRIGGER viewpoint_quoting_gate_insert BEFORE INSERT ON viewpoint WHEN NEW.stance='quoting' BEGIN
+  SELECT RAISE(ABORT, 'quoting needs a speaker and a source') WHERE NEW.speaker_party_id IS NULL OR NEW.source_artifact_id IS NULL;
+END;
+CREATE TRIGGER viewpoint_quoting_gate_update BEFORE UPDATE OF stance, speaker_party_id, source_artifact_id ON viewpoint WHEN NEW.stance='quoting' BEGIN
+  SELECT RAISE(ABORT, 'quoting needs a speaker and a source') WHERE NEW.speaker_party_id IS NULL OR NEW.source_artifact_id IS NULL;
 END;
 CREATE TRIGGER goal_confirm_gate BEFORE UPDATE OF status ON goal WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
