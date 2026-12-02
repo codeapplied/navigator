@@ -314,6 +314,9 @@ Its resolution is that fix, never an acceptance.
 A `repeated-verb` finding (Quality bar H8) is fixed before the Draft is
 shown: give the Bullet its own verb that still fits its Fact, rebuild, and
 verify again. The job seeker is never asked about it.
+The single `claim-limit-prose` line ("N prose Claim limits apply") stands for
+the by-hand list: `bun resume/verify.ts --limits <json>` prints it, and it is
+read before any Draft is shown (#1073).
 
 ## Review
 

@@ -4,7 +4,7 @@ import { verifyVerbs } from "./verify";
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createSchema, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
-import { numbersIn, verifyClaims, verifyLinks, verifySkills, verifyResume, verifyDocument, factIdsOf, claimsOf, linksOf } from "./verify";
+import { numbersIn, summarizeProse, verifyClaims, verifyLinks, verifySkills, verifyResume, verifyDocument, factIdsOf, claimsOf, linksOf } from "./verify";
 import type { DocumentContent } from "./document";
 import { assertNoBaseTableAccess } from "./access-contract";
 import { join } from "node:path";
@@ -643,4 +643,25 @@ test("the Summary's printed lines are counted up to the next Section heading (Qu
   expect(summaryLines("SUMMARY\none\ntwo\nthree\nLEADERSHIP & ACTIVITIES\nx")).toBe(3);
   expect(summaryLines("no summary here")).toBeNull();
   expect(summaryLines("SUMMARY\nline one about\nGTM and\nCRM\nEXPERIENCE\nx")).toBe(3); // an acronym-only line is no heading
+});
+
+// ---- Quieter reruns (#1073) ----
+test("a figure a Line evidence row backs is not unmatched; an unbacked one still is (#1073 D2, D3)", () => {
+  const db = seeded();
+  const f = addFact(db, 1, "Connected the CRM by API.");
+  withLine(db, { wording: "Connected the CRM by API: 1,340 new contacts", result: "1,340 of them created", precision: "exact" });
+  const check = (text: string, on = true) => verifyClaims(db, [{ where: "b", text, facts: [f] }], { lineEvidence: on, claimLimits: false }).map((x) => x.check);
+  expect(check("Created 1,340 contacts.")).toEqual([]);
+  expect(check("Created 1,341 contacts.")).toEqual(["unmatched-number"]);
+  expect(check("Created 1,340 contacts.", false)).toEqual(["unmatched-number"]);
+});
+
+test("summarizeProse folds the prose Claim limits into one line and leaves every other finding (#1073 D1, D3)", () => {
+  const prose = (w: string) => ({ check: "claim-limit-prose" as const, where: w, message: "check by hand" });
+  const other = { check: "claim-limit-pattern" as const, where: "b1", message: "matches" };
+  const out = summarizeProse([prose("a"), other, prose("b")]);
+  expect(out.map((f) => f.check)).toEqual(["claim-limit-pattern", "claim-limit-prose"]);
+  expect(out[1].message).toContain("2 prose Claim limits");
+  expect(out[1].message).toContain("--limits");
+  expect(summarizeProse([other])).toEqual([other]);
 });

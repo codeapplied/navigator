@@ -185,6 +185,21 @@ function lineFindings(db: Database, c: CitedClaim, r: LineEvidence, add: (check:
   }
 }
 
+// A figure a Line evidence row already backs (#1073, D2): a row on one of the
+// claim's Experiences whose result or case counts hold that figure. Matched by
+// the figure's value, as lineFindings matches a line's own numbers.
+function lineBacked(db: Database, on: boolean | undefined, facts: number[], value: number): boolean {
+  if (!on) return false;
+  const ph = facts.map(() => "?").join(",");
+  const exps = new Set((db.query(`SELECT experience_id AS e FROM builder_fact_experience WHERE fact_id IN (${ph})`).all(...facts) as { e: number }[]).map((x) => x.e));
+  for (const r of lineRecords(db).values()) {
+    if (!exps.has(r.experienceId)) continue;
+    const values = [...numbersIn(r.result ?? "").map((n) => n.value), ...[r.beforeN, r.afterN].filter((v): v is number => v != null)];
+    if (values.some((v) => same(v, value))) return true;
+  }
+  return false;
+}
+
 // opts.lineEvidence: a Resume, whose lines may rest on Line evidence; every other kind cites Facts.
 export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLimits?: boolean; lineEvidence?: boolean } = {}): Finding[] {
   const findings: Finding[] = [];
@@ -223,7 +238,7 @@ export function verifyClaims(db: Database, claims: CitedClaim[], opts: { claimLi
       }
       const matches = numbers.filter((x) => x.value != null && same(x.value, n.value));
       if (!matches.length) {
-        if (!stated.some((v) => same(v, n.value)) && !derivedShare(c.text, n, values)) {
+        if (!stated.some((v) => same(v, n.value)) && !derivedShare(c.text, n, values) && !lineBacked(db, opts.lineEvidence, c.facts, n.value)) {
           add("unmatched-number", `"${n.raw}" matches no number in Facts ${c.facts.join(", ")}; if it is a Derived figure, check its inputs support it`);
         }
         continue;
@@ -614,10 +629,21 @@ export function factIdsOf(content: ResumeContent | DocumentContent): number[] {
   return [...new Set(claims.flatMap((c) => c.facts))].sort((a, b) => a - b);
 }
 
+// The CLI shows the prose Claim limits as one line (#1073, D1): the count and
+// where the list is. The library still returns one finding per limit, and
+// `--limits` prints them. Every other finding passes through unchanged (D3).
+export function summarizeProse(findings: Finding[]): Finding[] {
+  const prose = findings.filter((f) => f.check === "claim-limit-prose");
+  if (!prose.length) return findings;
+  const rest = findings.filter((f) => f.check !== "claim-limit-prose");
+  return [...rest, { check: "claim-limit-prose", where: "document", message: `${prose.length} prose Claim limits apply, read by hand before a Draft is shown: bun resume/verify.ts --limits <content.json>` }];
+}
+
 if (import.meta.main) {
-  const [jsonPath, pdfPath] = process.argv.slice(2);
+  const limitsFlag = process.argv.includes("--limits");
+  const [jsonPath, pdfPath] = process.argv.slice(2).filter((a) => a !== "--limits");
   if (!jsonPath) {
-    console.error("usage: bun resume/verify.ts <content.json> [document.pdf]");
+    console.error("usage: bun resume/verify.ts [--limits] <content.json> [document.pdf]");
     process.exit(1);
   }
   const content = JSON.parse(readFileSync(jsonPath, "utf8")) as ResumeContent | DocumentContent;
@@ -627,6 +653,11 @@ if (import.meta.main) {
     ? [...verifyResume(db, content, pdf), ...(pdfPath ? [...verifyLayout(pdfPath), ...verifyParse(content, pdfPath, { docling: true })] : [])]
     : verifyDocument(db, content, pdf);
   db.close();
-  if (!findings.length) console.log("no findings");
-  for (const f of findings) console.log(`${f.check.padEnd(24)}${f.where}\n${" ".repeat(24)}${f.message}`);
+  if (limitsFlag) {
+    for (const f of findings.filter((x) => x.check === "claim-limit-prose")) console.log(`${f.message}\n    covers: ${f.where}`);
+    process.exit(0);
+  }
+  const shown = summarizeProse(findings);
+  if (!shown.length) console.log("no findings");
+  for (const f of shown) console.log(`${f.check.padEnd(24)}${f.where}\n${" ".repeat(24)}${f.message}`);
 }

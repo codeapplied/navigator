@@ -18,7 +18,7 @@ LaTeX Templates and build tooling for Documents. Choosing what a Document says i
   - claims with no Fact, or citing an unconfirmed Fact
   - numbers no cited Fact holds
   - missing hedges (approx, at least, recalled)
-  - `pattern` Claim limits hit, and prose Claim limits to check by hand
+  - `pattern` Claim limits hit, and prose Claim limits to check by hand (one summary line; `--limits` lists them, #1073)
   - links outside `builder_linkable_artifact`
   - Skills items not in the Portfolio (`skill-not-linked`); a Tool with no confirmed Fact linked (`skill-not-linked`); a Skill with no profile skill or no confirmed Fact linked (`skill-not-backed`), or a whole-person ability (`skill-whole-person`). Quality bar H7, #756, #1056
   - a page count other than 1
