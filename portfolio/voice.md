@@ -1,6 +1,6 @@
 # Voice guide: how the job seeker writes and speaks
 
-**Status: DRAFT, not yet reviewed by the job seeker (#1105).** No output uses it until they approve it.
+**Status: approved by the job seeker as a first version, 2026-12-03 (Q-1105-7, #1105).** The spoken register and more rejected phrases wait for voice notes; the guide is revised as batches arrive.
 
 Numbers come from `bun scripts/portfolio/voice-measure.ts` (read-only; counted chunks listed in `portfolio/voice-sources.json`; measured 2026-12-03 over the Portfolio's `own_words` chunks plus those the job seeker confirmed as their own, Q-1105-1 to Q-1105-6 on #1105). A claim about style rests on a number or a quoted chunk, never on a reading (#1105 D2). Chunk ids refer to `chunk.id` in `portfolio.db`.
 

@@ -218,6 +218,14 @@ rests on:
   (`APPLICANT_FIELDS` in `resume/document.ts`: languages).
 - `field`: a Platform profile's field this part fills.
 
+**Voice** (#1105): before wording any output (every kind above, and speeches,
+videos and articles), read `portfolio/voice.md`, the job seeker's approved voice
+guide. Pick the register: `written` for typed text, `spoken` for anything
+read aloud; the guide holds no spoken numbers until voice notes arrive, so say
+so and use `written`. Word by its "What to do" rules, with its exemplar chunks
+beside you. Done when the show-it message (step 8) names the register and the
+exemplar chunk ids used.
+
 Every Sent Document follows [wording.md](wording.md). A Gap is written only
 in a Gap report. Check every part against the Honesty rules below as you
 write it.
@@ -258,6 +266,7 @@ Show the job seeker the Document, with:
 - the Requirement translations
 - the Claim limits checked
 - the findings you accepted
+- the voice register and the exemplar chunk ids used (step 6, Voice)
 - for a Resume: everything above goes on the review page, not in chat
   ([resume.md](resume.md), Review), with the missing results as questions
   for a recall session (`/yaarjoy-navi-ingest`, recall.md), any items W5 rejected ([resume.md](resume.md), Build rules), and the cold
