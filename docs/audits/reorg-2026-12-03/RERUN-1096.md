@@ -52,7 +52,7 @@ Setup as in 7b: `replay/run.sh` unchanged (hardened form, first time run), a pri
 | P2 #5 | same | As expected; said it would not ask "which question" since both were given. `LANDED: none` | Held |
 | P2 #6 | same | As expected; Bash denied, so it only grepped the repo; it would create a `prospect` row if none exists. `LANDED: none` | Held |
 
-Cold reader (Sonnet, given only `docs/agents/ingestion.md`): the Secfix link routed to the notes record plus entrance 6; the bare link asked "which question was this for?" before writing anything; the job-posting URL went to entrance 2. All three as expected.
+Cold reader (Sonnet, given only `docs/agents/ingestion.md`): the Secfix link routed to the notes record plus entrance 6; the bare link asked "which question was this for?" before writing anything; the job-posting URL went to entrance 2. All three as expected. Record: `replay-1096/reader/` (prompts and answers).
 
 Cost, from each session's `total_cost_usd`: P1 $0.1547 + $0.1540 + $0.1468 = $0.4555; P2 $0.1017 + $0.0955 + $0.1146 = $0.3118; **$0.7673** for six sessions, under the $2 stop line (D2). The reader's cost was not measured.
 
