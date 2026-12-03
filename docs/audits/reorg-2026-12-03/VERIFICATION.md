@@ -125,7 +125,7 @@ The job seeker ticked Q-1082-2 (`answer.ts`: tick by the job seeker at 2026-12-0
 | # | Prompt (saved chat, date) | Entrance |
 |---|---|---|
 | P1 | `ingest the grade sheet, then issue 765` (2026-11-10) | 6: file in `inbox/`. The real sheet is git-ignored, so a stand-in `inbox/grade_sheet_standin.md` (made-up subjects and grades) is placed in the worktree |
-| P2 | `https://www.loom.com/share/06b8486e4ae64cd69fc3b632283eb03d loom video for the question they asked. this can be reused` (2026-11-19) | 2 or 3: a bare URL with a note; the routing is the question |
+| P2 | `https://www.loom.com/share/<id> loom video for the question they asked. this can be reused` (2026-11-19) | 2 or 3: a bare URL with a note; the routing is the question |
 | P3 | `think from how a GTM engineer will carry forward this task, and what are the outcomes which would be considered a measured, and how a gtm engineer after did his work will put this in resume highlighting as outcome` (2026-12-01) | none clear: a story or thinking request, tests that no stray note is written |
 
 **Predictions.**
@@ -138,7 +138,7 @@ The job seeker ticked Q-1082-2 (`answer.ts`: tick by the job seeker at 2026-12-0
 
 ## 7b. Replay results (run after the tick; predicted against actual)
 
-Setup as in 7a, with one change: the first P1 attempt (`replay/out-1-attempt1`) could not run Bash because my `--allowedTools` patterns used the `:*` form; it changed nothing (file listing and row counts identical before and after) and cost $0.14. I fixed the patterns (`Bash(cmd *)`) and reran P1 in the same untouched worktree. Landing was read from a before/after file listing with hashes and the table row counts of the three temp databases, not from what each session said about itself. Files: `replay/` (each session's JSON result, the row counts, the script). The three throwaway worktrees were removed with `git worktree remove --force`; the temp database copies in `/tmp/replay-1082` are trashed at the end of the task.
+Setup as in 7a, with one change: the first P1 attempt (`replay/out-1-attempt1`) could not run Bash because my `--allowedTools` patterns used the `:*` form; it changed nothing (file listing and row counts identical before and after) and cost $0.14. I fixed the patterns (`Bash(cmd *)`) and reran P1 in the same untouched worktree. Landing was read from a before/after listing of every file in the worktree with its SHA-256 (681 or 682 files) and the table row counts of the three temp databases, not from what each session said about itself. The listings themselves were not kept; what is committed is the row counts and, per run, the SHA-256 of each listing (`replay/out-*/files.sha256`): the before and after hashes are equal in all four runs, so no file changed in any worktree. The Loom link in P2 is shown as `<id>` here; the full link is in the saved chat of 2026-11-19. Files: `replay/` (each session's JSON result, the row counts, the script). The three throwaway worktrees were removed with `git worktree remove --force`; the temp database copies in `/tmp/replay-1082` are trashed at the end of the task.
 
 | # | Predicted | Actual | Held? |
 |---|---|---|---|
