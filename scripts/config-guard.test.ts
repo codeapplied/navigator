@@ -11,7 +11,7 @@ const userClaude = join(homedir(), ".claude");
 // Budgets: the slimmed size (after #1084, measured 2026-12-03) plus 10%. Raise one only by
 // a decision in an issue, never to make this test pass (#1087).
 const PROJECT_SLIMMED = 16063; // CLAUDE.md 9120 + AGENTS.md 6943
-const USER_SLIMMED = 29809; // ~/.claude CLAUDE.md 4913 + always-loaded rules 24896
+const USER_SLIMMED = 24978; // ~/.claude CLAUDE.md 4913 + its six rules 20065 (the six have no paths:)
 const PROJECT_BUDGET = budgetFor(PROJECT_SLIMMED);
 const USER_BUDGET = budgetFor(USER_SLIMMED);
 
