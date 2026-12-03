@@ -5,7 +5,8 @@
 // employers and job titles are checked against portfolio.db, the one source.
 //
 // Run: bun scripts/ingest/check.ts <file> [--against <file-or-folder>...] [--db <portfolio.db>]
-// With no --against, the peers are the files in the same folder.
+// With no --against, the peers are the files in the same folder; a folder named
+// with --against is searched with its sub-folders.
 // Exit 0: clear. Exit 1: a duplicate or near-duplicate. Exit 2: bad usage.
 import { Database } from "bun:sqlite";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -72,11 +73,17 @@ export function findMatches(file: string, peers: string[]): Match[] {
 
 const TEXT = /\.(md|txt|markdown)$/i;
 
-export function textFilesIn(target: string): string[] {
+// deep: also the text files in sub-folders, for a folder named with --against
+// (references/ holds one folder per Reference; the dry run of #1087 found a flat
+// read missed a re-fetched copy).
+export function textFilesIn(target: string, deep = false): string[] {
   if (!statSync(target).isDirectory()) return [target];
   return readdirSync(target, { withFileTypes: true })
-    .filter((e) => e.isFile() && TEXT.test(e.name))
-    .map((e) => join(target, e.name))
+    .flatMap((e) => {
+      const p = join(target, e.name);
+      if (e.isDirectory() && deep) return textFilesIn(p, true);
+      return e.isFile() && TEXT.test(e.name) ? [p] : [];
+    })
     .sort();
 }
 
@@ -105,7 +112,7 @@ function main(argv: string[]): number {
   const againstAt = args.indexOf("--against");
   const againstArgs: string[] = [];
   if (againstAt >= 0) for (const a of args.slice(againstAt + 1)) { if (a.startsWith("--")) break; againstArgs.push(a); }
-  const peers = (againstArgs.length ? againstArgs : [resolve(file, "..")]).flatMap(textFilesIn);
+  const peers = againstArgs.length ? againstArgs.flatMap((a) => textFilesIn(a, true)) : textFilesIn(resolve(file, ".."));
   const dbAt = args.indexOf("--db");
   const dbFile = dbAt >= 0 ? args[dbAt + 1] : PORTFOLIO_DB;
 
