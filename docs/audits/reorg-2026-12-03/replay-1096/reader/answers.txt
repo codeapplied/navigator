@@ -1,0 +1,9 @@
+Reader's report, as received (Loom ID masked):
+
+1. Message 1 (Loom link, reusable, for Secfix): routes to the "link with a reusable note" rule, which sits outside the 8 entrances and is no Share, Reference or Form answer. It lands in two places. (a) The link, its length and the question are appended to the `notes` of the Secfix Application in `applications`. (b) Any content (script or story) follows entrance 6 as an `own_words` inbox note with the header, `origin:` the Loom link. Application and question are known, so no question first, except the video's length and whether it has any content to capture. The file does not say who supplies the length, and I would ask whether the video has a script or story worth keeping.
+
+2. Message 2 (same, nothing else known): same rule, Document asset, but the Application and question are unknown. I'd ask "which question was this for?" before writing either part, per the contract. Nothing is written until then.
+
+3. Message 3 (bare job URL, no note): entrance 2, bare URL. It lands as a Share row (job-needs tally), deduped by URL, using the template in `docs/agents/job-needs.md`. It is not an Application unless the job seeker asks to apply. I would ask nothing first; if the URL already exists as a Share, that is the dedup hit. The CLAUDE.md-style "wait for the user" step is not in this file.
+
+Unsure about: (1) who supplies the video length and what counts as "content" for entrance 6. (2) The contract says to append to the Application's `notes` but does not say what to do if no Application row exists yet for Secfix (for example a `prospect` one). (3) Whether the rule applies when the link is not Loom or lacks the exact words "this can be reused". The file only names "reusable" as the trigger.

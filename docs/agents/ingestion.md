@@ -38,6 +38,13 @@ A header changes a recorded note's hash, so `inbox-status.ts` lists it as `chang
 
 The user's words stay as they are; the contract adds no ninth.
 
+**A link with a "reusable" note** (a Loom or other link the job seeker made for a question an employer asked, with "this can be reused", #1096) matches no row above, and is no Share, Reference or Form answer. It is a Document asset with two jobs:
+
+1. **A record on what it answered**: append the link, its length and the question to the `notes` of the Application it answered (`applications`, the way a Resume's note is kept). `sent_document` does not fit: its `kind` list has no video or link, its rows need cited confirmed Facts, and a row is never edited. The question bank (`answer_version`) does not fit either: it holds scored text rounds.
+2. **Its content, when it has some** (the script, the story told in it): follows entrance 6, as an `own_words` note with the header, `origin:` the link.
+
+The length is the job seeker's to give, or read from the link when a fetch is allowed; leave it out rather than guess. No Application row for the company yet: make it a `prospect` first (`CLAUDE.md`, Records). When the Application or question is unknown, ask "which question was this for?" before writing either.
+
 ## Naming (new files only; existing names stay, D10)
 
 | Kind | Rule | Example |

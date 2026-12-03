@@ -1,0 +1,6 @@
+Reader: general-purpose agent on Sonnet, 2026-12-03, told to read ONLY docs/agents/ingestion.md (at commit 9b23d4b plus the routing line) and route three messages in 2 lines each:
+
+1. https://www.loom.com/share/<id> loom video for the question they asked. this can be reused   (job seeker says: for their Secfix application; question "What is one technical skill you learned in the past 6 months...")
+2. the same message, nothing else known
+3. https://jobs.example.com/gtm-engineer-123   (a bare job posting URL, no note)
+Then one line: which routes it was unsure about and why.
