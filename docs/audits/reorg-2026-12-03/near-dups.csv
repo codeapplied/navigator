@@ -1,0 +1,33 @@
+a,b,containment_of_smaller,jaccard
+"data/documents/platform_profile-upwork_20260928T081544Z.md","data/documents/platform_profile-upwork_20260928T091011Z.md",0.85,0.73
+"docs/figures/life-of-a-chat/life-of-a-chat-light.html","docs/figures/life-of-a-chat/life-of-a-chat.html",1.00,1.00
+"inbox/easyflux/Amazon Listings Sub-Project narrative-easyflux-amazon-drafted.md","inbox/easyflux/narrative.md",1.00,0.98
+"inbox/elocity/narrative-elocity-drafted-story.md","inbox/elocity/tendertracker-elocity-drill-answers.md",0.45,0.23
+"references/2026-10-19-github-about-issues/text.md","references/2026-10-19-github-issues-quickstart/text.md",0.32,0.17
+"scripts/annoys.html","~/.claude/lavish.md",1.00,0.24
+"scripts/laptop/screens/chrome-blocked.txt","scripts/laptop/screens/chrome-did-not-start.txt",0.69,0.41
+"scripts/laptop/screens/chrome-blocked.txt","scripts/laptop/screens/no-wake.txt",0.34,0.16
+"scripts/laptop/screens/chrome-did-not-start.txt","scripts/laptop/screens/no-wake.txt",0.40,0.24
+"scripts/laptop/screens/link-key-refused.txt","scripts/laptop/screens/link-laptop-port-taken.txt",0.67,0.47
+"scripts/laptop/screens/link-key-refused.txt","scripts/laptop/screens/link-port-held.txt",0.71,0.54
+"scripts/laptop/screens/link-key-refused.txt","scripts/laptop/screens/link-unknown.txt",0.73,0.55
+"scripts/laptop/screens/link-key-refused.txt","scripts/laptop/screens/link-unreachable.txt",0.71,0.52
+"scripts/laptop/screens/link-key-refused.txt","scripts/laptop/screens/no-wake.txt",0.50,0.30
+"scripts/laptop/screens/link-key-refused.txt","scripts/laptop/screens/stale-tab.txt",0.46,0.29
+"scripts/laptop/screens/link-laptop-port-taken.txt","scripts/laptop/screens/link-port-held.txt",0.66,0.46
+"scripts/laptop/screens/link-laptop-port-taken.txt","scripts/laptop/screens/link-unknown.txt",0.71,0.49
+"scripts/laptop/screens/link-laptop-port-taken.txt","scripts/laptop/screens/link-unreachable.txt",0.63,0.45
+"scripts/laptop/screens/link-laptop-port-taken.txt","scripts/laptop/screens/no-wake.txt",0.50,0.28
+"scripts/laptop/screens/link-laptop-port-taken.txt","scripts/laptop/screens/stale-tab.txt",0.46,0.27
+"scripts/laptop/screens/link-port-held.txt","scripts/laptop/screens/link-unknown.txt",0.73,0.54
+"scripts/laptop/screens/link-port-held.txt","scripts/laptop/screens/link-unreachable.txt",0.69,0.51
+"scripts/laptop/screens/link-port-held.txt","scripts/laptop/screens/no-wake.txt",0.50,0.30
+"scripts/laptop/screens/link-port-held.txt","scripts/laptop/screens/stale-tab.txt",0.46,0.28
+"scripts/laptop/screens/link-unknown.txt","scripts/laptop/screens/link-unreachable.txt",0.73,0.52
+"scripts/laptop/screens/link-unknown.txt","scripts/laptop/screens/no-wake.txt",0.50,0.31
+"scripts/laptop/screens/link-unknown.txt","scripts/laptop/screens/stale-tab.txt",0.46,0.30
+"scripts/laptop/screens/link-unreachable.txt","scripts/laptop/screens/no-wake.txt",0.50,0.29
+"scripts/laptop/screens/link-unreachable.txt","scripts/laptop/screens/stale-tab.txt",0.46,0.27
+"scripts/laptop/screens/no-wake.txt","scripts/laptop/screens/stale-tab.txt",0.50,0.32
+"(untracked) navigator/.claude/settings.local.json","~/.claude/project-settings/navigator/settings.local.json",1.00,1.00
+"~/.claude/skills/binance-agentic-wallet/references/limit-order.md","~/.claude/skills/binance-agentic-wallet/references/market-order.md",0.31,0.16
