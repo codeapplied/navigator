@@ -372,7 +372,7 @@ git -C ~/navigator-data remote set-url origin https://github.com/codeapplied/nav
 cd ~/navigator-data && for n in navigator portfolio freelance; do sqlite3 "$n.db" < "history/$n.sql"; done
 ```
 
-`gh-app git clone` prints the middle three lines with `~/forks/navigator-data` as the target; use `~/navigator-data` instead. Set the bot as the commit author there too (step 5, Commit identity).
+Set the bot as the commit author there too (step 5, Commit identity).
 
 Undo a bad write: `bun scripts/data-snapshot.ts restore <name>` rebuilds `<name>.restored.db` beside the live one from the last pushed history; the newest-20 backups in `backups/` hold the moments before each write.
 
