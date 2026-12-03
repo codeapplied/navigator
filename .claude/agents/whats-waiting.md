@@ -58,10 +58,10 @@ Exactly five sections, one line per item, the next step after the arrow. A secti
 
 ```
 Inbox
-- inbox/elocity/deck.pdf (new) → /yaarjoy-navi-ingest
+- inbox/<folder>/deck.pdf (new) → /yaarjoy-navi-ingest
 
 Read-backs
-- Elocity Technologies -- Management Trainee: 5 drafts → /yaarjoy-navi-ingest Read-back
+- <Company> -- <Job title>: 5 drafts → /yaarjoy-navi-ingest Read-back
 
 Applications
 - EcoCeres -- Sales Analyst: applied 7d ago → follow-up Outreach message via /yaarjoy-navi-write
@@ -87,8 +87,8 @@ Issues
 - Alert: high #3 pillow in tools/parse-check/uv.lock: <summary> → same
 
 Parked
-- inbox/elocity/workFiles/pipedrive.db → waits on #88
-- Elocity Technologies -- Management Trainee: 1 draft → waits on #88
+- inbox/<folder>/workFiles/<file>.db → waits on #88
+- <Company> -- <Job title>: 1 draft → waits on #88
 ```
 
 Next step per reason: `stale_prospect` → apply, or skip with a reason; `follow_up` → follow-up Outreach message via /yaarjoy-navi-write; `no_response` → /yaarjoy-navi-log-outcome no_response.
