@@ -34,6 +34,12 @@ describe("measure", () => {
     expect(m.meanSentenceWords).toBe(0);
     expect(m.hedgesPer100).toBe(0);
   });
+  test("card markers are not counted as sentences or openers", () => {
+    const m = measure(["21a. its available online. 21d. agree 22. agree"]);
+    expect(m.openers.map((o) => o.word)).not.toContain("21a");
+    expect(m.openers.every((o) => !/^\d/.test(o.word))).toBe(true);
+    expect(m.words).toBe(5);
+  });
   test("hedge list is lowercase", () => {
     expect(HEDGES.every((h) => h === h.toLowerCase())).toBe(true);
   });

@@ -66,7 +66,11 @@ const median = (xs: number[]): number => {
 };
 const round = (n: number, d = 2): number => Math.round(n * 10 ** d) / 10 ** d;
 
-export function measure(texts: string[]): Measure {
+/** Card markers in Read-back replies ("21a. ", "3) ") are the card's numbering, not the job seeker's sentences. */
+export const stripCardMarkers = (t: string): string => t.replace(/(^|\s)\d{1,3}[a-z]?[.)]\s+(?=\S)/g, "$1");
+
+export function measure(rawTexts: string[]): Measure {
+  const texts = rawTexts.map(stripCardMarkers);
   const all = texts.join("\n\n");
   const words = wordsOf(all).length;
   const sentences = texts.flatMap(splitSentences);
