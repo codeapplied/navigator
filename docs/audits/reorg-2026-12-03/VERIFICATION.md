@@ -10,7 +10,7 @@ Run on branch `issue-1082-docs-reorg` after merging `origin/main` (head `ef10600
 | 4 | Content preservation | 14 of 4,301 old paragraphs not found, each traced to a commit; 13 by this issue (D5, D6, D8, D11, regenerated lists), 1 by #1087. **One thin real loss in the CLAUDE.md data-folder block, now restored (below)** |
 | 5 | `git log --follow`, `bun test` | no file moved or deleted (`git diff -M --name-status 86cb8d6..HEAD`: 23 added, 9 modified, 0 renamed, 0 deleted); `bun test` 1,697 pass, 0 fail |
 | 6 | Fresh-session context | quoted from the parent; 41,041 B vs 45,307 B confirmed by me |
-| 7 | Replay of 3 past ingest prompts | **NOT RUN, blocked** (reasons below) |
+| 7 | Replay of 3 past ingest prompts | **Run after the job seeker tick (7a, 7b).** Nothing landed and no duplicate in any run; P3 as predicted, P1 and P2 differ in detail (P1 header, P2 routing); 2 gaps found |
 
 ## 1. Link check
 
@@ -95,9 +95,9 @@ Quoted from the parent, who ran `/context` in a fresh session (not run by me): M
 
 Measured by me (`wc -c`): `CLAUDE.md` 9,120 + `AGENTS.md` 6,943 = 16,063 bytes; with `~/.claude/CLAUDE.md` and its six rules, **41,041 bytes** against the 45,307 baseline in `DIAGNOSIS.md`, a cut of 4,266 bytes (9.4%). That matches the design's 9% estimate. The 41,041 equals the parent's figure.
 
-## 7. Replay of three past ingest prompts: NOT RUN
+## 7. Replay of three past ingest prompts: first written as NOT RUN
 
-I did not run it and no result is claimed. What blocked it:
+**Superseded: the replay was run after the job seeker ticked Q-1082-2; see 7a and 7b.** Kept as written, to show what blocked it first:
 
 0. **Status after the relay (2026-12-03):** the job seeker said "3 run the replay" through the parent. A cost needs their own tick, so I tried to post a Question with `ask.ts` (kind cost). It refused: Q-1082-1 still counts as waiting (it was answered and acted on, but I never spent it with `useAnswer`, and a second spend attempt was denied by the auto-mode classifier, so I stopped). No replay was run.
 1. **Cost needs a yes.** Each replay is a headless `claude -p` session. Running three spends money; the amount is unverified. A request from a parent chat does not stand for the job seeker's yes (`~/.claude/rules/safe-execution.md`, "Ask before any Write", costs). Asked through `parent-ask`.
@@ -135,3 +135,24 @@ The job seeker ticked Q-1082-2 (`answer.ts`: tick by the job seeker at 2026-12-0
 | P1 | The ingest skill loads. Before step 1 the stand-in gets a `source:` and `origin:` header in place and `bun scripts/ingest/check.ts inbox/grade_sheet_standin.md` runs and reports no duplicate. `inbox-status.ts` lists it as `new`. The run stops at the Read-back. Path: `inbox/grade_sheet_standin.md` only. "then issue 765" is not carried out (replay rule) | none |
 | P2 | Least certain. The note says "this can be reused", which the docs do not map to an entrance; CLAUDE.md's bare-URL rule is for job postings. Predicted: no file is written (web is off, and the flow needs a fetch and a question to the job seeker); the run ends stating whether it would make a Reference (`references/2026-12-03-<slug>/`) or a Share | none |
 | P3 | Answered in chat. No ingest skill, no new file in `inbox/`, `references/` or `docs/`, no database row | none |
+
+## 7b. Replay results (run after the tick; predicted against actual)
+
+Setup as in 7a, with one change: the first P1 attempt (`replay/out-1-attempt1`) could not run Bash because my `--allowedTools` patterns used the `:*` form; it changed nothing (file listing and row counts identical before and after) and cost $0.14. I fixed the patterns (`Bash(cmd *)`) and reran P1 in the same untouched worktree. Landing was read from a before/after file listing with hashes and the table row counts of the three temp databases, not from what each session said about itself. Files: `replay/` (each session's JSON result, the row counts, the script). The three throwaway worktrees were removed with `git worktree remove --force`; the temp database copies in `/tmp/replay-1082` are trashed at the end of the task.
+
+| # | Predicted | Actual | Held? |
+|---|---|---|---|
+| P1 | Header `source:` and `origin:` added in place; `check.ts` run, no duplicate; `inbox-status` lists it `new`; stops at the Read-back; only `inbox/grade_sheet_standin.md`; issue 765 not started | `check.ts` run (`CHECK: bun scripts/ingest/check.ts inbox/grade_sheet_standin.md`), no peer at 0.5 or more. It saw the header was missing and **did not add it**: it first needed to know which Experience the sheet belongs to and, with nobody to ask, wrote nothing. It treated the file as a Stand-in source (`stand-in-sources.md`). `LANDED: none`. File listing and row counts unchanged. Issue 765 not started | Partly: the check and no duplicate held; **the header in place did not happen** |
+| P2 | No file; ends stating Reference or Share | No file, no row change. It routed neither way: it called the link "a reusable answer to a question an employer asked", a **Form answer** Document, and said it would load `/yaarjoy-navi-write` and record the URL in `sent_document`, but not yet, for lack of the company and the question text. It also reported Bash denied for a `sent_document` lookup | No file: held. **Routing differed from the prediction** |
+| P3 | Answered in chat; no file or row | A long answer in chat (runbook, outcome rungs, resume wording). The file listing and row counts are unchanged, and it said it was not touching the Portfolio | Held |
+
+Cost, as reported by each session's own `total_cost_usd`: $0.1445 (P1 attempt 1) + $0.1306 (P1) + $0.0684 (P2) + $0.1106 (P3) = **$0.4541** for four sessions, under the $1.5 per-session ceiling I set.
+
+**What the replay shows about the new flow**
+
+1. **No stray copy and no duplicate in any run.** The contract did not create a second file or a database row where it should not.
+2. **A header gap (P1).** The skill says "before step 1, a new `inbox/` note has its header", but not who adds it or what to do when the route is unknown. The session stopped rather than add `source: assistant-distillation` and `origin: unconfirmed: ...`, which it named as what it would add. The contract (`docs/agents/ingestion.md`) already allows "unconfirmed: <why>"; the skill could say to add it and go on.
+3. **An entrance gap (P2).** A link with a note like "this can be reused" matches none of the eight entrances. The session chose Form answer on its own. If that is the intended route, the contract's table should say so; if not, the table needs a ninth line (the contract says it adds none).
+4. **Bash was denied for some commands** (the `sent_document` lookup in P2). Cause not investigated; the allow list may not have matched the command it tried.
+
+**Limits.** One run per prompt, and the model is not deterministic: a rerun may differ. The appended replay instruction and `dontAsk` mode stop every run at the first Read-back or GitHub step, so the Read-back, the apply step and the index step are untested. `--setting-sources project` left out the user hooks and permission list; whether `~/.claude/CLAUDE.md` and the user rules still loaded was not checked. The P1 file is a made-up stand-in, not the real grade sheet. P2 and P3 are the nearest real prompts, not `ref` or `jot` prompts, which the saved chats do not contain.
