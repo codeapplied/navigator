@@ -40,6 +40,10 @@ describe("measure", () => {
     expect(m.openers.every((o) => !/^\d/.test(o.word))).toBe(true);
     expect(m.words).toBe(5);
   });
+  test("a bracketed [Reply to ...] header is not the job seeker's text", () => {
+    const m = measure(["[Reply to draft Facts 1-13, chunk 37]  confirm all"]);
+    expect(m.words).toBe(2);
+  });
   test("hedge list is lowercase", () => {
     expect(HEDGES.every((h) => h === h.toLowerCase())).toBe(true);
   });
