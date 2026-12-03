@@ -1,0 +1,55 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { build, docFiles, kindOf, titleOf } from "./docs-index";
+
+let repo: string;
+beforeEach(() => { repo = mkdtempSync(join(tmpdir(), "docs-index-")); });
+afterEach(() => { rmSync(repo, { recursive: true, force: true }); });
+
+const put = (path: string, text: string) => {
+  const abs = join(repo, path);
+  mkdirSync(join(abs, ".."), { recursive: true });
+  writeFileSync(abs, text);
+};
+
+test("kind by path rule", () => {
+  expect(kindOf("docs/agents/github.md")).toBe("how-to");
+  expect(kindOf("docs/vm-anatomy.md")).toBe("reference");
+  expect(kindOf("docs/research/x.md")).toBe("explanation");
+  expect(kindOf("docs/adr/0001-x.md")).toBe("record");
+  expect(kindOf("docs/new-folder/x.md")).toBeUndefined();
+});
+
+test("title from the first heading, else the file name", () => {
+  expect(titleOf("intro\n# The title\n", "docs/a.md")).toBe("The title");
+  expect(titleOf("no heading", "docs/a.md")).toBe("a.md");
+});
+
+test("a doc under each rule is listed under its kind; subfolders collapse to one row", () => {
+  put("docs/agents/a.md", "# Agent doc\n");
+  put("docs/research/n.md", "# Note\n");
+  put("docs/research/sub/p1.md", "# P1\n");
+  put("docs/research/sub/p2.md", "# P2\n");
+  const { markdown, unlabelled } = build(repo);
+  expect(unlabelled).toEqual([]);
+  expect(markdown).toContain("| `docs/agents/a.md` | Agent doc |");
+  expect(markdown).toContain("| `docs/research/sub/` | 2 files |");
+  expect(markdown.indexOf("## how-to")).toBeLessThan(markdown.indexOf("## explanation"));
+});
+
+test("a doc no rule covers is listed as unlabelled", () => {
+  put("docs/new-folder/x.md", "# X\n");
+  const { markdown, unlabelled } = build(repo);
+  expect(unlabelled).toEqual(["docs/new-folder/x.md"]);
+  expect(markdown).toContain("## unlabelled");
+});
+
+test("only md and html files count, and the output is stable", () => {
+  put("docs/agents/a.md", "# A\n");
+  put("docs/agents/pic.png", "x");
+  put("docs/README.md", "the index itself");
+  expect(docFiles(repo)).toEqual(["docs/agents/a.md"]);
+  expect(build(repo).markdown).toBe(build(repo).markdown);
+});
