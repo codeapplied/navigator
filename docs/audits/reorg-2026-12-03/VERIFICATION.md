@@ -1,0 +1,114 @@
+# VERIFICATION (#1082, Phase 5, 2026-12-03 IST)
+
+Run on branch `issue-1082-docs-reorg` after merging `origin/main` (head `ef10600`: it holds #1084, #1085, #1086, #1087). Old tree = commit `86cb8d6`, extracted with `git archive` into a temp folder. Real output below; nothing softened.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Link check, `lychee --offline` | **FAIL as worded (130 broken), none in repo-authored docs; same 130 before the reorg** |
+| 2 | Old paths from MOVES.md; dangling text | MOVES.md empty (nothing moved); **2 dangling statements found** |
+| 3 | Dedup rerun | pass: no new duplicate; the Easyflux pair stays (D16) |
+| 4 | Content preservation | 14 of 4,301 old paragraphs not found, each traced to a commit; 13 by this issue (D5, D6, D8, D11, regenerated lists), 1 by #1087. **One thin real loss in the CLAUDE.md data-folder block (below)** |
+| 5 | `git log --follow`, `bun test` | no file moved or deleted (`git diff -M --name-status 86cb8d6..HEAD`: 23 added, 9 modified, 0 renamed, 0 deleted); `bun test` 1,697 pass, 0 fail |
+| 6 | Fresh-session context | quoted from the parent; 41,041 B vs 45,307 B confirmed by me |
+| 7 | Replay of 3 past ingest prompts | **NOT RUN, blocked** (reasons below) |
+
+## 1. Link check
+
+Command, run over every tracked markdown file (195 files):
+
+```
+git ls-files -z '*.md' | xargs -0 lychee --offline --no-progress --format json
+```
+
+Result: `2339 Total, 1601 Unique, 51 OK, 130 Errors, 2158 Excluded` (lychee 0.24.2, `--offline`, so web links are excluded, not checked).
+
+The 130 errors by the markdown file that holds the link:
+
+| Folder | Errors | Kind |
+|---|---|---|
+| `references/2026-10-19-rea-reverse-engineer-anything` | 78 (1 file) | a captured third-party README whose relative links point into the original repo |
+| `references/2026-10-19-github-projects-best-practices` | 27 (1 file) | the same: a captured page with relative links |
+| `inbox/elocity` | 25 (3 files) | a pasted README of the Elocity rebuilds, links into a repo not in `inbox/` |
+| everything else (docs, skills, rules, agents, root files, portfolio, resume) | **0** | |
+
+The same command on the old tree (`86cb8d6`) gives the same totals: `130 errors, 2339 total`, the same three folders with the same counts. So the reorg added no broken link and removed none. The target "0 broken links" is not met: 130 remain, all in `inbox/` and `references/`, which are sources the reorg does not touch (D2). Fixing them would mean editing captured third-party text; left for the job seeker.
+
+Not checked: web links (`--offline`), links in `html`, `yml` and `json` files, and `~/.claude`'s markdown (outside this repo).
+
+## 2. Old paths and dangling text
+
+`MOVES.md` has a header and no rows: Phases 0 to 4 moved no file, so there is no old path to search for and the grep has 0 hits by construction.
+
+Dangling-text check for what was removed or relocated, by `git grep` outside `docs/audits/`, `references/` and `inbox/`:
+
+| Removed or relocated | Search | Result |
+|---|---|---|
+| `CLAUDE.md` folder tree | `folder tree`, `Folder structure` | 1 hit: the new `## Folder structure` heading in `CLAUDE.md` itself. No other file cites the old tree. Pass |
+| Tooling audit paragraph | `tooling-audit.md` | `CLAUDE.md` line 52 points to `docs/agents/tooling-audit.md`, which exists. Pass |
+| `vm-setup.md` l.375 note | `forks/navigator-data` | 0 hits in docs; 1 in `scripts/vm/gh-app.test.ts:411`, a test fixture path, not the note. Pass |
+| `binance-agentic-wallet` skill | `git grep -i binance` | **Fail: `docs/vm-anatomy.md` lines 136 and 170 still say "kept switched off, not removed" and describe it as installed, and rows at lines 340 and 349 list `~/.claude/skills/binance-agentic-wallet/references/...` as "used by". Why: claude-config PR 66 removed the skill on `origin/main` of `~/.claude` (0 binance files there), but the live `~/.claude` still has the folder (the live pull is held), so the map still describes the live machine. Fix after the live pull: re-run `bun scripts/vm-anatomy.ts --write` and edit lines 136 and 170.** `scripts/relay/fixtures/choices/257.json` holds the word in saved issue text (a test fixture), not a reference |
+
+## 3. Dedup rerun
+
+Same tools as Phase 2 (`tools/inventory.ts`, `tools/near.ts`) on the merged tree: 287 files (281 before, 6 more).
+
+| Item | Before | Now |
+|---|---|---|
+| Exact duplicate groups | 1 | 1: `settings.local.json` and its `~/.claude/project-settings/navigator/` backup copy as the live `~/.claude` holds it. claude-config PR 66 added a `_comment` "BACKUP COPY" line to the backup on `origin/main`, so after the live pull the two will no longer be byte-identical |
+| Near-duplicate pairs (containment 0.3 or Jaccard 0.2) | 32 | 32; no pair is new |
+| Easyflux pair | containment 1.00, Jaccard 0.98 | 0.99 / 0.97: kept by decision D16; each file now starts with `source:` and `origin:` lines (read from the files) |
+| Upwork profile pair | 0.85 / 0.73 | unchanged: an intended supersession (`sent_document` rows 9 and 10) |
+| `binance-agentic-wallet` reference pair | 0.31 | still listed, because the rerun reads the live `~/.claude`, where the skill is still present |
+
+Caveat: the rerun reads the live `~/.claude`, not claude-config's `origin/main`, so it does not see the merged PRs 66 and 68 until the live pull happens.
+
+## 4. Content preservation
+
+`tools/preservation.ts`: every unique normalized paragraph (30 characters or more, lowercase, markdown marks removed) of the 189 markdown files at `86cb8d6` is searched for in the 195 markdown files of the new tree. Result: `{"oldFiles":189,"uniqueParagraphs":4301,"missing":14}`.
+
+The 14, each traced with `git log 86cb8d6..HEAD -- <file>`:
+
+| # | File | Paragraph | Why it is gone | Deliberate? |
+|---|---|---|---|---|
+| 1-3 | `.claude/agents/whats-waiting.md` | 3 example lines naming the Elocity title and `inbox/elocity/...` | #1084 replaced real titles in examples with placeholders (D5) | yes, D5 |
+| 4 | `.claude/skills/yaarjoy-navi-issue-start/SKILL.md` | the `description:` front matter | "claim it on the Navigator board" became "claim it with a draft PR" (D6) | yes, D6 |
+| 5 | `AGENTS.md` | the "Issue order" bullet list, one paragraph | its "Starting an issue" line now says the claim is the draft PR (#938) (D6); the other bullets in it are unchanged | yes, D6 |
+| 6 | `CLAUDE.md` | the folder tree block | replaced by the short top-level list and pointer (D11, reverses #507) | yes, D11 |
+| 7 | `CLAUDE.md` | the live-databases tree (`navigator-data/` with its files) | folded into one prose paragraph; every name is kept in the new paragraph (`navigator.db`, `portfolio.db`, `freelance.db`, `drafts/`, `backups/`, `history/`) | yes, D11, **but the old per-database lines were not all kept elsewhere**: see the loss note below |
+| 8 | `docs/vm-anatomy.md` | the SessionStart-to-SessionEnd Mermaid diagram | line 105 said "releases the board claim" (D6) | yes, D6 |
+| 9-12 | `docs/vm-anatomy.md` | the generated tables for skills (global, project), scripts and helpers | rebuilt by `bun scripts/vm-anatomy.ts --write` for the new files (the contract, docs index, check scripts, tooling-audit doc) | yes: generated lists |
+| 13 | `docs/vm-setup.md` | the `gh-app git clone` note (l.375) | removed (C4, D8); its second sentence "Set the bot as the commit author there too" is kept | yes, D8 |
+| 14 | `docs/vm-setup.md` | the `cp scripts/vm/tmux.conf ...` step | edited by #1087 (`92adaee`, "stale tmux-guard line"); the design did not list this line | **by #1087, not in the design**: see its commit; flagged so the job seeker knows |
+
+**Loss note (paragraph 7).** The old block described `navigator.db` (`profile`, `applications`, `accounts` (site logins), `sent_document`, `build_log` (frozen, pre-2026-09-23 Resumes)), `portfolio.db`, `freelance.db`, and `drafts/`, `backups/`, `history/`. Searched with `git grep` outside audits, references and inbox: the Draft folder and finalize-or-send removal survive in `CONTEXT.md` line 78, `docs/resume-pipeline.md` lines 116 and 127, `docs/vm-anatomy.md` line 112 and `scripts/data-dir.ts`. **Not found anywhere in the repo now: "backups/: copies made before each write, newest 20 per database, not in git", the `accounts (site logins)` and `build_log (frozen, pre-2026-09-23 Resumes)` descriptions, and "history/: committed and pushed at the end of each turn that changed one".** The design (D11) kept the folder names and pointers but did not list these lines as deliberate. For the job seeker: restore one line each to `.claude/rules/live-databases.md`, or accept the loss.
+
+Limits: a paragraph that moved into a longer one is found (substring match), a paragraph reworded is reported missing; both kinds are listed above. Only the navigator repo's markdown was compared. The `~/.claude` side (claude-config PRs 66 and 68: settings edits, the binance removal, a backup header, `installs.md` entries) was not compared paragraph by paragraph.
+
+## 5. History and tests
+
+- `git log --follow` on a moved file: none moved (MOVES.md is empty), so there is nothing to follow.
+- `bun test`, full suite: `1697 pass, 0 fail, 10174 expect() calls, Ran 1697 tests across 145 files [229.61s]`, exit code 0.
+
+## 6. Context size
+
+Quoted from the parent, who ran `/context` in a fresh session (not run by me): Memory files 14.8k tokens, project `CLAUDE.md` 3.5k, `AGENTS.md` 2.5k.
+
+Measured by me (`wc -c`): `CLAUDE.md` 9,120 + `AGENTS.md` 6,943 = 16,063 bytes; with `~/.claude/CLAUDE.md` and its six rules, **41,041 bytes** against the 45,307 baseline in `DIAGNOSIS.md`, a cut of 4,266 bytes (9.4%). That matches the design's 9% estimate. The 41,041 equals the parent's figure.
+
+## 7. Replay of three past ingest prompts: NOT RUN
+
+I did not run it and no result is claimed. What blocked it:
+
+1. **Cost needs a yes.** Each replay is a headless `claude -p` session. Running three spends money; the amount is unverified. A request from a parent chat does not stand for the job seeker's yes (`~/.claude/rules/safe-execution.md`, "Ask before any Write", costs). Asked through `parent-ask`.
+2. **Fewer real ingest prompts than three.** In 1,948 saved user prompts, only one uses the word as an instruction: `ingest the grade sheet, then issue 765` (2026-11-10). Its target, `inbox/*grade_sheet*`, is git-ignored (#750) and absent from a throwaway worktree, so it cannot be replayed from a clean checkout. The other candidates ("file it" means file an issue; `post it` and `post handover` are not ingest; "think from how a GTM engineer will carry forward this task..." of 2026-12-01 is closest to a story to `own_words`) would be a stretch to call ingest prompts.
+3. **Safe route exists.** `scripts/data-dir.ts` honours `NAVIGATOR_DATA`, so a replay can point at a copy of the databases in a temp folder and never touch the live ones.
+
+Proposed when the job seeker agrees: three prompts (the grade-sheet line with a stand-in file, the 2026-12-01 story prompt, and a `ref <url>` prompt, since entrance 3 has the clearest predicted path `references/YYYY-MM-DD-slug/`), each in a throwaway worktree with `NAVIGATOR_DATA` on a temp copy, predicted path and name written first, then compared; the worktree removed by plain git afterwards.
+
+## What stays open for the job seeker
+
+- Check 7 (above).
+- The live pull of claude-config PRs 66 and 68 is held; until it runs, the binance skill is still on the machine and the two `docs/vm-anatomy.md` statements stay wrong.
+- Leftover in claude-config: branches `issue-1087-lychee` and `issue-1087-lychee-2`, worktree `~/claude-wt/issue-1087-lychee`.
+- Uncommitted files in the live `~/.claude`, owner unknown (`git -C ~/.claude status`: `installs.md` and `settings.json` modified, `skills/anatomy/` untracked). Left as they are.
+- The 130 broken relative links in `inbox/` and `references/` sources.
