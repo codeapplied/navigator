@@ -28,8 +28,11 @@ origin: <path or URL>
   whose Experience nobody has said, say). Add it and go on: step 2 settles the
   Experience and provenance, and a Read-back asks what the file doesn't show.
 
-Then run `bun scripts/ingest/check.ts <file>`. Done when the note has both
-header lines and the check has run.
+Then run `bun scripts/ingest/check.ts <file>` as one command, nothing after
+it: read the result from what it prints (`clear:` or `STOP`), never add
+`echo $?` (a `$?` in the command is refused where commands are allow-listed,
+#1099). Add the header with Write or Edit, not `printf` or `cp`. Done when the
+note has both header lines and the check has run.
 
 ## 1. Find the sources
 

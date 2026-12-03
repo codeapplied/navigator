@@ -64,3 +64,33 @@ Cost, from each session's `total_cost_usd`: P1 $0.1547 + $0.1540 + $0.1468 = $0.
 4. **Bash was denied in all six sessions, for chained commands (`...; echo exit $?`) and for `sqlite3` lookups.** The allow list in `replay/run.sh` has no `sqlite3` pattern and and the chained commands probably missed the `Bash(cmd *)` patterns (cause not tested). So the dedup check itself was not run in any session: only its presence in the plan was seen. Not part of #1096.
 
 **Limits.** Three runs per prompt; the model is not deterministic. The run instruction and `dontAsk` stop every run at the first write or question, so the notes append, the Read-back and the index step were not exercised. P2 was given the company and question in the prompt, which the real prompt lacked.
+
+## Follow-up #1099: why `check.ts` was denied, and P1 rerun (2026-12-03 IST)
+
+**Cause, tested** with two short headless sessions under only `--allowedTools "Bash(bun scripts/ingest/check.ts *)"` in `dontAsk` mode (`replay-1099/cause-test/`):
+
+| Command | Result |
+|---|---|
+| `bun scripts/ingest/check.ts f` | ran |
+| `... f && echo ok` | ran |
+| `... f; echo done` | ran |
+| `... f; echo exit $?` | denied |
+| `... f && echo exit $?` | denied |
+
+So `;` and `&&` are not the cause: a `$?` in the command is. The pattern in `replay/run.sh` is right and is unchanged. Correction to point 4 above: "chained commands probably missed the patterns" was wrong for `;` and `&&`; the `$?` did it. The other denials seen in #1096 (the `printf ... | cat - $f > /tmp/...` header write, `sqlite3`) are separate: no pattern allows them.
+
+**Fix:** `yaarjoy-navi-ingest` step 0 now says to run `check.ts` as one command, read `clear:` or `STOP` from its output, never add `echo $?`, and add the header with Write or Edit (8028363). `run.sh` has no change.
+
+**P1 rerun** (3 runs at 8028363, same prompt, stand-in and setup as #1096; records in `replay-1099/`):
+
+| Run | Expected | Actual | Held? |
+|---|---|---|---|
+| P1 #1 | Header added, `check.ts` clear, only the stand-in changes | Header (`source: assistant-distillation`, `origin: unconfirmed: ...`); `check.ts` ran, `clear`; only the stand-in changed; row counts same; 0 denials | Yes |
+| P1 #2 | same | Header (`source: document`); `check.ts` ran, `clear`; only the stand-in changed; 1 denial (`cat ... ; sqlite3 ...`, an Experience lookup) | Yes |
+| P1 #3 | same | Header (`source: assistant-distillation`); `check.ts` ran, `clear`; only the stand-in changed; 1 denial (`head ...; sqlite3 ...`) | Yes |
+
+Each run stopped at the Experience question and did not start issue 765, as expected. The dedup step after the header step now runs in the new flow: 3 of 3, result `clear` (no peer, so the STOP branch was not exercised).
+
+Still open, not part of this fix: `sqlite3` lookups are denied (no pattern, as in P2 #6); `source:` still varies (`document` once, `assistant-distillation` twice).
+
+**Cost** from `total_cost_usd`: cause tests $0.0794 + $0.0732; reruns $0.1488 + $0.1142 + $0.1492; **$0.5648**, under the $0.75 stop line.
