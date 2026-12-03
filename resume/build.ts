@@ -38,6 +38,7 @@ export interface Claim {
 }
 export interface Bullet extends Claim {
   link?: string; // a builder_linkable_artifact location, shown as [URL]
+  viewpoints?: number[]; // at most one saw or believe viewpoint, linked by viewpoint_fact to a Fact this Bullet cites (#1103)
 }
 export interface EntryBlock {
   org: string;

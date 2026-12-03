@@ -627,6 +627,70 @@ test("a Profile cite outside the Summary's profile line and Skills is reported; 
   ]);
 });
 
+// A belief rides on a Bullet with its Fact (#1103, reversing #1075 D2, #1076 D2).
+function withBeliefs(): { db: Database; fact: number; other: number } {
+  const db = profiled();
+  const fact = addFact(db, 1, "Connected the CRM by API.");
+  const other = addFact(db, 1, "Wrote the outbound sequences.");
+  db.exec("INSERT INTO viewpoint (statement, experience_id, status, readback_id, stance) VALUES ('clean CRM data beats more tools', 1, 'confirmed', 1, 'believe'), ('saw reps ignore dirty leads', 1, 'confirmed', 1, 'saw'), ('someone else said so', 1, 'confirmed', 1, NULL), ('unlinked view', 1, 'confirmed', 1, 'believe')");
+  db.exec("UPDATE viewpoint SET stance = 'believe' WHERE statement = 'unlinked view'");
+  return { db, fact, other };
+}
+const bulletOf = (b: object): ResumeContent => ({
+  person: PERSON,
+  sections: [{ type: "experience", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [b as any] }] }],
+});
+// viewpoint ids in withBeliefs(): 3 believe, 4 saw, 5 no stance, 6 believe; profiled() made 1 and 2
+const vp = (db: Database, s: string) => (db.query("SELECT id FROM viewpoint WHERE statement = ?").get(s) as { id: number }).id;
+
+test("a Bullet may cite a belief or a saw viewpoint its own Fact links to", () => {
+  const { db, fact } = withBeliefs();
+  const b = vp(db, "clean CRM data beats more tools"), s = vp(db, "saw reps ignore dirty leads");
+  db.query("INSERT INTO viewpoint_fact (viewpoint_id, fact_id) VALUES (?, ?), (?, ?)").run(b, fact, s, fact);
+  expect(verifyProfile(db, bulletOf({ text: "Connected the CRM by API.", facts: [fact], viewpoints: [b] }))).toEqual([]);
+  expect(verifyProfile(db, bulletOf({ text: "Connected the CRM by API.", facts: [fact], viewpoints: [s] }))).toEqual([]);
+});
+
+test("a Bullet's belief with no link to a Fact the Bullet cites is refused, naming the link", () => {
+  const { db, fact, other } = withBeliefs();
+  const b = vp(db, "clean CRM data beats more tools");
+  const f1 = verifyProfile(db, bulletOf({ text: "Connected the CRM by API.", facts: [fact], viewpoints: [b] }));
+  expect(f1.map((f) => f.check)).toEqual(["profile-out-of-place"]);
+  expect(f1[0].message).toContain("viewpoint_fact");
+  db.query("INSERT INTO viewpoint_fact (viewpoint_id, fact_id) VALUES (?, ?)").run(b, other); // linked, but to a Fact this Bullet does not cite
+  expect(verifyProfile(db, bulletOf({ text: "Connected the CRM by API.", facts: [fact], viewpoints: [b] })).map((f) => f.check)).toEqual(["profile-out-of-place"]);
+});
+
+test("a quoting viewpoint, an unread-back one or an unconfirmed one never rides on a Bullet, even linked", () => {
+  const { db, fact } = withBeliefs();
+  db.exec("INSERT INTO party (id, kind, name) VALUES (90, 'person', 'A speaker')");
+  db.exec("INSERT INTO artifact (id, kind, title, location) VALUES (90, 'article', 'a talk', 'https://example.com/talk')");
+  db.exec("INSERT INTO viewpoint (statement, experience_id, status, readback_id, stance, speaker_party_id, source_artifact_id) VALUES ('quoted line', 1, 'confirmed', 1, 'quoting', 90, 90)");
+  const q = vp(db, "quoted line"), none = vp(db, "someone else said so");
+  for (const id of [q, none, 2]) db.query("INSERT INTO viewpoint_fact (viewpoint_id, fact_id) VALUES (?, ?)").run(id, fact);
+  for (const id of [q, none, 2]) {
+    expect(verifyProfile(db, bulletOf({ text: "Connected the CRM by API.", facts: [fact], viewpoints: [id] })).map((f) => f.check)).toContain("profile-out-of-place");
+  }
+});
+
+test("a goal or an attribute on a Bullet stays refused beside a linked belief", () => {
+  const { db, fact } = withBeliefs();
+  const b = vp(db, "clean CRM data beats more tools");
+  db.query("INSERT INTO viewpoint_fact (viewpoint_id, fact_id) VALUES (?, ?)").run(b, fact);
+  const checks = (extra: object) => verifyProfile(db, bulletOf({ text: "Connected the CRM by API.", facts: [fact], viewpoints: [b], ...extra })).map((f) => f.check);
+  expect(checks({ goals: [1] })).toEqual(["profile-out-of-place"]);
+  expect(checks({ attributes: [1] })).toEqual(["profile-out-of-place"]);
+});
+
+test("a Bullet with two belief clauses is refused", () => {
+  const { db, fact } = withBeliefs();
+  const b = vp(db, "clean CRM data beats more tools"), s = vp(db, "saw reps ignore dirty leads");
+  db.query("INSERT INTO viewpoint_fact (viewpoint_id, fact_id) VALUES (?, ?), (?, ?)").run(b, fact, s, fact);
+  const f = verifyProfile(db, bulletOf({ text: "Connected the CRM by API.", facts: [fact], viewpoints: [b, s] }));
+  expect(f.map((x) => x.check)).toEqual(["profile-out-of-place"]);
+  expect(f[0].message).toContain("one belief");
+});
+
 test("a background-only Skill prints when a Profile statement backs it; a whole-person one still doesn't", () => {
   const db = profiled();
   const cad = addProfileSkill(db, "use CAD software", "programme 5");

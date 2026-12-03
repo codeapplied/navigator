@@ -226,7 +226,7 @@ _Avoid_: Block, group
 A Resume's record, per Section, of every confirmed Experience (or Skill) it used and every one it left out, each left-out one with its reason and the Facts behind it. Logged with the Resume, so a Section passed over unread shows in the log.
 
 **Viewpoint**:
-A view the job seeker holds on their field, confirmed in their own words. It is an opinion, not something that happened, so it is never a Fact; a Document may state it as their view, and ties it to the Facts that show it in practice. Its **stance** says how they hold it: *saw* (watched it happen), *believe* (their own view) or *quoting* (someone else's words, naming who said it and where). A *did* claim is a Fact, never a Viewpoint, and a Bullet rests on Facts, never on a Viewpoint (#1075 D2).
+A view the job seeker holds on their field, confirmed in their own words. It is an opinion, not something that happened, so it is never a Fact; a Document may state it as their view, and ties it to the Facts that show it in practice. Its **stance** says how they hold it: *saw* (watched it happen), *believe* (their own view) or *quoting* (someone else's words, naming who said it and where). A *did* claim is a Fact, never a Viewpoint. A Bullet rests on Facts; a *saw* or *believe* Viewpoint may ride on it as one belief clause, only with a link to a Fact that Bullet cites, and a *quoting* one never does (#1103, reversing #1075 D2).
 _Avoid_: Belief, philosophy, learning (a learning comes from one Experience's own work)
 
 **Goal**:
@@ -266,7 +266,7 @@ The job seeker's own judgment of their strengths and weaknesses, drawn from evid
 _Avoid_: SWOT, profile, review
 
 **Profile statement**:
-A line in the job seeker's own words on what they can do, are focused on or want, kept by them on a Read-back and stored as a confirmed viewpoint, goal or capability (never a weakness). It is the one Self-assessment a Sent Document shows: a Resume prints it in the Summary's profile line and behind a Skills item, as "can do" or "focused on" wording, with no event, number, ownership verb or experience claim, and every Claim limit binds it. What happened stays in Bullets (#1035).
+A line in the job seeker's own words on what they can do, are focused on or want, kept by them on a Read-back and stored as a confirmed viewpoint, goal or capability (never a weakness). It is the one Self-assessment a Sent Document shows: a Resume prints it in the Summary's profile line and behind a Skills item, as "can do" or "focused on" wording, with no event, number, ownership verb or experience claim, and every Claim limit binds it. What happened stays in Bullets (#1035); a goal or capability never rides on one, and a Viewpoint rides on a Bullet only with its Fact (#1103).
 _Avoid_: Profile (alone: the skill profile is ESCO's), bio, about-me
 
 **Side note**:

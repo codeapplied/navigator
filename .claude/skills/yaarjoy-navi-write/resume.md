@@ -208,7 +208,10 @@ is no Links Section.
   H4), its content by suggestion U1. `claim` holds the Fact-cited sentence (its opening is the headline);
   `profileLine`, when the job seeker kept Profile statements (CONTEXT.md),
   holds one more sentence in "can do" or "focused on" wording, citing them
-  as `viewpoints`, `goals` or `attributes` ids (Quality bar U3).
+  as `viewpoints`, `goals` or `attributes` ids (Quality bar U3). A Bullet may
+  also carry `viewpoints: [id]`, one `saw` or `believe` viewpoint that
+  `viewpoint_fact` links to a Fact the Bullet cites, never a goal, an
+  attribute or a `quoting` one (#1103).
 - `skills`: `groups`, one printed line each, `{ label, items }`. Each line
   is one broad function, its Skills first, then the Tools used for them
   (Quality bar K2). Leave `kind` unset so the line can mix them; set it

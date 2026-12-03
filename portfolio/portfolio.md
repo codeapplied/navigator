@@ -145,8 +145,11 @@ one Experience's own work stays a `context` row, `section='learned'`.
 row made before #1076). `quoting` needs `speaker_party_id` (a `party` row) and
 `source_artifact_id` (an `artifact` row holding the speaker's own words): the
 `viewpoint_quoting_gate_*` triggers refuse it otherwise. A `did` claim is a
-`fact`, so `stance` has no `did`; a viewpoint never backs a Resume Bullet,
-only the profile line (`resume/verify.ts`, `verifyProfile`; #1075 D2).
+`fact`, so `stance` has no `did`. A `saw` or `believe` viewpoint may ride on a
+Resume Bullet, one per Bullet, only when `viewpoint_fact` links it to a Fact
+that Bullet cites (`builder_viewpoint_fact`; `resume/verify.ts`,
+`verifyProfile`; #1103, reversing #1075 D2); a `quoting` one never does. A goal
+or attribute stays in the profile line and Skills.
 
 **`goal`**: something the job seeker wants to `learn`, `build` or become
 (`role`), with `progress` open/done/dropped; `experience_id` is set once it
@@ -308,6 +311,7 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_framing`: a saved Framing's Bullets, confirmed Facts only
 - `builder_workstream`: a Workstream's confirmed Facts
 - `builder_viewpoint`, `builder_goal`: confirmed viewpoints (with `stance`, speaker and source) and goals
+- `builder_viewpoint_fact`: a confirmed viewpoint's links to confirmed Facts (#1103)
 - `builder_line_evidence`, `builder_line_drill`, `builder_line_recompute`: every
   Line evidence record and its drills and recomputes, confirmed or not: the
   Approve press confirms a record after `verify` runs, so `verify` checks the
