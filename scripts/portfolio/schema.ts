@@ -218,7 +218,8 @@ CREATE TABLE workstream_fact (workstream_id INTEGER REFERENCES workstream(id), f
 -- 'believe' (their own view), 'quoting' (someone else's words, speaker_party_id
 -- and source_artifact_id required, viewpoint_quoting_gate_*). No 'did': what
 -- they did is a Fact. NULL = not read back yet (the rows made before #1076).
--- Never backs a Resume Bullet (#1075 D2).
+-- A saw or believe view may ride on a Resume Bullet only with a viewpoint_fact
+-- link to a Fact that Bullet cites (#1103, reversing #1075 D2); quoting never.
 CREATE TABLE viewpoint (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   statement TEXT NOT NULL,
@@ -626,6 +627,11 @@ CREATE VIEW builder_experience_tag AS
 -- per (Framing, Bullet position, Fact)
 CREATE VIEW builder_viewpoint AS SELECT * FROM viewpoint WHERE status='confirmed';
 CREATE VIEW builder_goal AS SELECT * FROM goal WHERE status='confirmed';
+-- a confirmed viewpoint's links to confirmed Facts (#1103): a belief rides on a Bullet only through one
+CREATE VIEW builder_viewpoint_fact AS
+  SELECT vf.viewpoint_id, vf.fact_id FROM viewpoint_fact vf
+  JOIN viewpoint v ON v.id = vf.viewpoint_id JOIN fact f ON f.id = vf.fact_id
+  WHERE v.status = 'confirmed' AND f.status = 'confirmed';
 CREATE VIEW builder_framing AS
   SELECT fr.id AS framing_id, fr.experience_id, fr.discipline, fr.lead, ff.position, ff.fact_id
   FROM framing fr JOIN framing_fact ff ON ff.framing_id = fr.id JOIN fact f ON f.id = ff.fact_id

@@ -420,6 +420,7 @@ export function verifyVerbs(content: ResumeContent): Finding[] {
   return findings;
 }
 
+const BULLET_WHERE = /^(experience|projects|leadership): .+, bullet \d+$/;
 const profileCited = (c?: ProfileCite) => !!c && [c.viewpoints, c.goals, c.attributes].some((ids) => ids?.length);
 
 // Wording a Profile statement may not carry (#1035 D1): it says what the job
@@ -483,7 +484,21 @@ export function verifyProfile(db: Database, content: ResumeContent): Finding[] {
   const findings: Finding[] = [];
   const texts: { where: string; text: string; experiences: number[] }[] = [];
   for (const c of claimsOf(content)) {
-    if (profileCited(c as ProfileCite)) findings.push({ check: "profile-out-of-place", where: c.where, message: "cites a Profile statement: only the Summary's profile line and a Skills item may" });
+    const cite = c as ProfileCite;
+    if (!profileCited(cite)) continue;
+    const out = (message: string) => findings.push({ check: "profile-out-of-place", where: c.where, message });
+    if (!BULLET_WHERE.test(c.where)) { out("cites a Profile statement: only the Summary's profile line and a Skills item may"); continue; }
+    // A Bullet may carry one belief clause, with the Fact that shows it (#1103,
+    // reversing #1075 D2 and #1076 D2); a goal or an attribute never rides on one.
+    if (cite.goals?.length || cite.attributes?.length) out("cites a goal or an attribute: only a saw or believe viewpoint may ride on a Bullet, with its Fact");
+    const ids = cite.viewpoints ?? [];
+    if (ids.length > 1) out(`cites ${ids.length} viewpoints: a Bullet carries one belief clause`);
+    for (const id of ids) {
+      const v = db.query("SELECT stance FROM builder_viewpoint WHERE id = ?").get(id) as { stance: string | null } | null;
+      if (!v) out(`viewpoint ${id} is not confirmed`);
+      else if (v.stance !== "saw" && v.stance !== "believe") out(`viewpoint ${id} is ${v.stance ?? "not read back with a stance"}: only a saw or believe viewpoint may ride on a Bullet`);
+      else if (!c.facts.some((f) => db.query("SELECT 1 FROM builder_viewpoint_fact WHERE viewpoint_id = ? AND fact_id = ?").get(id, f))) out(`viewpoint ${id} has no viewpoint_fact link to a Fact this Bullet cites`);
+    }
   }
   for (const s of content.sections) {
     if (s.type === "summary" && s.profileLine) {

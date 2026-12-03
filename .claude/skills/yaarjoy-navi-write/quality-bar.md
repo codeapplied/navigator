@@ -59,7 +59,7 @@ this again."
 | Tier | Evidence | Where it shows |
 |---|---|---|
 | a, a linked Fact | a confirmed Fact linked to the Skill or Tool (`skill_fact`) | the Skills line, and any Bullet |
-| a′, a Profile statement | a capability the job seeker kept on a Read-back (#1035 D1) | the Skills line only, never a Bullet; Skills, not Tools |
+| a′, a Profile statement | a capability the job seeker kept on a Read-back (#1035 D1) | the Skills line only, never a Bullet; Skills, not Tools. A viewpoint is no capability: a `saw` or `believe` one may ride on a Bullet beside its linked Fact, one per Bullet (#1103) |
 | b, an episode | a confirmed Fact of one checkable moment | a Bullet or the Summary, through the episode |
 | c, background only | a degree, a programme or a role alone | matching and the Gap report only |
 
