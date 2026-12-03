@@ -8,6 +8,10 @@ description: Turns new career material into Portfolio drafts and confirms them i
 Read `portfolio/portfolio.md` first. Every write goes through `withWrite` with
 the job seeker's words, verbatim, as the reply.
 
+This skill is the Portfolio stage of the ingestion contract
+(`docs/agents/ingestion.md`): before step 1, a new `inbox/` note has its
+`source:` / `origin:` header and has passed `bun scripts/ingest/check.ts`.
+
 ## 1. Find the sources
 
 Run `bun scripts/portfolio/inbox-status.ts`. Every `new` or `changed` file is

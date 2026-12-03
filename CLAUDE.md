@@ -2,54 +2,11 @@
 
 ## Folder structure
 
-```
-/
-├── CLAUDE.md            agent instructions (this file)
-├── AGENTS.md            issue tracker, triage labels, domain docs; imported by the line above
-├── CONTEXT.md           domain language (Job, Application, ...)
-├── data/
-│   ├── resumes/
-│   │   └── current/     the Base Resume to send, one PDF and its Selection JSON per market (Navaneeth-Joypal-Resume-I.pdf for India, -G for international); earlier versions live in git history
-│   └── documents/       other Documents kept as files: Cover letter PDFs, markdown
-├── resume/              Template, build and verify code; Drafts live in the data folder (below)
-├── scripts/             Capture page (capture/), Portfolio, Document log, job-needs tally, freelance, fit-playbook and change-map code; vm/ holds gh-app, tmux.conf and issue-window.sh (an issue's own pane) and claude-pane-place.sh (Claude panes open in their line of work's tab) and tabs.ts and navi-tab.sh (the `press +` notice and the + profile) and pane-where.sh (the folder and branch strip on top of each pane) and band-update.sh (a merged band change reaches the screen) and pane-watch.sh (Claude's watch on its own pane, #476); laptop/ the browser bridge
-├── tools/parse-check/   Python readers (pdfplumber, docling) behind verify's parse check; .venv git-ignored
-├── inbox/               raw career material in any format (stories, PDFs, drafts), the source the Portfolio is built from; .parked lists what is on hold until an issue closes
-├── references/          one folder per Reference (video, article, book): text.md, briefing.md, decisions.md
-├── freelance/
-│   └── freelance.md     describes what is in freelance.db
-├── portfolio/
-│   └── portfolio.md     describes what is in portfolio.db, so an agent can find its way around it
-├── docs/
-│   ├── agents/          how skills use the issue tracker and domain docs; references.md for handling a Reference; capture.md for the Capture page; work-export.md for working through a Work export
-│   ├── adr/             architecture decisions, created when first recorded
-│   ├── specs/           design specs the code and skills cite as "spec decision N"
-│   ├── research/        cited research behind the writing rules
-│   ├── slips/           the weekly slips review, one report per week (docs/agents/slips.md)
-│   ├── fit-playbook.md  what Outcomes taught about fit; fed by /yaarjoy-navi-log-outcome
-│   ├── role-scorecards/ what each title family is hired to produce and its KPIs, quoted from saved postings; read by /yaarjoy-navi-write step 5
-│   ├── resume-pipeline.md  map of how a Resume gets built, file to file; updated with any change to a stage
-│   ├── vm-setup.md      how navigator-vm is built, step by step, to rebuild or change it
-│   ├── azure-vm-guide.html  Azure terms and account facts behind navigator-vm, the master reference vm-setup.md points to
-│   ├── vm-anatomy.md    map of every part on and around the VM; its lists rebuilt by scripts/vm-anatomy.ts
-│   ├── issue-anatomy.md map of how an issue works: lifecycle, parts, writing style, board, worktrees
-│   └── pet-projects.md  things the user builds themselves; structure not yet designed
-├── scratch/             one-off code that needs several runs, emptied at the end of each task (git-ignored)
-├── .lavish/             Lavish pages and the files they show (git-ignored)
-└── .playwright-mcp/     browser snapshots and logs (git-ignored)
-```
+Top level: `data/` (the Base Resume and other Documents), `resume/` (Template, build, verify), `scripts/` (all commands; `vm/`, `capture/`, `mail/`, `tooling-audit/`), `tools/parse-check/`, `inbox/` (raw career material, the Portfolio's source; `.parked` lists what is on hold), `references/` (one folder per Reference), `freelance/`, `portfolio/`, `docs/` (`agents/`, `adr/`, `specs/`, `research/`, `slips/`, `role-scorecards/`, `audits/`), `scratch/`, `.lavish/`, `.playwright-mcp/` (the last three git-ignored). Entry files: `CLAUDE.md`, `AGENTS.md`, `CONTEXT.md` (domain language).
 
-The live databases sit outside the repo, one shared copy for every session and worktree (ADR 0009, `scripts/data-dir.ts`):
+Every part of the repo and the VM, each in its folder: `docs/vm-anatomy.md`. The resume build, file to file: `docs/resume-pipeline.md`. The issue system: `docs/issue-anatomy.md`.
 
-```
-/home/joy/navigator-data/   its own private repo, codeapplied/navigator-data
-├── navigator.db     SQLite: profile (applicant details), applications (every job reviewed or approached), accounts (site logins), sent_document (every Sent Document), build_log (frozen, pre-2026-09-23 Resumes)
-├── portfolio.db     SQLite: raw stories, Facts, narrative context, capabilities, working style, traits
-├── freelance.db     SQLite: Gigs, Proposals, the platform profile record (account state, versions, weekly stats)
-├── drafts/          issue-<n>/ and job-<application id>/: every Document kind's Draft and outcomes file; committed with history/, a finalize or send removes that Draft's files (#774)
-├── backups/         copies made before each write (newest 20 per database; not in git)
-└── history/         readable text copy of each database, committed and pushed at the end of each turn that changed one
-```
+The live databases sit outside the repo, one shared copy for every session and worktree (ADR 0009, `scripts/data-dir.ts`): `/home/joy/navigator-data/` (its own private repo, codeapplied/navigator-data) holds `navigator.db`, `portfolio.db`, `freelance.db`, `drafts/`, `backups/` and `history/`. What each holds: `portfolio/portfolio.md`, `freelance/freelance.md`, `.claude/rules/live-databases.md`.
 
 ## Agent files
 
@@ -92,7 +49,7 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 
 ## Tooling audit
 
-- **`show the audit` message** (#962): run `bun scripts/tooling-audit/run.ts` (reads only; about 4 minutes, most of it the saved chats; `--cached` reuses the last download and adds no history line). It writes `.lavish/tooling-audit.html` and lists the open issues needing a verdict. Write each in `docs/audits/tooling/verdicts.json` (`issue`, `verdict` Finish/Merge/Close/Kill/Keep, `reason`, `date` IST) from the issue's body, latest comment and the Usage tab, then run it again with `--cached` (it adds no history line). Open the page by `lavish.md`'s steps (`lavish-axi <file> --no-open`), then open its `localhost` URL in a new Chrome window: `bun scripts/tooling-audit/open-window.ts <url>`. Each run appends its headline numbers to `docs/audits/tooling/history.jsonl`; commit it with the verdicts.
+`show the audit` message (#962): `docs/agents/tooling-audit.md`.
 
 ## Environment gotchas
 
