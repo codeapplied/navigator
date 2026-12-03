@@ -145,10 +145,16 @@ export function loadSources(path: string): Sources {
   return { ...empty, ...JSON.parse(readFileSync(path, "utf8")) };
 }
 
+export const LONG_CHARS = 1000;
+
 export function measureDb(db: Database, src: Sources) {
   const rows = db.query("SELECT id, raw_text, provenance FROM chunk WHERE provenance IN ('own_words','unknown') ORDER BY id").all() as ChunkRow[];
   const s = splitChunks(rows, src);
+  const grp = (cs: ChunkRow[]) => ({ chunks: cs.map((c) => c.id), ...measure(cs.map((c) => c.raw_text)) });
   return {
+    // Long notes (1,000+ characters) can swamp the short typed replies, so each is measured on its own too.
+    writtenLong: grp(s.written.filter((c) => c.raw_text.length >= LONG_CHARS)),
+    writtenShort: grp(s.written.filter((c) => c.raw_text.length < LONG_CHARS)),
     written: { chunks: s.written.map((c) => c.id), ...measure(s.written.map((c) => c.raw_text)) },
     spoken: { chunks: s.spoken.map((c) => c.id), ...measure(s.spoken.map((c) => c.raw_text)) },
     held: s.held.map((h) => ({ id: h.chunk.id, words: wordsOf(h.chunk.raw_text).length, reason: h.reason })),

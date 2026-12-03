@@ -81,3 +81,18 @@ describe("maxRelativeShift", () => {
     expect(maxRelativeShift(a, b)).toBeCloseTo(0.2, 5);
   });
 });
+
+describe("measureDb groups", () => {
+  test("writtenLong and writtenShort partition written by length", async () => {
+    const { Database } = await import("bun:sqlite");
+    const { measureDb, LONG_CHARS } = await import("./voice-measure");
+    const db = new Database(":memory:");
+    db.run("CREATE TABLE chunk (id INTEGER PRIMARY KEY, raw_text TEXT, provenance TEXT)");
+    db.run("INSERT INTO chunk VALUES (1, 'Short reply here.', 'own_words')");
+    db.run("INSERT INTO chunk VALUES (2, ?, 'own_words')", ["Long note sentence. ".repeat(Math.ceil(LONG_CHARS / 20) + 1)]);
+    const r = measureDb(db, { spoken: [], excluded: [], confirmed: [] });
+    expect(r.writtenShort.chunks).toEqual([1]);
+    expect(r.writtenLong.chunks).toEqual([2]);
+    expect(r.written.chunks).toEqual([1, 2]);
+  });
+});
