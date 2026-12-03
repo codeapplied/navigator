@@ -330,6 +330,38 @@ test("viewpoint stance is saw, believe or quoting (no did); quoting needs a spea
   });
 });
 
+test("viewpoint endorsement is agree, partly, curious or reject, NULL until read back; agree and partly need a confirmed read-back (#1104)", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO viewpoint (statement) VALUES ('a'), ('b'), ('c')");
+  expect((db.query("SELECT endorsement FROM viewpoint WHERE id=1").get() as any).endorsement).toBeNull();
+  expect(blocked(() => db.exec("UPDATE viewpoint SET endorsement='love' WHERE id=1"))).toBeTruthy();
+  // curious and reject are the job seeker's stance, not a claim made on their behalf: no gate
+  db.exec("UPDATE viewpoint SET endorsement='curious' WHERE id=1");
+  db.exec("UPDATE viewpoint SET endorsement='reject' WHERE id=2");
+  // agree and partly wait for the Read-back
+  expect(blocked(() => db.exec("UPDATE viewpoint SET endorsement='agree' WHERE id=3"))).toContain("endorsement needs a confirmed read-back");
+  expect(blocked(() => db.exec("UPDATE viewpoint SET endorsement='partly' WHERE id=3"))).toContain("endorsement needs a confirmed read-back");
+  expect(blocked(() => db.exec("INSERT INTO viewpoint (statement, endorsement) VALUES ('d', 'agree')"))).toContain("endorsement needs a confirmed read-back");
+  db.exec("INSERT INTO readback (chunk_id) VALUES (1)");
+  db.exec("UPDATE viewpoint SET readback_id=1 WHERE id=3");
+  expect(blocked(() => db.exec("UPDATE viewpoint SET endorsement='agree' WHERE id=3"))).toContain("endorsement needs a confirmed read-back");
+  db.exec("UPDATE readback SET confirmed_at='2026-12-03T00:00:00Z' WHERE id=1");
+  db.exec("UPDATE viewpoint SET endorsement='agree' WHERE id=3");
+  // a Read-back that is later unlinked can't leave an agree standing on a new row of the same viewpoint
+  expect(blocked(() => db.exec("UPDATE viewpoint SET readback_id=NULL WHERE id=3"))).toContain("endorsement needs a confirmed read-back");
+  db.exec("UPDATE viewpoint SET status='confirmed' WHERE id=3");
+  expect(db.query("SELECT endorsement FROM builder_viewpoint").all()).toEqual([{ endorsement: "agree" }]);
+});
+
+test("viewpoint_source takes a locator, a timestamp or paragraph in its source (#1104)", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO viewpoint (statement) VALUES ('v')");
+  db.exec("INSERT INTO viewpoint_source (viewpoint_id, chunk_id, quote) VALUES (1, 1, 'no locator')");
+  expect((db.query("SELECT locator FROM viewpoint_source WHERE id=1").get() as any).locator).toBeNull();
+  db.exec("INSERT INTO viewpoint_source (viewpoint_id, chunk_id, quote, locator) VALUES (1, 1, 'with', '00:41:12')");
+  expect((db.query("SELECT locator FROM viewpoint_source WHERE id=2").get() as any).locator).toBe("00:41:12");
+});
+
 test("fact_dependents includes a viewpoint that cites the Fact", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement) VALUES ('s')");
