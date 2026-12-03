@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkAgainstPortfolio, containment, findMatches, lineDiff, shingles, textFilesIn } from "./check";
@@ -50,6 +50,17 @@ describe("findMatches", () => {
     put("b.md", "completely different material about unrelated gardening, soil and seed trays in spring");
     expect(findMatches(a, textFilesIn(dir))).toEqual([]);
   });
+});
+
+test("textFilesIn reads sub-folders only when deep", () => {
+  const dir = mkdtempSync(join(tmpdir(), "check-deep-"));
+  try {
+    mkdirSync(join(dir, "ref-a"));
+    writeFileSync(join(dir, "top.md"), "x");
+    writeFileSync(join(dir, "ref-a", "text.md"), "y");
+    expect(textFilesIn(dir).map((p) => p.slice(dir.length + 1))).toEqual(["top.md"]);
+    expect(textFilesIn(dir, true).map((p) => p.slice(dir.length + 1))).toEqual(["ref-a/text.md", "top.md"]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("lineDiff lists lines each side lacks", () => {
