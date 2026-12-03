@@ -12,6 +12,25 @@ This skill is the Portfolio stage of the ingestion contract
 (`docs/agents/ingestion.md`): before step 1, a new `inbox/` note has its
 `source:` / `origin:` header and has passed `bun scripts/ingest/check.ts`.
 
+## 0. Header the note
+
+You add the header, never the job seeker; a note without one is not a reason
+to stop or ask. Put these two lines at the top of the note, then a blank line:
+
+```
+source: own_words | assistant-distillation | sync | document
+origin: <path or URL>
+```
+
+- `source: own_words` when the text is the job seeker's own words;
+  `assistant-distillation` when Claude wrote or condensed it.
+- `origin: unconfirmed: <why>` when the route is not known (the grade sheet
+  whose Experience nobody has said, say). Add it and go on: step 2 settles the
+  Experience and provenance, and a Read-back asks what the file doesn't show.
+
+Then run `bun scripts/ingest/check.ts <file>`. Done when the note has both
+header lines and the check has run.
+
 ## 1. Find the sources
 
 Run `bun scripts/portfolio/inbox-status.ts`. Every `new` or `changed` file is
