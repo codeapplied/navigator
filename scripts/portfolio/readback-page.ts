@@ -102,9 +102,15 @@ export function readbackCardsFor(db: Database, experienceIds: number[], parked: 
 // What the job seeker picked or typed, one line per touched card, keyed by
 // card number: the text saved verbatim as the own_words chunk. Claude's
 // restatements stay out.
-export interface Answer { n: number; action: "confirm" | "fix" | "drop" | "answer"; text?: string }
+// A viewpoint card also carries endorsement (agree, partly, curious, reject) and why, in their words (#1104).
+export const ENDORSEMENTS = ["agree", "partly", "curious", "reject"] as const;
+export interface Answer { n: number; action: "confirm" | "fix" | "drop" | "answer"; text?: string; endorsement?: (typeof ENDORSEMENTS)[number]; why?: string }
 export function replyOf(answers: Answer[], thought?: string): string {
-  const lines = [...answers].sort((a, b) => a.n - b.n).map((a) => (a.text ? `${a.n} ${a.action}: ${a.text}` : `${a.n} ${a.action}`));
+  const lines = [...answers].sort((a, b) => a.n - b.n).flatMap((a) => [
+    a.text ? `${a.n} ${a.action}: ${a.text}` : `${a.n} ${a.action}`,
+    ...(a.endorsement ? [`${a.n} endorse ${a.endorsement}`] : []),
+    ...(a.why?.trim() ? [`${a.n} why: ${a.why.trim()}`] : []),
+  ]);
   if (thought?.trim()) lines.push(`thought: ${thought.trim()}`);
   return lines.join("\n");
 }
@@ -120,6 +126,12 @@ function cardHtml(c: Card): string {
     : (blocked ? ["fix", "drop"] : ["confirm", "fix", "drop"])
         .map((a) => `<label class="flex items-center gap-1"><input type="radio" class="radio radio-xs" name="a-${c.n}" value="${a}">${a[0].toUpperCase() + a.slice(1)}</label>`)
         .join("");
+  const endorse = c.kind === "viewpoints"
+    ? `<div class="flex flex-wrap gap-3 items-center text-sm"><b>Do you hold this?</b>${ENDORSEMENTS
+        .map((e) => `<label class="flex items-center gap-1"><input type="radio" class="radio radio-xs" name="e-${c.n}" value="${e}">${e[0].toUpperCase() + e.slice(1)}</label>`)
+        .join("")}</div>
+  <textarea class="textarea textarea-sm w-full why" placeholder="Why you liked it, and what you would reject (your words, optional)"></textarea>`
+    : "";
   const placeholder = c.kind === "questions" ? "Your answer" : blocked ? "Your answer to the question above (then pick Fix)" : "Your correction, if you pick Fix";
   return `<div class="card card-border bg-base-100 rb" data-n="${c.n}" data-kind="${c.kind}" data-table="${c.table}" data-id="${c.id}"><div class="card-body p-3 gap-1">
   <div class="flex items-start gap-2"><span class="badge badge-sm badge-neutral">${c.n}</span><div class="font-medium">${esc(c.text)}</div></div>
@@ -127,6 +139,7 @@ function cardHtml(c: Card): string {
   ${c.source.length ? `<div class="text-xs"><b>Your words</b><ul class="list-disc pl-4">${c.source.map((s) => `<li>“${esc(s)}”</li>`).join("")}</ul></div>` : ""}
   ${blocked ? `<div class="alert alert-warning alert-soft text-sm py-1"><span><b>Needs an answer first:</b> ${c.blockers.map((b) => esc(blockerQuestion(b))).join(" ")}</span></div>` : ""}
   <div class="flex flex-wrap gap-3 items-center text-sm">${choices}</div>
+  ${endorse}
   <textarea class="textarea textarea-sm w-full" placeholder="${esc(placeholder)}"></textarea>
 </div></div>`;
 }
@@ -169,11 +182,14 @@ tabEls.forEach(t => t.addEventListener('click', () => {
 function collect() {
   const items = [];
   document.querySelectorAll('.rb').forEach(card => {
-    const text = card.querySelector('textarea').value.trim();
+    const text = card.querySelector('textarea:not(.why)').value.trim();
     const picked = (card.querySelector('input[type=radio]:checked') || {}).value;
     const action = card.dataset.kind === 'questions' ? (text ? 'answer' : '') : (picked || '');
-    if (!action) return;
-    items.push({ n: Number(card.dataset.n), kind: card.dataset.kind, table: card.dataset.table, id: Number(card.dataset.id), action, text });
+    const endorsement = (card.querySelector('input[name^="e-"]:checked') || {}).value || '';
+    const whyEl = card.querySelector('textarea.why');
+    const why = whyEl ? whyEl.value.trim() : '';
+    if (!action && !endorsement && !why) return;
+    items.push({ n: Number(card.dataset.n), kind: card.dataset.kind, table: card.dataset.table, id: Number(card.dataset.id), action, text, endorsement, why });
   });
   return items;
 }
@@ -188,6 +204,8 @@ function summarize() {
 document.getElementById('send-btn').addEventListener('click', () => {
   const items = summarize();
   const thought = document.getElementById('thought').value.trim();
+  const stray = items.filter(i => (i.endorsement || i.why) && i.action !== 'confirm' && i.action !== 'fix').map(i => i.n);
+  if (stray.length) { document.getElementById('sent').textContent = 'Pick Confirm or Fix on card ' + stray.join(', ') + ' to save your endorsement.'; return; }
   const empty = items.filter(i => i.action === 'fix' && !i.text).map(i => i.n);
   if (empty.length) { document.getElementById('sent').textContent = 'Type the correction on card ' + empty.join(', ') + ' (you picked Fix).'; return; }
   if (!items.length && !thought) return;

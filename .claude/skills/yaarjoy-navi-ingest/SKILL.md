@@ -68,6 +68,22 @@ source doesn't say.
 A source that retells someone else's experience as a template for the job
 seeker's is a Stand-in source: follow [stand-in-sources.md](stand-in-sources.md).
 
+A source on any topic (a URL, video, podcast, transcript, article or file the
+job seeker brings because someone said something they agree with, #1104) is
+read the same way, with these additions:
+
+- **Raw first** (#1098 D5): the original transcript or full text, never a
+  summary. A source the tools can't fetch (a video with no transcript, a
+  login page): say so in one line and ask the job seeker to paste the
+  transcript. Never summarise it from memory or from a description, and install
+  nothing to fetch it without their yes (`~/.claude/CLAUDE.md`, Install
+  hygiene).
+- The full text lands as an `artifact` (kind `video` for a video or podcast,
+  `article` or `web_page` for text) and `chunk` rows through the ingestion
+  contract (`docs/agents/ingestion.md`); the speaker is a `party`.
+- A topic outside one job is read back under the latest job's Experience (the
+  `portfolio.md` rule for notes about the whole person, #1104 D6).
+
 Done when every source has been read end to end, not skimmed, and each has
 an Experience and a provenance.
 
@@ -88,7 +104,10 @@ brought it:
 - `context` rows (situation, process, tools, result, learned) and their
   `context_fact` links; `learned` is a lesson from that Experience's own work
 - `viewpoint` rows for views on the field, with `viewpoint_source` and
-  `viewpoint_fact`; `goal` rows for what the job seeker wants to learn,
+  `viewpoint_fact`. Someone else's claim is `stance` `quoting`, unconfirmed,
+  with `speaker_party_id`, `source_artifact_id`, its verbatim `quote` and a
+  `locator` (a timestamp or paragraph) on its `viewpoint_source`; leave
+  `endorsement` empty: only the Read-back sets it (#1104). `goal` rows for what the job seeker wants to learn,
   build or become, with `goal_source`
 - `skill` rows, `kind` skill or tool, each linked by `skill_fact` to the
   Facts that show it
@@ -125,7 +144,8 @@ forward.
 ## 5. Apply the reply
 
 The Send arrives as a `tracked-batch` prompt: `data.items` (card `n`, `table`,
-`id`, `action` confirm / fix / drop / answer, `text`) and `data.thought`. Save
+`id`, `action` confirm / fix / drop / answer, `text`, and on a viewpoint card
+`endorsement` agree / partly / curious / reject and `why`) and `data.thought`. Save
 as the reply only what the job seeker picked or typed, keyed by card number
 (`replyOf` in `readback-page.ts`: `3 fix: …`, `5 drop`, the thought);
 never your restatements. Turn each Fix into `set` fields, and run each Drop
@@ -138,6 +158,15 @@ Read-back, and then:
 1. `set`: edit each corrected row to match their words.
 2. `answers`: the open questions they answered.
 3. `confirm`: every confirmed or corrected item.
+4. `endorse`: each viewpoint card's `endorsement` and `why` (their words),
+   after the confirm. `agree` and `partly` need that viewpoint confirmed in
+   this same plan, or the write rolls back; the why is saved as a
+   `viewpoint_source` on the reply chunk. A card where they picked an
+   endorsement but not Confirm or Fix never reaches you: the page refuses it.
+
+`bun scripts/portfolio/influences.ts` lists the speakers whose quoted claims
+were agreed or partly agreed, by source: the "who shaped me" layer, read-only,
+no table.
 
 When the reply also adds or drops rows (a correction's `fact_source` or
 `context_source` quoting the reply chunk, a dropped row with its dependents

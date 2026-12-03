@@ -40,6 +40,8 @@ const COLUMN_ADDITIONS = [
   { table: "viewpoint", column: "stance", definition: "TEXT CHECK (stance IS NULL OR stance IN ('saw','believe','quoting'))" },
   { table: "viewpoint", column: "speaker_party_id", definition: "INTEGER REFERENCES party(id)" },
   { table: "viewpoint", column: "source_artifact_id", definition: "INTEGER REFERENCES artifact(id)" },
+  { table: "viewpoint", column: "endorsement", definition: "TEXT CHECK (endorsement IS NULL OR endorsement IN ('agree','partly','curious','reject'))" },
+  { table: "viewpoint_source", column: "locator", definition: "TEXT" },
 ];
 
 const path = dbPath();

@@ -220,6 +220,10 @@ CREATE TABLE workstream_fact (workstream_id INTEGER REFERENCES workstream(id), f
 -- they did is a Fact. NULL = not read back yet (the rows made before #1076).
 -- A saw or believe view may ride on a Resume Bullet only with a viewpoint_fact
 -- link to a Fact that Bullet cites (#1103, reversing #1075 D2); quoting never.
+-- endorsement (#1104): whether the job seeker holds the claim -- 'agree',
+-- 'partly', 'curious' or 'reject'; NULL until read back. Apart from stance.
+-- agree and partly need a confirmed Read-back (viewpoint_endorsement_gate_*);
+-- locator on viewpoint_source is the quote's place in its source.
 CREATE TABLE viewpoint (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   statement TEXT NOT NULL,
@@ -228,13 +232,15 @@ CREATE TABLE viewpoint (
   readback_id INTEGER REFERENCES readback(id),
   stance TEXT CHECK (stance IS NULL OR stance IN ('saw','believe','quoting')),
   speaker_party_id INTEGER REFERENCES party(id),
-  source_artifact_id INTEGER REFERENCES artifact(id)
+  source_artifact_id INTEGER REFERENCES artifact(id),
+  endorsement TEXT CHECK (endorsement IS NULL OR endorsement IN ('agree','partly','curious','reject'))
 );
 CREATE TABLE viewpoint_source (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   viewpoint_id INTEGER NOT NULL REFERENCES viewpoint(id),
   chunk_id INTEGER NOT NULL REFERENCES chunk(id),
-  quote TEXT NOT NULL
+  quote TEXT NOT NULL,
+  locator TEXT
 );
 -- the Facts that show the view in practice
 CREATE TABLE viewpoint_fact (viewpoint_id INTEGER REFERENCES viewpoint(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (viewpoint_id, fact_id));
@@ -518,6 +524,15 @@ CREATE TRIGGER viewpoint_quoting_gate_insert BEFORE INSERT ON viewpoint WHEN NEW
 END;
 CREATE TRIGGER viewpoint_quoting_gate_update BEFORE UPDATE OF stance, speaker_party_id, source_artifact_id ON viewpoint WHEN NEW.stance='quoting' BEGIN
   SELECT RAISE(ABORT, 'quoting needs a speaker and a source') WHERE NEW.speaker_party_id IS NULL OR NEW.source_artifact_id IS NULL;
+END;
+-- an agreed claim is the job seeker's only after they confirm it (#1104, #1098 D5)
+CREATE TRIGGER viewpoint_endorsement_gate_insert BEFORE INSERT ON viewpoint WHEN NEW.endorsement IN ('agree','partly') BEGIN
+  SELECT RAISE(ABORT, 'endorsement needs a confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+END;
+CREATE TRIGGER viewpoint_endorsement_gate_update BEFORE UPDATE OF endorsement, readback_id ON viewpoint WHEN NEW.endorsement IN ('agree','partly') BEGIN
+  SELECT RAISE(ABORT, 'endorsement needs a confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
 END;
 CREATE TRIGGER goal_confirm_gate BEFORE UPDATE OF status ON goal WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL

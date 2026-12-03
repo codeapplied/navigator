@@ -157,3 +157,41 @@ test("an untouched card carries forward unconfirmed", () => {
 test("the page carries the This annoys me button", () => {
   expect(renderReadbackPage("Acme", "Analyst", readbackCards(seeded(), 1), 1)).toContain("annoys-btn");
 });
+
+// #1104: a viewpoint card asks endorsement beside Confirm, Fix and Drop, and why they liked it.
+test("a viewpoint card offers an endorsement pick and a why line; no other card does", () => {
+  const html = renderReadbackPage("A", null, readbackCards(seeded(), 1), 1);
+  const card = (n: number) => html.split('<div class="card card-border bg-base-100 rb"').find((s) => s.startsWith(` data-n="${n}"`))!;
+  for (const v of ["agree", "partly", "curious", "reject"]) expect(card(8)).toContain(`name="e-8" value="${v}"`);
+  expect(card(8)).toContain("Why you liked it");
+  expect(card(2)).not.toContain('name="e-2"');
+  expect(card(8)).toContain('value="confirm"');
+});
+
+test("Send carries each viewpoint's endorsement and why; one without a confirm or fix is refused on the page", () => {
+  const html = renderReadbackPage("A", null, readbackCards(seeded(), 1), 1);
+  expect(html).toContain("endorsement");
+  expect(html).toContain("why");
+  expect(html).toContain("Pick Confirm or Fix on card");
+});
+
+test("the saved reply keeps a card's endorsement and why in the job seeker's own words", () => {
+  const answers: Answer[] = [
+    { n: 8, action: "confirm", endorsement: "agree", why: "it matches what I saw at Acme" },
+    { n: 2, action: "confirm" },
+  ];
+  expect(replyOf(answers)).toBe("2 confirm\n8 confirm\n8 endorse agree\n8 why: it matches what I saw at Acme");
+});
+
+test("applyReadback sets endorsement after the confirm, saves the why as a cited own_words source, and refuses agree on an unconfirmed row", () => {
+  const db = seeded();
+  const reply = replyOf([{ n: 8, action: "confirm", endorsement: "agree", why: "it matches what I saw" }]);
+  const { chunk } = applyReadback(db, { experience_id: 1, reply, confirm: [{ table: "viewpoint", id: 1 }], endorse: [{ id: 1, endorsement: "agree", why: "it matches what I saw" }] });
+  expect(db.query("SELECT endorsement, status FROM viewpoint WHERE id=1").get()).toEqual({ endorsement: "agree", status: "confirmed" });
+  expect(db.query("SELECT chunk_id, quote FROM viewpoint_source WHERE viewpoint_id=1 ORDER BY id DESC").get()).toEqual({ chunk_id: chunk, quote: "it matches what I saw" });
+  expect(db.query("SELECT provenance FROM chunk WHERE id=?").get(chunk)).toEqual({ provenance: "own_words" });
+
+  const db2 = seeded();
+  expect(() => applyReadback(db2, { experience_id: 1, reply: "x", endorse: [{ id: 1, endorsement: "agree" }] })).toThrow("endorsement needs a confirmed read-back");
+  expect(() => applyReadback(seeded(), { experience_id: 1, reply: "x", endorse: [{ id: 99, endorsement: "reject" }] })).toThrow("viewpoint 99 matches no row");
+});

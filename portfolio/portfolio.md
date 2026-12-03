@@ -150,6 +150,13 @@ Resume Bullet, one per Bullet, only when `viewpoint_fact` links it to a Fact
 that Bullet cites (`builder_viewpoint_fact`; `resume/verify.ts`,
 `verifyProfile`; #1103, reversing #1075 D2); a `quoting` one never does. A goal
 or attribute stays in the profile line and Skills.
+`endorsement` (#1104) is `agree`, `partly`, `curious` or `reject`, apart from
+`stance`; NULL until read back. `agree` and `partly` need a confirmed Read-back
+(`viewpoint_endorsement_gate_*`); a rejected claim stays a viewpoint with
+`reject`. `viewpoint_source.locator` is the quote's place in its source (a
+timestamp or paragraph). The job seeker's why is a `viewpoint_source` on the
+reply's own_words chunk. `bun scripts/portfolio/influences.ts` lists speakers
+whose quoted claims were agreed or partly agreed, by source: no table.
 
 **`goal`**: something the job seeker wants to `learn`, `build` or become
 (`role`), with `progress` open/done/dropped; `experience_id` is set once it
@@ -310,7 +317,7 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_experience_tag`: an Experience's domain tags
 - `builder_framing`: a saved Framing's Bullets, confirmed Facts only
 - `builder_workstream`: a Workstream's confirmed Facts
-- `builder_viewpoint`, `builder_goal`: confirmed viewpoints (with `stance`, speaker and source) and goals
+- `builder_viewpoint`, `builder_goal`: confirmed viewpoints (with `stance`, `endorsement`, speaker and source) and goals
 - `builder_viewpoint_fact`: a confirmed viewpoint's links to confirmed Facts (#1103)
 - `builder_line_evidence`, `builder_line_drill`, `builder_line_recompute`: every
   Line evidence record and its drills and recomputes, confirmed or not: the
