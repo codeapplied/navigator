@@ -82,7 +82,8 @@ export interface SkillGroup {
 // on what they can do, focus on or want, kept on a Read-back, so a confirmed
 // viewpoint, goal or attribute (never a weakness). It prints only in the
 // Summary's Profile line and behind a Skills item, as "can do" or "focused
-// on" wording; Bullets keep Facts or Line evidence.
+// on" wording; Bullets keep Facts or Line evidence, and one saw or believe
+// viewpoint may ride on a Bullet with its linked Fact (#1103).
 export interface ProfileCite {
   viewpoints?: number[];
   goals?: number[];
