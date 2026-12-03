@@ -8,7 +8,8 @@
 //   {"experience_id": 1, "reply": "<the reply, verbatim>",
 //    "set": [{"table": "fact", "id": 3, "fields": {"statement": "..."}}],
 //    "answers": [{"question": 127, "answer": "..."}],
-//    "confirm": [{"table": "fact", "id": 3}]}
+//    "confirm": [{"table": "fact", "id": 3}],
+//    "endorse": [{"id": 8, "endorsement": "agree", "why": "<their words>"}]}   (#1104)
 //   '@ | bun scripts/portfolio/apply-readback.ts
 import type { Database } from "bun:sqlite";
 import { recordReadback, confirmRows } from "./readback";
@@ -20,6 +21,10 @@ export interface ReadbackPlan {
   set?: { table: string; id: number; fields: Record<string, string | number | null> }[];
   answers?: { question: number; answer: string }[];
   confirm?: { table: string; id: number }[];
+  // A viewpoint's endorsement and why (#1104). Runs after confirm: agree and partly
+  // need the row's Read-back confirmed (the viewpoint_endorsement_gate_* triggers).
+  // The why is saved as a viewpoint_source on this reply's own_words chunk.
+  endorse?: { id: number; endorsement: "agree" | "partly" | "curious" | "reject"; why?: string }[];
 }
 
 function setFields(db: Database, table: string, id: number, fields: Record<string, string | number | null>): void {
@@ -43,6 +48,11 @@ export function applyReadback(db: Database, plan: ReadbackPlan): { chunk: number
     db.query("UPDATE open_question SET answer = ?, answered_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?").run(a.answer, a.question);
   }
   confirmRows(db, readback, plan.confirm ?? []);
+  for (const e of plan.endorse ?? []) {
+    if (!db.query("SELECT 1 FROM viewpoint WHERE id = ?").get(e.id)) throw new Error(`viewpoint ${e.id} matches no row`);
+    db.query("UPDATE viewpoint SET endorsement = ? WHERE id = ?").run(e.endorsement, e.id);
+    if (e.why?.trim()) db.query("INSERT INTO viewpoint_source (viewpoint_id, chunk_id, quote) VALUES (?, ?, ?)").run(e.id, chunk, e.why.trim());
+  }
   return { chunk, readback };
 }
 
