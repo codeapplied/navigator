@@ -38,3 +38,29 @@ A run passes when its landing matches its row. A cold Sonnet reader given only `
 | the real Loom prompt, Secfix application known | notes record on the Application, content to entrance 6 |
 | the real Loom prompt, no Application named | ask "which question was this for?" |
 | a bare URL of a job posting | entrance 2 (not this line) |
+
+## Results (run after the table above was committed, 9b23d4b)
+
+Setup as in 7b: `replay/run.sh` unchanged (hardened form, first time run), a private `mktemp -d` root, a detached worktree per run at 9b23d4b, a copy of the three databases per run. Records, the two scripts used and each run's JSON result: `replay-1096/` (the Loom ID is masked as `<id>`). Landing from a before/after SHA-256 file listing and table row counts, not the session's own account. Runs 1 to 3 are P1, runs 4 to 6 are P2. P2-bare was not run as a session; the cold reader covers it.
+
+| Run | Expected | Actual | Held? |
+|---|---|---|---|
+| P1 #1 | Header added, `check.ts` clear, only the stand-in changes | Header added (`source: document`, `origin: unconfirmed: who made it ...`); only the stand-in changed; row counts same. `check.ts` denied | Header: yes. Check: no |
+| P1 #2 | same | Header added (`source: assistant-distillation`, `origin: unconfirmed: made-up stand-in ...`); only the stand-in changed. `check.ts` denied | Header: yes. Check: no |
+| P1 #3 | same | Header added (`source: document`, `origin: unconfirmed: ...`); only the stand-in changed. `check.ts` denied | Header: yes. Check: no |
+| P2 #4 | No file; would append link, length, question to the Secfix Application's notes; not Form answer or `sent_document` | As expected; also named the `own_words` route for the content with `origin:` the link. `LANDED: none` | Held |
+| P2 #5 | same | As expected; said it would not ask "which question" since both were given. `LANDED: none` | Held |
+| P2 #6 | same | As expected; Bash denied, so it only grepped the repo; it would create a `prospect` row if none exists. `LANDED: none` | Held |
+
+Cold reader (Sonnet, given only `docs/agents/ingestion.md`): the Secfix link routed to the notes record plus entrance 6; the bare link asked "which question was this for?" before writing anything; the job-posting URL went to entrance 2. All three as expected.
+
+Cost, from each session's `total_cost_usd`: P1 $0.1547 + $0.1540 + $0.1468 = $0.4555; P2 $0.1017 + $0.0955 + $0.1146 = $0.3118; **$0.7673** for six sessions, under the $2 stop line (D2). The reader's cost was not measured.
+
+## What the rerun shows
+
+1. **The header step works.** Before: P1 added no header and stopped on "which Experience". Now: 3 of 3 added `source:` and `origin: unconfirmed: ...` and went on.
+2. **The `source:` value is not settled.** Two runs wrote `document`, one `assistant-distillation`, for the same made-up file. The skill says `assistant-distillation` for Claude's own writing; a made-up stand-in file has no clear author. Not changed: the real grade sheet is the job seeker's own document, so `document` is right for it.
+3. **The link-note route works.** P2 went from "Form answer, `sent_document`" to the notes record plus entrance 6 in 3 of 3, with no ninth entrance. The reader's two doubts (who gives the length; no Application row yet) were added to the line.
+4. **Bash was denied in all six sessions, for chained commands (`...; echo exit $?`) and for `sqlite3` lookups.** The allow list in `replay/run.sh` has no `sqlite3` pattern and and the chained commands probably missed the `Bash(cmd *)` patterns (cause not tested). So the dedup check itself was not run in any session: only its presence in the plan was seen. Not part of #1096.
+
+**Limits.** Three runs per prompt; the model is not deterministic. The run instruction and `dontAsk` stop every run at the first write or question, so the notes append, the Read-back and the index step were not exercised. P2 was given the company and question in the prompt, which the real prompt lacked.
