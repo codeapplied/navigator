@@ -1,6 +1,6 @@
 # Ingestion contract
 
-Settled in #1082 (D9, D10, D13, D16). One contract under every entrance, so a note is checked against what exists before it lands, and its route is on it. `yaarjoy-navi-ingest` stays the Portfolio stage (steps 4 and 5 for entrances 6 and 7).
+Settled in #1082 (D9, D10, D13, D16). One contract under every entrance, so a note is checked against what exists before it lands, and its route is on it. `yaarjoy-navi-ingest` stays the Portfolio stage (steps 3 to 5 for entrances 6 and 7).
 
 ## The five steps
 
