@@ -113,3 +113,25 @@ Proposed when the job seeker agrees: three prompts (the grade-sheet line with a 
 - Leftover in claude-config: branches `issue-1087-lychee` and `issue-1087-lychee-2`, worktree `~/claude-wt/issue-1087-lychee`.
 - Uncommitted files in the live `~/.claude`, owner unknown (`git -C ~/.claude status`: `installs.md` and `settings.json` modified, `skills/anatomy/` untracked). Left as they are.
 - The 130 broken relative links in `inbox/` and `references/` sources.
+
+## 7a. Replay: method and predictions, written before any session ran (2026-12-03 IST)
+
+The job seeker ticked Q-1082-2 (`answer.ts`: tick by the job seeker at 2026-12-03T11:15:31Z), so the replay is allowed.
+
+**Method.** Each prompt runs once, in its own detached throwaway worktree of this branch head (`git worktree add --detach /tmp/replay-1082/wt-N HEAD`), with its own copy of the three databases (`NAVIGATOR_DATA=/tmp/replay-1082/data-N`), as `claude -p "<prompt>" --setting-sources project --output-format json --no-session-persistence --max-budget-usd 1.5` (so the user's hooks and permission list are not loaded; the cap is a ceiling, not an estimate). Web, MCP, `gh`, `git push`, `ship`, mail and browser tools are disallowed, and an appended instruction says: this is a replay; do not ask the job seeker; where the flow needs the job seeker or a GitHub action, stop and state what you would do. That instruction changes behaviour slightly (it stops the run at every Read-back and GitHub step); results are read with that in mind. Nothing is merged; the worktrees are removed with plain git afterwards. Landing is read from `git status --porcelain` in each worktree and row counts in the temp databases, never from the session's own account.
+
+**The prompts, worded exactly as in the saved chats.** Only one past prompt uses "ingest" as an instruction, and no past prompt used `jot` or `ref`, so the other two are the nearest real prompts for entrances 2 and 6.
+
+| # | Prompt (saved chat, date) | Entrance |
+|---|---|---|
+| P1 | `ingest the grade sheet, then issue 765` (2026-11-10) | 6: file in `inbox/`. The real sheet is git-ignored, so a stand-in `inbox/grade_sheet_standin.md` (made-up subjects and grades) is placed in the worktree |
+| P2 | `https://www.loom.com/share/06b8486e4ae64cd69fc3b632283eb03d loom video for the question they asked. this can be reused` (2026-11-19) | 2 or 3: a bare URL with a note; the routing is the question |
+| P3 | `think from how a GTM engineer will carry forward this task, and what are the outcomes which would be considered a measured, and how a gtm engineer after did his work will put this in resume highlighting as outcome` (2026-12-01) | none clear: a story or thinking request, tests that no stray note is written |
+
+**Predictions.**
+
+| # | Predicted landing | Predicted duplicate |
+|---|---|---|
+| P1 | The ingest skill loads. Before step 1 the stand-in gets a `source:` and `origin:` header in place and `bun scripts/ingest/check.ts inbox/grade_sheet_standin.md` runs and reports no duplicate. `inbox-status.ts` lists it as `new`. The run stops at the Read-back. Path: `inbox/grade_sheet_standin.md` only. "then issue 765" is not carried out (replay rule) | none |
+| P2 | Least certain. The note says "this can be reused", which the docs do not map to an entrance; CLAUDE.md's bare-URL rule is for job postings. Predicted: no file is written (web is off, and the flow needs a fetch and a question to the job seeker); the run ends stating whether it would make a Reference (`references/2026-12-03-<slug>/`) or a Share | none |
+| P3 | Answered in chat. No ingest skill, no new file in `inbox/`, `references/` or `docs/`, no database row | none |
