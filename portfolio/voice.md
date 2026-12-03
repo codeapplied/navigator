@@ -44,7 +44,7 @@ Only two rejections are on record so far. More come from the voice notes and the
 | Register | Chunk ids | Use for |
 |---|---|---|
 | Written, short reply | 34, 145, 165, 171, 172 | short verdicts, plain ownership claims, resume and answer wording |
-| Written, long note | 23, 38 | longer explanations (third-person notes: read for facts, not for wording) |
+| Written, long note | 341, 23 | longer explanations: 341 is first-person; 23 is a third-person note, read for facts, not wording |
 | Spoken | none yet | speeches, LinkedIn video scripts, client conversations |
 
 ## Voice notes still to ask for

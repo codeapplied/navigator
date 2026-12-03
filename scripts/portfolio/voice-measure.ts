@@ -1,5 +1,6 @@
 // Voice measuring script (#1105, #1098 D4): numbers about how the job seeker
-// writes and speaks, from `own_words` chunks only. Read-only; installs nothing.
+// writes and speaks, from `own_words` chunks plus any the job seeker confirmed
+// as their own. Read-only; installs nothing.
 //
 //   bun scripts/portfolio/voice-measure.ts            # measure by register
 //   bun scripts/portfolio/voice-measure.ts --pending  # list chunks held out, with the reason
