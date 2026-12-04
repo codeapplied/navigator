@@ -61,7 +61,7 @@ export function buildScene(f: Record<string, string>, createdAt: string): string
     `- Doing: filing a source to ingest (${kind}, ${link}); wants from it: ${want}`,
     `- What bugged them: "${clip(why, 400)}"`,
     `- Screen record: the form's answers: link ${link === "none" ? "empty" : "given"}, pasted text ${text ? `${text.length} characters` : "empty"}, attachment ${attached ? "yes (fetch it through the laptop's Chrome at \`issue <n>\`, D6)" : "none"}`,
-    `- One instance: filed through the form; nothing is written to the Portfolio until the Read-back (D1)`,
+    `- One instance: filed through the form; nothing is written to the Portfolio until the Read-back (D1). Steps: docs/agents/references.md section 0, docs/agents/ingestion.md`,
   ].join("\n");
 }
 
