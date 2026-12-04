@@ -29,6 +29,7 @@ Numbers come from `bun scripts/portfolio/voice-measure.ts` (read-only; counted c
 | Credit the workflow you built as your own work, even when an agent ran it. | chunk 165: "the workflow set using Agent becomes mine" |
 | Ask for a plainer explanation in so many words. | chunk 171: "Unclear, explain more" |
 | Keep sentences short: median 5 words in replies, 8 in notes. Commas carry the rhythm (about 7 per 100 words). | measured, table above |
+| Speak as if you mean it, with confidence, when writing on the job seeker's behalf. | their voice-note form, issue #1129, 2026-12-04: "I speak like i mean it. And i want you to do the same when you speak on behalf of me. As if you mean it. Shows confidence." (a style instruction, kept out of the spoken measure) |
 
 ## What never to do
 
