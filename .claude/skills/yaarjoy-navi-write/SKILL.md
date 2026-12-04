@@ -59,7 +59,31 @@ A Private Document needs none.
 Done when you hold the Application, Proposal or platform profile id, or the
 Document is Private.
 
-## 2. Research the Job
+## 2. Brief, then research the Job
+
+**The brief** (#1106): before drafting any output (every kind above, and
+speeches, videos, articles, client talks), fix three lines:
+- **Who** is on the other side: a hirer, a client, an audience, a reader.
+- **What** it is about: the subject, and what they should be able to do or
+  believe after.
+- **Where** it appears: the channel (a form, an inbox, a LinkedIn video, a
+  stage, a page), which sets length, formality and spoken or written.
+
+Draft the three lines yourself from what you already know (the Job, the
+Application, the ask) and show them for correction. Ask only the line you can't
+fill, alone in its own message. For a Job, the research below feeds them: who
+is the hiring pipeline, what it is likely optimizing for, where the Document
+lands (an ATS field, a recruiter's inbox). The hirer is one case of "who", not
+the default.
+
+The brief decides what the piece holds: which confirmed `viewpoints` and
+Facts fit this reader and place, and the register (step 6, Voice). In any
+kind but a Resume (a Resume never carries a `quoting` viewpoint,
+[resume.md](resume.md), #1103), a `quoting` viewpoint is told by its endorsement: `agree` as "X says…, and I
+agree"; `partly` as partial agreement, naming what you'd drop; `curious` or
+`reject` never as the job seeker's view, and an empty endorsement (not yet
+read back) is not used. Done when the three lines are written down for the
+show-it message (step 8); they live there, with no new storage.
 
 A Job never gets its own Resume: it gets the Base Resume after a Fit check
 ([resume.md](resume.md), ADR 0006), which needs only the Requirement list
@@ -205,7 +229,8 @@ rests on:
 - `learned`: confirmed learnings, for Sent Documents other than a Resume
   when relevant, and for Private ones.
 - `viewpoints`: confirmed views on their field, stated as their view ("what
-  GTM engineering means to me"), any kind.
+  GTM engineering means to me"), any kind; the brief picks which fit, and a
+  `quoting` one follows its endorsement (step 2).
 - `goals`: confirmed goals, stated as intent only ("what I want to learn
   next"), never as done, any kind.
 - `attributes`: Self-assessment items, Private only. A Resume's Profile
@@ -266,13 +291,15 @@ Show the job seeker the Document, with:
 - the Requirement translations
 - the Claim limits checked
 - the findings you accepted
+- the brief (step 2): who, what, where, beside the voice register line
 - the voice register and the exemplar chunk ids used (step 6, Voice)
 - for a Resume: everything above goes on the review page, not in chat
   ([resume.md](resume.md), Review), with the missing results as questions
   for a recall session (`/yaarjoy-navi-ingest`, recall.md), any items W5 rejected ([resume.md](resume.md), Build rules), and the cold
   reviewer's read when it ran
 
-Wait for their approval. A correction sends you back to step 6.
+Wait for their approval. A correction sends you back to step 6; a correction
+to the brief sends you back to step 2.
 
 ## 9. On approval: save, log, send
 
