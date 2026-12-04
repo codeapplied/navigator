@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { addSpoken, parseNotes, saveNotes } from "./voice-notes";
+import { addSpoken, openedAndEditedOnlyByJobSeeker, parseNotes, replyFor, saveNotes } from "./voice-notes";
 
 const body = `### Topic
 
@@ -48,4 +48,20 @@ test("saveNotes saves own_words chunks and holds a secret-shaped note", () => {
 test("addSpoken adds ids once, sorted, and keeps the other keys", () => {
   const out = JSON.parse(addSpoken('{"spoken":[5],"excluded":[9],"confirmed":[1]}', [3, 5, 7]));
   expect(out).toEqual({ spoken: [3, 5, 7], excluded: [9], confirmed: [1] });
+});
+
+test("replyFor withholds a secret-shaped note from the write reply", () => {
+  const key = "ghp_" + "a".repeat(36);
+  const r = replyFor("9", ["fine note", `token ${key}`]);
+  expect(r).toContain("fine note");
+  expect(r).not.toContain(key);
+});
+
+test("only an issue the job seeker opened and edited, with full history, is trusted", () => {
+  const ok = { author: { login: "codeapplied" }, userContentEdits: { pageInfo: { hasNextPage: false }, nodes: [{ editor: { login: "codeapplied" } }] } };
+  expect(openedAndEditedOnlyByJobSeeker(ok)).toBe(true);
+  expect(openedAndEditedOnlyByJobSeeker({ ...ok, author: { login: "someone" } })).toBe(false);
+  expect(openedAndEditedOnlyByJobSeeker({ ...ok, userContentEdits: { ...ok.userContentEdits, nodes: [{ editor: { login: "other" } }] } })).toBe(false);
+  expect(openedAndEditedOnlyByJobSeeker({ ...ok, userContentEdits: { ...ok.userContentEdits, pageInfo: { hasNextPage: true } } })).toBe(false);
+  expect(openedAndEditedOnlyByJobSeeker(null)).toBe(false);
 });

@@ -8,6 +8,7 @@ import type { Database } from "bun:sqlite";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseForm, scanSecrets, warning } from "./intake-source";
+import { JOB_SEEKER } from "./choices";
 import { maxRelativeShift, loadSources, measureDb } from "./portfolio/voice-measure";
 
 export const FORM_MARK = "### Note 1";
@@ -31,6 +32,19 @@ export function saveNotes(db: Database, notes: string[], experienceId: number): 
     res.saved.push(Number(r.lastInsertRowid));
   });
   return res;
+}
+
+export const WITHHELD = "[withheld: looks like a secret]";
+
+/** The write session's reply text lands in row_history, so a secret-shaped note is swapped out of it (security review, #1111). */
+export const replyFor = (n: string, notes: string[]): string =>
+  `voice notes pasted into issue #${n}, saved verbatim:\n\n${notes.map((t) => (scanSecrets(t).length ? WITHHELD : t)).join("\n\n")}`;
+
+/** Only the job seeker's own issue counts: opened by them, every saved edit theirs, history read in full. Fails closed. */
+export function openedAndEditedOnlyByJobSeeker(issue: any): boolean {
+  const edits = issue?.userContentEdits;
+  if (issue?.author?.login !== JOB_SEEKER || !edits || edits.pageInfo?.hasNextPage) return false;
+  return (edits.nodes ?? []).every((e: any) => e?.editor?.login === JOB_SEEKER);
 }
 
 /** Add new chunk ids to `spoken` in voice-sources.json text, keeping the other keys as they are. */
@@ -57,14 +71,18 @@ function scan(n: string) {
 async function save(n: string, experienceId: number) {
   const { withWrite, dbPath } = await import("./portfolio/write");
   const { openDb } = await import("./data-dir");
-  const body: string = JSON.parse(gh(["issue", "view", n, "--json", "body"])).body ?? "";
+  const q = "query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){body author{login} userContentEdits(first:100){pageInfo{hasNextPage} nodes{editor{login}}}}}}";
+  const [owner, repo] = (process.env.GH_REPO ?? process.env.GITHUB_REPOSITORY ?? "codeapplied/navigator").split("/");
+  const issue = JSON.parse(gh(["api", "graphql", "-f", `query=${q}`, "-f", `o=${owner}`, "-f", `r=${repo}`, "-F", `n=${n}`])).data?.repository?.issue;
+  if (!openedAndEditedOnlyByJobSeeker(issue)) throw new Error(`#${n} was not opened and edited only by ${JOB_SEEKER} (or its history could not be read in full): nothing saved`);
+  const body: string = issue.body ?? "";
   if (!body.includes(FORM_MARK)) throw new Error(`#${n} is not a voice-notes issue`);
   const notes = parseNotes(body);
   if (!notes.length) throw new Error(`#${n} holds no notes`);
   const srcPath = join(import.meta.dir, "../portfolio/voice-sources.json");
   const read = () => openDb(dbPath(), { readonly: true });
   const before = measureDb(read(), loadSources(srcPath)).spoken;
-  const res = withWrite(`voice notes pasted into issue #${n}, saved verbatim:\n\n${notes.join("\n\n")}`, (db) => saveNotes(db, notes, experienceId));
+  const res = withWrite(replyFor(n, notes), (db) => saveNotes(db, notes, experienceId));
   writeFileSync(srcPath, addSpoken(readFileSync(srcPath, "utf8"), res.saved));
   const after = measureDb(read(), loadSources(srcPath)).spoken;
   const shift = before.words > 0 ? Math.round(maxRelativeShift(before, after) * 1000) / 10 : null;
