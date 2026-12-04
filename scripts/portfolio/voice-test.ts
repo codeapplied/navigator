@@ -1,14 +1,14 @@
 // Held-out voice test (#1107). Read-only: opens portfolio.db readonly, never writes `portfolio/voice.md`.
 //
 //   bun scripts/portfolio/voice-test.ts            # numbers without the held pieces + Delta per piece
-//   bun scripts/portfolio/voice-test.ts --pairs    # write the blind-pairs file (portfolio/voice-test/blind-pairs.md)
+//   bun scripts/portfolio/voice-test.ts --pairs    # write the blind pairs and, apart, their key, into the drafts folder outside the repo
 //
 // For each held-out chunk: the pool is the real piece, its guided and generic imitations, and the other real
 // pieces as foils. Delta (Burrows, reference words from that pool, D3) ranks closeness to the real piece; it has
 // no pass mark. The foils show how far the same writer's other pieces sit, the only yardstick available.
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { openDb } from "../data-dir";
+import { DRAFTS_DIR, openDb } from "../data-dir";
 import { dbPath } from "./write";
 import { LONG_CHARS, burrowsDelta, loadSources, measure, splitChunks, type ChunkRow } from "./voice-measure";
 
@@ -29,7 +29,7 @@ if (process.argv.includes("--pairs")) {
   let seed = 1107;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32);
   const key: string[] = [];
-  let out = "# Blind pairs (#1107): which paragraph is mine?\n\nFor each pair, pick the one the writer really wrote. Show people the pairs only, not the key. Private: share only yourself.\n\n";
+  let out = "# Blind pairs (#1107): which paragraph is mine?\n\nFor each pair, pick the one the writer really wrote. Private: share only yourself.\n\n";
   imit.held.forEach((id, i) => {
     const fake = (rnd() < 0.5 ? imit.pieces[id].guided : imit.pieces[id].generic);
     const which = fake === imit.pieces[id].guided ? "guided" : "generic";
@@ -38,9 +38,13 @@ if (process.argv.includes("--pairs")) {
     key.push(`Pair ${i + 1}: real is ${realFirst ? "A" : "B"}; the other is the ${which} imitation (chunk ${id})`);
     out += `## Pair ${i + 1}\n\n**A**\n\n${a.trim()}\n\n**B**\n\n${b.trim()}\n\n`;
   });
-  out += "---\n\n## Key (do not show)\n\n" + key.map((k) => `- ${k}`).join("\n") + "\n";
-  writeFileSync(join(root, "portfolio/voice-test/blind-pairs.md"), out);
-  console.log(`wrote portfolio/voice-test/blind-pairs.md (${imit.held.length} pairs)`);
+  // The pairs hold the job seeker's real private text and the key gives the answer: both go outside the repo
+  // (security review, #1107), in two files so the pairs can be shared without the key.
+  const dir = join(DRAFTS_DIR, "voice-test");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "blind-pairs.md"), out);
+  writeFileSync(join(dir, "blind-key.md"), "# Key to the blind pairs (do not show)\n\n" + key.map((k) => `- ${k}`).join("\n") + "\n");
+  console.log(`wrote ${dir}/blind-pairs.md (${imit.held.length} pairs) and blind-key.md`);
   process.exit(0);
 }
 
