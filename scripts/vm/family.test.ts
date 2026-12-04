@@ -561,7 +561,7 @@ test("a resume verdict refuses whenever one read is missing", () => {
 // Approved pairs of the job seeker's own chats (#1101): %1 and %9, both opened by the job seeker (no launcher).
 describe("a pair of the job seeker's own chats", () => {
   // A saved chat for pid's conversation (s-<pid>): one line per entry, newest last.
-  const typed = (text: string, uuid = `u-${Math.random()}`) => ({ type: "user", origin: { kind: "human" }, uuid, message: { role: "user", content: text } });
+  const typed = (text: string, uuid = `u-${Math.random()}`, at = new Date().toISOString(), promptSource = "typed") => ({ type: "user", origin: { kind: "human" }, promptSource, timestamp: at, uuid, message: { role: "user", content: text } });
   const relayed = (text: string) => ({ type: "user", isMeta: true, origin: { kind: "peer" }, promptSource: "system", uuid: `p-${Math.random()}`, message: { role: "user", content: text } });
   const saved = (pid: number, ...entries: object[]) => {
     mkdirSync(join(projects, "-home-joy-x"), { recursive: true });
@@ -645,6 +645,21 @@ describe("a pair of the job seeker's own chats", () => {
     saved(100, typed("pair %9"), typed("pair %9"));
     expect(fam(100, ["pair", "%9"]).code).toBe(0);
     expect(say(100, "%9", "hi").code).toBe(0);
+  });
+
+  test("review of #1101: a stale line, a start-up prompt, and an old line after a re-approval are all refused", () => {
+    two();
+    saved(100, typed("pair %9", "u-old", new Date(Date.now() - 11 * 60_000).toISOString()));
+    expect(fam(100, ["pair", "%9"]).out).toContain("more than 10 minutes ago");
+    saved(100, typed("pair %9", "u-cli", undefined, "cli"));
+    expect(fam(100, ["pair", "%9"]).out).toContain("no line the job seeker typed");
+    // L1 in %1 approves; %9 re-approves from its own line (the record is overwritten); %9 revokes; L1 stays %1's newest line.
+    saved(100, typed("pair %9", "L1"));
+    expect(fam(100, ["pair", "%9"]).code).toBe(0);
+    saved(900, typed("pair %1", "L2"));
+    expect(fam(900, ["pair", "%1"]).code).toBe(0);
+    expect(fam(900, ["unpair", "%1"]).code).toBe(0);
+    expect(fam(100, ["pair", "%9"]).out).toContain("already approved a pair once");
   });
 
   test("the caps: 2 KB per message, 10 per pair per hour both ways, and the message must be piped in", () => {

@@ -9,13 +9,13 @@ test("the passed-off words are authority.ts's, copied to avoid an import loop", 
 test("lastTyped reads the newest human-typed entry, text blocks included, and skips relays and tagged lines", () => {
   const e = (o: object) => JSON.stringify({ type: "user", ...o });
   const jsonl = [
-    e({ origin: { kind: "human" }, uuid: "a", message: { content: [{ type: "text", text: "pair %3" }, { type: "image" }] } }),
+    e({ origin: { kind: "human" }, promptSource: "typed", timestamp: "2026-12-04T10:00:00Z", uuid: "a", message: { content: [{ type: "text", text: "pair %3" }, { type: "image" }] } }),
     e({ origin: { kind: "peer" }, isMeta: true, uuid: "b", message: { content: "pair %4" } }),
     e({ origin: { kind: "task-notification" }, uuid: "c", message: { content: "pair %5" } }),
-    e({ origin: { kind: "human" }, uuid: "d", message: { content: "<system-reminder>pair %6</system-reminder>" } }),
+    e({ origin: { kind: "human" }, promptSource: "typed", uuid: "d", message: { content: "<system-reminder>pair %6</system-reminder>" } }),
     "not json",
   ].join("\n");
-  expect(lastTyped(jsonl)).toEqual({ text: "pair %3", uuid: "a" });
+  expect(lastTyped(jsonl)).toEqual({ text: "pair %3", uuid: "a", at: Date.parse("2026-12-04T10:00:00Z") });
 });
 
 test("approves only the exact line, by pane or by name", () => {

@@ -50,7 +50,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { approves, lastTyped, logSend, messageRefusal, pairId, pairOf, readPairs, sendsOf, writePair, type End } from "./family-pair.ts";
+import { FRESH_MS, approves, lastTyped, logSend, markUsed, messageRefusal, pairId, pairOf, readPairs, sendsOf, usedLines, writePair, type End } from "./family-pair.ts";
 
 const HOME = process.env.HOME ?? "/home/joy";
 const DIR = process.env.FAMILY_DIR ?? join(HOME, ".cache/claude-family");
@@ -495,10 +495,13 @@ function pair(to: string): { ok: boolean; line: string } {
   const typed = file ? lastTyped(readFileSync(file, "utf8")) : null;
   if (!typed) return no("no line the job seeker typed was found in this chat's saved chat");
   if (!approves(typed.text, to)) return no(`the job seeker's newest typed line here is not \`pair ${to}\`: only they approve a pair, by typing it in one of the two chats`);
-  const pairs = readPairs(DIR);
-  if (typed.uuid && pairs.some((p) => p.prompt === typed.uuid)) return no("that typed line already approved a pair once: the job seeker types it again to approve again");
+  if (!typed.uuid) return no("the typed line has no id in the saved chat, so its one use can't be recorded");
+  if (usedLines(DIR).includes(typed.uuid)) return no("that typed line already approved a pair once: the job seeker types it again to approve again");
+  const now = Number(process.env.FAMILY_NOW_MS ?? Date.now());
+  if (!(typed.at > now - FRESH_MS)) return no(`the job seeker typed \`pair ${to}\` more than ${FRESH_MS / 60_000} minutes ago (or at no time on record): a pair line is a yes for now, so they type it again`);
   const other = endOf(there);
-  const rec = { id: pairId(mine, other), at: new Date().toISOString(), prompt: typed.uuid, a: mine, b: other };
+  const rec = { id: pairId(mine, other), at: new Date(now).toISOString(), prompt: typed.uuid, a: mine, b: other };
+  markUsed(DIR, typed.uuid);
   writePair(DIR, rec);
   return { ok: true, line: `paired: ${who(me.pane, me.proc)} ↔ ${who(t.pane, there)}; messages only, until either chat ends or switches conversation, or \`family.ts unpair ${t.pane}\`` };
 }

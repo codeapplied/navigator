@@ -4,7 +4,7 @@
 // The approval: the job seeker types `pair <pane>` (or `pair <name>`) in one of the two chats, and that chat runs
 // `family.ts pair <pane>`. The proof is the chat's own saved transcript: its newest line marked as typed by a human
 // (`origin.kind: "human"`; a relayed chat message is marked `peer`, a background notice `task-notification`)
-// must read exactly `pair <target>`, and no earlier pair used that line. The record names both chats by process
+// must read exactly `pair <target>`, have been typed in the last 10 minutes, and never have approved a pair before. The record names both chats by process
 // id, start time and conversation, so it ends when either chat ends, restarts, or switches conversation (/clear,
 // /resume), and either chat may revoke it with `family.ts unpair <pane>`, no proof needed.
 //
@@ -35,20 +35,35 @@ export const pairId = (x: End, y: End) => [key(x), key(y)].sort().join("_");
 const pairsDir = (dir: string) => join(dir, "pairs");
 const sendsPath = (dir: string, id: string) => join(pairsDir(dir), `${id}.sends`);
 
-// The newest line the job seeker typed in a saved chat (a .jsonl transcript): its text and its entry's uuid.
+// How a line reached the prompt when someone typed it: the only sources seen on human lines in the saved chats
+// (2026-12-04: 1673 typed, 166 suggestion_accepted, 82 queued). A prompt handed to `claude` at its start, or any
+// new source, is not counted as typed (review of #1101).
+export const TYPED_SOURCES = ["typed", "queued", "suggestion_accepted"];
+// An approving line counts for this long after it was typed: a `pair` line that failed is not a standing yes.
+export const FRESH_MS = 10 * 60_000;
+
+// The newest line the job seeker typed in a saved chat (a .jsonl transcript): its text, its entry's uuid and when.
 // Anything Claude Code wraps in a tag (a relay, a notice) is never a typed line (signer.ts's NOT_TYPED).
-export function lastTyped(jsonl: string): { text: string; uuid: string } | null {
+export function lastTyped(jsonl: string): { text: string; uuid: string; at: number } | null {
   const lines = jsonl.trim().split("\n");
   for (let i = lines.length - 1; i >= 0; i--) {
     let j: any;
     try { j = JSON.parse(lines[i]); } catch { continue; }
-    if (j.type !== "user" || j.isMeta || j.origin?.kind !== "human") continue;
+    if (j.type !== "user" || j.isMeta || j.origin?.kind !== "human" || !TYPED_SOURCES.includes(j.promptSource)) continue;
     const c = j.message?.content;
     const text = typeof c === "string" ? c : Array.isArray(c) ? c.filter((x: any) => x?.type === "text").map((x: any) => x.text).join("\n") : "";
     if (!text || NOT_TYPED.test(text)) continue;
-    return { text: text.trim(), uuid: String(j.uuid ?? "") };
+    return { text: text.trim(), uuid: String(j.uuid ?? ""), at: Date.parse(j.timestamp ?? "") };
   }
   return null;
+}
+
+// Every typed line that ever approved a pair, kept apart from the pair records, which a re-approval overwrites.
+const usedPath = (dir: string) => join(pairsDir(dir), "used");
+export const usedLines = (dir: string) => { try { return readFileSync(usedPath(dir), "utf8").split("\n").filter(Boolean); } catch { return []; } };
+export function markUsed(dir: string, uuid: string) {
+  mkdirSync(pairsDir(dir), { recursive: true });
+  appendFileSync(usedPath(dir), uuid + "\n");
 }
 
 // Does the typed line approve a pair with `target`, as the command names it (a pane id or a chat's name)?
