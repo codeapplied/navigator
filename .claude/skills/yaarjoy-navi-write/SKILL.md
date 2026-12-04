@@ -77,8 +77,9 @@ lands (an ATS field, a recruiter's inbox). The hirer is one case of "who", not
 the default.
 
 The brief decides what the piece holds: which confirmed `viewpoints` and
-Facts fit this reader and place, and the register (step 6, Voice). A
-`quoting` viewpoint is told by its endorsement: `agree` as "X says…, and I
+Facts fit this reader and place, and the register (step 6, Voice). In any
+kind but a Resume (a Resume never carries a `quoting` viewpoint,
+[resume.md](resume.md), #1103), a `quoting` viewpoint is told by its endorsement: `agree` as "X says…, and I
 agree"; `partly` as partial agreement, naming what you'd drop; `curious` or
 `reject` never as the job seeker's view, and an empty endorsement (not yet
 read back) is not used. Done when the three lines are written down for the
@@ -297,7 +298,8 @@ Show the job seeker the Document, with:
   for a recall session (`/yaarjoy-navi-ingest`, recall.md), any items W5 rejected ([resume.md](resume.md), Build rules), and the cold
   reviewer's read when it ran
 
-Wait for their approval. A correction sends you back to step 6.
+Wait for their approval. A correction sends you back to step 6; a correction
+to the brief sends you back to step 2.
 
 ## 9. On approval: save, log, send
 
