@@ -1,0 +1,55 @@
+# A source (video, article, book, repository, file) the job seeker wants ingested, filed from the phone (#1120).
+# The form only files an issue (D1); `issue <n>` starts the work. A workflow (source-intake.yml) scans the text for
+# secrets and writes the Scene from these answers. Its headings below are read by scripts/intake-source.ts: rename one
+# here and there together. A new kind of source is one more option in "Kind of source" (D7), not a new form.
+name: Source intake
+description: A source to ingest: a video, article, book, repository or file
+title: "Source: "
+labels: ["claude-next", "setup"]
+projects: ["codeapplied/6"]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Source link
+      description: Leave empty when you attach a file instead
+      placeholder: "https://…"
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of source
+      options:
+        - Video
+        - Article
+        - Book
+        - Code repository
+        - File
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: content
+    attributes:
+      label: Pasted text
+      description: A transcript or the text itself. Never paste a password, key or token here.
+  - type: upload
+    id: files
+    attributes:
+      label: Attach a file
+  - type: textarea
+    id: why
+    attributes:
+      label: Why this matters to me, in my own words
+    validations:
+      required: true
+  - type: dropdown
+    id: want
+    attributes:
+      label: What I want from it
+      options:
+        - It describes me
+        - An upgrade to something I have
+        - A new tool
+        - Just keep it
+    validations:
+      required: true

@@ -2,6 +2,13 @@
 
 Settled with the user on 2026-09-27. Done by hand, not yet a skill: the user says when the hand-run phase ends and the process becomes one.
 
+## 0. From the phone: the Source intake form (#1120)
+
+The job seeker can file a source from the phone with the **Source intake** issue form (`.github/ISSUE_TEMPLATE/3-source-intake.yml`): link, kind (video, article, book, code repository, file, other), pasted text or an attachment, why it matters in their words, what they want from it. It only files an issue labelled `claude-next` (nothing is written to the Portfolio before the Read-back). `.github/workflows/source-intake.yml` (`scripts/intake-source.ts`) then comments a warning asking them to rotate when the text looks like a secret (their text is never edited), and appends the Scene from their own words. Run `issue <n>` to start; the Scene read-back opens the start check.
+
+- **An attachment**: the workflow cannot download it (a private repo's attachment opens only in a signed-in browser; `GITHUB_TOKEN` gets 404, #1120 D6). At `issue <n>`, open the issue in the laptop's Chrome (`yaarjoy-navi-browser`; confirm it is signed in to GitHub first), download the file, save it under `inbox/` with its header (`docs/agents/ingestion.md`). Never store a session cookie.
+- **Then** go on as below: a video, article, book or repository follows sections 1 to 3; a file follows ingestion entrance 6.
+
 ## 1. Read it
 
 Pick the reading method by, in order: least time, fewest tokens, least noise, runs on this laptop (i5-1135G7, 7.7 GB RAM, no NVIDIA GPU), free or open source, reliable by reviews. Ask the user before settling on one. Raise privacy whenever material would leave the machine. Every install follows the install hygiene rule in the global CLAUDE.md.
