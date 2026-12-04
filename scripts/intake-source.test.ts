@@ -67,3 +67,16 @@ test("buildScene withholds a secret from the Scene copy", () => {
   const f = parseForm(body.replace("It shows how", `${key} It shows how`));
   expect(buildScene(f, "2026-12-04T07:30:00Z")).not.toContain(key);
 });
+
+// GitHub silently ignores a form whose YAML does not parse (#1120: an unquoted `: ` in a description hid the form).
+test("every issue form parses and the intake form's headings match what the script reads", async () => {
+  const { YAML, Glob } = await import("bun");
+  for (const f of new Glob("*.yml").scanSync(".github/ISSUE_TEMPLATE")) {
+    const d = YAML.parse(await Bun.file(`.github/ISSUE_TEMPLATE/${f}`).text()) as { name?: string; body?: unknown[] };
+    expect(d.name, f).toBeTruthy();
+    expect(Array.isArray(d.body), f).toBe(true);
+  }
+  const form = YAML.parse(await Bun.file(".github/ISSUE_TEMPLATE/3-source-intake.yml").text()) as { body: { attributes: { label?: string } }[] };
+  const labels = form.body.map((b) => b.attributes.label);
+  for (const l of ["Source link", "Kind of source", "Pasted text", "Attach a file", "Why this matters to me, in my own words", "What I want from it"]) expect(labels).toContain(l);
+});

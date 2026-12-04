@@ -3,7 +3,7 @@
 # secrets and writes the Scene from these answers. Its headings below are read by scripts/intake-source.ts: rename one
 # here and there together. A new kind of source is one more option in "Kind of source" (D7), not a new form.
 name: Source intake
-description: A source to ingest: a video, article, book, repository or file
+description: "A source to ingest: a video, article, book, repository or file"
 title: "Source: "
 labels: ["claude-next", "setup"]
 projects: ["codeapplied/6"]
