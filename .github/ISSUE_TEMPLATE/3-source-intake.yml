@@ -46,10 +46,17 @@ body:
     id: want
     attributes:
       label: What I want from it
+      description: Pick every one that applies
+      multiple: true
       options:
-        - It describes me
+        - Record it as read and understood
+        - It describes me (update what I know about myself)
+        - Data you can use on my behalf (facts, answers, details)
         - An upgrade to something I have
-        - A new tool
+        - A new tool or skill
+        - A way of working to copy
+        - A job, a company or a person to look into
         - Just keep it
+        - Something else (I say what in my own words above)
     validations:
       required: true
