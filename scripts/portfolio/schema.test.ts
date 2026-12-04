@@ -39,20 +39,20 @@ test("fact confirm blocked with no read-back", () => {
   expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
 });
 
-test("fact confirm blocked while ownership is unknown", () => {
+test("fact confirms with an unknown owner, date and number precision (#1116 reverses #28)", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement) VALUES ('s')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
-  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  db.exec("INSERT INTO fact_number (fact_id, label) VALUES (1,'n')");
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeNull();
 });
 
-test("fact confirm blocked while the date is unknown, then allowed once resolved", () => {
+test("a date set on a Fact must be well formed; an unset date no longer blocks confirming (#1116)", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement, ownership) VALUES ('s','solo')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
-  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
 
   expect(blocked(() => db.exec("UPDATE fact SET happened_precision='exact' WHERE id=1"))).toBeTruthy(); // exact with no date
   expect(blocked(() => db.exec("UPDATE fact SET happened_on='last spring', happened_precision='approx' WHERE id=1"))).toBeTruthy(); // malformed date
@@ -62,13 +62,13 @@ test("fact confirm blocked while the date is unknown, then allowed once resolved
   expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeNull();
 });
 
-test("fact confirm blocked while a linked number's precision is unknown", () => {
+test("fact confirm no longer blocked while a linked number's precision is unknown (#1116)", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement, ownership, happened_on, happened_precision) VALUES ('s','solo','2026-05','approx')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
   db.exec("INSERT INTO fact_number (fact_id, label) VALUES (1,'n')"); // precision defaults to 'unknown'
-  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeNull();
 });
 
 test("not_applicable ownership + within_experience precision confirms with no happened_on", () => {
@@ -84,12 +84,12 @@ test("invalid ownership value is rejected by the CHECK constraint", () => {
   expect(blocked(() => db.exec("UPDATE fact SET ownership='boss' WHERE id=1"))).toBeTruthy();
 });
 
-test("context confirm blocked while the date is unknown, then allowed once resolved", () => {
+test("context confirms with an unknown date (#1116)", () => {
   const db = freshDb();
   db.exec("INSERT INTO context (experience_id, section, body) VALUES (1,'situation','b')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE context SET readback_id=1 WHERE id=1");
-  expect(blocked(() => db.exec("UPDATE context SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  expect(blocked(() => db.exec("UPDATE context SET status='confirmed' WHERE id=1"))).toBeNull();
 
   db.exec("UPDATE context SET happened_on='2026', happened_precision='approx' WHERE id=1");
   expect(blocked(() => db.exec("UPDATE context SET status='confirmed' WHERE id=1"))).toBeNull();

@@ -44,12 +44,12 @@ same `readback_id`, and each is confirmed or corrected on its own in the
 job seeker's one reply.
 
 A `BEFORE UPDATE OF status` trigger on each confirmable table refuses
-confirmation while anything is still unresolved:
+confirmation while anything is still unresolved. An unknown owner, date or number precision is not one (#1116, reversing #28): Claude fills the gap from how the work is normally done, sets `ownership`, `happened_on`/`happened_precision` and each number's `precision` (`approx` for an estimate, its assumptions in `basis_note`), and keeps what it filled in the Fact's private `inferred_note`, never printed on a card or the Resume. Claude asks only when a claim is itself unclear or contradicts a confirmed row.
 
 | table | also blocks confirmation on |
 |---|---|
-| `fact` | `ownership='unknown'`; `happened_precision='unknown'`; any linked `fact_number` with `precision='unknown'` |
-| `context` | `happened_precision='unknown'` |
+| `fact` | (read-back only) |
+| `context` | (read-back only) |
 | `claim_limit` | (read-back only) |
 | `attribute` | no cited evidence, **except** `kind='weakness'`: an opinion-only Weakness confirms with none |
 | `artifact` | `own_work` still NULL |
@@ -77,7 +77,8 @@ credential, NULL until classified). Its source quotes are in
 **`fact_number`** holds its numbers (`value`, `unit`, `precision`: exact/
 approx/at_least/at_most, `basis`: documented/recalled, `as_of`, and
 `basis_note` for where a documented number came from when no copy is held,
-e.g. "company work files, not held").
+e.g. "company work files, not held"). A fact's `inferred_note` is Claude's private record of what it filled in (#1116).
+**`benchmark`** (#1116): an outside figure (industry standard, publication, news) with `source_name`, `source_url`, `source_date` and `fetched_on`; never the job seeker's own result, linked to no `fact_number`, never printed as theirs.
 
 **`context`**: layer 2, narrative context (`section`: situation/process/
 tools/result/learned, `body`). Learnings live here as `section='learned'`.
@@ -177,7 +178,7 @@ weakness, may print, and on a Resume only (`resume/verify.ts`,
 a number, "experience at", a tool) stays a Private-only row or becomes a
 Fact through its own source.
 
-**`open_question`**: an unknown becomes a question here, never a guess.
+**`open_question`**: a claim that is itself unclear, or contradicts a confirmed row, becomes a question here. A missing tool, date, duration or owner does not: Claude fills it (#1116).
 
 **`evidence`** (#754): what others already checked, read by the agent: a
 course's published outcomes (`kind='programme'`, `fact_id`), an O*NET

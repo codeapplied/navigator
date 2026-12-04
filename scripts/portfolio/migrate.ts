@@ -23,6 +23,7 @@ const COLUMN_ADDITIONS = [
   { table: "chunk", column: "artifact_id", definition: "INTEGER REFERENCES artifact(id)" },
   { table: "chunk", column: "provenance", definition: "TEXT NOT NULL DEFAULT 'unknown' CHECK (provenance IN ('unknown','own_words','assistant_writeup','document'))" },
   { table: "fact", column: "kind", definition: "TEXT CHECK (kind IS NULL OR kind IN ('action','outcome','recognition','scope','credential'))" },
+  { table: "fact", column: "inferred_note", definition: "TEXT" },
   { table: "fact_number", column: "basis_note", definition: "TEXT" },
   { table: "fact_number", column: "fx_low", definition: "REAL" },
   { table: "fact_number", column: "fx_high", definition: "REAL" },
