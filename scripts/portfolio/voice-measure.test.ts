@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { HEDGES, maxRelativeShift, measure, splitChunks, splitSentences } from "./voice-measure";
+import { HEDGES, burrowsDelta, maxRelativeShift, measure, referenceWords, splitChunks, splitSentences } from "./voice-measure";
 
 describe("splitSentences", () => {
   test("splits on . ! ? and newlines, drops empties", () => {
@@ -94,5 +94,28 @@ describe("measureDb groups", () => {
     expect(r.writtenShort.chunks).toEqual([1]);
     expect(r.writtenLong.chunks).toEqual([2]);
     expect(r.written.chunks).toEqual([1, 2]);
+  });
+});
+
+describe("burrowsDelta (#1107 D3)", () => {
+  const pool = {
+    real: "i ship it and i fix it fast. i test it and i ship it again",
+    near: "i ship it fast and i fix it. i test it then i ship it",
+    far: "the committee shall convene to deliberate upon the matter at length",
+  };
+  test("a text is closer to a near copy than to a different register", () => {
+    const d = burrowsDelta(pool, "real", 8);
+    expect(d.near).toBeLessThan(d.far);
+  });
+  test("a text has distance 0 to itself", () => {
+    expect(burrowsDelta({ ...pool, copy: pool.real }, "real", 8).copy).toBe(0);
+  });
+  test("reference words come from the pool: the top N by pooled count", () => {
+    expect(referenceWords(pool, 3).length).toBe(3);
+    expect(referenceWords(pool, 3)).toContain("i");
+  });
+  test("fewer than 2 texts or no words gives an empty result, no NaN", () => {
+    expect(burrowsDelta({ real: "a b" }, "real", 5)).toEqual({});
+    expect(Object.values(burrowsDelta({ real: "", x: "" }, "real", 5)).every((v) => !Number.isNaN(v))).toBe(true);
   });
 });

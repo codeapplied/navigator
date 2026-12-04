@@ -118,6 +118,42 @@ export function maxRelativeShift(before: Measure, after: Measure): number {
   return Math.max(...pairs.map(([a, b]) => (a === 0 && b === 0 ? 0 : Math.abs(b - a) / Math.max(Math.abs(a), 1e-9))));
 }
 
+const lowerWords = (s: string): string[] => wordsOf(s).map((w) => w.toLowerCase());
+
+/** The N most frequent words across the whole pool of compared texts (#1107 D3: reference words come from the pool, no outside list). */
+export function referenceWords(pool: Record<string, string>, n: number): string[] {
+  const count = new Map<string, number>();
+  for (const t of Object.values(pool)) for (const w of lowerWords(t)) count.set(w, (count.get(w) ?? 0) + 1);
+  return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([w]) => w);
+}
+
+/**
+ * Burrows' Delta (#1107 D3): mean absolute difference of z-scored word frequencies between `target` and every other
+ * text in the pool, over the pool's N most frequent words. Lower is closer. Ranks closeness; gives no pass mark.
+ */
+export function burrowsDelta(pool: Record<string, string>, target: string, n: number): Record<string, number> {
+  const names = Object.keys(pool);
+  if (names.length < 2 || !(target in pool)) return {};
+  const ref = referenceWords(pool, n);
+  if (!ref.length) return Object.fromEntries(names.filter((k) => k !== target).map((k) => [k, 0]));
+  const freq = (text: string): number[] => {
+    const ws = lowerWords(text);
+    return ref.map((r) => (ws.length ? ws.filter((w) => w === r).length / ws.length : 0));
+  };
+  const f = Object.fromEntries(names.map((k) => [k, freq(pool[k])]));
+  const mean = ref.map((_, i) => names.reduce((a, k) => a + f[k][i], 0) / names.length);
+  const sd = ref.map((_, i) => Math.sqrt(names.reduce((a, k) => a + (f[k][i] - mean[i]) ** 2, 0) / names.length));
+  const z = (k: string) => f[k].map((v, i) => (sd[i] ? (v - mean[i]) / sd[i] : 0));
+  const zt = z(target);
+  const out: Record<string, number> = {};
+  for (const k of names) {
+    if (k === target) continue;
+    const zk = z(k);
+    out[k] = round(zt.reduce((a, v, i) => a + Math.abs(v - zk[i]), 0) / ref.length, 4);
+  }
+  return out;
+}
+
 export interface ChunkRow { id: number; raw_text: string; provenance: string }
 export interface Split {
   written: ChunkRow[];
