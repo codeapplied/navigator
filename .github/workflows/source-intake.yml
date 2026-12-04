@@ -1,0 +1,31 @@
+# Source intake form (#1120): when an issue is opened from .github/ISSUE_TEMPLATE/3-source-intake.yml, scan its text for
+# secret-shaped strings (comment a warning, never edit the text, D3) and add the Scene from the job seeker's own words.
+# No duplicate check (D5); no attachment download, the chat fetches it at `issue <n>` (D6); no chat is started (D2).
+#
+# Runs on `opened` only, and the body edit it makes is an `edited` event (and one by GITHUB_TOKEN starts no workflow),
+# so it cannot loop; the concurrency group per issue and the script's own Scene check cover a re-run.
+name: Source intake
+on:
+  issues:
+    types: [opened]
+permissions:
+  issues: write
+  contents: read
+concurrency:
+  group: source-intake-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: contains(github.event.issue.body, '### Kind of source')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: bun scripts/intake-source.ts "$NUMBER"

@@ -110,7 +110,8 @@ flowchart TD
 | `.github/workflows/test.yml` | the required `test` check | #169, #170 |
 | `.github/workflows/assignee-follows-you-next.yml` | assignee follows `you-next` | #168 |
 | `.github/workflows/choices.yml`, `choices-timer.yml` | run `choices.ts` | #256 |
-| `.github/ISSUE_TEMPLATE/*.yml` | issue forms | #173 |
+| `.github/workflows/source-intake.yml` | scans a Source intake issue for secrets, adds its Scene (runs `intake-source.ts`) | #1120 |
+| `.github/ISSUE_TEMPLATE/*.yml` | issue forms (the Source intake form is `3-source-intake.yml`) | #173, #1120 |
 | Navigator board (project 6) | Status, views, Insights | #104, #459, #940 |
 | `.claude/agents/yaarjoy-navi-pr-review.md` | fresh-eyes PR review | #528 |
 | `.claude/agents/whats-waiting.md` | the daily check | setup, #168, #498 |
