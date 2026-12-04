@@ -1,0 +1,28 @@
+# Voice notes form (#1111): when an issue is opened from .github/ISSUE_TEMPLATE/4-voice-notes.yml, scan its text for
+# secret-shaped strings and comment a warning, never editing the text (D5, copied from source-intake.yml). It saves
+# nothing: the chat saves the notes at `issue <n>` (scripts/voice-notes.ts save). No chat is started (D2).
+name: Voice notes
+on:
+  issues:
+    types: [opened]
+permissions:
+  issues: write
+  contents: read
+concurrency:
+  group: voice-notes-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: contains(github.event.issue.body, '### Note 1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: bun scripts/voice-notes.ts scan "$NUMBER"

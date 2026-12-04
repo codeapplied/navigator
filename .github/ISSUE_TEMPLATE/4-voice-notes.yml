@@ -1,0 +1,48 @@
+# Voice notes the job seeker dictated and pastes in, up to 5 per submission, filed from the phone (#1111).
+# The form only files an issue (D5); `issue <n>` starts the work and the saved notes are verbatim (D1).
+# A workflow (voice-notes.yml) scans the text for secrets. Its headings are read by scripts/voice-notes.ts:
+# rename one here and there together. A form for other own-words asks waits for a second use (D6).
+name: Voice notes
+description: "Dictated notes in my own words, up to 5 at a time"
+title: "Voice notes: "
+labels: ["claude-next", "portfolio"]
+projects: ["codeapplied/6"]
+body:
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options:
+        - A job or project I did
+        - How I work with people
+        - Something I am proud of
+        - Something that went wrong
+        - How I explain my field
+        - Anything else
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: Dictate with the keyboard's microphone and paste the words as they come. Do not tidy them. Never paste a password, key or token.
+  - type: textarea
+    id: note1
+    attributes:
+      label: Note 1
+    validations:
+      required: true
+  - type: textarea
+    id: note2
+    attributes:
+      label: Note 2
+  - type: textarea
+    id: note3
+    attributes:
+      label: Note 3
+  - type: textarea
+    id: note4
+    attributes:
+      label: Note 4
+  - type: textarea
+    id: note5
+    attributes:
+      label: Note 5
