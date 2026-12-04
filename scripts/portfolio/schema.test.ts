@@ -39,20 +39,20 @@ test("fact confirm blocked with no read-back", () => {
   expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
 });
 
-test("fact confirm blocked while ownership is unknown", () => {
+test("fact confirms with an unknown owner, date and number precision (#1116 reverses #28)", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement) VALUES ('s')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
-  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  db.exec("INSERT INTO fact_number (fact_id, label) VALUES (1,'n')");
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeNull();
 });
 
-test("fact confirm blocked while the date is unknown, then allowed once resolved", () => {
+test("a date set on a Fact must be well formed; an unset date no longer blocks confirming (#1116)", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement, ownership) VALUES ('s','solo')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
-  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
 
   expect(blocked(() => db.exec("UPDATE fact SET happened_precision='exact' WHERE id=1"))).toBeTruthy(); // exact with no date
   expect(blocked(() => db.exec("UPDATE fact SET happened_on='last spring', happened_precision='approx' WHERE id=1"))).toBeTruthy(); // malformed date
@@ -62,13 +62,13 @@ test("fact confirm blocked while the date is unknown, then allowed once resolved
   expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeNull();
 });
 
-test("fact confirm blocked while a linked number's precision is unknown", () => {
+test("fact confirm no longer blocked while a linked number's precision is unknown (#1116)", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement, ownership, happened_on, happened_precision) VALUES ('s','solo','2026-05','approx')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
   db.exec("INSERT INTO fact_number (fact_id, label) VALUES (1,'n')"); // precision defaults to 'unknown'
-  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeNull();
 });
 
 test("not_applicable ownership + within_experience precision confirms with no happened_on", () => {
@@ -84,12 +84,12 @@ test("invalid ownership value is rejected by the CHECK constraint", () => {
   expect(blocked(() => db.exec("UPDATE fact SET ownership='boss' WHERE id=1"))).toBeTruthy();
 });
 
-test("context confirm blocked while the date is unknown, then allowed once resolved", () => {
+test("context confirms with an unknown date (#1116)", () => {
   const db = freshDb();
   db.exec("INSERT INTO context (experience_id, section, body) VALUES (1,'situation','b')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE context SET readback_id=1 WHERE id=1");
-  expect(blocked(() => db.exec("UPDATE context SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  expect(blocked(() => db.exec("UPDATE context SET status='confirmed' WHERE id=1"))).toBeNull();
 
   db.exec("UPDATE context SET happened_on='2026', happened_precision='approx' WHERE id=1");
   expect(blocked(() => db.exec("UPDATE context SET status='confirmed' WHERE id=1"))).toBeNull();
@@ -391,4 +391,15 @@ test("evidence (#754): each kind needs its target, and no builder view shows it"
   expect(blocked(() => db.exec("UPDATE evidence SET made_by_job_seeker = 'maybe'"))).toMatch(/CHECK/);
   const viewSql = schemaStatements().filter((s) => s.name.startsWith("builder_")).map((s) => s.sql).join("\n");
   expect(viewSql).not.toMatch(/\b(FROM|JOIN) evidence\b/);
+});
+
+test("benchmark needs its source and links to no fact (#1116 D4: an outside figure is never the job seeker's own result)", () => {
+  const db = freshDb();
+  const cols = (db.query("PRAGMA table_info(benchmark)").all() as { name: string; notnull: number }[]);
+  expect(cols.filter((c) => c.notnull).map((c) => c.name).sort()).toEqual(["claim", "fetched_on", "source_date", "source_name", "source_url"].sort());
+  expect(cols.map((c) => c.name).filter((n) => /fact/.test(n))).toEqual([]);
+  expect(db.query("SELECT 1 FROM pragma_foreign_key_list('benchmark') WHERE \"table\" IN ('fact','fact_number')").get()).toBeNull();
+  expect(blocked(() => db.exec("INSERT INTO benchmark (claim) VALUES ('x')"))).toBeTruthy();
+  db.exec("INSERT INTO benchmark (claim, source_name, source_url, source_date) VALUES ('c','s','https://x.test','2026')");
+  expect((db.query("SELECT fetched_on FROM benchmark").get() as any).fetched_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });

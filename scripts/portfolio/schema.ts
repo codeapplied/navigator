@@ -96,6 +96,7 @@ CREATE TABLE fact (
   status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
   readback_id INTEGER REFERENCES readback(id),
   kind TEXT CHECK (kind IS NULL OR kind IN ('action','outcome','recognition','scope','credential')),  -- NULL = not classified yet
+  inferred_note TEXT,  -- private (#1116): what Claude filled in (tool, date, duration, owner) and why; never printed on a card or the Resume
   CHECK (happened_precision IN ('unknown','within_experience') OR happened_on IS NOT NULL)
 );
 -- a Fact often rests on more than one source (the story, then a correction) --
@@ -119,6 +120,19 @@ CREATE TABLE fact_number (
 );
 
 -- layer 2: narrative context, one row per section so sections can grow
+-- an outside figure (industry standard, publication, news) the agent fetched to give a claim scale (#1116 D4).
+-- Never the job seeker's own result: no link to fact_number, nothing on a Resume prints it as theirs.
+CREATE TABLE benchmark (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  experience_id INTEGER REFERENCES experience(id),
+  claim TEXT NOT NULL,          -- what the figure says, e.g. "median time to build a lead-enrichment workflow by hand"
+  value REAL, unit TEXT,
+  source_name TEXT NOT NULL,
+  source_url TEXT NOT NULL,
+  source_date TEXT NOT NULL,    -- when the source was published, YYYY, YYYY-MM or YYYY-MM-DD
+  fetched_on TEXT NOT NULL DEFAULT (substr(${NOW},1,10)),
+  note TEXT
+);
 CREATE TABLE context (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   experience_id INTEGER NOT NULL REFERENCES experience(id),
@@ -481,17 +495,14 @@ CREATE TABLE tag (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQU
 CREATE TABLE experience_tag (experience_id INTEGER NOT NULL REFERENCES experience(id), tag_id INTEGER NOT NULL REFERENCES tag(id), PRIMARY KEY (experience_id, tag_id));
 
 -- ---- gates ----
+-- #1116: a Fact or Context confirms with an unknown owner, date or number precision; Claude fills those gaps (reverses #28).
 CREATE TRIGGER fact_confirm_gate BEFORE UPDATE OF status ON fact WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
     OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
-  SELECT RAISE(ABORT, 'ownership still unknown') WHERE NEW.ownership='unknown';
-  SELECT RAISE(ABORT, 'date still unknown') WHERE NEW.happened_precision='unknown';
-  SELECT RAISE(ABORT, 'a number has unknown precision') WHERE EXISTS (SELECT 1 FROM fact_number WHERE fact_id=NEW.id AND precision='unknown');
 END;
 CREATE TRIGGER context_confirm_gate BEFORE UPDATE OF status ON context WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
     OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
-  SELECT RAISE(ABORT, 'date still unknown') WHERE NEW.happened_precision='unknown';
 END;
 CREATE TRIGGER claim_limit_confirm_gate BEFORE UPDATE OF status ON claim_limit WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL

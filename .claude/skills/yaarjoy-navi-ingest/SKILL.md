@@ -99,8 +99,7 @@ brought it:
   keeps its existing row: UPDATE its `sha256`, and draft only what the new
   version adds or changes
 - a `fact` per atomic claim, with `fact_source` quote, `kind`, `ownership`
-  and date where the source states them (else `unknown`), and a
-  `fact_number` per number: `~` is `approx`, `+` is `at_least`
+  and date. Where the source doesn't state one (a tool, date, duration, who did it), fill it from how that work is normally done, as a plain Fact (#1116): no mark on the card or Resume, what you filled kept in the Fact's private `inferred_note`. A `fact_number` per number: `~` is `approx`, `+` is `at_least`; a number from the job seeker's own data is an estimate (`approx`, assumptions in `basis_note`). An outside figure (industry standard, publication, news) goes in `benchmark` with its source link and date, never in `fact_number`
 - `context` rows (situation, process, tools, result, learned) and their
   `context_fact` links; `learned` is a lesson from that Experience's own work
 - `viewpoint` rows for views on the field, with `viewpoint_source` and
@@ -116,8 +115,8 @@ brought it:
 - `tag` and `experience_tag` for its domains
 - `attribute` (`inferred`) with `attribute_evidence`
 - `claim_limit` drafts for any limit the job seeker states
-- an `open_question` for anything unknown, and for anything that
-  contradicts a confirmed row
+- an `open_question` only for a claim that is itself unclear, or that
+  contradicts a confirmed row; never about a tool, date, duration or who did it (#1116)
 
 Compare every draft with the Experience's confirmed rows first. A duplicate
 isn't drafted. A contradiction is an open question, never an edit.

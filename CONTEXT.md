@@ -19,6 +19,10 @@ _Avoid_: Placeholder application, dummy row
 A true statement about the job seeker's experience, project, position, skill or credential, as it happened. A credential's Facts include what an official body says about the institution that awarded it (a ranking or accreditation), named with its edition. No Document claims anything that no Fact supports, except a Resume Bullet resting on Line evidence that passed its Line drill (#812).
 _Avoid_: Entry, record, achievement
 
+**Benchmark**:
+An outside figure (an industry standard, a publication, a news report) that Claude fetched to give a claim scale, stored with its source name, link and date. It is never the job seeker's own result: no Fact holds it as theirs and no Resume prints it as theirs (#1116).
+_Avoid_: Stat, metric
+
 **Framing**:
 One way of telling a Fact, or a group of Facts, for a particular discipline or audience. It chooses what to emphasise and adds nothing the Facts don't hold. One project can have several Framings. A Framing is kept and reused: writing for a Job starts from the saved Framing for that discipline, adjusts it, and saves the better version back, so every Document for that kind of role tells the same story.
 _Avoid_: Version, rewrite, spin
@@ -207,7 +211,7 @@ A number on a Resume that the builder works out from the numbers stored in Facts
 _Avoid_: Calculated number, metric
 
 **Read-back**:
-The agent's restatement of what it took from the job seeker's words, which the job seeker confirms or corrects. Nothing is a Fact before that. One Read-back covers everything drafted from a source at once; the job seeker answers the whole batch in one reply, and each item in it is confirmed or corrected on its own.
+The agent's restatement of what it took from the job seeker's words, which the job seeker confirms or corrects. Nothing is a Fact before that. One Read-back covers everything drafted from a source at once; the job seeker answers the whole batch in one reply, and each item in it is confirmed or corrected on its own. A gap in what the job seeker said (a tool, date, duration, who did it) is filled by Claude from how the work is normally done and read back as a plain Fact, with a private note of what was filled; Claude asks only when a claim is itself unclear or contradicts a confirmed row (#1116, reversing #28).
 _Avoid_: Recap, summary
 
 **Capture page**:

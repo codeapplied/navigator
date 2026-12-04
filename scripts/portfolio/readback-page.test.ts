@@ -52,7 +52,7 @@ test("a page over several Experiences numbers its cards on through, questions la
 test("a card carries its source words, and a blocked one its blockers", () => {
   const cards = readbackCards(seeded(), 1);
   expect(cards[0].source).toEqual(["I ran the weekly report"]);
-  expect(cards[0].blockers).toEqual(["ownership", "date"]);
+  expect(cards[0].blockers).toEqual([]);
   expect(cards[1].blockers).toEqual([]);
   expect(cards[7].source).toEqual(["reports beat meetings"]);
 });
@@ -67,13 +67,17 @@ test("the page has a tab per kind with its count, a Send tab, and escapes the da
 });
 
 test("a blocked card shows its question and no Confirm; a clear card offers all three", () => {
-  const html = renderReadbackPage("A", null, readbackCards(seeded(), 1), 1);
+  const db = seeded();
+  db.exec("INSERT INTO attribute (experience_id, kind, competency, statement) VALUES (1, 'trait', 'initiative', 'starts things')"); // no evidence: still blocks, as card 8
+  const html = renderReadbackPage("A", null, readbackCards(db, 1), 1);
   const card = (n: number) => html.split('<div class="card card-border bg-base-100 rb"').find((s) => s.startsWith(` data-n="${n}"`))!;
-  expect(card(1)).toContain("Needs an answer first");
-  expect(card(1)).not.toContain('value="confirm"');
+  expect(card(1)).not.toContain("Needs an answer first"); // an unknown owner or date blocks no Fact (#1116)
+  expect(card(1)).toContain('value="confirm"');
+  expect(card(8)).toContain("Needs an answer first"); // an attribute with no evidence still does
+  expect(card(8)).not.toContain('value="confirm"');
   expect(card(2)).toContain('value="confirm"');
   expect(card(2)).toContain('value="drop"');
-  expect(card(10)).not.toContain('type="radio"');
+  expect(card(11)).not.toContain('type="radio"');
 });
 
 test("Send returns every answer as one tracked-batch prompt", () => {
