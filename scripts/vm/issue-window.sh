@@ -309,6 +309,14 @@ case "$cmd" in
     done
     rm -f "$STATE/crashed-$n"
     cd "$ROOT"
+    # The branch the worktree holds now, not the one its folder was named for: a renamed branch (#1126) would
+    # otherwise push, open the draft PR and clear a name that no longer exists. Typed name when the read is empty.
+    held=$(git -C "$wt" branch --show-current 2>/dev/null || true)
+    if [ -n "$held" ] && [ "$held" != "$name" ]; then
+      echo "issue-window: worktree holds branch $held, not $name: using $held"
+      name=$held
+      case "$held" in "issue-$n-"*) slug=${held#issue-$n-} ;; esac
+    fi
     # /exit: GitHub is the only home for work (#519). Refresh, save leftovers as a work-in-progress
     # commit, push, open a draft PR when the branch isn't merged, then drop the worktree and branch.
     keep() {

@@ -253,6 +253,16 @@ test("run saves leftovers as a work-in-progress commit, pushes, opens a draft PR
   expect(calls()).toContain("Stopped at: WIP: chat ended with unsaved work (#7)");
 });
 
+test("run clears the branch the worktree holds when it was renamed after the worktree was made (#1126)", () => {
+  run("open", "7", "demo");
+  git("-C", wt, "branch", "-m", "issue-7-renamed");
+  const r = run("run", "7", "demo");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("worktree holds branch issue-7-renamed, not issue-7-demo");
+  expect(existsSync(wt)).toBe(false);
+  expect(git("rev-parse", "--verify", "issue-7-renamed").exitCode).not.toBe(0);
+});
+
 test("run posts a Stopped at comment on the issue when the chat left none (#579)", () => {
   run("open", "7", "demo");
   writeFileSync(join(dir, "claude-writes"), "draft\n");
