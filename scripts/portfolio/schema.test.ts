@@ -392,3 +392,14 @@ test("evidence (#754): each kind needs its target, and no builder view shows it"
   const viewSql = schemaStatements().filter((s) => s.name.startsWith("builder_")).map((s) => s.sql).join("\n");
   expect(viewSql).not.toMatch(/\b(FROM|JOIN) evidence\b/);
 });
+
+test("benchmark needs its source and links to no fact (#1116 D4: an outside figure is never the job seeker's own result)", () => {
+  const db = freshDb();
+  const cols = (db.query("PRAGMA table_info(benchmark)").all() as { name: string; notnull: number }[]);
+  expect(cols.filter((c) => c.notnull).map((c) => c.name).sort()).toEqual(["claim", "fetched_on", "source_date", "source_name", "source_url"].sort());
+  expect(cols.map((c) => c.name).filter((n) => /fact/.test(n))).toEqual([]);
+  expect(db.query("SELECT 1 FROM pragma_foreign_key_list('benchmark') WHERE \"table\" IN ('fact','fact_number')").get()).toBeNull();
+  expect(blocked(() => db.exec("INSERT INTO benchmark (claim) VALUES ('x')"))).toBeTruthy();
+  db.exec("INSERT INTO benchmark (claim, source_name, source_url, source_date) VALUES ('c','s','https://x.test','2026')");
+  expect((db.query("SELECT fetched_on FROM benchmark").get() as any).fetched_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});
