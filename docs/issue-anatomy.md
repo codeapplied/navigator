@@ -111,7 +111,8 @@ flowchart TD
 | `.github/workflows/assignee-follows-you-next.yml` | assignee follows `you-next` | #168 |
 | `.github/workflows/choices.yml`, `choices-timer.yml` | run `choices.ts` | #256 |
 | `.github/workflows/source-intake.yml` | scans a Source intake issue for secrets, adds its Scene (runs `intake-source.ts`) | #1120 |
-| `.github/ISSUE_TEMPLATE/*.yml` | issue forms (the Source intake form is `3-source-intake.yml`) | #173, #1120 |
+| `.github/workflows/voice-notes.yml` | scans a Voice notes issue for secrets (runs `voice-notes.ts scan`); `voice-notes.ts save <n>` saves the notes as `own_words` chunks at `issue <n>` | #1111 |
+| `.github/ISSUE_TEMPLATE/*.yml` | issue forms (the Source intake form is `3-source-intake.yml`, the Voice notes form `4-voice-notes.yml`) | #173, #1120, #1111 |
 | Navigator board (project 6) | Status, views, Insights | #104, #459, #940 |
 | `.claude/agents/yaarjoy-navi-pr-review.md` | fresh-eyes PR review | #528 |
 | `.claude/agents/whats-waiting.md` | the daily check | setup, #168, #498 |
