@@ -20,14 +20,17 @@ export function parseNotes(body: string): string[] {
   return NOTE_LABELS.map((l) => f[l] ?? "").filter((t) => t.length > 0);
 }
 
-export interface SaveResult { saved: number[]; held: { note: number; kinds: string[] }[] }
+export interface SaveResult { saved: number[]; duplicates: number[]; held: { note: number; kinds: string[] }[] }
 
 /** Insert each note as an own_words chunk; a note that looks like a secret is held, never saved. Returns the new ids. */
 export function saveNotes(db: Database, notes: string[], experienceId: number): SaveResult {
-  const res: SaveResult = { saved: [], held: [] };
+  const res: SaveResult = { saved: [], duplicates: [], held: [] };
   notes.forEach((text, i) => {
     const kinds = scanSecrets(text);
     if (kinds.length) return void res.held.push({ note: i + 1, kinds });
+    // A re-run of `save` for the same issue must not count the same words twice.
+    const dup = db.query("SELECT id FROM chunk WHERE experience_id = ? AND provenance = 'own_words' AND raw_text = ?").get(experienceId, text) as { id: number } | null;
+    if (dup) return void res.duplicates.push(i + 1);
     const r = db.query("INSERT INTO chunk (experience_id, raw_text, provenance) VALUES (?, ?, 'own_words')").run(experienceId, text);
     res.saved.push(Number(r.lastInsertRowid));
   });
@@ -47,10 +50,14 @@ export function openedAndEditedOnlyByJobSeeker(issue: any): boolean {
   return (edits.nodes ?? []).every((e: any) => e?.editor?.login === JOB_SEEKER);
 }
 
-/** Add new chunk ids to `spoken` in voice-sources.json text, keeping the other keys as they are. */
+/**
+ * Add new chunk ids to `spoken` and `confirmed` in voice-sources.json text, keeping the other keys as they are.
+ * `confirmed` too: a dictated note that starts with a digit ("3 of us shipped it") is not a card-numbered Read-back
+ * reply, and without it voice-measure would hold the note out of the numbers (review, #1111).
+ */
 export function addSpoken(json: string, ids: number[]): string {
   const src = JSON.parse(json);
-  src.spoken = [...new Set([...(src.spoken ?? []), ...ids])].sort((a, b) => a - b);
+  for (const k of ["spoken", "confirmed"]) src[k] = [...new Set([...(src[k] ?? []), ...ids])].sort((a: number, b: number) => a - b);
   return JSON.stringify(src) + "\n";
 }
 
@@ -86,7 +93,7 @@ async function save(n: string, experienceId: number) {
   writeFileSync(srcPath, addSpoken(readFileSync(srcPath, "utf8"), res.saved));
   const after = measureDb(read(), loadSources(srcPath)).spoken;
   const shift = before.words > 0 ? Math.round(maxRelativeShift(before, after) * 1000) / 10 : null;
-  console.log(JSON.stringify({ saved: res.saved, held: res.held, spokenWords: after.words, maxShiftPercent: shift, note: "stop after two batches in a row under 10%" }, null, 2));
+  console.log(JSON.stringify({ saved: res.saved, duplicatesSkipped: res.duplicates, held: res.held, spokenWords: after.words, maxShiftPercent: shift, note: "stop after two batches in a row under 10%" }, null, 2));
 }
 
 if (import.meta.main) {

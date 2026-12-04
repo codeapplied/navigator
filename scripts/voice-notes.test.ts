@@ -37,6 +37,7 @@ test("saveNotes saves own_words chunks and holds a secret-shaped note", () => {
   const key = "ghp_" + "a".repeat(36);
   const r = saveNotes(db, ["first note", `token ${key}`, "third note"], 1);
   expect(r.saved).toEqual([1, 2]);
+  expect(r.duplicates).toEqual([]);
   expect(r.held).toEqual([{ note: 2, kinds: ["GitHub token"] }]);
   const rows = db.query("SELECT raw_text, provenance, experience_id FROM chunk").all();
   expect(rows).toEqual([
@@ -47,7 +48,7 @@ test("saveNotes saves own_words chunks and holds a secret-shaped note", () => {
 
 test("addSpoken adds ids once, sorted, and keeps the other keys", () => {
   const out = JSON.parse(addSpoken('{"spoken":[5],"excluded":[9],"confirmed":[1]}', [3, 5, 7]));
-  expect(out).toEqual({ spoken: [3, 5, 7], excluded: [9], confirmed: [1] });
+  expect(out).toEqual({ spoken: [3, 5, 7], excluded: [9], confirmed: [1, 3, 5, 7] });
 });
 
 test("replyFor withholds a secret-shaped note from the write reply", () => {
@@ -64,4 +65,14 @@ test("only an issue the job seeker opened and edited, with full history, is trus
   expect(openedAndEditedOnlyByJobSeeker({ ...ok, userContentEdits: { ...ok.userContentEdits, nodes: [{ editor: { login: "other" } }] } })).toBe(false);
   expect(openedAndEditedOnlyByJobSeeker({ ...ok, userContentEdits: { ...ok.userContentEdits, pageInfo: { hasNextPage: true } } })).toBe(false);
   expect(openedAndEditedOnlyByJobSeeker(null)).toBe(false);
+});
+
+test("saveNotes skips a note already saved, so a re-run counts nothing twice", () => {
+  const db = new Database(":memory:");
+  db.exec("CREATE TABLE chunk (id INTEGER PRIMARY KEY AUTOINCREMENT, experience_id INTEGER NOT NULL, raw_text TEXT NOT NULL, provenance TEXT NOT NULL DEFAULT 'unknown')");
+  saveNotes(db, ["3 of us shipped it weekly"], 1);
+  const again = saveNotes(db, ["3 of us shipped it weekly", "a new one"], 1);
+  expect(again.saved).toEqual([2]);
+  expect(again.duplicates).toEqual([1]);
+  expect(db.query("SELECT count(*) AS n FROM chunk").get()).toEqual({ n: 2 });
 });
