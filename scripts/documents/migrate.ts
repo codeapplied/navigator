@@ -82,7 +82,8 @@ export function migrate(db: Database): string[] {
         done.push("profile: added languages");
       }
       // Optional form fields, as the job seeker answered them on a form (#984): reused on later forms, never guessed
-      const formColumns = ["pronouns", "gender", "race", "hispanic_latino", "veteran_status", "sms_consent"];
+      // remote_ok and contractor_ok: the job seeker's answers on working remotely and as a contractor (#1138)
+      const formColumns = ["pronouns", "gender", "race", "hispanic_latino", "veteran_status", "sms_consent", "remote_ok", "contractor_ok"];
       const missing = formColumns.filter((c) => profile.length && !profile.some((p) => p.name === c));
       for (const c of missing) db.exec(`ALTER TABLE profile ADD COLUMN ${c} TEXT`);
       if (missing.length) done.push(`profile: added ${missing.join(", ")}`);
