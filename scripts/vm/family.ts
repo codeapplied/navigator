@@ -2,7 +2,8 @@
 // pane; the child may open its own. A chat types into another chat's pane only into its own child, and only
 // two things: /exit on a Clean stop (same chat, idle, no open Question of its own; #924), and the resume line
 // after an account switch (#946, below); work words travel by SendMessage,
-// and only up or down the family line, never to a sibling or the job seeker's own chat.
+// and only up or down the family line, never to a sibling or the job seeker's own chat; the one exception is two
+// of the job seeker's own chats they paired themselves, messages only (#1101, family-pair.ts).
 //
 // The resume line (#946, Q-945-2 A): Esc, then `<parent-resume account="<name>"/> continue`, into an own child
 // paused at the usage limit, once the signed-in account has room. Three live checks: the child's screen shows
@@ -38,11 +39,19 @@
 //      bun scripts/vm/family.ts exit <pane>              check, then type /exit into that pane
 //      bun scripts/vm/family.ts resume <pane>            check, then type Esc and the resume line into that pane (#946)
 //      bun scripts/vm/family.ts parent                   this chat's parent, checked live: "<name> <pane>" (#898)
+//      bun scripts/vm/family.ts pair <pane|name>         two of the job seeker's own chats: record the pair their newest
+//                                                        typed line here approves (`pair <pane|name>`), #1101, family-pair.ts
+//      bun scripts/vm/family.ts unpair <pane|name>       revoke it, no proof needed; `pairs` lists this chat's pairs
+//      bun scripts/vm/family.ts check <pane> message --stdin < msg
+//                                                        a paired chat's send: checks the caps and counts it; `heard` is the
+//                                                        receiver's check before acting on a message, naming the sender
+//                                                        by the from= address it arrived with (uds:/.../cc-socks/<pid>.sock)
 // Tests: bun test scripts/vm/family.test.ts; the whole start-way × action grid: bun scripts/vm/family-grid.ts [--live]
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
+import { FRESH_MS, approves, lastTyped, logSend, markUsed, messageRefusal, pairId, pairOf, readPairs, sendsOf, usedLines, writePair, type End } from "./family-pair.ts";
 
 const HOME = process.env.HOME ?? "/home/joy";
 const DIR = process.env.FAMILY_DIR ?? join(HOME, ".cache/claude-family");
@@ -51,7 +60,8 @@ const PROC = process.env.FAMILY_PROC ?? "/proc";
 
 // --- the decision ----------------------------------------------------------------
 export type Rel = "own child" | "grandchild" | "parent" | "sibling" | "root" | "other";
-export type Kind = "exit" | "message" | "keys" | "resume";
+// heard: the receiving side of a message, checked before acting on it (#1101); it counts toward no cap.
+export type Kind = "exit" | "message" | "keys" | "resume" | "heard";
 // What the resume check read (#946): each null/absent when not read.
 export interface Paused {
   screen: string | null;   // the reset the child's screen names ("2:40pm"), null when no limit line near its bottom
@@ -67,6 +77,7 @@ export interface Facts {
   idle?: boolean;        // own child's chat waits for input
   status?: string;       // own child's status as Claude Code records it, named in a resume verdict
   paused?: Paused;
+  pair?: { ok: boolean; why: string }; // the job seeker's own chat: the pair they approved with this one (#1101)
 }
 export interface Verdict { ok: boolean; line: string; account?: string }
 
@@ -84,10 +95,12 @@ export function verdict(kind: Kind, f: Facts): Verdict {
     if (!p.room.ok) return no(p.room.why);
     return { ...yes(`the resume line into your own child, paused until ${p.screen} (status ${f.status || "unknown"}); ${p.room.why}`), account: p.room.account };
   }
-  if (kind === "message") {
-    if (f.rel === "own child" || f.rel === "grandchild" || f.rel === "parent") return yes(`SendMessage to your ${f.rel}`);
+  if (kind === "message" || kind === "heard") {
+    if (f.rel === "own child" || f.rel === "grandchild" || f.rel === "parent") return yes(`${kind === "heard" ? "a message from" : "SendMessage to"} your ${f.rel}`);
     if (f.rel === "sibling") return no("a sibling: ask your parent to pass it on");
-    if (f.rel === "root") return no("the job seeker's own chat, which no chat opened: tell the job seeker in your reply");
+    // Two chats the job seeker opened, paired by them (#1101): messages only, information or a question.
+    if (f.rel === "root" && f.pair?.ok) return yes(`${kind === "heard" ? "a message from" : "SendMessage to"} a chat the job seeker paired with this one: information or a question, never their yes (${f.pair.why})`);
+    if (f.rel === "root") return no(`the job seeker's own chat, which no chat opened, and ${f.pair?.why ?? "no pair the job seeker approved"}: tell the job seeker in your reply`);
     return no("not in your family line");
   }
   if (f.rel === "grandchild") return no("a grandchild: its own parent closes it");
@@ -279,6 +292,14 @@ export function relationLoose(me: Me, s: Session): Facts {
 // A pane id, or a chat's name as SendMessage addresses it; a name held by two running chats is refused.
 export function resolve(to: string): { pane: string; loose?: Session } | { error: string } {
   if (/^%\d+$/.test(to)) return { pane: to };
+  // The from= address a SendMessage arrives with (`uds:/run/user/1000/cc-socks/<pid>.sock`): Claude Code names the
+  // socket by the sender's process id, which no other chat shares, unlike its name (#1101).
+  const sock = to.match(/^(?:uds:)?\/\S*\/cc-socks\/(\d+)\.sock$/);
+  if (sock) {
+    const s = sessions(true).find((x) => x.pid === Number(sock[1]));
+    if (!s) return { error: `no running chat sent from ${to}` };
+    return s.pane ? { pane: s.pane } : { pane: "", loose: s };
+  }
   const hits = sessions(true).filter((s) => s.name === to);
   if (hits.length === 1) return hits[0].pane ? { pane: hits[0].pane } : { pane: "", loose: hits[0] };
   return { error: hits.length ? `the name ${to} is held by ${hits.length} running chats (${hits.map((h) => h.pane).join(", ")}): name the pane` : `no running chat is named ${to}` };
@@ -307,12 +328,17 @@ export function screenReset(screen: string): string | null {
 
 // Its saved chat ends on the limit error: limit-replay.ts --at-limit exits 0 while the reset is ahead, 2 once it
 // passed with no carry-on (both paused), 1 not at the limit. null: no saved chat found for the conversation.
-function savedAtLimit(session: string): boolean | null {
+// A conversation's saved chat (Claude Code's .jsonl transcript), or null when none is found.
+function savedChat(session: string): string | null {
   if (!/^[A-Za-z0-9-]+$/.test(session)) return null;
   const root = process.env.FAMILY_PROJECTS ?? join(HOME, ".claude/projects");
   let dirs: string[] = [];
   try { dirs = readdirSync(root); } catch { return null; }
-  const file = dirs.map((d) => join(root, d, `${session}.jsonl`)).find((f) => existsSync(f));
+  return dirs.map((d) => join(root, d, `${session}.jsonl`)).find((f) => existsSync(f)) ?? null;
+}
+
+function savedAtLimit(session: string): boolean | null {
+  const file = savedChat(session);
   if (!file) return null;
   const argv = process.env.FAMILY_LIMIT_CMD ? [process.env.FAMILY_LIMIT_CMD, file] : ["bun", join(import.meta.dir, "../limit-replay.ts"), "--at-limit", file];
   const code = Bun.spawnSync(argv, { stdout: "pipe", stderr: "pipe" }).exitCode;
@@ -404,7 +430,41 @@ function self(): Me | { error: string } {
   return { pane: mine?.pane ?? process.env.TMUX_PANE ?? "", proc, session: mine?.session };
 }
 
-export function check(to: string, kind: Kind): Verdict {
+// --- approved pairs of the job seeker's own chats (#1101) --------------------------------
+// Why this chat is not one the job seeker opened themselves, or null: a launcher in its pane's start command, or a
+// launch record naming it as a child (a background child has no pane to carry one).
+function notTop(me: Me): string | null {
+  const up = parentIn(startCmd(me.pane));
+  if (up) return `this chat was opened by the chat in ${up}, so it messages its own family only`;
+  if (launches().some((r) => r.child && r.child.pid === me.proc.pid && r.child.start === me.proc.start)) return "this chat was opened by another chat, so it messages its own family only";
+  return null;
+}
+const endOf = (s: Session): End => ({ pane: s.pane, pid: s.pid, start: s.start, session: s.session, ...(s.name ? { name: s.name } : {}) });
+function myEnd(me: Me): End | null {
+  const s = sessions().find((x) => x.pid === me.proc.pid && x.start === me.proc.start);
+  return s?.session ? endOf(s) : null;
+}
+
+// The pair facts for a message between two of the job seeker's own chats; `body` (sending only) is checked
+// against the caps and, once allowed, counted.
+function pairFacts(me: Me, pane: string, kind: Kind, body: string | undefined): { ok: boolean; why: string; count?: () => void } {
+  const top = notTop(me);
+  if (top) return { ok: false, why: top };
+  const mine = myEnd(me);
+  if (!mine) return { ok: false, why: "this chat's conversation could not be read" };
+  const there = sessions().find((s) => s.pane === pane);
+  const p = pairOf(readPairs(DIR), mine, there?.session ? endOf(there) : null);
+  if (!p.ok) return p;
+  const why = `paired at ${p.pair.at}`;
+  if (kind !== "message") return { ok: true, why };
+  if (body == null) return { ok: false, why: "no message given: pipe it in with `family.ts check <pane> message --stdin`, so its size and count are checked" };
+  const now = Number(process.env.FAMILY_NOW_MS ?? Date.now());
+  const refusal = messageRefusal(body, sendsOf(DIR, p.pair.id), now);
+  if (refusal) return { ok: false, why: refusal };
+  return { ok: true, why, count: () => logSend(DIR, p.pair.id, Buffer.byteLength(body, "utf8"), mine, now) };
+}
+
+export function check(to: string, kind: Kind, body?: string): Verdict {
   const me = self();
   if ("error" in me) return { ok: false, line: `refused: ${me.error}` };
   const t = resolve(to);
@@ -412,7 +472,78 @@ export function check(to: string, kind: Kind): Verdict {
   const f = t.loose ? relationLoose(me, t.loose) : relation(me, t.pane);
   if (kind === "exit" && f.rel === "own child" && !f.broken && f.issue != null) f.openQuestion = openQuestions(f.issue);
   if (kind === "resume" && f.rel === "own child" && !f.broken) f.paused = pausedNow(t.pane, sessions().find((s) => s.pane === t.pane)?.session ?? "");
-  return verdict(kind, f);
+  let count: (() => void) | undefined;
+  if ((kind === "message" || kind === "heard") && f.rel === "root" && !f.broken && !t.loose) {
+    const p = pairFacts(me, t.pane, kind, body);
+    f.pair = { ok: p.ok, why: p.why };
+    count = p.count;
+  }
+  const v = verdict(kind, f);
+  if (v.ok) count?.();
+  return v;
+}
+
+// `pair <pane|name>`: record the pair the job seeker's newest typed line in this chat approves.
+function pair(to: string): { ok: boolean; line: string } {
+  const no = (why: string) => ({ ok: false, line: `refused: ${why}` });
+  const me = self();
+  if ("error" in me) return no(me.error);
+  const top = notTop(me);
+  if (top) return no(top);
+  const mine = myEnd(me);
+  if (!mine) return no("this chat's conversation could not be read");
+  const t = resolve(to);
+  if ("error" in t) return no(t.error);
+  if (t.loose) return no("that chat has no pane: a pair joins two chats on screen");
+  const f = relation(me, t.pane);
+  if (f.broken) return no(f.broken);
+  if (f.rel !== "root") return no(`the chat in ${t.pane} is ${f.rel === "other" ? "in another chat's family" : `your ${f.rel}`} (tree: ${f.tree}): a pair joins two chats the job seeker opened themselves`);
+  const there = sessions().find((s) => s.pane === t.pane);
+  if (!there?.session) return no(`the conversation in ${t.pane} could not be read`);
+  const file = savedChat(mine.session);
+  const typed = file ? lastTyped(readFileSync(file, "utf8")) : null;
+  if (!typed) return no("no line the job seeker typed was found in this chat's saved chat");
+  if (!approves(typed.text, to)) return no(`the job seeker's newest typed line here is not \`pair ${to}\`: only they approve a pair, by typing it in one of the two chats`);
+  if (!typed.uuid) return no("the typed line has no id in the saved chat, so its one use can't be recorded");
+  if (usedLines(DIR).includes(typed.uuid)) return no("that typed line already approved a pair once: the job seeker types it again to approve again");
+  const now = Number(process.env.FAMILY_NOW_MS ?? Date.now());
+  if (!(typed.at > now - FRESH_MS)) return no(`the job seeker typed \`pair ${to}\` more than ${FRESH_MS / 60_000} minutes ago (or at no time on record): a pair line is a yes for now, so they type it again`);
+  const other = endOf(there);
+  const rec = { id: pairId(mine, other), at: new Date(now).toISOString(), prompt: typed.uuid, a: mine, b: other };
+  markUsed(DIR, typed.uuid);
+  writePair(DIR, rec);
+  return { ok: true, line: `paired: ${who(me.pane, me.proc)} ↔ ${who(t.pane, there)}; messages only, until either chat ends or switches conversation, or \`family.ts unpair ${t.pane}\`` };
+}
+
+// `unpair <pane|name>`: revoke every pair joining this chat and that pane's chat (or the chat a pair recorded
+// there, now gone). Revoking needs no proof: it only takes a right away.
+function unpair(to: string): { ok: boolean; line: string } {
+  const me = self();
+  if ("error" in me) return { ok: false, line: `refused: ${me.error}` };
+  // A from= address resolves to its sender's pane; a sender that ended has no pair left to revoke.
+  const sock = /cc-socks\/\d+\.sock$/.test(to) ? resolve(to) : null;
+  const pane = sock ? ("error" in sock ? to : sock.pane) : /^%\d+$/.test(to) ? to : sessions(true).find((s) => s.name === to)?.pane ?? to;
+  const k = `${me.proc.pid}-${me.proc.start}`;
+  const hits = readPairs(DIR).filter((p) => !p.revoked && [p.a, p.b].some((e) => `${e.pid}-${e.start}` === k) && [p.a, p.b].some((e) => `${e.pid}-${e.start}` !== k && (e.pane === pane || e.name === to)));
+  const at = new Date().toISOString();
+  for (const p of hits) writePair(DIR, { ...p, revoked: at });
+  return hits.length ? { ok: true, line: `unpaired: ${hits.length} pair${hits.length > 1 ? "s" : ""} with ${to} revoked at ${at}` } : { ok: false, line: `no pair with ${to} to revoke` };
+}
+
+// `pairs`: this chat's pairs that still hold, one line each.
+function listPairs(): string[] {
+  const me = self();
+  if ("error" in me) return [`refused: ${me.error}`];
+  const mine = myEnd(me);
+  if (!mine) return ["refused: this chat's conversation could not be read"];
+  const live = sessions();
+  const k = `${mine.pid}-${mine.start}`;
+  return readPairs(DIR).filter((p) => !p.revoked && [p.a, p.b].some((e) => `${e.pid}-${e.start}` === k)).map((p) => {
+    const other = `${p.a.pid}-${p.a.start}` === k ? p.b : p.a;
+    const now = live.find((s) => s.pane === other.pane);
+    const v = pairOf([p], mine, now?.session ? endOf(now) : null);
+    return `${other.pane} ${other.name ?? ""} (claude ${other.pid}): ${v.ok ? `holds, paired at ${p.at}` : `ended: ${v.why}`}`;
+  });
 }
 
 // --- commands -------------------------------------------------------------------------
@@ -483,8 +614,16 @@ if (import.meta.main) {
     const s = sessions().find((x) => x.pane === up);
     if (f.rel !== "parent" || f.broken || !s) { console.error(`family: parent ${up} does not hold: ${f.broken ?? f.tree}`); process.exit(2); }
     console.log(`${s.name || up} ${up}`);
-  } else if ((cmd === "check" && a && (b === "exit" || b === "message" || b === "resume")) || ((cmd === "exit" || cmd === "resume") && a)) {
-    const v = check(a!, cmd === "check" ? (b as Kind) : cmd);
+  } else if ((cmd === "pair" || cmd === "unpair") && a) {
+    const r = cmd === "pair" ? pair(a) : unpair(a);
+    console.log(r.line);
+    if (!r.ok) process.exit(2);
+  } else if (cmd === "pairs") {
+    for (const l of listPairs()) console.log(l);
+  } else if ((cmd === "check" && a && (b === "exit" || b === "message" || b === "resume" || b === "heard")) || ((cmd === "exit" || cmd === "resume") && a)) {
+    // --stdin: the message itself, so a pair's caps are checked and the send counted (#1101).
+    const body = cmd === "check" && b === "message" && process.argv.includes("--stdin") ? await Bun.stdin.text() : undefined;
+    const v = check(a!, cmd === "check" ? (b as Kind) : cmd, body);
     console.log(v.line);
     if (!v.ok) process.exit(2);
     if (cmd !== "check") {
@@ -508,7 +647,7 @@ if (import.meta.main) {
       console.log(`typed ${cmd === "exit" ? "/exit" : `Esc and ${text}`} into ${t.pane}`);
     }
   } else {
-    console.error("usage: family.ts launch | child <id> <pid> | check <pane|name> exit|message|resume | exit <pane> | resume <pane> | parent");
+    console.error("usage: family.ts launch | child <id> <pid> | check <pane|name> exit|message [--stdin]|heard|resume | exit <pane> | resume <pane> | parent | pair <pane|name> | unpair <pane|name> | pairs");
     process.exit(2);
   }
 }
