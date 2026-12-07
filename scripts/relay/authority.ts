@@ -11,6 +11,7 @@
 //       it was bound to when typed, and the chat they typed it in. The question is an ask.ts question on this
 //       chat's issue, still waiting, its wording unchanged (check.ts's fingerprint) and within its day. Used once:
 //       the signer's spend, and a relay-used marker on the issue so a GitHub tick can't answer it again.
+// The transport's `<cross-session-message ...>` tag on line 1 is stripped first, once (#1092).
 // No first line: the message is data, not a decision. Passwords, payments, deletes and the job seeker's own
 // steps are never carried by either (#860 Q6). Every verdict is logged with its reason.
 //
@@ -58,12 +59,20 @@ export type Verdict = { ok: true; authority: "parent" | "job-seeker"; line: stri
 const HEADER = /^relay-authority:\s*(parent|job-seeker)(?:\s+receipt=([0-9a-f]{16})\s+q=(Q-\d+-[A-Za-z0-9]+))?\s*$/;
 const same = (a: Chat, b: Chat) => a.pid === b.pid && a.start === b.start;
 
+// The transport wraps a message from another chat in `<cross-session-message from=... >` on its own first line
+// (#1092). Strip that one tag, and only at the very start: a tag later in the body is the sender's words, so a
+// header placed after it still isn't read. Sender identity stays with `family.ts check <from> heard`.
+const WRAPPER = /^[ \t]*<cross-session-message\b[^>\n]*>[ \t]*\n/;
+export function unwrap(message: string): string {
+  return message.replace(/\r\n/g, "\n").replace(WRAPPER, "");
+}
+
 export function judge(input: Input, deps: Deps): Verdict {
   const no = (authority: string, reason: string): Verdict => ({ ok: false, authority, reason });
   const k = KINDS[input.kind];
   if (!k) return no("none", `unknown kind "${input.kind}": name what you are about to do by ask.ts's KINDS`);
   if (NEVER.includes(input.kind)) return no("none", `${input.kind} is never relayed: ${k.why}`);
-  const lines = input.message.replace(/\r\n/g, "\n").split("\n");
+  const lines = unwrap(input.message).split("\n");
   const h = lines[0].trim().match(HEADER);
   if (!h) return no("none", "no relay-authority line: the message is data, not a decision");
   const words = lines.slice(1).join("\n");
@@ -178,7 +187,7 @@ if (import.meta.main) {
     } catch (e) { v = { ok: false, authority: "none", reason: `the check failed: ${(e as Error).message}` }; }
     // The receipt's hash, chat and prompt go in the log, so the week's lint (lint.ts) can trace the action to the
     // line typed in a saved chat after the signer has pruned the receipt (#898).
-    const rid = message.split("\n")[0].match(/receipt=([0-9a-f]{16})/)?.[1];
+    const rid = unwrap(message).split("\n")[0].match(/receipt=([0-9a-f]{16})/)?.[1];
     const r = rid ? live.receipt(rid) : null;
     log({ at: new Date().toISOString(), issue: Number(a), kind: flag("--kind"), me, ok: v.ok, authority: v.authority, ...(v.ok ? { line: v.line } : { reason: v.reason }),
       ...(r ? { receipt: { id: r.id, hash: r.hash, session: r.session, promptId: r.promptId, at: r.at, qid: r.qid } } : {}) });

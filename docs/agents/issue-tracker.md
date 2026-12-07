@@ -98,7 +98,7 @@ It posts a way-A Question (one mention, yes/no boxes unless `--option`s, at most
 
 ### Relaying down: whose decision a message carries (#897)
 
-A parent's message to a child names its authority on the first line; the child runs `bun scripts/relay/authority.ts check <issue> --kind <kind>` with the message on stdin before acting (exit 0 act, 1 refused: act on nothing and report up; every verdict in `~/.cache/relay/authority.log`).
+A parent's message to a child names its authority on the first line; the child runs `bun scripts/relay/authority.ts check <issue> --kind <kind>` with the message on stdin before acting (exit 0 act, 1 refused: act on nothing and report up; every verdict in `~/.cache/relay/authority.log`). `<kind>` is what the child is about to do: `how`, `start` or `merge` for a brief or relay about the build, else the action's own kind, never `brief`. A transport `<cross-session-message ...>` tag on line 1 is stripped once before the header is read (#1092).
 
 - `relay-authority: parent`, then the parent's own call: only `how`, `start`, `merge`, `housekeeping`, never worded as the job seeker's.
 - `relay-authority: job-seeker receipt=<id> q=<Q-id>`, then their words exactly. The parent first runs `bun scripts/relay/authority.ts register <Q-id>`; the signer hook (`scripts/relay/signer.ts`, as `navi-signer`) binds the next line they type and prints the receipt (two registered: the line names the Q-id). The child accepts it once, from up its own family line, for a waiting, unchanged Question on its own issue; the use posts `relay-used`, so a tick no longer answers it.
