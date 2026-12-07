@@ -148,8 +148,8 @@ row made before #1076). `quoting` needs `speaker_party_id` (a `party` row) and
 `viewpoint_quoting_gate_*` triggers refuse it otherwise. A `did` claim is a
 `fact`, so `stance` has no `did`. A `saw` or `believe` viewpoint may ride on a
 Resume Bullet, one per Bullet, only when `viewpoint_fact` links it to a Fact
-that Bullet cites (`builder_viewpoint_fact`; `resume/verify.ts`,
-`verifyProfile`; #1103, reversing #1075 D2); a `quoting` one never does. A goal
+that Bullet cites (`builder_viewpoint_fact`; read by hand, no check since
+#1134 D3; #1103, reversing #1075 D2); a `quoting` one never does. A goal
 or attribute stays in the profile line and Skills.
 `endorsement` (#1104) is `agree`, `partly`, `curious` or `reject`, apart from
 `stance`; NULL until read back. `agree` and `partly` need a confirmed Read-back
@@ -173,8 +173,7 @@ itself), a view on their field a `viewpoint`, a role or focus they want a
 `goal` (`kind='role'`). Notes about the whole person, not one job, are told
 under the latest job's Experience (where every viewpoint so far sits), so
 that Experience's Claim limits bind them too. Only a confirmed row, never a
-weakness, may print, and on a Resume only (`resume/verify.ts`,
-`verifyProfile`). A line no kept wording can say without a Fact (an event,
+weakness, may print, and on a Resume only (read by hand, no check since #1134 D3). A line no kept wording can say without a Fact (an event,
 a number, "experience at", a tool) stays a Private-only row or becomes a
 Fact through its own source.
 
