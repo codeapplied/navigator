@@ -601,6 +601,8 @@ describe("a pair of the job seeker's own chats", () => {
     const gone = fam(900, ["check", "uds:/run/user/1000/cc-socks/555.sock", "heard"]);
     expect(gone.code).toBe(2);
     expect(gone.out).toContain("no running chat sent from uds:/run/user/1000/cc-socks/555.sock");
+    expect(fam(900, ["unpair", "uds:/run/user/1000/cc-socks/100.sock"]).code).toBe(0);
+    expect(fam(900, ["check", "%1", "heard"]).code).toBe(2);
   });
 
   test("the approval must be the job seeker's own typed line, the newest one, naming that chat", () => {

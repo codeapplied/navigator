@@ -520,7 +520,9 @@ function pair(to: string): { ok: boolean; line: string } {
 function unpair(to: string): { ok: boolean; line: string } {
   const me = self();
   if ("error" in me) return { ok: false, line: `refused: ${me.error}` };
-  const pane = /^%\d+$/.test(to) ? to : sessions(true).find((s) => s.name === to)?.pane ?? to;
+  // A from= address resolves to its sender's pane; a sender that ended has no pair left to revoke.
+  const sock = /cc-socks\/\d+\.sock$/.test(to) ? resolve(to) : null;
+  const pane = sock ? ("error" in sock ? to : sock.pane) : /^%\d+$/.test(to) ? to : sessions(true).find((s) => s.name === to)?.pane ?? to;
   const k = `${me.proc.pid}-${me.proc.start}`;
   const hits = readPairs(DIR).filter((p) => !p.revoked && [p.a, p.b].some((e) => `${e.pid}-${e.start}` === k) && [p.a, p.b].some((e) => `${e.pid}-${e.start}` !== k && (e.pane === pane || e.name === to)));
   const at = new Date().toISOString();
