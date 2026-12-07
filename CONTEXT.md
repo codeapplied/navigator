@@ -191,19 +191,19 @@ The `attribute` table's competencies, read as counts of Episodes and Settings in
 _Avoid_: Personality score
 
 **Skill**:
-An ability the Resume names in its own words (CRM data hygiene), standing for one entry of ESCO, the shared skill list, in the job seeker's profile. It prints when a confirmed Fact is linked to it (Quality bar H7, #1056). A Skill that a degree or a role alone backs, with no Fact, is "background only" (tier c): it counts for matching and the Gap report, never for print. The three tiers are a, a linked Fact (prints in the Skills line), b, an episode (shows in a Bullet or the Summary), and c, background only. A whole-person ability (empathy, street smarts) shows through Bullets, never as a Skill word.
+An ability the Resume names in its own words (CRM data hygiene), standing for one entry of ESCO, the shared skill list, in the job seeker's profile. It prints when a confirmed Fact or a picked scenario backs it (H7's gate retired by #1134). A Skill that a degree or a role alone backs, with no Fact, is "background only" (tier c): it counts for matching and the Gap report, never for print. The three tiers are a, a linked Fact (prints in the Skills line), b, an episode (shows in a Bullet or the Summary), and c, background only. A whole-person ability (empathy, street smarts) shows through Bullets, never as a Skill word.
 _Avoid_: Competency, keyword, soft skill
 
 **Tool**:
-A named product the job seeker used (Pipedrive, Clay, Claude Code). It prints when a confirmed Fact is linked to it, or on the job seeker's word that they can use it today, itself saved as a confirmed Fact (Quality bar H7, #1056). No Bullet needs to show it.
+A named product the job seeker used (Pipedrive, Clay, Claude Code). It prints when a confirmed Fact is linked to it, or on the job seeker's word that they can use it today, itself saved as a confirmed Fact (H7's gate retired by #1134). No Bullet needs to show it.
 _Avoid_: Software skill, platform
 
 **Line evidence**:
-The working behind one Bullet's exact wording: the raw data it came from, how the result was worked out, whether it is exact or estimated, and the job seeker's part against the team's. It lets a Bullet rest on the work itself instead of a confirmed Fact (#812); the Approve press confirms it. A changed wording needs new Line evidence.
+The working behind one Bullet's exact wording: the raw data it came from, how the result was worked out, whether it is exact or estimated, and the job seeker's part against the team's. It lets a Bullet rest on the work itself instead of a confirmed Fact (#812); the Approve press confirms it. A changed wording needs new Line evidence. Since #1134 it is a tool, not a gate: a Bullet may rest on a scenario the job seeker picked instead (ADR 0011).
 _Avoid_: Evidence (that is the agent's reading of outside checks, #754), proof, citation
 
 **Line drill**:
-The tests a Bullet resting on Line evidence passes before it ships: a second agent recomputes its number blind from the raw data; a Bullet with no number is instead cross-examined by a cold mock interviewer, grading hold, soften or cut, and the job seeker makes the call. A number counted from the work data ships on its recompute alone (#1035 D5). New wording is checked again.
+The tests a Bullet resting on Line evidence passes before it ships: a second agent recomputes its number blind from the raw data; a Bullet with no number is instead cross-examined by a cold mock interviewer, grading hold, soften or cut, and the job seeker makes the call. A number counted from the work data ships on its recompute alone (#1035 D5). New wording is checked again. Since #1134 the drill is a tool the job seeker may ask for, not a gate on a line (ADR 0011).
 _Avoid_: Mock interview (that is the whole interview, not one line), test
 
 **Derived figure**:

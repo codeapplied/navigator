@@ -135,16 +135,15 @@ the Section its `experience.kind` maps to:
 Summary, Skills and Certifications sit outside this table.
 `builder_skill` lists each Skill (an ability: CRM data hygiene) and Tool (a
 named product: Pipedrive) with the confirmed Fact that shows it;
-`builder_skill_profile` gives each one's profile skill and tier (Quality bar
-H7). The profile drives the Skills line: `bun scripts/portfolio/profile.ts
+`builder_skill_profile` gives each one's profile skill and tier (a guide
+for the Skills line, not a gate, #1134). The profile drives the Skills line: `bun scripts/portfolio/profile.ts
 candidates` lists each skill own work backs that no Skill names yet; propose
 a Skill for each (in the target postings' words), linked to the confirmed
-Fact that shows it, since only a linked Fact prints it; or show a
-whole-person one through Bullets. Before declining any keyword a posting or a
-review tool lists, run the family step (Quality bar H7, #1066): map it to the
-confirmed Facts of the same job family, draft its Fact and Skill with the
-limit, and put them in one Read-back; a keyword is Gap or "stays off" only
-after that finds nothing. For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
+Fact that shows it; or show a whole-person one through Bullets. Before
+declining any keyword a posting or a review tool lists, bring outside knowledge
+of its job family (#1066's family step, now part of the Scenario method): map it
+to the confirmed Facts of that family and offer scenarios of how the work went,
+in one Read-back; a keyword is Gap or "stays off" only after that finds nothing. For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
 a skill there is background only (tier c), so it is no Gap, and its line asks the job seeker
 for an episode that would show it. Also read
 `builder_attribute` in full, the learnings (`builder_context`,
