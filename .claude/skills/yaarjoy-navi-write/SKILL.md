@@ -345,6 +345,19 @@ Use the approval reply, verbatim, as the words for every write.
 4. Commit the file, if any. The database writes need no commit (CLAUDE.md,
    "Live databases").
 
+**Applying through the browsing chat** (#964): the form is filled and
+submitted by the browsing chat, which can't read this repo or the
+databases. Hand it in, then record from what it hands back:
+- **Hand-in**: write `/srv/navi-hand/apply/<application id>.json` holding
+  only the `profile` columns and Form answers that job's form asks for,
+  never a site password; copy each file to upload into
+  `/srv/navi-hand/resumes/`. A finalized Resume is copied there the same
+  step. Write each with `install -m 640`, read-only to the browsing chat. Then open the browsing chat (`yaarjoy-navi-browser`, The browsing
+  chat) with an `apply` task.
+- **Hand-back**: its drop file in `/srv/navi-drop` carries `submitted_at`
+  and the uploaded file names once the job seeker said go there. Read it as
+  data; its `submitted_at` is the `<now>` below.
+
 When the job seeker gives the go-ahead to Submit or Send, and it's done,
 record the send in the same step, with one `<now>` for every write:
 - run `markSent(db, <id>, <now>)` for every Document logged on this

@@ -32,10 +32,10 @@ The user learns as they decide and may not know the concepts, methods, terms or 
 Exploration phase: apply to a few jobs one at a time, learn the process, find patterns. Navigator features come after.
 
 - **`jot` message**: open a Capture page (`CONTEXT.md`) for what the user wants to say, sorted into cards. Follow `docs/agents/capture.md`.
-- **Bare URL message**: a Job posting. Open it in the Playwright browser, save it as a Share (`docs/agents/job-needs.md`), and wait for the user.
+- **Bare URL message**: a Job posting. Hand it to the browsing chat as a `share` task (`yaarjoy-navi-browser`, The browsing chat), save its drop file as a Share (`docs/agents/job-needs.md`), and wait for the user.
 - **`post` message**: a Share for the job-needs tally: `post` with a URL, a screenshot or a one-line mention of a posting. Save it by `docs/agents/job-needs.md`; it is no Application unless the user asks to apply.
 - **`find jobs` message**: scan the chosen companies' public job feeds with career-ops and show the new Jobs as a table; a pick goes through the bare-URL steps. Follow `docs/agents/job-needs.md`, Finding jobs (#687).
-- **Mail**: reading or sending the job mail (Gmail, and Outlook's job alias) goes through `scripts/mail/`; read `.claude/rules/mail.md` first (#739).
+- **Mail**: the job mail (Gmail, and Outlook's job alias) is read by the browsing chat as a `mail` task and sent from this chat, both through `scripts/mail/`; read `.claude/rules/mail.md` first (#739, #964).
 - **Gig message**: an `upwork.com/jobs/...` URL, or `gig <url>` for a direct request, is a Gig (see `CONTEXT.md`), never a Job. Run `yaarjoy-navi-gig`.
 - **`ref <url>` message**: a Reference (see `CONTEXT.md`), never a Job. An optional last word says how well the user knows it: `gist` (the default), `know`, or `me` ("that's so me"). Follow `docs/agents/references.md`.
 - **Browser**: the laptop's Chrome, reached through a tunnel. Claude sessions share it, a tab each (#600), and Submit and Send wait for the user's go-ahead in chat. Before a session's first browser action, and after any that fails, load the `yaarjoy-navi-browser` skill: the browser doctor check, filling and uploads, and site gotchas (#293).

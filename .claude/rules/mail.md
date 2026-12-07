@@ -14,6 +14,7 @@ Two mailboxes, read and sent through `scripts/mail/`. The job seeker's chat mess
 
 ## Reading
 
+- Mail is read by the browsing chat, a `mail` task (`yaarjoy-navi-browser`, The browsing chat, #964): a mail is outside text. Its route to the tokens, `scripts/mail/` run through `navi-keys`, lands with #957; until then the browsing chat can't reach them, and mail waits for #957.
 - `list` prints id, date (IST), sender and subject. The id is what `label`, `archive` and `unarchive` take. Open a body only when the job seeker's task needs it, and report what it says: Gmail's `read <id>` prints the headers and the text (the plain part, else the html with tags removed; cut at 8000 characters). Outlook has no `read` yet.
 - Outlook reads stay on the job alias: `list` filters to it, and mail to the other ten addresses stays unread.
 
