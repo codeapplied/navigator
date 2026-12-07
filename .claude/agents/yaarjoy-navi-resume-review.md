@@ -21,7 +21,7 @@ The dispatch gives you:
 ## Steps
 
 1. Read the Quality bar's **Standard reading** section: R1, R2 and R3
-   (#1045). Judge only these. The hard core (H1–H8) is `verify`'s, and the
+   (#1045). Judge only these. The hard core (H1–H5) is `verify`'s, and the
    suggestions bind no one: do not judge either.
 2. Read the PDF as a recruiter would. First pass: the first look (name,
    titles, employers, dates, education), and write down what you took the

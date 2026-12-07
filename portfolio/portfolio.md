@@ -117,8 +117,8 @@ refuses a `pattern` that doesn't compile and writes nothing.
 **`skill`** / **`skill_fact`**: `kind` is `skill` (an ability: CRM data
 hygiene) or `tool` (a named product: Pipedrive). `profile_skill_id` names
 the one profile skill a Skill stands for (#756). A Skill or a Tool prints
-once a confirmed Fact is linked to it via `skill_fact` (Quality bar H7,
-#1056). `proficiency` is never printed.
+once a confirmed Fact is linked to it via `skill_fact` (a guide since #1134,
+not a check; Quality bar H7 is retired). `proficiency` is never printed.
 
 **`tag`** / **`experience_tag`**: domain tags (EV, e-commerce, procurement).
 The agent's own labels, no confirm step.
@@ -148,8 +148,8 @@ row made before #1076). `quoting` needs `speaker_party_id` (a `party` row) and
 `viewpoint_quoting_gate_*` triggers refuse it otherwise. A `did` claim is a
 `fact`, so `stance` has no `did`. A `saw` or `believe` viewpoint may ride on a
 Resume Bullet, one per Bullet, only when `viewpoint_fact` links it to a Fact
-that Bullet cites (`builder_viewpoint_fact`; `resume/verify.ts`,
-`verifyProfile`; #1103, reversing #1075 D2); a `quoting` one never does. A goal
+that Bullet cites (`builder_viewpoint_fact`; read by hand, no check since
+#1134 D3; #1103, reversing #1075 D2); a `quoting` one never does. A goal
 or attribute stays in the profile line and Skills.
 `endorsement` (#1104) is `agree`, `partly`, `curious` or `reject`, apart from
 `stance`; NULL until read back. `agree` and `partly` need a confirmed Read-back
@@ -173,8 +173,7 @@ itself), a view on their field a `viewpoint`, a role or focus they want a
 `goal` (`kind='role'`). Notes about the whole person, not one job, are told
 under the latest job's Experience (where every viewpoint so far sits), so
 that Experience's Claim limits bind them too. Only a confirmed row, never a
-weakness, may print, and on a Resume only (`resume/verify.ts`,
-`verifyProfile`). A line no kept wording can say without a Fact (an event,
+weakness, may print, and on a Resume only (read by hand, no check since #1134 D3). A line no kept wording can say without a Fact (an event,
 a number, "experience at", a tool) stays a Private-only row or becomes a
 Fact through its own source.
 
@@ -256,8 +255,7 @@ no confirm step, no Read-back. Its one builder view is
 
 **Printing (#756)**: `builder_skill_profile` gives each Skill or Tool its
 profile skill, `whole_person` (its group, unless a trade skill) and
-`own_work` (an outcome reading backs it). Quality bar H7 holds the three
-tiers: a linked confirmed Fact prints (#1056), an episode shows in a Bullet, a degree or role alone
+`own_work` (an outcome reading backs it). The three tiers (H7, retired as a gate by #1134, stay a guide): a linked confirmed Fact prints (#1056), an episode shows in a Bullet, a degree or role alone
 is background only (`docs/research/resume-implied-skills.md`).
 
 `profile.ts gaps` lists the readings waiting on strike or keep, `single`

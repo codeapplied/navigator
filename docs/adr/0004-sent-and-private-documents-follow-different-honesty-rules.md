@@ -1,5 +1,7 @@
 # Sent and Private Documents follow different honesty rules
 
+> Partly superseded by ADR 0011 (#1134): the Fact-citation, number-provenance, hedge and ownership-ceiling rules no longer gate a Resume line. The Sent/Private split and what a Sent Document shows stand.
+
 The builder used to produce one kind of output, a Resume, and every rule bound it the same way: every claim cites a Fact, Claim limits apply, and Self-assessment is never shown. When it grew to eight Document kinds, a single rule set stopped fitting. A Story card or Gap report exists so the job seeker can prepare, and a Claim limit such as "never say the sales team used the tracker's backend" hides exactly the truth they need to rehearse an honest answer to that question in an interview. We split Documents into Sent (someone other than the job seeker reads it: Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study) and Private (only the job seeker reads it: Story card, Gap report). Every Document still cites a Fact for every factual claim. Only Sent Documents obey Claim limits, keep Self-assessment out, carry motivation only in the job seeker's own confirmed words, and are logged against their Application.
 
 ## Considered options
