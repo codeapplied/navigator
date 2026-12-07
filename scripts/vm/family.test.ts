@@ -594,6 +594,15 @@ describe("a pair of the job seeker's own chats", () => {
     expect(fam(100, ["pairs"]).out).toContain("%9 chat-9 (claude 900): holds");
   });
 
+  test("the receiver names the sender by the from= address a message arrives with, not by a shared name", () => {
+    paired();
+    expect(fam(900, ["check", "uds:/run/user/1000/cc-socks/100.sock", "heard"]).code).toBe(0);
+    expect(fam(900, ["check", "/run/user/1000/cc-socks/100.sock", "heard"]).code).toBe(0);
+    const gone = fam(900, ["check", "uds:/run/user/1000/cc-socks/555.sock", "heard"]);
+    expect(gone.code).toBe(2);
+    expect(gone.out).toContain("no running chat sent from uds:/run/user/1000/cc-socks/555.sock");
+  });
+
   test("the approval must be the job seeker's own typed line, the newest one, naming that chat", () => {
     two();
     saved(100, relayed("pair %9"));

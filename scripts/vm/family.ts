@@ -44,7 +44,8 @@
 //      bun scripts/vm/family.ts unpair <pane|name>       revoke it, no proof needed; `pairs` lists this chat's pairs
 //      bun scripts/vm/family.ts check <pane> message --stdin < msg
 //                                                        a paired chat's send: checks the caps and counts it; `heard` is the
-//                                                        receiver's check before acting on a message
+//                                                        receiver's check before acting on a message, naming the sender
+//                                                        by the from= address it arrived with (uds:/.../cc-socks/<pid>.sock)
 // Tests: bun test scripts/vm/family.test.ts; the whole start-way × action grid: bun scripts/vm/family-grid.ts [--live]
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -291,6 +292,14 @@ export function relationLoose(me: Me, s: Session): Facts {
 // A pane id, or a chat's name as SendMessage addresses it; a name held by two running chats is refused.
 export function resolve(to: string): { pane: string; loose?: Session } | { error: string } {
   if (/^%\d+$/.test(to)) return { pane: to };
+  // The from= address a SendMessage arrives with (`uds:/run/user/1000/cc-socks/<pid>.sock`): Claude Code names the
+  // socket by the sender's process id, which no other chat shares, unlike its name (#1101).
+  const sock = to.match(/^(?:uds:)?\/\S*\/cc-socks\/(\d+)\.sock$/);
+  if (sock) {
+    const s = sessions(true).find((x) => x.pid === Number(sock[1]));
+    if (!s) return { error: `no running chat sent from ${to}` };
+    return s.pane ? { pane: s.pane } : { pane: "", loose: s };
+  }
   const hits = sessions(true).filter((s) => s.name === to);
   if (hits.length === 1) return hits[0].pane ? { pane: hits[0].pane } : { pane: "", loose: hits[0] };
   return { error: hits.length ? `the name ${to} is held by ${hits.length} running chats (${hits.map((h) => h.pane).join(", ")}): name the pane` : `no running chat is named ${to}` };

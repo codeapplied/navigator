@@ -72,7 +72,7 @@ flowchart TD
 | `scripts/vm/next-issue.ts` | the parent's next pick in its family | #873 |
 | `scripts/vm/issue-brief.ts` | one read of all a start check searches | #383 |
 | `scripts/vm/issue-order.ts` | sets a parent's sub-issue order | #914 |
-| `scripts/vm/family.ts` | the family access matrix; `exit`, `resume`, `check` | #883, #924, #946 |
+| `scripts/vm/family.ts` | the family access matrix; `exit`, `resume`, `check`; `pair`, `unpair`, `pairs` for two of the job seeker's own chats | #883, #924, #946, #1101 |
 | `scripts/pane-tree.ts` | who opened which pane; `--lint` | #873 |
 | `scripts/scene.ts`, `scripts/scene-replay.ts`, `scripts/scene-live.ts` | the Scene: check, read-back, replay, live test | #891 |
 | `scripts/takeover/` | the start-check audit | #855 |
