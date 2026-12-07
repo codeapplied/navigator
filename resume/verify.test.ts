@@ -1,9 +1,10 @@
-// Tests for resume/verify.ts: a report-only check of a finished Resume
-// against the confirmed Facts it cites.
+// Tests for resume/verify.ts: the report-only check for what gets a page
+// rejected by sight or by a parser (#1134, ADR 0011). Judgement checks (Fact
+// citation, numbers, hedges, ownership, drills, Skills, Profile wording) are gone.
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createSchema, COMPETENCY_SEED_SQL } from "../scripts/portfolio/schema";
-import { numbersIn, verifyClaims, verifyLinks, verifySkills, verifyResume, verifyDocument, factIdsOf, claimsOf, linksOf } from "./verify";
+import { bulletLines, summaryLines, verifyLinks, verifyResume, verifyDocument, factIdsOf, claimsOf, linksOf } from "./verify";
 import type { DocumentContent } from "./document";
 import { assertNoBaseTableAccess } from "./access-contract";
 import { join } from "node:path";
@@ -20,113 +21,38 @@ function seeded(): Database {
   return db;
 }
 
-type N = [value: number, precision: string, basis?: string];
-function addFact(db: Database, experienceId: number, statement: string, numbers: N[] = [], confirmed = true, ownership = "solo"): number {
-  const id = (db.query("INSERT INTO fact (statement, ownership, happened_precision) VALUES (?, ?, 'within_experience') RETURNING id").get(statement, ownership) as any).id;
+function addFact(db: Database, experienceId: number, statement: string): number {
+  const id = (db.query("INSERT INTO fact (statement, ownership, happened_precision) VALUES (?, 'solo', 'within_experience') RETURNING id").get(statement) as any).id;
   db.query("INSERT INTO fact_source (fact_id, chunk_id, quote) VALUES (?, ?, ?)").run(id, experienceId, statement);
-  for (const [value, precision, basis] of numbers) {
-    db.query("INSERT INTO fact_number (fact_id, label, value, precision, basis) VALUES (?, 'n', ?, ?, ?)").run(id, value, precision, basis ?? "documented");
-  }
-  if (confirmed) db.query("UPDATE fact SET status = 'confirmed', readback_id = 1 WHERE id = ?").run(id);
+  db.query("UPDATE fact SET status = 'confirmed', readback_id = 1 WHERE id = ?").run(id);
   return id;
 }
 
-test("numbersIn reads grouped, decimal, lakh and k numbers, and skips digits inside words", () => {
-  expect(numbersIn("a 13,000-record set, ~1,500 orgs (30%), ₹3 lakh, 10+ papers, ₹140.56, 5k rows, B2B, 3D, 12th").map((n) => n.value)).toEqual([
-    13000, 1500, 30, 300000, 10, 140.56, 5000,
-  ]);
-});
-
-test("a claim whose numbers all match its cited Facts has no findings", () => {
-  const db = seeded();
-  const a = addFact(db, 1, "Enriched a 13,000-record dataset for a 4-person sales team.", [[13000, "exact"], [4, "exact"]]);
-  expect(verifyClaims(db, [{ where: "b1", text: "Enriched a 13,000-record dataset for a 4-person sales team.", facts: [a] }])).toEqual([]);
-});
-
-test("a claim citing no Fact, or an unconfirmed or missing one, is reported", () => {
-  const db = seeded();
-  const draft = addFact(db, 1, "draft", [], false);
-  const found = verifyClaims(db, [
-    { where: "b1", text: "Did a thing.", facts: [] },
-    { where: "b2", text: "Did another.", facts: [draft, 999] },
-  ]);
-  expect(found.map((f) => [f.check, f.where])).toEqual([
-    ["uncited", "b1"],
-    ["unconfirmed-fact", "b2"],
-    ["unconfirmed-fact", "b2"],
-  ]);
-});
-
-test("a number no cited Fact holds is reported, unless the statement states it or it is a floor-rounded share", () => {
-  const db = seeded();
-  const f = addFact(db, 1, "Turned 634 contacts into 309 leads over 3 stages.", [[634, "exact"], [309, "exact"]]);
-  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }]).map((x) => x.check);
-  expect(check("Turned 634 contacts into 309 leads.")).toEqual([]);
-  expect(check("A 3-stage funnel.")).toEqual([]); // in the statement, not a fact_number
-  expect(check("A 48% lead rate.")).toEqual([]); // floor(309 / 634 * 100) = 48
-  expect(check("A 49% lead rate.")).toEqual(["unmatched-number"]); // rounded up: not supported
-  expect(check("Turned 700 contacts into leads.")).toEqual(["unmatched-number"]);
-});
-
-test("an approx number needs a hedge before it; an at_least number needs + or 'at least'", () => {
-  const db = seeded();
-  const f = addFact(db, 1, "Removed about 1,500 duplicate orgs (about 30%) and read 10+ papers.", [[1500, "approx"], [30, "approx"], [10, "at_least"]]);
-  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }]).map((x) => x.check);
-  expect(check("Removed about 1,500 duplicate orgs (~30%).")).toEqual([]);
-  expect(check("Removed 1,500 duplicate orgs (30%).")).toEqual(["missing-hedge", "missing-hedge"]);
-  expect(check("Read 10+ papers.")).toEqual([]);
-  expect(check("Read at least 10 papers.")).toEqual([]);
-  expect(check("Read 10 papers.")).toEqual(["missing-hedge"]);
-});
-
-test("a recalled number needs the claim to say it is recalled", () => {
-  const db = seeded();
-  const f = addFact(db, 1, "Managed a budget of roughly ₹3 lakh.", [[300000, "approx", "recalled"]]);
-  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }]).map((x) => x.check);
-  expect(check("Managed a roughly ₹3 lakh budget (recalled).")).toEqual([]);
-  expect(check("Managed a roughly ₹3 lakh budget.")).toEqual(["missing-recalled"]);
-});
-
-test("'estimated' before a recalled number both hedges it and says it is recalled (wording.md, Endings, hedges and joins)", () => {
-  const db = seeded();
-  const f = addFact(db, 1, "Built it in about 3 hours; by hand it would take 1-2 weeks.", [[3, "approx", "recalled"], [1, "approx", "recalled"], [2, "approx", "recalled"]]);
-  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }]).map((x) => x.check);
-  expect(check("Built it in an estimated 3 hours versus roughly 1-2 weeks by hand.")).toEqual([]);
-  expect(check("Built it in about 3 hours versus roughly 1-2 weeks by hand.")).toEqual(["missing-recalled", "missing-recalled", "missing-recalled"]);
-});
-
-test("a hedge before a range covers both of its ends", () => {
-  const db = seeded();
-  const f = addFact(db, 1, "Roughly 3-4 tenders reached bid submission.", [[3, "approx"], [4, "approx"]]);
-  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [f] }]).map((x) => x.check);
-  expect(check("roughly 3-4 reached bid submission")).toEqual([]);
-  expect(check("3-4 reached bid submission")).toEqual(["missing-hedge", "missing-hedge"]);
-});
-
 const PERSON: Person = { name: "A", location: "", email: "", phone: "", profiles: [] };
 
-test("a pattern Claim limit fires on its own Experience or guarded Fact only; a prose limit is listed once", () => {
-  const db = seeded();
-  const a = addFact(db, 1, "Built a tender tracker.");
-  const b = addFact(db, 1, "Logged tenders into the CRM.");
-  db.exec(`INSERT INTO claim_limit (experience_id, subject, must_not_say, pattern, status, readback_id) VALUES
-    (1, 'Impact', 'any win rate', 'win rate', 'confirmed', 1),
-    (1, 'Who used it', 'that the sales team used it', NULL, 'confirmed', 1),
-    (2, 'Other', 'the word tracker', 'tracker', 'confirmed', 1)`);
-  const claims = [
-    { where: "b1", text: "Built a tender tracker that raised the win rate.", facts: [a] },
-    { where: "b2", text: "Logged tenders into the CRM.", facts: [b] },
-  ];
-  expect(verifyClaims(db, claims).map((f) => [f.check, f.where])).toEqual([
-    ["claim-limit-pattern", "b1"],
-    ["claim-limit-prose", "b1; b2"],
+test("a Bullet over three printed lines is a finding; three lines pass (Quality bar H4, #1071 reversing #1045's two)", () => {
+  const content: ResumeContent = { person: PERSON, sections: [] };
+  const text = (wraps: number) => "EXPERIENCE\nElocity | Associate | 2026\n• Long bullet\n" + "more\n".repeat(wraps) + "SKILLS\nA: b";
+  const bulletFindings = (wraps: number) => verifyResume(seeded(), content, { pages: 1, links: [], text: text(wraps) }).filter((f) => f.check === "bullet-lines");
+  expect(bulletFindings(1)).toHaveLength(0);
+  expect(bulletFindings(2)).toHaveLength(0);
+  expect(bulletFindings(3)).toHaveLength(1);
+});
+
+test("a Bullet's printed lines are counted up to the next Bullet, Section or entry line", () => {
+  const text = "Name\nEXPERIENCE\nElocity | Associate | Apr 2026 - Aug 2026\nAbout line\n• Short bullet\n• Long bullet that wraps\nonto a second line\nEasy Flux | Intern | 2025\n• Another\nSKILLS\nA: b";
+  expect(bulletLines(text)).toEqual([
+    { start: "Short bullet", lines: 1 },
+    { start: "Long bullet that wraps", lines: 2 },
+    { start: "Another", lines: 1 },
   ]);
-  // Experience 2's limit binds once it guards a cited Fact directly.
-  db.query("INSERT INTO claim_limit_fact (claim_limit_id, fact_id) VALUES (3, ?)").run(a);
-  expect(verifyClaims(db, claims).filter((f) => f.check === "claim-limit-pattern").map((f) => f.message)).toEqual([
-    "matches Claim limit 1 (Impact): must not say any win rate",
-    "matches Claim limit 3 (Other): must not say the word tracker",
-  ]);
+});
+
+test("the Summary's printed lines are counted up to the next Section heading (Quality bar H4, #1035)", () => {
+  expect(summaryLines("Name\nSUMMARY\nline one\nline two\nEXPERIENCE\nElocity")).toBe(2);
+  expect(summaryLines("SUMMARY\none\ntwo\nthree\nLEADERSHIP & ACTIVITIES\nx")).toBe(3);
+  expect(summaryLines("no summary here")).toBeNull();
+  expect(summaryLines("SUMMARY\nline one about\nGTM and\nCRM\nEXPERIENCE\nx")).toBe(3); // an acronym-only line is no heading
 });
 
 test("only confirmed, public, own-work Artifacts may be linked, each URL reported once", () => {
@@ -143,94 +69,6 @@ test("only confirmed, public, own-work Artifacts may be linked, each URL reporte
   expect(found.map((f) => [f.check, f.where])).toEqual([
     ["link-not-linkable", "b2"],
     ["link-not-linkable", "contact line"],
-  ]);
-});
-
-// a profile skill (#755) with its level; kinds as profile.ts writes them
-function addProfileSkill(db: Database, name: string, kinds: string, parent?: { uri: string; group: string }): number {
-  const uri = `esco:${name}`;
-  db.query("INSERT INTO esco_entry (uri, label, kind, read_on) VALUES (?, ?, 'skill', 'd')").run(uri, name);
-  if (parent) {
-    db.query("INSERT OR IGNORE INTO esco_entry (uri, label, kind, read_on, transversal_group) VALUES (?, ?, 'skill', 'd', ?)").run(parent.uri, parent.uri, parent.group);
-    db.query("INSERT INTO esco_parent VALUES (?, ?)").run(uri, parent.uri);
-  }
-  const id = (db.query("INSERT INTO profile_skill (name, esco_uri, onet_id) VALUES (?, ?, 'x') RETURNING id").get(name, uri) as any).id;
-  const stands = kinds.includes(",");
-  db.query("INSERT INTO skill_level (profile_skill_id, status, level, kinds, evidence_ids, updated_on) VALUES (?, ?, ?, ?, '1', 'd')").run(id, stands ? "stands" : "single_source", stands ? 4 : null, kinds);
-  return id;
-}
-
-test("a Skills item is checked as its group's kind, and must be in the Portfolio", () => {
-  const db = seeded();
-  const a = addFact(db, 1, "Deduplicated the Pipedrive workspace.");
-  db.exec("INSERT INTO skill (name, kind) VALUES ('Pipedrive', 'tool')");
-  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?)").run(a);
-  const content: ResumeContent = {
-    person: PERSON,
-    sections: [
-      { type: "experience", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [{ text: "Deduplicated the Pipedrive workspace.", facts: [a] }] }] },
-      { type: "skills", groups: [
-        { label: "Tools", kind: "tool", items: ["Pipedrive"] },
-        { label: "Sales", kind: "skill", items: ["Pipedrive", "Hubspot"] },
-      ] },
-    ],
-  };
-  expect(verifySkills(db, content).map((f) => f.message)).toEqual([
-    '"Pipedrive" is not a skill in the Portfolio',
-    '"Hubspot" is not a skill in the Portfolio',
-  ]);
-});
-
-test("a Skill prints when own work backs it, anywhere in the Portfolio; never when a degree or role only implies it, or as a whole-person ability (Quality bar K1)", () => {
-  const db = seeded();
-  const hygiene = addProfileSkill(db, "implement data quality processes", "outcome 5");
-  const analysis = addProfileSkill(db, "perform data analysis", "programme 5, outcome 5");
-  const cad = addProfileSkill(db, "use CAD software", "programme 5");
-  const present = addProfileSkill(db, "give live presentation", "programme 5, role 4");
-  const empathy = addProfileSkill(db, "show empathy", "programme 4.5, role 3.12", { uri: "esco:consider", group: "attitudes and values" });
-  const python = addProfileSkill(db, "Python", "outcome 4.5", { uri: "esco:programming", group: "application of knowledge" });
-  db.query("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('CRM data hygiene', 'skill', ?), ('Funnel analytics', 'skill', ?), ('CAD', 'skill', ?), ('Customer empathy', 'skill', ?), ('Python', 'skill', ?), ('SQL', 'skill', NULL), ('Presentations', 'skill', ?)")
-    .run(hygiene, analysis, cad, empathy, python, present);
-  const content: ResumeContent = {
-    person: PERSON,
-    // no Bullet names or cites any of them: the profile is what backs a Skill
-    sections: [{ type: "skills", groups: [{ label: "Data", items: ["CRM data hygiene", "Funnel analytics", "CAD", "Customer empathy", "Python", "SQL", "Presentations"] }] }],
-  };
-  expect(verifySkills(db, content).map((f) => [f.check, f.message])).toEqual([
-    ["skill-not-backed", '"CAD" (use CAD software) is background only (a degree or role alone): it counts for matching, not for print'],
-    ["skill-whole-person", '"Customer empathy" is a whole-person ability (show empathy, ESCO attitudes and values): show it in a Bullet or the Summary, not the Skills line'],
-    ["skill-not-backed", '"SQL" is linked to no profile skill'],
-    ["skill-not-backed", '"Presentations" (give live presentation) is background only (a degree or role alone): it counts for matching, not for print'],
-  ]);
-});
-
-test("a trade skill the job seeker named prints though ESCO files it under a whole-person group (#756)", () => {
-  const db = seeded();
-  const prospect = addProfileSkill(db, "prospect new customers", "outcome 4", { uri: "esco:opportunities", group: "thinking" });
-  const persuade = addProfileSkill(db, "persuade others", "programme 4.5, outcome 4.5", { uri: "esco:opportunities", group: "thinking" });
-  db.query("UPDATE profile_skill SET trade_skill = 'a sales task, not a trait' WHERE id = ?").run(prospect);
-  db.query("INSERT INTO skill (name, kind, profile_skill_id) VALUES ('Signal-based prospecting', 'skill', ?), ('Persuasion', 'skill', ?)").run(prospect, persuade);
-  const content: ResumeContent = { person: PERSON, sections: [{ type: "skills", groups: [{ label: "GTM", items: ["Signal-based prospecting", "Persuasion"] }] }] };
-  expect(verifySkills(db, content).map((f) => f.check)).toEqual(["skill-whole-person"]);
-});
-
-test("a Tool prints only when a Bullet on the page cites a Fact that shows it; its name need not be in the Bullet (Quality bar K1)", () => {
-  const db = seeded();
-  const enrich = addFact(db, 1, "Found contacts with Hunter, RocketReach and HubSpot.");
-  const unshown = addFact(db, 1, "Built a Clay table.");
-  db.exec("INSERT INTO skill (name, kind) VALUES ('Hunter', 'tool'), ('HubSpot', 'tool'), ('Clay', 'tool')");
-  db.query("INSERT INTO skill_fact (skill_id, fact_id) VALUES (1, ?), (2, ?), (3, ?)").run(enrich, enrich, unshown);
-  const content: ResumeContent = {
-    person: PERSON,
-    sections: [
-      // a Summary is not a Bullet: citing the Clay Fact there doesn't show it
-      { type: "summary", claim: { text: "Built a Clay table.", facts: [unshown] } },
-      { type: "leadership", entries: [{ org: "Elocity", title: "MT", dates: "2025", bullets: [{ text: "Built a lead-enrichment waterfall in Hunter", facts: [enrich] }] }] },
-      { type: "skills", groups: [{ label: "Tools", kind: "tool", items: ["Hunter", "HubSpot", "Clay"] }] },
-    ],
-  };
-  expect(verifySkills(db, content)).toEqual([
-    { check: "skill-not-shown", where: "skills: Tools", message: '"Clay" is shown by no Bullet on the page: no Bullet cites a Fact it is linked to' },
   ]);
 });
 
@@ -270,100 +108,16 @@ test("verify.ts reads builder_* views only", () => {
   assertNoBaseTableAccess(join(import.meta.dir, "verify.ts"));
 });
 
-test("numbersIn reads unit suffixes, Indian grouping and plural lakhs/crores", () => {
-  expect(numbersIn("3.5x faster, 10x, from 40s to 12s, ₹3L, ₹1.2Cr, 5M users, 24hrs, 5K rows").map((n) => n.value)).toEqual([
-    3.5, 10, 40, 12, 300000, 12000000, 5000000, 24, 5000,
-  ]);
-  expect(numbersIn("₹1,50,000 and 10,00,000, ₹3 lakhs, 2.5 crores, 1,500,000").map((n) => n.value)).toEqual([
-    150000, 1000000, 300000, 25000000, 1500000,
-  ]);
-  expect(numbersIn("B2B, 3D, 12th, 2nd").map((n) => n.value)).toEqual([]);
-});
-
-test("a sole-credit verb is reported when a cited Fact is collaborated or contributed, not when it is solo", () => {
+test("a Resume line citing no Fact, or an invented number, raises no finding: its scenario is the record (#1134 D1)", () => {
   const db = seeded();
-  const shared = addFact(db, 1, "Ran the pitch with a co-intern.", [], true, "collaborated");
-  const minor = addFact(db, 1, "Helped on the tender list.", [], true, "contributed");
-  const own = addFact(db, 1, "Negotiated the Red Bull sponsorship.", [], true, "solo");
-  const check = (text: string, facts: number[]) => verifyClaims(db, [{ where: "b", text, facts }]).filter((f) => f.check === "ownership-verb").map((f) => f.message);
-  expect(check("Led the pitch.", [shared])).toEqual([`"Led" claims sole credit, but Fact ${shared} is collaborated: pick a lower verb`]);
-  expect(check("Spearheaded the tender list.", [minor])).toHaveLength(1);
-  expect(check("Negotiated an in-kind sponsorship.", [own])).toEqual([]);
-  expect(check("Negotiated it together.", [own, shared])).toHaveLength(1);
-  expect(check("Pitched alongside a co-intern.", [shared])).toEqual([]);
-  // "led to" says one thing caused another; it credits no one with leading.
-  expect(check("Ran the outreach, which led to 3 demo sessions.", [minor])).toEqual([]);
-  expect(check("Led the outreach, which led to 3 demo sessions.", [minor])).toHaveLength(1);
-});
-
-test("saying the work was done solo is reported on every claim, even when the Fact is solo", () => {
-  const db = seeded();
-  const own = addFact(db, 1, "Scored the inbound leads.", [], true, "solo");
-  const check = (text: string) => verifyClaims(db, [{ where: "b", text, facts: [own] }]).filter((f) => f.check === "solo-wording").map((f) => f.message);
-  expect(check("Scored inbound leads solo.")).toEqual([`"solo" says the work was done alone: state what was done, not that it was done alone`]);
-  for (const text of ["Built it single-handedly.", "Built it singlehandedly.", "Scored leads alone.", "Built it by myself.", "Built it on his own.", "Independently built the scorer.", "Sole builder of the scorer."]) {
-    expect(check(text)).toHaveLength(1);
-  }
-  expect(check("Scored inbound leads into hot, warm and cold tiers.")).toEqual([]);
-  expect(check("Kept a single source of truth for close dates.")).toEqual([]);
-});
-
-function withSelfKnowledge(db: Database): { learning: number; weakness: number } {
-  db.exec("INSERT INTO context (experience_id, section, body, happened_precision) VALUES (1, 'learned', 'Check scraped fields before trusting them.', 'within_experience')");
-  db.exec("UPDATE context SET status = 'confirmed', readback_id = 1 WHERE id = 1");
-  db.exec("INSERT INTO attribute (experience_id, kind, competency, statement) VALUES (1, 'weakness', 'communication', 'Slow to ask for help.')");
-  db.exec("UPDATE attribute SET status = 'confirmed', readback_id = 1 WHERE id = 1");
-  return { learning: 1, weakness: 1 };
-}
-
-test("a Sent Document may not show Self-assessment; a Private one may", () => {
-  const db = seeded();
-  const { weakness } = withSelfKnowledge(db);
-  const parts = [{ text: "I'm slow to ask for help.", facts: [], attributes: [weakness] }];
-  expect(verifyDocument(db, { kind: "form_answer", parts }).map((f) => f.check)).toEqual(["self-assessment-in-sent"]);
-  expect(verifyDocument(db, { kind: "story_card", heading: "Elocity", parts })).toEqual([]);
-});
-
-test("learnings and attributes must be confirmed; a part citing nothing at all is reported", () => {
-  const db = seeded();
-  const { learning } = withSelfKnowledge(db);
-  const doc: DocumentContent = {
-    kind: "story_card",
-    parts: [
-      { text: "Learned to check fields.", facts: [], learned: [learning] },
-      { text: "Learned something else.", facts: [], learned: [99] },
-      { text: "A weakness.", facts: [], attributes: [42] },
-      { text: "I love this work.", facts: [] },
-      { text: "I want to build GTM systems.", facts: [], words: "I want to build GTM systems" },
-    ],
+  const content: ResumeContent = {
+    person: PERSON,
+    sections: [{ type: "experience", entries: [{ org: "Elocity", title: "MT", dates: "2026", bullets: [{ text: "Cut tender prep from 6 hours to 2.", facts: [] }] }] }],
   };
-  expect(verifyDocument(db, doc).map((f) => [f.check, f.where])).toEqual([
-    ["learning-not-confirmed", "story_card: part 2"],
-    ["attribute-not-confirmed", "story_card: part 3"],
-    ["uncited", "story_card: part 4"],
-  ]);
+  expect(verifyResume(db, content)).toEqual([]);
 });
 
-test("a part may rest on a confirmed viewpoint or goal, in a Sent Document too; an unconfirmed one is reported", () => {
-  const db = seeded();
-  db.exec("INSERT INTO viewpoint (statement, status, readback_id) VALUES ('automate the manual, not the important', 'confirmed', 1), ('draft view', 'unconfirmed', NULL)");
-  db.exec("INSERT INTO goal (kind, statement, status, readback_id) VALUES ('learn', 'build a sales playbook', 'confirmed', 1), ('build', 'draft goal', 'unconfirmed', NULL)");
-  const doc: DocumentContent = {
-    kind: "cover_letter",
-    parts: [
-      { text: "I automate the manual, never the important.", facts: [], viewpoints: [1] },
-      { text: "Next, I want to learn to build a sales playbook.", facts: [], goals: [1] },
-      { text: "A draft view.", facts: [], viewpoints: [2] },
-      { text: "A draft goal.", facts: [], goals: [2] },
-    ],
-  };
-  expect(verifyDocument(db, doc).map((f) => [f.check, f.where])).toEqual([
-    ["viewpoint-not-confirmed", "cover_letter: part 3"],
-    ["goal-not-confirmed", "cover_letter: part 4"],
-  ]);
-});
-
-test("Claim limits and links bind a Sent Document only", () => {
+test("pattern Claim limits and links bind a Sent Document only", () => {
   const db = seeded();
   const a = addFact(db, 1, "Built a tender tracker.");
   db.exec("INSERT INTO claim_limit (experience_id, subject, must_not_say, pattern, status, readback_id) VALUES (1, 'Impact', 'any win rate', 'win rate', 'confirmed', 1)");
@@ -373,31 +127,21 @@ test("Claim limits and links bind a Sent Document only", () => {
   expect(verifyDocument(db, { kind: "cover_letter", parts: [{ text: "Built a tender tracker.", facts: [a] }] }, { links: ["https://github.com/x/pdf-only"] }).map((f) => f.where)).toEqual(["PDF"]);
 });
 
-test("a prose Claim limit is listed once per Document, naming every part it covers; pattern limits stay per part", () => {
+test("a prose Claim limit is no finding; a pattern limit fires on any part, cited or not (#1134 D3)", () => {
   const db = seeded();
   const a = addFact(db, 1, "Built a tender tracker.");
-  const b = addFact(db, 1, "Logged tenders into the CRM.");
-  const c = addFact(db, 2, "Cold-called retailers.");
   db.exec(`INSERT INTO claim_limit (experience_id, subject, must_not_say, pattern, status, readback_id) VALUES
     (1, 'Who used it', 'that the sales team used it', NULL, 'confirmed', 1),
     (1, 'Impact', 'any win rate', 'win rate', 'confirmed', 1)`);
   const parts = [
-    { text: "Cold-called retailers.", facts: [c] },
     { text: "Built a tender tracker that raised the win rate.", facts: [a] },
-    { text: "Logged tenders into the CRM.", facts: [b] },
-    { text: "The CRM tracker lifted the win rate.", facts: [a, b] },
+    { text: "The sales team lifted the win rate.", facts: [] },
+    { text: "Logged tenders into the CRM.", facts: [a] },
   ];
   expect(verifyDocument(db, { kind: "form_answer", parts }).map((f) => [f.check, f.where])).toEqual([
+    ["claim-limit-pattern", "form_answer: part 1"],
     ["claim-limit-pattern", "form_answer: part 2"],
-    ["claim-limit-pattern", "form_answer: part 4"],
-    ["claim-limit-prose", "form_answer: part 2; form_answer: part 3; form_answer: part 4"],
   ]);
-});
-
-test("number provenance and hedges bind every Document, Private included", () => {
-  const db = seeded();
-  const f = addFact(db, 1, "About 150 prospects.", [[150, "approx", "recalled"]]);
-  expect(verifyDocument(db, { kind: "story_card", parts: [{ text: "Pitched 150 prospects.", facts: [f] }] }).map((x) => x.check)).toEqual(["missing-hedge", "missing-recalled"]);
 });
 
 test("factIdsOf collects every cited Fact from a Resume or a Document", () => {
@@ -443,59 +187,4 @@ test("Claim limits 39 and 40 skip a platform profile's Title line only; they hol
   ]);
   // The same words under a Title field of any other kind of Document still trip it.
   expect(verifyDocument(db, { kind: "cover_letter", parts: [{ field: "Title", text: "GTM Engineer", facts: [a] }] }).map((f) => f.check)).toEqual(["claim-limit-pattern"]);
-});
-
-// ---- Line evidence (#815) ----
-import { loadLineEvidence } from "../scripts/portfolio/line-evidence";
-import { decideDrill, saveDrill, saveRecompute } from "../scripts/portfolio/line-drill";
-
-function withLine(db: Database, o: { wording: string; result?: string | null; precision?: string | null; ownership?: string; before?: number; after?: number }) {
-  db.query(`INSERT INTO line_evidence (wording, experience_id, source, method, result, precision, my_part, ownership, before_n, after_n, made_on)
-            VALUES (?, 1, 'pipedrive.db', 'median days', ?, ?, 'built the report', ?, ?, ?, '2026-11-07')`)
-    .run(o.wording, o.result ?? null, o.precision ?? null, o.ownership ?? "solo", o.before ?? null, o.after ?? null);
-  return loadLineEvidence(db).get(o.wording)!;
-}
-const drillHold = (db: Database, r: ReturnType<typeof withLine>) =>
-  decideDrill(db, saveDrill(db, { lineEvidenceId: r.id, wording: r.wording, transcript: [], grade: "hold", gradeReason: "held", softerWording: null }), "hold");
-const line = (text: string) => ({ text, facts: [] as number[], where: "experience: Elocity, bullet 1" });
-const checks = (db: Database, text: string) => verifyClaims(db, [line(text)], { lineEvidence: true }).map((f) => f.check);
-
-test("a Resume line resting on drilled, recomputed Line evidence passes; other kinds still need a Fact (#815)", () => {
-  const db = seeded();
-  const text = "Cut median days in stage from 13 to 7 across 23 deals";
-  const r = withLine(db, { wording: text, result: "13 to 7 days", precision: "exact", before: 12, after: 23 });
-  drillHold(db, r);
-  saveRecompute(db, r, { measures: "median days per stage", value: "13 to 7 days", working: "w", matches: true });
-  expect(checks(db, text)).toEqual([]);
-  expect(verifyClaims(db, [line(text)]).map((f) => f.check)).toEqual(["uncited"]);
-});
-
-test("a record-backed line fails when undrilled, unrecomputed, recomputed to differ, or its wording changed (#815)", () => {
-  const db = seeded();
-  const text = "Cut median days in stage from 13 to 7";
-  const r = withLine(db, { wording: text, result: "13 to 7 days", precision: "exact" });
-  expect(checks(db, text)).toEqual(["line-not-drilled", "line-not-recomputed"]);
-  drillHold(db, r);
-  saveRecompute(db, r, { measures: "m", value: "13 to 11 days", working: "w", matches: false });
-  expect(checks(db, text)).toEqual(["line-not-recomputed"]);
-  expect(checks(db, "Cut median days in stage from 13 to 6")).toEqual(["uncited"]);
-});
-
-test("a record-backed line's numbers come from its result, an estimate is hedged, and shared work bars sole-credit verbs (#815)", () => {
-  const db = seeded();
-  const r = withLine(db, { wording: "Led a cut in stage time to 7 days from 13 and 40 deals", result: "13 to 7 days", precision: "estimated", ownership: "collaborated" });
-  drillHold(db, r);
-  saveRecompute(db, r, { measures: "m", value: "13 to 7 days", working: "w", matches: true });
-  expect(checks(db, r.wording).sort()).toEqual(["missing-hedge", "missing-hedge", "ownership-verb", "unmatched-number"]);
-  const scope = withLine(db, { wording: "Built the stage report reps used in reviews" });
-  drillHold(db, scope);
-  expect(checks(db, scope.wording)).toEqual([]);
-});
-
-test("Claim limits on a record-backed line's Experience apply (#815)", () => {
-  const db = seeded();
-  db.exec("INSERT INTO claim_limit (experience_id, subject, must_not_say, pattern, status, readback_id) VALUES (1, 'title', 'GTM Engineer', 'GTM Engineer', 'confirmed', 1)");
-  const r = withLine(db, { wording: "Worked as GTM Engineer on the stage report" });
-  drillHold(db, r);
-  expect(checks(db, r.wording)).toEqual(["claim-limit-pattern"]);
 });

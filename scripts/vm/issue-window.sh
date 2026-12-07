@@ -28,8 +28,9 @@
 #                                     as a work-in-progress commit (a file with a key or password shape
 #                                     keeps the folder instead); push and open a draft PR when the branch
 #                                     isn't merged, and a short "Stopped at" comment on the issue when
-#                                     the chat left none (#579); remove the worktree and the local branch once its
-#                                     commits are on GitHub; delete the other merged local branches; close
+#                                     the chat left none (#579); clear the worktree and the local branch, and
+#                                     sweep the other "safe" local branches of both repos, through the delete
+#                                     core (clear.ts, #1001: it keeps both over git-ignored files, #924); close
 #                                     the pane. A push that fails keeps the folder. Any other end keeps
 #                                     both, r resumes (#453)
 #   issue-window.sh watch <n> <slug> [<last>]
@@ -125,12 +126,6 @@ fetch_origin() {
   git -C "$ROOT" fetch -q --prune "${ISSUE_WINDOW_MIRROR:-/var/lib/navi-keys/mirrors/navigator.git}" '+refs/heads/*:refs/remotes/origin/*' 2>/dev/null || true
 }
 
-# Every commit of the branch is on GitHub: merged into origin/main, or contained in origin/<branch>.
-on_github() {
-  git -C "$ROOT" merge-base --is-ancestor "$1" origin/main 2>/dev/null \
-    || git -C "$ROOT" merge-base --is-ancestor "$1" "origin/$1" 2>/dev/null
-}
-
 # Changed files that look like keys or passwords, by name or by content (the shapes settings-history.sh
 # looks for): a match is listed, never saved. $1 is the worktree.
 secret_files() {
@@ -148,25 +143,13 @@ secret_files() {
   done < <(git -C "$dir" status --porcelain -uall -z)
 }
 
-# Git-ignored files in the worktree ($1), which no commit or push saves and `worktree remove` deletes (#924):
-# scratch/, .lavish/, .env. Anything under a node_modules/ or .venv/ is rebuildable and left out. Printed as
-# the top-level names, a folder as "dir/".
-ignored_files() {
-  git -C "$1" ls-files -z --others --ignored --exclude-standard \
-    | tr '\0' '\n' | grep -vE '(^|/)(node_modules|\.venv)/' \
-    | sed -E 's|^([^/]+)/.*|\1/|' | sort -u | tr '\n' ' ' || true
-}
-
-# Local branches whose commits are all in origin/main, none checked out in a worktree, deleted (closes #434).
+# The delete core (#1001): the one place a worktree or local branch is cleared, in both repos. It checks again
+# right before acting (fetch with prune, then its verdict: git-ignored files keep the folder, #924), writes a
+# git bundle and a line in ~/branch-bundles/clear.log naming the undo, and prints what it did.
+CLEAR=$(dirname "$SELF")/clear.ts
+# Every "safe" local branch with no worktree, navigator and ~/.claude: merged, or every commit on GitHub (#434, #519 D8).
 sweep_merged() {
-  local b held
-  held=$(git -C "$ROOT" worktree list --porcelain | sed -n 's|^branch refs/heads/||p')
-  while IFS= read -r b; do
-    [ -n "$b" ] && [ "$b" != main ] || continue
-    grep -qxF "$b" <<< "$held" && continue
-    git -C "$ROOT" merge-base --is-ancestor "$b" origin/main 2>/dev/null || continue
-    git -C "$ROOT" branch -D "$b" >/dev/null && echo "issue-window: merged branch $b deleted"
-  done < <(git -C "$ROOT" for-each-ref --format='%(refname:short)' refs/heads)
+  bun "$CLEAR" sweep --owner "$n" 2>&1 | sed "s/^clear: /issue-window: /" || true
 }
 
 # Minutes since the build chat last saved a line (its newest file under ~/.claude/projects); fails
@@ -326,6 +309,14 @@ case "$cmd" in
     done
     rm -f "$STATE/crashed-$n"
     cd "$ROOT"
+    # The branch the worktree holds now, not the one its folder was named for: a renamed branch (#1126) would
+    # otherwise push, open the draft PR and clear a name that no longer exists. Typed name when the read is empty.
+    held=$(git -C "$wt" branch --show-current 2>/dev/null || true)
+    if [ -n "$held" ] && [ "$held" != "$name" ]; then
+      echo "issue-window: worktree holds branch $held, not $name: using $held"
+      name=$held
+      case "$held" in "issue-$n-"*) slug=${held#issue-$n-} ;; esac
+    fi
     # /exit: GitHub is the only home for work (#519). Refresh, save leftovers as a work-in-progress
     # commit, push, open a draft PR when the branch isn't merged, then drop the worktree and branch.
     keep() {
@@ -363,13 +354,9 @@ case "$cmd" in
           && echo "issue-window: Stopped at comment posted on #$n" || echo "issue-window: Stopped at comment not posted"
       fi
     fi
-    lost=$(ignored_files "$wt")
-    [ -z "$lost" ] || keep "git-ignored files that no commit saves: $lost"
-    git -C "$ROOT" worktree remove --force "$wt"
-    echo "issue-window: worktree $name removed"
-    if [ -n "${pushed:-}" ] || on_github "$name"; then
-      git -C "$ROOT" branch -D "$name" >/dev/null && echo "issue-window: local branch $name deleted; its commits are on GitHub"
-    fi
+    # --owner: this issue's own draft PR (its claim, #938) is no block; any other reason keeps both (#519 D3, #924)
+    cleared=$(bun "$CLEAR" clear "$ROOT" "$name" --owner "$n" 2>&1) || keep "${cleared##*kept }"
+    printf "%s\n" "$cleared" | sed "s/^clear: /issue-window: /"
     sweep_merged
     exit 0
     ;;

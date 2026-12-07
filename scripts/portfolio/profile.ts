@@ -2,13 +2,16 @@
 // one per evidence row and ESCO skill, on O*NET's 0-7 scale) into each skill's
 // level, and saves every move with its reason.
 //
-// The rule: a kind of evidence (programme, role, outcome) counts once, at its
-// best reading, however many rows it has. A level stands where 2 of the 3 kinds
-// support it, at the highest level two kinds both reach: the second-highest
-// kind's best. One kind alone sets no level (single_source). The degree's
-// estimate (start_level) is the best programme reading. A top kind more than
-// GAP_TOLERANCE above the standing level is a gap: the job seeker strikes or
-// keeps that reading (skill_reading.verdict).
+// The rule: a kind of evidence (programme, role, outcome) counts once. A
+// programme or role counts at its best reading; own work (outcome) at the level
+// two of its files reach, its second-best file (#989 D2, RPL's "sufficient"
+// rule), so one file alone sets no level: it still shows as own work, marked
+// "(1 file)". A level stands where 2 of the 3 kinds support it, at the highest
+// level two kinds both reach: the second-highest kind's count. One kind alone
+// sets no level (single_source). The degree's estimate (start_level) is the
+// best programme reading. A top kind more than GAP_TOLERANCE above the standing
+// level is a gap: the job seeker strikes or keeps that reading
+// (skill_reading.verdict).
 //
 // Run:
 //   bun scripts/portfolio/profile.ts reread "<the words that led to the re-read>"
@@ -39,14 +42,32 @@ export type Level = {
   gap: string | null;
 };
 
+export const ONE_FILE = "(1 file)";
+
+// A kind's count: its best reading, or for own work its second-best file.
+function countOf(kind: string, rows: Reading[]): { level: number | null; best: number } {
+  const perFile = new Map<number, number>();
+  for (const x of rows) perFile.set(x.evidence_id, Math.max(perFile.get(x.evidence_id) ?? -Infinity, x.level));
+  const levels = [...perFile.values()].sort((a, b) => b - a);
+  if (kind !== "outcome") return { level: levels[0], best: levels[0] };
+  return { level: levels.length >= 2 ? levels[1] : null, best: levels[0] };
+}
+
 export function levelOf(readings: Reading[]): Level {
   const live = readings.filter((x) => x.verdict !== "struck");
-  const best = new Map<string, Reading>();
-  for (const x of live) if (!best.has(x.kind) || x.level > best.get(x.kind)!.level) best.set(x.kind, x);
-  const ranked = [...best.values()].sort((a, b) => b.level - a.level);
-  const kinds = ranked.map((x) => `${x.kind} ${x.level}`).join(", ");
+  const byKind = new Map<string, Reading[]>();
+  for (const x of live) byKind.set(x.kind, [...(byKind.get(x.kind) ?? []), x]);
+  const counted: { kind: string; level: number }[] = [];
+  const oneFile: string[] = [];
+  for (const [kind, rows] of byKind) {
+    const c = countOf(kind, rows);
+    if (c.level === null) oneFile.push(`${kind} ${c.best} ${ONE_FILE}`);
+    else counted.push({ kind, level: c.level });
+  }
+  const ranked = counted.sort((a, b) => b.level - a.level);
+  const kinds = [...ranked.map((x) => `${x.kind} ${x.level}`), ...oneFile].join(", ");
   const evidence_ids = [...new Set(live.map((x) => x.evidence_id))].sort((a, b) => a - b).join(",");
-  const start_level = best.get("programme")?.level ?? null;
+  const start_level = byKind.has("programme") ? countOf("programme", byKind.get("programme")!).level : null;
   if (ranked.length < 2) return { status: "single_source", start_level, level: null, kinds, evidence_ids, gap: null };
   const level = ranked[1].level;
   const top = ranked[0];
@@ -98,8 +119,8 @@ export function reread(db: Database, today: string): Move[] {
     const from_status = was ? was.status : null;
     if (was && from_level === now.level && from_status === now.status) continue;
     const reason = now.status === "stands"
-      ? `best per kind: ${now.kinds}; two kinds reach ${now.level}`
-      : `best per kind: ${now.kinds || "none"}; one kind alone sets no level`;
+      ? `per kind (own work at its second-best file): ${now.kinds}; two kinds reach ${now.level}`
+      : `per kind (own work at its second-best file): ${now.kinds || "none"}; one kind alone sets no level`;
     db.query(
       "INSERT INTO skill_level_move (profile_skill_id, from_level, to_level, from_status, to_status, reason, moved_on) VALUES (?, ?, ?, ?, ?, ?, ?)",
     ).run(s.id, from_level, now.level, from_status, now.status, reason, today);
@@ -120,7 +141,7 @@ export function check(db: Database): string[] {
     if (stored.status !== now.status || stored.level !== now.level || stored.kinds !== now.kinds || stored.evidence_ids !== now.evidence_ids)
       problems.push(`${s.name}: stored level differs from its readings; run reread`);
     if (stored.status === "stands") {
-      if (stored.kinds.split(", ").length < 2) problems.push(`${s.name}: level ${stored.level} has fewer than two kinds`);
+      if (stored.kinds.split(", ").filter((k) => !k.endsWith(ONE_FILE)).length < 2) problems.push(`${s.name}: level ${stored.level} has fewer than two kinds`);
       const ids = stored.evidence_ids.split(",").filter(Boolean).map(Number);
       const found = ids.filter((id) => db.query("SELECT 1 FROM evidence WHERE id = ?").get(id)).length;
       if (!ids.length || found !== ids.length) problems.push(`${s.name}: level cites a missing evidence row`);
@@ -165,25 +186,28 @@ export function implied(db: Database) {
 }
 
 type SkillsContent = { sections: { type: string; groups?: { label: string; items: string[] }[] }[] };
-// Each Skills item of a Resume with its tier and the evidence behind it: own
-// work (outcome rows) for a Skill, the cited Facts for a Tool.
+// Each Skills item of a Resume with its tier and the evidence behind it: the
+// linked confirmed Facts that print it (Quality bar H7, #1056), then for a
+// Skill its own-work outcome rows. Tier a, "linked Fact", is what prints; an
+// own-work Skill with no Fact needs one linked before it can.
 export function trace(db: Database, content: SkillsContent) {
   const out: { item: string; kind: string; profile: string | null; tier: string; evidence: string[] }[] = [];
   for (const s of content.sections) for (const g of s.groups ?? []) for (const item of g.items) {
     const p = db.query("SELECT kind, profile_skill_id, profile_name, whole_person, own_work FROM builder_skill_profile WHERE name = ?").get(item) as
       { kind: string; profile_skill_id: number | null; profile_name: string | null; whole_person: string | null; own_work: number } | null;
     if (!p) { out.push({ item, kind: "?", profile: null, tier: "not in the Portfolio", evidence: [] }); continue; }
+    const facts = (db.query("SELECT f.id, f.statement FROM skill s JOIN skill_fact sf ON sf.skill_id = s.id JOIN fact f ON f.id = sf.fact_id WHERE s.name = ? AND f.status = 'confirmed'").all(item) as { id: number; statement: string }[])
+      .map((f) => `fact ${f.id}: ${f.statement}`);
     if (p.kind === "tool") {
-      const facts = db.query("SELECT f.id, f.statement FROM skill s JOIN skill_fact sf ON sf.skill_id = s.id JOIN fact f ON f.id = sf.fact_id WHERE s.name = ? AND f.status = 'confirmed'").all(item) as { id: number; statement: string }[];
-      out.push({ item, kind: "tool", profile: null, tier: "Bullet on the page", evidence: facts.map((f) => `fact ${f.id}: ${f.statement}`) });
+      out.push({ item, kind: "tool", profile: null, tier: facts.length ? "a: linked Fact" : "no confirmed Fact", evidence: facts });
       continue;
     }
-    const tier = !p.profile_skill_id ? "no profile skill" : p.whole_person ? `whole-person (${p.whole_person})` : p.own_work ? "a: own work" : "c: background only";
+    const tier = !p.profile_skill_id ? "no profile skill" : p.whole_person ? `whole-person (${p.whole_person})` : facts.length ? "a: linked Fact" : p.own_work ? "own work, no linked Fact" : "c: background only";
     const rows = p.profile_skill_id ? db.query(
       `SELECT e.source, r.level, r.reason FROM skill_reading r JOIN evidence e ON e.id = r.evidence_id
        WHERE r.profile_skill_id = ? AND e.kind = 'outcome' AND ${COUNTS} AND r.verdict IS NOT 'struck' ORDER BY r.level DESC`,
     ).all(p.profile_skill_id) as { source: string; level: number; reason: string }[] : [];
-    out.push({ item, kind: "skill", profile: p.profile_name, tier, evidence: rows.map((r) => `${r.level} ${r.reason} (${r.source})`) });
+    out.push({ item, kind: "skill", profile: p.profile_name, tier, evidence: [...facts, ...rows.map((r) => `${r.level} ${r.reason} (${r.source})`)] });
   }
   return out;
 }

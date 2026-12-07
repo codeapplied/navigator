@@ -2,7 +2,7 @@ import { test, expect, beforeAll, afterAll } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ago, fit, frame, lines, rowOf, waitingSince } from "./workmap";
+import { ago, fit, frame, lines, looseBranches, rowOf, waitingSince } from "./workmap";
 import type { Row } from "./worktrees";
 
 // The Work map (#521) against throwaway repos, sessions, waiting markers, a stub gh-app and real
@@ -26,7 +26,7 @@ test("a frame: title and clock, the selected line in reverse video, cut lines en
   expect(f[2]).toBe(fit("a".repeat(50), 40));
   expect(f[2].endsWith("…")).toBe(true);
   expect(f[3].startsWith("\x1b[7mb")).toBe(true);
-  expect(f.at(-1)).toBe("↑↓ move   Enter jump   Esc close");
+  expect(f.at(-1)).toBe("↑↓ move   Enter jump   c clean up   Esc close");
   expect(f.length).toBe(8);
 });
 
@@ -45,6 +45,9 @@ const env: Record<string, string | undefined> = {
   NAVI_WT_REPOS: `${nav}:${dot}`, NAVI_WT_CLAIMS: join(root, "claims.json"), NAVI_WT_SESSIONS: sessions,
   NAVI_WT_CACHE: join(root, "cache"), NAVI_WT_GH: join(root, "gh-app"), NAVI_WT_TMUX_SOCKET: `${tag}-user`,
   NAVI_WT_WAITING: waiting,
+  // the clean-up page (c) reads through clear.ts: the same throwaway repos, a stub gh-app first on PATH, no GitHub
+  NAVI_CLEAR_REPOS: `${nav}:${dot}`, NAVI_CLEAR_DIR: join(root, "bundles"), NAVI_CLEAR_MIRRORS: join(root, "mirrors"),
+  NAVI_CLEAR_PRS: join(root, "prs.json"), NAVI_CLEAR_WT: cwt, PATH: `${root}:${process.env.PATH}`,
 };
 delete env.TMUX;
 delete env.TMUX_PANE;
@@ -69,6 +72,7 @@ beforeAll(() => {
   for (const n of ["issue-10-two-chats", "issue-11-background", "issue-12-shell"]) git(nav, "worktree", "add", "-q", "-b", n, join(wtDir, n));
   for (const n of ["live", "old"]) git(dot, "worktree", "add", "-q", "-b", n, join(cwt, n));
   writeFileSync(join(root, "claims.json"), "{}");
+  writeFileSync(join(root, "prs.json"), "[]");
   writeFileSync(join(root, "gh-app"), `#!/bin/sh\necho '[{"number":10,"state":"OPEN"},{"number":11,"state":"OPEN"},{"number":12,"state":"CLOSED"}]'\n`, { mode: 0o755 });
 
   // tab "u": window 0 in a folder outside every repo, window 1 the two chats of issue-10 side by
@@ -125,8 +129,9 @@ test("tabs: the tab on screen, then hidden sessions with their start day; each p
   expect(ls[7]).toMatch(/^   └ pane v:0\.0 %\d+ +🏠 navigator +✳ Main chat +✏️ working$/);
   // a plain shell is no chat; a background chat and one whose pane closed are ☁, with their worktree
   expect(ls[8]).toBe("🌿 worktrees with no chat: issue-12 🧹, claude-wt/old 🧹");
-  expect(ls[9]).toBe("☁ chats with no pane: bg-chat (issue-11), dot-chat (claude-wt/live)");
-  expect(ls.length).toBe(10);
+  expect(ls[9]).toBe("🌱 branches with no worktree: none · c clean up");
+  expect(ls[10]).toBe("☁ chats with no pane: bg-chat (issue-11), dot-chat (claude-wt/live)");
+  expect(ls.length).toBe(11);
 });
 
 test("🧹: a worktree with a live chat never, in the map, the list and the bar; one whose chat ended, yes", () => {
@@ -225,3 +230,39 @@ test("the waiting marker holds the epoch second the wait started", () => {
   expect(waitingSince(d)).toEqual(new Map([["%12", 1792600000]]));
   rmSync(d, { recursive: true });
 });
+
+// ---- the clean-up page's way in (#1002) ----
+
+test("🌱 lists local branches no worktree holds, both repos, main left out", () => {
+  git(nav, "branch", "issue-13-loose", "main");
+  git(dot, "branch", "issue-14-loose", "main");
+  try {
+    expect(lineOf(map(), "🌱")).toBe("🌱 branches with no worktree: issue-13-loose, issue-14-loose · c clean up");
+    expect(looseBranches([nav, join(root, "no-such-repo")])).toEqual(["issue-13-loose"]);
+  } finally {
+    git(nav, "branch", "-D", "issue-13-loose");
+    git(dot, "branch", "-D", "issue-14-loose");
+  }
+});
+
+test("c in the pop-up opens the clean-up page over the map; Esc brings the map back, still live", () => {
+  const client = T("list-clients", "-F", "#{client_name}");
+  const screen = () => O("capture-pane", "-p");
+  const until = (ok: (s: string) => boolean, ms = 8000) => {
+    const t0 = performance.now();
+    while (performance.now() - t0 < ms) { if (ok(screen())) return performance.now() - t0; Bun.sleepSync(50); }
+    return Infinity;
+  };
+  run(["bun", SCRIPT, "open", client]);
+  expect(until((s) => s.includes("Work map ─"))).toBeLessThan(3000);
+  O("send-keys", "c");
+  expect(until((s) => s.includes("🧹 clean-up ·") && s.includes("Esc map"))).toBeLessThan(8000);
+  // the map's 2 s redraw stays off while the page is up
+  Bun.sleepSync(2500);
+  expect(screen()).not.toContain("Work map ─");
+  expect(screen()).toContain("issue-12-shell"); // a worktree with no chat, listed with its verdict
+  O("send-keys", "Escape");
+  expect(until((s) => s.includes("Work map ─") && s.includes("🌱 branches with no worktree"))).toBeLessThan(3000);
+  O("send-keys", "Escape");
+  expect(until((s) => !s.includes("Work map ─"))).toBeLessThan(3000);
+}, 30000);

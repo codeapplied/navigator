@@ -1,0 +1,4 @@
+worktree /home/joy/.claude
+HEAD 1a57b7ce8442d2095c37986ffd7ac6aaf02c110d
+branch refs/heads/main
+

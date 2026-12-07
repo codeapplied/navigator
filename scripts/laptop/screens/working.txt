@@ -1,8 +1,9 @@
 Navigator browser                              updated 00:49
 
-  Chrome      OK  Chrome is open.
-  Link to VM  OK  Connected since 00:49. Claude can use Chrome.
-  Pages       OK  No problems.
+  Chrome        OK  Chrome is open.
+  Claude Chrome ..  Checking Claude's own Chrome.
+  Link to VM    OK  Connected since 00:49. Claude can use Chrome.
+  Pages         OK  No problems.
 
 Keep this window open. Closing it stops Claude using Chrome; Chrome stays
 open.

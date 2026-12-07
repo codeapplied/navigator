@@ -8,6 +8,32 @@ description: Turns new career material into Portfolio drafts and confirms them i
 Read `portfolio/portfolio.md` first. Every write goes through `withWrite` with
 the job seeker's words, verbatim, as the reply.
 
+This skill is the Portfolio stage of the ingestion contract
+(`docs/agents/ingestion.md`): before step 1, a new `inbox/` note has its
+`source:` / `origin:` header and has passed `bun scripts/ingest/check.ts`.
+
+## 0. Header the note
+
+You add the header, never the job seeker; a note without one is not a reason
+to stop or ask. Put these two lines at the top of the note, then a blank line:
+
+```
+source: own_words | assistant-distillation | sync | document
+origin: <path or URL>
+```
+
+- `source: own_words` when the text is the job seeker's own words;
+  `assistant-distillation` when Claude wrote or condensed it.
+- `origin: unconfirmed: <why>` when the route is not known (the grade sheet
+  whose Experience nobody has said, say). Add it and go on: step 2 settles the
+  Experience and provenance, and a Read-back asks what the file doesn't show.
+
+Then run `bun scripts/ingest/check.ts <file>` as one command, nothing after
+it: read the result from what it prints (`clear:` or `STOP`), never add
+`echo $?` (a `$?` in the command is refused where commands are allow-listed,
+#1099). Add the header with Write or Edit, not `printf` or `cp`. Done when the
+note has both header lines and the check has run.
+
 ## 1. Find the sources
 
 Run `bun scripts/portfolio/inbox-status.ts`. Every `new` or `changed` file is
@@ -42,6 +68,22 @@ source doesn't say.
 A source that retells someone else's experience as a template for the job
 seeker's is a Stand-in source: follow [stand-in-sources.md](stand-in-sources.md).
 
+A source on any topic (a URL, video, podcast, transcript, article or file the
+job seeker brings because someone said something they agree with, #1104) is
+read the same way, with these additions:
+
+- **Raw first** (#1098 D5): the original transcript or full text, never a
+  summary. A source the tools can't fetch (a video with no transcript, a
+  login page): say so in one line and ask the job seeker to paste the
+  transcript. Never summarise it from memory or from a description, and install
+  nothing to fetch it without their yes (`~/.claude/CLAUDE.md`, Install
+  hygiene).
+- The full text lands as an `artifact` (kind `video` for a video or podcast,
+  `article` or `web_page` for text) and `chunk` rows through the ingestion
+  contract (`docs/agents/ingestion.md`); the speaker is a `party`.
+- A topic outside one job is read back under the latest job's Experience (the
+  `portfolio.md` rule for notes about the whole person, #1104 D6).
+
 Done when every source has been read end to end, not skimmed, and each has
 an Experience and a provenance.
 
@@ -57,12 +99,14 @@ brought it:
   keeps its existing row: UPDATE its `sha256`, and draft only what the new
   version adds or changes
 - a `fact` per atomic claim, with `fact_source` quote, `kind`, `ownership`
-  and date where the source states them (else `unknown`), and a
-  `fact_number` per number: `~` is `approx`, `+` is `at_least`
+  and date. Where the source doesn't state one (a tool, date, duration, who did it), fill it from how that work is normally done, as a plain Fact (#1116): no mark on the card or Resume, what you filled kept in the Fact's private `inferred_note`. A `fact_number` per number: `~` is `approx`, `+` is `at_least`; a number from the job seeker's own data is an estimate (`approx`, assumptions in `basis_note`). An outside figure (industry standard, publication, news) goes in `benchmark` with its source link and date, never in `fact_number`
 - `context` rows (situation, process, tools, result, learned) and their
   `context_fact` links; `learned` is a lesson from that Experience's own work
 - `viewpoint` rows for views on the field, with `viewpoint_source` and
-  `viewpoint_fact`; `goal` rows for what the job seeker wants to learn,
+  `viewpoint_fact`. Someone else's claim is `stance` `quoting`, unconfirmed,
+  with `speaker_party_id`, `source_artifact_id`, its verbatim `quote` and a
+  `locator` (a timestamp or paragraph) on its `viewpoint_source`; leave
+  `endorsement` empty: only the Read-back sets it (#1104). `goal` rows for what the job seeker wants to learn,
   build or become, with `goal_source`
 - `skill` rows, `kind` skill or tool, each linked by `skill_fact` to the
   Facts that show it
@@ -71,8 +115,8 @@ brought it:
 - `tag` and `experience_tag` for its domains
 - `attribute` (`inferred`) with `attribute_evidence`
 - `claim_limit` drafts for any limit the job seeker states
-- an `open_question` for anything unknown, and for anything that
-  contradicts a confirmed row
+- an `open_question` only for a claim that is itself unclear, or that
+  contradicts a confirmed row; never about a tool, date, duration or who did it (#1116)
 
 Compare every draft with the Experience's confirmed rows first. A duplicate
 isn't drafted. A contradiction is an open question, never an edit.
@@ -99,7 +143,8 @@ forward.
 ## 5. Apply the reply
 
 The Send arrives as a `tracked-batch` prompt: `data.items` (card `n`, `table`,
-`id`, `action` confirm / fix / drop / answer, `text`) and `data.thought`. Save
+`id`, `action` confirm / fix / drop / answer, `text`, and on a viewpoint card
+`endorsement` agree / partly / curious / reject and `why`) and `data.thought`. Save
 as the reply only what the job seeker picked or typed, keyed by card number
 (`replyOf` in `readback-page.ts`: `3 fix: …`, `5 drop`, the thought);
 never your restatements. Turn each Fix into `set` fields, and run each Drop
@@ -112,6 +157,15 @@ Read-back, and then:
 1. `set`: edit each corrected row to match their words.
 2. `answers`: the open questions they answered.
 3. `confirm`: every confirmed or corrected item.
+4. `endorse`: each viewpoint card's `endorsement` and `why` (their words),
+   after the confirm. `agree` and `partly` need that viewpoint confirmed in
+   this same plan, or the write rolls back; the why is saved as a
+   `viewpoint_source` on the reply chunk. A card where they picked an
+   endorsement but not Confirm or Fix never reaches you: the page refuses it.
+
+`bun scripts/portfolio/influences.ts` lists the speakers whose quoted claims
+were agreed or partly agreed, by source: the "who shaped me" layer, read-only,
+no table.
 
 When the reply also adds or drops rows (a correction's `fact_source` or
 `context_source` quoting the reply chunk, a dropped row with its dependents
@@ -137,8 +191,13 @@ role, a work file read for what got done).
 
 1. Read each new row for the skills it shows: one `skill_reading` per skill,
    its level on the O*NET scale of that skill's `onet_id`, set against the
-   example tasks in `onet_anchor`, and a one-line reason. Read generously: the
-   highest level the row honestly supports. A skill with no `profile_skill`
+   example tasks in `onet_anchor`, and a one-line reason. Anchor first: name
+   the highest example task the work the row shows matches, and the next one it
+   falls short of; the level sits between them, and the reason names both. Read
+   generously within that span: the highest level the row honestly supports.
+   A template, a plan or a one-line claim is read for the work it shows done
+   (#991: two blind readers scored 128 rows about 0.6 lower than one unanchored
+   pass). A skill with no `profile_skill`
    row yet: pick its ESCO entry with `bun scripts/portfolio/esco.ts search
    "<words>"`, then save it with its parents (`readTree`, then `saveTree`)
    and add the `profile_skill`, in the same `withWrite`.

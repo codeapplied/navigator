@@ -1,8 +1,11 @@
 # Line drill
 
 A Resume line resting on Line evidence (`line_evidence`, #813) ships only when
-its number survives a blind recompute and the line survives a mock interview
-(#812, #814). Claude does the prep, the interview, the grading and the
+its number survives a blind recompute (#812, #814). A number counted from the
+work data needs no mock interview: the recompute is its check (the job seeker,
+2026-11-29, #1035 D5: "skip the drill for data-counted numbers"). A line with
+no number still takes steps 3-5, and a drill the job seeker decided soften or
+cut still stands. Claude does the prep, the interview, the grading and the
 recompute; the job seeker reads one prep card, answers, and makes each call.
 
 Code: `scripts/portfolio/line-drill.ts`. Every write runs inside
@@ -47,6 +50,8 @@ Code: `scripts/portfolio/line-drill.ts`. Every write runs inside
    drill (`saveDrill`), then the job seeker's call (`decideDrill`): hold, soften
    or cut. Soften: `rewordLine(db, id, <the wording they accept>)`, then step 1
    for the new record, since new wording needs its own drill.
+
+For a line with a number, steps 3-5 are skipped: done after step 2.
 
 Done when `lineStatus(db, record).ships` is true or the line is cut. The review
 page shows each line's drill and recompute beside its working.

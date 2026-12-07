@@ -2,8 +2,8 @@
 
 The Proposal letter and Platform profile branch of `/yaarjoy-navi-write`
 (freelance spec, `docs/specs/2026-09-28-freelance-design.md`).
-Read `freelance/freelance.md` first. Both kinds are Sent: every Honesty rule
-in SKILL.md binds them. How platforms rank and show a profile is in
+Read `freelance/freelance.md` first. Both kinds are Sent: the Scenario method and
+"What a Sent Document shows" in SKILL.md bind them. How platforms rank and show a profile is in
 `docs/research/freelance-profile-structure.md`; check a platform rule
 there before you rely on it.
 

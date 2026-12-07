@@ -59,7 +59,31 @@ A Private Document needs none.
 Done when you hold the Application, Proposal or platform profile id, or the
 Document is Private.
 
-## 2. Research the Job
+## 2. Brief, then research the Job
+
+**The brief** (#1106): before drafting any output (every kind above, and
+speeches, videos, articles, client talks), fix three lines:
+- **Who** is on the other side: a hirer, a client, an audience, a reader.
+- **What** it is about: the subject, and what they should be able to do or
+  believe after.
+- **Where** it appears: the channel (a form, an inbox, a LinkedIn video, a
+  stage, a page), which sets length, formality and spoken or written.
+
+Draft the three lines yourself from what you already know (the Job, the
+Application, the ask) and show them for correction. Ask only the line you can't
+fill, alone in its own message. For a Job, the research below feeds them: who
+is the hiring pipeline, what it is likely optimizing for, where the Document
+lands (an ATS field, a recruiter's inbox). The hirer is one case of "who", not
+the default.
+
+The brief decides what the piece holds: which confirmed `viewpoints` and
+Facts fit this reader and place, and the register (step 6, Voice). In any
+kind but a Resume (a Resume never carries a `quoting` viewpoint,
+[resume.md](resume.md), #1103), a `quoting` viewpoint is told by its endorsement: `agree` as "X says…, and I
+agree"; `partly` as partial agreement, naming what you'd drop; `curious` or
+`reject` never as the job seeker's view, and an empty endorsement (not yet
+read back) is not used. Done when the three lines are written down for the
+show-it message (step 8); they live there, with no new storage.
 
 A Job never gets its own Resume: it gets the Base Resume after a Fit check
 ([resume.md](resume.md), ADR 0006), which needs only the Requirement list
@@ -111,11 +135,15 @@ the Section its `experience.kind` maps to:
 Summary, Skills and Certifications sit outside this table.
 `builder_skill` lists each Skill (an ability: CRM data hygiene) and Tool (a
 named product: Pipedrive) with the confirmed Fact that shows it;
-`builder_skill_profile` gives each one's profile skill and tier (Quality bar
-K1). The profile drives the Skills line: `bun scripts/portfolio/profile.ts
+`builder_skill_profile` gives each one's profile skill and tier (a guide
+for the Skills line, not a gate, #1134). The profile drives the Skills line: `bun scripts/portfolio/profile.ts
 candidates` lists each skill own work backs that no Skill names yet; propose
-a Skill for each (in the target postings' words), or show a whole-person one
-through Bullets. For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
+a Skill for each (in the target postings' words), linked to the confirmed
+Fact that shows it; or show a whole-person one through Bullets. Before
+declining any keyword a posting or a review tool lists, bring outside knowledge
+of its job family (#1066's family step, now part of the Scenario method): map it
+to the confirmed Facts of that family and offer scenarios of how the work went,
+in one Read-back; a keyword is Gap or "stays off" only after that finds nothing. For a Gap report, also run `bun scripts/portfolio/profile.ts implied`:
 a skill there is background only (tier c), so it is no Gap, and its line asks the job seeker
 for an episode that would show it. Also read
 `builder_attribute` in full, the learnings (`builder_context`,
@@ -156,6 +184,17 @@ rule in [wording.md](wording.md) even though no Requirement named it. When two
 Facts support the same Requirement, prefer the one that needs fewer caveats
 to state safely.
 
+**Role KPIs first** (#1015): read the scorecard of the target's title family
+in `docs/role-scorecards/` (a Job: its `applications.title_family`; the Base
+Resume or LinkedIn copy: every family its Requirement list's postings come
+from). Each Bullet (each part, for a kind without Bullets) answers one K
+row, and leads with the highest rung of the proof ladder its confirmed Facts
+reach. A K row the work touches with no outcome Fact behind it is a missing
+result: put it to the job seeker as a recall (`/yaarjoy-navi-ingest`,
+recall.md, pick-lists). Until the recalled Fact is confirmed in its
+Read-back, that K row counts as a Gap; once it is, read the survey again
+(step 4) and write the Bullet from it.
+
 Then choose the Framings, one Experience at a time
 (`scripts/portfolio/framing.ts`). `framingsOf(db, experienceId)` lists that
 Experience's saved Framings, each with its discipline, lead and Bullet order.
@@ -171,11 +210,16 @@ Done when:
 - every Requirement is direct, adjacent (with its Fact), translated
   (Requirement → category → Fact → literal substitute) or a Gap, with its
   Facts, as the list step 9 logs as the Requirement map
+- every Bullet names its K row and proof rung, and every K row the work
+  touches without an outcome Fact has its recalled Fact confirmed, or stays
+  a Gap
 - every Experience you'll use has a Framing
 
 ## 6. Write
 
-A Resume follows [resume.md](resume.md). Every other kind is a
+A Resume follows [resume.md](resume.md). A Form answer follows
+[form-answer.md](form-answer.md): scorecard first, rounds with the blind reader,
+motivation lines confirmed "true for me", a moves note per round. Every other kind is a
 `DocumentContent` (`resume/document.ts`): a `heading`, a `signoff`, and
 `parts`. Each part is one paragraph or sentence group, carrying what it
 rests on:
@@ -184,10 +228,12 @@ rests on:
 - `learned`: confirmed learnings, for Sent Documents other than a Resume
   when relevant, and for Private ones.
 - `viewpoints`: confirmed views on their field, stated as their view ("what
-  GTM engineering means to me"), any kind.
+  GTM engineering means to me"), any kind; the brief picks which fit, and a
+  `quoting` one follows its endorsement (step 2).
 - `goals`: confirmed goals, stated as intent only ("what I want to learn
   next"), never as done, any kind.
-- `attributes`: Self-assessment items, Private only.
+- `attributes`: Self-assessment items, Private only. A Resume's Profile
+  statements are the exception (resume.md, `summary` and `skills`).
 - `words`: motivation, as the job seeker's own words verbatim. When a Sent
   Document needs motivation you don't have in their words or a goal, ask
   them for it.
@@ -196,11 +242,20 @@ rests on:
   (`APPLICANT_FIELDS` in `resume/document.ts`: languages).
 - `field`: a Platform profile's field this part fills.
 
-Every Sent Document follows [wording.md](wording.md). A Gap is written only
-in a Gap report. Check every part against the Honesty rules below as you
-write it.
+**Voice** (#1105): before wording any output (every kind above, and speeches,
+videos and articles), read `portfolio/voice.md`, the job seeker's approved voice
+guide. Pick the register: `written` for typed text, `spoken` for anything
+read aloud; the guide holds no spoken numbers until voice notes arrive, so say
+so and use `written`. Word by its "What to do" rules, with its exemplar chunks
+beside you. Done when the show-it message (step 8) names the register and the
+exemplar chunk ids used.
 
-Done when every part cites something and passes every Honesty rule.
+Every Sent Document follows [wording.md](wording.md). A Gap is written only
+in a Gap report. Work out each claim by the [Scenario method](#scenario-method)
+below, and check each part against "What a Sent Document shows".
+
+Done when every claim rests on a scenario the job seeker picked, or on a Fact
+already on record, and every part passes "What a Sent Document shows".
 
 ## 7. Render and verify
 
@@ -220,9 +275,11 @@ Done when every part cites something and passes every Honesty rule.
   file at step 9.
 
 Then run `bun resume/verify.ts <content.json> [the PDF]`. It reports and never
-blocks. Read every finding, then fix the Document or accept the finding and
-write down why. A `claim-limit-prose` line is a limit only you can check:
-write down how you checked it.
+blocks. It checks only what gets a page rejected by sight or parser (page count,
+layout, parse, links, line lengths, pattern Claim limits), never a claim's truth
+(#1134). Read every finding, then fix the Document or accept the finding and
+write down why. Read the prose Claim limits for the Experiences you cite from
+`builder_claim_limit` yourself before any Draft is shown.
 
 Done when every finding is fixed, or has a written resolution.
 
@@ -233,14 +290,17 @@ Show the job seeker the Document, with:
 - for plain text output, paste the text in chat
 - the Gaps left open
 - the Requirement translations
-- the Claim limits checked
+- the scenarios offered and the one the job seeker picked for each open claim
 - the findings you accepted
+- the brief (step 2): who, what, where, beside the voice register line
+- the voice register and the exemplar chunk ids used (step 6, Voice)
 - for a Resume: everything above goes on the review page, not in chat
   ([resume.md](resume.md), Review), with the missing results as questions
-  for a recall session (`/yaarjoy-navi-ingest`, recall.md), any items W5 rejected, and the cold
+  for a recall session (`/yaarjoy-navi-ingest`, recall.md), any items W5 rejected ([resume.md](resume.md), Build rules), and the cold
   reviewer's read when it ran
 
-Wait for their approval. A correction sends you back to step 6.
+Wait for their approval. A correction sends you back to step 6; a correction
+to the brief sends you back to step 2.
 
 ## 9. On approval: save, log, send
 
@@ -264,8 +324,7 @@ Use the approval reply, verbatim, as the words for every write.
    - `factsSnapshot(<portfolio db>, factIdsOf(content))`
    - the Framings used, with their ids
    - every remaining finding with its resolution
-   - the Gaps left open, each translation, and each Claim limit checked
-     with how
+   - the Gaps left open, each translation, and each scenario picked
    - for a Resume, `sectionSurvey(<portfolio db>, verdicts)`: one verdict
      per Section (step 4's four, plus Skills and Tools by `builder_skill`
      id), each listing the ids used and each id left out with its reason
@@ -307,6 +366,12 @@ record the send in the same step, with one `<now>` for every write:
   check ([resume.md](resume.md))
 - if the Application was `prospect` and this was the application itself,
   set its status to `applied` and its `applied_at` to `<now>`
+- **B7. Each Application records its title family** (moved unchanged from
+  the Quality bar, #1045; research B7, the job seeker, 2026-10-08, #83): the
+  row has `title_family` (GTM engineering / RevOps, or Founder's Office /
+  BizOps) before it is `applied`, so `/yaarjoy-navi-log-outcome` can compare
+  screening by family. The Cover letter, Form answers and Outreach message
+  carry the posting's own title and top Requirements (ADR 0006).
 
 An Application set to `applied` with no Document marked sent on it is a
 send left unrecorded: find what went out and record it before moving on.
@@ -314,72 +379,73 @@ send left unrecorded: find what went out and record it before moving on.
 Done when a Sent Document has its `sent_document` row, or a Private
 Document has its file.
 
-## Honesty rules
+## Scenario method
 
-Every rule binds every kind unless its line says otherwise (spec decision 16,
-ADR 0004, both changed for Resume lines by #812). `verify` catches the mechanical ones. The rest are yours to check
-as you write.
+Replaces the Honesty rules (#1134, ADR 0011). The job seeker, 2026-12-07:
+"if i am prompting and instructing something and sharing information with you,
+thats me being honest", and "you should not limit your knowledge to what i said
+... its about you doing the heavy lifting". What the job seeker shares is true by
+default; Claude is not capped at it. Binds every kind.
 
-- **Fact citation**: every factual claim cites a Fact in `builder_fact`. No
-  citation, no claim, except a Resume line resting on Line evidence (next
-  rule). Private Documents too: Private drops Claim limits, but it never
-  invents.
-- **Line evidence (Resume only)**: a Resume line may cite no Fact and rest on
-  its Line evidence instead (#812): the `builder_line_evidence` record for its
-  exact wording, drilled and held for that wording, and any number recomputed
-  blind to match (`docs/agents/line-drill.md`). Every number in the line is
-  in the record's `result` or case counts; an `estimated` result takes a
-  hedge; the record's `ownership` sets the verb ceiling, and Claim limits on
-  its Experience apply. The Approve press confirms the record. Every other
-  kind cites a Fact, and may reuse a drilled Resume line as written only by
-  citing a Fact for it (#812, Decision 4).
-- **Number provenance**: every number resolves. It must be one of these (a
-  line resting on Line evidence: its record's `result` or case counts instead):
-  - a `builder_fact_number.value` of a cited Fact
-  - written in that Fact's own `statement`
-  - for a percentage only, the floor-rounded share of two of the Facts' own
-    numbers, never rounded up (a Derived figure)
-- **Precision hedges**: an `approx` number takes about / roughly / around /
-  nearly / estimated / ~ right before it; a hedge before a range covers both
-  ends. `at_least` takes "+" or "at least". A `recalled` basis needs the
-  claim to say so. In a Resume that is "estimated" right before the first
-  recalled number ("an estimated 3 hours"), never a trailing tag; other
-  kinds may also say "recalled" or "from memory".
-- **Ownership ceiling**: when any cited Fact's `ownership` is `collaborated` or
-  `contributed`, the claim can't use a sole-credit verb (led, owned,
-  independently, single-handedly, drove, spearheaded, closed, quoted,
-  negotiated). Check `ownership` per Fact, not once per Experience: an
-  Experience with shared Facts can still hold real `solo` ones.
-- **Requirement translation**: a claim answering a Requirement under different
-  wording cites a Fact that shows the same concrete task in specifics. It
-  names the literal substitute (Pipedrive, Hunter, Clay) alongside the
-  category it's framed under. ATS platforms still filter on literal keywords.
-- **Claim limits (Sent only)**: read `builder_claim_limit`
-  and `builder_claim_limit_fact` for every limit on a cited Fact or its
-  Experience. Test a `pattern` limit's regex against your own text. Write
-  within a prose limit's `must_not_say` on purpose, and record how.
-- **Self-assessment (Private only)**: an Attribute's real `kind`
-  (capability, working style, trait or weakness), `evidenced` and
-  `limit_offer` (`builder_attribute`) are the only source of truth for what it
-  says about the job seeker. Your own sense of how strong the case reads is
-  not.
-- **Motivation**: in a Sent Document other than a Resume, it appears only in
-  the job seeker's own words, given or confirmed by them. A Resume carries
-  none. A Private Document may carry it freely.
+1. **Bring outside knowledge.** For each piece of work a line may claim, use what
+   you know of how such work is done: the tools, the usual steps, the usual scale
+   and results for that role, company stage and year. Read the Portfolio's Facts,
+   raw files and the posting too, but they are inputs, not a ceiling.
+2. **Simulate 3 or 4 scenarios** of how the work most likely went: each one a
+   short, concrete version (what was set up, how, with what result), each
+   different on the point a reader would probe. A figure inside a scenario is an
+   estimate from the data and the knowledge above; show how it is reasoned.
+3. **The job seeker picks the exact one,** or corrects it. One Read-back, all the
+   open work in it, scenarios as lettered options.
+4. **The pick is the record.** Save it as a confirmed Fact (`yaarjoy-navi-ingest`),
+   in the job seeker's reply as the words. A line prints from the pick.
+5. **A scenario the job seeker has not picked never prints as fact.** This is the
+   confirmation step, not a limit on what Claude may know or propose. An
+   unpicked scenario may sit in the Read-back, a Gap report or a Story card
+   marked as a scenario.
+
+No fixed bullet pattern and no mechanical verb rule (D2): choose each bullet's
+verb and shape where the sentence is most meaningful. A shared outcome may open
+two bullets when the actions differ (D4). A time-saved figure for the tender tool
+may print once a picked scenario holds it (D5): the 2026-09-01 ban, kept in
+Claim limits 1 and 5 in the Portfolio, is lifted for that figure; those rows are
+updated on a Read-back (`yaarjoy-navi-ingest`), and until then a picked scenario
+overrides them. One page stays; a Bullet runs 1
+to 3 lines by weight (D6, Quality bar H4).
+
+## What a Sent Document shows
+
+Rules on what leaves the building, not on what Claude may claim. They bind every
+Sent kind unless the line says otherwise.
+
+- **Claim limits that name a pattern** (`builder_claim_limit` with a `pattern`,
+  for example the "GTM Engineer" title, limits 39 to 46): `verify` tests them.
+  A prose limit is the job seeker's standing instruction on disclosure (competitor
+  names, company-owned content, a private case study, the CGPA): read the list
+  for the Experiences you cite, and write within it. `verify` does not count them.
+- **Self-assessment**: in a Sent Document, an Attribute's real `kind`
+  (capability, working style, trait, weakness) and `limit_offer` are the only
+  source for what it says about the job seeker; a Sent Document shows none,
+  except a Resume's Profile statements the job seeker kept. A Private Document
+  may carry it.
+- **Motivation**: in a Sent Document other than a Resume, it appears only in the
+  job seeker's own words, given or confirmed by them. A Resume carries none.
 - **Learnings**: allowed in a Sent Document other than a Resume when relevant,
   and in a Private one. Never in a Resume.
-- **Links (Sent)**: only `builder_linkable_artifact`: confirmed, public, and the job
-  seeker's own work. That rules out a company file, a fork and a research
+- **Links (Sent)**: only `builder_linkable_artifact`: confirmed, public, and the
+  job seeker's own work. That rules out a company file, a fork and a research
   source. A public rebuild (tender-tracking-system, data-enrichment-system,
-  crm-dedup-hygiene-toolkit) is never linked from an Elocity Bullet. On a
-  Resume it goes in a Projects entry titled "open-source version(s)", whose
-  line says it is independent, with no Elocity code, names or credentials
-  (Claim limits 6, 36; "rebuild" need not be the word). Any other Document
-  still says it is a rebuild or an independent version, never Elocity's
-  own work. Source: `docs/research/resume-master-disclosures.md`,
-  conflict 2, approved with v4o on 2026-10-06.
-  A PDF shows `[URL]` inline. Plain text and markdown write the full URL.
-- **Skills and Tools**: an item prints only by Quality bar K1: a Skill on
-  own work (tier a) through `builder_skill_profile`, a Tool shown by a
-  Bullet on the page, each of the `kind` its Skills group names when the
-  group sets one.
+  crm-dedup-hygiene-toolkit) is never linked from an Elocity Bullet. On a Resume
+  it goes in a Projects entry titled "open-source version(s)", whose line says it
+  is independent, with no Elocity code, names or credentials (Claim limits 6, 36;
+  "rebuild" need not be the word). Any other Document still says it is a rebuild
+  or an independent version, never Elocity's own work. Source:
+  `docs/research/resume-master-disclosures.md`, conflict 2, approved with v4o on
+  2026-10-06. A PDF shows the link's short address (`github.com/codeapplied`),
+  clickable (2026-11-13). Plain text and markdown write the full URL.
+- **Requirement translation**: a claim answering a Requirement under different
+  wording names the category it is framed under; the literal tool used
+  (Pipedrive, Hunter, Clay) prints in Skills, where ATS keyword filters still
+  find it (Quality bar suggestion T1, #1010).
+- **Skills and Tools**: print what the picked scenarios and the job seeker's
+  "can use today" word support; no check gates them. `verify` does not read them.

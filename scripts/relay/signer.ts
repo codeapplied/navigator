@@ -7,7 +7,7 @@
 //             question (or the one it names) and stores a receipt holding the line's hash, never its text
 //   spend     the child, once: a receipt answers one question, one time
 //
-// The chat is the nearest process named claude above this one (pid and start time, as family.ts reads it),
+// The chat is the nearest process named claude (or a version, for a background job's chat) above this one (pid and start time, as family.ts reads it),
 // found here from /proc, never from what the caller says. A relayed line, a background job's notice or any
 // line Claude Code wraps in a tag (NOT_TYPED) is never signed. The hook never blocks a typed line: any failure means no receipt,
 // and the prompt goes through.
@@ -56,11 +56,19 @@ function stat(pid: number): { ppid: number; start: string } | null {
 }
 const comm = (pid: number) => { try { return readFileSync(join(PROC, String(pid), "comm"), "utf8").trim(); } catch { return ""; } };
 
+// A chat's comm is `claude`, or the version (`2.1.311`) for a background job's chat (#993). The daemon that
+// starts those jobs is also comm `claude`, with `daemon` as its first argument: never a chat. Read from
+// /proc/<pid>/cmdline, which navi-signer can read; Claude Code's session record it cannot.
+const isDaemon = (pid: number) => {
+  try { return readFileSync(join(PROC, String(pid), "cmdline"), "utf8").split("\0")[1] === "daemon"; } catch { return false; }
+};
+const isChatComm = (c: string) => c === "claude" || /^\d+\.\d+\.\d+$/.test(c);
+
 export function chatOf(from = process.pid): Chat | null {
   for (let pid = from, i = 0; pid > 1 && i < 64; i++) {
     const s = stat(pid);
     if (!s) return null;
-    if (comm(pid) === "claude") return { pid, start: s.start };
+    if (isChatComm(comm(pid)) && !isDaemon(pid)) return { pid, start: s.start };
     pid = s.ppid;
   }
   return null;

@@ -1,7 +1,7 @@
 # Wording
 
 How a Sent Document's sentences read, whether they're Bullets or
-paragraphs. Whether a claim is *allowed* is the Honesty rules in `SKILL.md`.
+paragraphs. What a claim says rests on the Scenario method in `SKILL.md` (#1134).
 This file governs whether it *reads well*. It's a living reference: change
 it only when asked, or when you have a specific reason to think it's stale.
 Re-deriving it per Document risks two Documents following contradictory
@@ -24,49 +24,31 @@ the same three ingredients in another order. Which verb leads is the rule
 below.
 
 - Open with an action verb from the bank below.
-- 1–2 lines.
+- 1–3 lines (H4, #1071).
 - No first-person pronouns (a Resume; letters and messages are first person).
 - Active voice: "shipped projects ahead of schedule".
 - State what changed, not what the role covered.
-- Vary the opening verb across one Entry's Bullets.
+- Choose each Bullet's verb and shape where the sentence is most meaningful; no fixed pattern and no verb rule (#1134 D2).
 
 ## Which verb leads
 
-Both formulas open with an action verb. Choose by the outcome's Facts:
-- **Result first (default)**: when every outcome Fact is `solo` with an
-  exact, documented number, and a Fact records that the action produced
-  it, open with the outcome verb (Converted, Removed, Cut) and put the
-  build in a "by" clause in the same sentence ("Converted 7,670 records
-  into 634 contacts… by building a lead-enrichment waterfall in Clay and
-  Hunter"). The tool stays named there: a keyword matches wherever it sits.
-- **Build first**: when the outcome number is recalled or approximate,
-  when no Fact records that the system caused the outcome, or when the
-  system itself is the point. The outcome follows in the same clause or
-  the next, and the Bullet ends on it.
-- **Shared outcome**: when any outcome Fact is `collaborated` or
-  `contributed`, the job seeker's own action leads. The outcome follows in
-  a plain clause using the Fact's own verb ("which led to", "drew") and
-  names who held or closed it ("for the sales team"). "Contributing to" is
-  the second choice. "Supporting" takes a person or team as its object
-  ("supporting the reps"), never an outcome. Never open on "Contributed
-  to", "Supported", "Helped" or "Assisted", and never put a sole-credit
-  verb (Generated, Booked, Drove, Closed) over a shared outcome Fact.
-
-Before a Bullet is final, list each outcome Fact's `ownership` and its
-number's `precision` and `basis`, and for each verb in a series ask
-whether it is true of the subject on its own. The outcome stays in the
-Bullet either way (Quality bar O1). Source:
-`docs/research/resume-master-bullet-order-and-credit.md`, adopted with
-Base Resume v4o, approved by the job seeker on 2026-10-06 (issue #68). It
-replaces W2 from `docs/research/resume-bullet-wording-hedges-order-outcomes.md`.
+Claude decides per Bullet (#1134 D2, retiring #1010 D21's repeated-verb rule and
+the build-first, result-first and shared-outcome order). The job seeker, 2026-12-07:
+"You will decide the verb where the sentence will be meaningful ... Nothing should
+be narrowed down and constrained for mediocre results." What stays is craft, not a
+gate: recruiters skim a Bullet's opening words for the work done, a Bullet ends on
+its result or the evidence for it (Quality bar R3), and every verb in a series is
+true of its subject. A shared outcome names who held or closed it. Two Bullets of
+one Entry may share a context when their actions differ (D4).
 
 ## Endings, hedges and joins
 
 From `docs/research/resume-links-and-status-labels.md`, confirmed by the
 job seeker on 2026-09-30. Readers stress what ends a sentence, so a Bullet
 ends on its result or the evidence for it.
-- **Hedges go before the number** ("about 1,500", "an estimated 3 hours",
-  "roughly 1-2 weeks"), never as a tag after the claim.
+- **Hedges go before the number** ("about 1,500", "about 3 hours",
+  "roughly 1-2 weeks"), never as a tag after the claim. A Resume prints a figure
+  as the picked scenario holds it, without the words "estimated" or "recalled".
 - **Brackets**: at most one pair per Bullet, and only for a gloss ("the CRM
   (Pipedrive)"). Scale and evidence go into the sentence: "across 45 runs
   with no logged errors".
@@ -86,6 +68,19 @@ ends on its result or the evidence for it.
   all organizations").
 - **Characters**: numerals for every count ("2 interns"), a hyphen for
   ranges, no em dashes.
+
+## Truth qualifiers
+
+Moved unchanged from the Quality bar (#1045): they guard what a claim
+says, not how the page reads. From `docs/research/resume-density-and-white-space.md`,
+confirmed by the job seeker on 2026-09-28 (#63).
+
+- **D1. Qualifier test.** A phrase is a *truth qualifier* when deleting it
+  widens the claim's scope, role, certainty or precision ("about", "as one
+  of two interns", "with the director's confirmation"). Delete it and reread
+  against the picked scenario: if the Bullet now claims more, it stays, in every build.
+- **D4. Cut a Bullet, not a qualifier.** When space is short, drop the
+  weakest whole Bullet before shortening any Bullet past D1.
 
 ## Spelling
 
@@ -126,7 +121,7 @@ function>, though I haven't owned <the part I haven't done>."
 
 Source: `docs/research/resume-summary-adjacent-capability.md` (the adjacency
 ladder, sections 1 and 4); the job seeker, 2026-10-30 ("D1-D5 yes", D1-D5
-being that research file's decisions, not Quality bar Density D1-D4).
+being that research file's decisions, not the Truth qualifiers D1 and D4 above).
 Reversed for the Resume by #773: the job seeker, 2026-11-05, "4 U1" (#771)
 and "yes to all".
 
@@ -141,15 +136,14 @@ and "yes to all".
   should spread across technical, ownership/leadership, collaboration,
   analytical and communication, rather than repeating one note in
   different Entries. This is a coherence check, not a quota. Every Bullet
-  still rests on a real Fact.
+  still rests on a picked scenario or a Fact on record.
 
 ## Solo work
 
 State what was done, and let the verb carry the ownership. Every Document,
 Sent or Private, leaves out that the work was done alone: no "solo", "alone",
 "single-handedly", "independently", "sole", "by myself" or "on my own", even
-when the cited Fact's `ownership` is `solo`. `verify` reports it as
-`solo-wording`. The job seeker, 2026-09-28: "i dont want my resume or
+when the work was in fact solo. The job seeker, 2026-09-28: "i dont want my resume or
 anywhere in futre writing globe about myself saying i did it solo".
 
 ## Quantifying the result
@@ -189,7 +183,7 @@ experimental work: use them where that happened. For literature review and
 synthesis, use Critiqued, Extracted, Interpreted, Reviewed, Summarized,
 Authored or Synthesized.*
 
-**Technical:** Assembled, Built, Calculated, Computed, Designed, Devised, Engineered, Fabricated, Maintained, Operated, Pinpointed, Programmed, Remodeled, Repaired, Solved
+**Technical:** Assembled, Automated, Built, Calculated, Computed, Designed, Devised, Engineered, Fabricated, Maintained, Operated, Pinpointed, Programmed, Remodeled, Repaired, Solved
 
 **Teaching:** Adapted, Advised, Clarified, Coached, Communicated, Conducted, Coordinated, Developed, Enabled, Encouraged, Evaluated, Explained, Facilitated, Guided, Informed, Instructed, Lectured, Persuaded, Set goals, Stimulated, Taught, Trained
 
@@ -203,9 +197,6 @@ Authored or Synthesized.*
 
 **Modern/senior-leaning:** Orchestrated, Mobilized, Mentored, Optimized, Enhanced, Partnered, Liaised, Aligned, Conveyed, Advocated. These skew senior: use them on later, responsibility-heavy Experiences. "Synergized" reads as a cliché to recruiters; pick another.
 
-The sole-credit verbs in this bank (Spearheaded, Negotiated and others) still
-answer to the ownership ceiling in `SKILL.md`.
-
 ## Before a sentence is final
 
 - Opens with an action verb (a Bullet), build or outcome as above, and
@@ -213,10 +204,8 @@ answer to the ownership ceiling in `SKILL.md`.
 - US spelling.
 - Active voice, and specific: a real count, never "various".
 - Quantified where a real metric exists, and never invented.
-- 1–2 lines.
-- Its verb and its point aren't repeated by another Bullet in the Entry.
-- Its ownership matches what the cited Fact's `ownership` says, or, for a
-  line resting on Line evidence, the record's `ownership` (#815).
+- 1–3 lines (H4, #1071).
+- Its point isn't repeated by another Bullet in the Entry, unless the action differs.
 
 ## Sources
 

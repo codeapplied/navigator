@@ -1,8 +1,9 @@
 Navigator browser                              updated 00:49
 
-  Chrome      OK  Chrome is open.
-  Link to VM  OK  Already connected from another Navigator browser window.
-  Pages       OK  No problems.
+  Chrome        OK  Chrome is open.
+  Claude Chrome OK  Claude's own Chrome is open.
+  Link to VM    OK  Already connected from another Navigator browser window.
+  Pages         OK  No problems.
 
 Nothing to do: you can close this window. The other one keeps Claude
 connected.

@@ -34,6 +34,8 @@ On a `find jobs` message, career-ops's scan (kept trial in `~/trials/career-ops`
 
 1. Run `cd ~/trials/career-ops && node scan.mjs --quiet --json`. It saves its seen-jobs list (`data/scan-history.tsv`), so a repeat scan lists only jobs not seen before. `--dry-run` previews without saving; do not use it for the real run.
 2. The receipt's `added_urls` are the new jobs. Look each URL up in `data/pipeline.md`: its line holds `url | company | title | location | posted`. Show them as a table (company, title, location, posted, link). `added: 0`: say "no new jobs".
+   - **Read each posting's body** before listing it (the scan matches titles only; a "Growth Manager" title held a restaurant field-sales role, 2026-11-19). Open the URL, read responsibilities and requirements, and add a `Fit` column: one line from the body against the current Base Resume's printed lines (`pdftotext data/resumes/current/Navaneeth-Joypal-Resume-I.pdf -`; the Experience rows alone undersold the job seeker, 2026-11-19), ending `skip suggested` when the body's work is clearly not theirs. This is a quick read, not the Fit check in step 3; the job seeker still decides every pick.
+   - **Check status and place on the employer's own page** before listing it (listing sites showed Trademo's closed role as open and Nometria's in-office role as Remote, 2026-11-19). Run `bun scripts/job-needs/liveness.ts <url>` (then `--page` with the page text when it says `unknown`, as in Still-open check), and read the employer's own page or application form for office days and place. Add `Open` and `Place` columns beside `Fit`. A closed job, or a place the job seeker can't take, is listed with `skip suggested`, never dropped silently.
 3. The job seeker picks. Each pick is handled as a bare Job URL: open it, save the Share (above), then the still-open check, the deal-breakers (`docs/agents/deal-breakers.md`) and the Fit check. A job not picked stays seen and is not listed again.
 4. A company missing from the list, or a dead feed (`errors` in the receipt): edit `portals.yml` only on the job seeker's ok.
 
@@ -42,3 +44,5 @@ A daily timer (`install-scan-schedule.sh`) is not installed; it is a separate as
 ## Fixing the grouping
 
 When the job seeker says two needs are one, merge them with `regroup <from> <to>`. When one code holds two needs, move each stray wording with `move <wording> <to>`. Both change Shares and the Market sample alike, and `<to>` must be a `market_code` code. Only the code changes: a saved wording is never edited.
+
+When the Base Resume stops aiming at a need, `drop <need>` (#1040): `list` shows it under "Not aimed at" instead of "On the list" or "Rare", and Fit checks call it "not aimed at", never a Gap. Shares, wordings and counts stay; nothing in the tally changes but the list.

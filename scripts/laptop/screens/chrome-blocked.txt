@@ -1,11 +1,12 @@
 Navigator browser                              updated 00:49
 
-  Chrome      !!  Another program (Code) is using the spot Chrome needs,
-                  so Claude can't use Chrome.
-                  VS Code is forwarding port 9222: in its Ports panel,
-                  Stop Forwarding Port 9222, then run this again.
-  Link to VM  ..  Not connected yet.
-  Pages       OK  No problems.
+  Chrome        !!  Another program (Code) is using the spot Chrome needs,
+                    so Claude can't use Chrome.
+                    VS Code is forwarding port 9222: in its Ports panel,
+                    Stop Forwarding Port 9222, then run this again.
+  Claude Chrome ..  Checking Claude's own Chrome.
+  Link to VM    ..  Not connected yet.
+  Pages         OK  No problems.
 
 Claude can't use Chrome yet. Do what the Chrome row says, press Enter, then
 double-click Navigator browser again.

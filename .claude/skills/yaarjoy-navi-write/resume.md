@@ -1,19 +1,38 @@
 # Resume
 
 The Resume branch of `/yaarjoy-navi-write` steps 6–9. Every Resume is one
-page. That's a Build rule, and `finalize()` refuses more. Every Resume is
-reviewed against the [Quality bar](quality-bar.md) before the job seeker
-sees it.
+page ([Quality bar](quality-bar.md) H1), and `finalize()` refuses more.
+Every Resume passes the Quality bar's hard core before the job seeker sees
+it.
 
 ## Base Resume
 
 The Base Resume is the one Resume built (ADR 0006). GTM engineering, sales,
 marketing and similar titles ask for much the same work, so every Job gets
 it unchanged. It comes in an `india` and an `international` version that
-differ only in Education ([Quality bar](quality-bar.md) E1–E4). Both are
+differ only in Education (E1, E2 below). Both are
 logged against `standingApplication(db, "standalone_resume", <now>)`;
 `currentBase(db, market)` (`scripts/documents/log.ts`) returns the current
 one.
+
+Moved unchanged from the Quality bar (#1045): they define the two versions
+and keep a ranking honest, not judge the page. From
+`docs/research/resume-institution-rankings.md`, confirmed by the job seeker
+on 2026-09-28 (#63).
+
+- **E1. Education by market.** *India:* names only, "Indian Institute of
+  Technology Madras" and "Indian Institute of Management Udaipur", with no
+  rank or accreditation. *International:* full name, country and one gloss
+  from an official body: IIT Madras `ranked #1 in India (Govt. of India NIRF,
+  2019–2025)`, IIM Udaipur `AACSB-accredited`; the range must include the
+  degree year and match the latest NIRF edition (recheck nirfindia.org once
+  NIRF 2026 is out), and each gloss cites its ranking or accreditation Fact.
+  *Both:* no entrance-exam scores (CAT percentile, JEE rank: the job seeker,
+  2026-11-29, #1035, "remove both, cat percentile and jee rank"), and an
+  institution gloss goes on its degree line.
+- **E2. Official bodies only.** Never an aggregator, a media ranking, an
+  institution's own superlative, or an edition that doesn't cover the
+  degree year.
 
 - **Building the base**: follow the sections below Fit check, with the
   base's Requirement list (SKILL.md step 2) in place of a posting. A rebuild
@@ -25,6 +44,14 @@ one.
 
 For a Job, this replaces SKILL.md steps 3–9.
 
+**B1. The Base Resume goes unchanged to every title** (moved unchanged from
+the Quality bar, #1045; research B1, the job seeker, 2026-10-08, #83). The
+Fit check shows how much of a posting's core is a Gap. A Fact is never
+reworded to close a Gap, and a posting that is mostly Gap is still sent the
+Base when the job seeker decides to apply. The Base aims at GTM engineering /
+RevOps and Founder's Office / BizOps only (#1037 D9: "sales engineeer
+shouldnt be included. thats completely different job.").
+
 **Step 0, still open?** (#688) Before step 1, run `bun scripts/job-needs/liveness.ts <url>`
 (`docs/agents/job-needs.md`, Still-open check). The Share is saved either way.
 - `closed`: show the job seeker the evidence line; on their ok, set the
@@ -33,8 +60,8 @@ For a Job, this replaces SKILL.md steps 3–9.
 - `open`: go on.
 - `unknown` (no feed, or the feed failed): read the page in the laptop Chrome
   (`yaarjoy-navi-browser`) and pipe its text to `liveness.ts <url> --page`;
-  act on that result as above. Still `unknown`: go on, and open the Fit check
-  page's summary with "couldn't confirm open".
+  act on that result as above. Still `unknown`: go on, and tell the job seeker
+  "couldn't confirm open" beside the page's link.
 
 1. **Market**: `india` when the employer hires in India (an Indian company,
    or a global company's India entity); `international` otherwise, a remote
@@ -43,7 +70,7 @@ For a Job, this replaces SKILL.md steps 3–9.
    `bun scripts/job-needs/deal-breakers.ts <market>` (`docs/agents/deal-breakers.md`).
    - `skip`: show the job seeker the quoted line; on their ok, set the Application
      `skipped` with a `skip_reason` (the rule and the quoted line) and stop. No Fit check.
-   - `flag`: one line per hit in the Fit check page's summary (quoted line and note;
+   - `flag`: one line per hit beside the page's link (quoted line and note;
      a visa flag reads "ask about sponsorship at screening"). Go on.
    - `pass`: go on.
 2. **Requirements**: list the posting's Requirements verbatim (SKILL.md
@@ -57,25 +84,71 @@ For a Job, this replaces SKILL.md steps 3–9.
    - **left off the base** (`onBase: false`): backed only by Facts the base
      left out
    - **Gap** (`onBase: false`, no Facts)
+   - **Not aimed at**: a Requirement whose need is under "Not aimed at" in
+     `bun scripts/job-needs/job-needs.ts list` (#1040, #1037 D7) is shown as
+     "not aimed at", never as a Gap and never as a rebuild prompt.
 4. **Rebuild prompts**: check the three below.
-5. **Show the job seeker** the Fit check on its page, never in chat (#237).
-   Save the Fit check as `.lavish/fit-<applicationId>.json` (the shape is in
-   the header of `scripts/documents/fit-page.ts`; the Job's Share must be
-   saved first, `docs/agents/job-needs.md`), then
-   `bun scripts/documents/fit-page.ts build .lavish/fit-<applicationId>.json
-   .lavish/fit-<applicationId>-<first 8 of $CLAUDE_CODE_SESSION_ID>.html`
-   and open it in Lavish (`~/.claude/lavish.md`). The page holds the count on
-   the base, each left-off Requirement with its Facts, the Gaps, the rebuild
-   warning for a need left off in 3 Fit checks, and Apply or Skip. A comment
-   or Why? from the page is answered here: when the job seeker is right, fix
-   the Fit check file, rebuild the page, and say what changed.
-6. **Their choice** comes back as a decision from the page:
+5. **Suggestions** (#1010, D8): for each Requirement the base answers only
+   weakly (`adjacent` or `translated`, on the base), and each one left off
+   the base, find the printed line that should make the case (an entry's
+   name, for proof to add under it) and write a `Suggestion` (`CONTEXT.md`): the
+   line word for word (either version's wording, where they differ), why it falls short in one plain sentence, what the
+   Requirement means underneath its words, what the job seeker has said that
+   bears on it (quoted, dated; left out when nothing does), the move a
+   professional would make and that move in one sentence, your
+   recommendation, and the job-needs codes for the posting counts. The
+   posting's words are evidence of the need, never text for the Resume. Shape:
+   the header of `scripts/documents/suggestions.ts`. Done when every weak
+   Requirement has a Suggestion or a reason in chat why none fits.
+6. **Show the job seeker** the Fit check on the one review page, never in
+   chat (#237, #1010). Save it as `.lavish/fit-<applicationId>.json` with its
+   `suggestions` (the shape is in the header of
+   `scripts/documents/fit-page.ts`; the Job's Share must be saved first,
+   `docs/agents/job-needs.md`), then
+   `bun scripts/documents/review-page.ts .lavish/review-<applicationId>-<first 8 of $CLAUDE_CODE_SESSION_ID>.html --fit .lavish/fit-<applicationId>.json`,
+   adding `--india <draft> --international <draft>` when Drafts exist. The
+   build refuses a Suggestion whose line is not printed. Open it in Lavish
+   (`~/.claude/lavish.md`). The page opens on the Job's tab: the Resume as
+   printed, each Suggestion numbered beside its line, the Gaps, the warning
+   for a need left off in 3 Fit checks, Apply / Skip and, for Drafts, Approve.
+7. **Answers** come back from the page as prompts, one per press:
+   - **My picks** (`tag: review-batch`, D19): the page collects every press and
+     sends them together; act on `data.items` in order: `answer` and `react`
+     (keep, drop or edit a version, with reasons) through `suggestions.ts`, `check`
+     through `apply-readback.ts`, `line` and `gap` as below. Write the next
+     versions from the reasons and edits, then rebuild once.
+   - **Suggestion** (`tag: suggestion`): record it with
+     `bun scripts/documents/suggestions.ts answer <fit.json> <id> <answer>`
+     (`did` and `pick` take the note or the version number). Write each
+     Suggestion's `variants` before showing it, and on `versions` when it
+     has none (#1010, D12): 2-3 versions of a better line by this file's
+     wording rules, each with its `source`: `fact` (confirmed Facts only,
+     cited), `told` (rests on the job seeker's words, quoted and dated in
+     `basis`) or `inferred` (your reading between the lines, its reasoning in
+     `basis`; leave a detail you lack as "tell me"). The posting's words stay
+     evidence, never text. A `told` or `inferred` version waits for a
+     Read-back of what it rests on (`yaarjoy-navi-ingest`); once confirmed,
+     cite the new Facts and set its source to `fact`. Only a `fact` version
+     can be confirmed; the original stays until then, and confirmed lines
+     go into a Base Resume rebuild (D5), Approve the final yes. On `did`,
+     draft the note for a Read-back and write versions from it; on `untrue`,
+     claim nothing and drop what rested on it. The answers live in
+     `drafts/job-<applicationId>/suggestions.outcomes.json`;
+     before finalize, note `suggestions.ts counts <fit.json>` in chat for the
+     after-review measure (#1010 box 6).
+   - **I did this** on a Gap (`tag: gap-did`): keep it with
+     `bun scripts/documents/suggestions.ts gap <fit.json> "<requirement>" "<note>"`,
+     then take it into a Read-back (`yaarjoy-navi-ingest`). It becomes a Fact
+     only there (D6).
+   - **A note on any line** (`tag: line-note`, D14): reword, move up or
+     down, cut or comment. Turn it into a Suggestion on that line with
+     versions; a cut waits for the job seeker's confirm (D3).
    - **Apply**: `bun scripts/documents/fit-page.ts apply <file>` (the
      Application stays `prospect`), then the form is filled.
    - **Skip**: `bun scripts/documents/fit-page.ts skip <file> "<reason>"`
      sets `skipped` with its `skip_reason`. The Fit check is not kept
      (ADR 0006).
-   - A rebuild warning is shown only; a rebuild starts in chat.
+   - **Approve**, and the Changes list, as in Review below.
 
 Done when every Requirement has its verdict, its Facts and `onBase`.
 
@@ -115,31 +188,50 @@ is no Links Section.
     with `kind='profile'`
 - An Entry's org, title and dates: read fresh from `builder_experience`. A
   hand-typed date once shipped wrong.
-- Every claim is `{ text, facts }`. A `link` prints as `[URL]`.
+- Every claim is `{ text, facts }`; `facts` holds the Facts the picked scenario was saved as, and may be empty (#1134). A `link` prints as its short address (`github.com/codeapplied`), clickable.
 - Within a Section, order Entries most-recent-first (by end date, or start
   date if ongoing). Nothing else orders them.
-- Bullets per Entry scale with recency and relevance to the Requirements: the
-  guideline band is Quality bar D5, and an Entry admitted by a hold-back
-  path below gets one line, no XYZ. An Entry with less to say stays short.
-- Education: the market's lines per Quality bar E1–E4. A gloss goes on the
+- Bullets per Entry: no count band; each shows its own action, though two Bullets may share a context
+  (Quality bar suggestion C1) and prints on at most 3 lines (H4, #1071),
+  and an Entry admitted by a hold-back path below gets one line, no XYZ. An
+  Entry with less to say stays short. The longer a Section's Bullets run, the
+  fewer it keeps: Claude picks each Section's count so the Resume fits one page
+  and the Summary keeps its line budget, and the job seeker corrects it on the
+  review page (#1071 D2, D3; no fixed numbers).
+- Education: the market's lines per E1 and E2 (Base Resume, above). A gloss goes on the
   `degreeField` line and cites its ranking or accreditation Fact, so
   `verify` checks its numbers. `location` is its own field, never part of
   `school`.
 - `leadership` ("Leadership & Activities") holds positions of
   responsibility and achievements together.
-- `summary`: the first Section, written to [Quality bar](quality-bar.md)
-  U1.
+- `summary`: the first Section, at most 2 printed lines ([Quality bar](quality-bar.md)
+  H4), its content by suggestion U1. `claim` holds the Fact-cited sentence (its opening is the headline);
+  `profileLine`, when the job seeker kept Profile statements (CONTEXT.md),
+  holds one more sentence in "can do" or "focused on" wording, citing them
+  as `viewpoints`, `goals` or `attributes` ids (Quality bar U3). A Bullet may
+  also carry `viewpoints: [id]`, one `saw` or `believe` viewpoint that
+  `viewpoint_fact` links to a Fact the Bullet cites, never a goal, an
+  attribute or a `quoting` one (#1103).
 - `skills`: `groups`, one printed line each, `{ label, items }`. Each line
   is one broad function, its Skills first, then the Tools used for them
-  (Quality bar K2, K3). Leave `kind` unset so the line can mix them; set it
+  (Quality bar K2). Leave `kind` unset so the line can mix them; set it
   only for a line that must be all `skill` or all `tool`. Traits show inside
   Bullets (Quality bar S5), so no group lists them. A Languages group waits
-  for a recorded language beyond English. Every item passes Quality bar K1:
-  `bun scripts/portfolio/profile.ts trace <content.json>` shows each one's
-  tier and evidence.
+  for a recorded language beyond English. Items print by the picked scenarios and the job seeker's "can use today" word, with no check gating them (#1134;
+  `bun scripts/portfolio/profile.ts trace <content.json>` still shows each one's
+  tier and evidence). A Skill with no linked Fact may print on a kept Profile
+  statement: `profileCites: { "<item>": { attributes: [id] } }` on
+  its group. A Tool never takes one.
 
-Done when every Bullet passes the Honesty rules in `SKILL.md` and reads
-right by [wording.md](wording.md).
+- `keeps`: what the job seeker chose to keep, `{ item, said, on }`, their
+  words quoted. Start every rebuild from the last Base Resume's `keeps`; a
+  kept item stays on the page until the job seeker says to drop it, and
+  suggestions W2 and D2 never cut it. When a kept item doesn't fit,
+  ask the job seeker what gives (#765: "Change the rules and decisions made
+  already. Adapt if needed rather than removing the rule.").
+
+Done when every Bullet rests on a picked scenario or a Fact on record
+(`SKILL.md`, Scenario method) and reads right by [wording.md](wording.md).
 
 ## Compile and cut
 
@@ -156,7 +248,7 @@ label (#768; a Draft's name reaches any service it is uploaded to). When the bui
 page, or something new needs room, make it in this order:
 
 1. **Tighten spills.** Reword each Bullet whose last line holds a word or
-   two until it fits one line less. Shortening follows Quality bar D1–D4:
+   two until it fits one line less. Shortening follows D1 and D4 ([wording.md](wording.md), Truth qualifiers):
    truth qualifiers and numbers stay whole, detail lists go.
 2. **Cut Bullets, weakest first**, each to its Experience's Story card:
    1. Bullets mapped to no Requirement.
@@ -180,7 +272,7 @@ until the rest of bucket 1 is cut. Either one is enough:
   notable quantified scale. A true fact that merely has nowhere else to go
   doesn't qualify. The path is role-independent, but strictly backfill: it
   never displaces a Bullet that answers a real Requirement, even a weak one,
-  and it gets no pass on the Honesty rules.
+  and it gets no pass on the Scenario method.
 
 Either way, gloss an unfamiliar institution or event in one clause (NCC,
 Swachh Bharat, Asia Book of Records), so the reader sees a fit signal
@@ -188,8 +280,32 @@ rather than a bare name.
 
 ## Leftover space
 
-Leftover space is filled only by Quality bar W2–W3, and a page that still
-looks sparse is reported to the job seeker (W5), never padded.
+Leftover space is filled by suggestions W2 (Quality bar) and W3 (below), and
+a page that still looks sparse is reported to the job seeker (W5), never
+padded.
+
+## Build suggestions
+
+How a Draft is built, not how the page reads. Suggestions since #1045 (sort
+approved 2026-12-01, Q-1045-1): nothing checks them and none blocks a Draft.
+Their ids are kept. D4 moved to [wording.md](wording.md), Truth qualifiers;
+B7 to `SKILL.md`, step 9.
+
+- **P4.** Every story gets a bullet-quality Framing; one left off the page
+  is routed by name to a Story card, a Case study or LinkedIn copy, and the
+  build report lists it (#83).
+- **W3. Backfill order:** a leadership item with a stated scale, then Skills
+  items the picked scenarios support. Entrance-exam scores are never backfill
+  (E1) (#63).
+- **W5.** A page still sparse after W2 and W3: show the job seeker the items
+  W2 rejected and why, and let them choose (#63).
+- **S4.** A college-era entry is cut for failing a gate, not for its year
+  (commit ec21a86).
+- **S6.** Flag an entry whose date against college enrollment is unknown
+  (commit ec21a86).
+- **B3.** Skills candidates are the most frequent requirement terms across
+  both target families, in the postings' own spelling; the picked scenarios decide which
+  print. Nothing is added for coverage alone (#83).
 
 ## Verify
 
@@ -198,16 +314,18 @@ as in SKILL.md step 7. With the PDF, it also measures the page. A
 `layout-edge` or `layout-gap` finding is a template bug: fix
 `resume/template.tex`, rebuild, and add the case to `resume/layout.test.ts`.
 Its resolution is that fix, never an acceptance.
+`verify` checks only what gets a page rejected by sight or parser (page count,
+layout, parse, links, line lengths, pattern Claim limits), never a claim's truth
+(#1134 D3). Read the prose Claim limits for the Experiences the Resume cites from
+`builder_claim_limit` before any Draft is shown.
 
 ## Review
-
-A line resting on Line evidence gets its blind recompute and mock interview
-before the review: `docs/agents/line-drill.md` (#814).
 
 The job seeker reviews on the **review page**, never in chat (#230): the
 Resume beside every Workstream of every Experience, In, Partly in or Out,
 with each Out's reason and who decided. It is their only window into the
-Portfolio, so it shows everything the data holds.
+Portfolio, so it shows everything the data holds. For a Job it is the same
+page opened with `--fit` (Fit check step 6), on the Job's tab first (#1010).
 
 1. **Build it**: `bun scripts/documents/review-page.ts
    .lavish/resume-review-<first 8 of $CLAUDE_CODE_SESSION_ID>.html --india
@@ -220,9 +338,10 @@ Portfolio, so it shows everything the data holds.
 3. **Answer each Why?** in the Conversation panel: the needs the item
    answers, what it beat, the rule that applied.
 4. **Work the list** the job seeker sends: account for every item. Apply
-   each action at its reach: *this item* or *this section* edits the
-   Selection; *every Resume* is a rule, proposed as a Claim limit or a
-   Quality bar line on their yes. Route each thought: a career story or
+   each action at its reach (*Claude picks* means yours to choose: the
+   narrowest the note reads as, D10 of #1010): *this item* or *this section* edits the
+   Selection; *every Resume* is proposed as a Claim limit, or by the Quality
+   bar's Adding a rule test as a rule or a suggestion, on their yes. Route each thought: a career story or
    correction goes through `/yaarjoy-navi-ingest`; an idea for Navigator
    becomes a proposed issue; a critique of a choice is answered, and a
    repeat becomes a proposed rule. Rebuild, verify, rebuild the page, and
@@ -247,12 +366,10 @@ Your list holds items. The press reaches you as a prompt tagged `approve`,
 apart from the list's `tracked-batch`. Take it as the job seeker's yes for
 both versions: finalize, log, PR (Finalize, below), then report in chat. Word
 every write's approval as "approve (review page)". A chat reply of "approved"
-no longer finalizes: finalize needs the press's hashes (#783), or with the tunnel down the job seeker's `approve <code> <code>` (Tunnel down, below). Ask the job
-seeker to press Approve on a page rebuilt from the current Drafts, and never
+no longer finalizes: finalize needs the press's hashes (#783), or the job seeker's `approve <code> <code>` (Approve in chat, below). The job seeker approves either way, by the press on a page rebuilt from the current Drafts or in chat (#1043, 2026-11-30: "change it, i can approve from here too if i want to"); when they say "approve" alone, send the two fingerprints and ask for the codes. Never
 build a press from the files yourself.
 
-**Tunnel down** (#775): when `bun scripts/browser-doctor.ts` fails, review in
-chat, skipping the page and its Approve press:
+**Approve in chat** (#775, #1043): the codes bind the approval to the exact PDFs, with the tunnel up or down. With the tunnel down (`bun scripts/browser-doctor.ts` fails) the page and its Approve press are skipped as well:
 1. Send both PDFs with `SendUserFile`, each with its 8-character fingerprint
    (`fingerprint(pdfPath)` in `resume/build.ts`: the first 8 characters of
    `sha256File`), and its absolute path.
@@ -277,9 +394,9 @@ when the press was made (IST), and removes it once no PDF it names is left.
 issue #709: "after every small change and when i need to still work on the
 resume. you ask for approve. i want to change that"). Apply each edit, rebuild,
 verify and say what changed, without asking for approval or ending the reply
-on the Approve button. Finalize only on the Approve press, or the job seeker's `approve <code> <code>` with the tunnel down.
+on the Approve button. Finalize only on the Approve press, or the job seeker's `approve <code> <code>` in chat (Approve in chat).
 
-Done when the job seeker approves on the page (or in chat, tunnel down), with every list item
+Done when the job seeker approves on the page (or in chat, by codes), with every list item
 accounted for.
 
 **Work in progress** (2026-10-14, "approved for now. i need you to adapt
@@ -293,13 +410,13 @@ Off until the job-needs tally reaches 10 Shares and the job seeker confirms
 its list (SKILL.md step 2, #234): the old list holds needs cut to the job
 seeker's own history, which biased the reviewer (#230, R5). After that it is optional: the job seeker asks
 for it. Then dispatch the `yaarjoy-navi-resume-review` agent with the PDF path, the
-target (the base's Requirement list and market) and the Quality bar path. Pass nothing from the Portfolio: its read is cold
-on purpose. Then, for each item in its report:
+target (the base's Requirement list and market) and the Quality bar path. It
+judges the three standard-reading rules (R1–R3) and nothing else: the hard
+core is `verify`'s, and suggestions bind no one (#1045). Pass nothing from the
+Portfolio: its read is cold on purpose. Then, for each item in its report:
 
 - **Flag**: fix the wording and rebuild, or, when the flag rests on a
   Portfolio fact the reviewer can't see, write down why it stands.
-- **Missing result**: find the outcome Fact. If none is confirmed, keep the
-  Bullet and add the question to step 8's list for a recall session (`/yaarjoy-navi-ingest`, recall.md).
 
 Re-review after each fix to a Bullet, an Entry, the Summary or which
 Sections appear, at most 3 rounds. A minor change (a Skills label, item

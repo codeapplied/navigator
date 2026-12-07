@@ -39,20 +39,20 @@ test("fact confirm blocked with no read-back", () => {
   expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
 });
 
-test("fact confirm blocked while ownership is unknown", () => {
+test("fact confirms with an unknown owner, date and number precision (#1116 reverses #28)", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement) VALUES ('s')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
-  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  db.exec("INSERT INTO fact_number (fact_id, label) VALUES (1,'n')");
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeNull();
 });
 
-test("fact confirm blocked while the date is unknown, then allowed once resolved", () => {
+test("a date set on a Fact must be well formed; an unset date no longer blocks confirming (#1116)", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement, ownership) VALUES ('s','solo')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
-  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
 
   expect(blocked(() => db.exec("UPDATE fact SET happened_precision='exact' WHERE id=1"))).toBeTruthy(); // exact with no date
   expect(blocked(() => db.exec("UPDATE fact SET happened_on='last spring', happened_precision='approx' WHERE id=1"))).toBeTruthy(); // malformed date
@@ -62,13 +62,13 @@ test("fact confirm blocked while the date is unknown, then allowed once resolved
   expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeNull();
 });
 
-test("fact confirm blocked while a linked number's precision is unknown", () => {
+test("fact confirm no longer blocked while a linked number's precision is unknown (#1116)", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement, ownership, happened_on, happened_precision) VALUES ('s','solo','2026-05','approx')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE fact SET readback_id=1 WHERE id=1");
   db.exec("INSERT INTO fact_number (fact_id, label) VALUES (1,'n')"); // precision defaults to 'unknown'
-  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  expect(blocked(() => db.exec("UPDATE fact SET status='confirmed' WHERE id=1"))).toBeNull();
 });
 
 test("not_applicable ownership + within_experience precision confirms with no happened_on", () => {
@@ -84,12 +84,12 @@ test("invalid ownership value is rejected by the CHECK constraint", () => {
   expect(blocked(() => db.exec("UPDATE fact SET ownership='boss' WHERE id=1"))).toBeTruthy();
 });
 
-test("context confirm blocked while the date is unknown, then allowed once resolved", () => {
+test("context confirms with an unknown date (#1116)", () => {
   const db = freshDb();
   db.exec("INSERT INTO context (experience_id, section, body) VALUES (1,'situation','b')");
   db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-20T00:00:00Z')");
   db.exec("UPDATE context SET readback_id=1 WHERE id=1");
-  expect(blocked(() => db.exec("UPDATE context SET status='confirmed' WHERE id=1"))).toBeTruthy();
+  expect(blocked(() => db.exec("UPDATE context SET status='confirmed' WHERE id=1"))).toBeNull();
 
   db.exec("UPDATE context SET happened_on='2026', happened_precision='approx' WHERE id=1");
   expect(blocked(() => db.exec("UPDATE context SET status='confirmed' WHERE id=1"))).toBeNull();
@@ -310,6 +310,58 @@ test("viewpoint and goal confirm only through a confirmed read-back; their build
   expect(blocked(() => db.exec("INSERT INTO goal (kind, statement) VALUES ('wish', 'x')"))).toBeTruthy();
 });
 
+test("viewpoint stance is saw, believe or quoting (no did); quoting needs a speaker and a source; builder_viewpoint shows them", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO party (kind, name) VALUES ('person', 'April Dunford')");
+  db.exec("INSERT INTO artifact (kind, title, location) VALUES ('article', 'Obviously Awesome', 'https://example.com/book')");
+  db.exec("INSERT INTO viewpoint (statement) VALUES ('no stance yet')");
+  expect((db.query("SELECT stance FROM viewpoint WHERE id=1").get() as any).stance).toBeNull();
+  expect(blocked(() => db.exec("INSERT INTO viewpoint (statement, stance) VALUES ('x', 'did')"))).toBeTruthy();
+  db.exec("INSERT INTO viewpoint (statement, stance) VALUES ('saw it', 'saw'), ('my view', 'believe')");
+  expect(blocked(() => db.exec("INSERT INTO viewpoint (statement, stance) VALUES ('q', 'quoting')"))).toContain("quoting needs a speaker and a source");
+  expect(blocked(() => db.exec("INSERT INTO viewpoint (statement, stance, speaker_party_id) VALUES ('q', 'quoting', 1)"))).toContain("quoting needs a speaker and a source");
+  expect(blocked(() => db.exec("UPDATE viewpoint SET stance='quoting' WHERE id=1"))).toContain("quoting needs a speaker and a source");
+  db.exec("INSERT INTO viewpoint (statement, stance, speaker_party_id, source_artifact_id) VALUES ('positioning comes first', 'quoting', 1, 1)");
+  expect(blocked(() => db.exec("UPDATE viewpoint SET source_artifact_id=NULL WHERE stance='quoting'"))).toContain("quoting needs a speaker and a source");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-12-02T00:00:00Z')");
+  db.exec("UPDATE viewpoint SET status='confirmed', readback_id=1 WHERE stance='quoting'");
+  expect(db.query("SELECT statement, stance, speaker_party_id, source_artifact_id FROM builder_viewpoint").get()).toEqual({
+    statement: "positioning comes first", stance: "quoting", speaker_party_id: 1, source_artifact_id: 1,
+  });
+});
+
+test("viewpoint endorsement is agree, partly, curious or reject, NULL until read back; agree and partly need a confirmed read-back (#1104)", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO viewpoint (statement) VALUES ('a'), ('b'), ('c')");
+  expect((db.query("SELECT endorsement FROM viewpoint WHERE id=1").get() as any).endorsement).toBeNull();
+  expect(blocked(() => db.exec("UPDATE viewpoint SET endorsement='love' WHERE id=1"))).toBeTruthy();
+  // curious and reject are the job seeker's stance, not a claim made on their behalf: no gate
+  db.exec("UPDATE viewpoint SET endorsement='curious' WHERE id=1");
+  db.exec("UPDATE viewpoint SET endorsement='reject' WHERE id=2");
+  // agree and partly wait for the Read-back
+  expect(blocked(() => db.exec("UPDATE viewpoint SET endorsement='agree' WHERE id=3"))).toContain("endorsement needs a confirmed read-back");
+  expect(blocked(() => db.exec("UPDATE viewpoint SET endorsement='partly' WHERE id=3"))).toContain("endorsement needs a confirmed read-back");
+  expect(blocked(() => db.exec("INSERT INTO viewpoint (statement, endorsement) VALUES ('d', 'agree')"))).toContain("endorsement needs a confirmed read-back");
+  db.exec("INSERT INTO readback (chunk_id) VALUES (1)");
+  db.exec("UPDATE viewpoint SET readback_id=1 WHERE id=3");
+  expect(blocked(() => db.exec("UPDATE viewpoint SET endorsement='agree' WHERE id=3"))).toContain("endorsement needs a confirmed read-back");
+  db.exec("UPDATE readback SET confirmed_at='2026-12-03T00:00:00Z' WHERE id=1");
+  db.exec("UPDATE viewpoint SET endorsement='agree' WHERE id=3");
+  // a Read-back that is later unlinked can't leave an agree standing on a new row of the same viewpoint
+  expect(blocked(() => db.exec("UPDATE viewpoint SET readback_id=NULL WHERE id=3"))).toContain("endorsement needs a confirmed read-back");
+  db.exec("UPDATE viewpoint SET status='confirmed' WHERE id=3");
+  expect(db.query("SELECT endorsement FROM builder_viewpoint").all()).toEqual([{ endorsement: "agree" }]);
+});
+
+test("viewpoint_source takes a locator, a timestamp or paragraph in its source (#1104)", () => {
+  const db = freshDb();
+  db.exec("INSERT INTO viewpoint (statement) VALUES ('v')");
+  db.exec("INSERT INTO viewpoint_source (viewpoint_id, chunk_id, quote) VALUES (1, 1, 'no locator')");
+  expect((db.query("SELECT locator FROM viewpoint_source WHERE id=1").get() as any).locator).toBeNull();
+  db.exec("INSERT INTO viewpoint_source (viewpoint_id, chunk_id, quote, locator) VALUES (1, 1, 'with', '00:41:12')");
+  expect((db.query("SELECT locator FROM viewpoint_source WHERE id=2").get() as any).locator).toBe("00:41:12");
+});
+
 test("fact_dependents includes a viewpoint that cites the Fact", () => {
   const db = freshDb();
   db.exec("INSERT INTO fact (statement) VALUES ('s')");
@@ -339,4 +391,15 @@ test("evidence (#754): each kind needs its target, and no builder view shows it"
   expect(blocked(() => db.exec("UPDATE evidence SET made_by_job_seeker = 'maybe'"))).toMatch(/CHECK/);
   const viewSql = schemaStatements().filter((s) => s.name.startsWith("builder_")).map((s) => s.sql).join("\n");
   expect(viewSql).not.toMatch(/\b(FROM|JOIN) evidence\b/);
+});
+
+test("benchmark needs its source and links to no fact (#1116 D4: an outside figure is never the job seeker's own result)", () => {
+  const db = freshDb();
+  const cols = (db.query("PRAGMA table_info(benchmark)").all() as { name: string; notnull: number }[]);
+  expect(cols.filter((c) => c.notnull).map((c) => c.name).sort()).toEqual(["claim", "fetched_on", "source_date", "source_name", "source_url"].sort());
+  expect(cols.map((c) => c.name).filter((n) => /fact/.test(n))).toEqual([]);
+  expect(db.query("SELECT 1 FROM pragma_foreign_key_list('benchmark') WHERE \"table\" IN ('fact','fact_number')").get()).toBeNull();
+  expect(blocked(() => db.exec("INSERT INTO benchmark (claim) VALUES ('x')"))).toBeTruthy();
+  db.exec("INSERT INTO benchmark (claim, source_name, source_url, source_date) VALUES ('c','s','https://x.test','2026')");
+  expect((db.query("SELECT fetched_on FROM benchmark").get() as any).fetched_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });

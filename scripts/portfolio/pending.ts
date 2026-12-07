@@ -37,17 +37,14 @@ export function pendingDrafts(db: Database, experienceId: number, parkedItems: P
      WHERE c.experience_id = ? AND f.status = 'unconfirmed' ORDER BY f.id`,
   ).all(experienceId) as Row[]).map((f) => {
     const numbers = db.query("SELECT * FROM fact_number WHERE fact_id = ? ORDER BY id").all(f.id) as Row[];
-    const blockers: string[] = [];
-    if (f.ownership === "unknown") blockers.push("ownership");
-    if (f.happened_precision === "unknown") blockers.push("date");
-    for (const n of numbers) if (n.precision === "unknown") blockers.push(`precision of ${n.label}`);
-    return { ...f, numbers, blockers };
+    // #1116: an unknown owner, date or number precision no longer blocks; Claude fills the gap and keeps a private inferred_note.
+    return { ...f, numbers, blockers: [] as string[] };
   });
   const artifacts = (db.query("SELECT * FROM artifact WHERE experience_id = ? AND status = 'unconfirmed' ORDER BY id").all(experienceId) as Row[])
     .map((a) => ({ ...a, blockers: a.own_work === null ? ["own_work"] : [] }));
-  // Blockers mirror the confirm gates in schema.ts: context needs a date; a non-weakness attribute needs evidence.
+  // Blockers mirror the confirm gates in schema.ts: an artifact needs own_work; a non-weakness attribute needs evidence.
   const context = (db.query("SELECT * FROM context WHERE experience_id = ? AND status = 'unconfirmed' ORDER BY id").all(experienceId) as Row[])
-    .map((c) => ({ ...c, blockers: c.happened_precision === "unknown" ? ["date"] : [] }));
+    .map((c) => ({ ...c, blockers: [] as string[] }));
   const attributes = (db.query(
     `SELECT a.*, EXISTS (SELECT 1 FROM attribute_evidence e WHERE e.attribute_id = a.id) AS has_evidence
      FROM attribute a WHERE a.experience_id = ? AND a.status = 'inferred' ORDER BY a.id`,

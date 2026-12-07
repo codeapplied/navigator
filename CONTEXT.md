@@ -19,6 +19,10 @@ _Avoid_: Placeholder application, dummy row
 A true statement about the job seeker's experience, project, position, skill or credential, as it happened. A credential's Facts include what an official body says about the institution that awarded it (a ranking or accreditation), named with its edition. No Document claims anything that no Fact supports, except a Resume Bullet resting on Line evidence that passed its Line drill (#812).
 _Avoid_: Entry, record, achievement
 
+**Benchmark**:
+An outside figure (an industry standard, a publication, a news report) that Claude fetched to give a claim scale, stored with its source name, link and date. It is never the job seeker's own result: no Fact holds it as theirs and no Resume prints it as theirs (#1116).
+_Avoid_: Stat, metric
+
 **Framing**:
 One way of telling a Fact, or a group of Facts, for a particular discipline or audience. It chooses what to emphasise and adds nothing the Facts don't hold. One project can have several Framings. A Framing is kept and reused: writing for a Job starts from the saved Framing for that discipline, adjusts it, and saves the better version back, so every Document for that kind of role tells the same story.
 _Avoid_: Version, rewrite, spin
@@ -54,6 +58,18 @@ _Avoid_: Output, deliverable, pitch, asset
 A Document someone other than the job seeker will read: a Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter or Platform profile. It obeys every Claim limit, carries motivation only in words the job seeker gave or confirmed, never shows Self-assessment, and is logged against the Application or Proposal it went with.
 _Avoid_: Public document, external document
 
+**Question bank**:
+Every form question the job seeker has been asked, word for word with its character limit and type (knockout, motivation, behaviour, skill, logistics), and every Answer version of it, kept in navigator.db (`question`, `answer_version`). A new question starts from the closest earlier Answer version, found by question type, then Title family, then company stage and industry, preferring one that got a reply. Form questions only; interview questions are not in it.
+_Avoid_: Answer library, FAQ
+
+**Answer version**:
+One round of the answer to one question: its text, what changed and why, the traits a blind reader named and its scores, the job seeker's approval, a private note on why it is worded that way, whether it was sent, and the reply the Application got. Every round is kept; a Draft still holds only the latest file.
+_Avoid_: Draft, revision
+
+**Job scorecard**:
+A per-Application card the blind reader scores Form answers against: the outcomes the role is hired for and 4-6 weighted traits (curious, ownership, handles ambiguity and learns fast are always in), each with 1-5 behavioural anchors written in the company's own words and quoting the page they came from. It is built from the posting's full text and the company's own pages and saved with the Application (`job_scorecard`), so every round of every answer is read against the same card. A trait earns credit only from an action the answer shows; a claimed adjective earns 0.
+_Avoid_: Rubric, checklist
+
 **Private Document**:
 A Document only the job seeker reads: a Story card or Gap report. It is written for preparation, so it tells the full truth — Claim limits don't bind it, and it may show Self-assessment and learnings. It isn't logged.
 _Avoid_: Internal document, notes
@@ -71,8 +87,16 @@ The one approved Resume, got right once and sent unchanged with every Applicatio
 _Avoid_: Master resume, template (the Template is the layout), standalone resume
 
 **Quality bar**:
-The written rules for whether a Resume reads strong to a recruiter, as opposed to whether its claims are allowed. Each rule comes from a critique the job seeker confirmed in their own words or from cited research, and every Resume is reviewed against it before the job seeker sees it.
+The written rules for whether a Resume would be rejected for its page, as opposed to whether its claims are allowed: a hard core that `verify` or the parse check catches, and three standard-reading rules with interview or hire evidence that the cold reviewer judges. Every other page preference is a suggestion, which nothing checks (#1045).
 _Avoid_: Rubric, checklist, standards
+
+**Reader**:
+Anyone who reads the Resume: a founder or co-founder who decides (the primary Reader, #1046 D6), a manager from another function, an HR generalist, a recruiter. The Resume is written so each can say what the job seeker does and what changed because of it, without knowing sales-tool words.
+_Avoid_: Recruiter (one kind of Reader, not the only one)
+
+**Screener**:
+The keyword or parse check a Resume passes before a person reads it, such as an applicant tracking system. Specialist words the Screener looks for live in Skills, so the Bullets can stay plain for a Reader.
+_Avoid_: ATS bot, filter
 
 **Artifact**:
 Something that exists outside the job seeker's own words and shows an Experience happened or what it produced: a file, a URL, a published post, a deck, a news article, a video. An Artifact can be the source a Fact is drawn from, or a link a Document points a reader to. A Sent Document links only a public Artifact of the job seeker's own work, never a company's private file, and never someone else's work such as a forked repo or a research source.
@@ -138,12 +162,16 @@ _Avoid_: Gap (the Fit check's word for a Requirement with no support in the Port
 Judging each of a Job's Requirements against the Base Resume, before deciding to apply or skip. Each comes out on the base, in the Portfolio but left off the base, or a Gap. It is kept with the Base Resume as sent to that Job. A Requirement found left off the base in three Fit checks is a reason to rebuild the base.
 _Avoid_: Match score, tailoring
 
+**Suggestion**:
+A place where a Fit check finds the Resume doesn't make the case for the role: one printed line, the Requirement it should answer, why it falls short, and what that Requirement means underneath its words. Each comes with versions of a better line, labelled by source: from confirmed Facts, from what the job seeker told, or Claude's reading between the lines; only a version resting on confirmed Facts can be confirmed, the others wait for a Read-back. Nothing changes until the job seeker confirms a version and approves the rebuild. The posting's words are evidence of the need, never text for the Resume (#1010).
+_Avoid_: Edit, correction, keyword fix
+
 **Title family**:
-The group of Job titles that ask for much the same work (GTM engineering, RevOps, Sales Engineer). Each Application records its family, so outcomes can show whether the one Base Resume serves every family or one screens it out.
+The group of Job titles that ask for much the same work (GTM engineering / RevOps, Founder's Office / BizOps). Each Application records its family, so outcomes can show whether the one Base Resume serves every family or one screens it out.
 _Avoid_: Role type, job category
 
 **Requirement translation**:
-Restating a Requirement's literal wording — a named tool, credential or method — as the underlying task, decision or output it actually tests for, so a Fact built on a different tool or method can support it. Valid only when the Fact demonstrates that same task, decision or output in specifics, not merely a shared category label with it; nothing bounds how far the wording can shift except that test. A translated Requirement's Bullet still names the literal substitute alongside the category, so exact-keyword screening isn't lost to the reframing.
+Restating a Requirement's literal wording — a named tool, credential or method — as the underlying task, decision or output it actually tests for, so a Fact built on a different tool or method can support it. Valid only when the Fact demonstrates that same task, decision or output in specifics, not merely a shared category label with it; nothing bounds how far the wording can shift except that test. The literal tool used prints in Skills, not in the Bullet (Quality bar T1, #1010), so exact-keyword screening still finds it.
 _Avoid_: Skill translation, transferable skills, keyword substitution
 
 **Gap**:
@@ -163,19 +191,19 @@ The `attribute` table's competencies, read as counts of Episodes and Settings in
 _Avoid_: Personality score
 
 **Skill**:
-An ability the Resume names in its own words (CRM data hygiene), standing for one entry of ESCO, the shared skill list, in the job seeker's profile. It prints only when the job seeker's own work backs it: a work file, a graded course project with its file, or a confirmed Fact. A Skill that a degree or a role alone backs is "background only" (tier c): it counts for matching and the Gap report, never for print. The three tiers are a, own work (prints in the Skills line), b, an episode (shows in a Bullet or the Summary), and c, background only. A whole-person ability (empathy, street smarts) shows through Bullets, never as a Skill word.
+An ability the Resume names in its own words (CRM data hygiene), standing for one entry of ESCO, the shared skill list, in the job seeker's profile. It prints when a confirmed Fact or a picked scenario backs it (H7's gate retired by #1134). A Skill that a degree or a role alone backs, with no Fact, is "background only" (tier c): it counts for matching and the Gap report, never for print. The three tiers are a, a linked Fact (prints in the Skills line), b, an episode (shows in a Bullet or the Summary), and c, background only. A whole-person ability (empathy, street smarts) shows through Bullets, never as a Skill word.
 _Avoid_: Competency, keyword, soft skill
 
 **Tool**:
-A named product the job seeker used (Pipedrive, Clay, Claude Code). It prints only when a Bullet on the same page shows the work it did.
+A named product the job seeker used (Pipedrive, Clay, Claude Code). It prints when a confirmed Fact is linked to it, or on the job seeker's word that they can use it today, itself saved as a confirmed Fact (H7's gate retired by #1134). No Bullet needs to show it.
 _Avoid_: Software skill, platform
 
 **Line evidence**:
-The working behind one Bullet's exact wording: the raw data it came from, how the result was worked out, whether it is exact or estimated, and the job seeker's part against the team's. It lets a Bullet rest on the work itself instead of a confirmed Fact (#812); the Approve press confirms it. A changed wording needs new Line evidence.
+The working behind one Bullet's exact wording: the raw data it came from, how the result was worked out, whether it is exact or estimated, and the job seeker's part against the team's. It lets a Bullet rest on the work itself instead of a confirmed Fact (#812); the Approve press confirms it. A changed wording needs new Line evidence. Since #1134 it is a tool, not a gate: a Bullet may rest on a scenario the job seeker picked instead (ADR 0011).
 _Avoid_: Evidence (that is the agent's reading of outside checks, #754), proof, citation
 
 **Line drill**:
-The two tests a Bullet resting on Line evidence passes before it ships: a second agent recomputes its number blind from the raw data, and a cold mock interviewer cross-examines the job seeker on it, grading hold, soften or cut. The job seeker makes the call; new wording is drilled again.
+The tests a Bullet resting on Line evidence passes before it ships: a second agent recomputes its number blind from the raw data; a Bullet with no number is instead cross-examined by a cold mock interviewer, grading hold, soften or cut, and the job seeker makes the call. A number counted from the work data ships on its recompute alone (#1035 D5). New wording is checked again. Since #1134 the drill is a tool the job seeker may ask for, not a gate on a line (ADR 0011).
 _Avoid_: Mock interview (that is the whole interview, not one line), test
 
 **Derived figure**:
@@ -183,7 +211,7 @@ A number on a Resume that the builder works out from the numbers stored in Facts
 _Avoid_: Calculated number, metric
 
 **Read-back**:
-The agent's restatement of what it took from the job seeker's words, which the job seeker confirms or corrects. Nothing is a Fact before that. One Read-back covers everything drafted from a source at once; the job seeker answers the whole batch in one reply, and each item in it is confirmed or corrected on its own.
+The agent's restatement of what it took from the job seeker's words, which the job seeker confirms or corrects. Nothing is a Fact before that. One Read-back covers everything drafted from a source at once; the job seeker answers the whole batch in one reply, and each item in it is confirmed or corrected on its own. A gap in what the job seeker said (a tool, date, duration, who did it) is filled by Claude from how the work is normally done and read back as a plain Fact, with a private note of what was filled; Claude asks only when a claim is itself unclear or contradicts a confirmed row (#1116, reversing #28).
 _Avoid_: Recap, summary
 
 **Capture page**:
@@ -202,7 +230,7 @@ _Avoid_: Block, group
 A Resume's record, per Section, of every confirmed Experience (or Skill) it used and every one it left out, each left-out one with its reason and the Facts behind it. Logged with the Resume, so a Section passed over unread shows in the log.
 
 **Viewpoint**:
-A view the job seeker holds on their field, confirmed in their own words. It is an opinion, not something that happened, so it is never a Fact; a Document may state it as their view, and ties it to the Facts that show it in practice.
+A view the job seeker holds on their field, confirmed in their own words. It is an opinion, not something that happened, so it is never a Fact; a Document may state it as their view, and ties it to the Facts that show it in practice. Its **stance** says how they hold it: *saw* (watched it happen), *believe* (their own view) or *quoting* (someone else's words, naming who said it and where). A *did* claim is a Fact, never a Viewpoint. A Bullet rests on Facts; a *saw* or *believe* Viewpoint may ride on it as one belief clause, only with a link to a Fact that Bullet cites, and a *quoting* one never does (#1103, reversing #1075 D2).
 _Avoid_: Belief, philosophy, learning (a learning comes from one Experience's own work)
 
 **Goal**:
@@ -238,8 +266,12 @@ One contract with a Client, from its start to its close. Finished Engagements fe
 _Avoid_: Contract, project, gig
 
 **Self-assessment**:
-The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it appears only in a Private Document.
+The job seeker's own judgment of their strengths and weaknesses, drawn from evidence in the Portfolio and confirmed by them in their own words. It is a judgment, not something that happened, so it is never a Fact, and it appears only in a Private Document, apart from a Profile statement.
 _Avoid_: SWOT, profile, review
+
+**Profile statement**:
+A line in the job seeker's own words on what they can do, are focused on or want, kept by them on a Read-back and stored as a confirmed viewpoint, goal or capability (never a weakness). It is the one Self-assessment a Sent Document shows: a Resume prints it in the Summary's profile line and behind a Skills item, as "can do" or "focused on" wording, with no event, number, ownership verb or experience claim, and every Claim limit binds it. What happened stays in Bullets (#1035); a goal or capability never rides on one, and a Viewpoint rides on a Bullet only with its Fact (#1103).
+_Avoid_: Profile (alone: the skill profile is ESCO's), bio, about-me
 
 **Side note**:
 A one-cell table Claude writes in a reply, opening with 🔔 and a topic, for anything beside the main point (a hook message, a silent ignore, a problem). Each one also becomes a Catch, its `· 💡 <suggestion>` ending as the tip (#570).

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, SENT_DOCUMENT_SQL } from "./schema";
 import { createSchema, COMPETENCY_SEED_SQL } from "../portfolio/schema";
 import { logDocument, sectionSurvey, standingApplication, leftOffBase, SURVEY_SECTIONS, type FitCheckEntry } from "./log";
-import { applyJob, fitData, renderFitPage, repeatWarnings, skipJob, submitFit, yearsReason, type FitFile } from "./fit-page";
+import { applyJob, DECIDE_SCRIPT, fitData, repeatWarnings, skipJob, submitFit, yearsReason, type FitFile } from "./fit-page";
 
 const TMP = mkdtempSync(join(tmpdir(), "fit-page-test-"));
 afterAll(() => rmSync(TMP, { recursive: true, force: true }));
@@ -87,15 +87,12 @@ test("fitData refuses a Fit check sendBase would refuse, and an unknown Fact or 
   expect(() => fitData(p, nav, file({ applicationId: 9 }))).toThrow(/no Application #9/);
 });
 
-test("the page has the six tabs, the counts, the posting, and escapes what it shows", () => {
-  const html = renderFitPage(fitData(portfolio(), navigator(), file()));
-  for (const tab of ["Decide", "On the Resume (1)", "Left off (1)", "Gaps (1)", "Posting", "Your list (0)"]) expect(html).toContain(`>${tab}</button>`);
-  expect(html).toContain("CRM &lt;admin&gt; skills");
-  expect(html).toContain("We need 5+ years of sales.\nCRM &lt;admin&gt; skills.");
-  expect(html).not.toContain("<admin>");
-  expect(html).toContain('value="Requires 5 years"');
-  expect(html).toContain("Fact 234 · ownership solo");
-  expect(html).toContain("1 Fact behind it");
+test("fitData carries the posting, the skip reason and each need's Facts for the one review page (#1010)", () => {
+  const d = fitData(portfolio(), navigator(), file());
+  expect(d.share.postingText).toBe("We need 5+ years of sales.\nCRM <admin> skills.");
+  expect(d.skipReason).toBe("Requires 5 years");
+  expect(d.entries.map((e) => e.section).sort()).toEqual(["gap", "left", "on"]);
+  expect(d.facts[234].ownership).toBe("solo");
 });
 
 test("the Decide tab warns of a need left off in 3 Fit checks, this Job included", () => {
@@ -104,12 +101,12 @@ test("the Decide tab warns of a need left off in 3 Fit checks, this Job included
   const send = (applicationId: number) => submitFit(nav, file({ applicationId }), "2026-10-21T09:00:00Z");
   send(2);
   expect(repeatWarnings(nav, fit, 1)).toEqual([]);
-  expect(renderFitPage(fitData(p, nav, file()))).not.toContain("Left off in 3 Fit checks");
+  expect(fitData(p, nav, file()).warnings).toEqual([]);
   send(3);
   const warnings = repeatWarnings(nav, fit, 1);
   expect(warnings.map((w) => w.requirement)).toEqual(["Event marketing"]);
   expect(warnings[0].earlier.map((e) => e.company).sort()).toEqual(["Acme", "Beta"]);
-  expect(renderFitPage(fitData(p, nav, file()))).toContain("Left off in 3 Fit checks");
+  expect(fitData(p, nav, file()).warnings.map((w) => w.requirement)).toEqual(["Event marketing"]);
 });
 
 test("Apply keeps the Application prospect and refuses one that is not", () => {
@@ -151,14 +148,7 @@ test("submit refuses a skipped Job and a Fit check that does not hold", () => {
 });
 
 test("a company name cannot close the page's inline script", () => {
-  const nav = navigator();
-  nav.run("UPDATE applications SET company = 'Evil</script><img src=x onerror=alert(1)>' WHERE id = 1");
-  const html = renderFitPage(fitData(portfolio(), nav, file()));
-  expect(html).not.toContain("</script><img");
-  expect(html.match(/<\/script>/g)?.length).toBe(3); // the Tailwind tag, the page's own script and the This annoys me script
-  expect(html).toContain("Evil\\u003c/script\\u003e");
-});
-
-test("the page carries the This annoys me button", () => {
-  expect(renderFitPage(fitData(portfolio(), navigator(), file()))).toContain("annoys-btn");
+  const js = DECIDE_SCRIPT({ id: 1, company: "Evil</script><img src=x onerror=alert(1)>", jobTitle: "x", status: "prospect" });
+  expect(js).not.toContain("</script>");
+  expect(js).toContain("Evil\\u003c/script\\u003e");
 });

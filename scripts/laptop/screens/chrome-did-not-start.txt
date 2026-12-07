@@ -1,10 +1,11 @@
 Navigator browser                              updated 00:49
 
-  Chrome      !!  Chrome didn't start.
-                  Close every Navigator Chrome window, then double-click
-                  Navigator browser again.
-  Link to VM  ..  Not connected yet.
-  Pages       OK  No problems.
+  Chrome        !!  Chrome didn't start.
+                    Close every Navigator Chrome window, then double-click
+                    Navigator browser again.
+  Claude Chrome ..  Checking Claude's own Chrome.
+  Link to VM    ..  Not connected yet.
+  Pages         OK  No problems.
 
 Claude can't use Chrome yet. Do what the Chrome row says, press Enter, then
 double-click Navigator browser again.

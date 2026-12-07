@@ -107,8 +107,10 @@ export const badge = { in: "badge-success", partly: "badge-warning", out: "badge
 export const whoBadge = (who: string) => `<span class="badge badge-sm badge-outline">${esc(who)}</span>`;
 export const needTags = (needs: string[]) => [...new Set(needs)].map((n) => `<span class="badge badge-xs badge-outline">${esc(n)}</span>`).join(" ");
 
-// The act panel every item carries: an action, a note, and for a thought its
-// kind and reach (a comment on one bullet may be meant for more than it).
+// The act panel every item carries: an action, a note, and its reach (a
+// comment on one bullet may be meant for more than it). No Kind or Reach menu
+// (#1010 D10, reversing #230 I1): the reach is a chip that starts at "Claude
+// picks" and changes on each tap; Claude reads the kind from the note.
 export function actPanel(itemId: string, label: string, section: string, opts: { actions?: string[]; reaches?: string[]; hint?: string } = {}): string {
   const actions = opts.actions ?? ["Bring in", "Take out", "Swap", "Reword", "Never use", "Comment"];
   const reaches = opts.reaches ?? ["this item", "this section", "every Resume (a rule)"];
@@ -118,8 +120,7 @@ export function actPanel(itemId: string, label: string, section: string, opts: {
     <div class="flex flex-wrap gap-2">${actions.map((a) => `<label class="flex items-center gap-1"><input type="radio" class="radio radio-xs" name="a-${esc(itemId)}" value="${esc(a)}"${a === "Comment" ? " checked" : ""}>${esc(a)}</label>`).join("")}</div>
     <textarea class="textarea textarea-xs w-full" placeholder="${esc(opts.hint ?? "Your note: what to change, swap with what, or your thought")}"></textarea>
     <div class="flex flex-wrap gap-2 items-center">
-      <label class="flex items-center gap-1">Kind <select class="select select-xs w-auto kind"><option>note</option><option>idea</option><option>pain point</option><option>critique</option></select></label>
-      <label class="flex items-center gap-1">Reach <select class="select select-xs w-auto reach">${reaches.map((r) => `<option>${esc(r)}</option>`).join("")}</select></label>
+      <button type="button" class="badge badge-outline cursor-pointer reach" data-reaches="${esc(JSON.stringify(["Claude picks", ...reaches]))}" data-reach="Claude picks" title="Tap to change how far this note reaches">reach: Claude picks</button>
       <button type="button" class="btn btn-xs btn-primary add">Add to my list</button>
       <button type="button" class="btn btn-xs why">Why?</button>
     </div>
@@ -208,11 +209,17 @@ document.addEventListener('click', (ev) => {
     id: panel.dataset.item, label: panel.dataset.label, section: panel.dataset.section,
     action: (panel.querySelector('input[type=radio]:checked') || {}).value || 'Comment',
     note: panel.querySelector('textarea').value.trim(),
-    kind: panel.querySelector('.kind').value, reach: panel.querySelector('.reach').value,
+    kind: 'note', reach: panel.querySelector('.reach').dataset.reach,
   });
+  const chip = ev.target.closest('.reach');
+  if (chip) {
+    const all = JSON.parse(chip.dataset.reaches), next = all[(all.indexOf(chip.dataset.reach) + 1) % all.length];
+    chip.dataset.reach = next; chip.textContent = 'reach: ' + next; return;
+  }
   if (ev.target.closest('.add')) {
     list.push(pick()); render();
     panel.querySelector('textarea').value = ''; panel.open = false;
+    const chip = panel.querySelector('.reach'); chip.dataset.reach = 'Claude picks'; chip.textContent = 'reach: Claude picks';
   } else if (ev.target.closest('.why') && window.lavish) {
     const c = pick();
     window.lavish.queuePrompt(${o.whyPrompt}, { tag: 'why', text: 'Why? ' + c.label, element: panel, data: { item: c.id } });

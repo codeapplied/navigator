@@ -20,7 +20,7 @@ export interface Change {
 function groupsOf(r: ResumeContent): Group[] {
   const groups: Group[] = [];
   for (const s of r.sections) {
-    if (s.type === "summary") groups.push({ name: "Summary", lines: [{ key: "summary", ...s.claim }] });
+    if (s.type === "summary") groups.push({ name: "Summary", lines: [{ key: "summary", ...s.claim }, ...(s.profileLine ? [{ key: "profile line", text: s.profileLine.text, facts: [] }] : [])] });
     else if (s.type === "experience" || s.type === "projects" || s.type === "leadership")
       for (const e of s.entries) groups.push({ name: e.org, lines: [{ key: "title bar", text: `${e.title} | ${e.dates}${e.about ? ` | ${e.about.text}` : ""}`, facts: [] }, ...e.bullets] });
     else if (s.type === "education")

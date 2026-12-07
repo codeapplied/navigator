@@ -17,6 +17,18 @@ each cited Fact's statement and numbers as they were when the Document was
 approved, as that Document's own audit record, not a second home for career
 context.
 
+The Question bank (#981) is a second `navigator.db` exception of the same
+kind: `question` (each form question word for word, its limit and type, the
+Application it came from) and `answer_version` (one row per round of an
+answer: text, what changed and why, the reader's traits and scores, the job
+seeker's approval, the private moves note, sent or not, the Application's
+reply, and the tags question type, Title family, company stage, industry).
+It holds the job seeker's own answers, not career context. Write a round and
+find a starting version with `scripts/documents/question-bank.ts`. `job_scorecard`
+(#982) holds each Application's scorecard the blind reader scores against, and
+the reader's adjective count and full output sit on `answer_version`; read and
+write them with `scripts/documents/scorecard.ts` (`docs/agents/answer-review.md`).
+
 ## The confirm rule
 
 Nothing is a Fact, a piece of context, a Claim limit, a Self-assessment item,
@@ -32,12 +44,12 @@ same `readback_id`, and each is confirmed or corrected on its own in the
 job seeker's one reply.
 
 A `BEFORE UPDATE OF status` trigger on each confirmable table refuses
-confirmation while anything is still unresolved:
+confirmation while anything is still unresolved. An unknown owner, date or number precision is not one (#1116, reversing #28): Claude fills the gap from how the work is normally done, sets `ownership`, `happened_on`/`happened_precision` and each number's `precision` (`approx` for an estimate, its assumptions in `basis_note`), and keeps what it filled in the Fact's private `inferred_note`, never printed on a card or the Resume. Claude asks only when a claim is itself unclear or contradicts a confirmed row.
 
 | table | also blocks confirmation on |
 |---|---|
-| `fact` | `ownership='unknown'`; `happened_precision='unknown'`; any linked `fact_number` with `precision='unknown'` |
-| `context` | `happened_precision='unknown'` |
+| `fact` | (read-back only) |
+| `context` | (read-back only) |
 | `claim_limit` | (read-back only) |
 | `attribute` | no cited evidence, **except** `kind='weakness'`: an opinion-only Weakness confirms with none |
 | `artifact` | `own_work` still NULL |
@@ -65,7 +77,8 @@ credential, NULL until classified). Its source quotes are in
 **`fact_number`** holds its numbers (`value`, `unit`, `precision`: exact/
 approx/at_least/at_most, `basis`: documented/recalled, `as_of`, and
 `basis_note` for where a documented number came from when no copy is held,
-e.g. "company work files, not held").
+e.g. "company work files, not held"). A fact's `inferred_note` is Claude's private record of what it filled in (#1116).
+**`benchmark`** (#1116): an outside figure (industry standard, publication, news) with `source_name`, `source_url`, `source_date` and `fetched_on`; never the job seeker's own result, linked to no `fact_number`, never printed as theirs.
 
 **`context`**: layer 2, narrative context (`section`: situation/process/
 tools/result/learned, `body`). Learnings live here as `section='learned'`.
@@ -103,10 +116,9 @@ refuses a `pattern` that doesn't compile and writes nothing.
 
 **`skill`** / **`skill_fact`**: `kind` is `skill` (an ability: CRM data
 hygiene) or `tool` (a named product: Pipedrive). `profile_skill_id` names
-the one profile skill a Skill stands for (#756). A Skill prints on own work
-through the profile; a Tool once a Bullet on the page cites a confirmed Fact
-it is linked to via `skill_fact` (Quality bar K1). `proficiency` is never
-printed.
+the one profile skill a Skill stands for (#756). A Skill or a Tool prints
+once a confirmed Fact is linked to it via `skill_fact` (a guide since #1134,
+not a check; Quality bar H7 is retired). `proficiency` is never printed.
 
 **`tag`** / **`experience_tag`**: domain tags (EV, e-commerce, procurement).
 The agent's own labels, no confirm step.
@@ -130,6 +142,22 @@ manual, not the important"), not something that happened. `experience_id`
 optionally names where it formed. Sourced via **`viewpoint_source`**;
 **`viewpoint_fact`** links the Facts that show it in practice. A lesson from
 one Experience's own work stays a `context` row, `section='learned'`.
+`stance` (#1076) is `saw`, `believe` or `quoting`; NULL until read back (every
+row made before #1076). `quoting` needs `speaker_party_id` (a `party` row) and
+`source_artifact_id` (an `artifact` row holding the speaker's own words): the
+`viewpoint_quoting_gate_*` triggers refuse it otherwise. A `did` claim is a
+`fact`, so `stance` has no `did`. A `saw` or `believe` viewpoint may ride on a
+Resume Bullet, one per Bullet, only when `viewpoint_fact` links it to a Fact
+that Bullet cites (`builder_viewpoint_fact`; read by hand, no check since
+#1134 D3; #1103, reversing #1075 D2); a `quoting` one never does. A goal
+or attribute stays in the profile line and Skills.
+`endorsement` (#1104) is `agree`, `partly`, `curious` or `reject`, apart from
+`stance`; NULL until read back. `agree` and `partly` need a confirmed Read-back
+(`viewpoint_endorsement_gate_*`); a rejected claim stays a viewpoint with
+`reject`. `viewpoint_source.locator` is the quote's place in its source (a
+timestamp or paragraph). The job seeker's why is a `viewpoint_source` on the
+reply's own_words chunk. `bun scripts/portfolio/influences.ts` lists speakers
+whose quoted claims were agreed or partly agreed, by source: no table.
 
 **`goal`**: something the job seeker wants to `learn`, `build` or become
 (`role`), with `progress` open/done/dropped; `experience_id` is set once it
@@ -138,7 +166,18 @@ is done and has become an Experience. Sourced via **`goal_source`**.
 A viewpoint or goal is read back with the Experience its source chunk was
 told under.
 
-**`open_question`**: an unknown becomes a question here, never a guess.
+**Profile statements** (#1035, `CONTEXT.md`) need no table of their own
+(D4): a line of the job seeker's own on what they can do is an `attribute`
+(`capability` or `working_style`, its `attribute_evidence` quoting the line
+itself), a view on their field a `viewpoint`, a role or focus they want a
+`goal` (`kind='role'`). Notes about the whole person, not one job, are told
+under the latest job's Experience (where every viewpoint so far sits), so
+that Experience's Claim limits bind them too. Only a confirmed row, never a
+weakness, may print, and on a Resume only (read by hand, no check since #1134 D3). A line no kept wording can say without a Fact (an event,
+a number, "experience at", a tool) stays a Private-only row or becomes a
+Fact through its own source.
+
+**`open_question`**: a claim that is itself unclear, or contradicts a confirmed row, becomes a question here. A missing tool, date, duration or owner does not: Claude fills it (#1116).
 
 **`evidence`** (#754): what others already checked, read by the agent: a
 course's published outcomes (`kind='programme'`, `fact_id`), an O*NET
@@ -197,7 +236,10 @@ no confirm step, no Read-back. Its one builder view is
   goals. `verdict` is the job seeker's strike or keep on a gap.
 - **`skill_level`** / **`skill_level_move`**: written only by
   `bun scripts/portfolio/profile.ts reread "<words>"`. Each kind
-  (programme, role, outcome) counts once, at its best reading. A level
+  (programme, role, outcome) counts once: a programme or role at its best
+  reading, own work at its second-best file, so one file alone sets no
+  level and shows in `kinds` as `outcome <n> (1 file)`, still own work
+  for printing (#989). A level
   stands where two kinds reach it, at the higher level both reach;
   `start_level` is the degree's estimate (best programme reading). One kind
   alone is `single_source`, with no level. A top kind more than 1 level
@@ -213,8 +255,7 @@ no confirm step, no Read-back. Its one builder view is
 
 **Printing (#756)**: `builder_skill_profile` gives each Skill or Tool its
 profile skill, `whole_person` (its group, unless a trade skill) and
-`own_work` (an outcome reading backs it). Quality bar K1 holds the three
-tiers: own work prints, an episode shows in a Bullet, a degree or role alone
+`own_work` (an outcome reading backs it). The three tiers (H7, retired as a gate by #1134, stay a guide): a linked confirmed Fact prints (#1056), an episode shows in a Bullet, a degree or role alone
 is background only (`docs/research/resume-implied-skills.md`).
 
 `profile.ts gaps` lists the readings waiting on strike or keep, `single`
@@ -275,7 +316,8 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_experience_tag`: an Experience's domain tags
 - `builder_framing`: a saved Framing's Bullets, confirmed Facts only
 - `builder_workstream`: a Workstream's confirmed Facts
-- `builder_viewpoint`, `builder_goal`: confirmed viewpoints and goals
+- `builder_viewpoint`, `builder_goal`: confirmed viewpoints (with `stance`, `endorsement`, speaker and source) and goals
+- `builder_viewpoint_fact`: a confirmed viewpoint's links to confirmed Facts (#1103)
 - `builder_line_evidence`, `builder_line_drill`, `builder_line_recompute`: every
   Line evidence record and its drills and recomputes, confirmed or not: the
   Approve press confirms a record after `verify` runs, so `verify` checks the

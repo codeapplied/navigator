@@ -14,22 +14,21 @@ import { currentBase } from "./log";
 // fragment of the Resume line that shows it, copied verbatim. A code absent
 // here isn't shown. market-check.test.ts fails when a fragment leaves the Resume.
 export const ON_RESUME: Record<string, [1 | 2, string]> = {
-  "crm-admin": [2, "Audited all 222 Pipedrive CRM fields"],
-  enrichment: [2, "lead-enrichment waterfall in Clay, Hunter, RocketReach and HubSpot"],
-  outbound: [2, "Ran most outbound with Pipedrive sequences"],
-  "lead-qualification": [2, "Scored and routed inbound leads"],
-  "gtm-automation": [2, "Automated CRM workflows and integrations"],
-  "python-sql-apis": [2, "through the Pipedrive and Azure APIs"],
-  "funnel-analysis": [2, "funnel reports in Pipedrive Insights"],
-  experiments: [2, "set the live price from an A/B test"],
-  "marketplace-growth": [2, "Built the Amazon catalogue end to end"],
-  "top-school": [2, "IIT Madras B.Tech/M.Tech"],
-  "reporting-bi": [1, "BI dashboards and funnel reports in Pipedrive Insights"],
-  "financial-modelling": [1, "Modeled the cost floor for 4 Amazon pack sizes"],
-  "ai-fluency": [1, "with an AI agent (Claude Code)"],
-  "customer-communication": [1, "drew external replies on 61 of 132 outreach and partnership threads"],
-  "sales-experience": [1, "pitched 150 new B2B accounts"],
-  "cross-team": [1, "4-person B2B sales team"],
+  "crm-admin": [2, "I audited all 222 fields"],
+  enrichment: [2, "7,670 projects became 634 CRM contacts and 309 leads"],
+  outbound: [2, "ran sequences from their own mailboxes"],
+  "lead-qualification": [2, "I scored about 1,000 on fit and BANT into hot, warm and cold tiers"],
+  "gtm-automation": [2, "scripted 1,340 contacts and 427 organizations into the CRM by API"],
+  "python-sql-apis": [1, "374 records pulled by API into SQLite"],
+  "funnel-analysis": [1, "about 60 replies, 3 demos"],
+  experiments: [1, "set up an A/B test"],
+  "marketplace-growth": [2, "published 10+ SKUs by bulk upload"],
+  "top-school": [2, "(IIT Madras, IIM Udaipur)"],
+  "reporting-bi": [1, "Dashboarding and reporting"],
+  "financial-modelling": [1, "I modeled fees for 4 pack sizes"],
+  "ai-fluency": [1, "a Claude Code waterfall over Clay, Hunter and web search"],
+  "customer-communication": [1, "about 60 replies"],
+  "sales-experience": [1, "I cold-pitched 150 businesses"],
 };
 
 // Confirmed Portfolio Facts that back each code, hand-matched (#710 batch 1).

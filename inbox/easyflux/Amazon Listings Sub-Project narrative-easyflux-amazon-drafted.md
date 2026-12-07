@@ -1,3 +1,6 @@
+source: assistant-distillation
+origin: unconfirmed; text 98% inside narrative.md (check.ts, #1085), header shortened, route not recorded. Kept beside narrative.md by the job seeker's choice (#1082 D16)
+
 # Easy Flux Polymers — Amazon Listings Sub-Project
 # Private, full-detail narrative. 
 # ( this file is the prose distillation )

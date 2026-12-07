@@ -1,11 +1,15 @@
 // Tests for scripts/documents/review-page.ts: the Resume review page (#230).
 import { test, expect } from "bun:test";
-import { claimsOf, deciderOf, loadOutcomes, outcomesPath, ownerOf, renderReviewPage, shownLines, type FactView, type ReviewData } from "./review-page";
+import { mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fingerprint } from "../../resume/build";
+import { claimsOf, deciderOf, loadOutcomes, outcomesPath, ownerOf, printedFile, renderReviewPage, shownLines, type FactView, type ReviewData } from "./review-page";
 import { workingHash, type LineEvidence } from "../portfolio/line-evidence";
 
 test("deciderOf reads who left an entry out from the reason the build wrote", () => {
   expect(deciderOf("Claim limit 48: the job seeker keeps Subject Representative off every Resume")).toBe("job seeker");
-  expect(deciderOf("school-era score; W4 and E1-E4 keep school records off the base")).toBe("rule");
+  expect(deciderOf("school-era score; W4 and E1 keep school records off the base")).toBe("rule");
   expect(deciderOf("S2/ADR 0002: creative-direction trait fits no GTM engineering trait")).toBe("rule");
   expect(deciderOf("one year of a programme left; school-era")).toBe("Claude");
 });
@@ -110,6 +114,30 @@ test("given the printed pages, a Resume tab opens first with both markets as pri
   for (const src of ["AAA", "BBB", "CCC"]) expect(html).toContain(`data:image/png;base64,${src}`);
   expect(html).toContain('alt="INTERNATIONAL Resume, page 2"');
   for (const m of ["india", "international"]) expect(html).toContain(`href="data:application/pdf;base64,PDF" download="gtm-engineering-${m}.pdf">Download PDF</a>`);
+});
+
+test("each version shows its own build time in IST and its code, the PDF's fingerprint (#765)", () => {
+  const file = (name: string, sha256: string, builtAt: string) => ({ name, data: "data:application/pdf;base64,PDF", sha256, builtAt, json: { name: "x.json", sha256: "j" } });
+  const html = renderReviewPage(data(), {
+    india: { pages: ["data:image/png;base64,AAA"], file: file("r-I-draft.pdf", "ec85def3" + "0".repeat(56), "2026-11-13T04:51:00.000Z") },
+    international: { pages: ["data:image/png;base64,BBB"], file: file("r-G-draft.pdf", "a638255a" + "1".repeat(56), "2026-11-13T04:52:30.000Z") },
+  });
+  expect(html).toContain("Resume built 2026-11-13 10:21 IST · code ec85def3");
+  expect(html).toContain("Resume built 2026-11-13 10:22 IST · code a638255a");
+  expect(html.indexOf("code ec85def3")).toBeLessThan(html.indexOf('alt="INDIA Resume, page 1"'));
+});
+
+test("printed() reads the PDF's file time and its code matches build.ts fingerprint()", () => {
+  const dir = mkdtempSync(join(tmpdir(), "review-printed-"));
+  const pdf = join(dir, "r.pdf");
+  writeFileSync(pdf, "%PDF-1.4 not a real page");
+  writeFileSync(join(dir, "r.json"), "{}");
+  const when = new Date("2026-11-13T04:51:00.000Z");
+  utimesSync(pdf, when, when);
+  const { builtAt, sha256 } = printedFile(pdf);
+  expect(builtAt).toBe(when.toISOString());
+  expect(sha256.slice(0, 8)).toBe(fingerprint(pdf));
+  rmSync(dir, { recursive: true });
 });
 
 test("without printed pages there is no Resume tab, and Overview opens first", () => {

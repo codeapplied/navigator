@@ -67,10 +67,12 @@ flowchart TD
 | `scripts/vm/ship` | `open`: push, draft PR as the claim; `land`: auto-merge, checks, cleanup | #382, #918, #938 |
 | `scripts/vm/claims.ts` | the one reader of claims (open PRs) | #938 |
 | `scripts/vm/issue-window.sh` | `open` worktree and pane; `run` Claude and the `/exit` save; `watch` the build's states; `open --after` once per done | #340, #510, #559, #873, #883, #920, #924, #946 |
+| `scripts/vm/clear.ts` | the delete core: each leftover worktree or branch's verdict (safe, needs a look, blocked), and the one delete step (`/exit`, its sweep and the clean-up page call it): bundle, remove, log the undo; `restore` puts a logged clear back | #1001, #998, #1002 |
+| `scripts/vm/cleanup.ts` | the clean-up page, `c` in the Work map: every leftover by verdict, tick, dry run, `y` clears through `clear.ts`, `u` undoes one from the log | #1002, #998 |
 | `scripts/vm/next-issue.ts` | the parent's next pick in its family | #873 |
 | `scripts/vm/issue-brief.ts` | one read of all a start check searches | #383 |
 | `scripts/vm/issue-order.ts` | sets a parent's sub-issue order | #914 |
-| `scripts/vm/family.ts` | the family access matrix; `exit`, `resume`, `check` | #883, #924, #946 |
+| `scripts/vm/family.ts` | the family access matrix; `exit`, `resume`, `check`; `pair`, `unpair`, `pairs` for two of the job seeker's own chats | #883, #924, #946, #1101 |
 | `scripts/pane-tree.ts` | who opened which pane; `--lint` | #873 |
 | `scripts/scene.ts`, `scripts/scene-replay.ts`, `scripts/scene-live.ts` | the Scene: check, read-back, replay, live test | #891 |
 | `scripts/takeover/` | the start-check audit | #855 |
@@ -79,7 +81,7 @@ flowchart TD
 | `scripts/vm/tabs.ts`, `scripts/vm/navi-tab.sh` | `press +` notice, `✂`, the `+` profile | #520 |
 | `scripts/vm/pane-where.sh` | the strip atop each pane | #389, #390, #890 |
 | `scripts/vm/worktrees.ts` | every worktree's state, the 🧹 segment | #547, #521 |
-| `scripts/vm/workmap.ts` | the `Ctrl+b W` Work map | #521, #563 |
+| `scripts/vm/workmap.ts` | the `Ctrl+b W` Work map; `c` opens the clean-up page, 🌱 lists branches with no worktree | #521, #563, #1002 |
 | `scripts/trace.ts` | commits and issues behind a file's lines | #248 |
 | `scripts/choices.ts` | reads choices, notes answers, flips the label | #256, #863, #864 |
 | `scripts/relay/ask.ts` | a build's one way to ask | #864 |
@@ -108,7 +110,9 @@ flowchart TD
 | `.github/workflows/test.yml` | the required `test` check | #169, #170 |
 | `.github/workflows/assignee-follows-you-next.yml` | assignee follows `you-next` | #168 |
 | `.github/workflows/choices.yml`, `choices-timer.yml` | run `choices.ts` | #256 |
-| `.github/ISSUE_TEMPLATE/*.yml` | issue forms | #173 |
+| `.github/workflows/source-intake.yml` | scans a Source intake issue for secrets, adds its Scene (runs `intake-source.ts`) | #1120 |
+| `.github/workflows/voice-notes.yml` | scans a Voice notes issue for secrets (runs `voice-notes.ts scan`); `voice-notes.ts save <n>` saves the notes as `own_words` chunks at `issue <n>` | #1111 |
+| `.github/ISSUE_TEMPLATE/*.yml` | issue forms (the Source intake form is `3-source-intake.yml`, the Voice notes form `4-voice-notes.yml`) | #173, #1120, #1111 |
 | Navigator board (project 6) | Status, views, Insights | #104, #459, #940 |
 | `.claude/agents/yaarjoy-navi-pr-review.md` | fresh-eyes PR review | #528 |
 | `.claude/agents/whats-waiting.md` | the daily check | setup, #168, #498 |

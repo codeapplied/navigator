@@ -31,10 +31,10 @@ function seeded(): Database {
   return db;
 }
 
-test("lists one Experience's unconfirmed drafts, with what blocks each Fact and Artifact", () => {
+test("lists one Experience's unconfirmed drafts, with what blocks each Artifact (an unknown owner, date or number precision blocks no Fact, #1116)", () => {
   const p = pendingDrafts(seeded(), 1);
   expect(p.facts.map((f) => f.statement)).toEqual(["draft"]);
-  expect(p.facts[0].blockers).toEqual(["ownership", "date", "precision of records"]);
+  expect(p.facts[0].blockers).toEqual([]);
   expect(p.facts[0].numbers.map((n: any) => n.value)).toEqual([7670]);
   expect(p.context.map((c: any) => c.body)).toEqual(["a lesson"]);
   expect(p.artifacts.map((a: any) => [a.title, a.blockers])).toEqual([["public repo", ["own_work"]], ["private deck", ["own_work"]]]);
@@ -56,11 +56,11 @@ test("the summary counts pending drafts per Experience and leaves out Experience
   expect(pendingSummary(db).map((s) => s.experience_id)).toEqual([1]);
 });
 
-test("context with no date and a non-weakness attribute with no evidence carry the blockers their confirm gates enforce", () => {
+test("context with no date blocks nothing, and a non-weakness attribute with no evidence carry the blockers their confirm gates enforce", () => {
   const db = seeded();
   db.exec("INSERT INTO attribute (experience_id, kind, competency, statement) VALUES (1, 'weakness', 'initiative', 'opinion only')");
   const p = pendingDrafts(db, 1);
-  expect(p.context.map((c: any) => c.blockers)).toEqual([["date"]]);
+  expect(p.context.map((c: any) => c.blockers)).toEqual([[]]);
   expect(p.attributes.map((a: any) => [a.statement, a.blockers])).toEqual([["starts things", ["evidence"]], ["opinion only", []]]);
 });
 

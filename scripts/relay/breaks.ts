@@ -131,7 +131,8 @@ export function runBreaks(source = import.meta.dir, breaks = BREAKS): { name: st
     // choices.ts and its test; the saved-chat readers replay-refuse.ts uses.
     for (const f of ["choices.ts", "choices.test.ts", "waits.ts", "chats.ts", "slips.ts"]) cpSync(join(source, "..", f), join(tmp, "scripts", f));
     // The family line authority.ts reads (#897).
-    cpSync(join(source, "..", "vm", "family.ts"), join(tmp, "scripts", "vm", "family.ts"));
+    // and the pair module family.ts imports (#1101).
+    for (const f of ["family.ts", "family-pair.ts"]) cpSync(join(source, "..", "vm", f), join(tmp, "scripts", "vm", f));
     // The decision log authority.ts and brief.ts read the moved rows from, and next-issue.ts's family (#898).
     for (const f of ["decision-log.ts", "data-dir.ts", "data-snapshot.ts"]) cpSync(join(source, "..", f), join(tmp, "scripts", f));
     // next-issue.ts reads the claims (#938).

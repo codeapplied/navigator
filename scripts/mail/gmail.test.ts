@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { accessToken, buildAuthUrl, challengeOf, explainRefreshError, recordSignIn, codeFromRedirect, formatRows, newPending, parseEnv, REDIRECT, SCOPE } from "./gmail";
+import { accessToken, buildAuthUrl, challengeOf, explainRefreshError, recordSignIn, codeFromRedirect, formatRows, mailText, newPending, parseEnv, REDIRECT, SCOPE } from "./gmail";
 
 test("parseEnv reads KEY=value lines and keeps '=' inside a value", () => {
   expect(parseEnv("A=1\nB=x=y\n\nnoequals\n")).toEqual({ A: "1", B: "x=y" });
@@ -34,6 +34,53 @@ test("codeFromRedirect refuses another sign-in's state, a refusal and a missing 
 test("formatRows prints IST and keeps each mail on one line", () => {
   const out = formatRows([{ date: "Mon, 02 Nov 2026 12:00:00 +0000", from: "A <a@x.com>", subject: "Hi\nthere\tfriend" }]);
   expect(out).toBe("2 Nov 2026, 17:30 IST | A <a@x.com> | Hi there friend");
+});
+
+const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64url");
+
+test("mailText takes the plain part of a multipart mail and decodes it", () => {
+  const payload = { mimeType: "multipart/alternative", parts: [
+    { mimeType: "text/plain", body: { data: b64("Hello\nsecond line") } },
+    { mimeType: "text/html", body: { data: b64("<p>Hello</p>") } },
+  ] };
+  expect(mailText(payload)).toBe("Hello\nsecond line");
+});
+
+test("mailText falls back to the html part with tags and entities stripped", () => {
+  const payload = { mimeType: "text/html", body: { data: b64("<style>x{}</style><p>Join us&nbsp;at 5 &amp; 6</p><br>Bye") } };
+  expect(mailText(payload)).toBe("Join us at 5 & 6\nBye");
+});
+
+test("mailText turns the numeric space entity into a space", () => {
+  expect(mailText({ mimeType: "text/html", body: { data: b64("<p>Thanks&#160;again</p>") } })).toBe("Thanks again");
+});
+
+test("mailText drops terminal escapes, C1 controls and bidi overrides but keeps line breaks", () => {
+  const evil = "ok\u001b[2J\u001b]0;pwn\u0007 line\r\nnext\u009b31m \u202eevil\u2066 tab\there";
+  expect(mailText({ mimeType: "text/plain", body: { data: b64(evil) } })).toBe("ok[2J]0;pwn line\nnext31m evil tab here");
+  expect(mailText({ mimeType: "text/html", body: { data: b64(`<p>${evil}</p>`) } })).toBe("ok[2J]0;pwn line\nnext31m evil tab here");
+});
+
+test("a header and a body lose direction marks, zero-width characters and line separators", () => {
+  const sneaky = "a\u200eb\u200fc\u2028d\u2029e\u061cf\u200b\u200c\u200dg\u2060h\ufeffi";
+  expect(formatRows([{ date: "d", from: sneaky, subject: "s" }])).toBe("d | a b c d e f g h i | s");
+  expect(mailText({ mimeType: "text/plain", body: { data: b64(sneaky) } })).toBe("abcdefghi");
+});
+
+test("formatRows strips C1 controls and bidi overrides from headers too", () => {
+  expect(formatRows([{ date: "d", from: "a\u009bb\u202ec", subject: "s\u007fx" }])).toBe("d | a b c | s x");
+});
+
+test("mailText finds a plain part nested inside another multipart", () => {
+  const payload = { mimeType: "multipart/mixed", parts: [
+    { mimeType: "multipart/alternative", parts: [{ mimeType: "text/plain", body: { data: b64("nested") } }] },
+    { mimeType: "application/pdf", filename: "a.pdf", body: { attachmentId: "x" } },
+  ] };
+  expect(mailText(payload)).toBe("nested");
+});
+
+test("mailText says so when a mail has no text part", () => {
+  expect(mailText({ mimeType: "multipart/mixed", parts: [] })).toBe("(no text part)");
 });
 
 test("formatRows keeps an unreadable date as text", () => {
@@ -128,6 +175,66 @@ test("accessToken turns Google's invalid_grant into the sign-in line", async () 
     await expect(accessToken(dir)).rejects.toThrow("Gmail sign-in expired: run `bun scripts/mail/gmail.ts login`");
   } finally {
     globalThis.fetch = realFetch;
+    rmSync(dir, { recursive: true });
+  }
+});
+
+// --- --attach: one file, covered by the --ok code ---
+import { draftCode, parseSendArgs, preview, readAttachment } from "./send-gate";
+
+test("an attachment makes multipart/mixed: the text part, then the file, both decoding back", () => {
+  const dir = mkdtempSync(join(tmpdir(), "attach-"));
+  try {
+    const file = join(dir, "CV.pdf");
+    const bytes = Buffer.from("%PDF-1.4 fake ✓");
+    writeFileSync(file, bytes);
+    const msg = decode(buildRaw({ ...d, attachment: readAttachment(file) }));
+    const boundary = msg.match(/boundary="([^"]+)"/)![1];
+    const parts = msg.split(`--${boundary}`);
+    expect(parts.length).toBe(4); // head, text, file, closing "--"
+    expect(parts[3].trim()).toBe("--");
+    const [textHead, textBody] = parts[1].trim().split("\r\n\r\n");
+    expect(textHead).toContain("text/plain; charset=UTF-8");
+    expect(Buffer.from(textBody.replace(/\r\n/g, ""), "base64").toString("utf8")).toBe("Line one\nLine two");
+    const [fileHead, fileBody] = parts[2].trim().split("\r\n\r\n");
+    expect(fileHead).toContain('Content-Type: application/pdf; name="CV.pdf"');
+    expect(fileHead).toContain('Content-Disposition: attachment; filename="CV.pdf"');
+    expect(Buffer.from(fileBody.replace(/\r\n/g, ""), "base64").equals(bytes)).toBe(true);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("the --ok code covers the attached file: another file or changed bytes need a new yes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "attach-"));
+  try {
+    const file = join(dir, "CV.pdf");
+    writeFileSync(file, "one");
+    const one = draftCode({ ...d, attachment: readAttachment(file) });
+    writeFileSync(file, "two");
+    expect(draftCode({ ...d, attachment: readAttachment(file) })).not.toBe(one);
+    expect(one).not.toBe(draftCode(d));
+    expect(draftCode(d)).toBe(draftCode({ ...d })); // no attachment: the code it always was
+    expect(preview({ ...d, attachment: readAttachment(file) })).toContain("Attached: CV.pdf (1 KB, sha256 ");
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("--attach takes one file; a name with a line break or quote, or a file over 5 MB, is refused", () => {
+  const base = ["--to", "a@b.co", "--subject", "s", "--body-file", "f"];
+  expect(parseSendArgs([...base, "--attach", "x.pdf"]).attach).toBe("x.pdf");
+  expect(parseSendArgs(base).attach).toBeUndefined();
+  expect(() => parseSendArgs([...base, "--attach", "x.pdf", "--attach", "y.pdf"])).toThrow("one --attach");
+  const dir = mkdtempSync(join(tmpdir(), "attach-"));
+  try {
+    writeFileSync(join(dir, 'a"b.pdf'), "x");
+    expect(() => readAttachment(join(dir, 'a"b.pdf'))).toThrow("quote");
+    writeFileSync(join(dir, "a\nb.pdf"), "x");
+    expect(() => readAttachment(join(dir, "a\nb.pdf"))).toThrow("refused");
+    writeFileSync(join(dir, "big.pdf"), Buffer.alloc(5 * 1024 * 1024 + 1));
+    expect(() => readAttachment(join(dir, "big.pdf"))).toThrow("over 5 MB");
+  } finally {
     rmSync(dir, { recursive: true });
   }
 });

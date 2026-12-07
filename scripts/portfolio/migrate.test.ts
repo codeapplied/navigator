@@ -145,6 +145,69 @@ test("replaces a view whose definition drifted from schema.ts", () => {
   expect(run().stdout).toContain("nothing to migrate");
 });
 
+test("adds viewpoint's stance, speaker and source to a db made before #1076, keeping confirmed rows with no stance", () => {
+  const dbPath = join(root, "portfolio.db");
+  const db = new Database(dbPath);
+  db.exec(
+    SCHEMA_SQL.replace(
+      "  readback_id INTEGER REFERENCES readback(id),\n  stance TEXT CHECK (stance IS NULL OR stance IN ('saw','believe','quoting')),\n  speaker_party_id INTEGER REFERENCES party(id),\n  source_artifact_id INTEGER REFERENCES artifact(id),\n  endorsement TEXT CHECK (endorsement IS NULL OR endorsement IN ('agree','partly','curious','reject'))\n);",
+      "  readback_id INTEGER REFERENCES readback(id)\n);",
+    ).replace(/CREATE TRIGGER viewpoint_(quoting|endorsement)_gate_\w+[\s\S]*?END;\n/g, ""),
+  );
+  db.exec(COMPETENCY_SEED_SQL);
+  db.exec("INSERT INTO experience (kind, org, title, start_date) VALUES ('job','Test Co','Tester','2026-01')");
+  db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'w')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-27T00:00:00Z')");
+  db.exec("INSERT INTO viewpoint (statement, status, readback_id) VALUES ('old view', 'confirmed', 1)");
+  expect(db.query("PRAGMA table_info(viewpoint)").all().some((c: any) => c.name === "stance")).toBe(false);
+  db.close();
+
+  const result = run();
+  expect(result.stderr).toBe("");
+  expect(result.exitCode).toBe(0);
+  for (const c of ["stance", "speaker_party_id", "source_artifact_id"]) expect(result.stdout).toContain(`added column viewpoint.${c}`);
+  expect(result.stdout).toContain("created viewpoint_quoting_gate_insert");
+  const after = new Database(dbPath);
+  expect(after.query("SELECT statement, status, stance FROM builder_viewpoint").all()).toEqual([{ statement: "old view", status: "confirmed", stance: null }]);
+  expect(() => after.exec("INSERT INTO viewpoint (statement, stance) VALUES ('q', 'quoting')")).toThrow("quoting needs a speaker and a source");
+  after.close();
+  expect(run().stdout).toContain("nothing to migrate");
+});
+
+test("adds viewpoint.endorsement and viewpoint_source.locator to a db made before #1104, keeping rows with both empty", () => {
+  const dbPath = join(root, "portfolio.db");
+  const db = new Database(dbPath);
+  db.exec(
+    SCHEMA_SQL.replace(
+      "  source_artifact_id INTEGER REFERENCES artifact(id),\n  endorsement TEXT CHECK (endorsement IS NULL OR endorsement IN ('agree','partly','curious','reject'))\n);",
+      "  source_artifact_id INTEGER REFERENCES artifact(id)\n);",
+    )
+      .replace("  quote TEXT NOT NULL,\n  locator TEXT\n);", "  quote TEXT NOT NULL\n);")
+      .replace(/CREATE TRIGGER viewpoint_endorsement_gate_\w+[\s\S]*?END;\n/g, ""),
+  );
+  db.exec(COMPETENCY_SEED_SQL);
+  db.exec("INSERT INTO experience (kind, org, title, start_date) VALUES ('job','Test Co','Tester','2026-01')");
+  db.exec("INSERT INTO chunk (experience_id, raw_text) VALUES (1, 'w')");
+  db.exec("INSERT INTO readback (chunk_id, confirmed_at) VALUES (1, '2026-09-27T00:00:00Z')");
+  db.exec("INSERT INTO viewpoint (statement, status, readback_id) VALUES ('old view', 'confirmed', 1)");
+  db.exec("INSERT INTO viewpoint_source (viewpoint_id, chunk_id, quote) VALUES (1, 1, 'q')");
+  expect(db.query("PRAGMA table_info(viewpoint)").all().some((c: any) => c.name === "endorsement")).toBe(false);
+  db.close();
+
+  const result = run();
+  expect(result.stderr).toBe("");
+  expect(result.exitCode).toBe(0);
+  expect(result.stdout).toContain("added column viewpoint.endorsement");
+  expect(result.stdout).toContain("added column viewpoint_source.locator");
+  expect(result.stdout).toContain("created viewpoint_endorsement_gate_insert");
+  const after = new Database(dbPath);
+  expect(after.query("SELECT statement, endorsement FROM builder_viewpoint").all()).toEqual([{ statement: "old view", endorsement: null }]);
+  expect(after.query("SELECT quote, locator FROM viewpoint_source").all()).toEqual([{ quote: "q", locator: null }]);
+  expect(() => after.exec("INSERT INTO viewpoint (statement, endorsement) VALUES ('x', 'agree')")).toThrow("endorsement needs a confirmed read-back");
+  after.close();
+  expect(run().stdout).toContain("nothing to migrate");
+});
+
 test("fails loudly on a schema.ts column it has no migration for", () => {
   const dbPath = join(root, "portfolio.db");
   const db = new Database(dbPath);

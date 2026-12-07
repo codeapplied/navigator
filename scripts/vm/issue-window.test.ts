@@ -11,6 +11,10 @@ const root = join(dir, "repo");
 const bin = join(dir, "bin");
 const log = join(dir, "calls.log");
 const wt = join(root, ".claude/worktrees/issue-7-demo");
+// A bare repo stands in for GitHub and gh-app's mirror: the fake push really pushes there, so the delete core
+// (clear.ts, #1001) reads what GitHub holds after its fetch.
+const mirrors = join(dir, "mirrors");
+const ghRepo = join(mirrors, "navigator.git");
 
 // Fake tmux logs each call; list-clients answers from $dir/clients, list-panes from $dir/panes,
 // pane %77 is gone, any other pane answers its own id; split-window and new-session print the new pane %9, has-session says yes when $dir/tab-exists is there, display-message gives pane %N the address u:0.N.
@@ -37,7 +41,8 @@ exit "$c"`));
 // Fake gh-app answers the PR lookup with the first line of $dir/pr (each call takes one line, the
 // last one stays), or fails when there is none; the change map lookup answers the count in $dir/map, else 0.
 writeFileSync(join(bin, "gh-app"), fake(`echo "gh-app $*" >> "${log}"
-if [ "$1" = git ]; then exit $(cat "${dir}/push-code" 2>/dev/null || echo 0); fi
+if [ "$1 $2" = "git push" ]; then c=$(cat "${dir}/push-code" 2>/dev/null || echo 0); [ "$c" = 0 ] && git -C "${root}" push -q "${ghRepo}" "$5"; exit "$c"; fi
+if [ "$1" = git ]; then exit 0; fi
 if [ "$2 $3" = "pr create" ]; then exit 0; fi
 if [ "$2 $3" = "issue comment" ]; then exit 0; fi
 if [ "$2 $3" = "issue view" ] && [ "$6" = title ]; then cat "${dir}/title" 2>/dev/null; exit 0; fi
@@ -71,7 +76,8 @@ function run(...args: string[]) { return runWith(undefined, ...args); }
 function runWith(keys: string | undefined, ...args: string[]) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], {
     env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
-      FAMILY_PROC: join(dir, "no-proc"), ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", ISSUE_WATCH_ANSWERS: join(bin, "answers"), ISSUE_WINDOW_SHIP: join(bin, "ship"), ...extraEnv, NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
+      FAMILY_PROC: join(dir, "no-proc"), ISSUE_WATCH_EVERY: "0", ISSUE_WINDOW_LINE: "514", ISSUE_WATCH_ANSWERS: join(bin, "answers"), ISSUE_WINDOW_SHIP: join(bin, "ship"),
+      NAVI_CLEAR_REPOS: root, NAVI_CLEAR_MIRRORS: mirrors, NAVI_CLEAR_PRS: join(dir, "open-prs.json"), NAVI_CLEAR_DIR: join(dir, "bundles"), ...extraEnv, NAVI_TABS_DIR: join(dir, "tabs"), CLAUDE_WAITING_DIR: waitingDir,
       GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
       GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
     stdin: keys === undefined ? "ignore" : Buffer.from(keys), stdout: "pipe", stderr: "pipe",
@@ -101,6 +107,11 @@ beforeEach(() => {
   mkdirSync(root, { recursive: true });
   for (const a of [["init", "-q", "-b", "main"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "start"],
     ["update-ref", "refs/remotes/origin/main", "HEAD"]]) git(...a);
+  rmSync(mirrors, { recursive: true, force: true });
+  rmSync(join(dir, "bundles"), { recursive: true, force: true });
+  Bun.spawnSync(["git", "init", "-q", "--bare", "-b", "main", ghRepo]);
+  git("push", "-q", ghRepo, "main");
+  writeFileSync(join(dir, "open-prs.json"), "[]");
   writeFileSync(join(dir, "clients"), "100 %1\n200 %4\n");
   writeFileSync(join(dir, "panes"), "%4 \n");
 });
@@ -242,6 +253,16 @@ test("run saves leftovers as a work-in-progress commit, pushes, opens a draft PR
   expect(calls()).toContain("Stopped at: WIP: chat ended with unsaved work (#7)");
 });
 
+test("run clears the branch the worktree holds when it was renamed after the worktree was made (#1126)", () => {
+  run("open", "7", "demo");
+  git("-C", wt, "branch", "-m", "issue-7-renamed");
+  const r = run("run", "7", "demo");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("worktree holds branch issue-7-renamed, not issue-7-demo");
+  expect(existsSync(wt)).toBe(false);
+  expect(git("rev-parse", "--verify", "issue-7-renamed").exitCode).not.toBe(0);
+});
+
 test("run posts a Stopped at comment on the issue when the chat left none (#579)", () => {
   run("open", "7", "demo");
   writeFileSync(join(dir, "claude-writes"), "draft\n");
@@ -300,7 +321,7 @@ test("run still removes the folder when the only ignored files are rebuildable n
   writeFileSync(join(wt, ".gitignore"), "node_modules/\n.venv/\n");
   for (const d of ["node_modules/x", "tools/parse-check/.venv/y"]) { mkdirSync(join(wt, dirname(d)), { recursive: true }); writeFileSync(join(wt, d), "z\n"); }
   const r = run("run", "7", "demo");
-  expect(r.out).toContain("worktree issue-7-demo removed");
+  expect(r.out).toContain(`worktree ${wt} removed`);
   expect(existsSync(wt)).toBe(false);
 });
 
@@ -321,7 +342,7 @@ test("run deletes other merged local branches, keeping unmerged ones and ones he
   git("checkout", "-q", "main");
   run("open", "7", "demo");
   const r = run("run", "7", "demo");
-  expect(r.out).toContain("merged branch old-merged deleted");
+  expect(r.out).toContain("branch old-merged cleared");
   const has = (b: string) => git("rev-parse", "--verify", b).exitCode === 0;
   expect(has("old-merged")).toBe(false);
   expect(has("held")).toBe(true);
@@ -700,16 +721,19 @@ test("run finishes its exit step from the script it read, even if the file is re
   mkdirSync(copy, { recursive: true });
   const script = join(copy, "issue-window.sh");
   writeFileSync(script, readFileSync(SCRIPT));
+  // the delete core it calls sits beside it, as in scripts/vm
+  for (const f of ["clear.ts", "worktrees.ts"]) writeFileSync(join(copy, f), readFileSync(join(import.meta.dir, f)));
   run("open", "7", "demo");
   writeFileSync(join(dir, "rewrite-target"), script);
   const p = Bun.spawnSync(["bash", script, "run", "7", "demo"], {
     env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, ISSUE_WINDOW_ROOT: root,
+      NAVI_CLEAR_REPOS: root, NAVI_CLEAR_MIRRORS: mirrors, NAVI_CLEAR_PRS: join(dir, "open-prs.json"), NAVI_CLEAR_DIR: join(dir, "bundles"),
       GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
     stdin: "ignore", stdout: "pipe", stderr: "pipe",
   });
   expect(readFileSync(script, "utf8")).toContain("REWRITTEN");
   expect(p.stdout.toString()).not.toContain("REWRITTEN");
   expect(p.exitCode).toBe(0);
-  expect(p.stdout.toString()).toContain("worktree issue-7-demo removed");
+  expect(p.stdout.toString()).toContain(`worktree ${wt} removed`);
   expect(existsSync(wt)).toBe(false);
 });

@@ -9,18 +9,19 @@ Two mailboxes, read and sent through `scripts/mail/`. The job seeker's chat mess
 
 | Account | Scope | Commands (`bun scripts/mail/<file> ...`) |
 |---|---|---|
-| Gmail `joypalnavaneeth@gmail.com`: the whole account is job mail | `gmail.modify`: read, label, archive, trash, send; Google gives it no permanent delete | `gmail.ts list [n] [query]`, `send`, `label <id> <name>`, `archive <id>`, `unarchive <id>`, `login`, `finish` |
+| Gmail `joypalnavaneeth@gmail.com`: the whole account is job mail | `gmail.modify`: read, label, archive, trash, send; Google gives it no permanent delete | `gmail.ts list [n] [query]`, `read <id>`, `send`, `label <id> <name>`, `archive <id>`, `unarchive <id>`, `login`, `finish` |
 | Outlook `studio.nav@outlook.in`: eleven addresses deliver into one inbox; only mail to `joypal.careers@outlook.in` is job mail | `Mail.ReadWrite`, `Mail.Send` | `outlook.ts list [n]`, `send`, `label <id> <name>`, `archive <id>`, `unarchive <id>`, `aliases`, `login`, `finish` |
 
 ## Reading
 
 - Mail is read by the browsing chat, a `mail` task (`yaarjoy-navi-browser`, The browsing chat, #964): a mail is outside text. Its route to the tokens, `scripts/mail/` run through `navi-keys`, lands with #957; until then the browsing chat can't reach them, and mail waits for #957.
-- `list` prints id, date (IST), sender and subject. The id is what `label`, `archive` and `unarchive` take. Open a body only when the job seeker's task needs it, and report what it says.
+- `list` prints id, date (IST), sender and subject. The id is what `label`, `archive` and `unarchive` take. Open a body only when the job seeker's task needs it, and report what it says: Gmail's `read <id>` prints the headers and the text (the plain part, else the html with tags removed; cut at 8000 characters). Outlook has no `read` yet.
 - Outlook reads stay on the job alias: `list` filters to it, and mail to the other ten addresses stays unread.
 
 ## Sending
 
 - Every send waits for the job seeker's yes on the exact text, in chat. `send` prints a preview and a code for that text and sends only when run again with `--ok <code>` (`send-gate.ts`); changed text needs a new preview and a new yes.
+- Gmail's `send` takes one `--attach <file>` (up to 5 MB): the preview names it with its size and hash, and the code covers its bytes, so a changed file needs a new yes. Outlook's refuses `--attach`.
 - One recipient per send. The sender is fixed, never typed: Outlook sends from the job alias, Gmail from the address `users/me/profile` returns. A subject, sender or recipient with a line break or control character is refused, so no hidden header (Bcc) can ride along.
 
 ## Keeping mail

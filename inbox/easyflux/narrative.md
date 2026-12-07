@@ -1,3 +1,6 @@
+source: sync
+origin: careers\linkedin-profile\projects\amazon-listings-easy-flux\ (one-way sync, per the SYNC-STATUS lines below)
+
 # Easy Flux Polymers — Amazon Listings Sub-Project
 # Private, full-detail narrative. Synced one-way from careers\linkedin-profile\projects\amazon-listings-easy-flux\
 # (drill-answers.md is the source of truth for this capture; this file is the prose distillation of it)

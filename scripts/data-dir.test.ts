@@ -105,3 +105,14 @@ test("a chat in an issue's worktree reads its Drafts target from the folder name
   expect(draftTargetOfCwd("/home/joy/navigator/.claude/worktrees/issue-774-x/resume")).toBe("issue-774");
   expect(draftTargetOfCwd("/home/joy/navigator")).toBeNull();
 });
+
+test("a Job's Suggestion answers keep its Drafts folder after the last Draft is sent (#1010)", () => {
+  const root = mkdtempSync(join(tmpdir(), "drafts-sugg-"));
+  const folder = join(root, "job-30");
+  mkdirSync(folder);
+  writeFileSync(join(folder, "Resume-I-draft.json"), "{}");
+  writeFileSync(join(folder, "suggestions.outcomes.json"), "{}");
+  removeDraft(folder, "Resume-I-draft.json");
+  expect(readdirSync(folder)).toEqual(["suggestions.outcomes.json"]);
+  rmSync(root, { recursive: true, force: true });
+});

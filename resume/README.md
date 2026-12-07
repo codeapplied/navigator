@@ -14,16 +14,11 @@ LaTeX Templates and build tooling for Documents. Choosing what a Document says i
   - `compileLetter(doc, person, outDir, name)` builds a Cover letter PDF from `letter.tex`, and `keep(result, dest)` copies it with its JSON.
 - `document.ts`: `DocumentContent` for the seven non-Resume kinds. Its `parts` cite `facts`, `learned`, `attributes` (Private only) or `words` (motivation), and carry an optional `link`. `renderText(doc)` gives plain text or markdown with links written out in full. `isSent(kind)` sorts Sent from Private (ADR 0004).
 - `letter.tex`: the Cover letter layout: the Resume's header, 11pt, a 1in margin.
-- `verify.ts`: `bun resume/verify.ts <content.json> [document.pdf]` takes a Resume's Selection JSON or any `DocumentContent`, reports findings, and never blocks. Read each one, then fix the Document or accept it knowingly. It reports:
-  - claims with no Fact, or citing an unconfirmed Fact
-  - numbers no cited Fact holds
-  - missing hedges (approx, at least, recalled)
-  - `pattern` Claim limits hit, and prose Claim limits to check by hand
+- `verify.ts`: `bun resume/verify.ts <content.json> [document.pdf]` takes a Resume's Selection JSON or any `DocumentContent`, reports findings, and never blocks. Read each one, then fix the Document or accept it knowingly. It checks only what gets a page rejected by sight or parser (#1134, ADR 0011), never a claim's truth. It reports:
+  - `pattern` Claim limits hit (a banned title); prose Claim limits are for the writer to read
   - links outside `builder_linkable_artifact`
-  - Skills items not in the Portfolio (`skill-not-linked`); a Skill with no profile skill, or one a degree or role only implies (`skill-not-backed`), or a whole-person ability (`skill-whole-person`); a Tool no Bullet on the page shows (`skill-not-shown`). Quality bar K1, #756
-  - a page count other than 1
-  - sole-credit verbs on a Fact that is `collaborated` or `contributed`
-  - for a Document: parts citing nothing, unconfirmed learnings or Self-assessment, and Self-assessment in a Sent Document (Claim limits and links are checked for Sent Documents only)
+  - a page count other than 1, a Summary over 2 printed lines, a Bullet over 3
+  - for a Document: an unknown applicant detail
   - given a Resume's PDF, its layout (`layout.ts`): a grey bar or Section rule off the 0.5in margins (`layout-edge`), or a blank line's height above a Section rule (`layout-gap`)
   - given a Resume's PDF, how parsers read it (`parse-check.ts`): a heading not on a line of its own (`parse-heading`), an entry's dates away from its heading (`parse-entry`), a contact detail that runs into its neighbours (`parse-contact`), or a Bullet, degree, Skills line or Summary that doesn't read back whole and in order (`parse-text`). This takes about a minute, most of it docling.
 - `layout.ts`: `verifyLayout(pdf)` renders page 1 to grayscale and measures it; `layoutFindings(img)` is the pure check behind it.

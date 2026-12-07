@@ -1,6 +1,6 @@
 ---
 name: yaarjoy-navi-issue-start
-description: Steps for starting work on a navigator GitHub issue - read its blockers and choices, claim it on the Navigator board, open its issue-<n> worktree, run the start check (grilling and domain-modeling with the job seeker before the first change), rewrite the body, check its milestone, and post its change map at close. Use when the job seeker writes "issue <n>", asks to work on, pick up or continue an issue, Claude picks the next claude-next issue, or an issue is closing.
+description: Steps for starting work on a navigator GitHub issue - read its blockers and choices, claim it with a draft PR, open its issue-<n> worktree, run the start check (grilling and domain-modeling with the job seeker before the first change), rewrite the body, check its milestone, and post its change map at close. Use when the job seeker writes "issue <n>", asks to work on, pick up or continue an issue, Claude picks the next claude-next issue, or an issue is closing.
 ---
 
 # Starting an issue

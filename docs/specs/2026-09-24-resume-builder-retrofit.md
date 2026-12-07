@@ -17,7 +17,7 @@ The builder produced one output (a Resume PDF), captured career context through 
 | Every claim cites a Fact | yes | yes | yes |
 | Claim limits apply | yes | yes | no |
 | Motivation | no | yes, job seeker's confirmed words only | yes |
-| Self-assessment | no | no | yes |
+| Self-assessment | Profile statements only, in the Summary's profile line and Skills (#1035 D1) | no | yes |
 | Learnings | no | yes, if relevant | yes |
 
 3. Every Sent Document is logged in `data/navigator.db`, tied to its Application: what it claimed, which Facts backed it. Private Documents aren't logged. This replaces `docs/resume-log.md` going forward.
@@ -39,8 +39,8 @@ The builder produced one output (a Resume PDF), captured career context through 
 15. Framings are saved and reused per discipline; `/write` starts from the saved Framing, adjusts it, and saves the better version back.
 
 ### Honesty and checking
-16. Every honesty rule stays: Fact citation, number provenance and precision hedges, ownership verb ceiling, Claim limits (Sent Documents only). *Changed by #812 (2026-11-06): a Resume line may rest on Line evidence instead of a Fact; the other rules bind it through the record.*
-17. A report-only `verify` script checks a finished Sent Document against its cited Facts (numbers present, hedges present, pattern Claim limits) and never blocks. *Changed by #812: on a Resume it also checks a line resting on Line evidence (drill, recompute, numbers, hedge, verb ceiling, Claim limits), still report-only.*
+16. *Replaced by #1134 (2026-12-07, ADR 0011): the scenario method; the Fact-citation, number, hedge and ownership gates are retired, disclosure rules stay.* Every honesty rule stays: Fact citation, number provenance and precision hedges, ownership verb ceiling, Claim limits (Sent Documents only). *Changed by #812 (2026-11-06): a Resume line may rest on Line evidence instead of a Fact; the other rules bind it through the record.* *Changed by #1035 (2026-11-29): a Resume's Profile statement (CONTEXT.md) may print in the Summary's profile line and Skills, cited to its confirmed row; Claim limits bind it, and it carries no event, number, ownership verb or experience claim.*
+17. A report-only `verify` script checks a finished Sent Document against its cited Facts (numbers present, hedges present, pattern Claim limits) and never blocks. *Changed by #812: on a Resume it also checks a line resting on Line evidence (drill, recompute, numbers, hedge, verb ceiling, Claim limits), still report-only.* *Changed by #1035: it also checks each Profile cite (`profile-not-confirmed`, `profile-wording`, `profile-out-of-place`, and every pattern Claim limit).* *Changed by #1134 (ADR 0011): `verify` keeps only pattern Claim limits, links, page count and line counts; the Fact, number, hedge, Line evidence and Profile checks are removed.*
 18. `/write` reads `docs/fit-playbook.md`'s Learned section before choosing a Framing.
 
 ### Workflows

@@ -23,7 +23,11 @@ const COLUMN_ADDITIONS = [
   { table: "chunk", column: "artifact_id", definition: "INTEGER REFERENCES artifact(id)" },
   { table: "chunk", column: "provenance", definition: "TEXT NOT NULL DEFAULT 'unknown' CHECK (provenance IN ('unknown','own_words','assistant_writeup','document'))" },
   { table: "fact", column: "kind", definition: "TEXT CHECK (kind IS NULL OR kind IN ('action','outcome','recognition','scope','credential'))" },
+  { table: "fact", column: "inferred_note", definition: "TEXT" },
   { table: "fact_number", column: "basis_note", definition: "TEXT" },
+  { table: "fact_number", column: "fx_low", definition: "REAL" },
+  { table: "fact_number", column: "fx_high", definition: "REAL" },
+  { table: "fact_number", column: "fx_source", definition: "TEXT" },
   { table: "skill", column: "kind", definition: "TEXT NOT NULL DEFAULT 'skill' CHECK (kind IN ('skill','tool'))" },
   { table: "artifact", column: "sha256", definition: "TEXT" },
   { table: "skill", column: "profile_skill_id", definition: "INTEGER REFERENCES profile_skill(id)" },
@@ -34,6 +38,11 @@ const COLUMN_ADDITIONS = [
   { table: "attribute_evidence", column: "level_reason", definition: "TEXT" },
   { table: "attribute_evidence", column: "approved", definition: "INTEGER NOT NULL DEFAULT 0 CHECK (approved IN (0,1))" },
   { table: "line_evidence", column: "ownership", definition: "TEXT NOT NULL DEFAULT 'unknown' CHECK (ownership IN ('unknown','solo','collaborated','contributed'))" },
+  { table: "viewpoint", column: "stance", definition: "TEXT CHECK (stance IS NULL OR stance IN ('saw','believe','quoting'))" },
+  { table: "viewpoint", column: "speaker_party_id", definition: "INTEGER REFERENCES party(id)" },
+  { table: "viewpoint", column: "source_artifact_id", definition: "INTEGER REFERENCES artifact(id)" },
+  { table: "viewpoint", column: "endorsement", definition: "TEXT CHECK (endorsement IS NULL OR endorsement IN ('agree','partly','curious','reject'))" },
+  { table: "viewpoint_source", column: "locator", definition: "TEXT" },
 ];
 
 const path = dbPath();

@@ -96,6 +96,7 @@ CREATE TABLE fact (
   status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
   readback_id INTEGER REFERENCES readback(id),
   kind TEXT CHECK (kind IS NULL OR kind IN ('action','outcome','recognition','scope','credential')),  -- NULL = not classified yet
+  inferred_note TEXT,  -- private (#1116): what Claude filled in (tool, date, duration, owner) and why; never printed on a card or the Resume
   CHECK (happened_precision IN ('unknown','within_experience') OR happened_on IS NOT NULL)
 );
 -- a Fact often rests on more than one source (the story, then a correction) --
@@ -114,10 +115,24 @@ CREATE TABLE fact_number (
   precision TEXT NOT NULL DEFAULT 'unknown' CHECK (precision IN ('unknown','exact','approx','at_least','at_most')),
   basis TEXT CHECK (basis IS NULL OR basis IN ('documented','recalled')),
   as_of TEXT,
-  basis_note TEXT  -- where a documented number came from when no copy is held, e.g. 'company work files, not held'
+  basis_note TEXT,  -- where a documented number came from when no copy is held, e.g. 'company work files, not held'
+  fx_low REAL, fx_high REAL, fx_source TEXT  -- a money number in INR: that year's lowest and highest INR per USD and where they came from; a $ figure on a Resume rests on these (#1012)
 );
 
 -- layer 2: narrative context, one row per section so sections can grow
+-- an outside figure (industry standard, publication, news) the agent fetched to give a claim scale (#1116 D4).
+-- Never the job seeker's own result: no link to fact_number, nothing on a Resume prints it as theirs.
+CREATE TABLE benchmark (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  experience_id INTEGER REFERENCES experience(id),
+  claim TEXT NOT NULL,          -- what the figure says, e.g. "median time to build a lead-enrichment workflow by hand"
+  value REAL, unit TEXT,
+  source_name TEXT NOT NULL,
+  source_url TEXT NOT NULL,
+  source_date TEXT NOT NULL,    -- when the source was published, YYYY, YYYY-MM or YYYY-MM-DD
+  fetched_on TEXT NOT NULL DEFAULT (substr(${NOW},1,10)),
+  note TEXT
+);
 CREATE TABLE context (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   experience_id INTEGER NOT NULL REFERENCES experience(id),
@@ -212,19 +227,34 @@ CREATE TABLE workstream (
 CREATE TABLE workstream_fact (workstream_id INTEGER REFERENCES workstream(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (workstream_id, fact_id));
 
 -- the job seeker's own view on their field, not tied to what happened in one
--- Experience; experience_id optionally names where it was formed
+-- Experience; experience_id optionally names where it was formed.
+-- stance (#1076): how the job seeker holds it -- 'saw' (watched it happen),
+-- 'believe' (their own view), 'quoting' (someone else's words, speaker_party_id
+-- and source_artifact_id required, viewpoint_quoting_gate_*). No 'did': what
+-- they did is a Fact. NULL = not read back yet (the rows made before #1076).
+-- A saw or believe view may ride on a Resume Bullet only with a viewpoint_fact
+-- link to a Fact that Bullet cites (#1103, reversing #1075 D2); quoting never.
+-- endorsement (#1104): whether the job seeker holds the claim -- 'agree',
+-- 'partly', 'curious' or 'reject'; NULL until read back. Apart from stance.
+-- agree and partly need a confirmed Read-back (viewpoint_endorsement_gate_*);
+-- locator on viewpoint_source is the quote's place in its source.
 CREATE TABLE viewpoint (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   statement TEXT NOT NULL,
   experience_id INTEGER REFERENCES experience(id),
   status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
-  readback_id INTEGER REFERENCES readback(id)
+  readback_id INTEGER REFERENCES readback(id),
+  stance TEXT CHECK (stance IS NULL OR stance IN ('saw','believe','quoting')),
+  speaker_party_id INTEGER REFERENCES party(id),
+  source_artifact_id INTEGER REFERENCES artifact(id),
+  endorsement TEXT CHECK (endorsement IS NULL OR endorsement IN ('agree','partly','curious','reject'))
 );
 CREATE TABLE viewpoint_source (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   viewpoint_id INTEGER NOT NULL REFERENCES viewpoint(id),
   chunk_id INTEGER NOT NULL REFERENCES chunk(id),
-  quote TEXT NOT NULL
+  quote TEXT NOT NULL,
+  locator TEXT
 );
 -- the Facts that show the view in practice
 CREATE TABLE viewpoint_fact (viewpoint_id INTEGER REFERENCES viewpoint(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (viewpoint_id, fact_id));
@@ -465,17 +495,14 @@ CREATE TABLE tag (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQU
 CREATE TABLE experience_tag (experience_id INTEGER NOT NULL REFERENCES experience(id), tag_id INTEGER NOT NULL REFERENCES tag(id), PRIMARY KEY (experience_id, tag_id));
 
 -- ---- gates ----
+-- #1116: a Fact or Context confirms with an unknown owner, date or number precision; Claude fills those gaps (reverses #28).
 CREATE TRIGGER fact_confirm_gate BEFORE UPDATE OF status ON fact WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
     OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
-  SELECT RAISE(ABORT, 'ownership still unknown') WHERE NEW.ownership='unknown';
-  SELECT RAISE(ABORT, 'date still unknown') WHERE NEW.happened_precision='unknown';
-  SELECT RAISE(ABORT, 'a number has unknown precision') WHERE EXISTS (SELECT 1 FROM fact_number WHERE fact_id=NEW.id AND precision='unknown');
 END;
 CREATE TRIGGER context_confirm_gate BEFORE UPDATE OF status ON context WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
     OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
-  SELECT RAISE(ABORT, 'date still unknown') WHERE NEW.happened_precision='unknown';
 END;
 CREATE TRIGGER claim_limit_confirm_gate BEFORE UPDATE OF status ON claim_limit WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
@@ -500,6 +527,22 @@ END;
 
 CREATE TRIGGER viewpoint_confirm_gate BEFORE UPDATE OF status ON viewpoint WHEN NEW.status='confirmed' BEGIN
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+END;
+-- a quoted view names who said it and where (#1076, #1075 D6)
+CREATE TRIGGER viewpoint_quoting_gate_insert BEFORE INSERT ON viewpoint WHEN NEW.stance='quoting' BEGIN
+  SELECT RAISE(ABORT, 'quoting needs a speaker and a source') WHERE NEW.speaker_party_id IS NULL OR NEW.source_artifact_id IS NULL;
+END;
+CREATE TRIGGER viewpoint_quoting_gate_update BEFORE UPDATE OF stance, speaker_party_id, source_artifact_id ON viewpoint WHEN NEW.stance='quoting' BEGIN
+  SELECT RAISE(ABORT, 'quoting needs a speaker and a source') WHERE NEW.speaker_party_id IS NULL OR NEW.source_artifact_id IS NULL;
+END;
+-- an agreed claim is the job seeker's only after they confirm it (#1104, #1098 D5)
+CREATE TRIGGER viewpoint_endorsement_gate_insert BEFORE INSERT ON viewpoint WHEN NEW.endorsement IN ('agree','partly') BEGIN
+  SELECT RAISE(ABORT, 'endorsement needs a confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+END;
+CREATE TRIGGER viewpoint_endorsement_gate_update BEFORE UPDATE OF endorsement, readback_id ON viewpoint WHEN NEW.endorsement IN ('agree','partly') BEGIN
+  SELECT RAISE(ABORT, 'endorsement needs a confirmed read-back') WHERE NEW.readback_id IS NULL
     OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
 END;
 CREATE TRIGGER goal_confirm_gate BEFORE UPDATE OF status ON goal WHEN NEW.status='confirmed' BEGIN
@@ -581,17 +624,18 @@ CREATE VIEW builder_party AS
   SELECT ep.id, ep.experience_id, ep.role, ep.note, p.kind, p.name
   FROM experience_party ep JOIN party p ON p.id = ep.party_id WHERE ep.status='confirmed';
 -- one row per (Skill or Tool, confirmed Fact that shows it)
+-- proficiency: 'can use today' when the job seeker's word is the evidence (#1010 D23).
 CREATE VIEW builder_skill AS
-  SELECT s.id, s.name, s.kind, sf.fact_id
+  SELECT s.id, s.name, s.kind, sf.fact_id, s.proficiency
   FROM skill s JOIN skill_fact sf ON sf.skill_id = s.id JOIN fact f ON f.id = sf.fact_id WHERE f.status='confirmed';
 -- one row per Skill or Tool with the profile skill it stands for (#756).
 -- whole_person: the transversal group (thinking, social interaction, attitudes
 -- and values) the entry or a parent sits in; such a Skill never prints as a word,
 -- unless the job seeker named it a trade skill (profile_skill.trade_skill).
 -- own_work: an outcome reading backs it (a work file, a graded course project
--- with its file, or a confirmed Fact), so it may print (tier a). A degree or a
--- role alone only implies it (tier c): matching and the Gap report, never
--- printed (docs/research/resume-implied-skills.md). The evidence rows stay out (#754).
+-- with its file, or a confirmed Fact). Printing needs a linked confirmed Fact
+-- instead (builder_skill, Quality bar H7, #1056). A degree or a role alone only
+-- implies it (tier c): matching and the Gap report (docs/research/resume-implied-skills.md). The evidence rows stay out (#754).
 CREATE VIEW builder_skill_profile AS
   WITH RECURSIVE up(skill_id, uri) AS (
     SELECT s.id, ps.esco_uri FROM skill s JOIN profile_skill ps ON ps.id = s.profile_skill_id
@@ -609,6 +653,11 @@ CREATE VIEW builder_experience_tag AS
 -- per (Framing, Bullet position, Fact)
 CREATE VIEW builder_viewpoint AS SELECT * FROM viewpoint WHERE status='confirmed';
 CREATE VIEW builder_goal AS SELECT * FROM goal WHERE status='confirmed';
+-- a confirmed viewpoint's links to confirmed Facts (#1103): a belief rides on a Bullet only through one
+CREATE VIEW builder_viewpoint_fact AS
+  SELECT vf.viewpoint_id, vf.fact_id FROM viewpoint_fact vf
+  JOIN viewpoint v ON v.id = vf.viewpoint_id JOIN fact f ON f.id = vf.fact_id
+  WHERE v.status = 'confirmed' AND f.status = 'confirmed';
 CREATE VIEW builder_framing AS
   SELECT fr.id AS framing_id, fr.experience_id, fr.discipline, fr.lead, ff.position, ff.fact_id
   FROM framing fr JOIN framing_fact ff ON ff.framing_id = fr.id JOIN fact f ON f.id = ff.fact_id

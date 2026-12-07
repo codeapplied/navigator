@@ -119,6 +119,7 @@ Describe 'wake listener' {
     }
   }
   BeforeEach {
+    Mock Initialize-PwChrome { $true }
     $listener = Start-WakeListener 0
     $script:chromeStatus = $null
   }
@@ -130,7 +131,7 @@ Describe 'wake listener' {
     Receive-WakeRequest $listener
     $reply = Read-Reply $client
     $reply | Should -BeLike 'HTTP/1.1 200 OK*'
-    $reply | Should -BeLike '*ok: Chrome/155.0.8059.40 on port 9222'
+    $reply | Should -BeLike '*ok: Chrome/155.0.8059.40 on port 9222; claude chrome ok on port 9224'
     Should -Invoke Initialize-Chrome -Times 1
   }
   It 'replies 503 with the reason when Chrome does not open' {
@@ -182,5 +183,37 @@ Describe 'Lock-Bridge' -Tag 'NamedLock' {
     $name = "nav-test-abandoned-$PID"
     Start-Process pwsh -ArgumentList '-NoProfile', '-Command', "`$m = [System.Threading.Mutex]::new(`$true, '$name')" -Wait
     Lock-Bridge $name | Should -BeTrue
+  }
+}
+
+Describe 'Claude''s own Chrome (#1050)' {
+  It 'reverses its own port to the VM, apart from the job seeker''s Chrome' {
+    $sshArgs = Get-SshArgs
+    $sshArgs | Should -Contain '9224:127.0.0.1:9224'
+    $sshArgs | Should -Contain '9222:127.0.0.1:9222'
+  }
+
+  It 'starts nothing when it already answers' {
+    Mock Start-NavigatorChrome {}
+    Mock Get-ChromeVersion { 'Chrome/158.0.0.0' }
+    Initialize-PwChrome | Should -BeTrue
+    Should -Invoke Start-NavigatorChrome -Times 0
+  }
+
+  It 'opens it on its own port and profile, never the first Chrome''s' {
+    Mock Start-NavigatorChrome {}
+    Mock Get-PortOwner { $null }
+    Mock Wait-ChromeVersion { 'Chrome/158.0.0.0' }
+    Mock Get-ChromeVersion { $null }
+    Initialize-PwChrome | Should -BeTrue
+    Should -Invoke Start-NavigatorChrome -Times 1 -ParameterFilter { $OnPort -eq 9224 -and $Dir -like '*navigator-chrome-pw' }
+  }
+
+  It 'names the program when another one holds its port' {
+    Mock Start-NavigatorChrome {}
+    Mock Get-ChromeVersion { $null }
+    Mock Get-PortOwner { 'Code' }
+    Initialize-PwChrome | Should -BeFalse
+    Should -Invoke Start-NavigatorChrome -Times 0
   }
 }
