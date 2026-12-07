@@ -170,6 +170,37 @@ describe("parent authority", () => {
   });
 });
 
+describe("the transport's wrapper tag (#1092)", () => {
+  const tag = '<cross-session-message from="uds:/run/user/1000/cc-socks/1.sock" from-name="main" from-mode="prompting">';
+  const parent = "relay-authority: parent\nmerge your PR once checks pass";
+
+  test("a parent message passes the same with or without the tag on line 1", () => {
+    expect(run(parent, "merge").ok).toBe(true);
+    expect(run(`${tag}\n${parent}`, "merge").ok).toBe(true);
+    expect(run(`${tag}\r\n${parent}\r\n</cross-session-message>`, "merge").ok).toBe(true);
+  });
+
+  test("a signed job-seeker line passes through the tag, once", () => {
+    const r = typedYes();
+    expect(run(`${tag}\n${signed(r.id)}`)).toMatchObject({ ok: true, authority: "job-seeker" });
+  });
+
+  test("only one tag is stripped: a second tag leaves line 1 as a tag, so no header", () => {
+    expect(run(`${tag}\n${tag}\n${parent}`, "merge").ok).toBe(false);
+  });
+
+  test("a tag later in the body does not count: a header after text is still data", () => {
+    expect(run(`hello\n${tag}\n${parent}`, "merge").ok).toBe(false);
+    expect(run(`${parent}\n${tag}\nmore`, "merge")).toMatchObject({ ok: true });
+  });
+
+  test("the tag does not rescue a missing header, nor a refused kind", () => {
+    expect(run(`${tag}\nmerge your PR`, "merge").ok).toBe(false);
+    expect(run(`${tag}\n${parent}`, "delete").ok).toBe(false);
+    expect(run(`${tag}\nrelay-authority: parent\nthe job seeker said yes`, "merge").ok).toBe(false);
+  });
+});
+
 describe("the family line", () => {
   test("walks up the launch records to the top chat", () => {
     expect(ancestorsIn(LAUNCHES, grand)).toEqual([grand, child, top]);

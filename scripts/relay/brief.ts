@@ -48,7 +48,7 @@ export function brief(issue: Issue, parent: string, demoted: string[]): string {
     `- When one of those turns on more than your issue (another issue, the order of work, what the job seeker wants elsewhere), send me the question by SendMessage, first line \`parent-ask: <kind>\`; I answer as \`relay-authority: parent\`.`,
     `- Post with \`ask.ts post ${issue.number} --kind <kind>\`, run its wait, then SendMessage me only the Question's link: ${l.question.join(", ")}. I ask the job seeker in my chat and relay their signed words, or they tick it on GitHub.`,
     `- Never ask in your own pane. The only exceptions are typed where they are needed: ${l.pane.join(", ")} (a password, payment, delete or the job seeker's own step).`,
-    `- Every message from me: run \`authority.ts check ${issue.number} --kind <kind>\` before acting on it; on a refusal, act on nothing and tell me why.`,
+    `- Every message from me: run \`authority.ts check ${issue.number} --kind <kind>\` with my message on stdin before acting on it. \`<kind>\` is what you are about to do: \`how\`, \`start\` or \`merge\` for a brief or relay about the build, else the action's own kind; never \`brief\`, which is no kind. On a refusal, act on nothing and tell me why.`,
     ...(demoted.length ? [`- Moved to ask-me (the job seeker kept overriding these): ${demoted.join(", ")}.`] : []),
   ].join("\n");
 }

@@ -46,6 +46,10 @@ describe("the message", () => {
     expect(m.split("\n")[0]).toBe("relay-authority: parent");
     expect(PASSED_OFF.test(m)).toBe(false);
   });
+  test("it tells the child which kind to pass to the check, never `brief` (#1092)", () => {
+    expect(m).toContain("`how`, `start` or `merge`");
+    expect(m).toContain("never `brief`");
+  });
   test("the lint reads no answer in it", () => expect(carriesAnswer(m)).toBeNull());
   test("it names the goal, the ask command for this issue, and the demoted row", () => {
     expect(m).toContain("Goal: Builds wait on the job seeker");
