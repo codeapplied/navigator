@@ -252,10 +252,11 @@ beside you. Done when the show-it message (step 8) names the register and the
 exemplar chunk ids used.
 
 Every Sent Document follows [wording.md](wording.md). A Gap is written only
-in a Gap report. Check every part against the Honesty rules below as you
-write it.
+in a Gap report. Work out each claim by the [Scenario method](#scenario-method)
+below, and check each part against "What a Sent Document shows".
 
-Done when every part cites something and passes every Honesty rule.
+Done when every claim rests on a scenario the job seeker picked, or on a Fact
+already on record, and every part passes "What a Sent Document shows".
 
 ## 7. Render and verify
 
@@ -275,10 +276,11 @@ Done when every part cites something and passes every Honesty rule.
   file at step 9.
 
 Then run `bun resume/verify.ts <content.json> [the PDF]`. It reports and never
-blocks. Read every finding, then fix the Document or accept the finding and
-write down why. The one `claim-limit-prose` line is a count of limits only you can check: run
-`bun resume/verify.ts --limits <content.json>`, read the whole list before any
-Draft is shown, and write down how you checked it (#1073).
+blocks. It checks only what gets a page rejected by sight or parser (page count,
+layout, parse, links, line lengths, pattern Claim limits), never a claim's truth
+(#1134). Read every finding, then fix the Document or accept the finding and
+write down why. Read the prose Claim limits for the Experiences you cite from
+`builder_claim_limit` yourself before any Draft is shown.
 
 Done when every finding is fixed, or has a written resolution.
 
@@ -289,7 +291,7 @@ Show the job seeker the Document, with:
 - for plain text output, paste the text in chat
 - the Gaps left open
 - the Requirement translations
-- the Claim limits checked
+- the scenarios offered and the one the job seeker picked for each open claim
 - the findings you accepted
 - the brief (step 2): who, what, where, beside the voice register line
 - the voice register and the exemplar chunk ids used (step 6, Voice)
@@ -323,8 +325,7 @@ Use the approval reply, verbatim, as the words for every write.
    - `factsSnapshot(<portfolio db>, factIdsOf(content))`
    - the Framings used, with their ids
    - every remaining finding with its resolution
-   - the Gaps left open, each translation, and each Claim limit checked
-     with how
+   - the Gaps left open, each translation, and each scenario picked
    - for a Resume, `sectionSurvey(<portfolio db>, verdicts)`: one verdict
      per Section (step 4's four, plus Skills and Tools by `builder_skill`
      id), each listing the ids used and each id left out with its reason
@@ -366,73 +367,73 @@ send left unrecorded: find what went out and record it before moving on.
 Done when a Sent Document has its `sent_document` row, or a Private
 Document has its file.
 
-## Honesty rules
+## Scenario method
 
-Every rule binds every kind unless its line says otherwise (spec decision 16,
-ADR 0004, both changed for Resume lines by #812). `verify` catches the mechanical ones. The rest are yours to check
-as you write.
+Replaces the Honesty rules (#1134, ADR 0011). The job seeker, 2026-12-07:
+"if i am prompting and instructing something and sharing information with you,
+thats me being honest", and "you should not limit your knowledge to what i said
+... its about you doing the heavy lifting". What the job seeker shares is true by
+default; Claude is not capped at it. Binds every kind.
 
-- **Fact citation**: every factual claim cites a Fact in `builder_fact`. No
-  citation, no claim, except a Resume line resting on Line evidence (next
-  rule). Private Documents too: Private drops Claim limits, but it never
-  invents.
-- **Line evidence (Resume only)**: a Resume line may cite no Fact and rest on
-  its Line evidence instead (#812): the `builder_line_evidence` record for its
-  exact wording, drilled and held for that wording, and any number recomputed
-  blind to match (`docs/agents/line-drill.md`). Every number in the line is
-  in the record's `result` or case counts; an `estimated` result takes a
-  hedge; the record's `ownership` sets the verb ceiling, and Claim limits on
-  its Experience apply. The Approve press confirms the record. Every other
-  kind cites a Fact, and may reuse a drilled Resume line as written only by
-  citing a Fact for it (#812, Decision 4).
-- **Number provenance**: every number resolves. It must be one of these (a
-  line resting on Line evidence: its record's `result` or case counts instead):
-  - a `builder_fact_number.value` of a cited Fact
-  - written in that Fact's own `statement`
-  - for a percentage only, the floor-rounded share of two of the Facts' own
-    numbers, never rounded up (a Derived figure)
-- **Precision hedges**: an `approx` number takes about / roughly / around /
-  nearly / estimated / ~ right before it; a hedge before a range covers both
-  ends. `at_least` takes "+" or "at least". A `recalled` basis needs the
-  precision hedge in every kind; a Resume carries no "estimated" or
-  "recalled" word (Quality bar H6, #1043), and other kinds may say "recalled"
-  or "from memory".
-- **Ownership ceiling**: when any cited Fact's `ownership` is `collaborated` or
-  `contributed`, the claim can't use a sole-credit verb (led, owned,
-  independently, single-handedly, drove, spearheaded, closed, quoted,
-  negotiated). Check `ownership` per Fact, not once per Experience: an
-  Experience with shared Facts can still hold real `solo` ones.
-- **Requirement translation**: a claim answering a Requirement under different
-  wording cites a Fact that shows the same concrete task in specifics. It
-  names the category it's framed under; the literal tool used (Pipedrive,
-  Hunter, Clay) prints in Skills, where ATS keyword filters still find it
-  (Quality bar suggestion T1, #1010).
-- **Claim limits (Sent only)**: read `builder_claim_limit`
-  and `builder_claim_limit_fact` for every limit on a cited Fact or its
-  Experience. Test a `pattern` limit's regex against your own text. Write
-  within a prose limit's `must_not_say` on purpose, and record how.
-- **Self-assessment (Private only, apart from a Resume's Profile
-  statements)**: an Attribute's real `kind`
-  (capability, working style, trait or weakness), `evidenced` and
-  `limit_offer` (`builder_attribute`) are the only source of truth for what it
-  says about the job seeker. Your own sense of how strong the case reads is
-  not.
-- **Motivation**: in a Sent Document other than a Resume, it appears only in
-  the job seeker's own words, given or confirmed by them. A Resume carries
-  none. A Private Document may carry it freely.
+1. **Bring outside knowledge.** For each piece of work a line may claim, use what
+   you know of how such work is done: the tools, the usual steps, the usual scale
+   and results for that role, company stage and year. Read the Portfolio's Facts,
+   raw files and the posting too, but they are inputs, not a ceiling.
+2. **Simulate 3 or 4 scenarios** of how the work most likely went: each one a
+   short, concrete version (what was set up, how, with what result), each
+   different on the point a reader would probe. A figure inside a scenario is an
+   estimate from the data and the knowledge above; show how it is reasoned.
+3. **The job seeker picks the exact one,** or corrects it. One Read-back, all the
+   open work in it, scenarios as lettered options.
+4. **The pick is the record.** Save it as a confirmed Fact (`yaarjoy-navi-ingest`),
+   in the job seeker's reply as the words. A line prints from the pick.
+5. **A scenario the job seeker has not picked never prints as fact.** This is the
+   confirmation step, not a limit on what Claude may know or propose. An
+   unpicked scenario may sit in the Read-back, a Gap report or a Story card
+   marked as a scenario.
+
+No fixed bullet pattern and no mechanical verb rule (D2): choose each bullet's
+verb and shape where the sentence is most meaningful. A shared outcome may open
+two bullets when the actions differ (D4). A time-saved figure for the tender tool
+may print once a picked scenario holds it (D5): the 2026-09-01 ban, kept in
+Claim limits 1 and 5 in the Portfolio, is lifted for that figure; those rows are
+updated on a Read-back (`yaarjoy-navi-ingest`), and until then a picked scenario
+overrides them. One page stays; a Bullet runs 1
+to 3 lines by weight (D6, Quality bar H4).
+
+## What a Sent Document shows
+
+Rules on what leaves the building, not on what Claude may claim. They bind every
+Sent kind unless the line says otherwise.
+
+- **Claim limits that name a pattern** (`builder_claim_limit` with a `pattern`,
+  for example the "GTM Engineer" title, limits 39 to 46): `verify` tests them.
+  A prose limit is the job seeker's standing instruction on disclosure (competitor
+  names, company-owned content, a private case study, the CGPA): read the list
+  for the Experiences you cite, and write within it. `verify` does not count them.
+- **Self-assessment**: in a Sent Document, an Attribute's real `kind`
+  (capability, working style, trait, weakness) and `limit_offer` are the only
+  source for what it says about the job seeker; a Sent Document shows none,
+  except a Resume's Profile statements the job seeker kept. A Private Document
+  may carry it.
+- **Motivation**: in a Sent Document other than a Resume, it appears only in the
+  job seeker's own words, given or confirmed by them. A Resume carries none.
 - **Learnings**: allowed in a Sent Document other than a Resume when relevant,
   and in a Private one. Never in a Resume.
-- **Links (Sent)**: only `builder_linkable_artifact`: confirmed, public, and the job
-  seeker's own work. That rules out a company file, a fork and a research
+- **Links (Sent)**: only `builder_linkable_artifact`: confirmed, public, and the
+  job seeker's own work. That rules out a company file, a fork and a research
   source. A public rebuild (tender-tracking-system, data-enrichment-system,
-  crm-dedup-hygiene-toolkit) is never linked from an Elocity Bullet. On a
-  Resume it goes in a Projects entry titled "open-source version(s)", whose
-  line says it is independent, with no Elocity code, names or credentials
-  (Claim limits 6, 36; "rebuild" need not be the word). Any other Document
-  still says it is a rebuild or an independent version, never Elocity's
-  own work. Source: `docs/research/resume-master-disclosures.md`,
-  conflict 2, approved with v4o on 2026-10-06.
-  A PDF shows the link's short address (`github.com/codeapplied`), clickable (2026-11-13). Plain text and markdown write the full URL.
-- **Skills and Tools**: an item prints only by Quality bar H7: a Skill or a
-  Tool with a confirmed Fact linked to it (`builder_skill`), each of the
-  `kind` its Skills group names when the group sets one.
+  crm-dedup-hygiene-toolkit) is never linked from an Elocity Bullet. On a Resume
+  it goes in a Projects entry titled "open-source version(s)", whose line says it
+  is independent, with no Elocity code, names or credentials (Claim limits 6, 36;
+  "rebuild" need not be the word). Any other Document still says it is a rebuild
+  or an independent version, never Elocity's own work. Source:
+  `docs/research/resume-master-disclosures.md`, conflict 2, approved with v4o on
+  2026-10-06. A PDF shows the link's short address (`github.com/codeapplied`),
+  clickable (2026-11-13). Plain text and markdown write the full URL.
+- **Requirement translation**: a claim answering a Requirement under different
+  wording names the category it is framed under; the literal tool used
+  (Pipedrive, Hunter, Clay) prints in Skills, where ATS keyword filters still
+  find it (Quality bar suggestion T1, #1010).
+- **Skills and Tools**: print what the picked scenarios and the job seeker's
+  "can use today" word support; no check gates them. `verify` does not read them.

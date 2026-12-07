@@ -188,11 +188,11 @@ is no Links Section.
     with `kind='profile'`
 - An Entry's org, title and dates: read fresh from `builder_experience`. A
   hand-typed date once shipped wrong.
-- Every claim is `{ text, facts }`. A `link` prints as its short address (`github.com/codeapplied`), clickable.
+- Every claim is `{ text, facts }`; `facts` holds the Facts the picked scenario was saved as, and may be empty (#1134). A `link` prints as its short address (`github.com/codeapplied`), clickable.
 - Within a Section, order Entries most-recent-first (by end date, or start
   date if ongoing). Nothing else orders them.
-- Bullets per Entry: no count band; each proves something no other Bullet
-  proves (Quality bar suggestion C1) and prints on at most 3 lines (H4, #1071),
+- Bullets per Entry: no count band; each shows its own action, though two Bullets may share a context
+  (Quality bar suggestion C1) and prints on at most 3 lines (H4, #1071),
   and an Entry admitted by a hold-back path below gets one line, no XYZ. An
   Entry with less to say stays short. The longer a Section's Bullets run, the
   fewer it keeps: Claude picks each Section's count so the Resume fits one page
@@ -217,21 +217,21 @@ is no Links Section.
   (Quality bar K2). Leave `kind` unset so the line can mix them; set it
   only for a line that must be all `skill` or all `tool`. Traits show inside
   Bullets (Quality bar S5), so no group lists them. A Languages group waits
-  for a recorded language beyond English. Every item passes Quality bar H7:
-  `bun scripts/portfolio/profile.ts trace <content.json>` shows each one's
-  tier and evidence. A Skill with no linked Fact may print on a kept Profile
-  statement instead: `profileCites: { "<item>": { attributes: [id] } }` on
+  for a recorded language beyond English. Items print by the picked scenarios and the job seeker's "can use today" word, with no check gating them (#1134;
+  `bun scripts/portfolio/profile.ts trace <content.json>` still shows each one's
+  tier and evidence). A Skill with no linked Fact may print on a kept Profile
+  statement: `profileCites: { "<item>": { attributes: [id] } }` on
   its group. A Tool never takes one.
 
 - `keeps`: what the job seeker chose to keep, `{ item, said, on }`, their
   words quoted. Start every rebuild from the last Base Resume's `keeps`; a
   kept item stays on the page until the job seeker says to drop it, and
-  it still needs a linked confirmed Fact (Quality bar H7), and suggestions W2 and D2 never cut it. When a kept item doesn't fit,
+  suggestions W2 and D2 never cut it. When a kept item doesn't fit,
   ask the job seeker what gives (#765: "Change the rules and decisions made
   already. Adapt if needed rather than removing the rule.").
 
-Done when every Bullet passes the Honesty rules in `SKILL.md` and reads
-right by [wording.md](wording.md).
+Done when every Bullet rests on a picked scenario or a Fact on record
+(`SKILL.md`, Scenario method) and reads right by [wording.md](wording.md).
 
 ## Compile and cut
 
@@ -272,7 +272,7 @@ until the rest of bucket 1 is cut. Either one is enough:
   notable quantified scale. A true fact that merely has nowhere else to go
   doesn't qualify. The path is role-independent, but strictly backfill: it
   never displaces a Bullet that answers a real Requirement, even a weak one,
-  and it gets no pass on the Honesty rules.
+  and it gets no pass on the Scenario method.
 
 Either way, gloss an unfamiliar institution or event in one clause (NCC,
 Swachh Bharat, Asia Book of Records), so the reader sees a fit signal
@@ -295,7 +295,7 @@ B7 to `SKILL.md`, step 9.
   is routed by name to a Story card, a Case study or LinkedIn copy, and the
   build report lists it (#83).
 - **W3. Backfill order:** a leadership item with a stated scale, then Skills
-  items that pass Quality bar H7. Entrance-exam scores are never backfill
+  items the picked scenarios support. Entrance-exam scores are never backfill
   (E1) (#63).
 - **W5.** A page still sparse after W2 and W3: show the job seeker the items
   W2 rejected and why, and let them choose (#63).
@@ -304,7 +304,7 @@ B7 to `SKILL.md`, step 9.
 - **S6.** Flag an entry whose date against college enrollment is unknown
   (commit ec21a86).
 - **B3.** Skills candidates are the most frequent requirement terms across
-  both target families, in the postings' own spelling; H7 decides which
+  both target families, in the postings' own spelling; the picked scenarios decide which
   print. Nothing is added for coverage alone (#83).
 
 ## Verify
@@ -314,17 +314,12 @@ as in SKILL.md step 7. With the PDF, it also measures the page. A
 `layout-edge` or `layout-gap` finding is a template bug: fix
 `resume/template.tex`, rebuild, and add the case to `resume/layout.test.ts`.
 Its resolution is that fix, never an acceptance.
-A `repeated-verb` finding (Quality bar H8) is fixed before the Draft is
-shown: give the Bullet its own verb that still fits its Fact, rebuild, and
-verify again. The job seeker is never asked about it.
-The single `claim-limit-prose` line ("N prose Claim limits apply") stands for
-the by-hand list: `bun resume/verify.ts --limits <json>` prints it, and it is
-read before any Draft is shown (#1073).
+`verify` checks only what gets a page rejected by sight or parser (page count,
+layout, parse, links, line lengths, pattern Claim limits), never a claim's truth
+(#1134 D3). Read the prose Claim limits for the Experiences the Resume cites from
+`builder_claim_limit` before any Draft is shown.
 
 ## Review
-
-A line resting on Line evidence gets its blind recompute and mock interview
-before the review: `docs/agents/line-drill.md` (#814).
 
 The job seeker reviews on the **review page**, never in chat (#230): the
 Resume beside every Workstream of every Experience, In, Partly in or Out,
