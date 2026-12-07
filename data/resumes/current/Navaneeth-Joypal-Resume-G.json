@@ -1,7 +1,7 @@
 {
   "person": {
     "name": "Joypal Navaneeth Bhukya",
-    "location": "Udaipur, India",
+    "location": "Udaipur, India (open to remote or relocation)",
     "email": "joypalnavaneeth@gmail.com",
     "phone": "+91 6369555936",
     "profiles": [
@@ -13,23 +13,11 @@
     {
       "type": "summary",
       "claim": {
-        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur). Built a lead pipeline turning 7,670 Toronto building projects into 634 decision-makers and 98 leads the sales director kept.",
+        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur). Built a lead pipeline turning 7,670 Toronto building projects into 634 CRM contacts and 98 leads with a named contact; cleaned the CRM: 222-field audit, 500+ duplicates removed.",
         "facts": [
           3,
           233,
           543
-        ]
-      },
-      "profileLine": {
-        "text": "Focused on trustworthy revenue data, funnel leaks and speed.",
-        "attributes": [
-          71,
-          73,
-          39,
-          38
-        ],
-        "viewpoints": [
-          27
         ]
       }
     },
@@ -42,114 +30,62 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a contact-finding tool with AI that combines several data sources and turned 7,670 Toronto building projects into 634 decision-makers and 98 leads the sales director kept",
+              "text": "Sales had a Toronto construction-project list but no one to call, so I built a contact-finding pipeline (Tavily and Hunter scripts, later a Claude Code waterfall over Clay, Hunter and web search): 7,670 projects became 634 CRM contacts and 309 leads; 98 leads with a named contact remained after the sales director cleared the rest",
               "facts": [
                 233,
-                239,
+                543,
+                553,
                 248,
-                353,
-                5,
-                3,
-                247,
-                251,
-                364,
-                242,
-                282,
-                543
+                353
               ]
             },
             {
-              "text": "Connected enrichment and mailboxes to the CRM by API: created 1,340 contacts and 427 organizations; saved reps 9+ hours a week of retyping",
+              "text": "Duplicates (about 1,500 of about 5,100 companies) clouded the CRM that fed the reps; I audited all 222 fields, designed the dedup the CEO assigned me, which removed 500+ duplicate contacts, then scripted 1,340 contacts and 427 organizations into the CRM by API, saving reps 9+ hours a week of retyping",
               "facts": [
+                234,
+                349,
+                347,
+                362,
                 534
               ]
             },
             {
-              "text": "Created the CEO-assigned system that tracks EV-charger tenders on 5 Canadian portals: 9 of 22 opened as CRM deals, 1 shortlisted",
-              "facts": []
-            },
-            {
-              "text": "Compared AI web-scraping with purpose-built scrapers and kept the scrapers for better multi-page results at lower cost",
+              "text": "Tenders sat on separate portals, checked by hand; the CEO assigned me the fix: scrapers for 5 Canadian portals (chosen over AI scraping on pagination and cost) logging to the CRM; 9 of 19 real tenders opened as deals, 1 reached the shortlist",
               "facts": [
                 14,
+                24,
                 41
               ]
             },
             {
-              "text": "Timed outreach to buying signals: 132 threads to 65 contacts at 38 organizations, 61 (46%) drew an outside reply",
+              "text": "Reps had no signal for when to reach out; I assembled a buying-signal list and ran sequences from their own mailboxes via the CRM and email APIs: 132 threads, 38 organizations, about 60 replies, 3 demos, 3 leads converted into CRM deals",
               "facts": [
-                252,
-                345
-              ]
-            },
-            {
-              "text": "Booked 3 product demos and moved 3 opportunities to the deal stage",
-              "facts": [
+                552,
+                345,
                 288,
-                292
+                292,
+                252
               ]
             },
             {
-              "text": "Audited all 222 CRM fields; removed about 1,500 duplicate companies (about 30%) and 500+ duplicate contacts",
-              "facts": [
-                347,
-                262,
-                348,
-                234,
-                349,
-                295,
-                362
-              ]
-            },
-            {
-              "text": "Delivered 7+ dashboards showing where deals stall; they changed rep targets and follow-up rules",
-              "facts": [
-                351,
-                352,
-                244,
-                251,
-                356,
-                500,
-                502,
-                505,
-                530,
-                533
-              ]
-            },
-            {
-              "text": "Scored about 1,000 leads hot, warm or cold and routed them by region; hot ones replied 3+ times as often",
+              "text": "Reps worked leads in no set order; I scored about 1,000 on fit and BANT into hot, warm and cold tiers written onto each lead; hot leads replied or booked about 3 times as often as cold, so reps dropped the cold ones",
               "facts": [
                 242,
-                358,
+                550,
                 294,
                 357,
-                257,
-                346,
-                255,
-                518,
                 520,
                 532
               ]
             },
             {
-              "text": "Found 107 of 295 voice-assistant chats (36%) never became a conversation, in a 9-page analysis",
+              "text": "At the CTO's request I analyzed the in-app voice assistant: 374 records pulled by API into SQLite, real conversations split from dead sessions; 107 of 295 named sessions (36%) never became a conversation, flagged in a 9-page report",
               "facts": [
                 298,
                 301,
                 302,
-                303,
                 304
               ]
-            },
-            {
-              "text": "Ran Microsoft 365 procurement talks with 4 IT vendors over 18 days (calls with all four, per-user rates from one, an Elocity account with another) and handed the CEO and CTO a status table",
-              "facts": [
-                341
-              ]
-            },
-            {
-              "text": "Sourced a hard-to-find circuit breaker: 102 emails drew replies from 12 distributors within a day, 4+ with price and lead time",
-              "facts": []
             }
           ],
           "about": {
@@ -168,7 +104,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "As one of two interns, pitched 150 businesses with a live biodegradability demo: 22 meetings, 13 samples, 2 orders",
+              "text": "Easy Flux needed new B2B buyers for compostable bags; as one of two interns I cold-pitched 150 businesses in Udaipur with a live biodegradability demo: 22 meetings, 13 sample requests, 2 orders (handed to the director)",
               "facts": [
                 103,
                 105,
@@ -181,34 +117,20 @@
               ]
             },
             {
-              "text": "Calculated the break-even price for 4 online pack sizes and set the live price by A/B test with the director's approval; it stayed unchanged to the end of the internship",
+              "text": "Amazon prices had no cost floor; I modeled fees for 4 pack sizes, surveyed 480 Amazon buyers on 6 features (certification 31% of importance, price 25%), set live prices with the director's confirmation, and set up an A/B test the internship ended before it finished",
               "facts": [
                 45,
                 47,
                 48,
                 49,
-                195,
-                369,
-                51,
-                52
-              ]
-            },
-            {
-              "text": "Surveyed buyers on 6 product features to learn what they would pay for each: certification mattered most (31% of importance), ahead of price (25%)",
-              "facts": [
-                45,
-                47,
-                48,
-                49,
-                195,
-                369,
                 51,
                 52,
-                60
+                60,
+                551
               ]
             },
             {
-              "text": "Published 10+ online product listings and 5 brand-store pages",
+              "text": "Listings had no keyword basis; I collected competitor titles into SQLite, ranked keywords by a Python correlation against Best Seller Rank, rating and reviews, and published 10+ SKUs by bulk upload plus a 5-page brand store from that list",
               "facts": [
                 85,
                 86,
@@ -216,32 +138,25 @@
                 95,
                 96,
                 196,
-                66,
-                68,
-                71,
-                72,
-                73,
-                74,
-                77
+                66
               ]
-            },
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "projects",
+      "entries": [
+        {
+          "org": "Open-source versions of the Elocity systems",
+          "title": "independent rebuilds, no Elocity code",
+          "dates": "2026",
+          "link": "https://github.com/codeapplied",
+          "bullets": [
             {
-              "text": "Ran a Python correlation of title keywords against Best Seller Rank and reviews; one ranked list served every product in the line",
-              "facts": [
-                85,
-                86,
-                87,
-                95,
-                96,
-                196,
-                66,
-                68,
-                71,
-                72,
-                73,
-                74,
-                77
-              ]
+              "text": "Rebuilt from scratch as tested Python projects: a tender tracker, a contact-enrichment pipeline and a CRM dedup toolkit (dry run before any merge)",
+              "facts": []
             }
           ]
         }
@@ -305,14 +220,21 @@
           "items": [
             "Pipeline analysis",
             "Funnel analytics",
-            "Dashboarding and reporting",
             "Lead scoring and routing",
             "Lead lifecycle management",
             "A/B testing",
-            "Pipeline forecasting",
-            "Marketing attribution",
             "Territory planning",
             "Revenue operations strategy"
+          ]
+        },
+        {
+          "label": "Reporting & BI",
+          "items": [
+            "Dashboarding and reporting",
+            "Excel",
+            "Tableau",
+            "Power BI",
+            "Looker"
           ]
         },
         {
@@ -334,8 +256,7 @@
           "items": [
             "Signal-based prospecting",
             "Email sequencing",
-            "Outbound personalisation",
-            "Digital PR"
+            "Outbound personalization"
           ]
         },
         {
@@ -347,7 +268,9 @@
             "Playwright",
             "Pipedrive API",
             "Workflow automation",
-            "Systems integration"
+            "Zapier",
+            "n8n",
+            "Make"
           ]
         }
       ]
@@ -420,5 +343,5 @@
       "on": "2026-11-13"
     }
   ],
-  "builtAt": "2026-11-29T12:57:26.958Z"
+  "builtAt": "2026-11-29T12:57:13.737Z"
 }
