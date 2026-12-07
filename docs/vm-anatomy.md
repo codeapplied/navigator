@@ -50,7 +50,7 @@ flowchart LR
   Home -- autocommit hook --> RCfg
   CC <--> Claude
   CC --> MCPs
-  MCPs -- SSH reverse tunnel 9222 --> Bridge --> Chrome
+  MCPs -- "SSH reverse tunnel 9222, 9224 (nft fence: navi-browse only, #956)" --> Bridge --> Chrome
   Phone -.-> Claude
   Timer -- "reconcile.ts: reads answers, label, Reopened marker" --> Keys
   Timer -. "issue-window.sh open: a fresh chat for an orphaned answer" .-> Tmux
@@ -387,7 +387,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/takeover/vanished.ts` | Decisions that changed or vanished between an issue's body versions, from GitHub's edit history (#855, Done when box 3). | #855 | nothing found |
 | `scripts/tooling-audit/fetch.ts` | Tooling audit (#962): downloads everything the page counts, read only: the setup issues with their links, closers and timeline (gh-app GraphQL, inclu… | #962 | 6: ~/.claude/settings.json, scripts/relay/reconcile.ts |
 | `scripts/tooling-audit/lib.ts` | Tooling audit (#962): the pure counting behind the page, with no network, disk or clock of its own, so a test can feed it a few made-up issues. | #962 | 3: scripts/tooling-audit/fetch.ts, scripts/tooling-audit/page.ts |
-| `scripts/tooling-audit/open-window.ts` | Tooling audit (#962): opens a URL in a new Chrome window of the laptop's Chrome (through the tunnel on localhost:9222), so the audit page does not ta… | #962 | 1: docs/agents/tooling-audit.md |
+| `scripts/tooling-audit/open-window.ts` | Tooling audit (#962): opens a URL in a new Chrome window of the laptop's Chrome (through the tunnel on localhost:9222), so the audit page does not ta… | #962 #956 | 2: docs/agents/tooling-audit.md, docs/vm-setup.md |
 | `scripts/tooling-audit/page.ts` | Tooling audit (#962): draws the 8-tab Lavish page from the analysis. | #962 | 29: ~/.claude/rules/plain-language.md, ~/.claude/skills/anatomy/references/3d.md |
 | `scripts/tooling-audit/run.ts` | Tooling audit (#962): one command refreshes the audit page. | #962 | 17: /etc/claude-code/managed-settings.json, ~/.claude/skills/anatomy/CONTRIBUTING.md |
 | `scripts/tooling-audit/usage.ts` | Tooling audit (#962): which scripts, helpers and hooks the saved chats actually run, and who calls each from code. | #962 | 4: ~/.claude/skills/anatomy/README.md, scripts/tooling-audit/lib.ts |

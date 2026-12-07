@@ -103,7 +103,7 @@ export function diagnose(p: Probes): Step[] {
 
   if (!p.tcpOpen) {
     steps.push({ hop: "tunnel", ok: false, detail: `nothing listens on VM port ${p.port}: the tunnel is down`,
-      fix: `On the laptop, ${LAUNCHER}. If its window is already open, its last line says why the tunnel is down.` });
+      fix: `On the laptop, ${LAUNCHER}. If its window is already open, its last line says why the tunnel is down.\nSince #956 the VM's port rule refuses every account but navi-browse (a refusal reads the same as a closed port): run this check as navi-browse, through the browsing chat.` });
     return steps;
   }
   if (p.portHolder) {

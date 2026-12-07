@@ -1,0 +1,16 @@
+# /etc/nftables.d/navi-chrome-fence.nft (navigator #956, docs/vm-setup.md, The Chrome port fence).
+# Only the browsing account navi-browse (#964) may connect to Chrome's debug ports on this VM: 9222 (the
+# job seeker's Chrome, with their signed-in tabs) and 9224 (Playwright's Chrome, #1050), both reached through
+# the laptop's SSH reverse tunnel. Every other user, joy and root included, gets a reset. #953 pick A.
+# Loopback traffic from a local client passes the output hook with that client's user id, so skuid matches it.
+# Replies from sshd's listening socket have the port as source, not destination, so the tunnel is untouched.
+# Loaded by chrome-fence.service at boot; 'nft -f' replaces the table in one step, so reloading is safe.
+table inet navi_chrome_fence
+delete table inet navi_chrome_fence
+table inet navi_chrome_fence {
+  chain output {
+    type filter hook output priority filter; policy accept;
+    ip daddr 127.0.0.1 tcp dport { 9222, 9224 } meta skuid != "navi-browse" reject with tcp reset
+    ip6 daddr ::1 tcp dport { 9222, 9224 } meta skuid != "navi-browse" reject with tcp reset
+  }
+}

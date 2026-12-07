@@ -1,0 +1,17 @@
+# /etc/systemd/system/chrome-fence.service (navigator #956, docs/vm-setup.md, The Chrome port fence).
+# Loads only the Chrome port rule at boot: nftables.service is disabled on this VM, so nothing else loads rules.
+# Installed with 'sudo install -o root -g root -m 644 scripts/vm/chrome-fence/chrome-fence.service /etc/systemd/system/',
+# then 'sudo systemctl enable --now chrome-fence.service'.
+[Unit]
+Description=Fence Chrome's debug ports 9222 and 9224 to the navi-browse account (navigator #956)
+After=network-pre.target
+Before=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/navi-chrome-fence.nft
+ExecStop=/usr/sbin/nft delete table inet navi_chrome_fence
+
+[Install]
+WantedBy=multi-user.target
