@@ -245,7 +245,12 @@ land_pr() {
     out=$(gh pr checks "$pr" --watch --interval 20 2>&1); rc=$?
     if [ $rc -ne 0 ] && grep -qi "no checks reported" <<<"$out"; then
       out=$(gh pr checks "$pr" --watch --interval 20 2>&1); rc=$?   # they may not have started yet
-      if grep -qi "no checks reported" <<<"$out"; then rc=0; say "the repo reports no checks"; fi
+      if grep -qi "no checks reported" <<<"$out"; then
+        # GitHub may not have finished computing the conflict at the first read (UNKNOWN): ask again before taking "no checks" as "none".
+        mergeable=$(gh pr view "$pr" --json mergeable --jq .mergeable 2>&1) || fail "read PR #$pr" "$mergeable"
+        [ "$mergeable" != CONFLICTING ] || fail "merge conflict" "PR #$pr has a merge conflict; resolve it on the branch, then run ship land $pr again"
+        rc=0; say "the repo reports no checks"
+      fi
     fi
     [ $rc -eq 0 ] || fail "checks" "$out"
     step "wait for the merge"
