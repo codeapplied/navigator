@@ -17,7 +17,7 @@ export const ON_RESUME: Record<string, [1 | 2, string]> = {
   "crm-admin": [2, "I audited all 222 fields"],
   enrichment: [2, "7,670 projects became 634 CRM contacts and 309 leads"],
   outbound: [2, "ran sequences from their own mailboxes"],
-  "lead-qualification": [2, "I scored about 1,000 on fit and BANT into hot, warm and cold tiers"],
+  "lead-qualification": [2, "I scored inbound leads on fit and BANT into hot, warm and cold tiers"],
   "gtm-automation": [2, "scripted 1,340 contacts and 427 organizations into the CRM by API"],
   "python-sql-apis": [1, "374 records pulled by API into SQLite"],
   "funnel-analysis": [1, "about 60 replies, 3 demos"],
