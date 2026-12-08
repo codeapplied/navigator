@@ -74,6 +74,8 @@ shouldnt be included. thats completely different job.").
    `grep -F -q -- "<quoted line>" scratch/posting-<job>.txt && echo found`
    A quote that prints nothing is not in the posting: fix the quote or drop the hit, and run it again.
    Do not give a verdict while a quote is unproven.
+   Exception: on `international` the visa flag always stands. When the posting has no visa line, write
+   "(no visa or sponsorship line in the posting)" as its line and skip the grep for it.
    - `skip`: show the job seeker the quoted line; on their ok, set the Application
      `skipped` with a `skip_reason` (the rule and the quoted line) and stop. No Fit check.
    - `flag`: one line per hit beside the page's link (quoted line and note;
