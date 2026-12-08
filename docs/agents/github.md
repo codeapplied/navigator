@@ -32,7 +32,7 @@ Merge commit, never squash, in both (the job seeker's call, 2026-10-20): it keep
 
 `gh-app` and `ship` refuse more:
 
-- a blocked-by, blocking, parent or sub-issue link that closes a loop (`gh issue edit`, one issue and one link per command; the `gh api --write` link endpoints and `gh issue create --blocked-by/--blocking` are refused outright; #827). `bun scripts/issue-loops.ts` lists loops already there.
+- a blocked-by, blocking, parent or sub-issue link that closes a loop (`gh issue edit`, one issue and one link per command; the `gh api --write` link endpoints and `gh issue create --blocked-by/--blocking` are refused outright; #827). `bun scripts/issue-loops.ts` lists loops already there. A command shape these checks cannot read (two issues, two links, a non-number, a bad repo) still refuses, as `gh-app: unrecognised shape, not a verdict: ...` with the by-hand `gh-app gh api` reads to run (#1156).
 - closing an issue, or `ship land` on a PR closing one, while it has an open sub-issue, naming each child (#918). `scripts/orphan-subs.ts` lists open issues under a closed parent.
 - `ship open` when another branch's open PR already claims the issue (#938).
 
@@ -96,7 +96,7 @@ One worktree and branch per chat, from `origin/main`. The main folder only refre
 | Claim | `scripts/vm/ship open <n> --slug <slug>` from the main folder: an empty commit on `issue-<n>-<slug>` and a draft PR, `Closes #<n>` (#938) |
 | Test | `bun test` when code changed; red blocks the merge |
 | Open | `ship open <issue>…` pushes to that PR: `Closes #<n>` per finished issue, `Part of #<n>` for a part, `Part of navigator #<n>` from claude-config (its numbers are other issues). Boxes ticked or struck first (`AGENTS.md`, Ticking) |
-| Land | `ship land <pr>`: ready, auto-merge, waits for checks (a second "no checks reported" means none) and `MERGED` (2–6 min after green, up to 10), refreshes, fast-forwards the main folder, deletes the local branch. A red check stops it, PR open; fix it in a fresh worktree from the pushed branch if the old one is gone. A failure prints `ship: FAILED at <step>`; a re-run continues |
+| Land | `ship land <pr>`: ready, auto-merge, waits for checks (a second "no checks reported" means none) and `MERGED` (2–6 min after green, up to 10), refreshes, fast-forwards the main folder, deletes the local branch. A PR with a merge conflict stops it at once: `ship: FAILED at merge conflict: PR #<n> has a merge conflict` (resolve on the branch, run again; #1156). A red check stops it, PR open; fix it in a fresh worktree from the pushed branch if the old one is gone. A failure prints `ship: FAILED at <step>`; a re-run continues |
 
 Type the `gh-app` steps `ship` runs (`gh pr create`, `gh pr checks --watch`, `gh pr merge --auto --merge`) only when `ship` is broken.
 

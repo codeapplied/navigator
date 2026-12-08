@@ -67,6 +67,13 @@ LEARN="$JOY/learn-vm"
 MIRRORS="$HOME/mirrors"
 
 refuse() { echo "gh-app: $*" >&2; exit 2; }
+# A policy check that can't read the command's shape refuses, as before, but says it is no verdict on
+# the link or the close, and names what to run by hand (#1156, #1152 D5).
+HAND_LINKS='read both lists by hand: gh-app gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by and .../issues/<n>/sub_issues; then link one issue, one link per command'
+HAND_CLOSE='read the list by hand: gh-app gh api repos/<owner>/<repo>/issues/<n>/sub_issues; then close one issue by its number'
+refuse_shape() { # <hand command text> <what was unrecognised>
+  refuse "unrecognised shape, not a verdict: $2. To check by hand, $1"
+}
 private() { [ -s "$1" ] || refuse "no $1 ($2)"; [ "$(stat -c %a "$1")" = 600 ] || refuse "$1 must be mode 600: chmod 600 $1"; }
 
 typed=("$@")
@@ -390,11 +397,11 @@ check_loops() { # <gh args after 'issue edit'>
     esac
   done
   [ ${#links[@]} -gt 0 ] || return 0
-  [ -z "$extra" ] || refuse "link one issue at a time: 'gh issue edit' with a link flag takes a single issue number"
+  [ -z "$extra" ] || refuse_shape "$HAND_LINKS" "link one issue at a time: 'gh issue edit' with a link flag takes a single issue number"
   # Each link is walked against GitHub as it is now, so two new links in one command could close a loop together.
-  [ ${#links[@]} -eq 1 ] && [[ "${links[0]#* }" != *,* ]] || refuse "add one link per command, so each is checked against the links before it"
-  [[ "$r" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || refuse "'$r' is not <owner>/<repo>"
-  [[ "$n" =~ ^#?([0-9]+)$ ]] || refuse "name the issue by its number to link it, not '$n'"
+  [ ${#links[@]} -eq 1 ] && [[ "${links[0]#* }" != *,* ]] || refuse_shape "$HAND_LINKS" "add one link per command, so each is checked against the links before it"
+  [[ "$r" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || refuse_shape "$HAND_LINKS" "'$r' is not <owner>/<repo>"
+  [[ "$n" =~ ^#?([0-9]+)$ ]] || refuse_shape "$HAND_LINKS" "name the issue by its number to link it, not '$n'"
   n=${BASH_REMATCH[1]}
   for a in "${links[@]}"; do
     flag=${a%% *}
@@ -402,7 +409,7 @@ check_loops() { # <gh args after 'issue edit'>
     IFS=, read -ra nums <<<"${a#* }"
     for v in "${nums[@]}"; do
       v=${v//[[:space:]]/}
-      [[ "$v" =~ ^#?([0-9]+)$ || "$v" =~ ^https://github\.com/[^/]+/[^/]+/issues/([0-9]+)$ ]] || refuse "name a linked issue by its number, not '$v'"
+      [[ "$v" =~ ^#?([0-9]+)$ || "$v" =~ ^https://github\.com/[^/]+/[^/]+/issues/([0-9]+)$ ]] || refuse_shape "$HAND_LINKS" "name a linked issue by its number, not '$v'"
       v=${BASH_REMATCH[1]}
       case "$flag" in
         --add-blocked-by) refuse_loop "$r" "$n" "$v" blocked-by ;;
@@ -431,12 +438,12 @@ check_close() { # <gh args after 'issue close'>
       -c|--comment|-r|--reason|--duplicate-of) next=skip ;;
       -*) ;;
       *) [[ "$a" =~ ^#?[0-9]+$ || "$a" == https://*/issues/* ]] || continue
-         [ -z "$n" ] || refuse "close one issue at a time, so each is checked for open sub-issues"
+         [ -z "$n" ] || refuse_shape "$HAND_CLOSE" "close one issue at a time, so each is checked for open sub-issues"
          n=$a ;;
     esac
   done
   [ -n "$n" ] || return 0
-  [[ "$r" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || refuse "'$r' is not <owner>/<repo>"
+  [[ "$r" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || refuse_shape "$HAND_CLOSE" "'$r' is not <owner>/<repo>"
   n=${n##*/}; n=${n#\#}
   open=$(GH_TOKEN=$key GH_REPO=$r gh api "repos/$r/issues/$n/sub_issues?per_page=100" \
     --jq '.[] | select(.state == "open") | "  #\(.number) \(.title)"' </dev/null) || refuse "couldn't read #$n's sub-issues, so the close check can't run"

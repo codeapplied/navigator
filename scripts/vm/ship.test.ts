@@ -30,6 +30,7 @@ case "$1 $2" in
       view)
         if [[ "$*" == *closingIssuesReferences* ]]; then cat "${f("closing")}" 2>/dev/null
         elif [[ "$*" == *"--json body"* ]]; then cat "${f("pr-body")}" 2>/dev/null
+        elif [[ "$*" == *mergeable* ]]; then cat "${f("mergeable")}" 2>/dev/null || echo MERGEABLE
         elif [[ "$*" == *isDraft* ]]; then cat "${f("draft")}" 2>/dev/null || echo false
         elif [[ "$*" == *headRefName* ]]; then echo issue-382-ship-command; else
           s=$(head -1 "${f("states")}"); [ "$(wc -l < "${f("states")}")" -gt 1 ] && sed -i 1d "${f("states")}"; echo "$s"; fi ;;
@@ -65,7 +66,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "pr-open", "pr-body", "heads", "remotes", "refs"]) rmSync(f(n), { force: true });
+  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "heads", "remotes", "refs"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -263,6 +264,18 @@ test("land: 'no checks reported' is retried once, then taken as a repo with none
   const r = run(["land", "77"], { SHIP_TIMEOUT: "100" });
   expect(r.code).toBe(0);
   expect(calls().filter((l) => l.includes("pr checks")).length).toBe(2);
+});
+
+test("land: a PR with a merge conflict stops at once and hands back (#1156)", () => {
+  writeFileSync(f("mergeable"), "CONFLICTING\n");
+  writeFileSync(f("checks"), "no checks reported on the 'x' branch\n");
+  writeFileSync(f("checks-rc"), "1");
+  writeFileSync(f("states"), "OPEN\n");
+  const r = run(["land", "77"], { SHIP_TIMEOUT: "100" });
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("PR #77 has a merge conflict");
+  expect(r.out).not.toContain("wait for the merge");
+  expect(calls().some((l) => l.includes("pr checks") || l.includes("pr merge"))).toBe(false);
 });
 
 test("land: a merge that doesn't come in time fails saying a re-run continues", () => {

@@ -628,3 +628,16 @@ test("gh issue close runs when the issue has no open sub-issue; two issues at on
   // --duplicate-of takes a number that is no second issue to close
   expect(run(["gh", "issue", "close", "830", "-r", "duplicate", "--duplicate-of", "7"]).code).toBe(0);
 });
+
+test("a shape the policy checks can't read still refuses, saying it is no verdict and what to run by hand (#1156)", () => {
+  graph({});
+  for (const args of [["edit", "1", "--add-blocked-by", "2,3"], ["edit", "1", "5", "--add-blocked-by", "2"], ["edit", "1", "--add-blocked-by", "two"], ["close", "3", "4"]]) {
+    rmSync(log, { force: true });
+    const r = run(["gh", "issue", ...args]);
+    expect([r.code, r.log.includes("gh issue "), r.err.includes("unrecognised shape, not a verdict"), r.err.includes("by hand")]).toEqual([2, false, true, true]);
+  }
+  // a real verdict keeps its own wording
+  graph({ "816.blocked_by": ["765 blocked-by"], "765.blocked_by": ["812 blocked-by"] });
+  const loop = run(["gh", "issue", "edit", "812", "--add-sub-issue", "816"]);
+  expect(loop.err.includes("would close a loop") && !loop.err.includes("unrecognised shape")).toBe(true);
+});
