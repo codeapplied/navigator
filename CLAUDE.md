@@ -61,10 +61,10 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 
 ## One-off code
 
-Every repeated job has a command; reach for it before writing code.
+Build a script only when the step is exact, repeatable and independently checkable (a DB constraint, hash, exit code or test can judge it), and say why in one line. Input that varies (postings, pages, chat or git states) you read against a written rule, quoting the line you used. A kept script stops loudly on input it doesn't recognise and hands back, checks its own result, and has its false positives counted on labelled past cases.
 
 - **Database lookups**: `sqlite3 -readonly -safe /home/joy/navigator-data/<name>.db "SELECT ..."`, no file; only this read-only form is pre-approved (#229).
 - **Read-back replies**: pipe the plan into `bun scripts/portfolio/apply-readback.ts` (`portfolio/portfolio.md`, Writing).
 - **Resume versions**: `.claude/rules/resume-build.md`.
 - **Anything else**: `bun -e '<code>'` in bash; single quotes keep backslashes and `$` intact. Code that needs several runs goes in `scratch/` (git-ignored). At the end of the task, `trash-put` `scratch/`'s files in a command of its own.
-- **Code needed a second time** becomes a tested command in `scripts/`.
+- **Code needed a second time**: first ask whether the step is exact and checkable. If yes, a tested command in `scripts/`. If not, write the rule down where you read it.
