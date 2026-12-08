@@ -25,10 +25,10 @@ A file that a tool needs (a draft Resume, a Lavish page) stays where it lives; t
 
 ## Before writing
 
-1. Read the target issue with its comments and the draft PR (`gh-app gh pr list --head <branch> --state open`): the note holds only what is new.
+1. Read the target issue with its comments and the draft PR (`gh-app gh pr list --head <branch> --state open`): the note holds only what is new. Proof: `gh-app gh issue view <n> --comments` and the `gh pr list` output are in this turn; an empty PR list means no draft PR yet (say so), an error or output of another shape: stop and ask.
 2. Check what you report in this turn; mark anything unchecked unverified.
 3. Split the open questions: **the job seeker's** (what they get, pay or risk) and **Claude can settle** (a tool answers it: name the command).
-4. Update the body's **Handover** (Stands at, Next step, Waiting on; `docs/agents/issue-tracker.md`, Formatting code, #855) to match the comment, and any **Decisions** row this chat changed (its Status, a new ID): a chat taking over cold reads the body first. Done when the Handover's Next step and the comment's say the same.
+4. Update the body's **Handover** (Stands at, Next step, Waiting on; `docs/agents/issue-tracker.md`, Formatting code, #855) to match the comment, and any **Decisions** row this chat changed (its Status, a new ID): a chat taking over cold reads the body first. Done when the Handover's Next step and the comment's say the same. Proof: `gh-app gh issue view <n> --json body --jq .body` shows the Handover's Next step line; no Handover section or an error: stop and ask.
 
 ## Stopped at comment
 
@@ -79,4 +79,4 @@ Body by the Formatting code: **Why** (with `Caught in the chat on #<n> (<date>)`
 
 ## After posting
 
-Check the post on GitHub, then say in chat which issue, the link, and the one line the job seeker needs.
+Check the post on GitHub: for a Stopped at or facts comment, `gh-app gh issue view <n> --comments` lists it (a Stopped at one under its `**Stopped at**` heading); for a new issue, `gh-app gh issue view <new n> --json title,url` answers; not found, or an error: stop and ask. Then say in chat which issue, the link, and the one line the job seeker needs.
