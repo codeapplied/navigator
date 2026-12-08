@@ -5,7 +5,7 @@ How a Form answer is written (#983, parent #980 D1, D3, D4, D5, D11). Steps 1-5 
 ## 1. Raw material
 
 Done when every item below is in hand, or named missing in the reply:
-- every question of the form word for word, with its character limit, each sorted into a type (`knockout`, `motivation`, `behaviour`, `skill`, `logistics`); the job seeker can correct a type
+- every question of the form word for word, with its character limit, the form page's text saved as `/home/joy/navigator-data/drafts/job-<application id>/form-page.txt`, each sorted into a type (`knockout`, `motivation`, `behaviour`, `skill`, `logistics`); the job seeker can correct a type
 - the posting's full text and the company's own pages, saved with URL and day fetched
 - own-words story chunks and Episodes from the Portfolio (`builder_*` views): each a candidate story, with the Facts it rests on
 - the job scorecard for this Application: `bun scripts/documents/scorecard.ts show <application id>`; none yet means build it first (`answer-review.md`, "Build the job scorecard")
@@ -44,7 +44,7 @@ Done when:
 
 **No self-praising adjective.** Scan every draft for words that claim a trait instead of showing it (passionate, driven, motivated, dedicated, hard-working, quick learner, detail-oriented, strong, proven, results-oriented, enthusiastic, excellent, "love", "eager", and the like). Replace each with the action behind it: "passionate about data" becomes the thing built unasked. When no action stands behind it, delete the sentence.
 
-**Limits**: the text fits the form's character limit; `question-bank.ts record` refuses an over-length answer.
+**Limits**: the text fits the form's character limit; `question-bank.ts record` refuses an over-length answer, but only against the `charLimit` it is given, so a guessed limit passes. Before writing, quote each question's limit as the form page states it (the page text, with the number); a question whose page states none is named "limit unknown" in the reply and asked about, never guessed. Proof: `grep -F "<the limit as quoted>" /home/joy/navigator-data/drafts/job-<application id>/form-page.txt` prints the line; no line or an error: stop and ask (once an answer was cut mid-sentence by a limit nobody had read, #1163).
 
 ## 5. The round
 

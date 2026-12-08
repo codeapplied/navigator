@@ -282,6 +282,9 @@ write down why. Read the prose Claim limits for the Experiences you cite from
 `builder_claim_limit` yourself before any Draft is shown.
 
 Done when every finding is fixed, or has a written resolution.
+Proof: run `verify` with its full output, never through `head` or `tail`, and
+read it to its last line (a cut-off once hid two number findings, #1163); an
+empty output, an error or any other shape: stop and ask.
 
 ## 8. Show it and wait
 
@@ -295,6 +298,9 @@ Show the job seeker the Document, with:
 - the brief (step 2): who, what, where, beside the voice register line
 - the voice register and the exemplar chunk ids used (step 6, Voice)
 - for a Resume: everything above goes on the review page, not in chat
+  (once a chat table stood in for it, #1163). Proof: `ls -l` on the page file
+  `review-page.ts` wrote shows it exists and is not empty, and the page is open
+  in Lavish; a missing or empty file, or an error: stop and ask
   ([resume.md](resume.md), Review), with the missing results as questions
   for a recall session (`/yaarjoy-navi-ingest`, recall.md), any items W5 rejected ([resume.md](resume.md), Build rules), and the cold
   reviewer's read when it ran
