@@ -356,7 +356,8 @@ page opened with `--fit` (Fit check step 6), on the Job's tab first (#1010).
    bar's Adding a rule test as a rule or a suggestion, on their yes. Route each thought: a career story or
    correction goes through `/yaarjoy-navi-ingest`; an idea for Navigator
    becomes a proposed issue; a critique of a choice is answered, and a
-   repeat becomes a proposed rule. Rebuild, verify, rebuild the page, and
+   repeat becomes a proposed rule. An item that touches a claim runs the
+   Sweep first (`SKILL.md`, step 8, #1168). Rebuild, verify, rebuild the page, and
    reply with what changed.
    **Record each Change outcome** (#700) before the rebuild, in
    `<drafts folder>/Navaneeth-Joypal-Resume.outcomes.json` beside the Drafts (`--outcomes <file>`
