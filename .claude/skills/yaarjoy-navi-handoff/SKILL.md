@@ -79,4 +79,4 @@ Body by the Formatting code: **Why** (with `Caught in the chat on #<n> (<date>)`
 
 ## After posting
 
-Check the post on GitHub: `gh-app gh issue view <n> --comments` lists the new comment with its `**Stopped at**` heading (or the new issue's link); not listed, or an error: stop and ask. Then say in chat which issue, the link, and the one line the job seeker needs.
+Check the post on GitHub: for a Stopped at or facts comment, `gh-app gh issue view <n> --comments` lists it (a Stopped at one under its `**Stopped at**` heading); for a new issue, `gh-app gh issue view <new n> --json title,url` answers; not found, or an error: stop and ask. Then say in chat which issue, the link, and the one line the job seeker needs.
