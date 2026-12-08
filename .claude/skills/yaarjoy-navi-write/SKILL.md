@@ -337,16 +337,20 @@ say "Sweep: skipped, <why>" in the reply.
 4. **A changed number** goes to `yaarjoy-navi-blind-recompute` (Sonnet, the
    file path and what the number measures, `docs/agents/line-drill.md`); the
    answer is compared with the line before the row is written.
-5. **One sweep table**, in chat, beside the correction's reply: one row per
-   Fact on the line and per hit found, columns *row* (Fact id or file), *on the
-   Resume or hidden*, *found*, *verdict change*, *keep or ask*, *reason*.
+5. **One sweep table**, in chat (it answers a correction, so it is not part of
+   step 8's review-page list), beside the correction's reply: one row per Fact
+   on the line and per hit found (a hit that covers several Facts of one kind
+   may share a row, counted as one hit), columns *row* (Fact id or file), *on
+   the Resume or hidden*, *found*, *verdict change*, *keep or ask*, *reason*.
    Nothing in the draft or in storage changes until the job seeker answers it.
 
 Done when every Fact on the line and every hit from steps 2 and 3 has a row,
-and the table is answered. Proof: save it as `<drafts folder>/sweep.md`;
-`grep -c '^| ' <that file>` prints the header plus a row for each Fact on the
-line and each hit; fewer, an empty output or an error: stop and ask. Then go
-to step 6 with the answers.
+and the table is answered. Proof: count the rows needed, N (Facts on the line
+plus hits), and save the table as `<drafts folder>/sweep.md`;
+`grep -c '^| ' <that file>` must print N+1 for one table (the header counts).
+Then write the job seeker's answer into each *ask* cell; `grep -c '| ask |'
+<that file>` must print 0 before step 6. Any other count, an empty output or an
+error: stop and ask. Then go to step 6 with the answers.
 
 ## 9. On approval: save, log, send
 
