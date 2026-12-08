@@ -44,7 +44,7 @@ Done when:
 
 **No self-praising adjective.** Scan every draft for words that claim a trait instead of showing it (passionate, driven, motivated, dedicated, hard-working, quick learner, detail-oriented, strong, proven, results-oriented, enthusiastic, excellent, "love", "eager", and the like). Replace each with the action behind it: "passionate about data" becomes the thing built unasked. When no action stands behind it, delete the sentence.
 
-**Limits**: the text fits the form's character limit; `question-bank.ts record` refuses an over-length answer.
+**Limits**: the text fits the form's character limit; `question-bank.ts record` refuses an over-length answer, but only against the `charLimit` it is given, so a guessed limit passes. Before writing, quote each question's limit as the form page states it (the page text, with the number); a question whose page states none is named "limit unknown" in the reply and asked about, never guessed. Proof: `grep -F "<the limit as quoted>"` on the saved page text prints the line; no line or an error: stop and ask (once an answer was cut mid-sentence by a limit nobody had read, #1163).
 
 ## 5. The round
 
