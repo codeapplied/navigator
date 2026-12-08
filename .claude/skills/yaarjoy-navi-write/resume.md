@@ -66,8 +66,16 @@ shouldnt be included. thats completely different job.").
 1. **Market**: `india` when the employer hires in India (an Indian company,
    or a global company's India entity); `international` otherwise, a remote
    Job at a non-Indian company included.
-   **Step 1b, deal-breakers?** (#689) Pipe the posting text into
-   `bun scripts/job-needs/deal-breakers.ts <market>` (`docs/agents/deal-breakers.md`).
+   **Step 1b, deal-breakers?** (#689, #1154) Save the posting text to `scratch/posting-<job>.txt`.
+   Read it against the rules in `docs/agents/deal-breakers.md` (years, visa abroad, pay).
+   Write a verdict (`skip`, `flag` or `pass`) with, for each hit, the line copied exactly from the posting.
+   For a `pass` on years, quote every years figure you saw (or write "no years figure").
+   Then prove each quote, one command per quote:
+   `grep -F -q -- "<quoted line>" scratch/posting-<job>.txt && echo found`
+   A quote that prints nothing is not in the posting: fix the quote or drop the hit, and run it again.
+   Do not give a verdict while a quote is unproven.
+   Exception: on `international` the visa flag always stands. When the posting has no visa line, write
+   "(no visa or sponsorship line in the posting)" as its line and skip the grep for it.
    - `skip`: show the job seeker the quoted line; on their ok, set the Application
      `skipped` with a `skip_reason` (the rule and the quoted line) and stop. No Fit check.
    - `flag`: one line per hit beside the page's link (quoted line and note;
