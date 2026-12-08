@@ -13,11 +13,12 @@
     {
       "type": "summary",
       "claim": {
-        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur). Built a lead pipeline turning 7,670 Toronto building projects into 634 CRM contacts and 98 leads with a named contact; cleaned the CRM: 222-field audit, 500+ duplicates removed.",
+        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur). Built a lead pipeline turning 7,670 Toronto building projects into 634 CRM contacts and 98 leads with a named contact; cleaned the CRM: 222-field audit, about 2,000 duplicates removed.",
         "facts": [
           3,
           233,
-          543
+          543,
+          234
         ]
       }
     },
@@ -54,7 +55,12 @@
               "facts": [
                 14,
                 24,
-                41
+                41,
+                25,
+                338,
+                363,
+                21,
+                29
               ]
             },
             {
@@ -68,14 +74,15 @@
               ]
             },
             {
-              "text": "Reps worked leads in no set order; I scored about 1,000 on fit and BANT into hot, warm and cold tiers written onto each lead; hot leads replied or booked about 3 times as often as cold, so reps dropped the cold ones",
+              "text": "Reps worked leads in no set order; I scored inbound leads on fit and BANT into hot, warm and cold tiers on each lead; hot leads replied or booked about 3 times as often as cold, so reps dropped cold ones; a hot lead became a deal or demo",
               "facts": [
                 242,
                 550,
-                294,
+                358,
                 357,
                 520,
-                532
+                532,
+                523
               ]
             },
             {
@@ -343,5 +350,5 @@
       "on": "2026-11-13"
     }
   ],
-  "builtAt": "2026-11-29T12:57:13.737Z"
+  "builtAt": "2026-12-08T12:32:07.236Z"
 }
