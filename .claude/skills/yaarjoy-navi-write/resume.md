@@ -108,7 +108,7 @@ shouldnt be included. thats completely different job.").
    posting's words are evidence of the need, never text for the Resume. Shape:
    the header of `scripts/documents/suggestions.ts`. Done when every weak
    Requirement has a Suggestion or a reason in chat why none fits.
-   Proof: `jq '.suggestions | length' .lavish/fit-<applicationId>.json` prints
+   Proof, once step 6 has saved the file: `jq '.suggestions | length' .lavish/fit-<applicationId>.json` prints
    a number, and it is at least the weak Requirements without a reason in
    chat (a blank Suggestions column once reached the job seeker, #1163); `null`,
    an error or a lower number: stop and ask.
