@@ -51,7 +51,10 @@ flowchart TD
   subgraph SH["5 · Review and approve"]
     SHOW["Review page in Lavish<br>review-page.ts: Resume beside every<br>Workstream, In or Out"]
     APP["The job seeker approves"]
+    SW["Sweep (SKILL.md step 8): a correction that touches a claim<br>is searched for in hidden rows; table, then answer"]
     SHOW --> APP
+    SHOW --> SW
+    SW --> SHOW
   end
 
   subgraph SAVE["6 · Saved on approval"]
@@ -94,7 +97,7 @@ flowchart TD
 2. **Read-back**: they confirm or fix each drafted Fact, as one list in chat. Only confirmed Facts can reach a Resume. #236 moves this to a page.
 3. **Job needs**: they share postings as they come across them (`docs/agents/job-needs.md`), and confirm or edit the Requirement list at 10 Shares and at each rebuild.
 4. **Scenario pick**: for each claim Claude drafts 3 or 4 likely scenarios from outside knowledge, and they pick the exact one; the pick is saved as the record (`SKILL.md`, Scenario method, ADR 0011, #1134). The **line drill** is now a tool, not a gate: a line resting on Line evidence may get a blind recompute of its number and a mock interview, with a prep card first; they answer and make each call (`docs/agents/line-drill.md`, #814).
-5. **Review**: on the Resume review page in Lavish, the page as printed sits beside every Workstream, In or Out, with the reason and who decided; each line shows its Line evidence (working, "no result yet" and "estimated" tags, a red mark when it has no record and no Fact, #813; its drill and recompute, #814); they act on any item there.
+5. **Review**: on the Resume review page in Lavish, the page as printed sits beside every Workstream, In or Out, with the reason and who decided; each line shows its Line evidence (working, "no result yet" and "estimated" tags, a red mark when it has no record and no Fact, #813; its drill and recompute, #814); they act on any item there. A correction that touches a claim (a number, who did it, scope, a tool, verb strength) also runs the **Sweep**: the same flaw searched for in stored rows the page doesn't show, and a stronger confirmed Fact looked for, in one table they answer before anything changes (`SKILL.md`, Sweep, #1168).
 6. **Approve**: their approval words are saved with every write; the Approve press also confirms the Line evidence of every approved line, through `finalize` (#813).
 7. **Per Job**: they see the Fit check on the one review page in Lavish, opened with `--fit` on the Job's tab (#237, #1010): the Resume as printed, each Suggestion numbered beside its line, the Gaps with an I did this box; they answer each Suggestion and decide Apply or Skip there.
 

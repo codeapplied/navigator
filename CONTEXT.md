@@ -166,6 +166,10 @@ _Avoid_: Match score, tailoring
 A place where a Fit check finds the Resume doesn't make the case for the role: one printed line, the Requirement it should answer, why it falls short, and what that Requirement means underneath its words. Each comes with versions of a better line, labelled by source: from confirmed Facts, from what the job seeker told, or Claude's reading between the lines; only a version resting on confirmed Facts can be confirmed, the others wait for a Read-back. Nothing changes until the job seeker confirms a version and approves the rebuild. The posting's words are evidence of the need, never text for the Resume (#1010).
 _Avoid_: Edit, correction, keyword fix
 
+**Sweep**:
+The step after a Resume correction that touches a claim (a number, who did it, scope, a tool, verb strength): the same flaw looked for in stored rows the Resume doesn't show, and a stronger confirmed Fact looked for to use. It ends in one table; nothing changes until the job seeker answers it (#1168). A critique (a jot card kind) is what starts it; a Change outcome is what Claude did with one comment.
+_Avoid_: Audit, re-check
+
 **Title family**:
 The group of Job titles that ask for much the same work (GTM engineering / RevOps, Founder's Office / BizOps). Each Application records its family, so outcomes can show whether the one Base Resume serves every family or one screens it out.
 _Avoid_: Role type, job category
