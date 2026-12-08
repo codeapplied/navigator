@@ -327,7 +327,8 @@ say "Sweep: skipped, <why>" in the reply.
    line's **Line evidence** record: `loadLineEvidence(db).get(lineKey(<line>))`
    (exact wording only), with its `source`, `result`, `ownership`,
    `confirmed_at` and `lineStatus(db, record).recompute`
-   (`scripts/portfolio/line-drill.ts`).
+   (`lineStatus` is in `scripts/portfolio/line-drill.ts`; `loadLineEvidence` and
+   `lineKey` are in `scripts/portfolio/line-evidence.ts`).
 2. **Job A, the same flaw elsewhere**: `fact_dependents` for each Fact on the
    line, then a search of Facts, Experiences, Workstreams, Attributes,
    Viewpoints, `line_evidence` (every record's `wording`, `result`, `source`)
