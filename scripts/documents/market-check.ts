@@ -14,21 +14,20 @@ import { currentBase } from "./log";
 // fragment of the Resume line that shows it, copied verbatim. A code absent
 // here isn't shown. market-check.test.ts fails when a fragment leaves the Resume.
 export const ON_RESUME: Record<string, [1 | 2, string]> = {
-  "crm-admin": [2, "I audited all 222 fields"],
-  enrichment: [2, "7,670 projects became 634 CRM contacts and 309 leads"],
-  outbound: [2, "ran sequences from their own mailboxes"],
-  "lead-qualification": [2, "I scored inbound leads on fit and BANT into hot, warm and cold tiers"],
-  "gtm-automation": [2, "scripted 1,340 contacts and 427 organizations into the CRM by API"],
-  "python-sql-apis": [1, "374 records pulled by API into SQLite"],
-  "funnel-analysis": [1, "about 60 replies, 3 demos"],
-  experiments: [1, "set up an A/B test"],
-  "marketplace-growth": [2, "published 10+ SKUs by bulk upload"],
+  "crm-admin": [1, "CRM administration"],
+  enrichment: [2, "7,670 Toronto projects nobody was calling into 634 CRM contacts and 98 leads"],
+  outbound: [1, "Outbound personalization"],
+  "lead-qualification": [2, "Scored inbound leads on fit and BANT into hot, warm and cold tiers"],
+  "gtm-automation": [2, "Connected an AI agent to Pipedrive and Microsoft Teams"],
+  "python-sql-apis": [1, "reviews in Python, then published 10+ SKUs"],
+  "funnel-analysis": [1, "setting 22 meetings (15% of contacts), 13 sample requests and 2 orders"],
+  "marketplace-growth": [2, "published 10+ SKUs and a 5-page brand store"],
   "top-school": [2, "(IIT Madras, IIM Udaipur)"],
   "reporting-bi": [1, "Dashboarding and reporting"],
-  "financial-modelling": [1, "I modeled fees for 4 pack sizes"],
-  "ai-fluency": [1, "a Claude Code waterfall over Clay, Hunter and web search"],
-  "customer-communication": [1, "about 60 replies"],
-  "sales-experience": [1, "I cold-pitched 150 businesses"],
+  "financial-modelling": [1, "Built the Amazon pricing model that set a full-cost price floor"],
+  "ai-fluency": [1, "Claude Code waterfall using Clay, Hunter and web search"],
+  "customer-communication": [1, "setting 22 meetings"],
+  "sales-experience": [1, "Took a live biodegradability demo to 150 Udaipur businesses"],
 };
 
 // Confirmed Portfolio Facts that back each code, hand-matched (#710 batch 1).

@@ -3,7 +3,10 @@
 A Resume line resting on Line evidence (`line_evidence`, #813) ships only when
 its number survives a blind recompute (#812, #814). A number counted from the
 work data needs no mock interview: the recompute is its check (the job seeker,
-2026-11-29, #1035 D5: "skip the drill for data-counted numbers"). A line with
+2026-11-29, #1035 D5: "skip the drill for data-counted numbers"). The
+exemption covers counted numbers only: a figure built from assumptions (a
+decomposed estimate, a picked scenario's product such as hours saved) is not
+counted from data and is not exempt (#1166, rule 7). A line with
 no number still takes steps 3-5, and a drill the job seeker decided soften or
 cut still stands. Claude does the prep, the interview, the grading and the
 recompute; the job seeker reads one prep card, answers, and makes each call.

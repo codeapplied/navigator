@@ -43,9 +43,10 @@ words.
 1-2 lines per Bullet (`docs/research/resume-solid-bullets-and-polish.md`) and
 no evidence for one; one line stays a suggestion. #1071 D1 reverses #1045's
 2-line Bullet cap to 3, on the job seeker's word, 2026-12-02: "3 lines are fine,
-note that from now on". The Summary stays at 2. A Bullet runs 1 to 3 lines by
-weight, with no Bullet count fixed in advance (#1134 D6): the build picks each
-Section's count to fit one page (`resume.md`, Bullets per Entry).
+note that from now on". The Summary stays at 2. A Bullet runs 1 to 2 lines
+preferred and 3 at most, and a short internship takes 2 to 4 Bullets (#1166,
+reversing #1134 D6's "no count"): the build picks each Section's count to fit
+one page (`resume.md`, Bullets per Entry).
 
 Removed by #1134: **H6** (no "estimated" or "recalled" word), **H7** (Skills
 and Tools need a linked Fact, with its family step) and **H8** (no repeated
