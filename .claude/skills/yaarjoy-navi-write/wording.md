@@ -61,6 +61,15 @@ ends on its result or the evidence for it.
   figure would claim too much, use another construction (a ratio, "1,500 of
   5,100"). "500+" and ranges ("1-2 weeks") are allowed. The Fact keeps its
   `approx` precision; the rounding happens when the line is printed.
+- **Vague quantifiers and soft claims** (#1166; `docs/research/resume-vague-outcome-statements.md`;
+  the job seeker, 2026-12-17, "similarly not just this scenario"). "some", "several",
+  "various", "many", "multiple", "a number of" and "a few" are hedge words where a count is
+  known or can be looked up: write the count, or change what the line claims.
+  "Some of which were acted on" is out. Name the owner of a result (a person, role, team or
+  the candidate, never "the company"). When adoption is unknown, state what was counted and
+  who received it, and claim no outcome; when it is known, give the pair and its source
+  ("Recommended 6 fixes; the team shipped 3"). "helped", "supported" and "assisted" only for
+  true support work, with the candidate's own named piece beside them.
 - **Brackets**: at most one pair per Bullet, and only for a gloss ("the CRM
   (Pipedrive)"). Scale and evidence go into the sentence: "across 45 runs
   with no logged errors".
