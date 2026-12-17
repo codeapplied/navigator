@@ -470,8 +470,9 @@ default; Claude is not capped at it. Binds every kind.
    unpicked scenario may sit in the Read-back, a Gap report or a Story card
    marked as a scenario.
 
-No fixed bullet pattern and no mechanical verb rule (D2): choose each bullet's
-verb and shape where the sentence is most meaningful. A shared outcome may open
+Every bullet opens on its action verb (#1166, reversing #1134 D2's "no fixed
+bullet pattern and no mechanical verb rule"; the choice of which verb stays
+Claude's, `wording.md`, Which verb leads). A shared outcome may open
 two bullets when the actions differ (D4). A time-saved figure for the tender tool
 may print once a picked scenario holds it (D5): the 2026-09-01 ban, kept in
 Claim limits 1 and 5 in the Portfolio, is lifted for that figure; those rows are

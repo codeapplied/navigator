@@ -203,8 +203,11 @@ is no Links Section.
 - Every claim is `{ text, facts }`; `facts` holds the Facts the picked scenario was saved as, and may be empty (#1134). A `link` prints as its short address (`github.com/codeapplied`), clickable.
 - Within a Section, order Entries most-recent-first (by end date, or start
   date if ongoing). Nothing else orders them.
-- Bullets per Entry: no count band; each shows its own action, though two Bullets may share a context
-  (Quality bar suggestion C1) and prints on at most 3 lines (H4, #1071),
+- Bullets per Entry: a short internship (about a quarter of a year to half a year) takes 2 to 4 Bullets
+  (#1166, replacing "no count band"; the job seeker, 2026-12-17: rule 6 "change"; a longer or
+  more varied Entry gets more only when each Bullet shows a different achievement, and
+  a split into titled sub-entries is the job seeker's call); each shows its own action, though two Bullets may share a context
+  (Quality bar suggestion C1) and prints on at most 3 lines (H4, #1071; 1 to 2 preferred),
   and an Entry admitted by a hold-back path below gets one line, no XYZ. An
   Entry with less to say stays short. The longer a Section's Bullets run, the
   fewer it keeps: Claude picks each Section's count so the Resume fits one page

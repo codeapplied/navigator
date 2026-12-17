@@ -19,36 +19,48 @@ unless the rule catches a concrete failure.
 
 **"Accomplished [X], as measured by [Y], by doing [Z]"**: the result, the
 number that measures it, and the action that produced it. ("Increased sales
-by 25% by launching a new B2B channel.") PAR (Project → Activity → Result) is
-the same three ingredients in another order. Which verb leads is the rule
-below.
+by 25% by launching a new B2B channel.") XYZ has a measure and a method but
+no slot for the situation; PAR (Project → Activity → Result) has a project
+slot but no measure (#1166, correcting "the same three ingredients"). A
+Bullet takes the measure from XYZ and, when the reader can't infer it, the
+situation from PAR as a clause in the middle, never as the lead.
 
-- Open with an action verb from the bank below.
-- 1–3 lines (H4, #1071).
+- Open with the action verb, from the bank below (#1166, reversing #1134 D2's "no verb rule"; the job seeker, 2026-12-17: "verb-first").
+- 1–2 lines preferred, 3 at most (H4, #1071; `verify` still enforces the 3).
 - No first-person pronouns (a Resume; letters and messages are first person).
+- No semicolons or colons inside a Bullet. A link word ("turning", "so", "by") joins the action to its result.
 - Active voice: "shipped projects ahead of schedule".
-- State what changed, not what the role covered.
-- Choose each Bullet's verb and shape where the sentence is most meaningful; no fixed pattern and no verb rule (#1134 D2).
+- State what changed, not what the role covered. Where no change is recorded, state what was made and who uses it, and claim no outcome (#1166).
+- One main result per Bullet; a second result is another Bullet or is cut.
+- The situation folds into the middle: "Built a contact-finding pipeline … turning 7,670 projects nobody was calling into 634 CRM contacts", not "Sales had a project list and no one to call; I built …".
 
 ## Which verb leads
 
-Claude decides per Bullet (#1134 D2, retiring #1010 D21's repeated-verb rule and
-the build-first, result-first and shared-outcome order). The job seeker, 2026-12-07:
-"You will decide the verb where the sentence will be meaningful ... Nothing should
-be narrowed down and constrained for mediocre results." What stays is craft, not a
-gate: recruiters skim a Bullet's opening words for the work done, a Bullet ends on
-its result or the evidence for it (Quality bar R3), and every verb in a series is
-true of its subject. A shared outcome names who held or closed it. Two Bullets of
-one Entry may share a context when their actions differ (D4).
+Every Bullet opens on its action verb (#1166, reversing #1134 D2's "no fixed
+pattern and no verb rule"; the job seeker, 2026-12-17: "verb-first"). Claude
+still picks which verb per Bullet (#1134 D2 holds for that choice, retiring
+#1010 D21's repeated-verb rule and the build-first, result-first and
+shared-outcome order). The job seeker, 2026-12-07: "You will decide the verb
+where the sentence will be meaningful ... Nothing should be narrowed down and
+constrained for mediocre results." What stays is craft, not a gate: recruiters
+skim a Bullet's opening words for the work done, a Bullet ends on its result or
+the evidence for it (Quality bar R3), and every verb in a series is true of its
+subject. A shared outcome names who held or closed it. Two Bullets of one Entry
+may share a context when their actions differ (D4).
 
 ## Endings, hedges and joins
 
 From `docs/research/resume-links-and-status-labels.md`, confirmed by the
 job seeker on 2026-09-30. Readers stress what ends a sentence, so a Bullet
 ends on its result or the evidence for it.
-- **Hedges go before the number** ("about 1,500", "about 3 hours",
-  "roughly 1-2 weeks"), never as a tag after the claim. A Resume prints a figure
-  as the picked scenario holds it, without the words "estimated" or "recalled".
+- **No hedge words** (#1166, reversing the 2026-09-30 "hedges go before the
+  number"; the job seeker, 2026-12-17). A Resume never prints "about",
+  "approximately", "roughly", "at least", "over", "nearly", "more than",
+  "under", "~", "estimated" or "recalled". An estimated figure is rounded to the
+  nearest round number and printed plain ("3 hours", "1,500"); where a plain
+  figure would claim too much, use another construction (a ratio, "1,500 of
+  5,100"). "500+" and ranges ("1-2 weeks") are allowed. The Fact keeps its
+  `approx` precision; the rounding happens when the line is printed.
 - **Brackets**: at most one pair per Bullet, and only for a gloss ("the CRM
   (Pipedrive)"). Scale and evidence go into the sentence: "across 45 runs
   with no logged errors".
@@ -76,9 +88,10 @@ says, not how the page reads. From `docs/research/resume-density-and-white-space
 confirmed by the job seeker on 2026-09-28 (#63).
 
 - **D1. Qualifier test.** A phrase is a *truth qualifier* when deleting it
-  widens the claim's scope, role, certainty or precision ("about", "as one
+  widens the claim's scope, role, certainty or precision ("as one
   of two interns", "with the director's confirmation"). Delete it and reread
   against the picked scenario: if the Bullet now claims more, it stays, in every build.
+  Hedge words are not qualifiers any more (see "No hedge words", #1166).
 - **D4. Cut a Bullet, not a qualifier.** When space is short, drop the
   weakest whole Bullet before shortening any Bullet past D1.
 
@@ -148,15 +161,21 @@ anywhere in futre writing globe about myself saying i did it solo".
 
 ## Quantifying the result
 
-In order of preference:
-1. a money figure
-2. a percentage or scale of change
-3. a raw scope figure (team size, dataset size, span), even with no
+In order of preference (#1166, reversing the order that put a money figure first;
+the job seeker, 2026-12-17, "2: change"):
+1. a measured change against a baseline, counted from system data (duplicate
+   rate, reply rate, time per task before and after)
+2. adoption: someone now uses it, or it is still in use
+3. a money or pipeline figure, only when its cost input or its CRM link is a
+   recorded Fact
+4. a raw scope figure (team size, dataset size, span), even with no
    before/after
 
 When no real metric exists, state the real scope, or name the deliverable
-itself as the result. Always give a real count where you'd reach for "various",
-"multiple" or "several".
+itself and who uses it as the result (#1166). Always give a real count where
+you'd reach for "various", "multiple" or "several". A figure estimated from
+assumptions (a decomposed estimate) prints as the picked scenario holds it,
+rounded plain.
 
 ## Character-signaling entries
 
@@ -164,7 +183,9 @@ A Leadership & Activities entry admitted for its trait
 or recognition (`resume.md`, hold-back paths) is one line: the activity, the
 role, and one clause glossing what the program is. Its credibility comes from
 the activity's own reputation, and a forced metric reads as padding. An entry
-that genuinely answers a Requirement still gets full XYZ.
+that genuinely answers a Requirement still gets full XYZ. The same exception
+covers any Bullet, in any Section, that has no recorded result: it states what
+was made and who uses it, with no forced metric (#1166).
 
 ## Action verb bank
 
@@ -199,12 +220,13 @@ Authored or Synthesized.*
 
 ## Before a sentence is final
 
-- Opens with an action verb (a Bullet), build or outcome as above, and
-  ends on its result.
+- Opens with the action verb (a Bullet) and ends on its result, or on what
+  was made and who uses it.
 - US spelling.
 - Active voice, and specific: a real count, never "various".
 - Quantified where a real metric exists, and never invented.
-- 1–3 lines (H4, #1071).
+- No hedge words, no semicolons or colons.
+- 1–2 lines preferred, 3 at most (H4, #1071).
 - Its point isn't repeated by another Bullet in the Entry, unless the action differs.
 
 ## Sources
