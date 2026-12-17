@@ -15,7 +15,9 @@
 #                   branch is the same claim (a resume, or the end of the work): pushed, never a second PR.
 #                   Prints "ship: #<n> claimed by draft PR #<p>" per issue.
 #   ship land <pr>  mark a draft ready, turn on auto-merge (merge commit), wait for the checks, wait until MERGED, refresh
-#                   and fast-forward main, wait out config.lock, delete the local branch. A PR already
+#                   and fast-forward main, wait out config.lock, delete the local branch (#1177: a branch inside
+#                   origin/main is first pointed at it, as its own GitHub copy is gone, so plain -d judges it
+#                   against main; held by a work folder it is kept with one plain line; -D is never used). A PR already
 #                   MERGED only cleans up, so a second run continues one that ran out of time (10 min).
 #
 # Stops at the first failing step and says which: `ship: FAILED at <step>`. Which repo: the origin URL
@@ -274,10 +276,20 @@ land_pr() {
   wait_config_lock
 
   step "delete the local branch $branch"
+  # The branch's own GitHub copy (its recorded upstream) is deleted on merge, and `branch -d` then judges
+  # "merged?" against whatever is checked out, so a branch that is on main reads as unmerged (#1177).
+  # Prove it is inside origin/main first, point it there, then the plain -d is safe; -D is never used.
+  local on_main=no
+  if $GIT merge-base --is-ancestor "$branch" origin/main >/dev/null 2>&1; then
+    on_main=yes
+    $GIT branch --set-upstream-to=origin/main "$branch" >/dev/null 2>&1
+  fi
   out=$($GIT branch -d "$branch" 2>&1); rc=$?
   if grep -qi "could not lock config" <<<"$out"; then fail "delete the local branch" "could not lock config: $out"; fi
   if [ $rc -ne 0 ]; then
-    if grep -qiE "checked out|used by worktree|not found" <<<"$out"; then say "branch $branch kept ($(head -1 <<<"$out"))"
+    if grep -qiE "checked out|used by worktree|not found" <<<"$out"; then
+      if [ "$on_main" = yes ]; then say "branch $branch kept: merged on main, still held by a work folder; delete it once that is gone"
+      else say "branch $branch kept ($(head -1 <<<"$out"))"; fi
     else fail "delete the local branch" "$out"; fi
   fi
   say "PR #$pr landed"

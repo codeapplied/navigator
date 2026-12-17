@@ -45,7 +45,11 @@ exit 0`);
 fake("git", `${common("git")}
 case "$1" in
   remote) cat "${f("origin")}" ;;
-  branch) if [ "$2" = --show-current ]; then cat "${f("branch")}"; else cat "${f("branch-out")}"; exit $(cat "${f("branch-rc")}"); fi ;;
+  branch) if [ "$2" = --show-current ]; then cat "${f("branch")}"
+    elif [[ "$*" == *"--set-upstream-to=origin/main"* ]]; then touch "${f("retargeted")}"; exit 0
+    elif [ -e "${f("needs-retarget")}" ] && [ ! -e "${f("retargeted")}" ]; then echo "error: the branch 'issue-382-ship-command' is not fully merged." >&2; exit 1
+    else cat "${f("branch-out")}"; exit $(cat "${f("branch-rc")}"); fi ;;
+  merge-base) [ -e "${f("not-ancestor")}" ] && exit 1; exit 0 ;;
   log) echo "Add the thing (#382)" ;;
   rev-parse) echo "${dir}/gitdir" ;;
   rev-list) cat "${f("ahead")}" 2>/dev/null ;;
@@ -67,7 +71,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "heads", "remotes", "refs"]) rmSync(f(n), { force: true });
+  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -341,6 +345,38 @@ test("land: a branch checked out in this worktree is kept, not a failure", () =>
   const r = run(["land", "77"]);
   expect(r.code).toBe(0);
   expect(r.out).toContain("kept");
+  expect(r.out).toContain("merged on main");
+  expect(r.out).not.toContain("error:");
+});
+
+// #1177: the branch's own GitHub copy is deleted on merge, so `branch -d` judged it against the checked-out
+// branch and refused. The fake refuses until the branch is pointed at origin/main.
+test("land: a merged branch whose upstream is gone is pointed at origin/main, then deleted with plain -d", () => {
+  writeFileSync(f("states"), "MERGED\n");
+  writeFileSync(f("needs-retarget"), "");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("not fully merged");
+  expect(r.out).toContain("PR #77 landed");
+  const c = calls();
+  const anc = c.findIndex((l) => l === "git merge-base --is-ancestor issue-382-ship-command origin/main");
+  const up = c.findIndex((l) => l === "git branch --set-upstream-to=origin/main issue-382-ship-command");
+  const del = c.findIndex((l) => l === "git branch -d issue-382-ship-command");
+  expect(anc).toBeGreaterThan(-1);
+  expect(up).toBeGreaterThan(anc);
+  expect(del).toBeGreaterThan(up);
+  expect(c.some((l) => l.includes("branch -D"))).toBe(false);
+});
+
+test("land: a branch that is not inside origin/main is never retargeted and stays the one real failure", () => {
+  writeFileSync(f("states"), "MERGED\n");
+  writeFileSync(f("needs-retarget"), "");
+  writeFileSync(f("not-ancestor"), "");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at delete the local branch");
+  expect(r.out).toContain("not fully merged");
+  expect(calls().some((l) => l.includes("--set-upstream-to=origin/main"))).toBe(false);
 });
 
 test("land: claude-config adds -R to every gh call, --delete-branch, fetches through gh-app, no main-ff", () => {
