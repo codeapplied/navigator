@@ -85,7 +85,7 @@ ends on its result or the evidence for it.
   approved with v4o on 2026-10-06.
 - **Funnels run in the order they happened**: 150 prospects, 22 meetings,
   13 sample requests, 2 orders.
-- **A percentage names its base** when a Fact records it ("about 30% of
+- **A percentage names its base** when a Fact records it ("30% of
   all organizations").
 - **Characters**: numerals for every count ("2 interns"), a hyphen for
   ranges, no em dashes.
