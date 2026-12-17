@@ -1,349 +1,367 @@
 {
- "person": {
-  "name": "Joypal Navaneeth Bhukya",
-  "location": "Udaipur, India (open to remote or relocation)",
-  "email": "joypalnavaneeth@gmail.com",
-  "phone": "+91 6369555936",
-  "profiles": [
-   "https://www.linkedin.com/in/joypalnavaneeth",
-   "https://github.com/codeapplied"
-  ]
- },
- "sections": [
-  {
-   "type": "summary",
-   "claim": {
-    "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur). Built a lead pipeline turning 7,670 Toronto building projects into 634 CRM contacts and 98 leads with a named contact; cleaned the CRM: 222-field audit, about 2,000 duplicates removed.",
-    "facts": [
-     3,
-     233,
-     543,
-     234
+  "person": {
+    "name": "Joypal Navaneeth Bhukya",
+    "location": "Udaipur, India (open to remote or relocation)",
+    "email": "joypalnavaneeth@gmail.com",
+    "phone": "+91 6369555936",
+    "profiles": [
+      "https://www.linkedin.com/in/joypalnavaneeth",
+      "https://github.com/codeapplied"
     ]
-   }
   },
-  {
-   "type": "experience",
-   "entries": [
+  "sections": [
     {
-     "org": "Elocity Technologies",
-     "title": "Management Associate, Sales & Marketing",
-     "dates": "Apr 2026 - Aug 2026",
-     "bullets": [
-      {
-       "text": "Sales had a Toronto project list and no one to call; I built a contact-finding pipeline (Tavily and Hunter scripts, later a Claude Code waterfall over Clay, Hunter and web search) in about 3 hours, not 1-2 weeks by hand: 7,670 projects became 634 CRM contacts and 98 leads with a named contact",
-       "facts": [
-        233,
-        543,
-        553,
-        248,
-        353,
-        247
-       ]
-      },
-      {
-       "text": "About 1,500 of 5,100 companies were duplicates, so reps emailed one company twice and forecasts drifted; I audited all 222 CRM fields, designed the CEO-assigned dedup (500+ duplicates removed) and loaded 1,340 contacts and 427 organizations by API",
-       "facts": [
-        234,
-        349,
-        347,
-        362,
-        295
-       ]
-      },
-      {
-       "text": "Tenders sat on separate portals, checked by hand; the CEO assigned me the fix: scrapers for 5 Canadian portals (chosen over AI scraping on pagination and cost) logging to the CRM; 9 of 19 real tenders opened as deals, 1 reached the shortlist",
-       "facts": [
-        14,
-        24,
-        41,
-        25,
-        338,
-        363,
-        21,
-        29
-       ]
-      },
-      {
-       "text": "Reps had no signal for when to reach out; I built a buying-signal list and ran sequences through an internal tool and the CRM and email APIs, from my mailbox and the reps': 25 of 86 outreach, partnership and demo threads drew a reply from an outside person",
-       "facts": [
-        552,
-        561
-       ]
-      },
-      {
-       "text": "Reps worked leads in no set order; I scored inbound leads on fit and BANT into hot, warm and cold tiers on each lead, so reps reached hot leads faster and stopped working cold ones; a hot lead became a deal or demo",
-       "facts": [
-        242,
-        550,
-        357,
-        520,
-        519,
-        523
-       ]
-      },
-      {
-       "text": "I analyzed the in-app voice assistant (374 records by API into SQLite): 107 of 295 named sessions (36%) never became a conversation; I flagged the app's session start for investigation in a 9-page report",
-       "facts": [
-        298,
-        301,
-        302,
-        304
-       ]
+      "type": "summary",
+      "claim": {
+        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur) who built a lead pipeline, a lead-scoring system, a tender-discovery system and a Teams-to-CRM agent",
+        "facts": [
+          3,
+          233,
+          543,
+          242,
+          363,
+          240
+        ]
       }
-     ],
-     "about": {
-      "text": "Canadian electric-vehicle charging company: chargers, charging-management software, a driver app and payments",
-      "facts": [
-       3,
-       332,
-       483,
-       488
+    },
+    {
+      "type": "experience",
+      "entries": [
+        {
+          "org": "Elocity Technologies",
+          "title": "Management Associate, Sales & Marketing",
+          "dates": "Apr 2026 - Aug 2026",
+          "bullets": [
+            {
+              "text": "Built a tender-discovery system in 3 generations, adding a human check after wrong fields slipped through, cutting daily checks of 5 Canadian portals from 3 hours to 10 minutes and opening 9 of 19 real tenders as deals",
+              "facts": [
+                12,
+                13,
+                35,
+                21,
+                24,
+                25,
+                562
+              ]
+            },
+            {
+              "text": "Built a contact-finding pipeline (Claude Code waterfall using Clay, Hunter and web search) in 3 hours, not 1-2 weeks by hand, turning 7,670 Toronto projects nobody was calling into 634 CRM contacts and 98 leads with a named contact",
+              "facts": [
+                233,
+                543,
+                553,
+                248,
+                353,
+                247
+              ]
+            },
+            {
+              "text": "Scored inbound leads on fit and BANT into hot, warm and cold tiers, so reps who had worked leads in no set order reached hot leads first and saw hot leads reply or book meetings 3+ times as often as cold ones",
+              "facts": [
+                242,
+                357,
+                519,
+                520,
+                532,
+                550
+              ]
+            },
+            {
+              "text": "Connected an AI agent to Pipedrive and Microsoft Teams so reps work the CRM by chatting, including one who could not open Pipedrive, saving the reps 9+ hours a week",
+              "facts": [
+                240,
+                535,
+                536,
+                537,
+                534
+              ]
+            },
+            {
+              "text": "Got quotes within 1 day for 30 units of a hard-to-find circuit breaker, emailing 102 contacts at 27 distributors",
+              "facts": [
+                311,
+                312,
+                313
+              ]
+            }
+          ],
+          "about": {
+            "text": "Canadian electric-vehicle charging company: chargers, charging-management software, a driver app and payments",
+            "facts": [
+              3,
+              332,
+              483,
+              488
+            ]
+          }
+        },
+        {
+          "org": "Easy Flux Polymers Pvt Ltd",
+          "title": "Marketing Executive Intern",
+          "dates": "Apr 2025 - Jun 2025",
+          "bullets": [
+            {
+              "text": "Took a live biodegradability demo to 150 Udaipur businesses as one of two interns, setting 22 meetings (15% of contacts), 13 sample requests and 2 orders handed to the director",
+              "facts": [
+                103,
+                109,
+                110,
+                111,
+                112,
+                113
+              ]
+            },
+            {
+              "text": "Built the Amazon pricing model that set a full-cost price floor of INR 140.56 to 390.11 across 4 pack-size variations, checked it against competitor prices, took it live and set up an A/B test on price",
+              "facts": [
+                44,
+                45,
+                47,
+                49,
+                59,
+                195,
+                369,
+                564,
+                565
+              ]
+            },
+            {
+              "text": "Ran a 480-buyer conjoint survey on 6 features that showed certification carried 31% of purchase importance against 25% for price, and priced the listings from it alongside the cost floor",
+              "facts": [
+                48,
+                51,
+                52,
+                60,
+                238
+              ]
+            },
+            {
+              "text": "Ranked listing keywords from competitor titles against Best Seller Rank, rating and reviews in Python, then published 10+ SKUs and a 5-page brand store that improved on Amazon's page-ranking metrics and were still live a year later",
+              "facts": [
+                66,
+                87,
+                95,
+                100,
+                101
+              ]
+            }
+          ]
+        }
       ]
-     }
     },
     {
-     "org": "Easy Flux Polymers Pvt Ltd",
-     "title": "Marketing Executive Intern",
-     "dates": "Apr 2025 - Jun 2025",
-     "bullets": [
-      {
-       "text": "Easy Flux needed B2B buyers for compostable bags; as one of two interns I contacted 150 Udaipur businesses with a live biodegradability demo: 22 meetings, 13 sample requests, 2 orders (handed to the director)",
-       "facts": [
-        103,
-        105,
-        108,
-        109,
-        110,
-        111,
-        112,
-        113
-       ]
-      },
-      {
-       "text": "Amazon prices had no cost floor; I modeled fees for 4 pack sizes (INR 140.56 to 390.11), surveyed 480 buyers on 6 features (certification 31% of importance, price 25%) and set live prices from both, with the director's confirmation",
-       "facts": [
-        45,
-        47,
-        48,
-        49,
-        51,
-        52,
-        59,
-        60
-       ]
-      },
-      {
-       "text": "Listings had no keyword basis; I collected competitor titles into SQLite, ranked keywords by a Python correlation against Best Seller Rank, rating and reviews, and published 10+ SKUs by bulk upload plus a 5-page brand store from that list",
-       "facts": [
-        85,
-        86,
-        87,
-        95,
-        96,
-        196,
-        66
-       ]
-      }
-     ]
+      "type": "projects",
+      "entries": [
+        {
+          "org": "Open-source versions of the Elocity systems",
+          "title": "independent rebuilds, no Elocity code",
+          "dates": "2026",
+          "link": "https://github.com/codeapplied",
+          "bullets": [
+            {
+              "text": "Rebuilt from scratch a tender tracker (55 tests), a contact-enrichment pipeline (46 tests) and a CRM dedup toolkit that dry-runs every merge, as tested Python projects",
+              "facts": [
+                266,
+                271,
+                276
+              ]
+            }
+          ]
+        },
+        {
+          "org": "Dual-degree thesis, IIT Madras",
+          "title": "Optimization of PLA lattice in 3D printing",
+          "dates": "2021 - 2022",
+          "bullets": [
+            {
+              "text": "Synthesized 10+ research papers on FDM 3D printing into optimal PLA lattice settings (45 mm/s speed, 175°C nozzle, 180°C bed) for the dual-degree thesis",
+              "facts": [
+                150,
+                151
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "education",
+      "entries": [
+        {
+          "school": "Indian Institute of Management Udaipur",
+          "degreeField": "MBA, Business Administration and Management",
+          "dates": "Jul 2024 - Apr 2026",
+          "facts": [
+            201,
+            372
+          ],
+          "location": "India"
+        },
+        {
+          "school": "Indian Institute of Technology Madras",
+          "degreeField": "Dual degree: B.Tech Engineering Design & M.Tech Biomedical Design",
+          "dates": "Jul 2017 - Jul 2023",
+          "facts": [
+            203,
+            134
+          ],
+          "location": "India"
+        }
+      ]
+    },
+    {
+      "type": "leadership",
+      "entries": [
+        {
+          "org": "Research Scholars Day, IIT Madras",
+          "title": "Cultural Core (Head/Organizer)",
+          "dates": "Jan 2019",
+          "bullets": [
+            {
+              "text": "Led the Cultural Core for the closing day of Research Scholars Day, running infrastructure, marketing and sponsorship teams, negotiating Red Bull in as an in-kind sponsor and delivering a multi-stage show for 150 performers",
+              "facts": [
+                175,
+                177,
+                178,
+                181,
+                179,
+                549
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "skills",
+      "groups": [
+        {
+          "label": "Sales & revenue operations",
+          "items": [
+            "Pipeline analysis",
+            "Funnel analytics",
+            "Lead scoring and routing",
+            "Lead lifecycle management",
+            "A/B testing",
+            "Territory planning",
+            "Revenue operations strategy"
+          ]
+        },
+        {
+          "label": "Reporting & BI",
+          "items": [
+            "Dashboarding and reporting",
+            "Excel",
+            "Tableau",
+            "Power BI",
+            "Looker"
+          ]
+        },
+        {
+          "label": "CRM & lead data",
+          "items": [
+            "CRM administration",
+            "CRM data hygiene",
+            "Waterfall enrichment",
+            "Pipedrive",
+            "HubSpot",
+            "Salesforce",
+            "Clay",
+            "Apollo",
+            "LinkedIn Sales Navigator"
+          ]
+        },
+        {
+          "label": "Marketing & outreach",
+          "items": [
+            "Signal-based prospecting",
+            "Email sequencing",
+            "Outbound personalization"
+          ]
+        },
+        {
+          "label": "Automation & AI",
+          "items": [
+            "Claude Code",
+            "Python",
+            "SQL",
+            "Playwright",
+            "Pipedrive API",
+            "Workflow automation",
+            "Zapier",
+            "n8n",
+            "Make"
+          ]
+        }
+      ]
     }
-   ]
-  },
-  {
-   "type": "projects",
-   "entries": [
+  ],
+  "keeps": [
     {
-     "org": "Open-source versions of the Elocity systems",
-     "title": "independent rebuilds, no Elocity code",
-     "dates": "2026",
-     "link": "https://github.com/codeapplied",
-     "bullets": [
-      {
-       "text": "Rebuilt from scratch as tested Python projects: a tender tracker, a contact-enrichment pipeline and a CRM dedup toolkit (dry run before any merge)",
-       "facts": []
-      }
-     ]
+      "item": "Elocity: the AI-agent tooling as own idea (Fact 366)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Elocity: scraper-vs-AI benchmark (Fact 14)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Elocity: 3 deal-stage opportunities from outbound (Fact 292)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Elocity: proposal-review in the process Bullet (Fact 327)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Elocity: Microsoft 365 vendor talks (Fact 341)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Elocity: circuit-breaker sourcing (Fact 311)",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Easy Flux: Amazon listings and keywords",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Easy Flux: Amazon brand store",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Easy Flux: willingness-to-pay survey",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Agentic workflows",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Playwright",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Digital PR",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
+    },
+    {
+      "item": "Prioritisation",
+      "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
+      "on": "2026-11-13"
     }
-   ]
-  },
-  {
-   "type": "education",
-   "entries": [
-    {
-     "school": "Indian Institute of Management Udaipur",
-     "degreeField": "MBA, Business Administration and Management",
-     "dates": "Jul 2024 - Apr 2026",
-     "facts": [
-      201,
-      372
-     ],
-     "location": "India"
-    },
-    {
-     "school": "Indian Institute of Technology Madras",
-     "degreeField": "Dual degree: B.Tech Engineering Design & M.Tech Biomedical Design",
-     "dates": "Jul 2017 - Jul 2023",
-     "facts": [
-      203,
-      134
-     ],
-     "location": "India"
-    }
-   ]
-  },
-  {
-   "type": "leadership",
-   "entries": [
-    {
-     "org": "Research Scholars Day, IIT Madras",
-     "title": "Cultural Core (Head/Organizer)",
-     "dates": "Jan 2019",
-     "bullets": [
-      {
-       "text": "Organized the closing Cultural Day at IIT Madras's Research Scholars Day: a multi-stage show for 150 performers; negotiated Red Bull in as an in-kind sponsor for branding and stall space",
-       "facts": [
-        175,
-        177,
-        178,
-        181,
-        179,
-        549
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "type": "skills",
-   "groups": [
-    {
-     "label": "Sales & revenue operations",
-     "items": [
-      "Pipeline analysis",
-      "Funnel analytics",
-      "Lead scoring and routing",
-      "Lead lifecycle management",
-      "A/B testing",
-      "Territory planning",
-      "Revenue operations strategy"
-     ]
-    },
-    {
-     "label": "Reporting & BI",
-     "items": [
-      "Dashboarding and reporting",
-      "Excel",
-      "Tableau",
-      "Power BI",
-      "Looker"
-     ]
-    },
-    {
-     "label": "CRM & lead data",
-     "items": [
-      "CRM administration",
-      "CRM data hygiene",
-      "Waterfall enrichment",
-      "Pipedrive",
-      "HubSpot",
-      "Salesforce",
-      "Clay",
-      "Apollo",
-      "LinkedIn Sales Navigator"
-     ]
-    },
-    {
-     "label": "Marketing & outreach",
-     "items": [
-      "Signal-based prospecting",
-      "Email sequencing",
-      "Outbound personalization"
-     ]
-    },
-    {
-     "label": "Automation & AI",
-     "items": [
-      "Claude Code",
-      "Python",
-      "SQL",
-      "Playwright",
-      "Pipedrive API",
-      "Workflow automation",
-      "Zapier",
-      "n8n",
-      "Make"
-     ]
-    }
-   ]
-  }
- ],
- "keeps": [
-  {
-   "item": "Elocity: the AI-agent tooling as own idea (Fact 366)",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Elocity: scraper-vs-AI benchmark (Fact 14)",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Elocity: 3 deal-stage opportunities from outbound (Fact 292)",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Elocity: proposal-review in the process Bullet (Fact 327)",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Elocity: Microsoft 365 vendor talks (Fact 341)",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Elocity: circuit-breaker sourcing (Fact 311)",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Easy Flux: Amazon listings and keywords",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Easy Flux: Amazon brand store",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Easy Flux: willingness-to-pay survey",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Agentic workflows",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Playwright",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Digital PR",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  },
-  {
-   "item": "Prioritisation",
-   "said": "keep: 11, 12, 13, 14, 15, 16, 18, 19, 20. We will work on it if something is missing. 22, 23. Change the rules and decisions made already. Adapt if needed rather than removing the rule.",
-   "on": "2026-11-13"
-  }
- ],
- "builtAt": "2026-12-08T12:32:05.324Z"
+  ],
+  "builtAt": "2026-12-17T17:24:55.642Z"
 }

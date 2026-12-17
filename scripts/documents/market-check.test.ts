@@ -28,7 +28,8 @@ const facts = new Map([
 const check = makeCheck({ resumeText: "Audited all 222 Pipedrive CRM fields with Python", cited: new Set([9]), facts });
 
 test("a shown code with its tool on the Resume is on the Resume, with the Resume line", () => {
-  expect(check("crm-admin", "Own Pipedrive data quality")).toMatchObject({ status: "resume", evidence: ON_RESUME["crm-admin"][1] });
+  // #1166: crm-admin is now only hinted (the Skills line), so a shown code (level 2) stands in.
+  expect(check("gtm-automation", "Own Pipedrive data quality")).toMatchObject({ status: "resume", evidence: ON_RESUME["gtm-automation"][1] });
 });
 
 test("a tool asked that is nowhere is missing, even when the skill is shown", () => {
