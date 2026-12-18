@@ -33,7 +33,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a tender-discovery system in 3 generations, adding a human check after wrong fields slipped through, cutting daily checks of 5 Canadian portals from 3 hours to 10 minutes and opening 9 of 19 real tenders as deals",
+              "text": "Built a tender-discovery system in 3 generations, adding a human check on extracted fields, that logged 19 tenders across Canadian portals and opened deals for 9 of them, 1 reaching shortlist",
               "facts": [
                 12,
                 13,
@@ -41,47 +41,55 @@
                 21,
                 24,
                 25,
-                562
+                572
               ]
             },
             {
-              "text": "Built a contact-finding pipeline (Claude Code waterfall using Clay, Hunter and web search) in 3 hours, not 1-2 weeks by hand, turning 7,670 Toronto projects nobody was calling into 634 CRM contacts and 98 leads with a named contact",
+              "text": "Built a Claude Code pipeline chaining Tavily, Hunter, Clay and Apollo that turned 7,670 UrbanToronto projects into 634 CRM contacts and 98 of 309 leads with a named contact, run for 3 salespeople",
               "facts": [
                 233,
                 543,
                 553,
                 248,
                 353,
-                247
+                567,
+                568
               ]
             },
             {
-              "text": "Scored inbound leads on fit and BANT into hot, warm and cold tiers, so reps who had worked leads in no set order reached hot leads first and saw hot leads reply or book meetings 3+ times as often as cold ones",
+              "text": "Reviewed the pipeline's output against the flags and turned each error class (wrong business type, wrong URLs, duplicate orgs, redundant leads) into a rule or check, then validated 437 domains against their websites and cleared the 145 that failed",
+              "facts": [
+                569,
+                570,
+                571
+              ]
+            },
+            {
+              "text": "Scored inbound leads on fit and BANT into tiers so reps reached hot leads first and stopped working cold ones",
               "facts": [
                 242,
                 357,
                 519,
                 520,
-                532,
                 550
               ]
             },
             {
-              "text": "Connected an AI agent to Pipedrive and Microsoft Teams so reps work the CRM by chatting, including one who could not open Pipedrive, saving the reps 9+ hours a week",
+              "text": "Connected an AI agent to Pipedrive and Microsoft Teams so reps update the CRM",
               "facts": [
                 240,
                 535,
                 536,
-                537,
-                534
+                537
               ]
             },
             {
-              "text": "Got quotes within 1 day for 30 units of a hard-to-find circuit breaker, emailing 102 contacts at 27 distributors",
+              "text": "Got quotes for 30 units of a hard-to-find circuit breaker within a day, emailing 90 contacts at 23 distributors, with 4 quoting price and lead time and the first priced quote in 2 hours",
               "facts": [
                 311,
                 312,
-                313
+                313,
+                573
               ]
             }
           ],
@@ -101,48 +109,53 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "Took a live biodegradability demo to 150 Udaipur businesses as one of two interns, setting 22 meetings (15% of contacts), 13 sample requests and 2 orders handed to the director",
+              "text": "Generated 2 orders from a live biodegradability demo taken to 150 Udaipur businesses as one of two interns, with 15% of contacts booking a meeting",
               "facts": [
                 103,
                 109,
                 110,
                 111,
                 112,
-                113
+                113,
+                574
               ]
             },
             {
-              "text": "Built the Amazon pricing model that set a full-cost price floor of INR 140.56 to 390.11 across 4 pack-size variations, checked it against competitor prices, took it live and set up an A/B test on price",
+              "text": "Built the Amazon pricing model that set a full-cost price floor of INR 140.56 to 390.11 across 4 pack sizes and checked it against competitor prices",
               "facts": [
                 44,
                 45,
                 47,
                 49,
                 59,
-                195,
                 369,
                 564,
                 565
               ]
             },
             {
-              "text": "Ran a 480-buyer conjoint survey on 6 features that showed certification carried 31% of purchase importance against 25% for price, and priced the listings from it alongside the cost floor",
+              "text": "Ran a conjoint survey that ranked certification above price among 6 features, and priced the listings from it alongside the cost floor",
               "facts": [
                 48,
                 51,
                 52,
-                60,
-                238
+                60
               ]
             },
             {
-              "text": "Ranked listing keywords from competitor titles against Best Seller Rank, rating and reviews in Python, then published 10+ SKUs and a 5-page brand store that improved on Amazon's page-ranking metrics and were still live a year later",
+              "text": "Ranked listing keywords from competitor titles against Best Seller Rank, rating and reviews in Python, then published 10+ SKUs with keyword search position judged to have improved",
               "facts": [
-                66,
                 87,
                 95,
-                100,
                 101
+              ]
+            },
+            {
+              "text": "Built the 5-page Amazon brand store with 12 designed panels, 8 A+ images and About, Mission and Vision copy",
+              "facts": [
+                66,
+                77,
+                83
               ]
             }
           ]
@@ -349,5 +362,5 @@
       "on": "2026-11-13"
     }
   ],
-  "builtAt": "2026-12-17T17:24:57.406Z"
+  "builtAt": "2026-12-18T11:18:54.034Z"
 }

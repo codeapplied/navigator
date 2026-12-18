@@ -15,19 +15,19 @@ import { currentBase } from "./log";
 // here isn't shown. market-check.test.ts fails when a fragment leaves the Resume.
 export const ON_RESUME: Record<string, [1 | 2, string]> = {
   "crm-admin": [1, "CRM administration"],
-  enrichment: [2, "7,670 Toronto projects nobody was calling into 634 CRM contacts and 98 leads"],
+  enrichment: [2, "7,670 UrbanToronto projects into 634 CRM contacts and 98 of 309 leads with a named contact"],
   outbound: [1, "Outbound personalization"],
-  "lead-qualification": [2, "Scored inbound leads on fit and BANT into hot, warm and cold tiers"],
+  "lead-qualification": [2, "Scored inbound leads on fit and BANT into tiers so reps reached hot leads first"],
   "gtm-automation": [2, "Connected an AI agent to Pipedrive and Microsoft Teams"],
   "python-sql-apis": [1, "reviews in Python, then published 10+ SKUs"],
-  "funnel-analysis": [1, "setting 22 meetings (15% of contacts), 13 sample requests and 2 orders"],
-  "marketplace-growth": [2, "published 10+ SKUs and a 5-page brand store"],
+  "funnel-analysis": [1, "with 15% of contacts booking a meeting"],
+  "marketplace-growth": [2, "published 10+ SKUs with keyword search position judged to have improved"],
   "top-school": [2, "(IIT Madras, IIM Udaipur)"],
   "reporting-bi": [1, "Dashboarding and reporting"],
   "financial-modelling": [1, "Built the Amazon pricing model that set a full-cost price floor"],
-  "ai-fluency": [1, "Claude Code waterfall using Clay, Hunter and web search"],
-  "customer-communication": [1, "setting 22 meetings"],
-  "sales-experience": [1, "Took a live biodegradability demo to 150 Udaipur businesses"],
+  "ai-fluency": [1, "Built a Claude Code pipeline chaining Tavily, Hunter, Clay and Apollo"],
+  "customer-communication": [1, "Generated 2 orders from a live biodegradability demo"],
+  "sales-experience": [1, "a live biodegradability demo taken to 150 Udaipur businesses"],
 };
 
 // Confirmed Portfolio Facts that back each code, hand-matched (#710 batch 1).
