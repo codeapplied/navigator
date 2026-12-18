@@ -13,7 +13,7 @@
     {
       "type": "summary",
       "claim": {
-        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur) who built a lead pipeline, a lead-scoring system, a tender-discovery system and a Teams-to-CRM agent",
+        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur) who made tools to find, score and route accounts",
         "facts": [
           3,
           233,
@@ -33,7 +33,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a tender-discovery system in 3 generations, adding a human check on extracted fields, that logged 19 tenders across Canadian portals and opened deals for 9 of them, 1 reaching shortlist",
+              "text": "Built a tender-discovery system in 3 generations, adding a human check on extracted fields, that logged 19 tenders across portals and opened deals for 9 of them, 1 reaching shortlist",
               "facts": [
                 12,
                 13,
@@ -45,7 +45,7 @@
               ]
             },
             {
-              "text": "Built a Claude Code pipeline chaining Tavily, Hunter, Clay and Apollo that turned 7,670 UrbanToronto projects into 634 CRM contacts and 98 of 309 leads with a named contact, run for 3 salespeople",
+              "text": "Chained four data services into a pipeline that turned 7,670 UrbanToronto projects into 634 contacts and 98 of 309 leads with a named contact, run for 3 salespeople",
               "facts": [
                 233,
                 543,
@@ -57,7 +57,7 @@
               ]
             },
             {
-              "text": "Reviewed the pipeline's output against the flags and turned each error class (wrong business type, wrong URLs, duplicate orgs, redundant leads) into a rule or check, then validated 437 domains against their websites",
+              "text": "Audited the output against the flags and converted each error class (wrong business type, URLs, duplicate orgs, repeat entries) into a rule, then validated 437 domains on their websites",
               "facts": [
                 569,
                 570,
@@ -65,7 +65,7 @@
               ]
             },
             {
-              "text": "Scored inbound leads on fit and BANT into tiers so reps reached hot leads first and stopped working cold ones",
+              "text": "Scored inbound leads on fit and BANT into tiers so sellers got to hot ones first and stopped working cold ones",
               "facts": [
                 242,
                 357,
@@ -75,7 +75,7 @@
               ]
             },
             {
-              "text": "Connected an AI agent to Pipedrive and Microsoft Teams so reps update the CRM",
+              "text": "Connected an AI agent to Pipedrive and Microsoft Teams so reps update it",
               "facts": [
                 240,
                 535,
@@ -84,7 +84,7 @@
               ]
             },
             {
-              "text": "Got quotes for 30 units of a hard-to-find circuit breaker within a day, emailing 90 contacts at 23 distributors, with 4 quoting price and lead time and the first priced quote in 2 hours",
+              "text": "Got quotes for 30 units of a hard-to-find circuit breaker within a day, emailing 90 people at 23 distributors, with 4 giving price and lead time and the first within 2 hours",
               "facts": [
                 311,
                 312,
@@ -109,7 +109,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "Generated 2 orders from a live biodegradability demo taken to 150 Udaipur businesses as one of two interns, with 15% of contacts booking a meeting",
+              "text": "Generated 2 orders from a live biodegradability demo taken to 150 local businesses as one of two interns, with 15% booking a meeting",
               "facts": [
                 103,
                 109,
@@ -121,7 +121,7 @@
               ]
             },
             {
-              "text": "Built the Amazon pricing model that set a full-cost price floor of INR 140.56 to 390.11 across 4 pack sizes and checked it against competitor prices",
+              "text": "Modelled the Amazon full-cost floor at INR 140.56 to 390.11 across 4 pack sizes and compared it with rivals",
               "facts": [
                 44,
                 45,
@@ -134,7 +134,7 @@
               ]
             },
             {
-              "text": "Ran a conjoint survey that ranked certification above price among 6 features, and priced the listings from it alongside the cost floor",
+              "text": "Ran a conjoint survey that put certification first among 6 features and shaped the listings with it",
               "facts": [
                 48,
                 51,
@@ -143,7 +143,7 @@
               ]
             },
             {
-              "text": "Ranked listing keywords from competitor titles against Best Seller Rank, rating and reviews in Python, then published 10+ SKUs with keyword search position judged to have improved",
+              "text": "Correlated listing keywords from competitor titles with Best Seller Rank, rating and reviews in code, then published 10+ SKUs with search position judged to have improved",
               "facts": [
                 87,
                 95,
@@ -151,7 +151,7 @@
               ]
             },
             {
-              "text": "Built the 5-page Amazon brand store with 12 designed panels, 8 A+ images and About, Mission and Vision copy",
+              "text": "Designed the 5-page brand store with 12 panels, 8 A+ images and About, Mission and Vision copy",
               "facts": [
                 66,
                 77,
@@ -233,21 +233,19 @@
       "type": "skills",
       "groups": [
         {
-          "label": "Sales & revenue operations",
+          "label": "Revenue operations",
           "items": [
-            "Pipeline analysis",
-            "Funnel analytics",
-            "Lead scoring and routing",
-            "Lead lifecycle management",
+            "Pipeline and funnel analytics",
+            "Lead scoring, routing and lifecycle management",
             "A/B testing",
             "Territory planning",
-            "Revenue operations strategy"
+            "Strategy"
           ]
         },
         {
-          "label": "Reporting & BI",
+          "label": "Reporting",
           "items": [
-            "Dashboarding and reporting",
+            "Dashboarding",
             "Excel",
             "Tableau",
             "Power BI",
@@ -255,12 +253,11 @@
           ]
         },
         {
-          "label": "CRM & lead data",
+          "label": "CRM",
           "items": [
-            "CRM administration",
-            "CRM data hygiene",
+            "Administration and data hygiene",
             "Waterfall enrichment",
-            "Pipedrive",
+            "Pipedrive (with API)",
             "HubSpot",
             "Salesforce",
             "Clay",
@@ -269,7 +266,7 @@
           ]
         },
         {
-          "label": "Marketing & outreach",
+          "label": "Outreach",
           "items": [
             "Signal-based prospecting",
             "Email sequencing",
@@ -277,13 +274,12 @@
           ]
         },
         {
-          "label": "Automation & AI",
+          "label": "Technical",
           "items": [
             "Claude Code",
             "Python",
             "SQL",
             "Playwright",
-            "Pipedrive API",
             "Workflow automation",
             "Zapier",
             "n8n",
