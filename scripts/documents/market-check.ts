@@ -101,7 +101,7 @@ export function makeWhyOut(base: { review_choices: { label: string; status: stri
     const choice = base.review_choices.find((c) => c.status === "out" && c.facts?.includes(id));
     if (choice) why.push(`left out with the whole "${choice.label}" group: ${choice.reason}`);
     const req = base.requirement_map.find((r) => r.facts.includes(id));
-    if (req) why.push(`backs "${req.requirement}" in the Resume's Requirement list, but another Fact was printed for it (one page)`);
+    if (req) why.push(`backs "${req.requirement}" in the Resume's Requirement list, but another Fact was printed for it (the pages are limited)`);
     if (!choice && !req) why.push(`no line in the Resume's Requirement list asked for it (that list had ${base.requirement_map.length} needs), so the build never pulled it in`);
     const lim = pdb.query("SELECT cl.subject, cl.must_not_say FROM builder_claim_limit cl WHERE cl.experience_id IN (SELECT experience_id FROM builder_fact_experience WHERE fact_id = ?1) OR cl.id IN (SELECT claim_limit_id FROM builder_claim_limit_fact WHERE fact_id = ?1) ORDER BY cl.id").get(id) as { subject: string; must_not_say: string } | null;
     if (lim) why.push(`claim limit "${lim.subject}": must not say ${lim.must_not_say.slice(0, 110)}`);

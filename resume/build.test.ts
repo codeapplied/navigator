@@ -199,16 +199,27 @@ needsTectonic("compileFile builds a Selection read from a JSON file, the same as
   expect(JSON.parse(readFileSync(result.jsonPath, "utf8"))).toEqual({ ...FIXTURE, builtAt: expect.any(String) });
 }, 60_000);
 
-needsTectonic("a build that runs onto page 2 reports its overflow, and finalize refuses it", () => {
+needsTectonic("a build that runs past page 2 reports its overflow, and finalize refuses it", () => {
   const sections = FIXTURE.sections.map((s) =>
-    s.type === "experience" ? { ...s, entries: Array.from({ length: 12 }, () => s.entries[0]) } : s
+    s.type === "experience" ? { ...s, entries: Array.from({ length: 40 }, () => s.entries[0]) } : s
   );
   const result = compile({ ...FIXTURE, sections }, join(SCRATCH, "overflow"), "overflow");
-  expect(result.pages).toBeGreaterThan(1);
+  expect(result.pages).toBeGreaterThan(2);
   expect(result.overflowLines).toBeGreaterThan(0);
   const dest = join(SCRATCH, "final", "overflow.pdf");
-  expect(() => finalize(result, dest, pressOf(result.pdfPath))).toThrow(/a Resume is one page/);
+  expect(() => finalize(result, dest, pressOf(result.pdfPath))).toThrow(/a Resume is at most 2 pages/);
   expect(existsSync(dest)).toBe(false);
+}, 60_000);
+
+needsTectonic("finalize accepts a two-page build and copies it to the destination", () => {
+  const sections = FIXTURE.sections.map((s) =>
+    s.type === "experience" ? { ...s, entries: Array.from({ length: 8 }, () => s.entries[0]) } : s
+  );
+  const result = compile({ ...FIXTURE, sections }, join(SCRATCH, "two-pages"), "two-pages");
+  expect(result.pages).toBe(2);
+  const dest = join(SCRATCH, "final", "two-pages.pdf");
+  finalize(result, dest, pressOf(result.pdfPath));
+  expect(existsSync(dest)).toBe(true);
 }, 60_000);
 
 needsTectonic("finalize copies a one-page build's PDF and Selection JSON to the destination", () => {
@@ -241,13 +252,13 @@ needsTectonic("finalize discards the Draft and replaces the Resume already at th
   expect(readdirSync(join(SCRATCH, "drafts-final"))).toEqual([]);
 }, 60_000);
 
-needsTectonic("finalize re-reads the PDF: a two-page build is refused even if its result claims one page", () => {
+needsTectonic("finalize re-reads the PDF: a three-page build is refused even if its result claims one page", () => {
   const sections = FIXTURE.sections.map((s) =>
-    s.type === "experience" ? { ...s, entries: Array.from({ length: 12 }, () => s.entries[0]) } : s
+    s.type === "experience" ? { ...s, entries: Array.from({ length: 40 }, () => s.entries[0]) } : s
   );
   const result = compile({ ...FIXTURE, sections }, join(SCRATCH, "tampered"), "tampered");
   const dest = join(SCRATCH, "final", "tampered.pdf");
-  expect(() => finalize({ ...result, pages: 1, overflowLines: 0 }, dest, pressOf(result.pdfPath))).toThrow(/a Resume is one page/);
+  expect(() => finalize({ ...result, pages: 1, overflowLines: 0 }, dest, pressOf(result.pdfPath))).toThrow(/a Resume is at most 2 pages/);
   expect(existsSync(dest)).toBe(false);
 }, 60_000);
 

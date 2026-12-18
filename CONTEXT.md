@@ -75,7 +75,7 @@ A Document only the job seeker reads: a Story card or Gap report. It is written 
 _Avoid_: Internal document, notes
 
 **Resume**:
-The Document built as a PDF from Facts, told through Framings. It is one page. The Base Resume is the only Resume: none is built for a single Job.
+The Document built as a PDF from Facts, told through Framings. It is one or two pages (at most two; one until 2026-12-18, spec decision 5). The Base Resume is the only Resume: none is built for a single Job.
 _Avoid_: CV, tailored resume
 
 **Draft**:
@@ -139,7 +139,7 @@ A rule the job seeker sets on how an experience may be told, which every Sent Do
 _Avoid_: Guardrail, disclaimer, caveat
 
 **Build rule**:
-A rule about how a Resume is built that binds every Resume, such as one page. A Claim limit is set by the job seeker; a Build rule is set by the design of the machine.
+A rule about how a Resume is built that binds every Resume, such as at most two pages. A Claim limit is set by the job seeker; a Build rule is set by the design of the machine.
 _Avoid_: Fit rule (its older name), guardrail, check
 
 **Requirement**:

@@ -11,7 +11,7 @@
 //   the PDF, or a DocumentContent saved as JSON.
 import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
-import { readPdf, type Claim, type ResumeContent } from "./build";
+import { MAX_RESUME_PAGES, readPdf, type Claim, type ResumeContent } from "./build";
 import { APPLICANT_FIELDS, isSent, type DocumentContent } from "./document";
 import { verifyLayout } from "./layout";
 import { verifyParse } from "./parse-check";
@@ -172,7 +172,7 @@ export function verifyResume(db: Database, content: ResumeContent, pdf?: { pages
   const links = linksOf(content);
   if (pdf) for (const url of pdf.links) links.push({ where: "PDF", url });
   const findings = [...claimLimitFindings(db, claimsOf(content)), ...verifyLinks(db, links)];
-  if (pdf && pdf.pages !== 1) findings.push({ check: "page-count", where: "PDF", message: `${pdf.pages} pages; every Resume is one page` });
+  if (pdf && pdf.pages > MAX_RESUME_PAGES) findings.push({ check: "page-count", where: "PDF", message: `${pdf.pages} pages; a Resume is at most ${MAX_RESUME_PAGES} pages` });
   const n = pdf?.text ? summaryLines(pdf.text) : null;
   if (n != null && n > SUMMARY_MAX_LINES) findings.push({ check: "summary-lines", where: "summary", message: `prints ${n} lines; the Summary, Profile line included, fits in ${SUMMARY_MAX_LINES} (Quality bar H4)` });
   if (pdf?.text) {

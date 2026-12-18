@@ -1,7 +1,7 @@
 {
   "person": {
     "name": "Joypal Navaneeth Bhukya",
-    "location": "Udaipur, India (open to remote or relocation)",
+    "location": "Udaipur, India",
     "email": "joypalnavaneeth@gmail.com",
     "phone": "+91 6369555936",
     "profiles": [
@@ -152,22 +152,6 @@
     {
       "type": "projects",
       "entries": [
-        {
-          "org": "Open-source versions of the Elocity systems",
-          "title": "independent rebuilds, no Elocity code",
-          "dates": "2026",
-          "link": "https://github.com/codeapplied",
-          "bullets": [
-            {
-              "text": "Rebuilt from scratch a tender tracker (55 tests), a contact-enrichment pipeline (46 tests) and a CRM dedup toolkit that dry-runs every merge, as tested Python projects",
-              "facts": [
-                266,
-                271,
-                276
-              ]
-            }
-          ]
-        },
         {
           "org": "Dual-degree thesis, IIT Madras",
           "title": "Optimization of PLA lattice in 3D printing",
