@@ -57,7 +57,7 @@
               ]
             },
             {
-              "text": "Reviewed the pipeline's output against the flags and turned each error class (wrong business type, wrong URLs, duplicate orgs, redundant leads) into a rule or check, then validated 437 domains against their websites and cleared the 145 that failed",
+              "text": "Reviewed the pipeline's output against the flags and turned each error class (wrong business type, wrong URLs, duplicate orgs, redundant leads) into a rule or check, then validated 437 domains against their websites",
               "facts": [
                 569,
                 570,
