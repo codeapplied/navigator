@@ -57,7 +57,7 @@
 % 2026-09-29: "keep it left alignment rather than justify"). A tcolorbox
 % resets paragraph shape, so a preamble \raggedright would not reach here.
 \newtcolorbox{Section}[2][]{enhanced,colback=white,boxrule=0pt,arc=0pt,halign=left,
-  left=3pt,right=3pt,top=1pt,bottom=1pt,boxsep=1pt,before skip=4pt,after skip=0pt,
+  left=3pt,right=3pt,top=1pt,bottom=1pt,boxsep=1pt,before skip=3pt,after skip=0pt,
   title={\makebox[\dimexpr\linewidth-8pt\relax][l]{\ParserSpace\textbf{#2}\ifstrempty{#1}{}{\hfill\textbf{#1}}}},
   coltitle=black,colbacktitle=bar,fonttitle=\normalsize\scshape,
   % The bar pads its text like the box does (3pt + 1pt a side), so its inner
@@ -74,8 +74,9 @@
   % decision 8). The old 0.3/0.4/0.3 split can't hold two profile links in
   % a 0.3 zone. At 10pt (W1, 2026-10-29) one line holds about 118
   % characters, the real line's length with no postcode; the build test's
-  % fixture line is kept that long.
-  {\centering\ParserSpace #2\par}%
+  % fixture line is kept that long. The body is 11pt and 11pt holds fewer, so
+  % this line stays at 10pt (\small; the job seeker, 2026-12-18, option A).
+  {\small\centering\ParserSpace #2\par}%
   % Without this gap Xpdf's default reading ran the contact line into a
   % Summary title below it (measured 2026-09-29).
   \vspace{2pt}}
