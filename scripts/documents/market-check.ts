@@ -14,20 +14,20 @@ import { currentBase } from "./log";
 // fragment of the Resume line that shows it, copied verbatim. A code absent
 // here isn't shown. market-check.test.ts fails when a fragment leaves the Resume.
 export const ON_RESUME: Record<string, [1 | 2, string]> = {
-  "crm-admin": [1, "CRM administration"],
-  enrichment: [2, "7,670 UrbanToronto projects into 634 CRM contacts and 98 of 309 leads with a named contact"],
+  "crm-admin": [1, "Administration, data model, deduplication and data hygiene"],
+  enrichment: [2, "3-stage waterfall enrichment using four providers that turned 7,670 UrbanToronto projects into 634 contacts and 98 of 309 leads with a named contact"],
   outbound: [1, "Outbound personalization"],
-  "lead-qualification": [2, "Scored inbound leads on fit and BANT into tiers so reps reached hot leads first"],
-  "gtm-automation": [2, "Connected an AI agent to Pipedrive and Microsoft Teams"],
-  "python-sql-apis": [1, "reviews in Python, then published 10+ SKUs"],
-  "funnel-analysis": [1, "with 15% of contacts booking a meeting"],
-  "marketplace-growth": [2, "published 10+ SKUs with keyword search position judged to have improved"],
+  "lead-qualification": [2, "Qualified inbound leads on fit and BANT into tiers with response-time targets, so sellers prioritized hot ones"],
+  "gtm-automation": [2, "Integrated an AI agent with Pipedrive and Microsoft Teams"],
+  "python-sql-apis": [1, "SQL (warehouses like Snowflake, BigQuery)"],
+  "funnel-analysis": [1, "with 15% booking a meeting"],
+  "marketplace-growth": [2, "published 10+ SKUs with search position judged to have improved"],
   "top-school": [2, "(IIT Madras, IIM Udaipur)"],
-  "reporting-bi": [1, "Dashboarding and reporting"],
-  "financial-modelling": [1, "Built the Amazon pricing model that set a full-cost price floor"],
-  "ai-fluency": [1, "Built a Claude Code pipeline chaining Tavily, Hunter, Clay and Apollo"],
+  "reporting-bi": [1, "Dashboarding"],
+  "financial-modelling": [1, "Modeled the Amazon full-cost floor at INR 140.56 to 390.11"],
+  "ai-fluency": [1, "Claude Code"],
   "customer-communication": [1, "Generated 2 orders from a live biodegradability demo"],
-  "sales-experience": [1, "a live biodegradability demo taken to 150 Udaipur businesses"],
+  "sales-experience": [1, "a live biodegradability demo taken to 150 local companies"],
 };
 
 // Confirmed Portfolio Facts that back each code, hand-matched (#710 batch 1).
