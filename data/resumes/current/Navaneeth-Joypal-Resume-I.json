@@ -20,7 +20,9 @@
           543,
           242,
           363,
-          240
+          240,
+          257,
+          577
         ]
       }
     },
@@ -57,7 +59,7 @@
               ]
             },
             {
-              "text": "Audited the output against the flags and converted each error class (wrong business type, URLs, duplicate orgs, repeat entries) into a rule, then validated 437 domains on their websites",
+              "text": "Audited the output against the flags and converted each error class (wrong business type, URLs, duplicate orgs, extra leads per organization) into a rule, then validated 437 domains on their websites",
               "facts": [
                 569,
                 570,
@@ -65,7 +67,7 @@
               ]
             },
             {
-              "text": "Scored inbound leads on fit and BANT into tiers so sellers got to hot ones first and stopped working cold ones",
+              "text": "Qualified and scored inbound leads on fit and BANT into tiers so sellers got to hot ones first and stopped working cold ones",
               "facts": [
                 242,
                 357,
@@ -238,7 +240,6 @@
             "Pipeline and funnel analytics",
             "Lead scoring, routing and lifecycle management",
             "A/B testing",
-            "Territory planning",
             "Strategy"
           ]
         },
@@ -255,7 +256,7 @@
         {
           "label": "CRM",
           "items": [
-            "Administration and data hygiene",
+            "Administration, deduplication and data hygiene",
             "Waterfall enrichment",
             "Pipedrive (with API)",
             "HubSpot",
