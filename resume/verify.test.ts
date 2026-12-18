@@ -72,7 +72,7 @@ test("only confirmed, public, own-work Artifacts may be linked, each URL reporte
   ]);
 });
 
-test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over one page", () => {
+test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over two pages", () => {
   const content: ResumeContent = {
     person: { ...PERSON, profiles: ["https://github.com/x"] },
     sections: [
@@ -100,7 +100,8 @@ test("claimsOf and linksOf walk every Section; verifyResume reports a PDF over o
     "certifications: Cert",
   ]);
   expect(linksOf(content).map((l) => l.url)).toEqual(["https://github.com/x", "https://github.com/x/r", "https://github.com/x/b", "https://github.com/x/l", "https://example.com/c"]);
-  expect(verifyResume(seeded(), content, { pages: 2, links: [] }).filter((f) => f.check === "page-count")).toHaveLength(1);
+  expect(verifyResume(seeded(), content, { pages: 3, links: [] }).filter((f) => f.check === "page-count")).toHaveLength(1);
+  expect(verifyResume(seeded(), content, { pages: 2, links: [] }).filter((f) => f.check === "page-count")).toHaveLength(0);
   expect(verifyResume(seeded(), content, { pages: 1, links: [] }).filter((f) => f.check === "page-count")).toHaveLength(0);
 });
 

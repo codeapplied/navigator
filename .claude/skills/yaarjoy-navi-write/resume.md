@@ -1,7 +1,7 @@
 # Resume
 
-The Resume branch of `/yaarjoy-navi-write` steps 6–9. Every Resume is one
-page ([Quality bar](quality-bar.md) H1), and `finalize()` refuses more.
+The Resume branch of `/yaarjoy-navi-write` steps 6–9. Every Resume is at most two
+pages ([Quality bar](quality-bar.md) H1), and `finalize()` refuses more.
 Every Resume passes the Quality bar's hard core before the job seeker sees
 it.
 
@@ -210,7 +210,7 @@ is no Links Section.
   (Quality bar suggestion C1) and prints on at most 3 lines (H4, #1071; 1 to 2 preferred),
   and an Entry admitted by a hold-back path below gets one line, no XYZ. An
   Entry with less to say stays short. The longer a Section's Bullets run, the
-  fewer it keeps: Claude picks each Section's count so the Resume fits one page
+  fewer it keeps: Claude picks each Section's count so the Resume fits two pages
   and the Summary keeps its line budget, and the job seeker corrects it on the
   review page (#1071 D2, D3; no fixed numbers).
 - Education: the market's lines per E1 and E2 (Base Resume, above). A gloss goes on the
@@ -253,14 +253,14 @@ Done when every Bullet rests on a picked scenario or a Fact on record
 Save the Selection as `/home/joy/navigator-data/drafts/issue-<n>/<name>.json`
 (`job-<application id>` outside an issue; SKILL.md, Where Drafts live) and run
 `bun resume/build.ts [--issue <n> | --job <id>] <that file> <name>` rather than
-estimating length. It prints `pages`, and on a build over one page, the
+estimating length. It prints `pages`, and on a build over two pages, the
 lines over. It writes the Draft beside it as `<name>.pdf`, `.txt` and
 `.json`. Each cut below is an Edit to that JSON and a rerun. Name it as the
 final file plus `-draft` (`Navaneeth-Joypal-Resume-I-draft` for India,
 `Navaneeth-Joypal-Resume-G-draft` for international), so each rebuild
 replaces the last Draft for that market and the name carries no target
-label (#768; a Draft's name reaches any service it is uploaded to). When the build runs over one
-page, or something new needs room, make it in this order:
+label (#768; a Draft's name reaches any service it is uploaded to). When the build runs over two
+pages, or something new needs room, make it in this order:
 
 1. **Tighten spills.** Reword each Bullet whose last line holds a word or
    two until it fits one line less. Shortening follows D1 and D4 ([wording.md](wording.md), Truth qualifiers):
@@ -271,7 +271,7 @@ page, or something new needs room, make it in this order:
    3. Bullets mapped only to context terms.
 3. **Merge a pair** only when the two Bullets are equally strong.
 
-The page stays one page with no sub-headings inside an Entry. Source: the
+The Resume stays within two pages with no sub-headings inside an Entry. Source: the
 job seeker, 2026-09-29 (issue #68, S4a), and "s4a order- go".
 
 Two paths hold a Leadership & Activities entry back
@@ -454,7 +454,7 @@ the sha256 of both PDFs on the page and of each one's Selection JSON (#783, #786
 log and merge, for the files it names and no others: a Draft rebuilt after the
 press is refused, naming the file, and needs a new review and press. The PR body
 records the press's `pressedAt` (converted to IST) and both hashes. Finalize also refuses
-anything but one page, replaces the last Base Resume's PDF and Selection JSON at that
+anything over two pages, replaces the last Base Resume's PDF and Selection JSON at that
 path, then deletes the Draft. That path is the one file the job seeker
 opens to send it. Log it with that `path` and `body: readPdf(path).text`
 (SKILL.md step 9): the log row is the record of each version; git history

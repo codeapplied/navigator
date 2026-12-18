@@ -14,7 +14,7 @@ have changed since you last read it.
 
 | kind | Sent or Private | format | kept in |
 |---|---|---|---|
-| `resume` | Sent | PDF, one page | `data/resumes/current/`, via `finalize()` ([resume.md](resume.md)) |
+| `resume` | Sent | PDF, one or two pages | `data/resumes/current/`, via `finalize()` ([resume.md](resume.md)) |
 | `cover_letter` | Sent | PDF for an upload; plain text for a text box | PDF: `data/documents/`, via `compileLetter()` + `keep()`; text: the log |
 | `form_answer` | Sent | plain text | the log |
 | `outreach_message` | Sent | plain text | the log |
@@ -477,7 +477,7 @@ two bullets when the actions differ (D4). A time-saved figure for the tender too
 may print once a picked scenario holds it (D5): the 2026-09-01 ban, kept in
 Claim limits 1 and 5 in the Portfolio, is lifted for that figure; those rows are
 updated on a Read-back (`yaarjoy-navi-ingest`), and until then a picked scenario
-overrides them. One page stays; a Bullet runs 1
+overrides them. At most two pages stays; a Bullet runs 1
 to 3 lines by weight (D6, Quality bar H4).
 
 ## What a Sent Document shows

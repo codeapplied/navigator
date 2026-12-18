@@ -33,7 +33,7 @@ words.
 
 | # | Rule | Check | Added by |
 |---|---|---|---|
-| H1 | One page | `page-count` | spec decision 5 (commit 258a694) |
+| H1 | At most two pages | `page-count` | spec decision 5 (commit 258a694); moved from one page to at most two on the job seeker's word, 2026-12-18: "remove the rule for 1 pager, let it be 2 pager" |
 | H2 | Every parser reads every Section | parse check (`resume/parse-check.ts`) | commit 540fff7 |
 | H3 | Layout floors: margins of 0.5in, Section bars on the margins, no stray blank line above a rule | `layout-edge`, `layout-gap` | #63 (was W1's floors) |
 | H4 | No long block: the Summary, Profile line included, at most 2 printed lines; a Bullet at most 3 | `summary-lines`, `bullet-lines` | #157, #1035 (was U1, U3's length); #63, #1043 (was D5); #1071 (Bullet 2 to 3) |
@@ -46,7 +46,7 @@ no evidence for one; one line stays a suggestion. #1071 D1 reverses #1045's
 note that from now on". The Summary stays at 2. A Bullet runs 1 to 2 lines
 preferred and 3 at most, and a short internship takes 2 to 4 Bullets (#1166,
 reversing #1134 D6's "no count"): the build picks each Section's count to fit
-one page (`resume.md`, Bullets per Entry).
+two pages (`resume.md`, Bullets per Entry).
 
 Removed by #1134: **H6** (no "estimated" or "recalled" word), **H7** (Skills
 and Tools need a linked Fact, with its family step) and **H8** (no repeated

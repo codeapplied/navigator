@@ -24,7 +24,7 @@ The builder produced one output (a Resume PDF), captured career context through 
 4. Formats: Resume PDF; Cover letter PDF for an upload, plain text for a text box; Form answer, Outreach message and LinkedIn copy plain text; Story card, Case study and Gap report markdown in the repo.
 
 ### Resume
-5. Every Resume is one page — job-targeted and standalone alike.
+5. Every Resume is one page — job-targeted and standalone alike. (Changed 2026-12-18 on the job seeker's word: at most two pages; Quality bar H1.)
 6. The Selection chooses which Sections appear and their order. Section types: Summary, Experience, Projects and Papers, Academic Qualifications, Positions of Responsibility, Extra-Curricular Achievements, Skills, Tools, Certifications. No Links Section.
 7. Skill vs Tool: a Tool is a named product used (Pipedrive, Seller Central, Claude Code); a Skill is an ability (CRM data hygiene, pricing analysis). Either prints only when linked to a confirmed Fact. (Superseded for Skills by #756: a Skill prints on own work through the profile; see Quality bar K1.)
 8. Artifact links: in PDF Documents, a hyperlinked `[URL]` sits inline next to the Entry or Bullet the Artifact proves. In plain-text Documents, the full URL is written out. LinkedIn and GitHub profile links go in the Resume's contact line.

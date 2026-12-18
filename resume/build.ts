@@ -1,4 +1,4 @@
-// Compiles resume/template.tex into a one-page PDF via Tectonic.
+// Compiles resume/template.tex into a one- or two-page PDF via Tectonic.
 //
 // A ResumeContent is one Selection, rendered: the contact line, then the
 // Sections the Selection chose, in the order it chose them (spec decisions
@@ -405,7 +405,7 @@ function buildResult(b: TexBuild, jsonPath: string): BuildResult {
 }
 
 // A Resume build of any length is returned so its overflow can be read;
-// finalize() is where the one-page rule is enforced.
+// finalize() is where the page limit is enforced.
 // A Selection with no builtAt gets the current time on this, its first build.
 export function compile(content: ResumeContent, outDir: string, name: string): BuildResult {
   const stamped: ResumeContent = content.builtAt ? content : { ...content, builtAt: new Date().toISOString() };
@@ -457,10 +457,11 @@ export function keep(result: BuildResult, destPdf: string): void {
   copyFileSync(result.jsonPath, destPdf.replace(/\.pdf$/, ".json"));
 }
 
-// The one-page rule (spec decision 5, a Build rule): every Resume is one
-// page. A build becomes a Resume only here, and only
-// when it is one page. The page count is read again from the PDF itself, so
-// a stale or edited BuildResult can't carry a longer build through.
+// The page rule (spec decision 5, a Build rule; one page until the job seeker
+// moved it to at most two, 2026-12-18): a Resume is at most MAX_RESUME_PAGES
+// pages. A build becomes a Resume only here, and only within that. The page
+// count is read again from the PDF itself, so a stale or edited BuildResult
+// can't carry a longer build through.
 //
 // Approval turns the Draft into a Resume, so the Draft's files are deleted.
 // Other Drafts beside it stay; once nothing but the outcomes file is left, the
@@ -505,6 +506,9 @@ function clearApproval(folder: string, approved: Approval): void {
 // sha256 (fingerprint()). Codes count only when they come from the job seeker's
 // own message. The press is built from the Drafts as they are now, so it binds
 // the same files #783's press does, and only if every code matches.
+// The longest a Resume may be (spec decision 5, moved from 1 to 2 pages 2026-12-18).
+export const MAX_RESUME_PAGES = 2;
+
 export const fingerprint = (pdfPath: string): string => sha256File(pdfPath).slice(0, 8);
 
 export function approvalFromCodes(codes: string[], ...drafts: BuildResult[]): Approval {
@@ -553,8 +557,8 @@ export function finalize(result: BuildResult, destPdf: string, press?: Approval,
   assertApproved(approved, result);
   if (approved.pressedAt) console.log(`Approve press made ${istOf(approved.pressedAt)}`);
   const { pages, overflowLines } = readPdf(result.pdfPath);
-  if (pages !== 1) {
-    throw new Error(`a Resume is one page; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
+  if (pages > MAX_RESUME_PAGES) {
+    throw new Error(`a Resume is at most ${MAX_RESUME_PAGES} pages; this build is ${pages} pages (${overflowLines} lines past page 1). Cut and rebuild.`);
   }
   if (portfolio) confirmLineEvidence(portfolio, approved.lines ?? [], approved.pressedAt ?? new Date().toISOString());
   keep(result, destPdf);
@@ -651,8 +655,8 @@ if (import.meta.main) {
   const outDir = jsonPath ? draftsFolder(target!) : mkdtempSync(join(tmpdir(), "navigator-fixture-"));
   const result = jsonPath ? compileFile(jsonPath, outDir, name) : compile(FIXTURE, outDir, "fixture");
   console.log(`built ${result.pdfPath} | pages=${result.pages} | links=${result.links.length}`);
-  if (result.pages !== 1) {
-    console.error(`FAILED: expected exactly 1 page, got ${result.pages} (${result.overflowLines} lines over)`);
+  if (result.pages > MAX_RESUME_PAGES) {
+    console.error(`FAILED: expected at most ${MAX_RESUME_PAGES} pages, got ${result.pages} (${result.overflowLines} lines past page 1)`);
     process.exit(1);
   }
 }
