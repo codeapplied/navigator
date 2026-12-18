@@ -57,7 +57,7 @@
               ]
             },
             {
-              "text": "Reviewed the pipeline's output against the flags and turned each error class (wrong business type, wrong URLs, duplicate orgs, redundant leads) into a rule or check, then validated 437 domains against their websites and cleared the 145 that failed",
+              "text": "Reviewed the pipeline's output against the flags and turned each error class (wrong business type, wrong URLs, duplicate orgs, redundant leads) into a rule or check, then validated 437 domains against their websites",
               "facts": [
                 569,
                 570,
@@ -94,7 +94,7 @@
             }
           ],
           "about": {
-            "text": "Canadian electric-vehicle charging company: chargers, charging-management software, a driver app and payments",
+            "text": "Canadian electric-vehicle charging company",
             "facts": [
               3,
               332,
@@ -217,12 +217,12 @@
           "dates": "Jan 2019",
           "bullets": [
             {
-              "text": "Led the Cultural Core for the closing day of Research Scholars Day, running infrastructure, marketing and sponsorship teams, negotiating Red Bull in as an in-kind sponsor and delivering a multi-stage show for 150 performers",
+              "text": "Led the Cultural Core for the closing day, running infrastructure, marketing and sponsorship teams, negotiating Red Bull in as an in-kind sponsor and delivering a multi-stage show for 800 attendees",
               "facts": [
                 175,
                 177,
                 178,
-                181,
+                576,
                 179,
                 549
               ]
