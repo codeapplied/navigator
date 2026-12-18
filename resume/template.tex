@@ -3,8 +3,9 @@
 % \ResumeBody, and \ResumeBody calls the Section macros below in the order
 % the Selection chose (spec decision 6). A Section left out is not called.
 %
-% Fixed floors (issue #27): 10pt type, 0.5in margin.
-\documentclass[10pt]{article}
+% Fixed floors (issue #27): 10pt type, 0.5in margin. The type is 11pt (the job
+% seeker, 2026-12-18, after docs/research/resume-font-size.md).
+\documentclass[11pt]{article}
 % Uncompressed PDF, so build.ts can correct the hyphen's ToUnicode entry in
 % place (fixHyphenToUnicode). Don't remove: the build refuses without it.
 \special{dvipdfmx:config z 0}
@@ -18,9 +19,10 @@
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
-% 120% of the 10pt type (12.0pt between lines), Butterick's floor; 0.98 gave
-% 117% (#706, docs/research/resume-solid-bullets-and-polish.md section 3).
-\linespread{1.004}
+% 120% of the 11pt type (13.2pt between lines), Butterick's floor (at 10pt this
+% was 1.004, 0.98 gave 117%: #706, docs/research/resume-solid-bullets-and-polish.md
+% section 3). 11pt article lines are 13.6pt, so 0.971 gives 13.2pt.
+\linespread{0.971}
 % No automatic hyphenation: a word broken across lines ("per-" / "formers")
 % reads back as two words, and a keyword search misses it
 % (docs/research/resume-parsing.md).
