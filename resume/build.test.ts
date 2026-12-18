@@ -213,7 +213,7 @@ needsTectonic("a build that runs past page 2 reports its overflow, and finalize 
 
 needsTectonic("finalize accepts a two-page build and copies it to the destination", () => {
   const sections = FIXTURE.sections.map((s) =>
-    s.type === "experience" ? { ...s, entries: Array.from({ length: 12 }, () => s.entries[0]) } : s
+    s.type === "experience" ? { ...s, entries: Array.from({ length: 8 }, () => s.entries[0]) } : s
   );
   const result = compile({ ...FIXTURE, sections }, join(SCRATCH, "two-pages"), "two-pages");
   expect(result.pages).toBe(2);

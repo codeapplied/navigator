@@ -477,7 +477,7 @@ two bullets when the actions differ (D4). A time-saved figure for the tender too
 may print once a picked scenario holds it (D5): the 2026-09-01 ban, kept in
 Claim limits 1 and 5 in the Portfolio, is lifted for that figure; those rows are
 updated on a Read-back (`yaarjoy-navi-ingest`), and until then a picked scenario
-overrides them. At most two pages stays; a Bullet runs 1
+overrides them. The two-page limit stays; a Bullet runs 1
 to 3 lines by weight (D6, Quality bar H4).
 
 ## What a Sent Document shows
