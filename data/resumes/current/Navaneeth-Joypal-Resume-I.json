@@ -13,14 +13,16 @@
     {
       "type": "summary",
       "claim": {
-        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur) who built a lead pipeline, a lead-scoring system, a tender-discovery system and a Teams-to-CRM agent",
+        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur) who made tools to find, score and route leads",
         "facts": [
           3,
           233,
           543,
           242,
           363,
-          240
+          240,
+          257,
+          577
         ]
       }
     },
@@ -33,7 +35,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a tender-discovery system in 3 generations, adding a human check on extracted fields, that logged 19 tenders across Canadian portals and opened deals for 9 of them, 1 reaching shortlist",
+              "text": "Built a system in 3 generations that discovered and logged 19 tenders across portals, with human-in-the-loop verification of extracted fields, and opened deals for 9 of them, 1 reaching shortlist",
               "facts": [
                 12,
                 13,
@@ -45,7 +47,7 @@
               ]
             },
             {
-              "text": "Built a Claude Code pipeline chaining Tavily, Hunter, Clay and Apollo that turned 7,670 UrbanToronto projects into 634 CRM contacts and 98 of 309 leads with a named contact, run for 3 salespeople",
+              "text": "Developed a 3-stage waterfall enrichment using four providers that turned 7,670 UrbanToronto projects into 634 contacts and 98 of 309 leads with a named contact, for 3 salespeople",
               "facts": [
                 233,
                 543,
@@ -57,7 +59,7 @@
               ]
             },
             {
-              "text": "Reviewed the pipeline's output against the flags and turned each error class (wrong business type, wrong URLs, duplicate orgs, redundant leads) into a rule or check, then validated 437 domains against their websites",
+              "text": "Audited the output against the flags and converted each error class (wrong business type, URLs, duplicate organizations, extra leads) into a validation rule, then checked 437 domains on their websites",
               "facts": [
                 569,
                 570,
@@ -65,17 +67,19 @@
               ]
             },
             {
-              "text": "Scored inbound leads on fit and BANT into tiers so reps reached hot leads first and stopped working cold ones",
+              "text": "Qualified inbound leads on fit and BANT into tiers with response-time targets, so sellers prioritized hot ones",
               "facts": [
                 242,
                 357,
                 519,
                 520,
-                550
+                550,
+                358,
+                581
               ]
             },
             {
-              "text": "Connected an AI agent to Pipedrive and Microsoft Teams so reps update the CRM",
+              "text": "Integrated an AI agent with Pipedrive and Microsoft Teams so reps update records from chat",
               "facts": [
                 240,
                 535,
@@ -84,7 +88,7 @@
               ]
             },
             {
-              "text": "Got quotes for 30 units of a hard-to-find circuit breaker within a day, emailing 90 contacts at 23 distributors, with 4 quoting price and lead time and the first priced quote in 2 hours",
+              "text": "Got quotes for 30 units of a hard-to-find circuit breaker within a day, writing to 90 people at 23 distributors, 4 giving price and lead time and the first in 2 hours",
               "facts": [
                 311,
                 312,
@@ -94,7 +98,7 @@
             }
           ],
           "about": {
-            "text": "Canadian electric-vehicle charging company",
+            "text": "Canadian B2B electric-vehicle charging company",
             "facts": [
               3,
               332,
@@ -109,7 +113,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "Generated 2 orders from a live biodegradability demo taken to 150 Udaipur businesses as one of two interns, with 15% of contacts booking a meeting",
+              "text": "Generated 2 orders from a live biodegradability demo taken to 150 local companies as one of two interns, with 15% booking a meeting",
               "facts": [
                 103,
                 109,
@@ -121,7 +125,7 @@
               ]
             },
             {
-              "text": "Built the Amazon pricing model that set a full-cost price floor of INR 140.56 to 390.11 across 4 pack sizes and checked it against competitor prices",
+              "text": "Modeled the Amazon full-cost floor at INR 140.56 to 390.11 for 4 pack sizes and benchmarked it versus rivals",
               "facts": [
                 44,
                 45,
@@ -134,7 +138,7 @@
               ]
             },
             {
-              "text": "Ran a conjoint survey that ranked certification above price among 6 features, and priced the listings from it alongside the cost floor",
+              "text": "Ran a conjoint willingness-to-pay survey that found certification topped 6 attributes (31%) and guided pricing",
               "facts": [
                 48,
                 51,
@@ -143,7 +147,7 @@
               ]
             },
             {
-              "text": "Ranked listing keywords from competitor titles against Best Seller Rank, rating and reviews in Python, then published 10+ SKUs with keyword search position judged to have improved",
+              "text": "Correlated listing keywords from competitor titles with Best Seller Rank, rating and reviews in code, then published 10+ SKUs with search position judged to have improved",
               "facts": [
                 87,
                 95,
@@ -151,7 +155,7 @@
               ]
             },
             {
-              "text": "Built the 5-page Amazon brand store with 12 designed panels, 8 A+ images and About, Mission and Vision copy",
+              "text": "Designed the 5-page brand store with 12 panels, 8 A+ images and About, Mission and Vision copy",
               "facts": [
                 66,
                 77,
@@ -233,21 +237,19 @@
       "type": "skills",
       "groups": [
         {
-          "label": "Sales & revenue operations",
+          "label": "Revenue operations",
           "items": [
-            "Pipeline analysis",
-            "Funnel analytics",
-            "Lead scoring and routing",
-            "Lead lifecycle management",
+            "Pipeline and funnel analytics",
+            "Lifecycle definitions",
+            "Forecast-ready data",
             "A/B testing",
-            "Territory planning",
-            "Revenue operations strategy"
+            "Strategy"
           ]
         },
         {
-          "label": "Reporting & BI",
+          "label": "Reporting",
           "items": [
-            "Dashboarding and reporting",
+            "Dashboarding",
             "Excel",
             "Tableau",
             "Power BI",
@@ -255,12 +257,10 @@
           ]
         },
         {
-          "label": "CRM & lead data",
+          "label": "CRM",
           "items": [
-            "CRM administration",
-            "CRM data hygiene",
-            "Waterfall enrichment",
-            "Pipedrive",
+            "Administration, data model, deduplication and data hygiene",
+            "Pipedrive (with API)",
             "HubSpot",
             "Salesforce",
             "Clay",
@@ -269,22 +269,21 @@
           ]
         },
         {
-          "label": "Marketing & outreach",
+          "label": "Outreach",
           "items": [
             "Signal-based prospecting",
             "Email sequencing",
-            "Outbound personalization"
+            "Outbound personalization",
+            "Marketing automation (HubSpot)"
           ]
         },
         {
-          "label": "Automation & AI",
+          "label": "Technical",
           "items": [
             "Claude Code",
             "Python",
-            "SQL",
+            "SQL (warehouses like Snowflake, BigQuery)",
             "Playwright",
-            "Pipedrive API",
-            "Workflow automation",
             "Zapier",
             "n8n",
             "Make"
