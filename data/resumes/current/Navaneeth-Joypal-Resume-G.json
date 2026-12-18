@@ -13,7 +13,7 @@
     {
       "type": "summary",
       "claim": {
-        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur) who made tools to find, score and route accounts",
+        "text": "RevOps and GTM engineering analyst (IIT Madras, IIM Udaipur) who made tools to find, score and route leads",
         "facts": [
           3,
           233,
@@ -35,7 +35,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a tender-discovery system in 3 generations, adding a human check on extracted fields, that logged 19 tenders across portals and opened deals for 9 of them, 1 reaching shortlist",
+              "text": "Built a system in 3 generations that discovered and logged 19 tenders across portals, with human-in-the-loop verification of extracted fields, and opened deals for 9 of them, 1 reaching shortlist",
               "facts": [
                 12,
                 13,
@@ -47,7 +47,7 @@
               ]
             },
             {
-              "text": "Chained four data services into a pipeline that turned 7,670 UrbanToronto projects into 634 contacts and 98 of 309 leads with a named contact, run for 3 salespeople",
+              "text": "Developed a 3-stage waterfall enrichment using four providers that turned 7,670 UrbanToronto projects into 634 contacts and 98 of 309 leads with a named contact, for 3 salespeople",
               "facts": [
                 233,
                 543,
@@ -59,7 +59,7 @@
               ]
             },
             {
-              "text": "Audited the output against the flags and converted each error class (wrong business type, URLs, duplicate orgs, extra leads per organization) into a rule, then validated 437 domains on their websites",
+              "text": "Audited the output against the flags and converted each error class (wrong business type, URLs, duplicate organizations, extra leads) into a validation rule, then checked 437 domains on their websites",
               "facts": [
                 569,
                 570,
@@ -67,17 +67,19 @@
               ]
             },
             {
-              "text": "Qualified and scored inbound leads on fit and BANT into tiers so sellers got to hot ones first and stopped working cold ones",
+              "text": "Qualified inbound leads on fit and BANT into tiers with response-time targets, so sellers prioritized hot ones",
               "facts": [
                 242,
                 357,
                 519,
                 520,
-                550
+                550,
+                358,
+                581
               ]
             },
             {
-              "text": "Connected an AI agent to Pipedrive and Microsoft Teams so reps update it",
+              "text": "Integrated an AI agent with Pipedrive and Microsoft Teams so reps update records from chat",
               "facts": [
                 240,
                 535,
@@ -86,7 +88,7 @@
               ]
             },
             {
-              "text": "Got quotes for 30 units of a hard-to-find circuit breaker within a day, emailing 90 people at 23 distributors, with 4 giving price and lead time and the first within 2 hours",
+              "text": "Got quotes for 30 units of a hard-to-find circuit breaker within a day, writing to 90 people at 23 distributors, 4 giving price and lead time and the first in 2 hours",
               "facts": [
                 311,
                 312,
@@ -96,7 +98,7 @@
             }
           ],
           "about": {
-            "text": "Canadian electric-vehicle charging company",
+            "text": "Canadian B2B electric-vehicle charging company",
             "facts": [
               3,
               332,
@@ -111,7 +113,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "Generated 2 orders from a live biodegradability demo taken to 150 local businesses as one of two interns, with 15% booking a meeting",
+              "text": "Generated 2 orders from a live biodegradability demo taken to 150 local companies as one of two interns, with 15% booking a meeting",
               "facts": [
                 103,
                 109,
@@ -123,7 +125,7 @@
               ]
             },
             {
-              "text": "Modelled the Amazon full-cost floor at INR 140.56 to 390.11 across 4 pack sizes and compared it with rivals",
+              "text": "Modeled the Amazon full-cost floor at INR 140.56 to 390.11 for 4 pack sizes and benchmarked it versus rivals",
               "facts": [
                 44,
                 45,
@@ -136,7 +138,7 @@
               ]
             },
             {
-              "text": "Ran a conjoint survey that put certification first among 6 features and shaped the listings with it",
+              "text": "Ran a conjoint willingness-to-pay survey that found certification topped 6 attributes (31%) and guided pricing",
               "facts": [
                 48,
                 51,
@@ -240,7 +242,8 @@
           "label": "Revenue operations",
           "items": [
             "Pipeline and funnel analytics",
-            "Lead scoring, routing and lifecycle management",
+            "Lifecycle definitions",
+            "Forecast-ready data",
             "A/B testing",
             "Strategy"
           ]
@@ -258,8 +261,7 @@
         {
           "label": "CRM",
           "items": [
-            "Administration, deduplication and data hygiene",
-            "Waterfall enrichment",
+            "Administration, data model, deduplication and data hygiene",
             "Pipedrive (with API)",
             "HubSpot",
             "Salesforce",
@@ -273,7 +275,8 @@
           "items": [
             "Signal-based prospecting",
             "Email sequencing",
-            "Outbound personalization"
+            "Outbound personalization",
+            "Marketing automation (HubSpot)"
           ]
         },
         {
@@ -281,9 +284,8 @@
           "items": [
             "Claude Code",
             "Python",
-            "SQL",
+            "SQL (warehouses like Snowflake, BigQuery)",
             "Playwright",
-            "Workflow automation",
             "Zapier",
             "n8n",
             "Make"
