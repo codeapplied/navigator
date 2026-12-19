@@ -277,6 +277,24 @@ CREATE TABLE goal_source (
   quote TEXT NOT NULL
 );
 
+-- Defence card (#1185): the truthful answer to one Resume line that rests on
+-- inference (level 2 or 3 of the four levels, wording.md). One card per exact
+-- claim, linked to the Facts that back it. Born unconfirmed; confirmed only by a
+-- Read-back, and any edit to the card or its Fact links takes the confirmation away.
+CREATE TABLE defence_card (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  claim TEXT NOT NULL UNIQUE CHECK (claim != '' AND claim = trim(claim)),  -- the exact printed words
+  say TEXT NOT NULL,                     -- two truthful sentences the job seeker can say
+  do_not_say TEXT NOT NULL,              -- the words that would overclaim
+  probe TEXT NOT NULL,                   -- the question an interviewer would ask
+  probe_answer TEXT NOT NULL,            -- the honest answer to it
+  level INTEGER NOT NULL CHECK (level IN (2,3)),
+  status TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (status IN ('unconfirmed','confirmed')),
+  readback_id INTEGER REFERENCES readback(id)
+);
+-- the Facts that back the claim
+CREATE TABLE defence_card_fact (defence_card_id INTEGER REFERENCES defence_card(id), fact_id INTEGER REFERENCES fact(id), PRIMARY KEY (defence_card_id, fact_id));
+
 -- unknowns become questions, never guesses
 CREATE TABLE open_question (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -549,6 +567,27 @@ CREATE TRIGGER goal_confirm_gate BEFORE UPDATE OF status ON goal WHEN NEW.status
   SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
     OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
 END;
+-- a defence card is born unconfirmed; it confirms only through a confirmed Read-back, with at least one linked Fact, all confirmed (#1185 D3)
+CREATE TRIGGER defence_card_born_unconfirmed BEFORE INSERT ON defence_card WHEN NEW.status='confirmed' BEGIN
+  SELECT RAISE(ABORT, 'a defence card is confirmed only by a Read-back');
+END;
+CREATE TRIGGER defence_card_confirm_gate BEFORE UPDATE OF status ON defence_card WHEN NEW.status='confirmed' BEGIN
+  SELECT RAISE(ABORT, 'no confirmed read-back') WHERE NEW.readback_id IS NULL
+    OR (SELECT confirmed_at FROM readback WHERE id=NEW.readback_id) IS NULL;
+  SELECT RAISE(ABORT, 'a defence card needs a confirmed Fact') WHERE NOT EXISTS (SELECT 1 FROM defence_card_fact WHERE defence_card_id=NEW.id)
+    OR EXISTS (SELECT 1 FROM defence_card_fact dcf JOIN fact f ON f.id=dcf.fact_id WHERE dcf.defence_card_id=NEW.id AND f.status != 'confirmed');
+END;
+CREATE TRIGGER defence_card_edit_unconfirms AFTER UPDATE ON defence_card WHEN OLD.status='confirmed' AND NEW.status='confirmed'
+  AND (NEW.claim IS NOT OLD.claim OR NEW.say IS NOT OLD.say OR NEW.do_not_say IS NOT OLD.do_not_say OR NEW.probe IS NOT OLD.probe
+    OR NEW.probe_answer IS NOT OLD.probe_answer OR NEW.level IS NOT OLD.level) BEGIN
+  UPDATE defence_card SET status='unconfirmed' WHERE id=NEW.id;
+END;
+CREATE TRIGGER defence_card_fact_added_unconfirms AFTER INSERT ON defence_card_fact BEGIN
+  UPDATE defence_card SET status='unconfirmed' WHERE id=NEW.defence_card_id AND status='confirmed';
+END;
+CREATE TRIGGER defence_card_fact_removed_unconfirms AFTER DELETE ON defence_card_fact BEGIN
+  UPDATE defence_card SET status='unconfirmed' WHERE id=OLD.defence_card_id AND status='confirmed';
+END;
 
 -- everything that cites a Fact -- clear these before deleting it.
 CREATE VIEW fact_dependents AS
@@ -566,7 +605,9 @@ CREATE VIEW fact_dependents AS
   UNION ALL
   SELECT fact_id, 'viewpoint_fact', viewpoint_id FROM viewpoint_fact
   UNION ALL
-  SELECT fact_id, 'workstream_fact', workstream_id FROM workstream_fact;
+  SELECT fact_id, 'workstream_fact', workstream_id FROM workstream_fact
+  UNION ALL
+  SELECT fact_id, 'defence_card_fact', defence_card_id FROM defence_card_fact;
 
 -- ---- what the builder may see: confirmed rows only ----
 CREATE VIEW builder_fact AS SELECT * FROM fact WHERE status='confirmed';
@@ -653,6 +694,7 @@ CREATE VIEW builder_experience_tag AS
 -- per (Framing, Bullet position, Fact)
 CREATE VIEW builder_viewpoint AS SELECT * FROM viewpoint WHERE status='confirmed';
 CREATE VIEW builder_goal AS SELECT * FROM goal WHERE status='confirmed';
+CREATE VIEW builder_defence_card AS SELECT * FROM defence_card WHERE status='confirmed';
 -- a confirmed viewpoint's links to confirmed Facts (#1103): a belief rides on a Bullet only through one
 CREATE VIEW builder_viewpoint_fact AS
   SELECT vf.viewpoint_id, vf.fact_id FROM viewpoint_fact vf
