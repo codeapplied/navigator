@@ -55,6 +55,7 @@ confirmation while anything is still unresolved. An unknown owner, date or numbe
 | `artifact` | `own_work` still NULL |
 | `experience_party` | (read-back only) |
 | `viewpoint`, `goal` | (read-back only) |
+| `defence_card` | no linked Fact, or any linked Fact not confirmed |
 
 `builder_attribute.evidenced` (computed) tells an evidenced Weakness from an
 opinion-only one. Never trust `limit_offer` or the row's `kind` alone for that.
@@ -217,6 +218,8 @@ blind recompute, bound to the record's `working_sha` (`workingHash`), with
 both: a drill counts only for the record's current wording, a recompute only for
 its current working, and a number prints only after a matching recompute.
 
+**`defence_card`** and **`defence_card_fact`** (#1185): the truthful answer to one Resume line that rests on inference (level 2 or 3 of The four levels, `.claude/skills/yaarjoy-navi-write/wording.md`), so the job seeker can say it in an interview. One card per exact `claim` (the printed words): `say` (two truthful sentences), `do_not_say`, `probe` (the interviewer's question), `probe_answer` (the honest answer), `level` (2 or 3). `defence_card_fact` links the card to the Facts that back it. Drafted from confirmed Facts only. A card is born unconfirmed (`defence_card_born_unconfirmed`) and confirms only through a Read-back (`defence_card_confirm_gate`: a confirmed Read-back, at least one linked Fact, every linked Fact confirmed). An edit to the card, or adding or removing a Fact link, sets it back to unconfirmed (`defence_card_edit_unconfirms`, `defence_card_fact_*_unconfirms`). It is read back on the Read-back page's **Defence cards** tab, under the lowest-numbered Experience its Facts were told under, and Confirm, Fix and Drop go through `apply-readback.ts` like any row (a Drop deletes the card's `defence_card_fact` rows first). No `verify` check yet requires a card for each level 2 or 3 line (#1185 D2).
+
 ### The profile (#755)
 
 Each Skill read three ways, kept apart: can do (its readings), the level
@@ -318,6 +321,7 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_workstream`: a Workstream's confirmed Facts
 - `builder_viewpoint`, `builder_goal`: confirmed viewpoints (with `stance`, `endorsement`, speaker and source) and goals
 - `builder_viewpoint_fact`: a confirmed viewpoint's links to confirmed Facts (#1103)
+- `builder_defence_card`: confirmed defence cards (#1185)
 - `builder_line_evidence`, `builder_line_drill`, `builder_line_recompute`: every
   Line evidence record and its drills and recomputes, confirmed or not: the
   Approve press confirms a record after `verify` runs, so `verify` checks the

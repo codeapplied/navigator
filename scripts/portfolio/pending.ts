@@ -23,6 +23,7 @@ export interface PendingDrafts {
   attributes: Row[];
   viewpoints: Row[];
   goals: Row[];
+  defenceCards: Row[];
   openQuestions: Row[];
   parked: (Row & { issue: number })[];
 }
@@ -69,6 +70,15 @@ export function pendingDrafts(db: Database, experienceId: number, parkedItems: P
       `SELECT DISTINCT g.* FROM goal g JOIN goal_source s ON s.goal_id = g.id JOIN chunk c ON c.id = s.chunk_id
        WHERE c.experience_id = ? AND g.status = 'unconfirmed' ORDER BY g.id`,
     ).all(experienceId) as Row[],
+    // A defence card (#1185) is read back with the lowest-numbered Experience its Facts were told under; a card with no Fact has none, and shows nowhere.
+    defenceCards: (db.query(
+      `SELECT dc.* FROM defence_card dc WHERE dc.status = 'unconfirmed' AND
+         (SELECT MIN(c.experience_id) FROM defence_card_fact dcf JOIN fact_source fs ON fs.fact_id = dcf.fact_id JOIN chunk c ON c.id = fs.chunk_id
+          WHERE dcf.defence_card_id = dc.id) = ? ORDER BY dc.id`,
+    ).all(experienceId) as Row[]).map((d) => {
+      const facts = db.query("SELECT f.id, f.statement, f.status FROM defence_card_fact dcf JOIN fact f ON f.id = dcf.fact_id WHERE dcf.defence_card_id = ? ORDER BY f.id").all(d.id) as Row[];
+      return { ...d, facts, blockers: facts.some((f) => f.status !== "confirmed") ? ["fact"] : [] };
+    }),
     openQuestions: openQuestions.filter((q) => q.issue === undefined).map(({ issue, ...q }) => q),
     parked: openQuestions.filter((q) => q.issue !== undefined) as (Row & { issue: number })[],
   };

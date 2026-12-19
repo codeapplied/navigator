@@ -4,7 +4,7 @@
 // blocked row confirms nothing from its batch.
 import type { Database } from "bun:sqlite";
 
-export const CONFIRMABLE_TABLES = new Set(["fact", "context", "claim_limit", "attribute", "artifact", "experience_party", "viewpoint", "goal"]);
+export const CONFIRMABLE_TABLES = new Set(["fact", "context", "claim_limit", "attribute", "artifact", "experience_party", "viewpoint", "goal", "defence_card"]);
 
 export function recordReadback(db: Database, chunkId: number, reply: string): number {
   const row = db.query(

@@ -17,7 +17,7 @@ import { ANNOYS_BLOCK } from "../annoys-block";
 import { type Parked, readParked } from "./parked";
 import { pendingDrafts, type PendingDrafts } from "./pending";
 
-export type CardKind = "facts" | "context" | "artifacts" | "parties" | "claimLimits" | "attributes" | "viewpoints" | "goals" | "questions";
+export type CardKind = "facts" | "context" | "artifacts" | "parties" | "claimLimits" | "attributes" | "viewpoints" | "goals" | "defenceCards" | "questions";
 
 export interface Card {
   n: number; // the number the saved reply uses
@@ -39,6 +39,7 @@ export const KINDS: { kind: CardKind; label: string }[] = [
   { kind: "attributes", label: "Attributes" },
   { kind: "viewpoints", label: "Viewpoints" },
   { kind: "goals", label: "Goals" },
+  { kind: "defenceCards", label: "Defence cards" },
   { kind: "questions", label: "Open questions" },
 ];
 
@@ -47,6 +48,7 @@ const BLOCKER_QUESTION: Record<string, string> = {
   date: "When did it happen?",
   own_work: "Is this your own work?",
   evidence: "Which Fact shows this?",
+  fact: "Which confirmed Fact backs this card? Confirm those Facts first.",
 };
 export const blockerQuestion = (b: string) => BLOCKER_QUESTION[b] ?? (b.startsWith("precision of ") ? `How exact is the number "${b.slice(13)}"?` : b);
 
@@ -86,6 +88,16 @@ export function readbackCards(db: Database, experienceId: number, parked: Parked
   }
   for (const v of p.viewpoints) cards.push({ kind: "viewpoints", table: "viewpoint", id: v.id, text: v.statement, blockers: [], detail: [], source: quotes("viewpoint_source", "viewpoint_id", v.id) });
   for (const g of p.goals) cards.push({ kind: "goals", table: "goal", id: g.id, text: g.statement, blockers: [], detail: [`${g.kind} goal`], source: quotes("goal_source", "goal_id", g.id) });
+  for (const d of p.defenceCards) {
+    cards.push({
+      kind: "defenceCards", table: "defence_card", id: d.id, text: d.claim, blockers: d.blockers,
+      detail: [
+        `level ${d.level}`, `say: ${d.say}`, `do not say: ${d.do_not_say}`, `probe: ${d.probe}`, `honest answer: ${d.probe_answer}`,
+        ...d.facts.map((f: any) => `Fact ${f.id} (${f.status}): ${f.statement}`),
+      ],
+      source: [],
+    });
+  }
   for (const q of p.openQuestions) cards.push({ kind: "questions", table: "open_question", id: q.id, text: q.question, blockers: [], detail: [`about: ${q.about}`], source: [] });
   return cards.map((c, i) => ({ ...c, n: i + 1 }));
 }
@@ -135,7 +147,7 @@ function cardHtml(c: Card): string {
   const placeholder = c.kind === "questions" ? "Your answer" : blocked ? "Your answer to the question above (then pick Fix)" : "Your correction, if you pick Fix";
   return `<div class="card card-border bg-base-100 rb" data-n="${c.n}" data-kind="${c.kind}" data-table="${c.table}" data-id="${c.id}"><div class="card-body p-3 gap-1">
   <div class="flex items-start gap-2"><span class="badge badge-sm badge-neutral">${c.n}</span><div class="font-medium">${esc(c.text)}</div></div>
-  ${c.detail.length ? `<div class="text-xs opacity-70">${c.detail.map(esc).join(" · ")}</div>` : ""}
+  ${c.detail.length ? `<div class="text-xs opacity-70">${c.kind === "defenceCards" ? c.detail.map((d) => `<div>${esc(d)}</div>`).join("") : c.detail.map(esc).join(" · ")}</div>` : ""}
   ${c.source.length ? `<div class="text-xs"><b>Your words</b><ul class="list-disc pl-4">${c.source.map((s) => `<li>“${esc(s)}”</li>`).join("")}</ul></div>` : ""}
   ${blocked ? `<div class="alert alert-warning alert-soft text-sm py-1"><span><b>Needs an answer first:</b> ${c.blockers.map((b) => esc(blockerQuestion(b))).join(" ")}</span></div>` : ""}
   <div class="flex flex-wrap gap-3 items-center text-sm">${choices}</div>
