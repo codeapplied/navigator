@@ -22,7 +22,7 @@ export const ON_RESUME: Record<string, [1 | 2, string]> = {
   "python-sql-apis": [1, "SQL (warehouses like Snowflake, BigQuery)"],
   "funnel-analysis": [1, "with 15% booking a meeting"],
   "marketplace-growth": [2, "published 10+ SKUs with search position judged to have improved"],
-  "top-school": [2, "(IIT Madras, IIM Udaipur)"],
+  "top-school": [2, "institute ranked #1 in India"],
   "reporting-bi": [1, "Dashboarding"],
   "financial-modelling": [1, "Modeled the Amazon full-cost floor at INR 140.56 to 390.11"],
   "ai-fluency": [1, "Claude Code"],
@@ -56,6 +56,7 @@ export function resumeContent(selection: { sections: unknown }): { text: string;
     if (Array.isArray(o)) return o.forEach(walk);
     if (!o || typeof o !== "object") return;
     if (typeof o.text === "string") lines.push(o.text);
+    if (typeof o.degreeField === "string") lines.push(o.degreeField); // the Education gloss is a printed line too (the Summary no longer carries the schools, #1187)
     if (Array.isArray(o.facts)) o.facts.forEach((f: number) => cited.add(f));
     if (Array.isArray(o.items)) o.items.forEach((i: unknown) => typeof i === "string" && lines.push(i));
     Object.values(o).forEach(walk);
