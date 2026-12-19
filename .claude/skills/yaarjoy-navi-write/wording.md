@@ -136,7 +136,8 @@ things built, in a Bullet's object, or in a Skills label, when all four hold:
 
 A neighbouring function (RevOps systems, marketing-ops data) may be named on
 the Resume when the cited Facts cover that function's scope. Without that
-cover it is named only in a Cover letter, LinkedIn About, Outreach message or
+cover it is named on the Resume only at level 2 of The four levels below;
+otherwise only in a Cover letter, LinkedIn About, Outreach message or
 Form answer, as the same work in another setting, with its limit stated: "I
 built the CRM data cleanup for a sales team; the same work applies to <their
 function>, though I haven't owned <the part I haven't done>."
@@ -145,7 +146,33 @@ Source: `docs/research/resume-summary-adjacent-capability.md` (the adjacency
 ladder, sections 1 and 4); the job seeker, 2026-10-30 ("D1-D5 yes", D1-D5
 being that research file's decisions, not the Truth qualifiers D1 and D4 above).
 Reversed for the Resume by #773: the job seeker, 2026-11-05, "4 U1" (#771)
-and "yes to all".
+and "yes to all"; widened again at level 2 in The four levels below.
+
+## The four levels: how far a word may reach
+
+The unit is the capability the work proves, not the sentence the job seeker
+said. Stories hold the day-to-day work; the field's vocabulary for it is
+Claude's to bring (the job seeker, 2026-12-19: "if I know how to spell
+apple, dont you think I know how to spell ball").
+
+| Level | Reach | Example | Rule |
+|---|---|---|---|
+| 1 Done | the field's word for work a Fact states | "response-time expectation" | use it |
+| 2 Same family | a paraphrase, a neighbour of that work, or the same practice in another tool | "reps work with the CRM from chat" = "update records from chat"; HubSpot workflows to "Marketing automation (HubSpot)" | use it, the category word with the real tool beside it |
+| 3 Capability | what the job seeker can do by transfer, in their word ("Can use X today": Facts 494, 544, 583, 584) | warehouse SQL | print after one Read-back batch |
+| 4 New claim | a new action, a larger scope or seniority, a number or outcome, a tool claimed as used, an ownership word above the Fact's | "led", "improved accuracy 20%", "ran Marketo" | print only when the job seeker says it is true |
+
+Judge a line by meaning: the interviewer's first three probes about it are
+answered by work the Facts show. Levels 1 and 2 need no question. Level 3
+is drafted as inferred Facts (#1116, the fill in `inferred_note`), read back
+in one batch. Level 4 is asked. Level 2 keeps conditions 2 to 4 of
+Capability-level wording. Each level 2 or 3 line has two truthful sentences
+the job seeker can say in an interview (a defence card,
+`docs/research/resume-capability-and-intent.md`, section 5).
+
+Source: the job seeker, 2026-12-19 ("yes, that's it. add the rule").
+Reverses #773 in part: a neighbouring function or tool family may be named
+on the Resume at level 2 without Facts covering its scope.
 
 ## Coherence
 
