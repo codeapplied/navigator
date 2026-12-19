@@ -24,7 +24,7 @@ Done when the table of name, title now, address and confidence is shown, and not
 
 ## 3. Touch 1: the LinkedIn note
 
-Draft the note in the voice below, at most 200 characters, counted with `bun -e` and shown with its count. Open the invitation box (Connect sits under More for a 3rd-degree profile) and read "N personalized invitations remaining": ask before spending the last one. Type the text only after the job seeker's go on it; press Send once; confirm the toast "Invitation sent to <name>".
+Draft the note in the voice below, at most 200 characters, counted with `bun -e` and shown with its count. Open the invitation box (Connect sits under More for a 3rd-degree profile) and read "N personalized invitations remaining": ask before spending the last one. Type the text only after the job seeker's go on it, show the filled box, press Send once on their go for that box, and confirm the toast "Invitation sent to <name>".
 
 Log it: an `applications` row (status `prospect`, company, job_title `Outreach: <name>, GTM career guidance`, job_url the profile) and one `outreach_message` through `logDocument` and `markSent` (`yaarjoy-navi-write`, step 9; facts cited only where the text claims a Fact).
 
@@ -32,7 +32,7 @@ Done when the toast was seen and both rows read back.
 
 ## 4. Touch 2: the email
 
-Draft the full email (the voice below, plus: it says it follows the LinkedIn note, one line quoted from their resume as proof you read it, what you built in one honest sentence, 20 minutes, "send me any two times"). Cc the job seeker's two alumni addresses, signature links for LinkedIn and WhatsApp: the plain part writes each as `LinkedIn (https://www.linkedin.com/in/joypalnavaneeth)` and `WhatsApp +91 63695 55936 (https://wa.me/916369555936)`, the HTML shows the same words linked and nothing else, or the gate refuses it. Send through `bun scripts/mail/gmail.ts send --cc ... --html-file ...`: show the preview and its code (`.claude/rules/mail.md`), and run again with `--ok <code>` on the job seeker's go. When the tool is down, the compose window route is the fallback: open Gmail's compose link in their Chrome, check it by screenshot, press Send on their go.
+Draft the full email (the voice below, plus: it says it follows the LinkedIn note, one line quoted from their resume as proof you read it, what you built in one honest sentence, 20 minutes, "send me any two times"). Cc the job seeker's two alumni addresses, signature links for LinkedIn and WhatsApp, both read from the `profile` table in `navigator.db` (the phone becomes a `https://wa.me/<digits>` link): the plain part writes each as `LinkedIn (https://www.linkedin.com/in/<handle>)` and `WhatsApp <phone> (https://wa.me/<digits>)`, the HTML shows the same words linked and nothing else, or the gate refuses it. Send through `bun scripts/mail/gmail.ts send --cc ... --html-file ...`: show the preview and its code (`.claude/rules/mail.md`), and run again with `--ok <code>` on the job seeker's go. When the tool is down, the compose window route is the fallback: open Gmail's compose link in their Chrome, check it by screenshot against the approved text, Cc only the two alumni addresses (the window has no gate), press Send on their go.
 
 Log it as a second `outreach_message` on the same `applications` row and append one line to the row's notes. Done when Gmail or the tool says sent and the log row reads back.
 
@@ -47,7 +47,7 @@ Replies come to the job seeker's Gmail; reading them is the browsing chat's job 
 - One line quoted from the person's own resume, word for word, so they see you read them.
 - Ask for their story, 20 minutes, any time; end on what the help is for (interviews and real work in a team).
 - The note holds the whole ask; the email adds the room: the resumes read, what you built, what you want to learn.
-- Claims rest on Facts or on work done this run ("almost 100 resumes", not a rounded-up number).
+- Claims rest on Facts or on work done this run: state the count the data holds ("92 resumes"), and put any rounder wording ("almost 100") to the job seeker as their own choice before it goes in.
 - No job ask, no word "mentor", no trick or teaser.
 
 ## Limits
