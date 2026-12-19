@@ -33,8 +33,12 @@ test("parseSendArgs needs --to, --subject and --body-file; --ok is optional", ()
   expect(() => parseSendArgs(["--to", "a@b.co"])).toThrow("usage");
 });
 
-// Cc and an HTML part (#1187): only the job seeker's own two alumni addresses may be Cc'd.
-import { ALLOWED_CC, checkCc } from "./send-gate";
+// Cc and an HTML part (#1187): only the job seeker's own two alumni addresses may be Cc'd, and the HTML may only show the plain text.
+import { ALLOWED_CC, checkCc, checkHtml } from "./send-gate";
+
+const plain = "Hi there\nLinkedIn (https://www.linkedin.com/in/x)\nWhatsApp +91 1 (https://wa.me/911)";
+const html = '<p>Hi there</p><p><a href="https://www.linkedin.com/in/x">LinkedIn</a><br><a href="https://wa.me/911">WhatsApp +91 1</a></p>';
+const dh: Draft = { ...d, body: plain };
 
 test("checkCc takes only the two own addresses, lower-cased, no repeats", () => {
   expect(checkCc(ALLOWED_CC.join(", "))).toEqual(ALLOWED_CC);
@@ -43,18 +47,45 @@ test("checkCc takes only the two own addresses, lower-cased, no repeats", () => 
 });
 
 test("the code changes with the Cc and with the HTML, and stays the old code without them", () => {
-  const base = draftCode(d);
-  expect(draftCode({ ...d, cc: [ALLOWED_CC[0]] })).not.toBe(base);
-  expect(draftCode({ ...d, cc: [ALLOWED_CC[0]] })).not.toBe(draftCode({ ...d, cc: ALLOWED_CC }));
-  expect(draftCode({ ...d, html: "<p>a</p>" })).not.toBe(base);
-  expect(draftCode({ ...d, html: "<p>a</p>" })).not.toBe(draftCode({ ...d, html: "<p>b</p>" }));
-  expect(draftCode({ ...d, cc: [] })).toBe(base);
+  const base = draftCode(dh);
+  expect(draftCode({ ...dh, cc: [ALLOWED_CC[0]] })).not.toBe(base);
+  expect(draftCode({ ...dh, cc: [ALLOWED_CC[0]] })).not.toBe(draftCode({ ...dh, cc: ALLOWED_CC }));
+  expect(draftCode({ ...dh, html })).not.toBe(base);
+  expect(draftCode({ ...dh, html })).not.toBe(draftCode({ ...dh, html: html.replace("WhatsApp", "WhatsApp ") }));
+  expect(draftCode({ ...dh, cc: [] })).toBe(base);
 });
 
-test("the preview lists the Cc and every link in the HTML", () => {
-  const p = preview({ ...d, cc: ALLOWED_CC, html: '<p><a href="https://example.com/x">X</a> <a href=\'https://wa.me/1\'>W</a></p>' });
+test("a field can't move into another: an attachment named like a Cc marker gives another code", () => {
+  const att = { name: "cc", data: Buffer.from("x"), sha256: ALLOWED_CC[0] };
+  expect(draftCode({ ...dh, attachment: att })).not.toBe(draftCode({ ...dh, cc: [ALLOWED_CC[0]] }));
+  expect(draftCode({ ...dh, subject: "a", body: plain })).not.toBe(draftCode({ ...dh, subject: "a" + plain.slice(0, 0), body: plain + " " }));
+});
+
+test("checkHtml accepts the same text with its links and returns each link's text and target", () => {
+  const r = checkHtml(html, plain);
+  expect(r.links).toEqual([{ text: "LinkedIn", href: "https://www.linkedin.com/in/x" }, { text: "WhatsApp +91 1", href: "https://wa.me/911" }]);
+});
+
+test("checkHtml refuses scripts, forms, images, styles, comments, other attributes and unquoted or odd links", () => {
+  const bad = [
+    '<script>x</script>Hi there', '<form action="x">Hi there</form>', '<img src="https://a.co/p.png">', '<style>p{}</style>Hi there', '<!-- c -->Hi there',
+    '<p style="display:none">Hi there</p>', '<a href=https://a.co>x</a>', '<a href="javascript:alert(1)">x</a>', '<a href="https://a.co" target="_blank">x</a>',
+    '<meta http-equiv="refresh">', '<base href="https://a.co">', '<iframe src="https://a.co"></iframe>',
+  ];
+  for (const b of bad) expect(() => checkHtml(b, "Hi there")).toThrow();
+});
+
+test("checkHtml refuses text that differs from the plain part, a link missing from it, and unknown entities", () => {
+  expect(() => checkHtml("<p>Hi there, and also this</p>", "Hi there")).toThrow("different text");
+  expect(() => checkHtml('<p>Hi <a href="https://evil.example/x">there</a></p>', "Hi there")).toThrow("not written in the plain part");
+  expect(() => checkHtml("<p>Hi &copy; there</p>", "Hi there")).toThrow("entity");
+  expect(() => checkHtml("<p>Hi there</p>", "Hi there")).not.toThrow();
+});
+
+test("the preview lists the Cc and every link with its text", () => {
+  const p = preview({ ...dh, cc: ALLOWED_CC, html });
   expect(p).toContain(`Cc:      ${ALLOWED_CC.join(", ")}`);
-  expect(p).toContain("https://example.com/x | https://wa.me/1");
+  expect(p).toContain("LinkedIn -> https://www.linkedin.com/in/x | WhatsApp +91 1 -> https://wa.me/911");
 });
 
 test("parseSendArgs reads --cc through the allowlist and --html-file", () => {

@@ -24,7 +24,6 @@ export function checkCc(list: string): string[] {
   return items;
 }
 
-const hrefs = (html: string) => [...html.matchAll(/href\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]);
 
 export const MAX_ATTACHMENT = 5 * 1024 * 1024;
 
@@ -38,16 +37,65 @@ export function readAttachment(path: string): Attachment {
 
 // With no attachment the code is the one it always was.
 export const draftCode = (d: Draft) => {
-  const parts: string[] = d.attachment ? [d.from, d.to, d.subject, d.body, d.attachment.name, d.attachment.sha256] : [d.from, d.to, d.subject, d.body];
-  if (d.cc?.length) parts.push("cc", ...d.cc);
-  if (d.html) parts.push("html", createHash("sha256").update(d.html).digest("hex"));
+  const plain: string[] = d.attachment ? [d.from, d.to, d.subject, d.body, d.attachment.name, d.attachment.sha256] : [d.from, d.to, d.subject, d.body];
+  // A draft with no Cc and no HTML keeps the code it always had. Any other draft is hashed as an object with fixed keys,
+  // so no field can be moved or renamed into another (security review, #1187).
+  const parts: unknown = d.cc?.length || d.html
+    ? { v: 2, from: d.from, to: d.to, subject: d.subject, body: d.body, attachment: d.attachment ? { name: d.attachment.name, sha256: d.attachment.sha256 } : null, cc: d.cc ?? [], htmlSha256: d.html ? createHash("sha256").update(d.html).digest("hex") : null }
+    : plain;
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 10);
 };
+
+// The HTML part may only show what the plain part says, with its links. Allowed tags are a short list with no attributes
+// except a quoted https or mailto href on <a>; scripts, forms, images, styles, comments and unknown entities are refused
+// (security review, #1187). Links in the plain part are written `text (https://...)`; the visible HTML text must equal the
+// plain text once those bracketed addresses are removed, and every link must appear in the plain part.
+const TAGS = new Set(["p", "br", "a", "b", "strong", "i", "em", "div", "span", "ul", "ol", "li"]);
+export type HtmlLink = { text: string; href: string };
+export function checkHtml(html: string, body: string): { visible: string; links: HtmlLink[] } {
+  if (/<!--|<!\[|<\?/.test(html)) throw new Error("html has a comment or declaration; refused");
+  const links: HtmlLink[] = [];
+  let visible = "";
+  let open: (HtmlLink & { start: number }) | null = null;
+  let last = 0;
+  for (const m of html.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)([^<>]*)>/g)) {
+    visible += html.slice(last, m.index);
+    last = m.index! + m[0].length;
+    const [, close, tag, attrs] = m;
+    const name = tag.toLowerCase();
+    if (!TAGS.has(name)) throw new Error(`html tag <${name}> is not allowed; refused`);
+    if (close) {
+      if (attrs.trim()) throw new Error("html closing tag with attributes; refused");
+      if (name === "a" && open) { links.push({ href: open.href, text: visible.slice(open.start).replace(/\s+/g, " ").trim() }); open = null; }
+      continue;
+    }
+    if (name === "a") {
+      const href = attrs.match(/^\s+href=(["'])(https:\/\/[^"'<>\s]+|mailto:[^"'<>\s]+)\1\s*$/i);
+      if (!href) throw new Error("an <a> must hold only a quoted https or mailto href; refused");
+      if (open) throw new Error("nested <a>; refused");
+      open = { text: "", href: href[2], start: visible.length };
+    } else if (attrs.trim() && attrs.trim() !== "/") throw new Error(`html tag <${name}> may not have attributes; refused`);
+    if (name === "br" || name === "p" || name === "div" || name === "li") visible += " ";
+  }
+  visible += html.slice(last);
+  if (/[<>]/.test(visible)) throw new Error("html has a stray < or >; refused");
+  if (open) throw new Error("an <a> is not closed; refused");
+  
+  const entities: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
+  const decode = (t: string) => t.replace(/&[#a-zA-Z0-9]+;/g, (e) => { if (!(e in entities)) throw new Error(`html entity ${e} is not allowed; refused`); return entities[e]; });
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim();
+  const visibleText = norm(decode(visible));
+  const plain = norm(body.replace(/\s*\((https:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, ""));
+  if (visibleText !== plain) throw new Error("the HTML shows different text from the plain part (links are written `text (https://...)` in the plain part); refused");
+  for (const l of links) if (!body.includes(l.href)) throw new Error(`link ${l.href} is not written in the plain part; refused`);
+  return { visible: visibleText, links };
+}
 
 export function preview(d: Draft): string {
   const att = d.attachment ? [`Attached: ${d.attachment.name} (${Math.ceil(d.attachment.data.length / 1024)} KB, sha256 ${d.attachment.sha256.slice(0, 12)})`] : [];
   const cc = d.cc?.length ? [`Cc:      ${d.cc.join(", ")}`] : [];
-  const html = d.html ? [`HTML part: ${d.html.length} characters, sha256 ${createHash("sha256").update(d.html).digest("hex").slice(0, 12)}; links in it: ${hrefs(d.html).join(" | ") || "none"}`] : [];
+  const checked = d.html ? checkHtml(d.html, d.body) : null;
+  const html = checked ? [`HTML part: ${d.html!.length} characters, its text equals the plain text above; links: ${checked.links.map((l) => `${l.text} -> ${l.href}`).join(" | ") || "none"}`] : [];
   return [`From:    ${d.from}`, `To:      ${d.to}`, ...cc, `Subject: ${d.subject}`, ...att, ...html, "", d.body, "", `Nothing is sent yet. To send exactly this, run again with: --ok ${draftCode(d)}`].join("\n");
 }
 

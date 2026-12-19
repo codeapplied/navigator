@@ -16,7 +16,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { GMAIL_SIGNIN, istDate, setExpires, VM_SETUP } from "../keys-expiring";
-import { checkHeaderText, checkOk, type Draft, parseSendArgs, preview, readAttachment } from "./send-gate";
+import { checkHeaderText, checkHtml, checkOk, type Draft, parseSendArgs, preview, readAttachment } from "./send-gate";
 
 export const MAIL_DIR = process.env.NAVIGATOR_MAIL_DIR ?? "/home/joy/.config/navigator-mail";
 export const SCOPE = "https://www.googleapis.com/auth/gmail.modify";
@@ -226,6 +226,7 @@ export function buildRaw(d: Draft): string {
   // With an HTML part the body is multipart/alternative: the plain text first, the HTML last (mail programs show the last they can).
   let text = textPart;
   if (d.html) {
+    checkHtml(d.html, d.body); // the last gate before the wire: the HTML may only show the plain text and its links
     const alt = `=_navi_alt_${createHash("sha256").update(d.html).digest("hex").slice(0, 16)}`;
     text = [`Content-Type: multipart/alternative; boundary="${alt}"`, "", `--${alt}`, ...textPart, `--${alt}`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64lines(Buffer.from(d.html, "utf8")), `--${alt}--`];
   }
