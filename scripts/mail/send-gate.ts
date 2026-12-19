@@ -11,15 +11,17 @@ import { basename } from "node:path";
 export type Attachment = { name: string; data: Buffer; sha256: string };
 export type Draft = { from: string; to: string; subject: string; body: string; attachment?: Attachment; cc?: string[]; html?: string };
 
-// The only Cc addresses a send may carry: the job seeker's own alumni
-// mailboxes (2026-12-19, #1187). Anything else is refused, so a typo or a
-// hidden header can't fan out; to add one, change this list in a reviewed PR.
-export const ALLOWED_CC = ["joypal@alumni.iitm.ac.in", "navaneeth.joypal.2024@alumni.iitm.ac.in"];
+// The only Cc addresses a send may carry: the job seeker's own two mailboxes
+// (2026-12-19, #1187): the IIT Madras alumni one and the IIM Udaipur one,
+// corrected 2026-12-20 (the second was first listed as an alumni.iitm.ac.in
+// address). Anything else is refused, so a typo or a hidden header can't fan
+// out; to add one, change this list in a reviewed PR.
+export const ALLOWED_CC = ["joypal@alumni.iitm.ac.in", "navaneeth.joypal.2024@iimu.ac.in"];
 
 export function checkCc(list: string): string[] {
   const items = list.split(",").map((a) => a.trim().toLowerCase()).filter(Boolean);
   if (!items.length) throw new Error("--cc needs at least one address");
-  for (const a of items) if (!ALLOWED_CC.includes(a)) throw new Error(`--cc may only hold the job seeker's own alumni addresses; refused: ${a}`);
+  for (const a of items) if (!ALLOWED_CC.includes(a)) throw new Error(`--cc may only hold the job seeker's own two Cc addresses; refused: ${a}`);
   if (new Set(items).size !== items.length) throw new Error("--cc has a repeated address");
   return items;
 }
@@ -128,7 +130,7 @@ export function parseSendArgs(argv: string[]): { to: string; subject: string; bo
   const to = get("to");
   const subject = get("subject");
   const bodyFile = get("body-file");
-  if (!to || !subject || !bodyFile) throw new Error("usage: send --to <address> --subject <text> --body-file <file> [--attach <file>] [--cc <own alumni addresses>] [--html-file <file>] [--ok <code>]");
+  if (!to || !subject || !bodyFile) throw new Error("usage: send --to <address> --subject <text> --body-file <file> [--attach <file>] [--cc <own two Cc addresses>] [--html-file <file>] [--ok <code>]");
   if (argv.filter((a) => a === "--attach").length > 1) throw new Error("one --attach per send");
   const cc = get("cc");
   return { to: checkRecipient(to), subject, bodyFile, attach: get("attach"), ok: get("ok"), ...(cc ? { cc: checkCc(cc) } : {}), ...(get("html-file") ? { htmlFile: get("html-file") } : {}) };
