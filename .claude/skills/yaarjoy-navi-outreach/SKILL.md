@@ -16,7 +16,7 @@ Done when you hold the name, the resume link, the profile link, and a past or cu
 
 ## 2. Check, three ways
 
-1. **No repeat**: search `applications` for the name and the profile link (`sqlite3 -readonly -safe /home/joy/navigator-data/navigator.db`) and open the LinkedIn message window: an empty "New message" means no earlier thread. A hit stops the run: say what was sent and when.
+1. **No repeat**: search `applications` for the name and the profile link (`sqlite3 -readonly -safe /home/joy/navigator-data/navigator.db`) and, for a 1st-degree profile, open the LinkedIn message window: an empty "New message" means no earlier thread. For a 2nd or 3rd-degree profile, look for "Pending" on the profile. A hit stops the run: say what was sent and when.
 2. **The address**: take the email from the saved `resume.txt`. High confidence when their own site prints the same address; Medium when only the resume does. Say which. Skip addresses from data-broker pages.
 3. **The page**: open the LinkedIn profile in the job seeker's Chrome (they sign in themselves) and read the current headline, location and degree of connection. A resume can be months older than the page: on a mismatch, show both. When the page cannot be read (404, a hang), close the tab, run `bun scripts/browser-doctor.ts`, try once more by search, then stop and show the job seeker.
 
@@ -32,7 +32,7 @@ Done when the table of name, title now, address, confidence and degree is shown,
 
 **The message** carries, in this order: who you are, how you found them (their resume was among the 92 public GTM resumes read), one thing they published for readers (a post, a page of their site, a talk), named and quoted word for word, one honest line of your own work that touches it, one question about their experience, and the ask: 20 minutes on a call at a time they pick. Draft it in the voice below, show it with its character count, and type it only after the job seeker's go on it.
 
-**The note** is the same, cut to 200 characters. Read "N personalized invitations remaining" in the box and ask before spending the last one.
+**The note** is the same, cut to 200 characters. Connect sits under More for a 3rd-degree profile. Read "N personalized invitations remaining" in the box and ask before spending the last one. When no Connect exists (Follow only), stop and show the job seeker; touch 2 then goes out as the first contact, its email naming no LinkedIn touch.
 
 **Typing**: type a message with line breaks inside the text and never press Enter. Check which message box is yours when a conversation window is already open, so nothing lands in another person's thread. Show the filled box, press Send once on the job seeker's go for that box, and confirm the result: the toast "Invitation sent to <name>", or your message in the thread with its sent tick.
 
