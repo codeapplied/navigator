@@ -11,15 +11,17 @@ import { basename } from "node:path";
 export type Attachment = { name: string; data: Buffer; sha256: string };
 export type Draft = { from: string; to: string; subject: string; body: string; attachment?: Attachment; cc?: string[]; html?: string };
 
-// The only Cc addresses a send may carry: the job seeker's own alumni
-// mailboxes (2026-12-19, #1187). Anything else is refused, so a typo or a
-// hidden header can't fan out; to add one, change this list in a reviewed PR.
-export const ALLOWED_CC = ["joypal@alumni.iitm.ac.in", "navaneeth.joypal.2024@alumni.iitm.ac.in"];
+// The only Cc addresses a send may carry: the job seeker's own two mailboxes
+// (2026-12-19, #1187): the IIT Madras alumni one and the IIM Udaipur one,
+// corrected 2026-12-20 (the second was first listed as an alumni.iitm.ac.in
+// address). Anything else is refused, so a typo or a hidden header can't fan
+// out; to add one, change this list in a reviewed PR.
+export const ALLOWED_CC = ["joypal@alumni.iitm.ac.in", "navaneeth.joypal.2024@iimu.ac.in"];
 
 export function checkCc(list: string): string[] {
   const items = list.split(",").map((a) => a.trim().toLowerCase()).filter(Boolean);
   if (!items.length) throw new Error("--cc needs at least one address");
-  for (const a of items) if (!ALLOWED_CC.includes(a)) throw new Error(`--cc may only hold the job seeker's own alumni addresses; refused: ${a}`);
+  for (const a of items) if (!ALLOWED_CC.includes(a)) throw new Error(`--cc may only hold the job seeker's own two Cc addresses; refused: ${a}`);
   if (new Set(items).size !== items.length) throw new Error("--cc has a repeated address");
   return items;
 }

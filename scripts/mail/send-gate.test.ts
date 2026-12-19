@@ -92,7 +92,8 @@ test("parseSendArgs reads --cc through the allowlist and --html-file", () => {
   const a = parseSendArgs(["--to", "a@b.co", "--subject", "S", "--body-file", "f.txt", "--cc", ALLOWED_CC.join(","), "--html-file", "f.html"]);
   expect(a.cc).toEqual(ALLOWED_CC);
   expect(a.htmlFile).toBe("f.html");
-  expect(() => parseSendArgs(["--to", "a@b.co", "--subject", "S", "--body-file", "f.txt", "--cc", "x@y.co"])).toThrow("alumni");
+  expect(() => parseSendArgs(["--to", "a@b.co", "--subject", "S", "--body-file", "f.txt", "--cc", "x@y.co"])).toThrow("own two Cc addresses");
+  expect(ALLOWED_CC).toEqual(["joypal@alumni.iitm.ac.in", "navaneeth.joypal.2024@iimu.ac.in"]);
 });
 
 test("an escaped & in a link is accepted and matched to the plain part's raw address", () => {
