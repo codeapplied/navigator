@@ -33,7 +33,7 @@ test("parseSendArgs needs --to, --subject and --body-file; --ok is optional", ()
   expect(() => parseSendArgs(["--to", "a@b.co"])).toThrow("usage");
 });
 
-// Cc and an HTML part (#1187): only the job seeker's own two alumni addresses may be Cc'd, and the HTML may only show the plain text.
+// Cc and an HTML part (#1187): only the job seeker's own two Cc addresses may be Cc'd, and the HTML may only show the plain text.
 import { ALLOWED_CC, checkCc, checkHtml } from "./send-gate";
 
 const plain = "Hi there\nLinkedIn (https://www.linkedin.com/in/x)\nWhatsApp +91 1 (https://wa.me/911)";

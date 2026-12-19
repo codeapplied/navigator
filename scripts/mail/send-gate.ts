@@ -130,7 +130,7 @@ export function parseSendArgs(argv: string[]): { to: string; subject: string; bo
   const to = get("to");
   const subject = get("subject");
   const bodyFile = get("body-file");
-  if (!to || !subject || !bodyFile) throw new Error("usage: send --to <address> --subject <text> --body-file <file> [--attach <file>] [--cc <own alumni addresses>] [--html-file <file>] [--ok <code>]");
+  if (!to || !subject || !bodyFile) throw new Error("usage: send --to <address> --subject <text> --body-file <file> [--attach <file>] [--cc <own two Cc addresses>] [--html-file <file>] [--ok <code>]");
   if (argv.filter((a) => a === "--attach").length > 1) throw new Error("one --attach per send");
   const cc = get("cc");
   return { to: checkRecipient(to), subject, bodyFile, attach: get("attach"), ok: get("ok"), ...(cc ? { cc: checkCc(cc) } : {}), ...(get("html-file") ? { htmlFile: get("html-file") } : {}) };
