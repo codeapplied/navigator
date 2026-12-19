@@ -136,7 +136,8 @@ things built, in a Bullet's object, or in a Skills label, when all four hold:
 
 A neighbouring function (RevOps systems, marketing-ops data) may be named on
 the Resume when the cited Facts cover that function's scope. Without that
-cover it is named only in a Cover letter, LinkedIn About, Outreach message or
+cover it is named on the Resume only at level 2 of The four levels below;
+otherwise only in a Cover letter, LinkedIn About, Outreach message or
 Form answer, as the same work in another setting, with its limit stated: "I
 built the CRM data cleanup for a sales team; the same work applies to <their
 function>, though I haven't owned <the part I haven't done>."
@@ -145,7 +146,7 @@ Source: `docs/research/resume-summary-adjacent-capability.md` (the adjacency
 ladder, sections 1 and 4); the job seeker, 2026-10-30 ("D1-D5 yes", D1-D5
 being that research file's decisions, not the Truth qualifiers D1 and D4 above).
 Reversed for the Resume by #773: the job seeker, 2026-11-05, "4 U1" (#771)
-and "yes to all".
+and "yes to all"; widened again at level 2 in The four levels below.
 
 ## The four levels: how far a word may reach
 
