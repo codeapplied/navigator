@@ -54,6 +54,8 @@ const TAGS = new Set(["p", "br", "a", "b", "strong", "i", "em", "div", "span", "
 export type HtmlLink = { text: string; href: string };
 export function checkHtml(html: string, body: string): { visible: string; links: HtmlLink[] } {
   if (/<!--|<!\[|<\?/.test(html)) throw new Error("html has a comment or declaration; refused");
+  const entities: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
+  const decode = (t: string) => t.replace(/&[#a-zA-Z0-9]+;/g, (e) => { if (!(e in entities)) throw new Error(`html entity ${e} is not allowed; refused`); return entities[e]; });
   const links: HtmlLink[] = [];
   let visible = "";
   let open: (HtmlLink & { start: number }) | null = null;
@@ -73,7 +75,7 @@ export function checkHtml(html: string, body: string): { visible: string; links:
       const href = attrs.match(/^\s+href=(["'])(https:\/\/[^"'<>\s]+|mailto:[^"'<>\s]+)\1\s*$/i);
       if (!href) throw new Error("an <a> must hold only a quoted https or mailto href; refused");
       if (open) throw new Error("nested <a>; refused");
-      open = { text: "", href: href[2], start: visible.length };
+      open = { text: "", href: decode(href[2]), start: visible.length };
     } else if (attrs.trim() && attrs.trim() !== "/") throw new Error(`html tag <${name}> may not have attributes; refused`);
     if (name === "br" || name === "p" || name === "div" || name === "li") visible += " ";
   }
@@ -81,8 +83,6 @@ export function checkHtml(html: string, body: string): { visible: string; links:
   if (/[<>]/.test(visible)) throw new Error("html has a stray < or >; refused");
   if (open) throw new Error("an <a> is not closed; refused");
   
-  const entities: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
-  const decode = (t: string) => t.replace(/&[#a-zA-Z0-9]+;/g, (e) => { if (!(e in entities)) throw new Error(`html entity ${e} is not allowed; refused`); return entities[e]; });
   const norm = (t: string) => t.replace(/\s+/g, " ").trim();
   const visibleText = norm(decode(visible));
   const plain = norm(body.replace(/\s*\((https:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, ""));
@@ -120,7 +120,10 @@ export function checkOk(d: Draft, ok: string | undefined): void {
 export function parseSendArgs(argv: string[]): { to: string; subject: string; bodyFile: string; attach?: string; ok?: string; cc?: string[]; htmlFile?: string } {
   const get = (name: string) => {
     const i = argv.indexOf(`--${name}`);
-    return i >= 0 ? argv[i + 1] : undefined;
+    if (i < 0) return undefined;
+    // A flag with no value (a trailing --cc, say) is an error, never a silent omission.
+    if (argv[i + 1] === undefined || argv[i + 1].startsWith("--")) throw new Error(`--${name} needs a value`);
+    return argv[i + 1];
   };
   const to = get("to");
   const subject = get("subject");

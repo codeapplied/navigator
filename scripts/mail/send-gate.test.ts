@@ -94,3 +94,14 @@ test("parseSendArgs reads --cc through the allowlist and --html-file", () => {
   expect(a.htmlFile).toBe("f.html");
   expect(() => parseSendArgs(["--to", "a@b.co", "--subject", "S", "--body-file", "f.txt", "--cc", "x@y.co"])).toThrow("alumni");
 });
+
+test("an escaped & in a link is accepted and matched to the plain part's raw address", () => {
+  const r = checkHtml('<p><a href="https://a.co/x?a=1&amp;b=2">go</a></p>', "go (https://a.co/x?a=1&b=2)");
+  expect(r.links).toEqual([{ text: "go", href: "https://a.co/x?a=1&b=2" }]);
+});
+
+test("a flag with no value is refused, not skipped", () => {
+  const base = ["--to", "a@b.co", "--subject", "S", "--body-file", "f.txt"];
+  for (const flag of ["--cc", "--html-file", "--attach", "--ok"]) expect(() => parseSendArgs([...base, flag])).toThrow("needs a value");
+  expect(() => parseSendArgs([...base, "--cc", "--ok", "abc"])).toThrow("needs a value");
+});
