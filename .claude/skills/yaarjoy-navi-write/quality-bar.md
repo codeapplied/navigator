@@ -92,7 +92,7 @@ keeps its id and the issue that added it. Every rule's full wording and
 Source (the job seeker's quoted words, dates, research ids) is in the file
 before the cut: `git show b75beee:.claude/skills/yaarjoy-navi-write/quality-bar.md`.
 
-- **U1** Summary content: a role noun from the target postings' function terms, the degrees as descriptor, the scope the work grew to, one headline result; no employer, market or tool name; value, not a goal (#68, #130, #157, #1037, #1043). GTM engineering is a discipline, never "GTM Engineer" as a title (Claim limits 39, 40)
+- **U1** Summary content: a role noun from the target postings' function terms, the degrees as descriptor, the scope the work grew to, one headline result; no employer, market or tool name, but the employer's industry and what the company does may stand in for its name ("an EV-charging hardware maker", the job seeker, 2026-12-19, from the 92-resume corpus: Summaries there name a field, a company type or a role scope); value, not a goal (#68, #130, #157, #1037, #1043). GTM engineering is a discipline, never "GTM Engineer" as a title (Claim limits 39, 40)
 - **U2** A finished role reads finished in the Summary (#157)
 - **U3** A Profile line says what the job seeker can do, in their kept words (#1035)
 - **O2** Every figure names what it counts and its base ("61 of 132"); adoption counted against its base (#130)
