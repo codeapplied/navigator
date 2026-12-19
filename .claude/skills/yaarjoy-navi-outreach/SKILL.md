@@ -32,7 +32,7 @@ Done when the toast was seen and both rows read back.
 
 ## 4. Touch 2: the email
 
-Draft the full email (the voice below, plus: it says it follows the LinkedIn note, one line quoted from their resume as proof you read it, what you built in one honest sentence, 20 minutes, "send me any two times"). Cc the job seeker's two alumni addresses, signature links for LinkedIn and WhatsApp. Send through `bun scripts/mail/gmail.ts send --cc ... --html-file ...`: show the preview and its code (`.claude/rules/mail.md`), and run again with `--ok <code>` on the job seeker's go. When the tool is down, the compose window route is the fallback: open Gmail's compose link in their Chrome, check it by screenshot, press Send on their go.
+Draft the full email (the voice below, plus: it says it follows the LinkedIn note, one line quoted from their resume as proof you read it, what you built in one honest sentence, 20 minutes, "send me any two times"). Cc the job seeker's two alumni addresses, signature links for LinkedIn and WhatsApp: the plain part writes each as `LinkedIn (https://www.linkedin.com/in/joypalnavaneeth)` and `WhatsApp +91 63695 55936 (https://wa.me/916369555936)`, the HTML shows the same words linked and nothing else, or the gate refuses it. Send through `bun scripts/mail/gmail.ts send --cc ... --html-file ...`: show the preview and its code (`.claude/rules/mail.md`), and run again with `--ok <code>` on the job seeker's go. When the tool is down, the compose window route is the fallback: open Gmail's compose link in their Chrome, check it by screenshot, press Send on their go.
 
 Log it as a second `outreach_message` on the same `applications` row and append one line to the row's notes. Done when Gmail or the tool says sent and the log row reads back.
 
