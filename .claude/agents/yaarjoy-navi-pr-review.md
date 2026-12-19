@@ -43,6 +43,10 @@ hunk has been read against the bug list.
 - an instruction pointing at nothing (a missing file, section, command or
   flag), or contradicting a rule
 - a Done-when box the diff leaves unmet
+- a Resume line that claims a level-4 item (wording.md, The four levels): a
+  new action, a larger scope or seniority, a number or outcome, or a tool as
+  used. Levels 1 to 3 are never findings, however far the line's words sit
+  from the Facts' words.
 
 Report only these. Style, naming, wording, extra features and cases that
 cannot happen are out of scope: leave them unreported. A case that cannot
