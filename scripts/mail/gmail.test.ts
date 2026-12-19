@@ -250,3 +250,30 @@ test("recordSignIn writes the date 7 days on into the Gmail sign-in line", () =>
     rmSync(dir, { recursive: true });
   }
 });
+
+const plainBody = "Hi\nLinkedIn (https://example.com)";
+const htmlBody = '<p>Hi</p><p><a href="https://example.com">LinkedIn</a></p>';
+
+test("buildRaw writes a Cc header and a multipart/alternative with the plain text first and the HTML last", () => {
+  const msg = decode(buildRaw({ ...d, body: plainBody, cc: ["joypal@alumni.iitm.ac.in"], html: htmlBody }));
+  expect(msg).toContain("Cc: joypal@alumni.iitm.ac.in");
+  expect(msg).toContain("multipart/alternative");
+  expect(msg.indexOf("text/plain")).toBeLessThan(msg.indexOf("text/html"));
+  const html = msg.slice(msg.indexOf("text/html"));
+  expect(Buffer.from(html.split("\r\n\r\n")[1].split("\r\n--")[0].replace(/\r\n/g, ""), "base64").toString("utf8")).toContain("https://example.com");
+});
+
+test("a line break in a Cc address is refused", () => {
+  expect(() => buildRaw({ ...d, cc: ["a@b.co\r\nBcc: x@y.co"] })).toThrow("line break");
+});
+
+test("buildRaw refuses HTML that shows other text than the plain part", () => {
+  expect(() => buildRaw({ ...d, body: plainBody, html: "<p>Something else entirely</p>" })).toThrow("different text");
+});
+
+test("with an HTML part and an attachment the mail is mixed, holding the alternative and then the file", () => {
+  const att = { name: "a.txt", data: Buffer.from("x"), sha256: "ab".repeat(32) };
+  const msg = decode(buildRaw({ ...d, body: plainBody, html: htmlBody, attachment: att }));
+  expect(msg.indexOf("multipart/mixed")).toBeLessThan(msg.indexOf("multipart/alternative"));
+  expect(msg.indexOf("multipart/alternative")).toBeLessThan(msg.indexOf('filename="a.txt"'));
+});

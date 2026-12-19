@@ -22,7 +22,7 @@ Two mailboxes, read and sent through `scripts/mail/`. The job seeker's chat mess
 
 - Every send waits for the job seeker's yes on the exact text, in chat. `send` prints a preview and a code for that text and sends only when run again with `--ok <code>` (`send-gate.ts`); changed text needs a new preview and a new yes.
 - Gmail's `send` takes one `--attach <file>` (up to 5 MB): the preview names it with its size and hash, and the code covers its bytes, so a changed file needs a new yes. Outlook's refuses `--attach`.
-- One recipient per send. The sender is fixed, never typed: Outlook sends from the job alias, Gmail from the address `users/me/profile` returns. A subject, sender or recipient with a line break or control character is refused, so no hidden header (Bcc) can ride along.
+- One recipient per send, `--to` only. The one exception (#1187, 2026-12-19): Gmail's `--cc` takes only the job seeker's own two alumni addresses (`ALLOWED_CC` in `send-gate.ts`); any other Cc is refused, and the preview and the code cover it. Gmail's `--html-file` adds an HTML part (links shown in the preview, covered by the code); Outlook refuses both. The sender is fixed, never typed: Outlook sends from the job alias, Gmail from the address `users/me/profile` returns. A subject, sender or recipient with a line break or control character is refused, so no hidden header (Bcc) can ride along.
 
 ## Keeping mail
 

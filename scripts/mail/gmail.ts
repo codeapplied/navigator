@@ -16,7 +16,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { GMAIL_SIGNIN, istDate, setExpires, VM_SETUP } from "../keys-expiring";
-import { checkHeaderText, checkOk, type Draft, parseSendArgs, preview, readAttachment } from "./send-gate";
+import { checkHeaderText, checkHtml, checkOk, type Draft, parseSendArgs, preview, readAttachment } from "./send-gate";
 
 export const MAIL_DIR = process.env.NAVIGATOR_MAIL_DIR ?? "/home/joy/.config/navigator-mail";
 export const SCOPE = "https://www.googleapis.com/auth/gmail.modify";
@@ -218,10 +218,18 @@ export function buildRaw(d: Draft): string {
   const head = [
     `From: ${checkHeaderText("sender", d.from)}`,
     `To: ${checkHeaderText("recipient", d.to)}`,
+    ...(d.cc?.length ? [`Cc: ${d.cc.map((a) => checkHeaderText("cc", a)).join(", ")}`] : []),
     `Subject: ${encodeSubject(checkHeaderText("subject", d.subject))}`,
     "MIME-Version: 1.0",
   ];
-  const text = ["Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64lines(Buffer.from(d.body, "utf8"))];
+  const textPart = ["Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64lines(Buffer.from(d.body, "utf8"))];
+  // With an HTML part the body is multipart/alternative: the plain text first, the HTML last (mail programs show the last they can).
+  let text = textPart;
+  if (d.html) {
+    checkHtml(d.html, d.body); // the last gate before the wire: the HTML may only show the plain text and its links
+    const alt = `=_navi_alt_${createHash("sha256").update(d.html).digest("hex").slice(0, 16)}`;
+    text = [`Content-Type: multipart/alternative; boundary="${alt}"`, "", `--${alt}`, ...textPart, `--${alt}`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64lines(Buffer.from(d.html, "utf8")), `--${alt}--`];
+  }
   let msg: string[];
   if (!d.attachment) msg = [...head, ...text];
   else {
@@ -291,7 +299,12 @@ async function main(argv: string[], dir = MAIL_DIR) {
   } else if (cmd === "send") {
     const a = parseSendArgs(rest);
     const from = (await api("/profile", dir)).emailAddress as string;
-    const draft: Draft = { from, to: a.to, subject: a.subject, body: readFileSync(a.bodyFile, "utf8").replace(/\n$/, ""), ...(a.attach ? { attachment: readAttachment(a.attach) } : {}) };
+    const draft: Draft = {
+      from, to: a.to, subject: a.subject, body: readFileSync(a.bodyFile, "utf8").replace(/\n$/, ""),
+      ...(a.attach ? { attachment: readAttachment(a.attach) } : {}),
+      ...(a.cc ? { cc: a.cc } : {}),
+      ...(a.htmlFile ? { html: readFileSync(a.htmlFile, "utf8").replace(/\n$/, "") } : {}),
+    };
     buildRaw(draft); // refuse a bad header before any preview
     if (!a.ok) {
       console.log(preview(draft));
@@ -299,7 +312,7 @@ async function main(argv: string[], dir = MAIL_DIR) {
     }
     checkOk(draft, a.ok);
     await api("/messages/send", dir, { raw: buildRaw(draft) });
-    console.log(`sent from ${draft.from} to ${draft.to}`);
+    console.log(`sent from ${draft.from} to ${draft.to}${draft.cc?.length ? `, cc ${draft.cc.join(", ")}` : ""}`);
   } else if (cmd === "label") {
     const id = checkId(rest[0]);
     const name = rest[1];
