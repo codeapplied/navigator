@@ -277,3 +277,29 @@ test("with an HTML part and an attachment the mail is mixed, holding the alterna
   expect(msg.indexOf("multipart/mixed")).toBeLessThan(msg.indexOf("multipart/alternative"));
   expect(msg.indexOf("multipart/alternative")).toBeLessThan(msg.indexOf('filename="a.txt"'));
 });
+
+// A threaded reply (#1201)
+import { addressOf, buildRaw, replySubject } from "./gmail";
+const rep = { id: "i1", threadId: "t1", messageId: "<m1@mail.gmail.com>", references: "<m0@mail.gmail.com>", from: "Donta Wade <dontabernard@gmail.com>", subject: "Hello", date: "d" };
+
+test("a reply carries In-Reply-To and References, the chain ending in the mail it answers", () => {
+  const raw = Buffer.from(buildRaw({ from: "me@gmail.com", to: "dontabernard@gmail.com", subject: "Re: Hello", body: "Hi", reply: rep }), "base64url").toString("utf8");
+  expect(raw).toContain("In-Reply-To: <m1@mail.gmail.com>\r\n");
+  expect(raw).toContain("References: <m0@mail.gmail.com> <m1@mail.gmail.com>\r\n");
+  const none = Buffer.from(buildRaw({ from: "me@gmail.com", to: "a@b.co", subject: "Hello", body: "Hi" }), "base64url").toString("utf8");
+  expect(none).not.toContain("In-Reply-To");
+});
+
+test("a reply with no earlier References gets only the Message-ID, and a line break in a header is refused", () => {
+  const raw = Buffer.from(buildRaw({ from: "me@gmail.com", to: "a@b.co", subject: "Re: x", body: "Hi", reply: { ...rep, references: "" } }), "base64url").toString("utf8");
+  expect(raw).toContain("References: <m1@mail.gmail.com>\r\n");
+  expect(() => buildRaw({ from: "me@gmail.com", to: "a@b.co", subject: "Re: x", body: "Hi", reply: { ...rep, messageId: "<m1>\r\nBcc: x@y.co" } })).toThrow("control character");
+});
+
+test("replySubject adds Re: once, and addressOf reads the address inside angle brackets", () => {
+  expect(replySubject("Hello")).toBe("Re: Hello");
+  expect(replySubject("Re: Hello")).toBe("Re: Hello");
+  expect(replySubject("RE: Hello")).toBe("RE: Hello");
+  expect(addressOf("Donta Wade <DontaBernard@gmail.com>")).toBe("dontabernard@gmail.com");
+  expect(addressOf("a@b.co")).toBe("a@b.co");
+});
