@@ -106,3 +106,31 @@ test("a flag with no value is refused, not skipped", () => {
   for (const flag of ["--cc", "--html-file", "--attach", "--ok"]) expect(() => parseSendArgs([...base, flag])).toThrow("needs a value");
   expect(() => parseSendArgs([...base, "--cc", "--ok", "abc"])).toThrow("needs a value");
 });
+
+// A threaded reply (#1201)
+const reply = { id: "1a2906bbabd04870", threadId: "t1", messageId: "<m1@mail.gmail.com>", references: "<m0@mail.gmail.com>", from: "Donta Wade <dontabernard@gmail.com>", subject: "Re: Hello", date: "Sat, 19 Dec 2026 14:28:14 -0800" };
+const base = { from: "me@gmail.com", to: "dontabernard@gmail.com", subject: "Re: Hello", body: "Hi" };
+
+test("a reply changes the code, with its id, thread and Message-ID; a draft without one keeps its code", () => {
+  const plain = draftCode(base);
+  expect(draftCode({ ...base, reply })).not.toBe(plain);
+  expect(draftCode({ ...base, reply })).not.toBe(draftCode({ ...base, reply: { ...reply, id: "other" } }));
+  expect(draftCode({ ...base, reply })).not.toBe(draftCode({ ...base, reply: { ...reply, threadId: "t2" } }));
+  expect(draftCode({ ...base, reply })).not.toBe(draftCode({ ...base, reply: { ...reply, messageId: "<m2@x>" } }));
+  expect(draftCode(base)).toBe(plain);
+});
+
+test("the preview names the mail a reply answers", () => {
+  const p = preview({ ...base, reply });
+  expect(p).toContain("Reply to: mail 1a2906bbabd04870");
+  expect(p).toContain("goes in that conversation");
+  expect(preview(base)).not.toContain("Reply to:");
+});
+
+test("parseSendArgs takes --reply-to in place of --subject, and refuses both", () => {
+  const a = parseSendArgs(["--to", "a@b.co", "--reply-to", "abc123", "--body-file", "f.txt"]);
+  expect(a.replyTo).toBe("abc123");
+  expect(a.subject).toBeUndefined();
+  expect(() => parseSendArgs(["--to", "a@b.co", "--reply-to", "abc123", "--subject", "x", "--body-file", "f.txt"])).toThrow("drop --subject");
+  expect(() => parseSendArgs(["--to", "a@b.co", "--body-file", "f.txt"])).toThrow("usage");
+});

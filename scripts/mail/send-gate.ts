@@ -9,7 +9,10 @@ import { basename } from "node:path";
 // One attached file, read once. The code covers its name and its bytes' hash,
 // so a changed file can never ride on an old yes.
 export type Attachment = { name: string; data: Buffer; sha256: string };
-export type Draft = { from: string; to: string; subject: string; body: string; attachment?: Attachment; cc?: string[]; html?: string };
+// A reply carries the mail it answers: its id, thread and Message-ID, so Gmail keeps one conversation (#1201). The code covers the
+// id, thread and Message-ID, so a reply to another mail can never ride on an old yes.
+export type Reply = { id: string; threadId: string; messageId: string; references: string; from: string; subject: string; date: string };
+export type Draft = { from: string; to: string; subject: string; body: string; attachment?: Attachment; cc?: string[]; html?: string; reply?: Reply };
 
 // The only Cc addresses a send may carry: the job seeker's own two mailboxes
 // (2026-12-19, #1187): the IIT Madras alumni one and the IIM Udaipur one,
@@ -42,8 +45,8 @@ export const draftCode = (d: Draft) => {
   const plain: string[] = d.attachment ? [d.from, d.to, d.subject, d.body, d.attachment.name, d.attachment.sha256] : [d.from, d.to, d.subject, d.body];
   // A draft with no Cc and no HTML keeps the code it always had. Any other draft is hashed as an object with fixed keys,
   // so no field can be moved or renamed into another (security review, #1187).
-  const parts: unknown = d.cc?.length || d.html
-    ? { v: 2, from: d.from, to: d.to, subject: d.subject, body: d.body, attachment: d.attachment ? { name: d.attachment.name, sha256: d.attachment.sha256 } : null, cc: d.cc ?? [], htmlSha256: d.html ? createHash("sha256").update(d.html).digest("hex") : null }
+  const parts: unknown = d.cc?.length || d.html || d.reply
+    ? { v: 2, from: d.from, to: d.to, subject: d.subject, body: d.body, attachment: d.attachment ? { name: d.attachment.name, sha256: d.attachment.sha256 } : null, cc: d.cc ?? [], htmlSha256: d.html ? createHash("sha256").update(d.html).digest("hex") : null, ...(d.reply ? { reply: { id: d.reply.id, threadId: d.reply.threadId, messageId: d.reply.messageId } } : {}) }
     : plain;
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 10);
 };
@@ -98,7 +101,8 @@ export function preview(d: Draft): string {
   const cc = d.cc?.length ? [`Cc:      ${d.cc.join(", ")}`] : [];
   const checked = d.html ? checkHtml(d.html, d.body) : null;
   const html = checked ? [`HTML part: ${d.html!.length} characters, its text equals the plain text above; links: ${checked.links.map((l) => `${l.text} -> ${l.href}`).join(" | ") || "none"}`] : [];
-  return [`From:    ${d.from}`, `To:      ${d.to}`, ...cc, `Subject: ${d.subject}`, ...att, ...html, "", d.body, "", `Nothing is sent yet. To send exactly this, run again with: --ok ${draftCode(d)}`].join("\n");
+  const reply = d.reply ? [`Reply to: mail ${d.reply.id}, "${d.reply.subject}" from ${d.reply.from}, ${d.reply.date}; goes in that conversation`] : [];
+  return [`From:    ${d.from}`, `To:      ${d.to}`, ...cc, ...reply, `Subject: ${d.subject}`, ...att, ...html, "", d.body, "", `Nothing is sent yet. To send exactly this, run again with: --ok ${draftCode(d)}`].join("\n");
 }
 
 // One recipient per send: a typo can't fan out.
@@ -119,7 +123,7 @@ export function checkOk(d: Draft, ok: string | undefined): void {
   if (ok !== draftCode(d)) throw new Error("the --ok code is for different text: preview again and ask again");
 }
 
-export function parseSendArgs(argv: string[]): { to: string; subject: string; bodyFile: string; attach?: string; ok?: string; cc?: string[]; htmlFile?: string } {
+export function parseSendArgs(argv: string[]): { to: string; subject?: string; bodyFile: string; attach?: string; ok?: string; cc?: string[]; htmlFile?: string; replyTo?: string } {
   const get = (name: string) => {
     const i = argv.indexOf(`--${name}`);
     if (i < 0) return undefined;
@@ -130,8 +134,10 @@ export function parseSendArgs(argv: string[]): { to: string; subject: string; bo
   const to = get("to");
   const subject = get("subject");
   const bodyFile = get("body-file");
-  if (!to || !subject || !bodyFile) throw new Error("usage: send --to <address> --subject <text> --body-file <file> [--attach <file>] [--cc <own two Cc addresses>] [--html-file <file>] [--ok <code>]");
+  const replyTo = get("reply-to");
+  if (!to || (!subject && !replyTo) || !bodyFile) throw new Error("usage: send --to <address> (--subject <text> | --reply-to <mail id>) --body-file <file> [--attach <file>] [--cc <own two Cc addresses>] [--html-file <file>] [--ok <code>]");
+  if (replyTo && subject) throw new Error("--reply-to sets the subject itself (Re: the original); drop --subject");
   if (argv.filter((a) => a === "--attach").length > 1) throw new Error("one --attach per send");
   const cc = get("cc");
-  return { to: checkRecipient(to), subject, bodyFile, attach: get("attach"), ok: get("ok"), ...(cc ? { cc: checkCc(cc) } : {}), ...(get("html-file") ? { htmlFile: get("html-file") } : {}) };
+  return { to: checkRecipient(to), ...(subject ? { subject } : {}), ...(replyTo ? { replyTo } : {}), bodyFile, attach: get("attach"), ok: get("ok"), ...(cc ? { cc: checkCc(cc) } : {}), ...(get("html-file") ? { htmlFile: get("html-file") } : {}) };
 }

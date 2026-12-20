@@ -5,7 +5,7 @@
 //   bun scripts/mail/gmail.ts login          print the sign-in link
 //   bun scripts/mail/gmail.ts finish         read the redirected address on stdin, save the token
 //   bun scripts/mail/gmail.ts list [n] [q]   the last n mails (default 5), newest first, each with its id; reads only
-//   bun scripts/mail/gmail.ts send --to <a> --subject <s> --body-file <f> [--attach <file>] [--ok <code>]   preview, then send on the code (#740); one file up to 5 MB
+//   bun scripts/mail/gmail.ts send --to <a> (--subject <s> | --reply-to <mail id>) --body-file <f> [--attach <file>] [--ok <code>]   preview, then send on the code (#740); one file up to 5 MB
 //   bun scripts/mail/gmail.ts label <id> <name>   add a label, made when missing
 //   bun scripts/mail/gmail.ts archive <id>        take the mail out of the Inbox
 //   bun scripts/mail/gmail.ts unarchive <id>      put it back in the Inbox
@@ -16,7 +16,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { GMAIL_SIGNIN, istDate, setExpires, VM_SETUP } from "../keys-expiring";
-import { checkHeaderText, checkHtml, checkOk, type Draft, parseSendArgs, preview, readAttachment } from "./send-gate";
+import { checkHeaderText, checkHtml, checkOk, type Draft, parseSendArgs, preview, readAttachment, type Reply } from "./send-gate";
 
 export const MAIL_DIR = process.env.NAVIGATOR_MAIL_DIR ?? "/home/joy/.config/navigator-mail";
 export const SCOPE = "https://www.googleapis.com/auth/gmail.modify";
@@ -205,6 +205,17 @@ export async function readMail(id: string, dir = MAIL_DIR): Promise<{ from: stri
   return { from: h("From"), to: h("To"), date: h("Date"), subject: h("Subject"), text: mailText(msg.payload ?? {}) };
 }
 
+// The mail a reply answers (#1201): its thread and Message-ID, read from Gmail. The recipient must be its sender, so a reply can't be
+// pointed at a stranger; the subject is "Re: " plus the original's, which Gmail needs to keep one conversation.
+export async function replyContext(id: string, dir = MAIL_DIR): Promise<Reply> {
+  const msg = await api(`/messages/${id}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, dir);
+  const h = (name: string) => oneLine(String((msg.payload?.headers ?? []).find((x: any) => String(x.name).toLowerCase() === name.toLowerCase())?.value ?? ""));
+  if (!msg.threadId || !h("Message-ID")) throw new Error(`mail ${id} has no thread or Message-ID; can't reply in its conversation`);
+  return { id, threadId: msg.threadId, messageId: h("Message-ID"), references: h("References"), from: h("From"), subject: h("Subject"), date: h("Date") };
+}
+export const replySubject = (s: string) => (/^re:/i.test(s.trim()) ? s.trim() : `Re: ${s.trim()}`);
+export const addressOf = (from: string) => (from.match(/<([^<>]+)>/)?.[1] ?? from).trim().toLowerCase();
+
 // RFC 2047: a non-ASCII subject travels as an encoded word; ASCII stays as typed.
 export const encodeSubject = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`);
 
@@ -221,6 +232,9 @@ export function buildRaw(d: Draft): string {
     ...(d.cc?.length ? [`Cc: ${d.cc.map((a) => checkHeaderText("cc", a)).join(", ")}`] : []),
     `Subject: ${encodeSubject(checkHeaderText("subject", d.subject))}`,
     "MIME-Version: 1.0",
+    ...(d.reply
+      ? [`In-Reply-To: ${checkHeaderText("in-reply-to", d.reply.messageId)}`, `References: ${checkHeaderText("references", `${d.reply.references} ${d.reply.messageId}`.trim())}`]
+      : []),
   ];
   const textPart = ["Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64lines(Buffer.from(d.body, "utf8"))];
   // With an HTML part the body is multipart/alternative: the plain text first, the HTML last (mail programs show the last they can).
@@ -304,8 +318,10 @@ async function main(argv: string[], dir = MAIL_DIR) {
   } else if (cmd === "send") {
     const a = parseSendArgs(rest);
     const from = (await api("/profile", dir)).emailAddress as string;
+    const reply = a.replyTo ? await replyContext(checkId(a.replyTo), dir) : undefined;
+    if (reply && addressOf(reply.from) !== a.to.toLowerCase()) throw new Error(`--to must be the sender of mail ${reply.id} (${addressOf(reply.from)}); refused`);
     const draft: Draft = {
-      from, to: a.to, subject: a.subject, body: readFileSync(a.bodyFile, "utf8").replace(/\n$/, ""),
+      from, to: a.to, subject: reply ? replySubject(reply.subject) : a.subject!, ...(reply ? { reply } : {}), body: readFileSync(a.bodyFile, "utf8").replace(/\n$/, ""),
       ...(a.attach ? { attachment: readAttachment(a.attach) } : {}),
       ...(a.cc ? { cc: a.cc } : {}),
       ...(a.htmlFile ? { html: readFileSync(a.htmlFile, "utf8").replace(/\n$/, "") } : {}),
@@ -316,7 +332,7 @@ async function main(argv: string[], dir = MAIL_DIR) {
       return;
     }
     checkOk(draft, a.ok);
-    await api("/messages/send", dir, { raw: buildRaw(draft) });
+    await api("/messages/send", dir, { raw: buildRaw(draft), ...(draft.reply ? { threadId: draft.reply.threadId } : {}) });
     console.log(`sent from ${draft.from} to ${draft.to}${draft.cc?.length ? `, cc ${draft.cc.join(", ")}` : ""}`);
   } else if (cmd === "label") {
     const id = checkId(rest[0]);

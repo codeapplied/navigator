@@ -50,16 +50,25 @@ Log it as a second `outreach_message` on the same `applications` row and append 
 
 Replies come to the job seeker's Gmail and LinkedIn; any chat reads Gmail when the job seeker asks, through `navi-mail` (`.claude/rules/mail.md`, #1200). Tell the job seeker to ask "check <name>'s reply" later, and add the person to #1190's list of done.
 
-When a reply comes, the writer answers in the same thread, as the job seeker, in two to five sentences, for the job seeker's go:
+When a reply comes, the writer answers as the job seeker (a LinkedIn reply goes in the same thread; an emailed one uses `gmail.ts send --reply-to <mail id>`, `.claude/rules/mail.md`, Sending, #1201), in two to five sentences, for the job seeker's go:
 
 | Reply | Answer |
 |---|---|
-| Yes, or a time | Confirm one time, send two or three questions that will be asked, thank within 24 hours of the call, send an update after two to three weeks. |
+| Yes, or a time | Confirm one time and send the invite (**The invite**, below), send two or three questions that will be asked, thank within 24 hours of the call, send an update after two to three weeks. |
 | Busy | Thank them, ask whether to try again in a named month, put the date in the row's notes. |
 | A question back | Answer it directly with specifics; no new pitch. |
 | A referral | Thank them, offer a forwardable two-line blurb, ask whether to use their name, tell them what came of it. |
 | Silence | One follow-up after about seven business days, on the other channel, one clause pointing to the first touch. Then stop. |
 | A decline | One line of thanks. |
+
+**The invite** (#1201): the one calendar is `joypalnavaneeth@gmail.com`, the video is Google Meet, and Calendly, Topmate and any later tool sync into that calendar so times never clash (the job seeker, 2026-12-20). Claude has no calendar API sign-in (the Gmail sign-in has no Calendar scope; #1204), so it makes the event by the "add event" page in the job seeker's own signed-in Chrome, on the job seeker's word ("you do it for me", 2026-12-20):
+
+1. **The time**: the person's own words name it. Without a time zone, ask them in the reply ("which time zone is that in?"); never guess one. In the reply and the event, show the time in their zone and in IST.
+2. **The link**: `https://calendar.google.com/calendar/render?action=TEMPLATE` with `text` (title "20-minute call: <name> and Navaneeth"), `dates` (start/end in UTC), `add` (the person's address as guest) and `ctz`. Checked 2026-12-20 (the test, 21 Dec 11:00 IST, guest `joypal@alumni.iitm.ac.in`): the page opened on `joypalnavaneeth@gmail.com` (Chrome's signed-in account; `authuser` was dropped from the address), the title, date, time and guest were filled; Google Meet was not, and the Description looked empty (`details` may not carry; unverified). Click "Add Google Meet video conferencing" each time.
+3. **Details first, then the save**: show the job seeker the reply text, the title, the time in both zones and the guest, and get the go on them (step 4 for mail, step 3's typing for LinkedIn; an invite emails a person, so it is never saved on a general yes). Then open the link in a tab of the job seeker's Chrome (`yaarjoy-navi-browser`: doctor first, your own tab, close it after), add Meet, press Save, and choose Send in "Would you like to send invitation emails to Google Calendar guests?". Two things block the Save click: the toast "Google Meet is added" (wait for it to go) and the dialog "Manage Meet call settings" (press "Got it"). A guest with no Google Calendar shows "Calendar cannot be shown"; the invite still goes by email.
+4. **Read back**: open the day view (`https://calendar.google.com/calendar/u/0/r/day/<year>/<month>/<day>`) and confirm a button with the title shows, then put the time in the `applications` row's notes. Never delete or move an event unasked.
+
+Calendar access by Claude (create, move, cancel, read free times) is its own issue: it needs a Calendar scope on the Gmail sign-in, each write waiting for the job seeker's go on the details.
 
 ## Voice (the job seeker's, from the Henry run)
 
