@@ -206,6 +206,7 @@ async function main(argv: string[], dir = MAIL_DIR) {
     const a = parseSendArgs(rest);
     if (a.attach) throw new Error("--attach is Gmail only for now; send it with gmail.ts");
     if (a.cc || a.htmlFile) throw new Error("--cc and --html-file are Gmail only for now; send it with gmail.ts");
+    if (a.replyTo || !a.subject) throw new Error("--reply-to is Gmail only for now (#1201); Outlook needs --subject");
     const draft: Draft = { from: loadConfig(dir).alias, to: a.to, subject: a.subject, body: readFileSync(a.bodyFile, "utf8").replace(/\n$/, "") };
     if (!a.ok) {
       console.log(preview(draft));
