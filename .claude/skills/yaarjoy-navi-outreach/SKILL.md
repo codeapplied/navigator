@@ -54,12 +54,21 @@ When a reply comes, the writer answers in the same thread, as the job seeker, in
 
 | Reply | Answer |
 |---|---|
-| Yes, or a time | Confirm one time, send two or three questions that will be asked, thank within 24 hours of the call, send an update after two to three weeks. |
+| Yes, or a time | Confirm one time and send the invite (**The invite**, below), send two or three questions that will be asked, thank within 24 hours of the call, send an update after two to three weeks. |
 | Busy | Thank them, ask whether to try again in a named month, put the date in the row's notes. |
 | A question back | Answer it directly with specifics; no new pitch. |
 | A referral | Thank them, offer a forwardable two-line blurb, ask whether to use their name, tell them what came of it. |
 | Silence | One follow-up after about seven business days, on the other channel, one clause pointing to the first touch. Then stop. |
 | A decline | One line of thanks. |
+
+**The invite** (#1201): the one calendar is `joypalnavaneeth@gmail.com`, the video is Google Meet, and Calendly, Topmate and any later tool sync into that calendar so times never clash (the job seeker, 2026-12-20). Claude has no calendar tool and the Gmail sign-in has no Calendar scope, so the invite is made by a link the job seeker presses:
+
+1. **The time**: the person's own words name it. Without a time zone, ask them in the reply ("which time zone is that in?"); never guess one. In the reply and the event, show the time in their zone and in IST.
+2. **The link**: an "add event" link, `https://calendar.google.com/calendar/render?action=TEMPLATE` with `text` (title "20-minute call: <name> and Navaneeth"), `dates` (start/end in UTC), `add` (the person's address as guest), `details` and `authuser=joypalnavaneeth@gmail.com`. Untested: that Google opens the form on that account, adds the guest and can pre-tick a Meet link. The first run checks each and the job seeker ticks "Add Google Meet video conferencing" by hand when the link did not.
+3. **Shown, not sent**: the reply text with its time, and the link on its own line, go to the job seeker in chat. The reply goes by the usual go on its exact text (step 4 for mail, step 3's typing for LinkedIn); the job seeker presses the link and saves the event, which is what emails Google's invite. Claude presses neither the link's Save nor anything in the calendar.
+4. **Read back**: ask the job seeker to confirm the event is on the calendar, then put the time in the `applications` row's notes.
+
+Calendar access by Claude (create, move, cancel, read free times) is its own issue: it needs a Calendar scope on the Gmail sign-in, each write waiting for the job seeker's go on the details.
 
 ## Voice (the job seeker's, from the Henry run)
 
