@@ -85,7 +85,7 @@ async function tokenCall(body: Record<string, string>): Promise<Record<string, a
 
 export async function accessToken(dir = MAIL_DIR): Promise<string> {
   const path = tokenPath(dir);
-  if (!existsSync(path)) throw new Error("not signed in: run `bun scripts/mail/outlook.ts login`");
+  if (!existsSync(path)) throw new Error("not signed in: run `navi-mail outlook login`");
   const t = JSON.parse(readFileSync(path, "utf8")) as Token;
   if (t.expires_at > Date.now() + 60_000) return t.access_token;
   const j = await tokenCall({ client_id: loadConfig(dir).clientId, refresh_token: t.refresh_token, grant_type: "refresh_token", scope: SCOPE });
