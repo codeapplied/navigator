@@ -37,6 +37,9 @@ esac
 # The read-only entry takes only the two commands that read; every other word is for navi-mail.
 if [ "${0##*/}" = navi-mail-read ]; then
   case "$cmd" in list|read) ;; *) refuse "navi-mail-read takes list and read only" ;; esac
+  # Fixed shapes: no option of any kind (so no file argument reaches takefile), and read takes one plain mail id.
+  for w in "$@"; do [[ "$w" != -* ]] || refuse "navi-mail-read takes no options: $w"; done
+  if [ "$cmd" = read ]; then [[ $# -eq 1 && "$1" =~ ^[A-Za-z0-9_=-]+$ ]] || refuse "navi-mail-read read takes one mail id"; fi
 fi
 [[ "$allowed" == *" $cmd "* ]] || refuse "$tool has no command '$cmd'"
 

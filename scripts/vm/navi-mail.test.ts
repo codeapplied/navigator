@@ -78,6 +78,14 @@ test("the read-only entry takes list and read only", () => {
   }
 });
 
+test("the read-only entry takes no option and one plain id for read", () => {
+  const body = join(joy, "work/body.txt");
+  for (const args of [["gmail", "list", "--body-file", body], ["gmail", "list", "2", "--attach", body], ["gmail", "read", "ab12", "--html-file", body], ["gmail", "read"], ["gmail", "read", "ab", "cd"], ["gmail", "read", "../x"], ["gmail", "list", "-5"]]) {
+    expect(run(args, READ)).toMatchObject({ code: 2, out: "" });
+  }
+  expect(run(["gmail", "list", "5", "from:a@b.co"], READ).code).toBe(0);
+});
+
 test("refuses when the login folder or the code copy is missing", () => {
   rmSync(logins, { recursive: true });
   expect(run(["gmail", "list"])).toMatchObject({ code: 2, out: "" });
