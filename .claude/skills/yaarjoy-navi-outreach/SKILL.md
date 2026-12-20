@@ -63,7 +63,7 @@ When a reply comes, the writer answers in the same thread, as the job seeker, in
 
 ## Voice (the job seeker's, from the Henry run)
 
-- Sign as Navaneeth. Name no school and no ranking; "an engineer" is enough.
+- Sign as Navaneeth. Name no school and no ranking in the text; "an engineer" is enough. The two Cc addresses are the one place a school shows, by the job seeker's choice (2026-12-20): a copy lands in an account of theirs, and the recipient sees that they graduated.
 - Plain words: "changing careers into GTM, all in". The feeling words stay only when true for the job seeker. Short sentences, specific nouns, the person's own terms.
 - Quote the person's own words, word for word, so they see you read them: a line from their resume or one thing they published for readers. Cite what was written for readers; leave private, job-security and pieced-together facts uncited.
 - Ask for their story, 20 minutes, at a time they pick; end on what the help is for (interviews and real work in a team).
