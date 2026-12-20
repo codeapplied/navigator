@@ -161,7 +161,7 @@ test("findLabel ignores a system label even when a name matches it exactly", () 
 });
 
 test("a refresh token Google rejects prints the sign-in line; other errors stay as they are (#741)", () => {
-  expect(explainRefreshError("token call failed: invalid_grant Token has been expired or revoked.")).toBe("Gmail sign-in expired: run `bun scripts/mail/gmail.ts login`");
+  expect(explainRefreshError("token call failed: invalid_grant Token has been expired or revoked.")).toBe("Gmail sign-in expired: run `navi-mail gmail login`");
   expect(explainRefreshError("token call failed: 500")).toBe("token call failed: 500");
 });
 
@@ -172,7 +172,7 @@ test("accessToken turns Google's invalid_grant into the sign-in line", async () 
     writeFileSync(join(dir, "gmail.env"), "GMAIL_CLIENT_ID=a\nGMAIL_CLIENT_SECRET=b\n");
     writeFileSync(join(dir, "gmail-token.json"), JSON.stringify({ refresh_token: "r", access_token: "x", expires_at: 0 }));
     globalThis.fetch = (async () => new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 })) as unknown as typeof fetch;
-    await expect(accessToken(dir)).rejects.toThrow("Gmail sign-in expired: run `bun scripts/mail/gmail.ts login`");
+    await expect(accessToken(dir)).rejects.toThrow("Gmail sign-in expired: run `navi-mail gmail login`");
   } finally {
     globalThis.fetch = realFetch;
     rmSync(dir, { recursive: true });
