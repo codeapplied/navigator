@@ -4,14 +4,16 @@
 # which runs the copy in /usr/local/lib/navi-keys through its own sudo rule; Claude's account can write the
 # repo and ~/.local/bin, so neither holds the copy that runs. Usage:
 #   navi-mail gmail|outlook <command> [args]      the commands of .claude/rules/mail.md
+# The same file is installed twice: as navi-mail (every command, run by joy) and as navi-mail-read (list and read only, run by
+# the browsing account navi-browse, #964), the entry deciding by its own name.
 #
 # The shebang's 'env -i' starts bash with an empty environment, so nothing a chat sets (NAVIGATOR_MAIL_DIR,
 # proxy variables, BUN_*) reaches bun; this file pins the login folder and runs the code copied beside it
 # (/usr/local/lib/navi-keys/navi-mail-code, root-owned) with the root-owned bun of navi-claude. The send
 # gate (--ok code) and every send check run inside that copy, unchanged.
-# Files a send reads (--body-file, --attach, --html-file) must be real files in /home/joy, not in a
-# folder that holds logins: navi-keys can read what group joy can, and a chat could name its own keys.
-# Installed with scripts/vm/navi-mail-install (docs/vm-setup.md, The keys account).
+# Files a send reads (--body-file, --attach, --html-file) are opened here, once, and checked on the open file (owner joy,
+# real path inside /home/joy and outside the folders that hold logins), then copied into a private folder: a path checked
+# and opened later could be swapped for a link to the logins in between. Installed by the steps in docs/vm-setup.md, The keys account.
 set -euo pipefail
 
 # The test copy swaps these lines for a fake bun and test folders.
@@ -32,21 +34,41 @@ case "$tool" in
   outlook) allowed=" login finish list send label archive unarchive aliases " ;;
   *) refuse "the first word is gmail or outlook, not '$tool'" ;;
 esac
+# The read-only entry takes only the two commands that read; every other word is for navi-mail.
+if [ "${0##*/}" = navi-mail-read ]; then
+  case "$cmd" in list|read) ;; *) refuse "navi-mail-read takes list and read only" ;; esac
+fi
 [[ "$allowed" == *" $cmd "* ]] || refuse "$tool has no command '$cmd'"
 
 [ -d "$LOGINS" ] || refuse "no login folder $LOGINS (docs/vm-setup.md, The keys account)"
 [ -f "$CODE/scripts/mail/$tool.ts" ] || refuse "no code at $CODE (run scripts/vm/navi-mail-install)"
 
-# A file argument: the real path stays inside the job seeker's home and outside the folders that hold logins.
-checkfile() {
-  REAL=$(realpath -e -- "$2" 2>/dev/null) || refuse "$1: no such file: $2"
-  [ -f "$REAL" ] || refuse "$1: not a regular file: $2"
-  case "$REAL" in
+# A file argument is opened once, here, and everything after is about that open file (fd 3), never about the path again:
+# its owner must be the job seeker (the logins belong to navi-keys, so a link to them fails), the path the kernel reports
+# for it must sit inside the job seeker's home and outside the folders that hold logins, and bun gets a copy in a private
+# folder, so nothing moved or swapped after this point reaches it. Capped just over the 5 MB a send may carry.
+WORK=
+cleanup() { [ -z "$WORK" ] || rm -rf -- "$WORK"; }
+trap cleanup EXIT
+n=0
+takefile() {
+  { exec 3< "$2"; } 2>/dev/null || refuse "$1: cannot open $2"
+  [ -f /dev/fd/3 ] || refuse "$1: not a regular file: $2"
+  [ "$(stat -L -c %u /dev/fd/3)" = "$(stat -c %u "$JOY")" ] || refuse "$1: $2 is not owned by the job seeker"
+  local real
+  real=$(readlink -f /proc/self/fd/3)
+  case "$real" in
     "$JOY"/.config|"$JOY"/.config/*|"$JOY"/.ssh|"$JOY"/.ssh/*|"$JOY"/.azure|"$JOY"/.azure/*|"$JOY"/.aws|"$JOY"/.aws/*|"$JOY"/.gnupg|"$JOY"/.gnupg/*|"$JOY"/.claude/.credentials*)
-      refuse "$1: $REAL is in a folder that holds logins" ;;
+      refuse "$1: $real is in a folder that holds logins" ;;
     "$JOY"/*) ;;
-    *) refuse "$1: $REAL is outside $JOY" ;;
+    *) refuse "$1: $real is outside $JOY" ;;
   esac
+  [ -n "$WORK" ] || WORK=$(mktemp -d "$LOGINS/work.XXXXXX")
+  n=$((n + 1))
+  mkdir "$WORK/$n"
+  COPY="$WORK/$n/${real##*/}"
+  head -c 5300000 <&3 > "$COPY"
+  exec 3<&-
 }
 
 args=("$@")
@@ -56,14 +78,16 @@ while [ $i -lt ${#args[@]} ]; do
   case "$a" in
     --body-file|--attach|--html-file)
       [ $((i + 1)) -lt ${#args[@]} ] || refuse "$a needs a value"
-      checkfile "$a" "${args[$((i + 1))]}"
-      args[$((i + 1))]=$REAL
+      takefile "$a" "${args[$((i + 1))]}"
+      args[$((i + 1))]=$COPY
       i=$((i + 1)) ;;
     --body-file=*|--attach=*|--html-file=*) refuse "write $a as two words: ${a%%=*} <file>" ;;
   esac
   i=$((i + 1))
 done
 
-# From / so bun reads no .env or bunfig.toml from a folder a chat can write; paths were made absolute above.
+# From / so bun reads no .env or bunfig.toml from a folder a chat can write; every path is absolute by now.
 cd /
-exec env -i PATH=/usr/bin:/bin HOME="$LOGINS" LANG=C.UTF-8 NAVIGATOR_MAIL_DIR="$LOGINS" "$BUN" "$CODE/scripts/mail/$tool.ts" "$cmd" "${args[@]}"
+status=0
+env -i PATH=/usr/bin:/bin HOME="$LOGINS" LANG=C.UTF-8 NAVIGATOR_MAIL_DIR="$LOGINS" "$BUN" "$CODE/scripts/mail/$tool.ts" "$cmd" "${args[@]}" || status=$?
+exit $status

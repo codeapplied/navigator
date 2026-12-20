@@ -2,8 +2,10 @@
 # The three GitHub tools and the job mail tool run as navi-keys, the only account that can read their keys, with no password;
 # Claude's account can run nothing else as navi-keys without the job seeker's password. Every other sudo
 # asks for that password, every time: a remembered one would let Claude's own sudo through for 15 minutes.
+# The browsing account navi-browse (#964) gets the mail tool's read-only entry and nothing else.
 # This file sorts after 90-cloud-init-users, so its rule wins for these commands.
-# Installed by scripts/vm/navi-mail-install, or by hand: 'sudo visudo -cf scripts/vm/navi-keys.sudoers', then
+# Installed with 'sudo visudo -cf scripts/vm/navi-keys.sudoers', then
 # 'sudo install -o root -g root -m 440 scripts/vm/navi-keys.sudoers /etc/sudoers.d/95-navi-keys'.
 Defaults:joy timestamp_timeout=0
 joy ALL=(navi-keys) NOPASSWD: /usr/local/lib/navi-keys/gh-app, /usr/local/lib/navi-keys/gh-public, /usr/local/lib/navi-keys/navi-mail
+navi-browse ALL=(navi-keys) NOPASSWD: /usr/local/lib/navi-keys/navi-mail-read
