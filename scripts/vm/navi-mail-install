@@ -1,0 +1,40 @@
+#!/bin/bash
+# Installs the job mail tools as navi-keys (#957, #953 pick A): the root-owned code copy and wrapper, the
+# sudo rule, the login folder, the move of the Gmail and Outlook logins out of ~/.config/navigator-mail, and
+# the forwarder ~/.local/bin/navi-mail. Run from a clean checkout of the merged main, as root:
+#   cd ~/navigator && sudo scripts/vm/navi-mail-install
+# Safe to run again: the copies are overwritten, a login already moved is left where it is.
+# Undo (docs/vm-setup.md, The keys account): move /var/lib/navi-keys/mail/* back to
+# /home/joy/.config/navigator-mail with chown joy:joy, delete the navi-mail files and /etc/sudoers.d/95-navi-keys's
+# navi-mail word, and the forwarder.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "run as root: sudo scripts/vm/navi-mail-install" >&2; exit 2; }
+SRC=$(cd "$(dirname "$0")/../.." && pwd)
+JOY=/home/joy
+OLD=$JOY/.config/navigator-mail
+NEW=/var/lib/navi-keys/mail
+LIB=/usr/local/lib/navi-keys
+
+git -c safe.directory="$SRC" -C "$SRC" diff --quiet HEAD -- scripts || { echo "scripts/ has uncommitted changes in $SRC: install only reviewed code" >&2; exit 2; }
+echo "installing from $SRC at $(git -c safe.directory="$SRC" -C "$SRC" rev-parse --short HEAD)"
+
+visudo -cf "$SRC/scripts/vm/navi-keys.sudoers" >/dev/null
+install -d -o root -g root -m 755 "$LIB/navi-mail-code/scripts/mail"
+for f in gmail.ts outlook.ts send-gate.ts; do install -o root -g root -m 644 "$SRC/scripts/mail/$f" "$LIB/navi-mail-code/scripts/mail/$f"; done
+install -o root -g root -m 644 "$SRC/scripts/keys-expiring.ts" "$LIB/navi-mail-code/scripts/keys-expiring.ts"
+install -o root -g root -m 755 "$SRC/scripts/vm/navi-mail" "$LIB/navi-mail"
+install -o root -g root -m 440 "$SRC/scripts/vm/navi-keys.sudoers" /etc/sudoers.d/95-navi-keys
+install -d -o navi-keys -g navi-keys -m 700 "$NEW"
+install -o joy -g joy -m 755 "$SRC/scripts/vm/navi-keys-forward" "$JOY/.local/bin/navi-mail"
+
+# Move, never copy: a login left in the old folder keeps the hole open.
+if [ -d "$OLD" ]; then
+  for f in "$OLD"/*; do
+    [ -f "$f" ] || continue
+    install -o navi-keys -g navi-keys -m 600 "$f" "$NEW/$(basename "$f")"
+    rm -- "$f"
+    echo "moved $(basename "$f")"
+  done
+fi
+ls -l "$NEW"
+echo "done; check: sudo -n -u navi-keys $LIB/navi-mail gmail list 1 (as joy: ~/.local/bin/navi-mail gmail list 1)"
