@@ -48,7 +48,7 @@ Log it as a second `outreach_message` on the same `applications` row and append 
 
 ## 5. Park
 
-Replies come to the job seeker's Gmail and LinkedIn; reading them is the browsing chat's job (`.claude/rules/mail.md`). Tell the job seeker to ask "check <name>'s reply" later, and add the person to #1190's list of done.
+Replies come to the job seeker's Gmail and LinkedIn; any chat reads Gmail when the job seeker asks, through `navi-mail` (`.claude/rules/mail.md`, #1200). Tell the job seeker to ask "check <name>'s reply" later, and add the person to #1190's list of done.
 
 When a reply comes, the writer answers in the same thread, as the job seeker, in two to five sentences, for the job seeker's go:
 
