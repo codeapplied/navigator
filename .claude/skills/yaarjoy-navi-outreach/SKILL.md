@@ -50,7 +50,7 @@ Log it as a second `outreach_message` on the same `applications` row and append 
 
 Replies come to the job seeker's Gmail and LinkedIn; reading them is the browsing chat's job (`.claude/rules/mail.md`). Tell the job seeker to ask "check <name>'s reply" later, and add the person to #1190's list of done.
 
-When a reply comes, the writer answers in the same thread, as the job seeker, in two to five sentences, for the job seeker's go:
+When a reply comes, the writer answers as the job seeker (a LinkedIn reply goes in the same thread; an emailed reply cannot yet: `.claude/rules/mail.md`, Sending, the threading line, #1201), in two to five sentences, for the job seeker's go:
 
 | Reply | Answer |
 |---|---|
