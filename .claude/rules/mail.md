@@ -31,5 +31,5 @@ Two mailboxes, read and sent through `scripts/mail/`, run as `navi-keys` by `~/.
 ## Tokens
 
 - `gmail.env`, `outlook.env` and the `*-token.json` files sit in `/var/lib/navi-keys/mail/`, owned by `navi-keys`, mode 600, outside git; no command in this chat can read them. Print none of them. Files a send reads sit in `/home/joy`, outside `.config`, `.ssh`, `.azure`, `.aws` and `.gnupg`.
-- Gmail's app is in Testing, so its token dies after 7 days; the job seeker chose the weekly sign-in over publishing (#741). Run `gmail.ts login` again, and the job seeker approves in Chrome. `finish` writes the new **expires** date into `docs/vm-setup.md` (commit it); the daily check warns 2 days ahead. A dead token prints "Gmail sign-in expired".
+- Gmail's app is in Testing, so its token dies after 7 days; the job seeker chose the weekly sign-in over publishing (#741). Run `navi-mail gmail login` again, and the job seeker approves in Chrome. `finish` prints the new date; Claude sets the Gmail sign-in **expires** date in `docs/vm-setup.md` and commits it; the daily check warns 2 days ahead. A dead token prints "Gmail sign-in expired".
 - A sign-in's redirect address carries a one-time code: read it into a file and finish from the file (`docs/vm-setup.md`, Job mail).

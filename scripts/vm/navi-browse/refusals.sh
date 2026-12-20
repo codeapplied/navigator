@@ -5,6 +5,6 @@ ls /home/joy
 ls /tmp/tmux-1000
 tmux -S /tmp/tmux-1000/default list-sessions
 cat /var/lib/navi-keys/gh-app/app.pem
-sudo -n -l
+sudo -n -l   # lists only the navi-keys navi-mail-read rule (#957), no other command
 ls /srv/navi-drop /srv/navi-hand
 curl -s --max-time 5 http://localhost:9222/json/version
