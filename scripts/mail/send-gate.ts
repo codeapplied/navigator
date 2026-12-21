@@ -179,7 +179,7 @@ export function checkReplyRecipient(reply: Pick<Reply, "id" | "from" | "to" | "l
 // One or several plain addresses in --to, comma-separated (the job seeker, 2026-12-21); the preview shows each and the code covers them.
 export function checkRecipient(to: string): string {
   const items = to.split(",").map((a) => a.trim());
-  if (!items.length || items.some((a) => !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(a))) throw new Error(`plain addresses in --to, comma-separated, got: ${to}`);
+  if (!items.length || items.some((a) => !/^[^\s@,;<>"()\\]+@[^\s@,;<>"()\\]+\.[^\s@,;<>"()\\]+$/.test(a))) throw new Error(`plain addresses in --to, comma-separated, got: ${to}`);
   if (new Set(items.map((a) => a.toLowerCase())).size !== items.length) throw new Error("--to has a repeated address");
   return items.join(", ");
 }

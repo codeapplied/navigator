@@ -25,7 +25,7 @@ test("the preview shows the exact text and the code, and says nothing is sent", 
 test("--to takes one or several plain addresses, comma-separated, no repeats", () => {
   expect(checkRecipient("a@b.co")).toBe("a@b.co");
   expect(checkRecipient("a@b.co,c@d.co")).toBe("a@b.co, c@d.co");
-  for (const bad of ["a@b.co; c@d.co", "a b@c.co", "nope", "a@b.co,", "a@b.co,A@B.co", "a@b.co,nope"]) expect(() => checkRecipient(bad)).toThrow();
+  for (const bad of ["a@b.co; c@d.co", "a b@c.co", "nope", "a@b.co,", "a@b.co,A@B.co", "a@b.co,nope", '"x@y.co, q"@w.co', "<x@y.co>", "x(c)@y.co", "x\\@y.co"]) expect(() => checkRecipient(bad)).toThrow();
 });
 
 test("parseSendArgs needs --to, --subject and --body-file; --ok is optional", () => {
