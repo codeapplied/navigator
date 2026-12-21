@@ -122,6 +122,15 @@ A finish line over issues: a deadline goal (10 applications by a date), a releas
 - **Commands**: `gh-app gh api repos/codeapplied/navigator/milestones` (`?state=open` to list; `--write --method POST` with `-f title description due_on` to create; `PATCH .../<m>` to change, `-f state=closed` to close); `gh issue edit <n> --milestone "<title>"` (`--remove-milestone`).
 - **Work in progress** (#149): a case that doesn't fit: tell the job seeker, propose the change, update on their ok.
 
+## Small changes: no issue (#1207)
+
+The test is in `AGENTS.md`, Small changes skip the issue. A Small change has no issue, so:
+
+- **Claim**: `scripts/vm/ship open --no-issue --title <t> [--slug <s>]` from the main folder opens a draft PR on `small-<slug>` with no `Closes` line. `claims.ts` reads only `Closes` and `issue-<n>-*` branches, so it lists no claim; the open PR is the claim.
+- **Record**: the why in the commit body (`trace.ts` reads it); the change map in the PR description; no boxes (`open-boxes.ts` scans issues only).
+- **Land**: `ship land <pr>` is unchanged and needs no issue number.
+- **Turning into an issue**: when the test flips mid-work, file the issue (`yaarjoy-navi-issue-file`), then run `ship open <n>` on the same branch: the open PR gains `Closes #n` and the branch is kept.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if external PRs are feature requests; `/triage` reads this flag.)_ When `yes`: read with `gh pr view <n> --comments` and `gh pr diff <n>`; list with `gh pr list --state open --json number,title,body,labels,author,authorAssociation,comments`, keeping `CONTRIBUTOR`, `FIRST_TIME_CONTRIBUTOR` and `NONE`; comment, label and close with the `gh pr` equivalents.

@@ -187,7 +187,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `yaarjoy-navi-gig` | Records a freelance Gig, drafts its Proposal letter and tracks the Proposal to its outcome. | — | 7: CLAUDE.md, .claude/skills/yaarjoy-navi-write/SKILL.md |
 | `yaarjoy-navi-handoff` | Hands a chat's state to the next reader through GitHub - a Stopped at comment on the chat's own issue, facts on an issue it touched, a new issue, the… | #667 #668 #579 #891 | 6: .claude/skills/yaarjoy-navi-issue-file/SKILL.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
 | `yaarjoy-navi-ingest` | Turns new career material into Portfolio drafts and confirms them in one batch Read-back, then re-reads the skill profile. | #1099 | 17: ~/.claude/settings.json, .claude/agents/whats-waiting.md |
-| `yaarjoy-navi-issue-file` | Steps for filing a new navigator GitHub issue - split the request into one change per issue, search all issues first and link close-by ones, then lab… | #460 #455 #456 #834 | 6: AGENTS.md, ~/.claude/rules/catch-tray.md |
+| `yaarjoy-navi-issue-file` | Steps for filing a new navigator GitHub issue - split the request into one change per issue, search all issues first and link close-by ones, then lab… | #460 #455 #456 #834 | 7: AGENTS.md, ~/.claude/rules/catch-tray.md |
 | `yaarjoy-navi-issue-start` | Steps for starting work on a navigator GitHub issue - read its blockers and choices, claim it with a draft PR, open its issue-<n> worktree, run the s… | #603 #383 #938 #168 | 13: AGENTS.md, ~/.claude/skills/yaarjoy-claude-pane/SKILL.md |
 | `yaarjoy-navi-log-outcome` | Records an Application's outcome and feeds it into the fit playbook. | — | 4: CLAUDE.md, .claude/agents/whats-waiting.md |
 | `yaarjoy-navi-outreach` | Ask one GTM practitioner for a 20-minute call in two touches, a LinkedIn touch (note, plain request or message by degree), then an email that points … | #1190 | loads by its description |
@@ -225,7 +225,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `~/.claude/rules/tab-names.md` | The tmux tab (VS Code tab), its window and its title follow the work. | #583 |
 | `.claude/rules/file-hashes.md` | Recording a file hash that line endings can't change. | — |
 | `.claude/rules/live-databases.md` | Opening a live database, changing its schema, undoing a bad write (ADR 0009). | #1082 |
-| `.claude/rules/mail.md` | Two mailboxes, read and sent through `scripts/mail/`, run as `navi-keys` by `~/.local/bin/navi-mail` (#957): `navi-mail gmail\|outlook <command> ...`… | #739 #957 #964 #1187 |
+| `.claude/rules/mail.md` | Two mailboxes, read and sent through `scripts/mail/`, run as `navi-keys` by `~/.local/bin/navi-mail` (#957): `navi-mail gmail\|outlook <command> ...`… | #739 #957 #964 #1200 |
 | `.claude/rules/resume-build.md` | Resume build gotchas | — |
 <!-- /vm-anatomy:rules -->
 
@@ -320,10 +320,10 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/laptop/network-report.ps1` | Network report (#789). | #789 | 2: docs/vm-setup.md, scripts/laptop/browser-bridge.ps1 |
 | `scripts/leftovers.ts` | Leftovers the Check button reports (#553): worktrees ready to remove (#547's 🧹 test, read from the worktree refresh's saved rows), the tmux panes st… | #553 #547 | 2: .claude/agents/whats-waiting.md, docs/vm-setup.md |
 | `scripts/limit-replay.ts` | Limit replay (#887): every usage-limit line Claude Code wrote in the saved chats since a date, with the chat's state at the hit, the reset time, the … | #887 | 3: docs/vm-setup.md, scripts/vm/family.ts |
-| `scripts/mail/gmail.ts` | Gmail access for the job account (#739): Google's own OAuth and Gmail REST endpoints through fetch, no packages. | #739 #740 | 3: docs/vm-setup.md, scripts/mail/outlook.ts |
+| `scripts/mail/gmail.ts` | Gmail access for the job account (#739): Google's own OAuth and Gmail REST endpoints through fetch, no packages. | #739 #740 | 4: .claude/skills/yaarjoy-navi-outreach/SKILL.md, docs/vm-setup.md |
 | `scripts/mail/outlook.ts` | Outlook access for the job account (#739): Microsoft's own sign-in and Graph endpoints through fetch, no packages. | #739 #740 | 2: docs/vm-setup.md, scripts/vm/navi-mail |
 | `scripts/mail/send-gate.ts` | The send gate (#739): "every send needs the job seeker's yes on the exact text". | #739 | 5: .claude/rules/mail.md, .claude/skills/yaarjoy-navi-outreach/SKILL.md |
-| `scripts/open-boxes.ts` | Open-box scan (#838): issues closed in a window whose body still has a `- [ ]` box that is neither ticked nor struck through, with no comment within … | #838 #830 #245 | 5: AGENTS.md, .claude/agents/whats-waiting.md |
+| `scripts/open-boxes.ts` | Open-box scan (#838): issues closed in a window whose body still has a `- [ ]` box that is neither ticked nor struck through, with no comment within … | #838 #830 #245 | 6: AGENTS.md, .claude/agents/whats-waiting.md |
 | `scripts/orphan-subs.ts` | Orphan sub-issue scan (#918): open issues whose parent is closed. | #918 | 4: .claude/agents/whats-waiting.md, docs/agents/github.md |
 | `scripts/pane-replay.ts` | Replays the saved chats of every build pane (a chat in an issue-<n>-* worktree) and scores each candidate waiting check against what really happened … | #826 #828 | 1: docs/agents/pane-states.md |
 | `scripts/pane-tree.ts` | Who opened which chat pane, from the saved chats and tmux's own launch records (#873). | #873 #615 #920 | 4: .claude/skills/yaarjoy-navi-issue-start/SKILL.md, docs/issue-anatomy.md |
@@ -391,7 +391,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/tooling-audit/page.ts` | Tooling audit (#962): draws the 8-tab Lavish page from the analysis. | #962 | 30: ~/.claude/rules/plain-language.md, ~/.claude/skills/anatomy/references/3d.md |
 | `scripts/tooling-audit/run.ts` | Tooling audit (#962): one command refreshes the audit page. | #962 | 17: /etc/claude-code/managed-settings.json, ~/.claude/skills/anatomy/CONTRIBUTING.md |
 | `scripts/tooling-audit/usage.ts` | Tooling audit (#962): which scripts, helpers and hooks the saved chats actually run, and who calls each from code. | #962 | 4: ~/.claude/skills/anatomy/README.md, scripts/tooling-audit/lib.ts |
-| `scripts/trace.ts` | Lists the commits behind a file, or some of its lines, and the issues, chats and decision records each one names, so a change can be checked against … | #248 | 4: ~/.claude/rules/look-back.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
+| `scripts/trace.ts` | Lists the commits behind a file, or some of its lines, and the issues, chats and decision records each one names, so a change can be checked against … | #248 | 6: AGENTS.md, ~/.claude/rules/look-back.md |
 | `scripts/usage-audit.ts` | Usage audit (#945): tokens per issue, chat, model and subagent, and the cache hit rate, counted from the raw saved chats (~/.claude/projects/**/*.jso… | #945 | 2: scripts/tooling-audit/page.ts, scripts/tooling-audit/run.ts |
 | `scripts/vm/account-alert` | account-alert: tells the job seeker when the signed-in Claude account nears its usage limit, and after each account swap (navigator #927). | #927 | 3: .claude/skills/yaarjoy-navi-issue-start/SKILL.md, docs/vm-setup.md |
 | `scripts/vm/ansi-svg.ts` | A picture of a tmux tab (#890): `tmux capture-pane -e` output drawn as an SVG, in full colour as tmux draws it with RGB on (tmux.conf, #890), or roun… | #890 | nothing found |
@@ -455,6 +455,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `gh-public` | ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can read the key… | — |
 | `git-remote-navi` | Installed as ~/.local/bin/git-remote-navi (#391, chosen on Q-391-1). | — |
 | `lychee` | program | — |
+| `navi-mail` | ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can read the key… | — |
 | `node` | link to ~/.local/node-v24.21.0/bin/node | — |
 | `npm` | link to ~/.local/node-v24.21.0/bin/npm | — |
 | `npx` | link to ~/.local/node-v24.21.0/bin/npx | — |

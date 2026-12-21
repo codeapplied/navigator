@@ -14,6 +14,10 @@
 #                   issue claimed by an open PR from another branch (#213); a PR already open from this
 #                   branch is the same claim (a resume, or the end of the work): pushed, never a second PR.
 #                   Prints "ship: #<n> claimed by draft PR #<p>" per issue.
+#   ship open --no-issue --title <t> [--slug <s>]   a Small change (#1207, AGENTS.md): no issue. From the main folder
+#                   the branch is small-<slug> (--slug, else made from the title), one empty commit, a draft PR with no
+#                   `Closes` line; the PR is its claim. To turn it into an issue after all: file the issue, then run
+#                   `ship open <n>` on the same branch (a PR already open from it gains the `Closes #n`, branch kept).
 #   ship land <pr>  mark a draft ready, turn on auto-merge (merge commit), wait for the checks, wait until MERGED, refresh
 #                   and fast-forward main, wait out config.lock, delete the local branch (#1177: a branch inside
 #                   origin/main is first pointed at it, as its own GitHub copy is gone, so plain -d judges it
@@ -44,25 +48,33 @@ if [[ "$remote" == *claude-config* ]]; then repo=claude-config; R=(-R "$CONFIG_R
 gh() { "$GH" gh "$@" "${R[@]}"; }
 
 open_pr() {
-  local issues=() title= note= slug=
+  local issues=() title= note= slug= noissue=
   while [ $# -gt 0 ]; do
     case "$1" in
       --title) title=$2; shift 2 ;;
       --note) note=$2; shift 2 ;;
       --slug) slug=$2; shift 2 ;;
+      --no-issue) noissue=1; shift ;;
       *) [[ "$1" =~ ^#?[0-9]+$ ]] || fail "arguments" "'$1' is not an issue number"; issues+=("${1#\#}"); shift ;;
     esac
   done
-  [ ${#issues[@]} -gt 0 ] || fail "arguments" "usage: ship open <issue>... [--slug <s>] [--title <t>] [--note <text>]"
+  if [ -n "$noissue" ]; then
+    # A Small change (#1207): no issue, so no `Closes` and no claim check; the draft PR on its small-<slug> branch is the claim.
+    [ ${#issues[@]} -eq 0 ] || fail "arguments" "--no-issue takes no issue number; to turn a small change into an issue, file it and run ship open <n> on its branch"
+    [ "$repo" = navigator ] || fail "arguments" "--no-issue is navigator's: claude-config PRs name the navigator issue they belong to"
+  else
+    [ ${#issues[@]} -gt 0 ] || fail "arguments" "usage: ship open <issue>... [--slug <s>] [--title <t>] [--note <text>] | ship open --no-issue --title <t> [--slug <s>]"
+  fi
   [ -z "$slug" ] || [[ "$slug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail "arguments" "'$slug': a slug is lowercase words joined by '-'"
   local branch claiming=; branch=$($GIT branch --show-current)
   if [ "$repo" = navigator ] && [ "${branch:-main}" = main ]; then
     # The start form (#938): the claim is made from the main folder, before any worktree exists.
-    [ ${#issues[@]} -eq 1 ] || fail "arguments" "a claim from the main folder takes one issue"
+    [ -n "$noissue" ] || [ ${#issues[@]} -eq 1 ] || fail "arguments" "a claim from the main folder takes one issue"
     claiming=1
     step "refresh main"
     refresh_origin
-    claim_branch "${issues[0]}" "$slug"; branch=$CLAIM_BRANCH
+    if [ -n "$noissue" ]; then small_branch "$slug" "$title"; else claim_branch "${issues[0]}" "$slug"; fi
+    branch=$CLAIM_BRANCH
   fi
   { [ -n "$branch" ] && [ "$branch" != main ]; } || fail "branch" "on '${branch:-a detached commit}', not a work branch"
   # --slug names a claim's new branch: on a work branch it would claim the issue on that branch's PR instead.
@@ -70,16 +82,17 @@ open_pr() {
   local n
   if [ "$repo" = navigator ]; then
     step "check the claims"
-    check_claims "$branch" "${issues[@]}"
-    [ -z "$claiming" ] || make_branch "$branch" "${issues[0]}"
+    [ -n "$noissue" ] || check_claims "$branch" "${issues[@]}"
+    [ -z "$claiming" ] || make_branch "$branch" "${issues[0]:-}" "$title"
     if [ -z "$claiming" ] && [ -z "$($GIT rev-list "origin/main..$branch" 2>/dev/null)" ]; then
       # GitHub opens no PR for a branch with no commit of its own: the claim is one empty commit.
-      out=$($GIT commit --allow-empty -q -m "$(printf '#%s ' "${issues[@]}")claimed: draft PR opened at the start (#938)" 2>&1) || fail "claim commit" "$out"
+      local cmsg; if [ -n "$noissue" ]; then cmsg="${title:-small change} (small change, claimed at the start)"; else cmsg="$(printf '#%s ' "${issues[@]}")claimed: draft PR opened at the start (#938)"; fi
+      out=$($GIT commit --allow-empty -q -m "$cmsg" 2>&1) || fail "claim commit" "$out"
     fi
   fi
   local given=$title
   if [ -z "$title" ]; then
-    if [ -n "$claiming" ]; then
+    if [ -n "$claiming" ] && [ -z "$noissue" ]; then
       title=$(gh issue view "${issues[0]}" --json title --jq .title 2>&1) || fail "read #${issues[0]}" "$title"
     else title=$($GIT log -1 --format=%s); fi
   fi
@@ -88,6 +101,7 @@ open_pr() {
   for n in "${issues[@]}"; do
     if [ "$repo" = navigator ]; then body+="Closes #$n"$'\n'; else body+="Part of navigator #$n"$'\n'; fi
   done
+  [ -z "$noissue" ] || body+="Small change: no issue (AGENTS.md, Small changes). The change map goes below; the why is in the commit body."$'\n'
   [ -z "$note" ] || body+=$'\n'"$note"$'\n'
 
   step "push $branch"
@@ -115,7 +129,11 @@ open_pr() {
     # The body keeps what is there; a `Closes #n` it lacks and the note are added, so every issue closes at the merge.
     local old new edit=(); old=$(gh pr view "$pr" --json body --jq .body 2>&1) || fail "read PR #$pr" "$old"
     new=$old
-    for n in "${issues[@]}"; do grep -qiE "(^|[^0-9A-Za-z])closes #$n([^0-9]|$)" <<<"$new" || new="Closes #$n"$'\n'"$new"; done
+    for n in "${issues[@]}"; do
+      grep -qiE "(^|[^0-9A-Za-z])closes #$n([^0-9]|$)" <<<"$new" && continue
+      # A small change that became an issue (#1207): its "no issue" line would contradict the new Closes.
+      new="Closes #$n"$'\n'"$(grep -v '^Small change: no issue' <<<"$new")"
+    done
     [ -z "$note" ] || new+=$'\n\n'"$note"
     [ "$new" = "$old" ] || edit+=(--body "$new")
     [ -z "$given" ] || edit+=(--title "$title")
@@ -130,6 +148,7 @@ open_pr() {
     made=1
   fi
   # "claimed by" marks a claim (order-replay.ts counts it): the start form, or a new PR; the end of the work is none.
+  if [ -n "$noissue" ] && [ -n "$made" ]; then say "small change claimed by draft PR #$pr"; fi
   if [ "$repo" = navigator ] && [ -n "$made" ]; then for n in "${issues[@]}"; do say "#$n claimed by draft PR #$pr"; done; fi
   echo "$pr"
 }
@@ -156,15 +175,31 @@ claim_branch() { # <issue> [<slug>]
   CLAIM_BRANCH=$name
 }
 
+# A Small change's branch (#1207): small-<slug>, the slug given or made from the title; one that exists is the same claim.
+small_branch() { # <slug> <title>
+  local s=$1 t=$2
+  if [ -z "$s" ]; then
+    [ -n "$t" ] || fail "arguments" "--no-issue from the main folder needs --title or --slug"
+    s=$($SLUG "$t" 2>/dev/null || true)
+  fi
+  [[ "$s" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail "slug" "no slug from '$t': give --slug"
+  # Unlike issue-<n>-*, the name comes from a title and is not unique: a taken one is never reused (review of #1208).
+  if $GIT show-ref -q --verify "refs/heads/small-$s" || $GIT show-ref -q --verify "refs/remotes/origin/small-$s"; then
+    fail "claim" "small-$s is taken (another small change, or a stopped one of yours): give --slug, or resume it from its own branch"
+  fi
+  CLAIM_BRANCH=small-$s
+}
+
 # Made after the claims check, so a refused claim leaves no branch behind.
-make_branch() { # <branch> <issue>
-  local name=$1 n=$2 c
+make_branch() { # <branch> <issue, empty for a small change> [<title>]
+  local name=$1 n=$2 c msg="#$2 claimed: draft PR opened at the start (#938)"
+  [ -n "$n" ] || msg="${3:-small change} (small change, claimed at the start)"
   if ! $GIT show-ref -q --verify "refs/heads/$name"; then
     if $GIT show-ref -q --verify "refs/remotes/origin/$name"; then
       out=$($GIT branch --no-track "$name" "origin/$name" 2>&1) || fail "branch" "$out"
     else
       step "claim commit on origin/main"
-      c=$($GIT commit-tree "origin/main^{tree}" -p origin/main -m "#$n claimed: draft PR opened at the start (#938)" 2>&1) || fail "claim commit" "$c"
+      c=$($GIT commit-tree "origin/main^{tree}" -p origin/main -m "$msg" 2>&1) || fail "claim commit" "$c"
       out=$($GIT branch "$name" "$c" 2>&1) || fail "claim commit" "$out"
     fi
   fi
@@ -298,5 +333,5 @@ land_pr() {
 case "$1" in
   open) shift; open_pr "$@" ;;
   land) shift; land_pr "$@" ;;
-  *) echo "usage: ship open <issue>... [--title <t>] [--note <text>] | ship land <pr>" >&2; exit 2 ;;
+  *) echo "usage: ship open <issue>... [--title <t>] [--note <text>] | ship open --no-issue --title <t> | ship land <pr>" >&2; exit 2 ;;
 esac

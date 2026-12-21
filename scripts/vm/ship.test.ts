@@ -479,3 +479,63 @@ test("--slug on a work branch refuses: it is the start form, run from the main f
   expect(r.out).toContain("FAILED at arguments: --slug is the start form");
   expect(calls().some((l) => l.includes("git push") || l.startsWith("git commit "))).toBe(false);
 });
+
+test("small change: --no-issue from main makes small-<slug>, a draft PR with no Closes line, reads no claims (#1207)", () => {
+  writeFileSync(f("branch"), "main\n");
+  const r = run(["open", "--no-issue", "--title", "Fix a typo in the glossary"], { SHIP_CLAIMS: "false" });
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("ship: small change claimed by draft PR #77");
+  expect(r.out.split("\n").pop()).toBe("77");
+  const c = calls();
+  expect(c).toContain("git branch small-claims-are c1a1m");
+  expect(c).toContain("gh-app git push navigator origin small-claims-are");
+  const create = c.find((l) => l.includes("pr create"))!;
+  expect(create).toContain("pr create --draft --head small-claims-are --base main --title Fix a typo in the glossary");
+  expect(create).not.toContain("Closes");
+  expect(create).toContain("Small change: no issue");
+  expect(c.some((l) => l.includes("gh-app gh issue view"))).toBe(false);
+});
+
+test("small change: an issue number with --no-issue, or no title and no slug from main, is refused (#1207)", () => {
+  expect(run(["open", "--no-issue", "938", "--title", "x"]).out).toContain("FAILED at arguments: --no-issue takes no issue number");
+  writeFileSync(f("branch"), "main\n");
+  expect(run(["open", "--no-issue"]).out).toContain("FAILED at arguments: --no-issue from the main folder needs --title or --slug");
+  expect(run(["open", "--no-issue", "--slug", "my-fix"]).code).toBe(0);
+  expect(calls()).toContain("git branch small-my-fix c1a1m");
+});
+
+test("small change: claude-config refuses --no-issue (#1207)", () => {
+  writeFileSync(f("origin"), "https://github.com/codeapplied/claude-config.git\n");
+  expect(run(["open", "--no-issue", "--title", "x"]).out).toContain("FAILED at arguments: --no-issue is navigator's");
+});
+
+test("small change: turned into an issue on the same branch, the open PR gains Closes #n and no second PR opens (#1207)", () => {
+  writeFileSync(f("branch"), "small-claims-are\n");
+  writeFileSync(f("pr-open"), "77\n");
+  writeFileSync(f("pr-body"), "Small change: no issue (AGENTS.md, Small changes).\n");
+  const r = run(["open", "1300"]);
+  expect(r.code).toBe(0);
+  expect(r.out.split("\n").pop()).toBe("77");
+  const c = calls();
+  expect(c.some((l) => l.includes("pr create"))).toBe(false);
+  expect(c.find((l) => l.includes("pr edit 77"))).toContain("Closes #1300");
+  expect(c.find((l) => l.includes("pr edit 77"))).not.toContain("Small change: no issue");
+  expect(c).toContain("gh-app git push navigator origin small-claims-are");
+});
+
+test("small change: land works on a PR with no Closes line, as on any draft (#1207)", () => {
+  writeFileSync(f("draft"), "true\n");
+  const r = run(["land", "77"], { SHIP_TIMEOUT: "100" });
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("PR #77 landed");
+  expect(calls().some((l) => l.includes("pr ready 77"))).toBe(true);
+});
+
+test("small change: a taken small-<slug> is refused, never reused; --slug gets a fresh one (review of #1208)", () => {
+  writeFileSync(f("branch"), "main\n");
+  writeFileSync(f("refs"), "refs/remotes/origin/small-claims-are\n");
+  const r = run(["open", "--no-issue", "--title", "Fix a typo"]);
+  expect(r.out).toContain("FAILED at claim: small-claims-are is taken");
+  expect(calls().some((l) => l.includes("pr create") || l.includes("git push"))).toBe(false);
+  expect(run(["open", "--no-issue", "--title", "Fix a typo", "--slug", "other-typo"]).code).toBe(0);
+});
