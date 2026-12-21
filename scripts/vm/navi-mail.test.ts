@@ -63,12 +63,17 @@ test("runs the root copy with the pinned login folder and a clean environment", 
 test("takes only the commands of .claude/rules/mail.md", () => {
   expect(run(["outlook", "aliases"]).code).toBe(0);
   expect(run(["gmail", "read", "ab12"]).code).toBe(0);
+  expect(run(["gmail", "thread", "ab12"]).code).toBe(0);
+  expect(run(["outlook", "thread", "1"])).toMatchObject({ code: 2, out: "" });
   for (const args of [[], ["gmail"], ["yahoo", "list"], ["gmail", "aliases"], ["outlook", "read", "1"], ["gmail", "delete", "ab"], ["gmail", "trash", "ab"], ["gmail", "../x"], ["gmail", ""]]) {
     expect(run(args)).toMatchObject({ code: 2, out: "" });
   }
 });
 
-test("the read-only entry takes list and read only", () => {
+test("the read-only entry takes list, read and thread only", () => {
+  expect(run(["gmail", "thread", "ab12"], READ).code).toBe(0);
+  expect(run(["gmail", "thread", "ab", "cd"], READ)).toMatchObject({ code: 2, out: "" });
+  expect(run(["gmail", "thread", "--html-file", "x"], READ)).toMatchObject({ code: 2, out: "" });
   expect(run(["gmail", "list", "2"], READ).code).toBe(0);
   expect(run(["outlook", "list"], READ).code).toBe(0);
   expect(run(["gmail", "read", "ab12"], READ).code).toBe(0);
