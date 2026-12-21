@@ -22,9 +22,10 @@ test("the preview shows the exact text and the code, and says nothing is sent", 
   expect(p).toContain("Nothing is sent yet");
 });
 
-test("one plain recipient only", () => {
+test("--to takes one or several plain addresses, comma-separated, no repeats", () => {
   expect(checkRecipient("a@b.co")).toBe("a@b.co");
-  for (const bad of ["a@b.co,c@d.co", "a@b.co; c@d.co", "a b@c.co", "nope"]) expect(() => checkRecipient(bad)).toThrow();
+  expect(checkRecipient("a@b.co,c@d.co")).toBe("a@b.co, c@d.co");
+  for (const bad of ["a@b.co; c@d.co", "a b@c.co", "nope", "a@b.co,", "a@b.co,A@B.co", "a@b.co,nope"]) expect(() => checkRecipient(bad)).toThrow();
 });
 
 test("parseSendArgs needs --to, --subject and --body-file; --ok is optional", () => {
@@ -40,10 +41,11 @@ const plain = "Hi there\nLinkedIn (https://www.linkedin.com/in/x)\nWhatsApp +91 
 const html = '<p>Hi there</p><p><a href="https://www.linkedin.com/in/x">LinkedIn</a><br><a href="https://wa.me/911">WhatsApp +91 1</a></p>';
 const dh: Draft = { ...d, body: plain };
 
-test("checkCc takes only the two own addresses, lower-cased, no repeats", () => {
+test("checkCc takes any plain addresses, lower-cased, no repeats, no display names", () => {
   expect(checkCc(ALLOWED_CC.join(", "))).toEqual(ALLOWED_CC);
   expect(checkCc(ALLOWED_CC[0].toUpperCase())).toEqual([ALLOWED_CC[0]]);
-  for (const bad of ["boss@example.com", `${ALLOWED_CC[0]},boss@example.com`, `${ALLOWED_CC[0]},${ALLOWED_CC[0]}`, "", " , "]) expect(() => checkCc(bad)).toThrow();
+  expect(checkCc(`${ALLOWED_CC[0]},Boss@Example.com`)).toEqual([ALLOWED_CC[0], "boss@example.com"]);
+  for (const bad of [`${ALLOWED_CC[0]},${ALLOWED_CC[0]}`, "", " , ", "<x@y.co>", "x y@z.co", "x@y.co;z@y.co", "Name <x@y.co>"]) expect(() => checkCc(bad)).toThrow();
 });
 
 test("the code changes with the Cc and with the HTML, and stays the old code without them", () => {
@@ -88,11 +90,11 @@ test("the preview lists the Cc and every link with its text", () => {
   expect(p).toContain("LinkedIn -> https://www.linkedin.com/in/x | WhatsApp +91 1 -> https://wa.me/911");
 });
 
-test("parseSendArgs reads --cc through the allowlist and --html-file", () => {
+test("parseSendArgs reads --cc and --html-file", () => {
   const a = parseSendArgs(["--to", "a@b.co", "--subject", "S", "--body-file", "f.txt", "--cc", ALLOWED_CC.join(","), "--html-file", "f.html"]);
   expect(a.cc).toEqual(ALLOWED_CC);
   expect(a.htmlFile).toBe("f.html");
-  expect(() => parseSendArgs(["--to", "a@b.co", "--subject", "S", "--body-file", "f.txt", "--cc", "x@y.co"])).toThrow("own two Cc addresses");
+  expect(parseSendArgs(["--to", "a@b.co", "--subject", "S", "--body-file", "f.txt", "--cc", "x@y.co"]).cc).toEqual(["x@y.co"]);
   expect(ALLOWED_CC).toEqual(["joypal@alumni.iitm.ac.in", "navaneeth.joypal.2024@iimu.ac.in"]);
 });
 
@@ -145,15 +147,14 @@ test("--also-cc adds one second address for the same person to the Cc, after the
   expect(draftCode(dd)).not.toBe(draftCode({ ...d, cc: ALLOWED_CC }));
 });
 
-test("--also-cc is one plain address: no list, no repeat, not the To, not an own address; --cc stays on the allowlist", () => {
+test("--also-cc is one plain address: no list, no repeat, not the To, not an own address", () => {
   const base = ["--to", "a@b.co", "--subject", "S", "--body-file", "f.txt"];
   expect(() => parseSendArgs([...base, "--also-cc", "x@y.co,z@y.co"])).toThrow("one plain address");
   expect(() => parseSendArgs([...base, "--also-cc", "x@y.co", "--also-cc", "z@y.co"])).toThrow("one --also-cc per send");
   expect(() => parseSendArgs([...base, "--also-cc", "A@b.co"])).toThrow("same address as --to");
   expect(() => parseSendArgs([...base, "--also-cc", ALLOWED_CC[0]])).toThrow("the own two go in --cc");
   expect(() => parseSendArgs([...base, "--also-cc"])).toThrow("needs a value");
-  expect(() => parseSendArgs([...base, "--cc", "x@y.co"])).toThrow("own two Cc addresses");
-  expect(() => parseSendArgs([...base, "--cc", "x@y.co", "--also-cc", "z@y.co"])).toThrow("own two Cc addresses");
+  expect(parseSendArgs([...base, "--cc", "x@y.co", "--also-cc", "z@y.co"]).cc).toEqual(["x@y.co", "z@y.co"]);
   for (const bad of ["<x@y.co>", "a:x@y.co", "x@y.co>", "x@y.co(c)", "\"x\"@y.co", `<${ALLOWED_CC[0]}>`, "<a@b.co>"]) expect(() => parseSendArgs([...base, "--also-cc", bad])).toThrow();
   expect(() => checkAlsoCc("a line\nbreak@y.co", "a@b.co")).toThrow();
 });
@@ -199,4 +200,28 @@ test("a mail counts as sent by the job seeker only with Gmail's SENT label (#121
   expect(() => checkReplyRecipient(spoofed, "victim@z.com", own)).toThrow("one of its recipients");
   expect(() => checkReplyRecipient({ ...spoofed, labels: ["INBOX"] }, "victim@z.com", own)).toThrow();
   expect(() => checkReplyRecipient({ ...spoofed, labels: ["SENT"] }, "victim@z.com", own)).not.toThrow();
+});
+
+test("an <img> needs an https src; alt and width are optional; the preview lists every image", () => {
+  const body = "See the diagram.";
+  const ok = checkHtml('<p>See the diagram.</p><img src="https://example.com/a.png" alt="A diagram" width="480">', body);
+  expect(ok.images).toEqual([{ src: "https://example.com/a.png", alt: "A diagram" }]);
+  for (const bad of ['<img src="http://example.com/a.png">', '<img src="https://example.com/a.png" onerror="x">', '<img>', '<img src="https://e.co/a.png" style="x">', '<img src="https://e.co/a.png" alt="a"b">'])
+    expect(() => checkHtml(`<p>See the diagram.</p>${bad}`, body)).toThrow();
+  const p = preview({ ...dh, body, html: '<p>See the diagram.</p><img src="https://example.com/a.png" alt="A diagram">' });
+  expect(p).toContain("images: A diagram -> https://example.com/a.png");
+  expect(draftCode({ ...dh, body, html: '<p>See the diagram.</p><img src="https://example.com/a.png">' })).not.toBe(draftCode({ ...dh, body, html: '<p>See the diagram.</p><img src="https://example.com/b.png">' }));
+});
+
+test("headings, quotes and rules are allowed without attributes; scripts and styles are still refused", () => {
+  expect(checkHtml("<h2>Title</h2><blockquote>Quoted</blockquote><hr><p>End</p>", "Title Quoted End").visible).toBe("Title Quoted End");
+  for (const bad of ["<script>x</script>", '<p style="x">a</p>', "<table><tr><td>a</td></tr></table>", "<iframe></iframe>"]) expect(() => checkHtml(bad, "a")).toThrow();
+});
+
+test("a reply to several people needs each one to pass the single-address check", () => {
+  const own = "me@gmail.com";
+  const reply = { id: "m1", from: "Ann <ann@x.co>", to: "bob@y.co", labels: [] as string[] };
+  expect(() => checkReplyRecipient(reply, "ann@x.co", own)).not.toThrow();
+  expect(() => checkReplyRecipient(reply, "ann@x.co, bob@y.co", own)).toThrow();
+  expect(() => checkReplyRecipient({ ...reply, from: own, labels: ["SENT"] }, "bob@y.co", own)).not.toThrow();
 });

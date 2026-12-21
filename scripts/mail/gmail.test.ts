@@ -311,3 +311,22 @@ test("replyContext asks Gmail for every header the reply check reads, To include
   for (const h of ["Message-ID", "References", "From", "To", "Subject", "Date"]) expect(url).toContain(`metadataHeaders=${h}`);
   expect(REPLY_HEADERS).toContain("To");
 });
+
+import { formatThread, unquote } from "./gmail";
+test("unquote drops the quoted history and its 'On ... wrote:' line", () => {
+  const text = "Thanks, January works.\n\nOn Mon, Dec 21, 2026 at 9:54 AM <me@gmail.com> wrote:\n\n> Hi Saqib,\n> older text";
+  expect(unquote(text)).toBe("Thanks, January works.");
+  expect(unquote("No quote here")).toBe("No quote here");
+  expect(unquote("Line one\n> a quoted line\nLine two")).toBe("Line one\nLine two");
+});
+test("formatThread prints the mails in order, saying which side sent each", () => {
+  const out = formatThread([
+    { id: "a", date: "Mon, 21 Dec 2026 09:54 +0400", from: "me@gmail.com", to: "s@x.co", cc: "", subject: "Hi", labels: ["SENT"], text: "First" },
+    { id: "b", date: "Mon, 21 Dec 2026 10:08 +0400", from: "s@x.co", to: "me@gmail.com", cc: "c@x.co", subject: "Re: Hi", labels: ["INBOX"], text: "Second" },
+  ]);
+  expect(out.indexOf("1 of 2")).toBeLessThan(out.indexOf("2 of 2"));
+  expect(out).toContain("SENT by the job seeker");
+  expect(out).toContain("received");
+  expect(out).toContain("Cc: c@x.co");
+  expect(out.indexOf("First")).toBeLessThan(out.indexOf("Second"));
+});
