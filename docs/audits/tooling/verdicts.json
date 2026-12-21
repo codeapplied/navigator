@@ -322,5 +322,41 @@
   "verdict": "Finish",
   "reason": "The job seeker picked A on Q-953-1 (signed 2026-11-12); implements the #953 fence choice, filed today.",
   "date": "2026-11-12"
+ },
+ {
+  "issue": 977,
+  "verdict": "Keep",
+  "reason": "Your pick: it is a security hole in the browsing chat's config. #956 already added an Ask first section (2026-12-07); the port-9222 mismatch in mcp.json is still open.",
+  "date": "2026-12-21"
+ },
+ {
+  "issue": 997,
+  "verdict": "Finish",
+  "reason": "Small, exact bug in alarm-audit.ts: check the alarm's commit against what was pushed. Ready for Claude since 2026-11-16, never started.",
+  "date": "2026-12-21"
+ },
+ {
+  "issue": 1152,
+  "verdict": "Keep",
+  "reason": "Waiting until 2026-12-29 by your agreement: one box left, the weekly slips review's 3-week false-block count.",
+  "date": "2026-12-21"
+ },
+ {
+  "issue": 1174,
+  "verdict": "Finish",
+  "reason": "A Source from your intake form (a draft resume from Jonathan, for reference); ingest it like #1123 and #1131.",
+  "date": "2026-12-21"
+ },
+ {
+  "issue": 1189,
+  "verdict": "Finish",
+  "reason": "You asked for it on 2026-12-19: the Reply with box was answered by pasting the template back, so one reply had to be asked again.",
+  "date": "2026-12-21"
+ },
+ {
+  "issue": 1204,
+  "verdict": "Finish",
+  "reason": "Your ask of 2026-12-20; #1201 did not settle it (no Calendar API scope yet). The scope is an access grant, so the start check asks you first.",
+  "date": "2026-12-21"
  }
 ]
