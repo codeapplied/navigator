@@ -316,3 +316,7 @@ _Avoid_: Lost answer, missed answer
 **Ping**:
 One SendMessage from the chat that launched a build to the build chat, carrying only the link to an answered Question, sent when the build watch prints `answered Q-<issue>-<n>`. The build re-reads GitHub before acting, so a ping is never the answer itself (#869, #823). Distinct from a nudge, the bot's one reminder comment to the job seeker on an unanswered Question (#864).
 _Avoid_: Nudge (for chat to chat), wake, notify
+
+**Small change**:
+A change that passes the small test and so skips the issue: its target is named, it changes no earlier decision, touches no shared machinery (VM, hooks, settings, database schema, `ship`), sends or spends nothing outside the repo, needs no choice from the job seeker and is expected to finish in one chat. Size is never counted in lines. It is claimed by a draft PR on a `small-<slug>` branch (`ship open --no-issue`); its why is in the commit body and its change map in the PR description (#1207).
+_Avoid_: Quick fix, tiny issue, no-issue issue
