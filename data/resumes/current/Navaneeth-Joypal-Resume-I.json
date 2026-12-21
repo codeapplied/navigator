@@ -19,7 +19,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a tool that finds tenders (buying notices) on government sites and saves them to the CRM, with a person checking each detail (human-in-the-loop). 19 logged, 9 became deals, 1 reached the shortlisted stage",
+              "text": "Built a tool that finds tenders, the buying notices of public bodies, on portals and saves them to the CRM, with a person checking each detail (human-in-the-loop). 19 logged, 9 became deals, 1 reached the shortlisted stage",
               "facts": [
                 12,
                 13,
@@ -51,7 +51,7 @@
               ]
             },
             {
-              "text": "Sorted incoming leads (lead scoring) into hot, warm and cold by fit and BANT, meaning budget, authority, need and timing, with a reply-time target for each, so sellers called the hot ones first",
+              "text": "Sorted incoming leads (lead scoring) into hot, warm and cold by fit and BANT, meaning budget, authority, need and timing, with a fast reply expected for the hot ones, so sellers called them first",
               "facts": [
                 242,
                 357,
@@ -122,7 +122,7 @@
               ]
             },
             {
-              "text": "Ran a willingness-to-pay survey (conjoint analysis, where buyers trade features off against price) that found certification mattered most of 6 features (31%), and used it to set the live price",
+              "text": "Ran a willingness-to-pay survey (conjoint analysis, where buyers trade features off against price) that found certification mattered most of 6 features, at 31%, and used it to set the live price",
               "facts": [
                 48,
                 51,
