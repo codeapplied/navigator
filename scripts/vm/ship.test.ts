@@ -519,6 +519,7 @@ test("small change: turned into an issue on the same branch, the open PR gains C
   const c = calls();
   expect(c.some((l) => l.includes("pr create"))).toBe(false);
   expect(c.find((l) => l.includes("pr edit 77"))).toContain("Closes #1300");
+  expect(c.find((l) => l.includes("pr edit 77"))).not.toContain("Small change: no issue");
   expect(c).toContain("gh-app git push navigator origin small-claims-are");
 });
 
@@ -528,4 +529,13 @@ test("small change: land works on a PR with no Closes line, as on any draft (#12
   expect(r.code).toBe(0);
   expect(r.out).toContain("PR #77 landed");
   expect(calls().some((l) => l.includes("pr ready 77"))).toBe(true);
+});
+
+test("small change: a taken small-<slug> is refused, never reused; --slug gets a fresh one (review of #1208)", () => {
+  writeFileSync(f("branch"), "main\n");
+  writeFileSync(f("refs"), "refs/remotes/origin/small-claims-are\n");
+  const r = run(["open", "--no-issue", "--title", "Fix a typo"]);
+  expect(r.out).toContain("FAILED at claim: small-claims-are is taken");
+  expect(calls().some((l) => l.includes("pr create") || l.includes("git push"))).toBe(false);
+  expect(run(["open", "--no-issue", "--title", "Fix a typo", "--slug", "other-typo"]).code).toBe(0);
 });

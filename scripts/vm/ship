@@ -129,7 +129,11 @@ open_pr() {
     # The body keeps what is there; a `Closes #n` it lacks and the note are added, so every issue closes at the merge.
     local old new edit=(); old=$(gh pr view "$pr" --json body --jq .body 2>&1) || fail "read PR #$pr" "$old"
     new=$old
-    for n in "${issues[@]}"; do grep -qiE "(^|[^0-9A-Za-z])closes #$n([^0-9]|$)" <<<"$new" || new="Closes #$n"$'\n'"$new"; done
+    for n in "${issues[@]}"; do
+      grep -qiE "(^|[^0-9A-Za-z])closes #$n([^0-9]|$)" <<<"$new" && continue
+      # A small change that became an issue (#1207): its "no issue" line would contradict the new Closes.
+      new="Closes #$n"$'\n'"$(grep -v '^Small change: no issue' <<<"$new")"
+    done
     [ -z "$note" ] || new+=$'\n\n'"$note"
     [ "$new" = "$old" ] || edit+=(--body "$new")
     [ -z "$given" ] || edit+=(--title "$title")
@@ -179,6 +183,10 @@ small_branch() { # <slug> <title>
     s=$($SLUG "$t" 2>/dev/null || true)
   fi
   [[ "$s" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail "slug" "no slug from '$t': give --slug"
+  # Unlike issue-<n>-*, the name comes from a title and is not unique: a taken one is never reused (review of #1208).
+  if $GIT show-ref -q --verify "refs/heads/small-$s" || $GIT show-ref -q --verify "refs/remotes/origin/small-$s"; then
+    fail "claim" "small-$s is taken (another small change, or a stopped one of yours): give --slug, or resume it from its own branch"
+  fi
   CLAIM_BRANCH=small-$s
 }
 
