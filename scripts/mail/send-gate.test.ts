@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { checkOk, checkRecipient, draftCode, parseSendArgs, preview, type Draft } from "./send-gate";
+import { checkAlsoCc, checkOk, checkRecipient, draftCode, parseSendArgs, preview, type Draft } from "./send-gate";
 
 const d: Draft = { from: "job@outlook.in", to: "me@example.com", subject: "Test", body: "Hello\nthere" };
 
@@ -133,4 +133,26 @@ test("parseSendArgs takes --reply-to in place of --subject, and refuses both", (
   expect(a.subject).toBeUndefined();
   expect(() => parseSendArgs(["--to", "a@b.co", "--reply-to", "abc123", "--subject", "x", "--body-file", "f.txt"])).toThrow("drop --subject");
   expect(() => parseSendArgs(["--to", "a@b.co", "--body-file", "f.txt"])).toThrow("usage");
+});
+
+test("--also-cc adds one second address for the same person to the Cc, after the own two", () => {
+  const base = ["--to", "a@b.co", "--subject", "S", "--body-file", "f.txt"];
+  const a = parseSendArgs([...base, "--cc", ALLOWED_CC.join(","), "--also-cc", "Second@B.co"]);
+  expect(a.cc).toEqual([...ALLOWED_CC, "second@b.co"]);
+  expect(parseSendArgs([...base, "--also-cc", "second@b.co"]).cc).toEqual(["second@b.co"]);
+  const dd = { ...d, cc: a.cc };
+  expect(preview(dd)).toContain("second@b.co");
+  expect(draftCode(dd)).not.toBe(draftCode({ ...d, cc: ALLOWED_CC }));
+});
+
+test("--also-cc is one plain address: no list, no repeat, not the To, not an own address; --cc stays on the allowlist", () => {
+  const base = ["--to", "a@b.co", "--subject", "S", "--body-file", "f.txt"];
+  expect(() => parseSendArgs([...base, "--also-cc", "x@y.co,z@y.co"])).toThrow("one plain address");
+  expect(() => parseSendArgs([...base, "--also-cc", "x@y.co", "--also-cc", "z@y.co"])).toThrow("one --also-cc per send");
+  expect(() => parseSendArgs([...base, "--also-cc", "A@b.co"])).toThrow("same address as --to");
+  expect(() => parseSendArgs([...base, "--also-cc", ALLOWED_CC[0]])).toThrow("the own two go in --cc");
+  expect(() => parseSendArgs([...base, "--also-cc"])).toThrow("needs a value");
+  expect(() => parseSendArgs([...base, "--cc", "x@y.co"])).toThrow("own two Cc addresses");
+  expect(() => parseSendArgs([...base, "--cc", "x@y.co", "--also-cc", "z@y.co"])).toThrow("own two Cc addresses");
+  expect(() => checkAlsoCc("a line\nbreak@y.co", "a@b.co")).toThrow();
 });
