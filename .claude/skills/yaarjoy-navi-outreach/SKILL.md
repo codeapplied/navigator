@@ -42,7 +42,17 @@ Done when the toast or the sent tick was seen and the rows read back.
 
 ## 4. Touch 2: the email
 
-Draft the email (the voice below, plus: it says it follows the LinkedIn message or request, one line from their own work to show you read it, what you built in one honest sentence only if the LinkedIn text did not say it, 20 minutes, "send me any two times, or a window"). Cc the job seeker's two own addresses (`ALLOWED_CC` in `scripts/mail/send-gate.ts`: the IIT Madras alumni one and the IIM Udaipur one), signature links for LinkedIn and WhatsApp, both read from the `profile` table in `navigator.db` (the phone becomes a `https://wa.me/<digits>` link): the plain part writes each as `LinkedIn (https://www.linkedin.com/in/<handle>)` and `WhatsApp <phone> (https://wa.me/<digits>)`, the HTML shows the same words linked and nothing else, or the gate refuses it. An `&` in a quote is `&amp;` in the HTML part. Write the text and HTML files under `/home/joy/navigator-data/drafts/issue-1190/`. Send through `/home/joy/.local/bin/navi-mail gmail send --cc ... --html-file ...`: show the preview and its code (`.claude/rules/mail.md`), and run again with `--ok <code>` on the job seeker's go. A changed word or Cc makes a new code. When the tool is down, the compose window route is the fallback: open Gmail's compose link in their Chrome, check it by screenshot against the approved text, Cc only those two addresses (the window has no gate), press Send on their go.
+Draft the email only after touch 1 has settled: the toast or the sent tick seen and the rows read back (step 3). Its wording depends on what went out, so a draft made earlier is thrown away and redone. The email says it follows the LinkedIn message, note or request, and by what went out:
+
+| Touch 1 | The email's core |
+|---|---|
+| Message or note | One line from their own work to show you read it; what you built in one honest sentence only if the LinkedIn text did not say it. |
+| Plain request, no note | The full why and how-found (the 92 resumes), one line from their own work, what you built in one honest sentence: the request carried none of it. |
+| None (Follow only) | The same as the plain request, naming no LinkedIn touch. |
+
+Every version ends with 20 minutes and "send me any two times, or a window".
+
+Draft the email (the voice below). Cc the job seeker's two own addresses (`ALLOWED_CC` in `scripts/mail/send-gate.ts`: the IIT Madras alumni one and the IIM Udaipur one), signature links for LinkedIn and WhatsApp, both read from the `profile` table in `navigator.db` (the phone becomes a `https://wa.me/<digits>` link): the plain part writes each as `LinkedIn (https://www.linkedin.com/in/<handle>)` and `WhatsApp <phone> (https://wa.me/<digits>)`, the HTML shows the same words linked and nothing else, or the gate refuses it. An `&` in a quote is `&amp;` in the HTML part. Write the text and HTML files under `/home/joy/navigator-data/drafts/issue-1190/`. Send through `/home/joy/.local/bin/navi-mail gmail send --cc ... --html-file ...`: show the preview and its code (`.claude/rules/mail.md`), and run again with `--ok <code>` on the job seeker's go. A changed word or Cc makes a new code. When the tool is down, the compose window route is the fallback: open Gmail's compose link in their Chrome, check it by screenshot against the approved text, Cc only those two addresses (the window has no gate), press Send on their go.
 
 Log it as a second `outreach_message` on the same `applications` row and append one line to the row's notes. Done when Gmail or the tool says sent and the log row reads back.
 
