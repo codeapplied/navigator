@@ -110,6 +110,7 @@ export function preview(d: Draft): string {
 // list, never the To or one of the own two, and the --ok code covers it like any Cc. Everything else in --cc stays refused.
 export function checkAlsoCc(also: string, to: string): string {
   const addr = checkRecipient(also).toLowerCase();
+  if (!/^[a-z0-9._%+'-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(addr)) throw new Error(`--also-cc must be a bare address, got: ${also}`);
   if (addr === to.toLowerCase()) throw new Error("--also-cc is the same address as --to; refused");
   if (ALLOWED_CC.includes(addr)) throw new Error("--also-cc is for the person's second address; the own two go in --cc");
   return addr;

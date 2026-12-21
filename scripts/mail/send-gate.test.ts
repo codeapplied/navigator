@@ -154,5 +154,6 @@ test("--also-cc is one plain address: no list, no repeat, not the To, not an own
   expect(() => parseSendArgs([...base, "--also-cc"])).toThrow("needs a value");
   expect(() => parseSendArgs([...base, "--cc", "x@y.co"])).toThrow("own two Cc addresses");
   expect(() => parseSendArgs([...base, "--cc", "x@y.co", "--also-cc", "z@y.co"])).toThrow("own two Cc addresses");
+  for (const bad of ["<x@y.co>", "a:x@y.co", "x@y.co>", "x@y.co(c)", "\"x\"@y.co", `<${ALLOWED_CC[0]}>`, "<a@b.co>"]) expect(() => parseSendArgs([...base, "--also-cc", bad])).toThrow();
   expect(() => checkAlsoCc("a line\nbreak@y.co", "a@b.co")).toThrow();
 });
