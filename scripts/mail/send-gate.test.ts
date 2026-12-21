@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { checkReplyRecipient, checkAlsoCc, checkOk, checkRecipient, draftCode, parseSendArgs, preview, type Draft } from "./send-gate";
+import { addressesIn, checkReplyRecipient, checkAlsoCc, checkOk, checkRecipient, draftCode, parseSendArgs, preview, type Draft } from "./send-gate";
 
 const d: Draft = { from: "job@outlook.in", to: "me@example.com", subject: "Test", body: "Hello\nthere" };
 
@@ -170,4 +170,16 @@ test("a reply goes to the mail's sender; a mail the job seeker sent can be answe
   expect(() => checkReplyRecipient(sent, "stranger@z.com", own)).toThrow("one of its recipients");
   expect(() => checkReplyRecipient({ id: "s2", from: "me@gmail.com" }, "prasad@x.com", own)).toThrow(); // no To header recorded
   expect(() => checkReplyRecipient({ id: "s3", from: "Evil <evil@z.com>", to: "me@gmail.com" }, "me@gmail.com", own)).toThrow();
+});
+
+test("a display name never counts as an address: only the bracketed address or the bare value does (review of #1217)", () => {
+  expect(addressesIn('"evil@x.com" <real@y.com>')).toEqual(["real@y.com"]);
+  expect(addressesIn('"a, b" <one@y.com>, Two <TWO@y.com>, three@y.com')).toEqual(["one@y.com", "two@y.com", "three@y.com"]);
+  expect(addressesIn("not an address")).toEqual([]);
+  const own = "me@gmail.com";
+  const spoof = { id: "x1", from: '"me@gmail.com" <real@y.com>', to: "victim@z.com" };
+  expect(() => checkReplyRecipient(spoof, "victim@z.com", own)).toThrow("must be the sender");
+  expect(() => checkReplyRecipient(spoof, "real@y.com", own)).not.toThrow();
+  expect(() => checkReplyRecipient({ id: "x2", from: "Me <me@gmail.com>", to: '"hidden@z.com" <shown@z.com>' }, "hidden@z.com", own)).toThrow("one of its recipients");
+  expect(() => checkReplyRecipient({ id: "x3", from: "Me <me@gmail.com>", to: '"hidden@z.com" <shown@z.com>' }, "shown@z.com", own)).not.toThrow();
 });

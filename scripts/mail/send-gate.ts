@@ -118,8 +118,26 @@ export function checkAlsoCc(also: string, to: string): string {
 
 // Who a reply may go to (#1201, partly reversed by #1216): the sender of the mail it answers; or, when the job seeker's own
 // account sent that mail, one of the people it was sent to, so a follow-up joins the same conversation. Never anyone else.
-const ADDR = /[^\s<>,;"()]+@[^\s<>,;"()]+/g;
-export const addressesIn = (header: string): string[] => (header.match(ADDR) ?? []).map((a) => a.toLowerCase());
+// Addresses of a From or To header, one per entry: entries split on commas outside quotes; an entry's address is the one in
+// its angle brackets, else the bare value, so a display name like "evil@x.com" <real@y.com> never counts (review of #1217).
+const BARE = /^[^\s@,;<>()"]+@[^\s@,;<>()"]+$/;
+export function addressesIn(header: string): string[] {
+  const parts: string[] = [];
+  let cur = "";
+  let quoted = false;
+  for (const ch of header) {
+    if (ch === '"') quoted = !quoted;
+    if (ch === "," && !quoted) { parts.push(cur); cur = ""; } else cur += ch;
+  }
+  parts.push(cur);
+  const out: string[] = [];
+  for (const part of parts) {
+    const bracket = /<([^<>]*)>/.exec(part);
+    const addr = (bracket ? bracket[1] : part.replace(/"[^"]*"/g, "")).trim().toLowerCase();
+    if (BARE.test(addr)) out.push(addr);
+  }
+  return out;
+}
 export function checkReplyRecipient(reply: Pick<Reply, "id" | "from" | "to">, to: string, ownAddress: string): void {
   const target = to.toLowerCase();
   const sender = addressesIn(reply.from)[0] ?? "";
