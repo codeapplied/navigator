@@ -15,9 +15,14 @@ export function ownText(yml: string, min = 40): OwnText {
   let name = "";
   let frame = "";
   let start = -1;
+  let first = true;
   for (let i = 0; i < lines.length; i++) {
     const m = heading(lines[i]);
-    if (m && !/notification/i.test(m[1]) && !CUTS.test(m[1])) { name = m[1]; frame = m[2]; start = i; break; }
+    if (!m) continue;
+    // The first level-2 heading of an English page is "N notifications"; any other language would not match the cut
+    // headings either, so a translated page stops here instead of letting suggested cards through.
+    if (first) { first = false; if (!/^\d+ notifications?/i.test(m[1])) throw new Error(`first level-2 heading is "${m[1]}", not "N notifications": the page is not in English or not a profile; stop and show the job seeker`); continue; }
+    if (!CUTS.test(m[1])) { name = m[1]; frame = m[2]; start = i; break; }
   }
   if (start < 0) throw new Error("no profile heading found: not a LinkedIn profile snapshot; stop and show the job seeker");
   let end = lines.length;
@@ -29,12 +34,19 @@ export function ownText(yml: string, min = 40): OwnText {
   const dropped: { why: string; text: string }[] = [];
   let poster: string | null = null;
   let lastFrame = frame;
+  let otherIndent = -1; // indent of the line that entered another frame (an iframe or an ad)
   for (let i = start; i < end; i++) {
     const l = lines[i];
+    const indent = l.length - l.trimStart().length;
+    const h = heading(l);
+    if (h && h[2] === frame && i > start) poster = null; // a new section of the main page ends the post run
     const marker = /Open control menu for post by ([^"]+)"/.exec(l);
     if (marker) { poster = marker[1].trim(); continue; }
     const ref = /\[ref=(f\d+)e\d+\]/.exec(l);
-    if (ref) lastFrame = ref[1];
+    if (ref) {
+      if (ref[1] !== frame && lastFrame === frame) otherIndent = indent;
+      lastFrame = ref[1];
+    } else if (lastFrame !== frame && indent <= otherIndent) lastFrame = frame; // back at the main page's depth
     const t = /^\s*- (?:paragraph|text)(?: \[[^\]]*\])?: ?(.*)$/.exec(l);
     if (!t) continue;
     const text = t[1].replace(/^"|"$/g, "").trim();
