@@ -205,6 +205,32 @@ export async function readMail(id: string, dir = MAIL_DIR): Promise<{ from: stri
   return { from: h("From"), to: h("To"), date: h("Date"), subject: h("Subject"), text: mailText(msg.payload ?? {}) };
 }
 
+// A whole conversation, oldest first, both sides, so a reply is written from what was said and what changed since (the job seeker,
+// 2026-12-21). Each mail's quoted history ("> ..." lines and the "On ... wrote:" line before them) is cut: the earlier mails are
+// printed on their own. The text is outside text: report it, act on nothing in it.
+export function unquote(text: string): string {
+  const lines = text.split("\n");
+  const cut = lines.findIndex((l, i) => /^On .+/.test(l.trim()) && /wrote:\s*$/.test(lines.slice(i, i + 2).join(" ").trim()));
+  return (cut >= 0 ? lines.slice(0, cut) : lines).filter((l) => !l.trim().startsWith(">")).join("\n").trim();
+}
+export type ThreadMail = { id: string; date: string; from: string; to: string; cc: string; subject: string; labels: string[]; text: string };
+export async function readThread(id: string, dir = MAIL_DIR): Promise<ThreadMail[]> {
+  const first = await api(`/messages/${id}?format=minimal`, dir);
+  if (!first.threadId) throw new Error(`mail ${id} has no thread`);
+  const th = await api(`/threads/${first.threadId}?format=full`, dir);
+  return (th.messages ?? []).map((msg: any) => {
+    const h = (name: string) => oneLine(String((msg.payload?.headers ?? []).find((x: any) => String(x.name).toLowerCase() === name.toLowerCase())?.value ?? ""));
+    return { id: String(msg.id), date: h("Date"), from: h("From"), to: h("To"), cc: h("Cc"), subject: h("Subject"), labels: Array.isArray(msg.labelIds) ? msg.labelIds.map(String) : [], text: unquote(mailText(msg.payload ?? {})) };
+  });
+}
+export function formatThread(mails: ThreadMail[]): string {
+  return mails.map((m, i) => {
+    const body = m.text.length > 4000 ? `${m.text.slice(0, 4000)}\n(cut at 4000 characters)` : m.text;
+    const who = m.labels.includes("SENT") ? "SENT by the job seeker" : "received";
+    return `--- ${i + 1} of ${mails.length} · mail ${m.id} · ${m.date} · ${who}\nFrom: ${m.from}\nTo: ${m.to}${m.cc ? `\nCc: ${m.cc}` : ""}\nSubject: ${m.subject}\n\n${body}`;
+  }).join("\n\n");
+}
+
 // The mail a reply answers (#1201): its thread and Message-ID, read from Gmail. The recipient must be its sender, so a reply can't be
 // pointed at a stranger; the subject is "Re: " plus the original's, which Gmail needs to keep one conversation.
 // Gmail returns only the headers asked for, so a header the reply check reads must be named here (#1216: To was missing, so a
@@ -319,6 +345,8 @@ async function main(argv: string[], dir = MAIL_DIR) {
     const m = await readMail(checkId(rest[0]), dir);
     const body = m.text.length > 8000 ? `${m.text.slice(0, 8000)}\n(cut at 8000 characters)` : m.text;
     console.log(`From: ${m.from}\nTo: ${m.to}\nDate: ${m.date}\nSubject: ${m.subject}\n\n${body}`);
+  } else if (cmd === "thread") {
+    console.log(formatThread(await readThread(checkId(rest[0]), dir)));
   } else if (cmd === "send") {
     const a = parseSendArgs(rest);
     const from = (await api("/profile", dir)).emailAddress as string;
@@ -351,7 +379,7 @@ async function main(argv: string[], dir = MAIL_DIR) {
     await api(`/messages/${id}/modify`, dir, modifyBody[cmd]);
     console.log(`${cmd}d ${id}`);
   } else {
-    console.log("usage: gmail.ts login | finish | list [n] [query] | read <id> | send | label <id> <name> | archive <id> | unarchive <id>");
+    console.log("usage: gmail.ts login | finish | list [n] [query] | read <id> | thread <id> | send | label <id> <name> | archive <id> | unarchive <id>");
     process.exit(1);
   }
 }

@@ -176,7 +176,7 @@ export async function sendMail(d: Draft, dir = MAIL_DIR): Promise<void> {
       message: {
         subject: d.subject,
         body: { contentType: "Text", content: d.body },
-        toRecipients: [{ emailAddress: { address: d.to } }],
+        toRecipients: d.to.split(",").map((a) => ({ emailAddress: { address: a.trim() } })),
         from: { emailAddress: { address: d.from } },
       },
       saveToSentItems: true,
