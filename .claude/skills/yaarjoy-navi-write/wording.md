@@ -120,6 +120,39 @@ translation sweeps in its own Bullet by default. Fold two into one Bullet's
 "how" clause only when they show the same competency from the same angle,
 and would otherwise read as one point split across lines.
 
+## Two readers: plain words, the field term beside them (#1230)
+
+A Resume is read top to bottom by a recruiter, a founder and an expert, and
+none of them may stop at a word. This is standing: every rebuild follows it,
+not only one (widens #1046 D8, "for this rebuild"). It changes words, never
+Facts, numbers or claims (#1230 D2). The job seeker, 2026-12-21: "after reading
+the resume ... they can understand completely from top to bottom ... even the
+recruiters, even the business organization, even the CEOs", and "I pointed out
+on the choice of words. vocabulary. sentence construction."
+
+- **A term a non-expert would not know** keeps its name, with a plain gloss
+  beside it at first use, when the posting lists it (#1184 keeps the field's
+  vocabulary: "if I know how to spell apple, dont you think I know how to spell
+  ball"). When the posting does not list it, plain words replace it. The gloss
+  is the one allowed bracket pair of the Bullet, or a short apposition.
+  "Sorted leads by fit and BANT (budget, authority, need, timing)", not "scored
+  leads on BANT".
+- **No noun strings.** Three nouns in a row ("full-cost floor model", "error
+  class validation rule") become a verb and its object: "worked out the lowest
+  price that covers all costs".
+- **No hidden verbs.** "Did an audit of" is "audited"; "did the enrichment" is
+  what the enrichment did.
+- **No reference to something not on the page.** "The flags", "the output", "the
+  providers" and "those leads" name nothing a reader has seen: say what they
+  were ("each mistake the sales director flagged", "4 data tools").
+- **Say what the thing does** before what it is called: "a tool that finds public
+  tenders (buying notices)", not "a tender discovery system".
+- **Sentences**: real verbs, one idea per sentence, a second short sentence
+  beats a long chain of "that" and "with" clauses.
+- **Check**: read the Bullet as someone outside the field. Where they would
+  stop, replace or gloss; where an expert would wince at the plain word, keep
+  the field term beside it.
+
 ## Capability-level wording
 
 A noun may name the parent activity of a done Fact (the level above the

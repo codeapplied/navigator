@@ -19,7 +19,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a system in 3 generations that discovered and logged 19 tenders across portals, with human-in-the-loop verification of extracted fields, and opened deals for 9 of them, 1 reaching shortlist",
+              "text": "Built a tool that finds tenders, the buying notices of public bodies, on portals and saves them to the CRM, with a person checking each detail (human-in-the-loop). 19 logged, 9 became deals, 1 reached the shortlisted stage",
               "facts": [
                 12,
                 13,
@@ -31,7 +31,7 @@
               ]
             },
             {
-              "text": "Developed a 3-stage waterfall enrichment using four providers that turned 7,670 UrbanToronto projects into 634 contacts and 98 of 309 leads with a named contact, for 3 salespeople",
+              "text": "Built a 3-stage lookup (data enrichment) that chains four data tools to find who to call at 7,670 Toronto construction projects. It found 634 contacts and 309 leads, 98 of them with a named person, for 3 salespeople",
               "facts": [
                 233,
                 543,
@@ -43,7 +43,7 @@
               ]
             },
             {
-              "text": "Audited the output against the flags and converted each error class (wrong business type, URLs, duplicate organizations, extra leads) into a validation rule, then checked 437 domains on their websites",
+              "text": "Read every output row and turned each kind of mistake the sales director flagged (wrong business type, bad web addresses, duplicate companies, extra leads) into an automatic check, then checked 437 company websites",
               "facts": [
                 569,
                 570,
@@ -51,7 +51,7 @@
               ]
             },
             {
-              "text": "Qualified inbound leads on fit and BANT into tiers with response-time targets, so sellers prioritized hot ones",
+              "text": "Sorted incoming leads (lead scoring) into hot, warm and cold by fit and BANT, meaning budget, authority, need and timing, with a fast reply expected for the hot ones, so sellers called them first",
               "facts": [
                 242,
                 357,
@@ -63,7 +63,7 @@
               ]
             },
             {
-              "text": "Integrated an AI agent with Pipedrive and Microsoft Teams so reps update records from chat",
+              "text": "Connected an AI agent to the CRM (Pipedrive) and Microsoft Teams, so a sales rep who could not use the CRM now works with it by chatting in Teams",
               "facts": [
                 240,
                 535,
@@ -72,7 +72,7 @@
               ]
             },
             {
-              "text": "Got quotes for 30 units of a hard-to-find circuit breaker within a day, writing to 90 people at 23 distributors, 4 giving price and lead time and the first in 2 hours",
+              "text": "Got price quotes for 30 units of a hard-to-find circuit breaker within a day by emailing 90 people at 23 distributors one by one. 4 sent both price and delivery time, the first within 2 hours",
               "facts": [
                 311,
                 312,
@@ -97,7 +97,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "Generated 2 orders from a live biodegradability demo taken to 150 local companies as one of two interns, with 15% booking a meeting",
+              "text": "Generated 2 orders as one of two interns by taking a live demo of biodegradable products (ones that break down naturally) to 150 local companies, 22 of which booked a meeting",
               "facts": [
                 103,
                 109,
@@ -109,7 +109,7 @@
               ]
             },
             {
-              "text": "Modeled the Amazon full-cost floor at INR 140.56 to 390.11 for 4 pack sizes and benchmarked it versus rivals",
+              "text": "Worked out the lowest Amazon price that still covers all costs, for each of 4 pack sizes (INR 140.56 to 390.11), and compared it with competitors",
               "facts": [
                 44,
                 45,
@@ -122,7 +122,7 @@
               ]
             },
             {
-              "text": "Ran a conjoint willingness-to-pay survey that found certification topped 6 attributes (31%) and guided pricing",
+              "text": "Ran a willingness-to-pay survey (conjoint analysis, where buyers trade features off against price) that found certification mattered most of 6 features, at 31%, and used it to set the live price",
               "facts": [
                 48,
                 51,
@@ -131,7 +131,7 @@
               ]
             },
             {
-              "text": "Correlated listing keywords from competitor titles with Best Seller Rank, rating and reviews in code, then published 10+ SKUs with search position judged to have improved",
+              "text": "Measured in Python which keywords in competitor titles go with a better Best Seller Rank (Amazon's sales ranking), ratings and reviews, then published 10+ listings whose search position was judged to have improved",
               "facts": [
                 87,
                 95,
@@ -139,7 +139,7 @@
               ]
             },
             {
-              "text": "Designed the 5-page brand store with 12 panels, 8 A+ images and About, Mission and Vision copy",
+              "text": "Designed the 5-page Amazon brand store with 12 panels, 8 A+ images (Amazon's extended product pictures) and About, Mission and Vision copy",
               "facts": [
                 66,
                 77,
@@ -159,7 +159,7 @@
           "dates": "2021 - 2022",
           "bullets": [
             {
-              "text": "Synthesized 10+ research papers on FDM 3D printing into optimal PLA lattice settings (45 mm/s speed, 175°C nozzle, 180°C bed) for the dual-degree thesis",
+              "text": "Read and combined 10+ research papers on melted-plastic FDM 3D printing into the best settings for a PLA (a common 3D-printing plastic) lattice, 45 mm/s print speed, 175°C nozzle and 180°C bed, for the dual-degree thesis",
               "facts": [
                 150,
                 151
@@ -203,7 +203,7 @@
           "dates": "Jan 2019",
           "bullets": [
             {
-              "text": "Led the Cultural Core for the closing day, running infrastructure, marketing and sponsorship teams, negotiating Red Bull in as an in-kind sponsor and delivering a multi-stage show for 800 attendees",
+              "text": "Led the Cultural Core (the closing-day team) of the research festival, running infrastructure, marketing and sponsorship teams, getting Red Bull to sponsor with free product and delivering a multi-stage show for 800 attendees",
               "facts": [
                 175,
                 177,
@@ -247,6 +247,7 @@
             "Pipedrive (with API)",
             "HubSpot",
             "Salesforce",
+            "Waterfall enrichment (Clay, Hunter)",
             "Clay",
             "Apollo",
             "LinkedIn Sales Navigator"
