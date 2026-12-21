@@ -303,3 +303,11 @@ test("replySubject adds Re: once, and addressOf reads the address inside angle b
   expect(addressOf("Donta Wade <DontaBernard@gmail.com>")).toBe("dontabernard@gmail.com");
   expect(addressOf("a@b.co")).toBe("a@b.co");
 });
+
+import { replyContextPath, REPLY_HEADERS } from "./gmail";
+test("replyContext asks Gmail for every header the reply check reads, To included (#1216 shipped without it)", () => {
+  const url = replyContextPath("abc123");
+  expect(url.startsWith("/messages/abc123?format=metadata&")).toBe(true);
+  for (const h of ["Message-ID", "References", "From", "To", "Subject", "Date"]) expect(url).toContain(`metadataHeaders=${h}`);
+  expect(REPLY_HEADERS).toContain("To");
+});

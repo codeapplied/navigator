@@ -207,8 +207,12 @@ export async function readMail(id: string, dir = MAIL_DIR): Promise<{ from: stri
 
 // The mail a reply answers (#1201): its thread and Message-ID, read from Gmail. The recipient must be its sender, so a reply can't be
 // pointed at a stranger; the subject is "Re: " plus the original's, which Gmail needs to keep one conversation.
+// Gmail returns only the headers asked for, so a header the reply check reads must be named here (#1216: To was missing, so a
+// reply to a mail the job seeker sent was always refused).
+export const REPLY_HEADERS = ["Message-ID", "References", "From", "To", "Subject", "Date"];
+export const replyContextPath = (id: string) => `/messages/${id}?format=metadata&${REPLY_HEADERS.map((h) => `metadataHeaders=${h}`).join("&")}`;
 export async function replyContext(id: string, dir = MAIL_DIR): Promise<Reply> {
-  const msg = await api(`/messages/${id}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, dir);
+  const msg = await api(replyContextPath(id), dir);
   const h = (name: string) => oneLine(String((msg.payload?.headers ?? []).find((x: any) => String(x.name).toLowerCase() === name.toLowerCase())?.value ?? ""));
   if (!msg.threadId || !h("Message-ID")) throw new Error(`mail ${id} has no thread or Message-ID; can't reply in its conversation`);
   return { id, threadId: msg.threadId, messageId: h("Message-ID"), references: h("References"), from: h("From"), to: h("To"), labels: Array.isArray(msg.labelIds) ? msg.labelIds.map(String) : [], subject: h("Subject"), date: h("Date") };
