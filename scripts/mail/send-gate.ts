@@ -17,8 +17,9 @@ export type Draft = { from: string; to: string; subject: string; body: string; a
 // The only Cc addresses a send may carry: the job seeker's own two mailboxes
 // (2026-12-19, #1187): the IIT Madras alumni one and the IIM Udaipur one,
 // corrected 2026-12-20 (the second was first listed as an alumni.iitm.ac.in
-// address). Anything else is refused, so a typo or a hidden header can't fan
-// out; to add one, change this list in a reviewed PR.
+// address). Anything else in --cc is refused, so a typo or a hidden header can't fan
+// out; to add one, change this list in a reviewed PR. The one other Cc a send may
+// carry is --also-cc: the same person's second address (#1213).
 export const ALLOWED_CC = ["joypal@alumni.iitm.ac.in", "navaneeth.joypal.2024@iimu.ac.in"];
 
 export function checkCc(list: string): string[] {
@@ -105,6 +106,16 @@ export function preview(d: Draft): string {
   return [`From:    ${d.from}`, `To:      ${d.to}`, ...cc, ...reply, `Subject: ${d.subject}`, ...att, ...html, "", d.body, "", `Nothing is sent yet. To send exactly this, run again with: --ok ${draftCode(d)}`].join("\n");
 }
 
+// One extra Cc for the same person's second address (#1213, reverses #1187 D7 in part): one plain address, never a
+// list, never the To or one of the own two, and the --ok code covers it like any Cc. Everything else in --cc stays refused.
+export function checkAlsoCc(also: string, to: string): string {
+  const addr = checkRecipient(also).toLowerCase();
+  if (!/^[a-z0-9._%+'-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(addr)) throw new Error(`--also-cc must be a bare address, got: ${also}`);
+  if (addr === to.toLowerCase()) throw new Error("--also-cc is the same address as --to; refused");
+  if (ALLOWED_CC.includes(addr)) throw new Error("--also-cc is for the person's second address; the own two go in --cc");
+  return addr;
+}
+
 // One recipient per send: a typo can't fan out.
 export function checkRecipient(to: string): string {
   if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) throw new Error(`one plain address in --to, got: ${to}`);
@@ -135,9 +146,12 @@ export function parseSendArgs(argv: string[]): { to: string; subject?: string; b
   const subject = get("subject");
   const bodyFile = get("body-file");
   const replyTo = get("reply-to");
-  if (!to || (!subject && !replyTo) || !bodyFile) throw new Error("usage: send --to <address> (--subject <text> | --reply-to <mail id>) --body-file <file> [--attach <file>] [--cc <own two Cc addresses>] [--html-file <file>] [--ok <code>]");
+  if (!to || (!subject && !replyTo) || !bodyFile) throw new Error("usage: send --to <address> (--subject <text> | --reply-to <mail id>) --body-file <file> [--attach <file>] [--cc <own two Cc addresses>] [--also-cc <the person's second address>] [--html-file <file>] [--ok <code>]");
   if (replyTo && subject) throw new Error("--reply-to sets the subject itself (Re: the original); drop --subject");
   if (argv.filter((a) => a === "--attach").length > 1) throw new Error("one --attach per send");
-  const cc = get("cc");
-  return { to: checkRecipient(to), ...(subject ? { subject } : {}), ...(replyTo ? { replyTo } : {}), bodyFile, attach: get("attach"), ok: get("ok"), ...(cc ? { cc: checkCc(cc) } : {}), ...(get("html-file") ? { htmlFile: get("html-file") } : {}) };
+  if (argv.filter((a) => a === "--also-cc").length > 1) throw new Error("one --also-cc per send");
+  const own = get("cc");
+  const also = get("also-cc");
+  const cc = [...(own ? checkCc(own) : []), ...(also ? [checkAlsoCc(also, to)] : [])];
+  return { to: checkRecipient(to), ...(subject ? { subject } : {}), ...(replyTo ? { replyTo } : {}), bodyFile, attach: get("attach"), ok: get("ok"), ...(cc.length ? { cc } : {}), ...(get("html-file") ? { htmlFile: get("html-file") } : {}) };
 }

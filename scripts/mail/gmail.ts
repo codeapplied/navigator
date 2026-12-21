@@ -5,7 +5,7 @@
 //   bun scripts/mail/gmail.ts login          print the sign-in link
 //   bun scripts/mail/gmail.ts finish         read the redirected address on stdin, save the token
 //   bun scripts/mail/gmail.ts list [n] [q]   the last n mails (default 5), newest first, each with its id; reads only
-//   bun scripts/mail/gmail.ts send --to <a> (--subject <s> | --reply-to <mail id>) --body-file <f> [--attach <file>] [--ok <code>]   preview, then send on the code (#740); one file up to 5 MB
+//   bun scripts/mail/gmail.ts send --to <a> (--subject <s> | --reply-to <mail id>) --body-file <f> [--attach <file>] [--cc <own two>] [--also-cc <the person's second address>] [--ok <code>]   preview, then send on the code (#740); one file up to 5 MB
 //   bun scripts/mail/gmail.ts label <id> <name>   add a label, made when missing
 //   bun scripts/mail/gmail.ts archive <id>        take the mail out of the Inbox
 //   bun scripts/mail/gmail.ts unarchive <id>      put it back in the Inbox
