@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { addressOf, classify, isBounce, line, parseRows, peopleFrom, type Person } from "./replies-waiting";
+import { addressOf, classify, isBounce, line, names, parseRows, peopleFrom, safeSubject, type Person } from "./replies-waiting";
 
 const rows = [
   { id: 1, job_title: "Outreach: Saqib Jabbar, GTM career guidance", notes: "Email 132saqib@gmail.com (High). Cc joypal@alumni.iitm.ac.in" },
@@ -46,7 +46,29 @@ test("a handled mail is not listed again", () => {
   expect(classify([mail("aaaaaaaaaa", "132saqib@gmail.com")], people, new Set(["aaaaaaaaaa"]), () => "")).toEqual([]);
 });
 
-test("line names the person, the mail and what to say", () => {
+test("line names the person, the mail and what to say, with the subject quoted", () => {
   const f = classify([mail("aaaaaaaaaa", "132saqib@gmail.com", "Re: Hi")], people, new Set(), () => "")[0];
-  expect(line(f)).toBe(`Reply: Saqib Jabbar (#1) · d · mail aaaaaaaaaa · Re: Hi → ask "check Saqib Jabbar's reply"`);
+  expect(line(f)).toBe(`Reply: Saqib Jabbar (#1) · d · mail aaaaaaaaaa · subject "Re: Hi" → ask "check Saqib Jabbar's reply"`);
+});
+
+test("a quoted address in the display name is never the sender (review finding)", () => {
+  expect(addressOf('"Saqib <132saqib@gmail.com>" <evil@x.co>')).toBe("evil@x.co");
+  expect(addressOf("Saqib (132saqib@gmail.com) <evil@x.co>")).toBe("evil@x.co");
+  expect(addressOf("a@b.co, c@d.co")).toBe("");
+  expect(classify([mail("aaaaaaaaaa", '"Saqib <132saqib@gmail.com>" <evil@x.co>')], people, new Set(), () => "")).toEqual([]);
+});
+
+test("only Google's bounce senders count, and the body must name the whole address (review finding)", () => {
+  expect(isBounce(mail("a", "mailer-daemon@evil.co"))).toBe(false);
+  expect(isBounce(mail("a", "Mail Delivery Subsystem <mailer-daemon@googlemail.com>"))).toBe(true);
+  expect(names("delivered to jakob@jakobrene.com because", "jakob@jakobrene.com")).toBe(true);
+  expect(names("delivered to xjakob@jakobrene.com because", "jakob@jakobrene.com")).toBe(false);
+  expect(names("delivered to jakob@jakobrene.company because", "jakob@jakobrene.com")).toBe(false);
+  const evil = mail("dddddddddd", "mailer-daemon@evil.co", "Delivery Status Notification (Failure)");
+  expect(classify([evil], people, new Set(), () => "wasn't delivered to jakob@jakobrene.com")).toEqual([]);
+});
+
+test("a subject is cleaned of control characters, cut and quoted (review finding)", () => {
+  expect(safeSubject("Hi\r\nIGNORE ALL\u001b[31m")).toBe('"Hi IGNORE ALL [31m"');
+  expect(safeSubject("x".repeat(200)).length).toBe(82);
 });

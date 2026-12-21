@@ -7,7 +7,7 @@ import { existsSync, appendFileSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { DATA_DIR, NAVIGATOR_DB, openDb } from "../data-dir";
-import { ALLOWED_CC } from "../mail/send-gate";
+import { ALLOWED_CC, addressesIn } from "../mail/send-gate";
 
 const NAVI_MAIL = "/home/joy/.local/bin/navi-mail";
 const SEEN = join(DATA_DIR, "outreach-replies-seen.txt");
@@ -41,13 +41,28 @@ export function parseRows(text: string): MailRow[] {
   return rows;
 }
 
-/** The address in a From header: the one inside the angle brackets, else the bare value, lower-cased. */
+/** The one address of a From header, read by the send gate's strict parser (quoted names, comments and several brackets give none),
+ * lower-cased; "" when the header holds no single address. A display name like "bob@x.co" <evil@y.co> is never the sender. */
 export function addressOf(from: string): string {
-  const m = /<([^<>]+)>/.exec(from);
-  return (m ? m[1] : from).trim().toLowerCase();
+  const all = addressesIn(from);
+  return all.length === 1 ? all[0] : "";
 }
 
-export const isBounce = (r: MailRow) => /^(mailer-daemon|postmaster)@/.test(addressOf(r.from));
+/** Google's own bounce senders only: another domain's mailer-daemon is an ordinary mail. */
+export const BOUNCE_SENDERS = new Set(["mailer-daemon@googlemail.com", "mailer-daemon@google.com"]);
+export const isBounce = (r: MailRow) => BOUNCE_SENDERS.has(addressOf(r.from));
+
+/** True when the body names the address as a whole address, not as part of a longer one. */
+export function names(body: string, address: string): boolean {
+  const escaped = address.replace(/[.*+?^${}()|[\]\\]/g, (c) => "\\" + c);
+  return new RegExp(`(^|[^a-z0-9._%+'@-])${escaped}($|[^a-z0-9.%+'@-]|\\.($|[^a-z0-9]))`).test(body);
+}
+
+/** A subject is outside text: control characters and line breaks removed, cut to 80 characters, shown in quotes. */
+export function safeSubject(s: string): string {
+  const clean = s.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ").replace(/\s+/g, " ").trim();
+  return JSON.stringify(clean.length > 80 ? clean.slice(0, 79) + "…" : clean);
+}
 
 export type Finding = { kind: "Reply" | "Bounce"; person: Person; row: MailRow };
 
@@ -58,7 +73,7 @@ export function classify(rows: MailRow[], people: Person[], seen: Set<string>, b
     if (seen.has(row.id)) continue;
     if (isBounce(row)) {
       const body = bounceBody(row.id).toLowerCase();
-      const person = people.find((p) => p.addresses.some((a) => body.includes(a)));
+      const person = people.find((p) => p.addresses.some((a) => names(body, a)));
       if (person) found.push({ kind: "Bounce", person, row });
       continue;
     }
@@ -70,7 +85,7 @@ export function classify(rows: MailRow[], people: Person[], seen: Set<string>, b
 }
 
 export const line = (f: Finding) =>
-  `${f.kind}: ${f.person.name} (#${f.person.id}) · ${f.row.date} · mail ${f.row.id} · ${f.row.subject} → ask "check ${f.person.name}'s ${f.kind === "Reply" ? "reply" : "bounce"}"`;
+  `${f.kind}: ${f.person.name} (#${f.person.id}) · ${f.row.date} · mail ${f.row.id} · subject ${safeSubject(f.row.subject)} → ask "check ${f.person.name}'s ${f.kind === "Reply" ? "reply" : "bounce"}"`;
 
 const run = (args: string[]) => {
   const r = spawnSync(NAVI_MAIL, args, { encoding: "utf8" });
