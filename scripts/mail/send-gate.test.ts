@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { checkAlsoCc, checkOk, checkRecipient, draftCode, parseSendArgs, preview, type Draft } from "./send-gate";
+import { checkReplyRecipient, checkAlsoCc, checkOk, checkRecipient, draftCode, parseSendArgs, preview, type Draft } from "./send-gate";
 
 const d: Draft = { from: "job@outlook.in", to: "me@example.com", subject: "Test", body: "Hello\nthere" };
 
@@ -156,4 +156,18 @@ test("--also-cc is one plain address: no list, no repeat, not the To, not an own
   expect(() => parseSendArgs([...base, "--cc", "x@y.co", "--also-cc", "z@y.co"])).toThrow("own two Cc addresses");
   for (const bad of ["<x@y.co>", "a:x@y.co", "x@y.co>", "x@y.co(c)", "\"x\"@y.co", `<${ALLOWED_CC[0]}>`, "<a@b.co>"]) expect(() => parseSendArgs([...base, "--also-cc", bad])).toThrow();
   expect(() => checkAlsoCc("a line\nbreak@y.co", "a@b.co")).toThrow();
+});
+
+test("a reply goes to the mail's sender; a mail the job seeker sent can be answered to one of its recipients, never anyone else (#1216)", () => {
+  const own = "me@gmail.com";
+  const received = { id: "r1", from: "Donta Wade <donta@x.com>", to: "me@gmail.com" };
+  const sent = { id: "s1", from: "Navaneeth <me@gmail.com>", to: "Prasad Vite <prasad@x.com>, other@y.com" };
+  expect(() => checkReplyRecipient(received, "Donta@X.com", own)).not.toThrow();
+  expect(() => checkReplyRecipient(received, "other@y.com", own)).toThrow("must be the sender");
+  expect(() => checkReplyRecipient(received, "me@gmail.com", own)).toThrow("must be the sender"); // my own address is a recipient, but the mail was not mine
+  expect(() => checkReplyRecipient(sent, "prasad@x.com", own)).not.toThrow();
+  expect(() => checkReplyRecipient(sent, "me@gmail.com", own)).not.toThrow(); // the sender is me
+  expect(() => checkReplyRecipient(sent, "stranger@z.com", own)).toThrow("one of its recipients");
+  expect(() => checkReplyRecipient({ id: "s2", from: "me@gmail.com" }, "prasad@x.com", own)).toThrow(); // no To header recorded
+  expect(() => checkReplyRecipient({ id: "s3", from: "Evil <evil@z.com>", to: "me@gmail.com" }, "me@gmail.com", own)).toThrow();
 });

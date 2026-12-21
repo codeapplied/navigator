@@ -16,7 +16,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { GMAIL_SIGNIN, istDate, setExpires, VM_SETUP } from "../keys-expiring";
-import { checkHeaderText, checkHtml, checkOk, type Draft, parseSendArgs, preview, readAttachment, type Reply } from "./send-gate";
+import { checkHeaderText, checkHtml, checkOk, type Draft, parseSendArgs, preview, readAttachment, type Reply, checkReplyRecipient } from "./send-gate";
 
 export const MAIL_DIR = process.env.NAVIGATOR_MAIL_DIR ?? "/home/joy/.config/navigator-mail";
 export const SCOPE = "https://www.googleapis.com/auth/gmail.modify";
@@ -161,7 +161,7 @@ export async function listMails(n = 5, q = "", dir = MAIL_DIR): Promise<Row[]> {
   const list = await api(`/messages?maxResults=${n}${q ? `&q=${encodeURIComponent(q)}` : ""}`, dir);
   const rows: Row[] = [];
   for (const m of (list.messages ?? []) as { id: string }[]) {
-    const msg = await api(`/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, dir);
+    const msg = await api(`/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`, dir);
     const h = (name: string) => (msg.payload?.headers ?? []).find((x: any) => x.name === name)?.value ?? "";
     rows.push({ id: m.id, date: h("Date"), from: h("From"), subject: h("Subject") });
   }
@@ -211,7 +211,7 @@ export async function replyContext(id: string, dir = MAIL_DIR): Promise<Reply> {
   const msg = await api(`/messages/${id}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, dir);
   const h = (name: string) => oneLine(String((msg.payload?.headers ?? []).find((x: any) => String(x.name).toLowerCase() === name.toLowerCase())?.value ?? ""));
   if (!msg.threadId || !h("Message-ID")) throw new Error(`mail ${id} has no thread or Message-ID; can't reply in its conversation`);
-  return { id, threadId: msg.threadId, messageId: h("Message-ID"), references: h("References"), from: h("From"), subject: h("Subject"), date: h("Date") };
+  return { id, threadId: msg.threadId, messageId: h("Message-ID"), references: h("References"), from: h("From"), to: h("To"), subject: h("Subject"), date: h("Date") };
 }
 export const replySubject = (s: string) => (/^re:/i.test(s.trim()) ? s.trim() : `Re: ${s.trim()}`);
 export const addressOf = (from: string) => (from.match(/<([^<>]+)>/)?.[1] ?? from).trim().toLowerCase();
@@ -319,7 +319,7 @@ async function main(argv: string[], dir = MAIL_DIR) {
     const a = parseSendArgs(rest);
     const from = (await api("/profile", dir)).emailAddress as string;
     const reply = a.replyTo ? await replyContext(checkId(a.replyTo), dir) : undefined;
-    if (reply && addressOf(reply.from) !== a.to.toLowerCase()) throw new Error(`--to must be the sender of mail ${reply.id} (${addressOf(reply.from)}); refused`);
+    if (reply) checkReplyRecipient(reply, a.to, from);
     const draft: Draft = {
       from, to: a.to, subject: reply ? replySubject(reply.subject) : a.subject!, ...(reply ? { reply } : {}), body: readFileSync(a.bodyFile, "utf8").replace(/\n$/, ""),
       ...(a.attach ? { attachment: readAttachment(a.attach) } : {}),

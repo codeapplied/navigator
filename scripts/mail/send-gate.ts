@@ -11,7 +11,7 @@ import { basename } from "node:path";
 export type Attachment = { name: string; data: Buffer; sha256: string };
 // A reply carries the mail it answers: its id, thread and Message-ID, so Gmail keeps one conversation (#1201). The code covers the
 // id, thread and Message-ID, so a reply to another mail can never ride on an old yes.
-export type Reply = { id: string; threadId: string; messageId: string; references: string; from: string; subject: string; date: string };
+export type Reply = { id: string; threadId: string; messageId: string; references: string; from: string; to?: string; subject: string; date: string };
 export type Draft = { from: string; to: string; subject: string; body: string; attachment?: Attachment; cc?: string[]; html?: string; reply?: Reply };
 
 // The only Cc addresses a send may carry: the job seeker's own two mailboxes
@@ -114,6 +114,18 @@ export function checkAlsoCc(also: string, to: string): string {
   if (addr === to.toLowerCase()) throw new Error("--also-cc is the same address as --to; refused");
   if (ALLOWED_CC.includes(addr)) throw new Error("--also-cc is for the person's second address; the own two go in --cc");
   return addr;
+}
+
+// Who a reply may go to (#1201, partly reversed by #1216): the sender of the mail it answers; or, when the job seeker's own
+// account sent that mail, one of the people it was sent to, so a follow-up joins the same conversation. Never anyone else.
+const ADDR = /[^\s<>,;"()]+@[^\s<>,;"()]+/g;
+export const addressesIn = (header: string): string[] => (header.match(ADDR) ?? []).map((a) => a.toLowerCase());
+export function checkReplyRecipient(reply: Pick<Reply, "id" | "from" | "to">, to: string, ownAddress: string): void {
+  const target = to.toLowerCase();
+  const sender = addressesIn(reply.from)[0] ?? "";
+  if (sender === target) return;
+  if (sender === ownAddress.toLowerCase() && addressesIn(reply.to ?? "").includes(target)) return;
+  throw new Error(`--to must be the sender of mail ${reply.id} (${sender}), or one of its recipients when you sent it; refused`);
 }
 
 // One recipient per send: a typo can't fan out.
