@@ -16,9 +16,12 @@ Done when you hold the name, the resume link, the profile link, and a past or cu
 
 ## 2. Check, three ways
 
-1. **No repeat**: search `applications` for the name and the profile link (`sqlite3 -readonly -safe /home/joy/navigator-data/navigator.db`) and, for a 1st-degree profile, open the LinkedIn message window: an empty "New message" means no earlier thread. For a 2nd or 3rd-degree profile, look for "Pending" on the profile. A hit stops the run: say what was sent and when.
-2. **The address**: take the email from the saved `resume.txt`. High confidence when their own site prints the same address; Medium when only the resume does. Say which. Skip addresses from data-broker pages.
-3. **The page**: open the LinkedIn profile in the job seeker's Chrome (they sign in themselves) and read the current headline, location and degree of connection. A resume can be months older than the page: on a mismatch, show both. When the page cannot be read (404, a hang), close the tab, run `bun scripts/browser-doctor.ts`, try once more by search, then stop and show the job seeker.
+1. **No repeat**: search `applications` for the name and the profile link (`sqlite3 -readonly -safe /home/joy/navigator-data/navigator.db`) and read the page itself: a 1st-degree profile's LinkedIn message window ("New message" empty means no earlier thread), a 2nd or 3rd-degree profile's "Pending". The job seeker also writes and invites by hand, so the page can hold a touch the log lacks (found 2026-12-21: three pending requests, one earlier message). Log it from what the page shows, with the sender and date "not recorded", then:
+   - **A pending request** is touch 1 already (the job seeker's word, 2026-12-21). Leave it in place, never withdrawn (the job seeker's word). A message to a non-connection needs Premium, a purchase nobody approved (checked 2026-12-21: LinkedIn showed a Premium offer in place of a compose box). Go to touch 2, whose email says it follows the connection request.
+   - **An earlier message in a 1st-degree thread**: stop and show its text and date; a follow-up on both channels is the job seeker's call.
+   - **Any other hit in `applications`** stops the run: say what was sent and when.
+2. **The address**: take the email from the saved `resume.txt`. High confidence when their own site prints the same address; Medium when only the resume does. Say which. Skip addresses from data-broker pages. A site that scrambles its address against bots (a `data-cfemail` code) still prints it: decode what their own page prints.
+3. **The page**: open the LinkedIn profile in the job seeker's Chrome (they sign in themselves) and read the current headline, location and degree of connection, then the whole page: About, current and earlier roles, recent posts and featured items, and the person's own site and résumé. Collect the data points for step 3's angle note (a line in their own words, a number, a move between roles). A resume can be months older than the page: on a mismatch, show both. When the page cannot be read (404, a hang), close the tab, run `bun scripts/browser-doctor.ts`, try once more by search, then stop and show the job seeker; a search hit with a different job than the resume is unconfirmed.
 
 Done when the table of name, title now, address, confidence and degree is shown, and nothing in it contradicts the pick.
 
@@ -30,13 +33,22 @@ Done when the table of name, title now, address, confidence and degree is shown,
 | 2nd or 3rd, notes left | A note of at most 200 characters. |
 | 2nd or 3rd, no notes left | A plain connection request with no note, sent on the standing word of the job seeker (2026-12-20). |
 
-**The message** carries, in this order: who you are, how you found them (their resume was among the 92 public GTM resumes read), one thing they published for readers (a post, a page of their site, a talk), named and quoted word for word, one honest line of your own work that touches it, one question about their experience, and the ask: 20 minutes on a call at a time they pick. Draft it in the voice below, show it with its character count, and type it only after the job seeker's go on it.
+**The angle note** comes first, for every person and before any text, written from the page read in step 2 (the job seeker, 2026-12-21: no message is the same one sent to everyone):
+
+- what you read, and the one or two data points you will use: a line in their own words, word for word; a number or a move in their path, as they published it;
+- the job seeker's Fact that touches their work, chosen from their work each time; the line is left out when no Fact fits honestly;
+- the question their path raises, which is the question of the text;
+- what you leave out, and why (private or pieced-together facts, a school or ranking, claims no Fact of the job seeker's backs).
+
+Show the angle note with the draft: the job seeker judges the angle before the words.
+
+**The message** carries, in this order: who you are, how you found them (their resume was among the 92 public GTM resumes read), the angle note's data points, named and quoted word for word, one honest line of your own work, the Fact the angle note chose, the angle note's question, and the ask: 20 minutes on a call at a time they pick. Draft it in the voice below, show it with its character count, and type it only after the job seeker's go on it.
 
 **The note** is the same, cut to 200 characters. Connect sits under More for a 3rd-degree profile. Read "N personalized invitations remaining" in the box and ask before spending the last one. When no Connect exists (Follow only), stop and show the job seeker; touch 2 then goes out as the first contact, its email naming no LinkedIn touch.
 
 **Typing**: type a message with line breaks inside the text and never press Enter. Check which message box is yours when a conversation window is already open, so nothing lands in another person's thread. Show the filled box, press Send once on the job seeker's go for that box, and confirm the result: the toast "Invitation sent to <name>", or your message in the thread with its sent tick.
 
-Log it: an `applications` row (status `prospect`, company, job_title `Outreach: <name>, GTM career guidance`, job_url the profile) and, when text went out, one `outreach_message` through `logDocument` and `markSent` (`yaarjoy-navi-write`, step 9; facts cited only where the text claims a Fact). A plain request has no text: the row's notes say "no note".
+Log it: an `applications` row (status `prospect`, company, job_title `Outreach: <name>, GTM career guidance`, job_url the profile) and, when text went out, one `outreach_message` through `logDocument` and `markSent` (`yaarjoy-navi-write`, step 9; facts cited only where the text claims a Fact). A plain request has no text: the row's notes say "no note". The row's notes also hold the person's LinkedIn, site and résumé addresses and the address's confidence, so the job seeker can open the person without asking.
 
 Done when the toast or the sent tick was seen and the rows read back.
 
@@ -48,11 +60,14 @@ Draft the email only after touch 1 has settled: the toast or the sent tick seen 
 |---|---|
 | Message or note | One line from their own work to show you read it; what you built in one honest sentence only if the LinkedIn text did not say it. |
 | Plain request, no note | The full why and how-found (the 92 resumes), one line from their own work, what you built in one honest sentence: the request carried none of it. |
+| Pending request found | The same as the plain request, saying it follows the connection request. |
 | None (Follow only) | The same as the plain request, naming no LinkedIn touch. |
 
-Every version ends with 20 minutes and "send me any two times, or a window".
+Every version ends with 20 minutes and "send me any two times, or a window". Each email is written from that person's page, by the angle note of step 3: its own quote, data point, matching Fact, question and subject line; only the ask and the signature repeat between people.
 
-Draft the email (the voice below). Cc the job seeker's two own addresses (`ALLOWED_CC` in `scripts/mail/send-gate.ts`: the IIT Madras alumni one and the IIM Udaipur one), signature links for LinkedIn and WhatsApp, both read from the `profile` table in `navigator.db` (the phone becomes a `https://wa.me/<digits>` link): the plain part writes each as `LinkedIn (https://www.linkedin.com/in/<handle>)` and `WhatsApp <phone> (https://wa.me/<digits>)`, the HTML shows the same words linked and nothing else, or the gate refuses it. An `&` in a quote is `&amp;` in the HTML part. Write the text and HTML files under `/home/joy/navigator-data/drafts/issue-1190/`. Send through `/home/joy/.local/bin/navi-mail gmail send --cc ... --html-file ...`: show the preview and its code (`.claude/rules/mail.md`), and run again with `--ok <code>` on the job seeker's go. A changed word or Cc makes a new code. When the tool is down, the compose window route is the fallback: open Gmail's compose link in their Chrome, check it by screenshot against the approved text, Cc only those two addresses (the window has no gate), press Send on their go.
+**Links** (the job seeker, 2026-12-21): so the person and the job seeker can open each other's pages from the mail, the greeting's name links to the person's LinkedIn profile, and the words that point at their site or résumé ("your site", "your résumé") link to that page. The plain part writes each as `words (https://...)` like the signature, and the HTML links the same words. A LinkedIn message carries no link: the thread sits on their profile.
+
+Draft the email (the voice below). Cc the job seeker's two own addresses (`ALLOWED_CC` in `scripts/mail/send-gate.ts`: the IIT Madras alumni one and the IIM Udaipur one), signature links for LinkedIn and WhatsApp, both read from the `profile` table in `navigator.db` (the phone becomes a `https://wa.me/<digits>` link): the plain part writes each as `LinkedIn (https://www.linkedin.com/in/<handle>)` and `WhatsApp <phone> (https://wa.me/<digits>)`, the HTML shows the same words linked and nothing else, or the gate refuses it. An `&` in a quote is `&amp;` in the HTML part. Write the text and HTML files under `/home/joy/navigator-data/drafts/issue-1190/`. Send through `/home/joy/.local/bin/navi-mail gmail send --cc <first>,<second> --html-file ...` (both Cc addresses in one comma-separated flag: a second `--cc` flag is dropped, checked 2026-12-21): show the preview and its code (`.claude/rules/mail.md`), and run again with `--ok <code>` on the job seeker's go. A changed word or Cc makes a new code. When the tool is down, the compose window route is the fallback: open Gmail's compose link in their Chrome, check it by screenshot against the approved text, Cc only those two addresses (the window has no gate), press Send on their go.
 
 Log it as a second `outreach_message` on the same `applications` row and append one line to the row's notes. Done when Gmail or the tool says sent and the log row reads back.
 
