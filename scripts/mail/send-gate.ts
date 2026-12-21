@@ -11,7 +11,7 @@ import { basename } from "node:path";
 export type Attachment = { name: string; data: Buffer; sha256: string };
 // A reply carries the mail it answers: its id, thread and Message-ID, so Gmail keeps one conversation (#1201). The code covers the
 // id, thread and Message-ID, so a reply to another mail can never ride on an old yes.
-export type Reply = { id: string; threadId: string; messageId: string; references: string; from: string; to?: string; subject: string; date: string };
+export type Reply = { id: string; threadId: string; messageId: string; references: string; from: string; to?: string; labels?: string[]; subject: string; date: string };
 export type Draft = { from: string; to: string; subject: string; body: string; attachment?: Attachment; cc?: string[]; html?: string; reply?: Reply };
 
 // The only Cc addresses a send may carry: the job seeker's own two mailboxes
@@ -118,31 +118,47 @@ export function checkAlsoCc(also: string, to: string): string {
 
 // Who a reply may go to (#1201, partly reversed by #1216): the sender of the mail it answers; or, when the job seeker's own
 // account sent that mail, one of the people it was sent to, so a follow-up joins the same conversation. Never anyone else.
-// Addresses of a From or To header, one per entry: entries split on commas outside quotes; an entry's address is the one in
-// its angle brackets, else the bare value, so a display name like "evil@x.com" <real@y.com> never counts (review of #1217).
-const BARE = /^[^\s@,;<>()"]+@[^\s@,;<>()"]+$/;
+// Addresses of a From or To header, one per entry (reviews of #1217 and #1218). A small RFC 5322 reader: entries split on commas
+// outside quotes and comments; a backslash escapes the next character; quoted strings and (comments) are dropped before the
+// address is read; an entry's address is the one inside its single pair of angle brackets, else the bare value. Anything the
+// reader cannot be sure of (an unbalanced quote or comment, more than one bracket pair, an invalid address) makes the whole
+// header read as no address, so the check that uses it refuses. A display name like "evil@x.com" <real@y.com> never counts.
+const BARE = /^[^\s@,;<>()"\\]+@[^\s@,;<>()"\\]+$/;
 export function addressesIn(header: string): string[] {
-  const parts: string[] = [];
+  const entries: string[] = [];
   let cur = "";
   let quoted = false;
-  for (const ch of header) {
-    if (ch === '"') quoted = !quoted;
-    if (ch === "," && !quoted) { parts.push(cur); cur = ""; } else cur += ch;
+  let depth = 0;
+  for (let i = 0; i < header.length; i++) {
+    const ch = header[i];
+    if (ch === "\\") { i++; if (!quoted && depth === 0) cur += " "; continue; } // an escaped character is never structure
+    if (quoted) { if (ch === '"') { quoted = false; cur += " "; } continue; }
+    if (depth > 0) { if (ch === "(") depth++; else if (ch === ")") depth--; if (depth === 0) cur += " "; continue; }
+    if (ch === '"') { quoted = true; continue; }
+    if (ch === "(") { depth = 1; continue; }
+    if (ch === ",") { entries.push(cur); cur = ""; continue; }
+    cur += ch;
   }
-  parts.push(cur);
+  if (quoted || depth > 0) return [];
+  entries.push(cur);
   const out: string[] = [];
-  for (const part of parts) {
-    const bracket = /<([^<>]*)>/.exec(part);
-    const addr = (bracket ? bracket[1] : part.replace(/"[^"]*"/g, "")).trim().toLowerCase();
-    if (BARE.test(addr)) out.push(addr);
+  for (const e of entries) {
+    const opens = (e.match(/</g) ?? []).length;
+    const closes = (e.match(/>/g) ?? []).length;
+    if (opens !== closes || opens > 1) return [];
+    const m = opens === 1 ? /<([^<>]*)>/.exec(e) : null;
+    const addr = (m ? m[1] : e).trim().toLowerCase();
+    if (!BARE.test(addr)) return [];
+    out.push(addr);
   }
   return out;
 }
-export function checkReplyRecipient(reply: Pick<Reply, "id" | "from" | "to">, to: string, ownAddress: string): void {
+export function checkReplyRecipient(reply: Pick<Reply, "id" | "from" | "to" | "labels">, to: string, ownAddress: string): void {
   const target = to.toLowerCase();
   const sender = addressesIn(reply.from)[0] ?? "";
-  if (sender === target) return;
-  if (sender === ownAddress.toLowerCase() && addressesIn(reply.to ?? "").includes(target)) return;
+  if (sender && sender === target) return;
+  // Sent by the job seeker only when Gmail itself filed it under SENT as well as the From header saying so.
+  if (sender && sender === ownAddress.toLowerCase() && reply.labels?.includes("SENT") && addressesIn(reply.to ?? "").includes(target)) return;
   throw new Error(`--to must be the sender of mail ${reply.id} (${sender}), or one of its recipients when you sent it; refused`);
 }
 

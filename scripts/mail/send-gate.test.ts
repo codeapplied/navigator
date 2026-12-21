@@ -161,15 +161,15 @@ test("--also-cc is one plain address: no list, no repeat, not the To, not an own
 test("a reply goes to the mail's sender; a mail the job seeker sent can be answered to one of its recipients, never anyone else (#1216)", () => {
   const own = "me@gmail.com";
   const received = { id: "r1", from: "Donta Wade <donta@x.com>", to: "me@gmail.com" };
-  const sent = { id: "s1", from: "Navaneeth <me@gmail.com>", to: "Prasad Vite <prasad@x.com>, other@y.com" };
+  const sent = { id: "s1", from: "Navaneeth <me@gmail.com>", to: "Prasad Vite <prasad@x.com>, other@y.com", labels: ["SENT"] };
   expect(() => checkReplyRecipient(received, "Donta@X.com", own)).not.toThrow();
   expect(() => checkReplyRecipient(received, "other@y.com", own)).toThrow("must be the sender");
   expect(() => checkReplyRecipient(received, "me@gmail.com", own)).toThrow("must be the sender"); // my own address is a recipient, but the mail was not mine
   expect(() => checkReplyRecipient(sent, "prasad@x.com", own)).not.toThrow();
   expect(() => checkReplyRecipient(sent, "me@gmail.com", own)).not.toThrow(); // the sender is me
   expect(() => checkReplyRecipient(sent, "stranger@z.com", own)).toThrow("one of its recipients");
-  expect(() => checkReplyRecipient({ id: "s2", from: "me@gmail.com" }, "prasad@x.com", own)).toThrow(); // no To header recorded
-  expect(() => checkReplyRecipient({ id: "s3", from: "Evil <evil@z.com>", to: "me@gmail.com" }, "me@gmail.com", own)).toThrow();
+  expect(() => checkReplyRecipient({ id: "s2", from: "me@gmail.com", labels: ["SENT"] }, "prasad@x.com", own)).toThrow(); // no To header recorded
+  expect(() => checkReplyRecipient({ id: "s3", from: "Evil <evil@z.com>", to: "me@gmail.com", labels: ["SENT"] }, "me@gmail.com", own)).toThrow();
 });
 
 test("a display name never counts as an address: only the bracketed address or the bare value does (review of #1217)", () => {
@@ -180,6 +180,23 @@ test("a display name never counts as an address: only the bracketed address or t
   const spoof = { id: "x1", from: '"me@gmail.com" <real@y.com>', to: "victim@z.com" };
   expect(() => checkReplyRecipient(spoof, "victim@z.com", own)).toThrow("must be the sender");
   expect(() => checkReplyRecipient(spoof, "real@y.com", own)).not.toThrow();
-  expect(() => checkReplyRecipient({ id: "x2", from: "Me <me@gmail.com>", to: '"hidden@z.com" <shown@z.com>' }, "hidden@z.com", own)).toThrow("one of its recipients");
-  expect(() => checkReplyRecipient({ id: "x3", from: "Me <me@gmail.com>", to: '"hidden@z.com" <shown@z.com>' }, "shown@z.com", own)).not.toThrow();
+  expect(() => checkReplyRecipient({ id: "x2", from: "Me <me@gmail.com>", labels: ["SENT"], to: '"hidden@z.com" <shown@z.com>' }, "hidden@z.com", own)).toThrow("one of its recipients");
+  expect(() => checkReplyRecipient({ id: "x3", from: "Me <me@gmail.com>", labels: ["SENT"], to: '"hidden@z.com" <shown@z.com>' }, "shown@z.com", own)).not.toThrow();
+});
+
+test("an escaped quote, a comment, an unbalanced quote or two bracket pairs never yield an address (#1218)", () => {
+  expect(addressesIn('"x\\" <me@gmail.com>" <attacker@z.com>')).toEqual(["attacker@z.com"]);
+  expect(addressesIn("Real (me@gmail.com) <real@y.com>")).toEqual(["real@y.com"]);
+  expect(addressesIn('"unbalanced <me@gmail.com>')).toEqual([]);
+  expect(addressesIn("A <a@x.com> <me@gmail.com>")).toEqual([]);
+  expect(addressesIn("Name <a@x.com>, <b@y.com")).toEqual([]);
+  expect(addressesIn("plain@x.com")).toEqual(["plain@x.com"]);
+});
+
+test("a mail counts as sent by the job seeker only with Gmail's SENT label (#1218)", () => {
+  const own = "me@gmail.com";
+  const spoofed = { id: "p1", from: "Me <me@gmail.com>", to: "victim@z.com" }; // From says me, but Gmail never filed it under SENT
+  expect(() => checkReplyRecipient(spoofed, "victim@z.com", own)).toThrow("one of its recipients");
+  expect(() => checkReplyRecipient({ ...spoofed, labels: ["INBOX"] }, "victim@z.com", own)).toThrow();
+  expect(() => checkReplyRecipient({ ...spoofed, labels: ["SENT"] }, "victim@z.com", own)).not.toThrow();
 });

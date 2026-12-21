@@ -211,7 +211,7 @@ export async function replyContext(id: string, dir = MAIL_DIR): Promise<Reply> {
   const msg = await api(`/messages/${id}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, dir);
   const h = (name: string) => oneLine(String((msg.payload?.headers ?? []).find((x: any) => String(x.name).toLowerCase() === name.toLowerCase())?.value ?? ""));
   if (!msg.threadId || !h("Message-ID")) throw new Error(`mail ${id} has no thread or Message-ID; can't reply in its conversation`);
-  return { id, threadId: msg.threadId, messageId: h("Message-ID"), references: h("References"), from: h("From"), to: h("To"), subject: h("Subject"), date: h("Date") };
+  return { id, threadId: msg.threadId, messageId: h("Message-ID"), references: h("References"), from: h("From"), to: h("To"), labels: Array.isArray(msg.labelIds) ? msg.labelIds.map(String) : [], subject: h("Subject"), date: h("Date") };
 }
 export const replySubject = (s: string) => (/^re:/i.test(s.trim()) ? s.trim() : `Re: ${s.trim()}`);
 export const addressOf = (from: string) => (from.match(/<([^<>]+)>/)?.[1] ?? from).trim().toLowerCase();
