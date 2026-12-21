@@ -114,3 +114,19 @@ test("an unknown key, a bad time, a Fact not listed, and two ways to name the ro
 test("checkSpec ignores the signature links in the plain text when matching parts", () => {
   expect(checkSpec(spec(), BODY)).toEqual([]);
 });
+
+test("a second touch on a row whose notes are empty (NULL) keeps its note line (review of #1222)", () => {
+  const { nav, portfolio } = setup();
+  nav.exec("INSERT INTO applications (id, job_url, company, job_title, status, notes) VALUES (2, 'https://www.linkedin.com/in/ann/', 'Acme', 'Outreach: Ann Lee, GTM career guidance', 'prospect', NULL)");
+  const r = logSent(nav, portfolio, spec({ application: undefined, applicationId: 2 }));
+  expect((nav.query("SELECT notes FROM applications WHERE id = 2").get() as any).notes).toBe("Email sent 2026-12-21T06:00:00Z.");
+  expect(r.documentId).not.toBeNull();
+});
+
+test("a ledger quote under 15 characters stops the log: it could cover any passage (review of #1222)", () => {
+  const { nav, portfolio } = setup();
+  const s = spec(); s.document!.quotes = [{ text: "a", owner: "Ann Lee", source: "site" }];
+  expect(() => logSent(nav, portfolio, s)).toThrow("under 15 characters");
+  const s2 = spec(); s2.document!.quotes = [{ text: "", owner: "Ann Lee", source: "site" }];
+  expect(() => logSent(nav, portfolio, s2)).toThrow("under 15 characters");
+});

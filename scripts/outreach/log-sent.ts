@@ -58,6 +58,7 @@ export function checkSpec(spec: Spec, body: string | null): string[] {
       if (!hit) problems.push(`quote has no ledger row: “${q.slice(0, 60)}”`);
     }
     for (const q of d.quotes) {
+      if (squash(q.text).length < 15) problems.push(`ledger quote is under 15 characters, so it could cover any passage: “${q.text}”`);
       if (q.owner.trim().toLowerCase() !== spec.name.trim().toLowerCase()) problems.push(`quote owner is ${q.owner}, not ${spec.name}: another person's words are cut`);
       if (!q.source?.trim()) problems.push(`quote has no source: “${q.text.slice(0, 40)}”`);
     }
@@ -95,13 +96,13 @@ export function logSent(nav: Database, portfolio: Database, spec: Spec): { appli
       });
       markSent(nav, documentId, spec.sentAt);
     }
-    nav.query("UPDATE applications SET notes = notes || ?, updated_at = ? WHERE id = ?").run(` ${spec.noteLine.trim()}`, spec.sentAt, applicationId);
+    nav.query("UPDATE applications SET notes = trim(coalesce(notes, '') || ?), updated_at = ? WHERE id = ?").run(` ${spec.noteLine.trim()}`, spec.sentAt, applicationId);
     return documentId;
   });
   const documentId = run();
   // read back: the row says what was logged, and the document is marked sent
-  const row = nav.query("SELECT notes FROM applications WHERE id = ?").get(applicationId) as { notes: string } | null;
-  if (!row || !row.notes.includes(spec.noteLine.trim())) throw new Error("read-back failed: the note line is not on the row");
+  const row = nav.query("SELECT notes FROM applications WHERE id = ?").get(applicationId) as { notes: string | null } | null;
+  if (!row || !(row.notes ?? "").includes(spec.noteLine.trim())) throw new Error("read-back failed: the note line is not on the row");
   if (documentId !== null) {
     const doc = nav.query("SELECT sent_at, application_id FROM sent_document WHERE id = ?").get(documentId) as { sent_at: string | null; application_id: number } | null;
     if (!doc || doc.sent_at !== spec.sentAt || doc.application_id !== applicationId) throw new Error("read-back failed: the Sent Document is not marked sent on the row");
