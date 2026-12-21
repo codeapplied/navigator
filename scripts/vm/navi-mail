@@ -4,7 +4,7 @@
 # which runs the copy in /usr/local/lib/navi-keys through its own sudo rule; Claude's account can write the
 # repo and ~/.local/bin, so neither holds the copy that runs. Usage:
 #   navi-mail gmail|outlook <command> [args]      the commands of .claude/rules/mail.md
-# The same file is installed twice: as navi-mail (every command, run by joy) and as navi-mail-read (list and read only, run by
+# The same file is installed twice: as navi-mail (every command, run by joy) and as navi-mail-read (list, read and thread only, run by
 # the browsing account navi-browse, #964), the entry deciding by its own name.
 #
 # The shebang's 'env -i' starts bash with an empty environment, so nothing a chat sets (NAVIGATOR_MAIL_DIR,
@@ -30,16 +30,16 @@ refuse() { echo "navi-mail: $*" >&2; exit 2; }
 tool=$1; cmd=$2; shift 2
 
 case "$tool" in
-  gmail) allowed=" login finish list read send label archive unarchive " ;;
+  gmail) allowed=" login finish list read thread send label archive unarchive " ;;
   outlook) allowed=" login finish list send label archive unarchive aliases " ;;
   *) refuse "the first word is gmail or outlook, not '$tool'" ;;
 esac
-# The read-only entry takes only the two commands that read; every other word is for navi-mail.
+# The read-only entry takes only the three commands that read; every other word is for navi-mail.
 if [ "${0##*/}" = navi-mail-read ]; then
-  case "$cmd" in list|read) ;; *) refuse "navi-mail-read takes list and read only" ;; esac
-  # Fixed shapes: no option of any kind (so no file argument reaches takefile), and read takes one plain mail id.
+  case "$cmd" in list|read|thread) ;; *) refuse "navi-mail-read takes list, read and thread only" ;; esac
+  # Fixed shapes: no option of any kind (so no file argument reaches takefile), and read and thread take one plain mail id.
   for w in "$@"; do [[ "$w" != -* ]] || refuse "navi-mail-read takes no options: $w"; done
-  if [ "$cmd" = read ]; then [[ $# -eq 1 && "$1" =~ ^[A-Za-z0-9_=-]+$ ]] || refuse "navi-mail-read read takes one mail id"; fi
+  if [ "$cmd" = read ] || [ "$cmd" = thread ]; then [[ $# -eq 1 && "$1" =~ ^[A-Za-z0-9_=-]+$ ]] || refuse "navi-mail-read $cmd takes one mail id"; fi
 fi
 [[ "$allowed" == *" $cmd "* ]] || refuse "$tool has no command '$cmd'"
 
