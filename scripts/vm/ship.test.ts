@@ -547,14 +547,15 @@ const claimRow = (o: Partial<Record<"state" | "draft" | "branch" | "files" | "cr
   writeFileSync(f("drop-pr"), [r.state, r.draft, r.branch, r.files, r.cross, r.owner, r.oid, r.heads].join("\t") + "\n");
 };
 
-test("drop-claim: closes an open draft claim with a comment and deletes its branch through the API", () => {
+test("drop-claim: closes an open draft claim with a comment and prints the typed delete, running none", () => {
   claimRow();
   const r = run(["drop-claim", "1237"]);
   expect(r.code).toBe(0);
-  expect(r.out).toContain("claim PR #1237 dropped");
+  expect(r.out).toContain("claim PR #1237 closed");
+  expect(r.out).toContain("gh-app gh api --write -X DELETE repos/codeapplied/navigator/git/refs/heads/issue-1233-top-line");
   const c = calls();
   expect(c.some((l) => l.includes("pr close 1237 --comment"))).toBe(true);
-  expect(c.some((l) => l.includes("api -X DELETE repos/codeapplied/navigator/git/refs/heads/issue-1233-top-line"))).toBe(true);
+  expect(c.some((l) => l.includes("DELETE"))).toBe(false);
   expect(c.some((l) => l.startsWith("gh-app git push"))).toBe(false);
 });
 
@@ -563,7 +564,7 @@ test("drop-claim: an already closed claim only loses its branch; a small change'
   const r = run(["drop-claim", "#1237"]);
   expect(r.code).toBe(0);
   expect(calls().some((l) => l.includes("pr close"))).toBe(false);
-  expect(calls().some((l) => l.includes("refs/heads/small-fix-it"))).toBe(true);
+  expect(r.out).toContain("--write -X DELETE repos/codeapplied/navigator/git/refs/heads/small-fix-it");
 });
 
 test("drop-claim: a branch already gone is told, not an error", () => {
@@ -575,13 +576,14 @@ test("drop-claim: a branch already gone is told, not an error", () => {
   expect(r.out).toContain("was already gone");
 });
 
-test("drop-claim: any other delete error stops", () => {
+test("drop-claim: an unreadable branch (not a 404) stops before closing", () => {
   claimRow();
-  writeFileSync(f("fail"), "DELETE");
+  writeFileSync(f("fail"), "git/ref/heads");
   writeFileSync(f("fail-out"), "gh: Resource not accessible (HTTP 403)");
   const r = run(["drop-claim", "1237"]);
   expect(r.code).toBe(1);
-  expect(r.out).toContain("FAILED at delete branch issue-1233-top-line");
+  expect(r.out).toContain("FAILED at read branch issue-1233-top-line");
+  expect(calls().some((l) => l.includes("pr close"))).toBe(false);
 });
 
 const refusals: [string, Parameters<typeof claimRow>[0], string][] = [

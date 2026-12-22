@@ -23,8 +23,9 @@
 #                   origin/main is first pointed at it, as its own GitHub copy is gone, so plain -d judges it
 #                   against main; held by a work folder it is kept with one plain line; -D is never used). A PR already
 #                   MERGED only cleans up, so a second run continues one that ran out of time (10 min).
-#   ship drop-claim <pr>   (#1245) close an unused claim and delete its branch. Auto mode denies every remote branch
-#                   delete, and a closed PR keeps its branch, so stale claims piled up. Narrow on purpose: acts only
+#   ship drop-claim <pr>   (#1245) close an unused claim, then print the exact command that deletes its branch, for the
+#                   caller to type (gh-app refuses a DELETE from inside a script; the typed command's --write box is the
+#                   approval). A closed PR keeps its branch, so stale claims piled up. Narrow on purpose: acts only
 #                   when the PR is not merged, is still a draft (or already closed), shows 0 changed files, and every
 #                   commit on it is a claim commit; the branch must be issue-<n>-* or small-*, never main. Any other
 #                   case refuses with the test that failed. A branch already gone is not an error.
@@ -369,11 +370,11 @@ drop_claim() {
   else
     step "PR #$pr is already closed"
   fi
-  if [ -n "$gone" ]; then say "branch $branch was already gone"; else
-    step "delete branch $branch"
-    out=$("$GH" gh api -X DELETE "repos/codeapplied/navigator/git/refs/heads/$branch" 2>&1) || fail "delete branch $branch" "$out"
-  fi
-  say "claim PR #$pr dropped"
+  # The delete itself is typed by the caller: gh-app refuses a DELETE inside a script, and the --write box on the
+  # typed command is the job seeker's approval (#1245, found when the first real run failed here).
+  if [ -n "$gone" ]; then say "branch $branch was already gone"
+  else say "delete its branch by typing: gh-app gh api --write -X DELETE repos/codeapplied/navigator/git/refs/heads/$branch"; fi
+  say "claim PR #$pr closed; every safety test passed"
 }
 
 case "$1" in
