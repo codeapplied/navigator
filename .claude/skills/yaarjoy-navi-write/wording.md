@@ -153,6 +153,50 @@ on the choice of words. vocabulary. sentence construction."
   stop, replace or gloss; where an expert would wince at the plain word, keep
   the field term beside it.
 
+## Sounding serious in every message and document (#1232)
+
+For every message and Document, not the Resume alone: an email, a LinkedIn
+note, a reply, a Form answer, a Cover letter. A reader decides "serious or
+casual" from the words. The job seeker, 2026-12-22: "You need to make the
+person who reads it that i am a serious person. Serious meaning, to work with
+me- in the sense if i give my word that i will do, i will get it done sorta."
+Rules 1 to 10 were adopted on "Adopt rules 1-10" (#1232 D1). They change
+wording only, never a Fact or a claim. Evidence and the full table of cases:
+`docs/research/writing-register-by-case.md`.
+
+Evidence tags: **Verified** (the source was fetched and its words read),
+**Search-only** (seen in a search excerpt, not fetched), **Secondary** (a blog,
+coach or career-office opinion), **Inference** (reasoning from the sources, no
+study found). Almost every study measured ratings by students or online raters,
+never a reply, interview or hire. Rules 1, 3, 5, 6 and 10 rest on inference or
+opinion, and the one-day limit in rule 2 is inference too; no study tested
+them. Treat them as a plain default, not as proven.
+
+| # | Rule | Evidence |
+|---|---|---|
+| 1 | A commitment names the action, the owner, a date with time zone, and a condition when one exists: "I will send the file by Friday 5 pm IST. If the data is late, I will tell you by Thursday." | Inference. No study found on a dated promise against "I'll try"; blogs only (Secondary). The condition is not a hedge: the hedge ban below is about numbers on a Resume |
+| 2 | Reply within one working day. When the full answer needs longer: "received, full answer by <date>" | Kalman and Rafaeli 2011, Verified (abstract): managers rated candidates by reply delay of 1 day, 2 weeks or silence. The one-day limit is Inference (a 24-hour norm, Search-only) |
+| 3 | Name the reader. Lead with the point | Wesleyan career centre, Verified, on "Dear Sir/Madam"; other offices Search-only; offices disagree on formality. Leading with the point is Inference |
+| 4 | Own a mistake in three parts: what went wrong, what was done about it, what happens next and when. One "sorry" at most | Kim et al. 2004, Verified (abstract): trust repaired better when a competence lapse was apologised for. Scenario study, students. The three parts are Inference (Lewicki 2016, Search-only) |
+| 5 | State a limit as a fact ("I have not used X in production"), never as a hedge | Hedges and hesitations lowered credibility ratings in mock courts and student samples (Erickson, Hosman, Holtgraves; Search-only). None tested a job message. The honesty rule is the job seeker's |
+| 6 | Warmth is one plain sentence with a reason | Inference, from Kruger 2005 (below) and Kumar and Epley 2018 (Search-only): the reader does not hear tone, so warmth is carried in words |
+| 7 | No exclamation marks, emoji, sarcasm or jokes in a first contact, an application, or a message to someone who decides | Smileys lowered rated competence in a 2023 preregistered exact replication, N = 847 (Verified); Kruger et al. 2005 (Verified): over email people predicted 89.3% tone accuracy and got 62.8%. Mixed evidence on a single mark; none tested a stranger or a hiring reader |
+| 8 | No "kindly revert", "do the needful", "at the earliest" or "Dear Sir/Madam" | Cambridge Dictionary labels "revert" (reply) Indian English and "do the needful" UK old-fashioned or Indian English (Verified). How a US or Canadian reader reacts is Secondary blogs. "Dear Sir/Madam": Wesleyan (Verified). These are correct Indian English; the rule is about the reader |
+| 9 | No trait claimed in words ("reliable", "serious", "dependable"); the evidence shows it | Waung 2016, as reported in `docs/research/resume-seriousness-and-register.md`, not re-fetched: top-intensity self-promotion read as manipulative (Secondary) |
+| 10 | Read it aloud once in a flat voice and ask what a stranger would read there | Kruger 2005 (Verified) shows the problem. The aloud fix is from a BPS digest (Secondary) |
+
+- **A condition is not a hedge.** "If the data is late, I will tell you by
+  Thursday" is rule 1 and stays. "Maybe", "I might" and "I'll try" in place of
+  a date are the failure.
+- **Dashes are decided per document** (#1232 D3). The Resume ban on em dashes
+  (Characters, above) stays; a message may use them where the job seeker's own
+  writing does (`portfolio/voice.md` measures 1.59 to 3.22 dashes per 100
+  words).
+- **Not adopted** (#1232 D1): a length cap on first-contact email, and a check
+  for AI-sounding drafts.
+- **Where it sits**: `voice.md` holds only what the job seeker's own words
+  measure (#1105 D2), so these research-based rules live here.
+
 ## Capability-level wording
 
 A noun may name the parent activity of a done Fact (the level above the
