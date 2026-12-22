@@ -29,7 +29,7 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a tool that finds tenders on 5 Canadian portals and saves them to the CRM with a person checking each detail, so sales stopped searching portals by hand. 19 logged, 9 entered the CRM as deals, 1 shortlisted",
+              "text": "Built a tool to find tenders on 5 Canadian portals and save them to the CRM after manual review, so sales stopped searching by hand. Logged 19 tenders and entered 9 as CRM deals",
               "facts": [
                 12,
                 13,
@@ -84,7 +84,7 @@
               ]
             },
             {
-              "text": "Took an inbound municipality lead from first contact, nurtured the prospect and handed it to the right rep. The lead ended in a purchase order",
+              "text": "Nurtured an inbound municipality lead from first contact to sales handoff, which ended in a purchase order",
               "facts": [
                 346
               ]
@@ -118,16 +118,22 @@
               ]
             },
             {
-              "text": "Set the live Amazon price for 4 pack sizes by working out the lowest price that covers all costs, then running a willingness-to-pay survey (conjoint analysis) that found certification mattered most of 6 features, at 31%",
+              "text": "Set the live Amazon price for 4 pack sizes using a buyer survey and the lowest price that covers all costs",
               "facts": [
                 45,
                 47,
                 49,
                 48,
                 51,
-                52,
-                60,
                 565
+              ]
+            },
+            {
+              "text": "Ran a willingness-to-pay survey (conjoint analysis) that found certification mattered most of 6 features, carrying 31% of the weight in buyers' choices",
+              "facts": [
+                51,
+                52,
+                60
               ]
             },
             {
@@ -151,7 +157,7 @@
           "dates": "2021 - 2022",
           "bullets": [
             {
-              "text": "Read and combined 10+ research papers on melted-plastic FDM 3D printing into the best settings for a PLA (a common 3D-printing plastic) lattice, 45 mm/s print speed, 175°C nozzle and 180°C bed, for the dual-degree thesis",
+              "text": "Combined findings from 10+ research papers on 3D printing to identify the best settings for a PLA plastic lattice, 45 mm/s print speed and 175°C nozzle temperature",
               "facts": [
                 150,
                 151
@@ -226,10 +232,10 @@
         {
           "label": "Revenue operations",
           "items": [
+            "Lead scoring",
             "Pipeline and funnel analytics",
             "Lifecycle definitions",
             "Forecast-ready data",
-            "A/B testing",
             "Strategy"
           ]
         },
@@ -237,6 +243,7 @@
           "label": "Reporting",
           "items": [
             "Dashboarding",
+            "A/B testing",
             "Excel",
             "Tableau",
             "Power BI",
@@ -251,7 +258,6 @@
             "HubSpot",
             "Salesforce",
             "Waterfall enrichment (Clay, Hunter)",
-            "Clay",
             "Apollo",
             "LinkedIn Sales Navigator"
           ]
