@@ -174,7 +174,7 @@ them. Treat them as a plain default, not as proven.
 
 | # | Rule | Evidence |
 |---|---|---|
-| 1 | A commitment names the action, the owner, a date with time zone, and a condition when one exists: "I will send the file by Friday 5 pm IST. If the data is late, I will tell you by Thursday." | Inference. No study found on a dated promise against "I'll try"; blogs only (Secondary). The condition is not a hedge: the hedge ban below is about numbers on a Resume |
+| 1 | A commitment names the action, the owner, a date with time zone, and a condition when one exists: "I will send the file by Friday 5 pm IST. If the data is late, I will tell you by Thursday." | Inference. No study found on a dated promise against "I'll try"; blogs only (Secondary). The condition is not a hedge: the hedge ban above ("No hedge words", under Endings, hedges and joins) is about numbers on a Resume |
 | 2 | Reply within one working day. When the full answer needs longer: "received, full answer by <date>" | Kalman and Rafaeli 2011, Verified (abstract): managers rated candidates by reply delay of 1 day, 2 weeks or silence. The one-day limit is Inference (a 24-hour norm, Search-only) |
 | 3 | Name the reader. Lead with the point | Wesleyan career centre, Verified, on "Dear Sir/Madam"; other offices Search-only; offices disagree on formality. Leading with the point is Inference |
 | 4 | Own a mistake in three parts: what went wrong, what was done about it, what happens next and when. One "sorry" at most | Kim et al. 2004, Verified (abstract): trust repaired better when a competence lapse was apologised for. Scenario study, students. The three parts are Inference (Lewicki 2016, Search-only) |
@@ -189,7 +189,7 @@ them. Treat them as a plain default, not as proven.
   Thursday" is rule 1 and stays. "Maybe", "I might" and "I'll try" in place of
   a date are the failure.
 - **Dashes are decided per document** (#1232 D3). The Resume ban on em dashes
-  (Characters, above) stays; a message may use them where the job seeker's own
+  (Endings, hedges and joins, above) stays; a message may use them where the job seeker's own
   writing does (`portfolio/voice.md` measures 1.59 to 3.22 dashes per 100
   words).
 - **Not adopted** (#1232 D1): a length cap on first-contact email, and a check
