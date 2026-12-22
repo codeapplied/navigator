@@ -66,6 +66,8 @@ Private. For interview prep only. Each story: the situation, what you decided, h
 
 **The number.** In the live tracker, 22 tenders, of which 9 have a Pipedrive deal link. I created those deals myself. Roughly 3–4 reached a bid submission: an estimate, not a count.
 
+**Left off the Resume (2026-12-22), tell it if asked:** the Resume says 19 tenders, because 3 of the 22 tracker rows were tests (Fact 572). One of the 9 deals reached the shortlisted stage and was later marked lost.
+
 **Don't say:** time saved, pass rate, win rate or dollar value (Claim limits 1, 5).
 
 **Expect:** "Why build rather than buy?" Your answer (not on record yet): what the benchmark showed.

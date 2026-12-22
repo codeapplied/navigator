@@ -23,7 +23,7 @@ export const ON_RESUME: Record<string, [1 | 2, string]> = {
   "marketplace-growth": [2, "published 10+ listings whose search position was judged to have improved"],
   "top-school": [2, "institute ranked #1 in India"],
   "reporting-bi": [1, "Dashboarding"],
-  "financial-modelling": [1, "Set the live Amazon price for 4 pack sizes by working out the lowest price that covers all costs"],
+  "financial-modelling": [1, "Set the live Amazon price for 4 pack sizes using a buyer survey and the lowest price that covers all costs"],
   "ai-fluency": [1, "Claude Code"],
   "customer-communication": [1, "Generated 2 orders as one of two interns by taking a live demo of biodegradable products"],
   "sales-experience": [1, "taking a live demo of biodegradable products to 150 local companies"],
