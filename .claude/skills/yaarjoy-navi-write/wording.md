@@ -363,6 +363,40 @@ Authored or Synthesized.*
 
 **Modern/senior-leaning:** Orchestrated, Mobilized, Mentored, Optimized, Enhanced, Partnered, Liaised, Aligned, Conveyed, Advocated. These skew senior: use them on later, responsibility-heavy Experiences. "Synergized" reads as a cliché to recruiters; pick another.
 
+## Learning from an outside review
+
+For a report from ApplyBuddy, Weekday or any reader. The job seeker,
+2026-12-22: "The bullet and suggested bullet should not be taken as it is. I
+want you to analyse and find the reasoning, so that you will save the
+learning." The report is a **symptom**; the deliverable is the cause, stated
+so it applies to every Bullet.
+
+1. **Compare** each original with its rewrite and the reason given. Name what
+   the change did for the reader, in words that fit any Bullet.
+2. **Test the rewrite as a claim**: its new verbs and joins against the Facts
+   and Claim limits. A checker cannot see them: on 2026-12-22 one wrote
+   "Applied the settings in the dual-degree thesis" for a literature-only
+   thesis (Claim limit 33).
+3. **Sweep** the whole Resume for the same cause, unflagged lines included.
+4. **Write our own line** from the cause and the Facts, and show it to the job
+   seeker beside the original.
+5. **Save the cause**: add it below, or add the date to its row when it is
+   already there. A cause seen again means a rule here is being missed, so name
+   that rule.
+
+Done when every suggestion has a cause, a verdict (take, adapt, decline) with
+its reason, and a row or a date below. The score is a side reading: 88, 88 and
+87 over three ApplyBuddy reviews while the text changed a lot.
+
+| Cause | What to do in any Bullet | Seen |
+|---|---|---|
+| Two achievements share one Bullet, so it runs long and neither lands | Over 35 words is the prompt to look (ApplyBuddy's limit, a signal and not a gate). Give each achievement its own Bullet or cut the weaker; trimming words leaves the cause in place | 2026-12-22 |
+| A number stands without its noun or its meaning ("19 logged", "at 31%") | Say what is counted and what the figure is a share of, in the same clause: "9 of the 19 tenders logged became CRM deals" | 2026-12-22 |
+| The outcome sits in a separate sentence from the action that led to it | Join them while the line stays one idea (else keep the short second sentence, Two readers). Use "which ended in" when no Fact records the cause (Endings, hedges and joins) | 2026-12-22 |
+| An aside splits the verb from its result | Gloss in a word or two in line ("a PLA plastic lattice"), and drop what the Entry's heading already says | 2026-12-22 |
+| The same tool or word is listed twice in Skills | Read each Skills line for repeats, inside brackets too | 2026-12-22 |
+| A result has no size | Look for the figure in the Portfolio, then ask the job seeker once. With none on record, print the outcome plain and record that here: scraper cost (#1065 D1) | 2026-12-02, 2026-12-22 |
+
 ## Before a sentence is final
 
 - Opens with the action verb (a Bullet) and ends on its result, or on what

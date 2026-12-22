@@ -420,6 +420,8 @@ the page in future"): when the job seeker asks for a change to the page, or
 it hides something they need, propose the change and make it in
 `scripts/documents/review-page.ts` on their ok, with its test.
 
+**An outside checker's report** (ApplyBuddy, Weekday): [wording.md](wording.md), Learning from an outside review.
+
 ### Cold review
 
 Off until the job-needs tally reaches 10 Shares and the job seeker confirms
