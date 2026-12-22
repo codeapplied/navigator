@@ -153,6 +153,72 @@ on the choice of words. vocabulary. sentence construction."
   stop, replace or gloss; where an expert would wince at the plain word, keep
   the field term beside it.
 
+## Sounding serious in every message and document (#1232)
+
+For every message and Document, not the Resume alone: an email, a LinkedIn
+note, a reply, a Form answer, a Cover letter. A reader decides "serious or
+casual" from the words. The job seeker, 2026-12-22: "You need to make the
+person who reads it that i am a serious person. Serious meaning, to work with
+me- in the sense if i give my word that i will do, i will get it done sorta."
+Rules 1 to 10 were adopted on "Adopt rules 1-10" (#1232 D1). They change
+wording only, never a Fact or a claim. Evidence and the full table of cases:
+`docs/research/writing-register-by-case.md`.
+
+**Judge each case; the ten are defaults.** The job seeker, 2026-12-22: "its
+everywhere on case to case bases", and "you will be me but an advanced version,
+an expert of me. You will not be exactly like me." Claude writes as an expert
+would for this reader, and does not look up a flat rule. Before writing, answer
+four questions, then pick the register (Halliday: who, what, which channel;
+Brown and Levinson: the more power the reader holds and the bigger the ask,
+the more careful the words):
+1. **Who reads it, and what do they hold over the job seeker?** A stranger, a
+   hiring manager and a friend get different registers.
+2. **How big is the ask?** A small ask lets the words be lighter; a big one
+   needs plain words and an easy no.
+3. **Which channel?** Writing hides tone (Kruger 2005), so seriousness rides on
+   checkable content (a date, a number, a named action). A call or a video can
+   carry more warmth.
+4. **What does the reader do next with it?** Plan around a promise, decide on a
+   claim, or simply reply. Write for that.
+
+A default bends when the case gives a reason, and the reason is stated in one
+line to the job seeker with the draft ("their posts are playful and the ask is
+small, so one light line stays"). A default is dropped only when it works
+against the goal above: the reader believes the job seeker keeps their word.
+
+Evidence tags: **Verified** (the source was fetched and its words read),
+**Search-only** (seen in a search excerpt, not fetched), **Secondary** (a blog,
+coach or career-office opinion), **Inference** (reasoning from the sources, no
+study found). Almost every study measured ratings by students or online raters,
+never a reply, interview or hire. Rules 1, 3, 5, 6 and 10 rest on inference or
+opinion, and the one-day limit in rule 2 is inference too; no study tested
+them. Treat them as a plain default, not as proven.
+
+| # | Default | Evidence |
+|---|---|---|
+| 1 | A commitment names the action, the owner, a date with time zone, and a condition when one exists: "I will send the file by Friday 5 pm IST. If the data is late, I will tell you by Thursday." | Inference. No study found on a dated promise against "I'll try"; blogs only (Secondary). The condition is not a hedge: the hedge ban above ("No hedge words", under Endings, hedges and joins) is about numbers on a Resume |
+| 2 | Reply within one working day. When the full answer needs longer: "received, full answer by <date>" | Kalman and Rafaeli 2011, Verified (abstract): managers rated candidates by reply delay of 1 day, 2 weeks or silence. The one-day limit is Inference (a 24-hour norm, Search-only) |
+| 3 | Name the reader. Lead with the point | Wesleyan career centre, Verified, on "Dear Sir/Madam"; other offices Search-only; offices disagree on formality. Leading with the point is Inference |
+| 4 | Own a mistake in three parts: what went wrong, what was done about it, what happens next and when. One "sorry" at most | Kim et al. 2004, Verified (abstract): trust repaired better when a competence lapse was apologised for. Scenario study, students. The three parts are Inference (Lewicki 2016, Search-only) |
+| 5 | State a limit as a fact ("I have not used X in production"), never as a hedge | Hedges and hesitations lowered credibility ratings in mock courts and student samples (Erickson, Hosman, Holtgraves; Search-only). None tested a job message. The honesty rule is the job seeker's |
+| 6 | Warmth is one plain sentence with a reason | Inference, from Kruger 2005 (below) and Kumar and Epley 2018 (Search-only): the reader does not hear tone, so warmth is carried in words |
+| 7 | No exclamation marks, emoji, sarcasm or jokes in a first contact, an application, or a message to someone who decides. Bends for a reader whose own posts are playful and whose ask is small: one light line, shown to the job seeker first (the outreach skill's Voice list); never sarcasm | Smileys lowered rated competence in a 2023 preregistered exact replication, N = 847 (Verified); Kruger et al. 2005 (Verified): over email people predicted 89.3% tone accuracy and got 62.8%. Mixed evidence on a single mark; none tested a stranger or a hiring reader |
+| 8 | No "kindly revert", "do the needful", "at the earliest" or "Dear Sir/Madam" | Cambridge Dictionary labels "revert" (reply) Indian English and "do the needful" UK old-fashioned or Indian English (Verified). How a US or Canadian reader reacts is Secondary blogs. "Dear Sir/Madam": Wesleyan (Verified). These are correct Indian English; the rule is about the reader |
+| 9 | No trait claimed in words ("reliable", "serious", "dependable"); the evidence shows it | Waung 2016, as reported in `docs/research/resume-seriousness-and-register.md`, not re-fetched: top-intensity self-promotion read as manipulative (Secondary) |
+| 10 | Read it aloud once in a flat voice and ask what a stranger would read there | Kruger 2005 (Verified) shows the problem. The aloud fix is from a BPS digest (Secondary) |
+
+- **A condition is not a hedge.** "If the data is late, I will tell you by
+  Thursday" is rule 1 and stays. "Maybe", "I might" and "I'll try" in place of
+  a date are the failure.
+- **Dashes are decided per document** (#1232 D3). The Resume ban on em dashes
+  (Endings, hedges and joins, above) stays; a message may use them where the job seeker's own
+  writing does (`portfolio/voice.md` measures 1.59 to 3.22 dashes per 100
+  words).
+- **Not adopted** (#1232 D1): a length cap on first-contact email, and a check
+  for AI-sounding drafts.
+- **Where it sits**: `voice.md` holds only what the job seeker's own words
+  measure (#1105 D2), so these research-based rules live here.
+
 ## Capability-level wording
 
 A noun may name the parent activity of a done Fact (the level above the

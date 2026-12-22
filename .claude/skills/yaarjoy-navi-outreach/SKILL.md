@@ -122,6 +122,7 @@ Calendar access by Claude (create, move, cancel, read free times) is its own iss
 - **A correction** (the job seeker, 2026-12-21): when a sent mail held a mistake, the fix goes as a reply in the same thread (never a second mail), short, with one light line, the plain correction (what was wrong and whose it really was) and the real ask again. Never hide the mistake or write around it: a fix he cannot see is worse when he finds it later. Show the text first.
 - A GIF or light humour only where the person's own posts use it, or after a reply, and shown to the job seeker first.
 - No job ask, no word "mentor", no trick, no urgency, no teaser.
+- Never write "kindly revert", "do the needful", "at the earliest" or "Dear Sir/Madam": name the action and the date, and name the person (#1232; reasons in `wording.md`).
 
 ## Limits
 
