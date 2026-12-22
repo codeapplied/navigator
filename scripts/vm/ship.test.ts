@@ -40,7 +40,7 @@ case "$1 $2" in
       list) cat "${f("pr-open")}" 2>/dev/null ;;
     esac ;;
   "gh issue") echo "Claims are draft PRs: ship open at the start" ;;
-  "gh api") cat "${f("subs")}" 2>/dev/null ;;
+  "gh api") if [[ "$*" == *git/ref/heads* ]]; then cat "${f("ref-sha")}" 2>/dev/null || echo abc123; else cat "${f("subs")}" 2>/dev/null; fi ;;
 esac
 exit 0`);
 fake("git", `${common("git")}
@@ -72,7 +72,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor"]) rmSync(f(n), { force: true });
+  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -542,9 +542,9 @@ test("small change: a taken small-<slug> is refused, never reused; --slug gets a
 });
 
 // ship drop-claim (#1245): an unused claim is closed and its branch deleted; anything else is refused.
-const claimRow = (o: Partial<Record<"state" | "draft" | "branch" | "files" | "heads", string>> = {}) => {
-  const r = { state: "OPEN", draft: "true", branch: "issue-1233-top-line", files: "0", heads: "#1233 claimed: draft PR opened at the start (#938)", ...o };
-  writeFileSync(f("drop-pr"), [r.state, r.draft, r.branch, r.files, r.heads].join("\t") + "\n");
+const claimRow = (o: Partial<Record<"state" | "draft" | "branch" | "files" | "cross" | "owner" | "oid" | "heads", string>> = {}) => {
+  const r = { state: "OPEN", draft: "true", branch: "issue-1233-top-line", files: "0", cross: "false", owner: "codeapplied", oid: "abc123", heads: "#1233 claimed: draft PR opened at the start (#938)", ...o };
+  writeFileSync(f("drop-pr"), [r.state, r.draft, r.branch, r.files, r.cross, r.owner, r.oid, r.heads].join("\t") + "\n");
 };
 
 test("drop-claim: closes an open draft claim with a comment and deletes its branch through the API", () => {
@@ -568,8 +568,8 @@ test("drop-claim: an already closed claim only loses its branch; a small change'
 
 test("drop-claim: a branch already gone is told, not an error", () => {
   claimRow();
-  writeFileSync(f("fail"), "DELETE");
-  writeFileSync(f("fail-out"), "gh: Reference does not exist (HTTP 422)");
+  writeFileSync(f("fail"), "git/ref/heads");
+  writeFileSync(f("fail-out"), "gh: Not Found (HTTP 404)");
   const r = run(["drop-claim", "1237"]);
   expect(r.code).toBe(0);
   expect(r.out).toContain("was already gone");
@@ -590,6 +590,8 @@ const refusals: [string, Parameters<typeof claimRow>[0], string][] = [
   ["a PR that changes files", { files: "2" }, "changes 2 file(s)"],
   ["a branch with a commit that is not a claim", { heads: "#1233 claimed: draft PR opened at the start (#938)|Add the thing" }, "'Add the thing' is not a claim commit"],
   ["a PR with no commits", { heads: "" }, "lists no commits"],
+  ["a PR from a fork", { cross: "true", owner: "someone" }, "does not come from a branch of codeapplied/navigator"],
+  ["a PR from another owner's branch", { owner: "someone" }, "does not come from a branch of codeapplied/navigator"],
   ["main", { branch: "main" }, "is not issue-<n>-* or small-*"],
   ["a branch that is not a claim branch", { branch: "feature-x" }, "is not issue-<n>-* or small-*"],
 ];
@@ -611,4 +613,13 @@ test("drop-claim: refuses a bad PR number and claude-config", () => {
   const r = run(["drop-claim", "5"]);
   expect(r.code).toBe(1);
   expect(r.out).toContain("navigator's");
+});
+
+test("drop-claim: a branch that moved since the PR's last commit is left alone", () => {
+  claimRow({ oid: "abc123" });
+  writeFileSync(f("ref-sha"), "def456\n");
+  const r = run(["drop-claim", "1237"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("the branch moved");
+  expect(calls().some((l) => l.includes("DELETE"))).toBe(false);
 });

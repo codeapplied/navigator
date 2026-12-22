@@ -340,11 +340,13 @@ drop_claim() {
   local pr=${1#\#}
   [[ "$pr" =~ ^[0-9]+$ ]] || fail "arguments" "usage: ship drop-claim <pr>"
   [ "$repo" = navigator ] || fail "arguments" "drop-claim is navigator's: claims are made there"
-  local row state draft branch files heads
-  row=$(gh pr view "$pr" --json state,isDraft,headRefName,files,commits \
-    --jq '[.state, (.isDraft|tostring), .headRefName, (.files|length|tostring), ([.commits[].messageHeadline]|join("|"))]|@tsv' 2>&1) || fail "read PR #$pr" "$row"
-  IFS=$'\t' read -r state draft branch files heads <<<"$row"
+  local row state draft branch files cross owner oid heads
+  row=$(gh pr view "$pr" --json state,isDraft,headRefName,files,isCrossRepository,headRepositoryOwner,headRefOid,commits \
+    --jq '[.state, (.isDraft|tostring), .headRefName, (.files|length|tostring), (.isCrossRepository|tostring), (.headRepositoryOwner.login // "none"), .headRefOid, ([.commits[].messageHeadline]|join("|"))]|@tsv' 2>&1) || fail "read PR #$pr" "$row"
+  IFS=$'\t' read -r state draft branch files cross owner oid heads <<<"$row"
   [ "$state" != MERGED ] || fail "not a claim" "PR #$pr is merged"
+  # Security review of #1245: the branch name alone could name a fork's or another repo's branch, so the PR must come from here.
+  { [ "$cross" = false ] && [ "$owner" = codeapplied ]; } || fail "not a claim" "PR #$pr does not come from a branch of codeapplied/navigator itself"
   { [ "$state" = OPEN ] && [ "$draft" = true ]; } || [ "$state" = CLOSED ] || fail "not a claim" "PR #$pr is ready for review, not a draft"
   [[ "$branch" =~ ^(issue-[0-9]+-|small-)[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail "not a claim" "branch '$branch' is not issue-<n>-* or small-*"
   [ "$files" = 0 ] || fail "not a claim" "PR #$pr changes $files file(s)"
@@ -353,17 +355,24 @@ drop_claim() {
   while IFS= read -r c; do
     [[ "$c" == *"claimed: draft PR opened at the start"* || "$c" == *"claimed at the start"* ]] || fail "not a claim" "commit '$c' is not a claim commit"
   done <<<"${heads//|/$'\n'}"
+  # Only the very commit the PR showed is deleted: a branch that moved on since holds work this check never saw.
+  local sha gone=
+  if ! sha=$("$GH" gh api "repos/codeapplied/navigator/git/ref/heads/$branch" --jq .object.sha 2>&1); then
+    grep -qiE "not found|HTTP 404" <<<"$sha" || fail "read branch $branch" "$sha"
+    gone=1
+  else
+    [ "$sha" = "$oid" ] || fail "delete branch $branch" "its tip $sha is not the PR's last commit $oid: the branch moved, so it is left alone"
+  fi
   if [ "$state" = OPEN ]; then
     step "close PR #$pr"
     out=$(gh pr close "$pr" --comment "Claim dropped: the chat ended with nothing built, so the draft and its branch are cleaned up (ship drop-claim, #1245)." 2>&1) || fail "close PR #$pr" "$out"
   else
     step "PR #$pr is already closed"
   fi
-  step "delete branch $branch"
-  out=$("$GH" gh api -X DELETE "repos/codeapplied/navigator/git/refs/heads/$branch" 2>&1) || {
-    grep -qiE "reference does not exist|not found|HTTP 404|HTTP 422" <<<"$out" || fail "delete branch $branch" "$out"
-    say "branch $branch was already gone"
-  }
+  if [ -n "$gone" ]; then say "branch $branch was already gone"; else
+    step "delete branch $branch"
+    out=$("$GH" gh api -X DELETE "repos/codeapplied/navigator/git/refs/heads/$branch" 2>&1) || fail "delete branch $branch" "$out"
+  fi
   say "claim PR #$pr dropped"
 }
 
