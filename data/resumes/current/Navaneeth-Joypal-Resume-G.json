@@ -29,19 +29,23 @@
           "dates": "Apr 2026 - Aug 2026",
           "bullets": [
             {
-              "text": "Built a tool that finds tenders, the buying notices of public bodies, on portals and saves them to the CRM, with a person checking each detail (human-in-the-loop). 19 logged, 9 became deals, 1 reached the shortlisted stage",
+              "text": "Built a tool that finds tenders on 5 Canadian portals and saves them to the CRM with a person checking each detail, so sales stopped searching portals by hand. 19 logged, 9 entered the CRM as deals, 1 shortlisted",
               "facts": [
                 12,
                 13,
-                35,
+                19,
                 21,
                 24,
                 25,
+                29,
+                35,
+                527,
+                562,
                 572
               ]
             },
             {
-              "text": "Built a 3-stage lookup (data enrichment) that chains four data tools to find who to call at 7,670 Toronto construction projects. It found 634 contacts and 309 leads, 98 of them with a named person, for 3 salespeople",
+              "text": "Chained four data tools into a 3-stage lookup that turned 7,670 Toronto construction projects into 634 contacts and 309 leads for 3 salespeople, 98 of them with a named person",
               "facts": [
                 233,
                 543,
@@ -53,41 +57,36 @@
               ]
             },
             {
-              "text": "Read every output row and turned each kind of mistake the sales director flagged (wrong business type, bad web addresses, duplicate companies, extra leads) into an automatic check, then checked 437 company websites",
+              "text": "Cleared 1,500 duplicate organizations, 30% of the total, and 500+ duplicate contacts with a custom tool, cleaning the data behind CRM forecasts and ending double emails to one company",
               "facts": [
-                569,
-                570,
-                571
+                234,
+                349,
+                295
               ]
             },
             {
-              "text": "Sorted incoming leads (lead scoring) into hot, warm and cold by fit and BANT, meaning budget, authority, need and timing, with a fast reply expected for the hot ones, so sellers called them first",
+              "text": "Read every row the lookup produced and turned each kind of mistake the sales director flagged into an automatic check, which failed 145 of 437 company websites and cleared them from the sheet",
+              "facts": [
+                570,
+                571,
+                569
+              ]
+            },
+            {
+              "text": "Sorted incoming leads into hot, warm and cold by fit and BANT, so reps called the best ones first. Hot leads replied or booked meetings 3 times as often as cold ones",
               "facts": [
                 242,
-                357,
-                519,
-                520,
                 550,
+                357,
                 358,
-                581
+                581,
+                532
               ]
             },
             {
-              "text": "Connected an AI agent to the CRM (Pipedrive) and Microsoft Teams, so a sales rep who could not use the CRM now works with it by chatting in Teams",
+              "text": "Took an inbound municipality lead from first contact, nurtured the prospect and handed it to the right rep. The lead ended in a purchase order",
               "facts": [
-                240,
-                535,
-                536,
-                537
-              ]
-            },
-            {
-              "text": "Got price quotes for 30 units of a hard-to-find circuit breaker within a day by emailing 90 people at 23 distributors one by one. 4 sent both price and delivery time, the first within 2 hours",
-              "facts": [
-                311,
-                312,
-                313,
-                573
+                346
               ]
             }
           ],
@@ -107,7 +106,7 @@
           "dates": "Apr 2025 - Jun 2025",
           "bullets": [
             {
-              "text": "Generated 2 orders as one of two interns by taking a live demo of biodegradable products (ones that break down naturally) to 150 local companies, 22 of which booked a meeting",
+              "text": "Generated 2 orders as one of two interns by taking a live demo of biodegradable products to 150 local companies, 22 of which booked a meeting",
               "facts": [
                 103,
                 109,
@@ -119,41 +118,24 @@
               ]
             },
             {
-              "text": "Worked out the lowest Amazon price that still covers all costs, for each of 4 pack sizes (INR 140.56 to 390.11), and compared it with competitors",
+              "text": "Set the live Amazon price for 4 pack sizes by working out the lowest price that covers all costs, then running a willingness-to-pay survey (conjoint analysis) that found certification mattered most of 6 features, at 31%",
               "facts": [
-                44,
                 45,
                 47,
                 49,
-                59,
-                369,
-                564,
+                48,
+                51,
+                52,
+                60,
                 565
               ]
             },
             {
-              "text": "Ran a willingness-to-pay survey (conjoint analysis, where buyers trade features off against price) that found certification mattered most of 6 features, at 31%, and used it to set the live price",
-              "facts": [
-                48,
-                51,
-                52,
-                60
-              ]
-            },
-            {
-              "text": "Measured in Python which keywords in competitor titles go with a better Best Seller Rank (Amazon's sales ranking), ratings and reviews, then published 10+ listings whose search position was judged to have improved",
+              "text": "Measured in Python which keywords in competitor titles go with a better Best Seller Rank, ratings and reviews, then published 10+ listings whose search position was judged to have improved",
               "facts": [
                 87,
                 95,
                 101
-              ]
-            },
-            {
-              "text": "Designed the 5-page Amazon brand store with 12 panels, 8 A+ images (Amazon's extended product pictures) and About, Mission and Vision copy",
-              "facts": [
-                66,
-                77,
-                83
               ]
             }
           ]
@@ -215,14 +197,23 @@
           "dates": "Jan 2019",
           "bullets": [
             {
-              "text": "Led the closing-day cultural team of the research festival, running infrastructure, marketing and sponsorship teams, getting Red Bull to sponsor with free product and delivering a multi-stage show for 800 attendees",
+              "text": "Led a team of 10-20 chosen through an open call and interviews, in infrastructure, marketing and sponsorship teams that each reported to the event head, and delivered the closing-day cultural show for 800 attendees",
               "facts": [
                 175,
                 177,
-                178,
+                585,
+                596,
+                181,
                 576,
-                179,
                 549
+              ]
+            },
+            {
+              "text": "Secured Red Bull as an in-kind sponsor and redesigned the event layout to cut costs, managing an INR 300,000 budget across the teams",
+              "facts": [
+                179,
+                180,
+                178
               ]
             }
           ]

@@ -15,19 +15,18 @@ import { currentBase } from "./log";
 // here isn't shown. market-check.test.ts fails when a fragment leaves the Resume.
 export const ON_RESUME: Record<string, [1 | 2, string]> = {
   "crm-admin": [1, "Administration, data model, deduplication and data hygiene"],
-  enrichment: [2, "3-stage lookup (data enrichment) that chains four data tools to find who to call at 7,670 Toronto construction projects. It found 634 contacts and 309 leads, 98 of them with a named person"],
+  enrichment: [2, "Chained four data tools into a 3-stage lookup that turned 7,670 Toronto construction projects into 634 contacts and 309 leads for 3 salespeople, 98 of them with a named person"],
   outbound: [1, "Outbound personalization"],
-  "lead-qualification": [2, "Sorted incoming leads (lead scoring) into hot, warm and cold by fit and BANT, meaning budget, authority, need and timing, with a fast reply expected for the hot ones"],
-  "gtm-automation": [2, "Connected an AI agent to the CRM (Pipedrive) and Microsoft Teams"],
+  "lead-qualification": [2, "Sorted incoming leads into hot, warm and cold by fit and BANT, so reps called the best ones first"],
   "python-sql-apis": [1, "SQL (warehouses like Snowflake, BigQuery)"],
   "funnel-analysis": [1, "22 of which booked a meeting"],
   "marketplace-growth": [2, "published 10+ listings whose search position was judged to have improved"],
   "top-school": [2, "institute ranked #1 in India"],
   "reporting-bi": [1, "Dashboarding"],
-  "financial-modelling": [1, "Worked out the lowest Amazon price that still covers all costs, for each of 4 pack sizes (INR 140.56 to 390.11)"],
+  "financial-modelling": [1, "Set the live Amazon price for 4 pack sizes by working out the lowest price that covers all costs"],
   "ai-fluency": [1, "Claude Code"],
   "customer-communication": [1, "Generated 2 orders as one of two interns by taking a live demo of biodegradable products"],
-  "sales-experience": [1, "a live demo of biodegradable products (ones that break down naturally) to 150 local companies"],
+  "sales-experience": [1, "taking a live demo of biodegradable products to 150 local companies"],
 };
 
 // Confirmed Portfolio Facts that back each code, hand-matched (#710 batch 1).
