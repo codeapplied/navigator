@@ -28,7 +28,8 @@ case "$1 $2" in
     case "$3" in
       create) echo "https://github.com/codeapplied/navigator/pull/77" ;;
       view)
-        if [[ "$*" == *closingIssuesReferences* ]]; then cat "${f("closing")}" 2>/dev/null
+        if [[ "$*" == *commits* ]]; then cat "${f("drop-pr")}" 2>/dev/null
+        elif [[ "$*" == *closingIssuesReferences* ]]; then cat "${f("closing")}" 2>/dev/null
         elif [[ "$*" == *"--json body"* ]]; then cat "${f("pr-body")}" 2>/dev/null
         elif [[ "$*" == *mergeable* ]]; then
           if [ -e "${f("mergeable")}" ]; then m=$(head -1 "${f("mergeable")}"); [ "$(wc -l < "${f("mergeable")}")" -gt 1 ] && sed -i 1d "${f("mergeable")}"; echo "$m"; else echo MERGEABLE; fi
@@ -71,7 +72,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor"]) rmSync(f(n), { force: true });
+  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -538,4 +539,76 @@ test("small change: a taken small-<slug> is refused, never reused; --slug gets a
   expect(r.out).toContain("FAILED at claim: small-claims-are is taken");
   expect(calls().some((l) => l.includes("pr create") || l.includes("git push"))).toBe(false);
   expect(run(["open", "--no-issue", "--title", "Fix a typo", "--slug", "other-typo"]).code).toBe(0);
+});
+
+// ship drop-claim (#1245): an unused claim is closed and its branch deleted; anything else is refused.
+const claimRow = (o: Partial<Record<"state" | "draft" | "branch" | "files" | "heads", string>> = {}) => {
+  const r = { state: "OPEN", draft: "true", branch: "issue-1233-top-line", files: "0", heads: "#1233 claimed: draft PR opened at the start (#938)", ...o };
+  writeFileSync(f("drop-pr"), [r.state, r.draft, r.branch, r.files, r.heads].join("\t") + "\n");
+};
+
+test("drop-claim: closes an open draft claim with a comment and deletes its branch through the API", () => {
+  claimRow();
+  const r = run(["drop-claim", "1237"]);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("claim PR #1237 dropped");
+  const c = calls();
+  expect(c.some((l) => l.includes("pr close 1237 --comment"))).toBe(true);
+  expect(c.some((l) => l.includes("api -X DELETE repos/codeapplied/navigator/git/refs/heads/issue-1233-top-line"))).toBe(true);
+  expect(c.some((l) => l.startsWith("gh-app git push"))).toBe(false);
+});
+
+test("drop-claim: an already closed claim only loses its branch; a small change's claim commit counts", () => {
+  claimRow({ state: "CLOSED", branch: "small-fix-it", heads: "fix it (small change, claimed at the start)" });
+  const r = run(["drop-claim", "#1237"]);
+  expect(r.code).toBe(0);
+  expect(calls().some((l) => l.includes("pr close"))).toBe(false);
+  expect(calls().some((l) => l.includes("refs/heads/small-fix-it"))).toBe(true);
+});
+
+test("drop-claim: a branch already gone is told, not an error", () => {
+  claimRow();
+  writeFileSync(f("fail"), "DELETE");
+  writeFileSync(f("fail-out"), "gh: Reference does not exist (HTTP 422)");
+  const r = run(["drop-claim", "1237"]);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("was already gone");
+});
+
+test("drop-claim: any other delete error stops", () => {
+  claimRow();
+  writeFileSync(f("fail"), "DELETE");
+  writeFileSync(f("fail-out"), "gh: Resource not accessible (HTTP 403)");
+  const r = run(["drop-claim", "1237"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at delete branch issue-1233-top-line");
+});
+
+const refusals: [string, Parameters<typeof claimRow>[0], string][] = [
+  ["a merged PR", { state: "MERGED" }, "is merged"],
+  ["a PR ready for review", { draft: "false" }, "not a draft"],
+  ["a PR that changes files", { files: "2" }, "changes 2 file(s)"],
+  ["a branch with a commit that is not a claim", { heads: "#1233 claimed: draft PR opened at the start (#938)|Add the thing" }, "'Add the thing' is not a claim commit"],
+  ["a PR with no commits", { heads: "" }, "lists no commits"],
+  ["main", { branch: "main" }, "is not issue-<n>-* or small-*"],
+  ["a branch that is not a claim branch", { branch: "feature-x" }, "is not issue-<n>-* or small-*"],
+];
+for (const [name, row, why] of refusals) {
+  test(`drop-claim: refuses ${name}, touching nothing`, () => {
+    claimRow(row);
+    const r = run(["drop-claim", "1237"]);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("FAILED at not a claim");
+    expect(r.out).toContain(why);
+    expect(calls().some((l) => l.includes("pr close") || l.includes("DELETE"))).toBe(false);
+  });
+}
+
+test("drop-claim: refuses a bad PR number and claude-config", () => {
+  expect(run(["drop-claim", "abc"]).code).toBe(1);
+  writeFileSync(f("origin"), "https://github.com/codeapplied/claude-config.git\n");
+  claimRow();
+  const r = run(["drop-claim", "5"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("navigator's");
 });
