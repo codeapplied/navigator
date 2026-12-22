@@ -190,8 +190,8 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `yaarjoy-navi-issue-file` | Steps for filing a new navigator GitHub issue - split the request into one change per issue, search all issues first and link close-by ones, then lab… | #460 #455 #456 #834 | 7: AGENTS.md, ~/.claude/rules/catch-tray.md |
 | `yaarjoy-navi-issue-start` | Steps for starting work on a navigator GitHub issue - read its blockers and choices, claim it with a draft PR, open its issue-<n> worktree, run the s… | #603 #383 #938 #168 | 13: AGENTS.md, ~/.claude/skills/yaarjoy-claude-pane/SKILL.md |
 | `yaarjoy-navi-log-outcome` | Records an Application's outcome and feeds it into the fit playbook. | — | 4: CLAUDE.md, .claude/agents/whats-waiting.md |
-| `yaarjoy-navi-outreach` | Ask one GTM practitioner for a 20-minute call in two touches, a LinkedIn touch (note, plain request or message by degree), then an email that points … | #1190 #1215 #1213 #1187 | 1: scripts/outreach/log-sent.ts |
-| `yaarjoy-navi-write` | Writes any Document from the Portfolio (Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter, Platform pro… | — | 21: ~/.claude/settings.json, CLAUDE.md |
+| `yaarjoy-navi-outreach` | Ask one GTM practitioner for a 20-minute call in two touches, a LinkedIn touch (note, plain request or message by degree), then an email that points … | #1190 #1215 #1224 | 1: scripts/outreach/log-sent.ts |
+| `yaarjoy-navi-write` | Writes any Document from the Portfolio (Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter, Platform pro… | — | 22: ~/.claude/CLAUDE.md, ~/.claude/settings.json |
 <!-- /vm-anatomy:skills-project -->
 
 ### Agents for every project

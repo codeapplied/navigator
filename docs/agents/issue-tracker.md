@@ -130,6 +130,7 @@ The test is in `AGENTS.md`, Small changes skip the issue. A Small change has no 
 - **Record**: the why in the commit body (`trace.ts` reads it); the change map in the PR description; no boxes (`open-boxes.ts` scans issues only).
 - **Land**: `ship land <pr>` is unchanged and needs no issue number.
 - **Turning into an issue**: when the test flips mid-work, file the issue (`yaarjoy-navi-issue-file`), then run `ship open <n>` on the same branch: the open PR gains `Closes #n` and the branch is kept.
+- **Dropping an unused claim** (#1245): `scripts/vm/ship drop-claim <pr>` closes a claim PR with a comment, then prints the one command that deletes its remote branch (`gh-app gh api --write -X DELETE repos/codeapplied/navigator/git/refs/heads/<branch>`) for the caller to type: gh-app refuses a DELETE from inside a script, and the typed command's `--write` box is the job seeker's approval. A closed PR keeps its branch, so the delete is needed. It acts only on a not-merged draft (or already closed) PR with 0 changed files whose commits are all claim commits, on an `issue-<n>-*` or `small-*` branch; any other case refuses and names the test that failed.
 
 ## Pull requests as a triage surface
 

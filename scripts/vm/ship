@@ -23,6 +23,12 @@
 #                   origin/main is first pointed at it, as its own GitHub copy is gone, so plain -d judges it
 #                   against main; held by a work folder it is kept with one plain line; -D is never used). A PR already
 #                   MERGED only cleans up, so a second run continues one that ran out of time (10 min).
+#   ship drop-claim <pr>   (#1245) close an unused claim, then print the exact command that deletes its branch, for the
+#                   caller to type (gh-app refuses a DELETE from inside a script; the typed command's --write box is the
+#                   approval). A closed PR keeps its branch, so stale claims piled up. Narrow on purpose: acts only
+#                   when the PR is not merged, is still a draft (or already closed), shows 0 changed files, and every
+#                   commit on it is a claim commit; the branch must be issue-<n>-* or small-*, never main. Any other
+#                   case refuses with the test that failed. A branch already gone is not an error.
 #
 # Stops at the first failing step and says which: `ship: FAILED at <step>`. Which repo: the origin URL
 # (claude-config adds -R codeapplied/claude-config to every gh call; the live ~/.claude merge, #560, is
@@ -330,8 +336,50 @@ land_pr() {
   say "PR #$pr landed"
 }
 
+# An unused claim (#1245): the draft PR `open` made at the start, with nothing built on it.
+drop_claim() {
+  local pr=${1#\#}
+  [[ "$pr" =~ ^[0-9]+$ ]] || fail "arguments" "usage: ship drop-claim <pr>"
+  [ "$repo" = navigator ] || fail "arguments" "drop-claim is navigator's: claims are made there"
+  local row state draft branch files cross owner oid heads
+  row=$(gh pr view "$pr" --json state,isDraft,headRefName,files,isCrossRepository,headRepositoryOwner,headRefOid,commits \
+    --jq '[.state, (.isDraft|tostring), .headRefName, (.files|length|tostring), (.isCrossRepository|tostring), (.headRepositoryOwner.login // "none"), .headRefOid, ([.commits[].messageHeadline]|join("|"))]|@tsv' 2>&1) || fail "read PR #$pr" "$row"
+  IFS=$'\t' read -r state draft branch files cross owner oid heads <<<"$row"
+  [ "$state" != MERGED ] || fail "not a claim" "PR #$pr is merged"
+  # Security review of #1245: the branch name alone could name a fork's or another repo's branch, so the PR must come from here.
+  { [ "$cross" = false ] && [ "$owner" = codeapplied ]; } || fail "not a claim" "PR #$pr does not come from a branch of codeapplied/navigator itself"
+  { [ "$state" = OPEN ] && [ "$draft" = true ]; } || [ "$state" = CLOSED ] || fail "not a claim" "PR #$pr is ready for review, not a draft"
+  [[ "$branch" =~ ^(issue-[0-9]+-|small-)[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail "not a claim" "branch '$branch' is not issue-<n>-* or small-*"
+  [ "$files" = 0 ] || fail "not a claim" "PR #$pr changes $files file(s)"
+  [ -n "$heads" ] || fail "not a claim" "PR #$pr lists no commits"
+  local c
+  while IFS= read -r c; do
+    [[ "$c" == *"claimed: draft PR opened at the start"* || "$c" == *"claimed at the start"* ]] || fail "not a claim" "commit '$c' is not a claim commit"
+  done <<<"${heads//|/$'\n'}"
+  # Only the very commit the PR showed is deleted: a branch that moved on since holds work this check never saw.
+  local sha gone=
+  if ! sha=$("$GH" gh api "repos/codeapplied/navigator/git/ref/heads/$branch" --jq .object.sha 2>&1); then
+    grep -qiE "not found|HTTP 404" <<<"$sha" || fail "read branch $branch" "$sha"
+    gone=1
+  else
+    [ "$sha" = "$oid" ] || fail "delete branch $branch" "its tip $sha is not the PR's last commit $oid: the branch moved, so it is left alone"
+  fi
+  if [ "$state" = OPEN ]; then
+    step "close PR #$pr"
+    out=$(gh pr close "$pr" --comment "Claim dropped: the chat ended with nothing built, so the draft and its branch are cleaned up (ship drop-claim, #1245)." 2>&1) || fail "close PR #$pr" "$out"
+  else
+    step "PR #$pr is already closed"
+  fi
+  # The delete itself is typed by the caller: gh-app refuses a DELETE inside a script, and the --write box on the
+  # typed command is the job seeker's approval (#1245, found when the first real run failed here).
+  if [ -n "$gone" ]; then say "branch $branch was already gone"
+  else say "delete its branch by typing: gh-app gh api --write -X DELETE repos/codeapplied/navigator/git/refs/heads/$branch"; fi
+  say "claim PR #$pr closed; every safety test passed"
+}
+
 case "$1" in
+  drop-claim) shift; drop_claim "$@" ;;
   open) shift; open_pr "$@" ;;
   land) shift; land_pr "$@" ;;
-  *) echo "usage: ship open <issue>... [--title <t>] [--note <text>] | ship open --no-issue --title <t> | ship land <pr>" >&2; exit 2 ;;
+  *) echo "usage: ship open <issue>... [--title <t>] [--note <text>] | ship open --no-issue --title <t> | ship land <pr> | ship drop-claim <pr>" >&2; exit 2 ;;
 esac
