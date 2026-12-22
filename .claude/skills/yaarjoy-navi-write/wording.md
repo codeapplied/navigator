@@ -34,6 +34,16 @@ situation from PAR as a clause in the middle, never as the lead.
 - One main result per Bullet; a second result is another Bullet or is cut.
 - The situation folds into the middle: "Built a contact-finding pipeline … turning 7,670 projects nobody was calling into 634 CRM contacts", not "Sales had a project list and no one to call; I built …".
 
+## Results on the page, stories for the interview (#1241)
+
+The job seeker, 2026-12-22: "some stories are meant to be left for interviews. not everything should be in resume. the resume will show the achievements and then whoever reads the resume will get the story when they ask how, what did i do, why it happened". A Bullet states the achievement and its measure, and the how and why wait for the interview. This narrows the Z of XYZ to one short clause (it does not reverse #1166). It binds every change to a Resume, not only the one that asked.
+- **Keep**: the result, its scale or measure, and any truth qualifier (D1).
+- **Leave off**: lists of examples in brackets, the steps taken, a tool's inner detail, and the reason it happened. A reader who wants them asks.
+- **A result outranks a scope figure**: "caught 145 wrong websites of 437" over "checked 437 websites". When the Portfolio holds the result, print it.
+- **Before cutting a detail**, check it is not the only proof of a claim in the top line. If it is, keep one clause of it.
+- **Each detail cut is kept for the interview**: add it to that Experience's Story card (a Private Document, `SKILL.md`, Kinds), so the job seeker can tell it. Tell the job seeker which details went where.
+- A Cover letter or Form answer may tell one story. The Resume does not.
+
 ## Which verb leads
 
 Every Bullet opens on its action verb (#1166, reversing #1134 D2's "no fixed
