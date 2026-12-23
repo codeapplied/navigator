@@ -22,6 +22,11 @@ Every text still goes through `/yaarjoy-navi-write` (kind `outreach_message`, lo
 - **Link the person's name to their LinkedIn and link the job post**, in the HTML part (`--html-file`), so the job seeker can open both from the sent mail.
 - **A Low-graded address carries a wrong-person line**: name the role you are writing to ("as the General Manager for the Digital Customer Unit, as your LinkedIn profile shows") and give a clean exit ("If this has reached a different Deepak, please accept my apologies and disregard it"). Use only the name the profile shows, never a surname a broker supplied.
 - **After a form, add only what the form did not ask.** The form's questions show what the company screens for, and the reader already has those answers. Match the posting's other asks to proof the form never covered, and leave every form answer out of the mail (Understory, Application 116).
+- **One conversation across LinkedIn and mail.** Every person gets both a LinkedIn touch and a mail, even when a conversation is already running on one of them. Before each draft, read the whole history on both: the LinkedIn chat, Gmail to and from them (`navi-mail gmail list 10 "to:<address>"`, then `from:`), and the Application's notes. The draft continues where that conversation stands, even in a first mail: no fresh introduction, no repeated ask, nothing they said left unanswered (Stedi, Application 117: Ben had agreed to a call by LinkedIn two weeks earlier).
+  - Continue, never copy: the mail carries what LinkedIn cannot (the Resume, the linked post, one proof line).
+  - Each channel names the other once ("I also sent you a note on LinkedIn this morning").
+  - A reply is answered on the channel it came in on; the other channel gets nothing new unless it adds something.
+  - LinkedIn and mail may go out the same day; a follow-up on the same channel waits at least 3 working days.
 - **Humble and kind.** A favour is asked, with an easy no ("I understand if this is not with you").
 - **Attach the Resume** to every mail, and mention the application already sent. Send from Gmail: only its `send` takes `--attach` (one file, up to 5 MB) and `--html-file`; Outlook refuses both.
 
