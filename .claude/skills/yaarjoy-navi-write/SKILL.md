@@ -56,6 +56,10 @@ or create it now:
 
 A Private Document needs none.
 
+An Outreach message to a company's hiring manager, recruiters or other staff
+about a Job also follows `docs/agents/hiring-outreach.md`: connect on LinkedIn
+first, who to write to, and the job seeker's rules for the text (2026-12-23).
+
 Done when you hold the Application, Proposal or platform profile id, or the
 Document is Private.
 
