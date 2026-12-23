@@ -12,7 +12,7 @@ Every text still goes through `/yaarjoy-navi-write` (kind `outreach_message`, lo
 4. **Connect on LinkedIn before any mail.** A plain request with no note when notes are used up. Already connected: a LinkedIn message first, then the mail. Already pending: leave it, never withdraw. Done when each person shows Pending, or a message is sent.
 5. **Find each address.** Only an address the company or the person published, or one an email tool marks **verified** (job seeker: "Verified is OK"). Grade whose it is: a rare full name is High; a common name, or a surname that only a data-broker site supplies, is Low. Done when every person has an address and a grade, or is marked "no address".
 6. **Write each mail** by the rules below, show it with its preview code, send on the go, log it, and note the send on the Application row.
-7. **Follow up** once after 5 working days, as a reply in the same thread.
+7. **Follow up** after 3 working days with no reply, on each channel, as a reply in the same thread (rule 8).
 
 ## Rules for the text
 
@@ -22,6 +22,11 @@ Every text still goes through `/yaarjoy-navi-write` (kind `outreach_message`, lo
 - **Link the person's name to their LinkedIn and link the job post**, in the HTML part (`--html-file`), so the job seeker can open both from the sent mail.
 - **A Low-graded address carries a wrong-person line**: name the role you are writing to ("as the General Manager for the Digital Customer Unit, as your LinkedIn profile shows") and give a clean exit ("If this has reached a different Deepak, please accept my apologies and disregard it"). Use only the name the profile shows, never a surname a broker supplied.
 - **After a form, add only what the form did not ask.** The form's questions show what the company screens for, and the reader already has those answers. Match the posting's other asks to proof the form never covered, and leave every form answer out of the mail (Understory, Application 116).
+- **One conversation across LinkedIn and mail.** Every person with an address gets both a LinkedIn touch and a mail, even when a conversation is already running on one of them; a person marked "no address" gets LinkedIn only. Before each draft, read the whole history on both: the LinkedIn chat, Gmail to and from them (`navi-mail gmail list 10 "to:<address>"`, then `from:`), and the Application's notes. The draft continues where that conversation stands, even in a first mail: no fresh introduction, no repeated ask, nothing they said left unanswered (Stedi, Application 117: Ben had agreed to a call by LinkedIn two weeks earlier).
+  - Continue, never copy: the mail carries what LinkedIn cannot (the Resume, the linked post, one proof line).
+  - The later text names the earlier channel once ("I also sent you a note on LinkedIn this morning"); the first-sent text names the mail only as coming. A plain connection request with no note names nothing.
+  - A reply is answered on the channel it came in on; the mail on the other channel still goes, carrying what that channel cannot (the Resume, the linked post).
+  - LinkedIn and mail may go out the same day; a follow-up on the same channel waits at least 3 working days (step 7).
 - **Humble and kind.** A favour is asked, with an easy no ("I understand if this is not with you").
 - **Attach the Resume** to every mail, and mention the application already sent. Send from Gmail: only its `send` takes `--attach` (one file, up to 5 MB) and `--html-file`; Outlook refuses both.
 
