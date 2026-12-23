@@ -148,6 +148,7 @@ shouldnt be included. thats completely different job.").
      `drafts/job-<applicationId>/suggestions.outcomes.json`;
      before finalize, note `suggestions.ts counts <fit.json>` in chat for the
      after-review measure (#1010 box 6).
+   - **Gap versions** (job seeker, 2026-12-23: "i want possible variations so that can choose when i click i did this"): before showing the page, give each Gap the job seeker could have done (not years, not an industry) a `versions` list in its Fit check entry: 2-4 likely versions of how the work went, by the Scenario method (SKILL.md), each built from their Facts and records. The page shows them lettered under **I did this**, with "None of these"; a pick fills the note to edit, and the note is a `gap-did` like any other.
    - **I did this** on a Gap (`tag: gap-did`): keep it with
      `bun scripts/documents/suggestions.ts gap <fit.json> "<requirement>" "<note>"`,
      then take it into a Read-back (`yaarjoy-navi-ingest`). It becomes a Fact

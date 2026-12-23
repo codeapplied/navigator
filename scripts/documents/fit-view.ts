@@ -177,12 +177,18 @@ function note(s: Suggestion, n: number, v: FitView): string {
 </div></div>`;
 }
 
-function gapBox(req: string, i: number, v: FitView): string {
+function gapBox(e: FitCheckEntry, i: number, v: FitView): string {
+  const req = e.requirement;
   const kept = v.state.gaps.filter((g) => g.requirement === req);
+  // Likely versions of the work (Scenario method): a pick fills the note, which stays editable (job seeker, 2026-12-23).
+  const letter = (n: number) => String.fromCharCode(65 + n);
+  const versions = e.versions?.length
+    ? `<div class="space-y-1 mb-1 text-xs"><div class="opacity-70">Pick the version that happened, then edit it if needed:</div>${e.versions.map((t, n) => `<label class="flex items-start gap-2"><input type="radio" name="gv-${i}" class="radio radio-xs gv" value="${esc(`Version ${letter(n)}: ${t}`)}"><span>${letter(n)}. ${esc(t)}</span></label>`).join("")}<label class="flex items-start gap-2"><input type="radio" name="gv-${i}" class="radio radio-xs gv" value=""><span>None of these: I'll write it myself</span></label></div>`
+    : "";
   return `<div class="p-2 rounded bg-base-100 text-sm gap" data-req="${esc(req)}"><div>✗ ${esc(req)}</div>
   ${kept.map((g) => `<div class="text-xs opacity-70">You noted: ${esc(g.note)} · waiting for a Read-back</div>`).join("")}
   <label class="flex items-center gap-2 mt-1"><input type="checkbox" class="checkbox checkbox-xs did" id="did-${i}">I did this</label>
-  <div class="hidden didbox mt-1"><textarea class="textarea textarea-xs w-full" placeholder="What you did. It comes to the chat and becomes a Fact only after you confirm it in a Read-back."></textarea><button type="button" class="btn btn-xs btn-primary mt-1 didsend">Send</button><span class="text-xs opacity-70 ml-2 didmsg"></span></div></div>`;
+  <div class="hidden didbox mt-1">${versions}<textarea class="textarea textarea-xs w-full" placeholder="What you did. It comes to the chat and becomes a Fact only after you confirm it in a Read-back."></textarea><button type="button" class="btn btn-xs btn-primary mt-1 didsend">Send</button><span class="text-xs opacity-70 ml-2 didmsg"></span></div></div>`;
 }
 
 // A need the Portfolio backs but the Resume leaves off, with its Facts (#237's Left off tab).
@@ -223,7 +229,7 @@ export function fitTab(d: ReviewData, v: FitView, approve: string): string {
   for (const h of numbered) hits.set(at(h.s), [...(hits.get(at(h.s)) ?? []), h]);
   const count = (f: (e: FitCheckEntry) => boolean) => v.fitCheck.filter(f).length;
   const a = v.application;
-  const gaps = v.fitCheck.filter((e) => e.verdict === "gap").map((e) => e.requirement);
+  const gaps = v.fitCheck.filter((e) => e.verdict === "gap");
   const left = v.fitCheck.filter((e) => e.verdict !== "gap" && !e.onBase);
   return `<div class="flex flex-wrap items-center gap-2 bg-base-100 rounded p-2"><b>${esc(a.company)} · ${esc(a.jobTitle)}</b>
   <span class="badge badge-success">${count((e) => e.verdict === "direct" && e.onBase)} strong</span><span class="badge badge-warning">${count((e) => e.verdict !== "direct" && e.verdict !== "gap" && e.onBase)} weak</span><span class="badge badge-error">${gaps.length} gaps</span><span class="badge badge-ghost">${left.length} not on the Resume</span>
@@ -357,6 +363,7 @@ document.addEventListener('click', (ev) => {
   if (num) { const line = document.querySelector('.line[data-ss~="' + num.closest('.note').dataset.s + '"]'); line && inColumn(line); }
 });
 document.querySelectorAll('.did').forEach(k => k.addEventListener('change', () => k.closest('.gap').querySelector('.didbox').classList.toggle('hidden', !k.checked)));
+document.querySelectorAll('.gv').forEach(r => r.addEventListener('change', () => { const ta = r.closest('.gap').querySelector('textarea'); ta.value = r.value; ta.focus(); }));
 // The Resume and the notes scroll separately (the job seeker, 2026-11-18): this
 // scrolls only the column holding el, so the other column stays where it is.
 function inColumn(el) {

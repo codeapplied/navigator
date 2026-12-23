@@ -135,6 +135,19 @@ test("each Gap has an I did this box that sends a gap-did prompt and writes no F
   expect(html).toContain("Not on the Resume (1)");
 });
 
+test("a Gap with versions offers them lettered under I did this, and a pick fills the note to edit (job seeker, 2026-12-23)", () => {
+  const html = renderReviewPage(data(), pages, undefined, undefined, fit({
+    fitCheck: [{ requirement: "Run SEA campaigns", verdict: "gap", facts: [], onBase: false, versions: ["Ran Google Search ads <for> a pilot", "Set up a Meta campaign"] }],
+  }));
+  expect(html).toContain("A. Ran Google Search ads &lt;for&gt; a pilot");
+  expect(html).toContain("B. Set up a Meta campaign");
+  expect(html).toContain("None of these");
+  expect(html).toContain('class="radio radio-xs gv"');
+  expect(html).toContain("ta.value = r.value");
+  const plain = renderReviewPage(data(), pages, undefined, undefined, fit());
+  expect(plain).not.toContain('class="radio radio-xs gv"');
+});
+
 test("India's Education differences show beside the international lines (D7)", () => {
   const html = renderReviewPage(data(), pages, undefined, undefined, fit());
   expect(html).toContain("MBA; AACSB");

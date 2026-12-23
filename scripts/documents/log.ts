@@ -409,6 +409,9 @@ export function currentBase(db: Database, market: "india" | "international"): Cu
 // Portfolio, and whether the Base Resume shows it. A Gap is never on the base.
 export interface FitCheckEntry extends RequirementMapping {
   onBase: boolean;
+  // A Gap's likely versions of the work (Scenario method), shown under "I did this"
+  // for the job seeker to pick or edit; a pick is a note for a Read-back, never a Fact.
+  versions?: string[];
 }
 
 // What is wrong with a Fit check against the Facts on the base: a Gap on the
