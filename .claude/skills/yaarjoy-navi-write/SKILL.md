@@ -415,9 +415,16 @@ Use the approval reply, verbatim, as the words for every write.
 4. Commit the file, if any. The database writes need no commit (CLAUDE.md,
    "Live databases").
 
-**Applying through the browsing chat** (#964): the form is filled and
-submitted by the browsing chat, which can't read this repo or the
-databases. Hand it in, then record from what it hands back:
+**Applying** (job seeker, 2026-12-23: the browsing chat is optional,
+reversing #964's hand-off for forms): fill the form from this chat in its
+own tab (`yaarjoy-navi-browser`, Filling a page), from the approved
+answers and the `profile` columns. Read every field back from the page;
+the upload and Submit each wait for the job seeker's go in chat; after
+Submit, read the site's confirmation, and its time is the `<now>` below.
+
+**Through the browsing chat**, only when the job seeker asks for it: it
+can't read this repo or the databases. Hand it in, then record from what
+it hands back:
 - **Hand-in**: write `/srv/navi-hand/apply/<application id>.json` holding
   only the `profile` columns and Form answers that job's form asks for,
   never a site password; copy each file to upload into
