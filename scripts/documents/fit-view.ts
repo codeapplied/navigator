@@ -183,7 +183,7 @@ function gapBox(e: FitCheckEntry, i: number, v: FitView): string {
   // Likely versions of the work (Scenario method): a pick fills the note, which stays editable (job seeker, 2026-12-23).
   const letter = (n: number) => String.fromCharCode(65 + n);
   const versions = e.versions?.length
-    ? `<div class="space-y-1 mb-1 text-xs"><div class="opacity-70">Pick the version that happened, then edit it if needed:</div>${e.versions.map((t, n) => `<label class="flex items-start gap-2"><input type="radio" name="gv-${i}" class="radio radio-xs gv" value="${esc(`Version ${letter(n)}: ${t}`)}"><span>${letter(n)}. ${esc(t)}</span></label>`).join("")}<label class="flex items-start gap-2"><input type="radio" name="gv-${i}" class="radio radio-xs gv" value=""><span>None of these: I'll write it myself</span></label></div>`
+    ? `<div class="space-y-1 mb-1 text-xs"><div class="opacity-70">Tick every version that happened (two or more make a combination), then edit the note if needed:</div>${e.versions.map((t, n) => `<label class="flex items-start gap-2"><input type="checkbox" class="checkbox checkbox-xs gv" value="${esc(`Version ${letter(n)}: ${t}`)}"><span>${letter(n)}. ${esc(t)}</span></label>`).join("")}<label class="flex items-start gap-2"><input type="checkbox" class="checkbox checkbox-xs gvnone"><span>None of these: I'll write it myself</span></label></div>`
     : "";
   return `<div class="p-2 rounded bg-base-100 text-sm gap" data-req="${esc(req)}"><div>✗ ${esc(req)}</div>
   ${kept.map((g) => `<div class="text-xs opacity-70">You noted: ${esc(g.note)} · waiting for a Read-back</div>`).join("")}
@@ -363,7 +363,7 @@ document.addEventListener('click', (ev) => {
   if (num) { const line = document.querySelector('.line[data-ss~="' + num.closest('.note').dataset.s + '"]'); line && inColumn(line); }
 });
 document.querySelectorAll('.did').forEach(k => k.addEventListener('change', () => k.closest('.gap').querySelector('.didbox').classList.toggle('hidden', !k.checked)));
-document.querySelectorAll('.gv').forEach(r => r.addEventListener('change', () => { const ta = r.closest('.gap').querySelector('textarea'); ta.value = r.value; ta.focus(); }));
+document.querySelectorAll('.gv, .gvnone').forEach(r => r.addEventListener('change', () => { const g = r.closest('.gap'), ta = g.querySelector('textarea'); if (r.classList.contains('gvnone') && r.checked) g.querySelectorAll('.gv').forEach(x => { x.checked = false; }); if (r.classList.contains('gv') && r.checked) g.querySelector('.gvnone').checked = false; ta.value = [...g.querySelectorAll('.gv:checked')].map(x => x.value).join('\\n'); ta.focus(); }));
 // The Resume and the notes scroll separately (the job seeker, 2026-11-18): this
 // scrolls only the column holding el, so the other column stays where it is.
 function inColumn(el) {
