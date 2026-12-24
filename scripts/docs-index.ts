@@ -32,6 +32,7 @@ export const RULES: { test: RegExp; kind: Kind }[] = [
   { test: /^docs\/(research|figures)\//, kind: "explanation" },
   { test: /^docs\/pet-projects\.md$/, kind: "explanation" },
   { test: /^docs\/(adr|slips|audits)\//, kind: "record" },
+  { test: /^docs\/archive\//, kind: "record" },
 ];
 
 // Entry files and source folders outside docs/, listed by hand because they
@@ -39,7 +40,7 @@ export const RULES: { test: RegExp; kind: Kind }[] = [
 export const OUTSIDE: { path: string; kind: Kind; what: string }[] = [
   { path: "CONTEXT.md", kind: "reference", what: "domain language" },
   { path: "portfolio/portfolio.md", kind: "reference", what: "the Portfolio database and its rules" },
-  { path: "freelance/freelance.md", kind: "reference", what: "the freelance database and its rules" },
+  { path: "docs/archive/gig/freelance.md", kind: "reference", what: "the freelance database and its rules" },
   { path: "inbox/", kind: "source", what: "raw career material; the Portfolio's source (header rule: docs/agents/ingestion.md)" },
   { path: "references/", kind: "source", what: "one folder per Reference" },
 ];

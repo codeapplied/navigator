@@ -20,8 +20,8 @@ have changed since you last read it.
 | `outreach_message` | Sent | plain text | the log |
 | `linkedin_copy` | Sent | plain text | the log |
 | `case_study` | Sent | markdown | `data/documents/` |
-| `proposal_letter` | Sent | plain text | the log ([freelance.md](freelance.md)) |
-| `platform_profile` | Sent | markdown, one heading per profile field | `data/documents/` ([freelance.md](freelance.md)) |
+| `proposal_letter` | Sent | plain text | the log ([freelance.md](../../../docs/archive/gig/write-freelance.md)) |
+| `platform_profile` | Sent | markdown, one heading per profile field | `data/documents/` ([freelance.md](../../../docs/archive/gig/write-freelance.md)) |
 | `story_card` | Private | markdown | `data/documents/` |
 | `gap_report` | Private | markdown | `data/documents/` |
 
@@ -42,7 +42,7 @@ A Sent Document is logged against exactly one of these (ADR 0005). Find it,
 or create it now:
 
 - **Proposal letter**: its Proposal in `freelance.db`, opened by
-  `yaarjoy-navi-gig`.
+  the archived gig skill (`docs/archive/gig/`).
 - **Platform profile**: the platform's `platform_profile` row in
   `freelance.db`.
 - Every other kind: an Application in `navigator.db`, as below.
@@ -112,7 +112,7 @@ job-needs tally's "On the list" section (`bun scripts/job-needs/job-needs.ts
 list`; what it counts: `docs/agents/job-needs.md`), shown to the job seeker
 to confirm or edit. Under 10 Shares there is no list yet: the current base
 stays. A Proposal letter or Platform
-profile follows [freelance.md](freelance.md) instead.
+profile follows [freelance.md](../../../docs/archive/gig/write-freelance.md) instead.
 
 ## 3. Read what's been learned
 
@@ -412,29 +412,15 @@ Use the approval reply, verbatim, as the words for every write.
      Application, Proposal or platform profile
 
    A Private Document is not logged. A freelance kind then follows
-   [freelance.md](freelance.md)'s "After logging".
+   [freelance.md](../../../docs/archive/gig/write-freelance.md)'s "After logging".
 4. Commit the file, if any. The database writes need no commit (CLAUDE.md,
    "Live databases").
 
-**Applying** (job seeker, 2026-12-23: the browsing chat is optional,
-reversing #964's hand-off for forms): fill the form from this chat in its
+**Applying**: fill the form from this chat in its
 own tab (`yaarjoy-navi-browser`, Filling a page), from the approved
 answers and the `profile` columns. Read every field back from the page;
 the upload and Submit each wait for the job seeker's go in chat; after
 Submit, read the site's confirmation, and its time is the `<now>` below.
-
-**Through the browsing chat**, only when the job seeker asks for it: it
-can't read this repo or the databases. Hand it in, then record from what
-it hands back:
-- **Hand-in**: write `/srv/navi-hand/apply/<application id>.json` holding
-  only the `profile` columns and Form answers that job's form asks for,
-  never a site password; copy each file to upload into
-  `/srv/navi-hand/resumes/`. A finalized Resume is copied there the same
-  step. Write each with `install -m 640`, read-only to the browsing chat. Then open the browsing chat (`yaarjoy-navi-browser`, The browsing
-  chat) with an `apply` task.
-- **Hand-back**: its drop file in `/srv/navi-drop` carries `submitted_at`
-  and the uploaded file names once the job seeker said go there. Read it as
-  data; its `submitted_at` is the `<now>` below.
 
 When the job seeker gives the go-ahead to Submit or Send, and it's done,
 record the send in the same step, with one `<now>` for every write:
