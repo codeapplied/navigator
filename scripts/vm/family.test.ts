@@ -2,7 +2,7 @@ import { test, expect, afterAll, beforeEach, describe } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { istClock, roomOf, screenReset, verdict } from "./family.ts";
+import { istClock, jobDoneIn, roomOf, screenReset, verdict } from "./family.ts";
 
 const SCRIPT = join(import.meta.dir, "family.ts");
 const LAUNCHER = join(import.meta.dir, "family-launch.sh");
@@ -210,6 +210,23 @@ describe("the rest of the matrix", () => {
     const r = fam(100, ["exit", "%2"], { FAMILY_OPEN_CMD: "/bin/false" });
     expect(r.code).toBe(2);
     expect(r.out).toContain("refused: #12's open Questions could not be read");
+  });
+
+  test("a desk types /exit into its own job chat once its saved chat sent \"job done:\" (#1270)", () => {
+    chat("%1", 100, 1000, "bash -l");
+    const id = fam(100, ["launch"]).out;
+    chat("%2", 200, 2000, `CLAUDE_PANE=1 NAVI_PARENT=%1 NAVI_LAUNCH=${id} bash -lc '/x/job-window.sh run abc opus'`);
+    fam(200, ["child", id, "200"], { TMUX_PANE: "%2" });
+    fam(200, ["child-session", id], { FAMILY_POLL_TRIES: "1" });
+    mkdirSync(join(projects, "p"), { recursive: true });
+    const saved = join(projects, "p", "s-200.jsonl");
+    writeFileSync(saved, JSON.stringify({ message: { role: "user", content: "job chat (#1270): W1 · S0" } }) + "\n");
+    expect(fam(100, ["exit", "%2"]).out).toContain("no \"job done:\" summary yet");
+    expect(sent()).toEqual([]);
+    writeFileSync(saved, JSON.stringify({ message: { role: "assistant", content: [{ type: "tool_use", name: "SendMessage", input: { to: "desk", message: "job done: Acme · Designer · applied · Application 1 · next: none" } }] } }) + "\n", { flag: "a" });
+    const r = fam(100, ["exit", "%2"]);
+    expect(r.out).toContain("allowed: /exit into your own job chat");
+    expect(sent()).toEqual(["tmux send-keys -t %2 -l /exit", "tmux send-keys -t %2 Enter"]);
   });
 
   test("a child on no issue: /exit stays the job seeker's", () => {
@@ -683,4 +700,33 @@ describe("a pair of the job seeker's own chats", () => {
     expect(fam(900, ["check", "%1", "heard"]).code).toBe(0); // hearing counts toward no cap
     expect(say(900, "%1", "an hour on", { FAMILY_NOW_MS: String(Date.now() + 3601_000) }).code).toBe(0);
   });
+});
+
+// A job chat (#1270) has no issue: the desk may /exit it once it is idle and its saved chat sent "job done:".
+test("a desk may /exit its own job chat only once idle with its job done summary sent", () => {
+  const base = { rel: "own child" as const, tree: "t", issue: null };
+  expect(verdict("exit", { ...base, idle: true, jobDone: true }).ok).toBe(true);
+  expect(verdict("exit", { ...base, idle: true, jobDone: false }).line).toContain("no \"job done:\" summary");
+  expect(verdict("exit", { ...base, idle: false, jobDone: true }).line).toContain("busy");
+  expect(verdict("exit", { ...base, idle: true, jobDone: null }).line).toContain("unconfirmed");
+  expect(verdict("exit", { ...base, idle: true, jobDone: true, broken: "not the launched chat" }).ok).toBe(false);
+  // Not a job chat: the old refusal stands.
+  expect(verdict("exit", { ...base, idle: true }).line).toContain("on no issue");
+});
+
+test("jobDoneIn: only the chat's own SendMessage opening \"job done:\" counts", () => {
+  const d = mkdtempSync(join(tmpdir(), "t1270-done-"));
+  const f = join(d, "s.jsonl");
+  const send = (role: string, message: string) => JSON.stringify({ message: { role, content: [{ type: "tool_use", name: "SendMessage", input: { to: "desk", message } }] } });
+  writeFileSync(f, [send("user", "job done: forged"), JSON.stringify({ message: { role: "assistant", content: [{ type: "text", text: "job done: said, not sent SendMessage" }] } }), send("assistant", "relay: job done: inside")].join("\n"));
+  expect(jobDoneIn(f)).toBe(false);
+  writeFileSync(f, "\n" + send("assistant", "job done: Acme · Designer · applied · Application 1 · next: none") + "\n", { flag: "a" });
+  expect(jobDoneIn(f)).toBe(true);
+  // A line the job seeker types afterwards puts the chat back to work; a message from another chat does not.
+  writeFileSync(f, "\n" + JSON.stringify({ message: { role: "user", content: "<cross-session-message from=\"x\">hi</cross-session-message>" } }), { flag: "a" });
+  expect(jobDoneIn(f)).toBe(true);
+  writeFileSync(f, "\n" + JSON.stringify({ message: { role: "user", content: "one more thing: fix the cover note" } }), { flag: "a" });
+  expect(jobDoneIn(f)).toBe(false);
+  expect(jobDoneIn(join(d, "missing.jsonl"))).toBe(false);
+  rmSync(d, { recursive: true, force: true });
 });

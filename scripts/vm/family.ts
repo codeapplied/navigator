@@ -74,6 +74,7 @@ export interface Facts {
   broken?: string;       // an identity check that failed: the target is not who the tree says
   openQuestion?: string | null; // own child's issue: "" none open, "Q-n-k, ..." open, null/absent not read
   issue?: number | null; // own child's issue, null for a chat on no issue
+  jobDone?: boolean | null; // own child is a job chat (#1270): true once its saved chat sent the "job done:" summary, null when unread
   idle?: boolean;        // own child's chat waits for input
   status?: string;       // own child's status as Claude Code records it, named in a resume verdict
   paused?: Paused;
@@ -106,6 +107,14 @@ export function verdict(kind: Kind, f: Facts): Verdict {
   if (f.rel === "grandchild") return no("a grandchild: its own parent closes it");
   if (f.rel === "parent") return no("a child never types into its parent");
   if (f.rel !== "own child") return no(`/exit goes only into your own child, and this is ${f.rel === "other" ? "not in your family line" : `a ${f.rel === "root" ? "chat no chat opened" : f.rel}`}`);
+  // A job chat (#1270) has no issue and no Questions: its Clean stop is idle with its "job done:" summary sent, the
+  // job seeker's ask (2026-12-25: "you can cordinate, control the child pane keeping me loop").
+  if (f.issue == null && f.jobDone !== undefined) {
+    if (f.idle !== true) return no(f.idle === false ? "your job chat is busy; typed keys would queue behind its work" : "your job chat's state could not be read");
+    if (f.jobDone == null) return no("your job chat's saved chat could not be read, so its job done summary is unconfirmed");
+    if (!f.jobDone) return no("your job chat has sent no \"job done:\" summary yet: its run is not over");
+    return yes("/exit into your own job chat, a Clean stop (same chat, idle, its job done summary sent)");
+  }
   if (f.issue == null) return no("your child is on no issue, so no Question record shows it is clean: ask the job seeker");
   if (f.idle === false) return no("your child's chat is busy; typed keys would queue behind its work");
   if (f.openQuestion == null) return no(`#${f.issue}'s open Questions could not be read`);
@@ -337,6 +346,25 @@ function savedChat(session: string): string | null {
   return dirs.map((d) => join(root, d, `${session}.jsonl`)).find((f) => existsSync(f)) ?? null;
 }
 
+// A job chat's saved chat holds a SendMessage whose text opens "job done:" (apply-process.md, Job chats, Its end), and
+// no line the job seeker typed after it: a later ask puts the chat back to work (#1286 review).
+export function jobDoneIn(file: string): boolean {
+  let text = "";
+  try { text = readFileSync(file, "utf8"); } catch { return false; }
+  let done = false;
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    let o: any;
+    try { o = JSON.parse(line); } catch { continue; }
+    const m = o?.message;
+    const parts = typeof m?.content === "string" ? [{ type: "text", text: m.content }] : Array.isArray(m?.content) ? m.content : [];
+    if (m?.role === "assistant" && parts.some((c: any) => c?.type === "tool_use" && c?.name === "SendMessage" && typeof c?.input?.message === "string" && c.input.message.trimStart().startsWith("job done:"))) done = true;
+    // A typed line: a user text part that is no tool result, hook note or message from another chat.
+    else if (m?.role === "user" && !o.isMeta && parts.some((c: any) => c?.type === "text" && typeof c.text === "string" && c.text.trim() && !/^\s*<(cross-session-message|system-reminder|task-notification|local-command|command-name)/.test(c.text))) done = false;
+  }
+  return done;
+}
+
 function savedAtLimit(session: string): boolean | null {
   const file = savedChat(session);
   if (!file) return null;
@@ -471,6 +499,11 @@ export function check(to: string, kind: Kind, body?: string): Verdict {
   if ("error" in t) return { ok: false, line: `refused: ${t.error}` };
   const f = t.loose ? relationLoose(me, t.loose) : relation(me, t.pane);
   if (kind === "exit" && f.rel === "own child" && !f.broken && f.issue != null) f.openQuestion = openQuestions(f.issue);
+  if (kind === "exit" && f.rel === "own child" && !f.broken && f.issue == null && !t.loose && /job-window\.sh run /.test(startCmd(t.pane))) {
+    const session = sessions().find((s) => s.pane === t.pane)?.session ?? "";
+    const file = savedChat(session);
+    f.jobDone = file ? jobDoneIn(file) : null;
+  }
   if (kind === "resume" && f.rel === "own child" && !f.broken) f.paused = pausedNow(t.pane, sessions().find((s) => s.pane === t.pane)?.session ?? "");
   let count: (() => void) | undefined;
   if ((kind === "message" || kind === "heard") && f.rel === "root" && !f.broken && !t.loose) {
