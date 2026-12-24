@@ -75,7 +75,7 @@ flowchart TD
 | `scripts/vm/issue-brief.ts` | one read of all a start check searches | #383 |
 | `scripts/vm/issue-order.ts` | sets a parent's sub-issue order | #914 |
 | `scripts/vm/family.ts` | the family access matrix; `exit`, `resume`, `check`; `pair`, `unpair`, `pairs` for two of the job seeker's own chats | #883, #924, #946, #1101 |
-| `scripts/pane-tree.ts` | who opened which pane; `--lint` | #873 |
+| `scripts/pane-tree.ts` | who opened which pane; `--lint` (a job chat in its own tab is no fault) | #873, #1270 |
 | `scripts/scene.ts`, `scripts/scene-replay.ts`, `scripts/scene-live.ts` | the Scene: check, read-back, replay, live test | #891 |
 | `scripts/takeover/` | the start-check audit | #855 |
 | `scripts/vm/claude-pane-place.sh` | places a new pane beside its opener | #335, #520, #920 |

@@ -29,11 +29,11 @@ The user learns as they decide and may not know the concepts, methods, terms or 
 
 ## Job application workflow
 
-Three workflows (#1257): W1 one Job, start to submitted, one at a time (`docs/agents/apply-process.md`); W2 the daily check (`docs/agents/notifications.md`); W3 profile upkeep (`yaarjoy-navi-ingest`). Job work needs no issue, start check or pane; issues are for changing how Claude works. Open each reply on job work with its workflow and stage ("W1 · S2").
+Three workflows (#1257): W1 one Job, start to submitted, one at a time (`docs/agents/apply-process.md`); W2 the daily check (`docs/agents/notifications.md`); W3 profile upkeep (`yaarjoy-navi-ingest`). Job work needs no issue or start check; issues are for changing how Claude works. Each Job runs in its own **job chat**, a tab opened from the **desk** (the chat holding `find jobs` and W2), so the desk stays light (#1270): `docs/agents/apply-process.md`, Job chats. Open each reply on job work with its workflow and stage ("W1 · S2").
 
 | What the job seeker says | Starts |
 |---|---|
-| a Job link, a LinkedIn post, "apply to X", `post <url or mention>` | W1 · S0 (`post`: a Share only, unless they ask to apply) |
+| a Job link, a LinkedIn post, "apply to X", `post <url or mention>` | the desk opens a job chat, which runs W1 · S0 (`post`: a Share only in the desk, unless they ask to apply) |
 | `find jobs` | the next-jobs list (`docs/agents/job-needs.md`, Finding jobs) |
 | "who replied?", "check mails", `check notifications on linkedin\|gmail` | W2; mail goes through `/home/joy/.local/bin/navi-mail`: read `.claude/rules/mail.md` first |
 | "outreach to next N", `/yaarjoy-navi-outreach` | W2 · career calls (`docs/agents/people-outreach.md`) |

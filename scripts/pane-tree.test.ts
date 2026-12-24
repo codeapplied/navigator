@@ -114,3 +114,10 @@ test("live panes: a build with no parent, or whose parent sits in another tab, i
     ["%10", "its launch record dae000dae000 names a process with no session record"],
   ]);
 });
+
+test("live panes: a job chat in a tab of its own, away from its desk, is not listed (#1270 D4)", () => {
+  const listing = `%1 $1 claude --name main
+%2 $3 CLAUDE_PANE=1 NAVI_PARENT=%1 NAVI_LAUNCH=abc123abc123 bash -lc '/s/job-window.sh run 0b1c-uuid opus'`;
+  expect(paneProblems(listing, BG)).toEqual([]);
+  expect(paneRecs(listing).find((r) => r.pane === "%2")?.what).toBe("job");
+});

@@ -144,7 +144,8 @@ export function lint(es: Edge[], since: number, issues: Map<number, Filed> = new
 // record's name (else its session id's first 8), null when there is none or the record is lost (#920).
 export interface PaneRec { pane: string; parent: string | null; via: "NAVI_PARENT" | "CLAUDE_FROM" | null; what: string; bg: string | null }
 export type BgName = (launchId: string) => string | null;
-const whatOf = (cmd: string) => cmd.match(/issue-window\.sh run (\d+ \S+?)(?: \w+)?'/)?.[1]?.replace(" ", "-") ?? cmd.match(/--name (\S+)/)?.[1] ?? cmd.slice(0, 40);
+// A job chat (job-window.sh run, #1270) is named by its tab, which the start command does not hold: "job".
+const whatOf = (cmd: string) => (/job-window\.sh run /.test(cmd) ? "job" : null) ?? cmd.match(/issue-window\.sh run (\d+ \S+?)(?: \w+)?'/)?.[1]?.replace(" ", "-") ?? cmd.match(/--name (\S+)/)?.[1] ?? cmd.slice(0, 40);
 export function paneRecs(listing: string, bgName: BgName = () => null): PaneRec[] {
   return listing.split("\n").filter(Boolean).map((l) => {
     const [pane, ...rest] = l.split(" ");
@@ -173,9 +174,10 @@ export function paneProblems(listing: string, bgName: BgName = () => null, recor
     const launch = r.cmd.match(/NAVI_LAUNCH=([a-z0-9]+)/)?.[1];
     const what = whatOf(r.cmd);
     if (opener) {
-      // An opener that has closed is a chat ended mid-build, not a placement fault.
+      // An opener that has closed is a chat ended mid-build, not a placement fault. A job chat sits in a
+      // tab of its own, away from the desk that opened it (#1270 D4).
       const tab = tabOf.get(opener);
-      if (tab && tab !== r.session) out.push({ pane: r.pane, what, problem: `its opener ${opener} is in another tab` });
+      if (tab && tab !== r.session && !/job-window\.sh run /.test(r.cmd)) out.push({ pane: r.pane, what, problem: `its opener ${opener} is in another tab` });
     } else if (launch) {
       if (!bgName(launch)) out.push({ pane: r.pane, what, problem: `its launch record ${launch} is missing` });
       else if (!recorded(launch)) out.push({ pane: r.pane, what, problem: `its launch record ${launch} names a process with no session record` });
