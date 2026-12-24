@@ -6,7 +6,7 @@ Top level: `data/` (the Base Resume and other Documents), `resume/` (Template, b
 
 Every part of the repo and the VM, each in its folder: `docs/vm-anatomy.md`. The resume build, file to file: `docs/resume-pipeline.md`. The issue system: `docs/issue-anatomy.md`.
 
-The live databases sit outside the repo, one shared copy for every session and worktree (ADR 0009, `scripts/data-dir.ts`): `/home/joy/navigator-data/` (its own private repo, codeapplied/navigator-data) holds `navigator.db`, `portfolio.db`, `freelance.db`, `drafts/`, `backups/` and `history/`. What each holds: `portfolio/portfolio.md`, `freelance/freelance.md`, `.claude/rules/live-databases.md`.
+The live databases sit outside the repo, one shared copy for every session and worktree (ADR 0009, `scripts/data-dir.ts`): `/home/joy/navigator-data/` (its own private repo, codeapplied/navigator-data) holds `navigator.db`, `portfolio.db`, `freelance.db`, `drafts/`, `backups/` and `history/`. What each holds: `portfolio/portfolio.md`, `docs/archive/gig/freelance.md`, `.claude/rules/live-databases.md`.
 
 ## Agent files
 
@@ -37,9 +37,7 @@ Three workflows (#1257): W1 one Job, start to submitted, one at a time (`docs/ag
 | `find jobs` | the next-jobs list (`docs/agents/job-needs.md`, Finding jobs) |
 | "who replied?", "check mails", `check notifications on linkedin\|gmail` | W2; mail goes through `/home/joy/.local/bin/navi-mail`: read `.claude/rules/mail.md` first |
 | "outreach to next N", `/yaarjoy-navi-outreach` | W2 · career calls (`docs/agents/people-outreach.md`) |
-| a story, a correction, a file, "show resume" | W3 |
-| `jot` | a Capture page (`docs/agents/capture.md`) |
-| an `upwork.com/jobs/...` link, `gig <url>` | a Gig, never a Job: `yaarjoy-navi-gig` |
+| `jot`, a story, a correction, a file, "show resume" | W3 |
 | `ref <url> [gist\|know\|me]` | a Reference, never a Job: `docs/agents/references.md` |
 
 - **Browser**: the laptop's Chrome, reached through a tunnel. Claude sessions share it, a tab each (#600), and Submit and Send wait for the user's go-ahead in chat. Before a session's first browser action, and after any that fails, load the `yaarjoy-navi-browser` skill: the browser doctor check, filling and uploads, and site gotchas (#293).
@@ -48,7 +46,7 @@ Three workflows (#1257): W1 one Job, start to submitted, one at a time (`docs/ag
 - **Documents**: any Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter, Platform profile, Story card or Gap report, for a Job, a Gig or standalone, goes through `/yaarjoy-navi-write`. It holds the research, curation and wording rules, and logs every Sent Document in `sent_document`, the only record of what was claimed.
 - **File delivery across Remote Control**: Claude Code does not expose which client (phone vs laptop/VS Code) sent the current message. When you share a file, always do both: send it with `SendUserFile` and include its absolute repo path in chat.
 - **Outcomes**: when an Application reaches `screening`, `interview`, `offer`, `rejected`, `no_response` or `withdrawn`, run `/yaarjoy-navi-log-outcome` right away. It feeds `docs/fit-playbook.md`, and only writes to Learned on the user's explicit confirmation.
-- **Storage**: `navigator.db` (SQLite, in the data folder above, history in a private repo) holds everything captured, passwords included, until the user says otherwise. Freelance records (Gigs, Proposals, platform profiles) live in `freelance.db`: read `freelance/freelance.md` first. The schema grows on demand: ask the user what to record and when before adding a table. The exception is the career context (raw stories, Facts, narrative context, capabilities, working style, traits): it lives in `portfolio.db`, never in `navigator.db`. Read `portfolio/portfolio.md` first, before any query or write; it holds the `sent_document` exception.
+- **Storage**: `navigator.db` (SQLite, in the data folder above, history in a private repo) holds everything captured, passwords included, until the user says otherwise. Freelance records (Gigs, Proposals, platform profiles) live in `freelance.db`: read `docs/archive/gig/freelance.md` first. The schema grows on demand: ask the user what to record and when before adding a table. The exception is the career context (raw stories, Facts, narrative context, capabilities, working style, traits): it lives in `portfolio.db`, never in `navigator.db`. Read `portfolio/portfolio.md` first, before any query or write; it holds the `sent_document` exception.
 - **Live databases**: every session reads and writes the same copy, so a write is seen everywhere at once and needs no branch or merge. Opening one, a schema change, and undoing a bad write (on the user's yes): `.claude/rules/live-databases.md`.
 
 ## Tooling audit

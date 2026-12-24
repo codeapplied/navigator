@@ -27,11 +27,11 @@ A header changes a recorded note's hash, so `inbox-status.ts` lists it as `chang
 
 | # | Entrance | Canonical location | Filename | Template | Dedup key |
 |---|---|---|---|---|---|
-| 1 | `jot` | Capture page, then by card kind | none for chat answers; story to Portfolio | `docs/agents/capture.md` cards | chunk text hash |
+| 1 | `jot` | chat, by card kind | none for chat answers; story to Portfolio | a story told in chat | chunk text hash |
 | 2 | bare URL, `post` | a Share row (job-needs tally) | n/a | `docs/agents/job-needs.md` | URL |
 | 3 | `ref <url>` | `references/` | `YYYY-MM-DD-slug/` | text.md, briefing.md, decisions.md | URL, then `check.ts` containment |
 | 4 | `find jobs` | table in chat, then entrance 2 | n/a | n/a | URL |
-| 5 | `gig <url>` | `freelance.db` | n/a | `yaarjoy-navi-gig` | URL |
+| 5 | `gig <url>` | `freelance.db` | n/a | archived: `docs/archive/gig/` | URL |
 | 6 | file in `inbox/`, career story, recall | Portfolio via `yaarjoy-navi-ingest` | `<topic>.md` with the header | `own_words` chunk | `inbox-status.ts` hash and location, then `check.ts` |
 | 7 | Work export | drafts to `yaarjoy-navi-ingest` | n/a | `docs/agents/work-export.md` | as 6 |
 | 8 | mail | `scripts/mail/` | n/a | `.claude/rules/mail.md` | message id |

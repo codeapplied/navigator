@@ -4,8 +4,8 @@
 # which runs the copy in /usr/local/lib/navi-keys through its own sudo rule; Claude's account can write the
 # repo and ~/.local/bin, so neither holds the copy that runs. Usage:
 #   navi-mail gmail|outlook <command> [args]      the commands of .claude/rules/mail.md
-# The same file is installed twice: as navi-mail (every command, run by joy) and as navi-mail-read (list, read and thread only, run by
-# the browsing account navi-browse, #964), the entry deciding by its own name.
+# The same file is installed twice: as navi-mail (every command, run by joy) and as navi-mail-read (list, read and thread only; run by
+# nobody now: the browsing account #964 added was removed in #1260), the entry deciding by its own name.
 #
 # The shebang's 'env -i' starts bash with an empty environment, so nothing a chat sets (NAVIGATOR_MAIL_DIR,
 # proxy variables, BUN_*) reaches bun; this file pins the login folder and runs the code copied beside it
