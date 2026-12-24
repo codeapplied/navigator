@@ -30,6 +30,10 @@ Two mailboxes, read and sent through `scripts/mail/`, run as `navi-keys` by `~/.
 
 `label <id> <name>` (Gmail makes the label when missing; Outlook adds to the mail's categories, never replacing them), `archive <id>` and `unarchive <id>` (the undo). Outlook's three refuse any mail not sent to the job alias, and its ids are immutable ones, so an id from `list` still works after a move. No command deletes or trashes (#740). A new write command is added to the scripts with a test, never typed as a one-off call.
 
+## Google access beyond mail
+
+The Google connection is not limited to `gmail.modify` (the job seeker, 2026-12-24: "the google connection should not be restricted. Expand when needed by informing me"). When a task needs more of Google (Calendar invites, Meet links, Drive), add the scope it needs to the sign-in when that task comes up, and tell the job seeker in chat which scope is added and why; the sign-in itself is still their approval in Chrome, and a change to the root-owned copy of `navi-mail` still goes through its install steps (`docs/vm-setup.md`, Job mail). Until a scope is added, the signed-in Google page in Chrome does the task (Calendar invite to Jakob René, 2026-12-24).
+
 ## Tokens
 
 - `gmail.env`, `outlook.env` and the `*-token.json` files sit in `/var/lib/navi-keys/mail/`, owned by `navi-keys`, mode 600, outside git; no command in this chat can read them. Print none of them. Files a send reads sit in `/home/joy`, outside `.config`, `.ssh`, `.azure`, `.aws` and `.gnupg`.

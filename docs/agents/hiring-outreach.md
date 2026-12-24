@@ -28,7 +28,9 @@ Every text still goes through `/yaarjoy-navi-write` (kind `outreach_message`, lo
   - The later text names the earlier channel once ("I also sent you a note on LinkedIn this morning"); the first-sent text names the mail only as coming. A plain connection request with no note names nothing.
   - A reply is answered on the channel it came in on; the mail on the other channel still goes, carrying what that channel cannot (the Resume, the linked post).
   - LinkedIn and mail may go out the same day; a follow-up on the same channel waits at least 3 working days (step 7).
-- **Humble and kind.** A favour is asked, with an easy no ("I understand if this is not with you").
+- **Humble and kind.** A favour is asked, with an easy no, worded fresh each time.
+- **Signed "Navaneeth"** (the job seeker, 2026-12-24: "All my signature should go as navaneeth"): every message and mail ends on "Navaneeth"; the contact line (phone, email, LinkedIn) may follow it in a first mail. The full legal name appears only where a form or the From line needs it.
+- **Written fresh for each person** (the job seeker, 2026-12-24: "Make sure not repeat the same words and sentence formation from earlier on case to case bases. Make it interesting for people to read and reply back... Be conversational"): read the last few messages sent before drafting, and carry over no stock line from them. Write the way one person talks to another, and end on one easy question that invites a story back.
 - **Attach the Resume** to every mail, and mention the application already sent. Send from Gmail: only its `send` takes `--attach` (one file, up to 5 MB) and `--html-file`; Outlook refuses both.
 
 ## Tools
