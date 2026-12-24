@@ -44,6 +44,8 @@ Done when:
 
 **No self-praising adjective.** Scan every draft for words that claim a trait instead of showing it (passionate, driven, motivated, dedicated, hard-working, quick learner, detail-oriented, strong, proven, results-oriented, enthusiastic, excellent, "love", "eager", and the like). Replace each with the action behind it: "passionate about data" becomes the thing built unasked. When no action stands behind it, delete the sentence.
 
+**Pay questions** (#1272, Swiggy, Application 127): current pay is the latest confirmed terms, never the probation figure (the job seeker, 2026-12-24: "never use the salary mentioned in probation period"). Take it from the offer or confirmation letter in `inbox/` and say which letter. Today: Elocity's confirmed 12 LPA fixed, plus 3 LPA variable, CTC 15 LPA (offer letter, `inbox/elocity/`); the 8 LPA probation CTC is never used. An expected figure below current pay is flagged to the job seeker before it is filled. The `profile` pay note is a copy of this rule's figures: when pay terms change, change this rule first and the note after.
+
 **Limits**: the text fits the form's character limit; `question-bank.ts record` refuses an over-length answer, but only against the `charLimit` it is given, so a guessed limit passes. Before writing, quote each question's limit as the form page states it (the page text, with the number); a question whose page states none is named "limit unknown" in the reply and asked about, never guessed. Proof: `grep -F "<the limit as quoted>" /home/joy/navigator-data/drafts/job-<application id>/form-page.txt` prints the line; no line or an error: stop and ask (once an answer was cut mid-sentence by a limit nobody had read, #1163).
 
 ## 5. The round

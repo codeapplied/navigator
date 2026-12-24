@@ -44,6 +44,7 @@ The browser is the laptop's Chrome, reached through a tunnel. Before a session's
 ## Gotchas
 
 - **Playwright "browser not installed"**: run `bunx @playwright/mcp@latest install-browser chrome-for-testing`. Plain `playwright install chromium` installs a build that doesn't match the MCP server.
+- **SmartRecruiters forms** (Swiggy, Application 127, 2026-12-24, #1272): (1) a click on a dropdown can tick the privacy box beside it: after each dropdown, check that box's state; (2) number boxes drop the first digit typed: type slowly, then read the value back and retype if short; (3) dropdowns need slow typing, then a pick from the list shown: typed text alone isn't a choice. Before Submit, read every field back from a screenshot (`fullPage: true`), not from the snapshot text.
 - **Workday postings**: read them in the browser. `WebFetch` returns an empty page because Workday renders with JavaScript.
 - **LinkedIn redirect links** (`linkedin.com/safety/go/?url=...`) return 404 in Playwright: open the decoded `url` parameter instead.
 - **Click blocked by an overlay** (Breezy chat widget): navigate to the link's `href` instead.
