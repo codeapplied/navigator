@@ -1,6 +1,6 @@
 #!/bin/bash
-# A job chat (#1270): one Claude chat per Job, in a tmux tab (a VS Code tab) of its own named
-# <company>·<role>, opened by the desk (the chat the job seeker runs `find jobs` or W2 in, D3). It runs
+# A job chat (#1270): one Claude chat per Job, in a pane split in beside the desk, labelled
+# <company>·<role> (D7, the job seeker's pick C, reversing D4's tab of its own), opened by the desk (the chat the job seeker runs `find jobs` or W2 in, D3). It runs
 # W1 S0-S6 (docs/agents/apply-process.md) in the main folder, with no issue, worktree or start check
 # (#1257 M11, D6), and asks the job seeker in its own pane at every W1 gate (D2, reversing #898 for job
 # chats only). One job chat at a time (#1257 D8, WIP 1, D5).
@@ -8,10 +8,13 @@
 #   job-window.sh open <company> <role> <model> <source...>
 #                      in the desk's tool call: refuse when a job chat is open; write the first prompt
 #                      to $JOB_WINDOW_STATE/<id>.prompt; record the desk as parent (family.ts launch);
-#                      start a detached tmux session named <company>·<role> (each kept to letters, digits,
-#                      space, '_' and '-'; the rest becomes '-'; the source fenced as data) running `run`, its name pinned (tab-name.ts @pin) and a
-#                      "press +" notice in the bar (tabs.ts) until the job seeker opens it. <model> is
-#                      the desk's own (D5): opus, sonnet, fable, or a full model id.
+#                      split a pane running `run` in beside the desk's pane (claude-pane-place.sh spreads
+#                      the panes), its pane option @job holding <company>·<role> (each kept to letters,
+#                      digits, space, '_' and '-'; the rest becomes '-'; the source fenced as data), which
+#                      the pane's border shows (pane-where.sh). A desk with no pane (a background chat)
+#                      has nowhere to sit beside: a detached tmux session named <company>·<role> instead,
+#                      its name pinned (tab-name.ts @pin) and a "press +" notice in the bar (tabs.ts).
+#                      <model> is the desk's own (D5): opus, sonnet, fable, or a full model id.
 #   job-window.sh run <id> <model>
 #                      the pane's command: Claude in the main folder, session id <id>, told the prompt;
 #                      /exit ends the tab; any other end offers r to resume that same chat by its id
@@ -19,9 +22,8 @@
 #   job-window.sh list the open job chats, one "<pane> <tab>" line each; empty when none
 #
 # The pane's command carries NAVI_PARENT=<desk pane> and NAVI_LAUNCH=<id> (family.ts reads both), so
-# `family.ts parent` in the job chat names the desk and its summary goes up by SendMessage (D3). It is
-# never placed beside the desk (claude-pane-place.sh is not run; new-session fires no after-new-window
-# hook), and pane-tree.ts's lint expects it in a tab of its own (D4).
+# `family.ts parent` in the job chat names the desk and its summary goes up by SendMessage (D3).
+# pane-tree.ts's lint accepts a job chat beside its desk or, from a desk with no pane, in a tab of its own.
 #
 # Tests: bun test scripts/vm/job-window.test.ts (real tmux, private server)
 {
@@ -43,9 +45,10 @@ clean_name() {
   printf '%s' "${s:0:40}"
 }
 
-# Panes running a job chat: "<pane> <tab>" per line.
+# Panes running a job chat: "<pane> <company>·<role>" per line (@job, else the tab's name: a job chat
+# opened before D7 sits in a tab of its own).
 job_panes() {
-  tmux list-panes -a -F '#{pane_id} #{session_name} #{pane_start_command}' 2>/dev/null \
+  tmux list-panes -a -F '#{pane_id} #{?#{@job},#{@job},#{session_name}} #{pane_start_command}' 2>/dev/null \
     | awk '/job-window\.sh run / { print $1, $2 }' || true
 }
 
@@ -70,7 +73,6 @@ case "$cmd" in
     [ -z "$open" ] || refuse "a job chat is already open (one at a time, #1257 D8): $open. Finish it, or add this Job to the next-jobs list"
     tab="$company·$role"
     tab=${tab:0:60}
-    tmux has-session -t "=$tab" 2>/dev/null && tab="$tab-$(date +%H%M)"
     id=$(cat /proc/sys/kernel/random/uuid)
     mkdir -p "$STATE"
     cat > "$STATE/$id.prompt" <<EOF
@@ -86,13 +88,25 @@ EOF
     # The launch record (#883): the desk's Claude as parent; family-launch.sh adds the child once Claude starts.
     launch=$(bun "$(dirname "$SELF")/family.ts" launch 2>/dev/null || true)
     run="CLAUDE_PANE=1 NAVI_PARENT=${TMUX_PANE:-none}${launch:+ NAVI_LAUNCH=$launch} bash -lc '$SELF run $id $model'"
-    p=$(tmux new-session -d -P -F '#{pane_id}' -s "$tab" -n chat -c "$ROOT" "$run")
-    sid=$(tmux display-message -p -t "$p" '#{session_id}')
-    tmux set-option -t "$sid" @pin "$tab"
-    if [ "$(tmux display-message -p -t "$p" '#{session_attached}')" = 0 ]; then
-      { mkdir -p "$NOTICES" && printf '%s' "$tab" > "$NOTICES/$tab"; } || echo "job-window: no press + notice for $tab (the tab is open all the same)" >&2
+    if [ -n "${TMUX_PANE:-}" ] && [ "$(tmux display-message -p -t "$TMUX_PANE" '#{pane_id}' 2>/dev/null || true)" = "$TMUX_PANE" ]; then
+      # Beside the desk, in its window (D7): the job seeker sees the job chat with no click.
+      p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$TMUX_PANE" -c "$ROOT" "$run")
+      tmux set-option -p -t "$p" @job "$tab"
+      place=$(dirname "$SELF")/claude-pane-place.sh
+      [ ! -f "$place" ] || bash "$place" "$p" "$tab" || true
+      echo "job chat opened: $tab, in the pane beside the desk (pane $p), on $model"
+    else
+      # A desk with no pane: a tab of its own, with a "press +" notice (D4's way, kept for this case).
+      tmux has-session -t "=$tab" 2>/dev/null && tab="$tab-$(date +%H%M)"
+      p=$(tmux new-session -d -P -F '#{pane_id}' -s "$tab" -n chat -c "$ROOT" "$run")
+      sid=$(tmux display-message -p -t "$p" '#{session_id}')
+      tmux set-option -t "$sid" @pin "$tab"
+      tmux set-option -p -t "$p" @job "$tab"
+      if [ "$(tmux display-message -p -t "$p" '#{session_attached}')" = 0 ]; then
+        { mkdir -p "$NOTICES" && printf '%s' "$tab" > "$NOTICES/$tab"; } || echo "job-window: no press + notice for $tab (the tab is open all the same)" >&2
+      fi
+      echo "job chat opened: tab $tab (pane $p), on $model; press + in VS Code's terminal to open it"
     fi
-    echo "job chat opened: tab $tab (pane $p), on $model; press + in VS Code's terminal to open it"
     ;;
   run)
     [ $# -eq 3 ] || refuse "usage: job-window.sh run <id> <model>"

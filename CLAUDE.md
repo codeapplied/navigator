@@ -29,7 +29,7 @@ The user learns as they decide and may not know the concepts, methods, terms or 
 
 ## Job application workflow
 
-Three workflows (#1257): W1 one Job, start to submitted, one at a time (`docs/agents/apply-process.md`); W2 the daily check (`docs/agents/notifications.md`); W3 profile upkeep (`yaarjoy-navi-ingest`). Job work needs no issue or start check; issues are for changing how Claude works. Each Job runs in its own **job chat**, a tab opened from the **desk** (the chat holding `find jobs` and W2), so the desk stays light (#1270): `docs/agents/apply-process.md`, Job chats. Open each reply on job work with its workflow and stage ("W1 · S2").
+Three workflows (#1257): W1 one Job, start to submitted, one at a time (`docs/agents/apply-process.md`); W2 the daily check (`docs/agents/notifications.md`); W3 profile upkeep (`yaarjoy-navi-ingest`). Job work needs no issue or start check; issues are for changing how Claude works. Each Job runs in its own **job chat**, a pane the **desk** splits in beside itself (the chat holding `find jobs` and W2), so the desk stays light (#1270): `docs/agents/apply-process.md`, Job chats. Open each reply on job work with its workflow and stage ("W1 · S2").
 
 | What the job seeker says | Starts |
 |---|---|
