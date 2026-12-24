@@ -332,6 +332,7 @@ test("the page says Keep keeps one change and Approve replaces the Base Resume (
   const start = html.indexOf("window.afterListSent");
   const hook = html.slice(start, html.indexOf("};", start));
   expect(hook).toContain("c.action === 'Keep'");
-  expect(hook).toContain("!approveSent");
+  expect(hook).toContain("approveSent");
+  expect(hook).toContain("getElementById('sent').textContent +=");
   expect(hook).toContain("Your Resume is unchanged until you press Approve both versions");
 });

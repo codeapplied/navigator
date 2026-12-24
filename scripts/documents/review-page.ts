@@ -257,7 +257,10 @@ let approveSent = false;
 // After a list holding a Keep goes out, with Approve not pressed, say the Resume is unchanged (#1274).
 window.afterListSent = (items) => {
   const note = document.getElementById('approve-note');
-  if (note && approveBtn && !approveSent && items.some(c => c.action === 'Keep')) note.textContent = 'Keep kept one change only. Your Resume is unchanged until you press Approve both versions.';
+  if (!approveBtn || approveSent || !items.some(c => c.action === 'Keep')) return;
+  const msg = 'Keep kept one change only. Your Resume is unchanged until you press Approve both versions.';
+  if (note) note.textContent = msg;
+  document.getElementById('sent').textContent += ' ' + msg;
 };
 let approveArmed = null;
 if (approveBtn) approveBtn.addEventListener('click', () => {
