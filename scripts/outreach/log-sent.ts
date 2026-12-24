@@ -1,7 +1,7 @@
 // Logs one sent outreach touch from a spec file (#1222): the `applications` row when there is none yet, the Sent Document
 // (`outreach_message`) with the Facts it rests on, the send time, and the line in the row's notes. Written by hand ten times in
 // rounds 3 and 4 of #1190; the steps are exact, so this command does them and reads the rows back.
-// Usage: bun scripts/outreach/log-sent.ts <spec.json>     spec shape: see `Spec` below and `.claude/skills/yaarjoy-navi-outreach/SKILL.md`.
+// Usage: bun scripts/outreach/log-sent.ts <spec.json>     spec shape: see `Spec` below and `docs/agents/people-outreach.md`, Log every touch.
 import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { PORTFOLIO_DB, openDb } from "../data-dir";

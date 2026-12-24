@@ -110,7 +110,8 @@ optimizing for, and every requirement line of the posting is its own item.
 A Base Resume or LinkedIn copy has no posting. Its Requirement list is the
 job-needs tally's "On the list" section (`bun scripts/job-needs/job-needs.ts
 list`; what it counts: `docs/agents/job-needs.md`), shown to the job seeker
-to confirm or edit. A Proposal letter or Platform
+to confirm or edit. Under 10 Shares there is no list yet: the current base
+stays. A Proposal letter or Platform
 profile follows [freelance.md](freelance.md) instead.
 
 ## 3. Read what's been learned

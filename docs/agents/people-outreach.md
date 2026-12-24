@@ -102,7 +102,7 @@ Phone numbers are skipped: no tool is used to find one, and no outreach goes by 
 
 ### Limits
 
-LinkedIn allows 3 personalized notes a month (read the box each time). The Gmail sign-in can expire: a "sign-in expired" error stops the run, and `/home/joy/.local/bin/navi-mail gmail login` is the job seeker's step. Never run two people at once.
+LinkedIn allows 3 personalized notes a month (read the box each time). Mail and LinkedIn replies wait for the daily check (`docs/agents/notifications.md`). The Gmail sign-in can expire: a "sign-in expired" error stops the run, and `/home/joy/.local/bin/navi-mail gmail login` is the job seeker's step. Never run two people at once.
 
 ## Hiring mode
 
