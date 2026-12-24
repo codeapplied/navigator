@@ -29,20 +29,23 @@ The user learns as they decide and may not know the concepts, methods, terms or 
 
 ## Job application workflow
 
-Exploration phase: apply to a few jobs one at a time, learn the process, find patterns. Navigator features come after.
+Three workflows (#1257): W1 one Job, start to submitted, one at a time (`docs/agents/apply-process.md`); W2 the daily check (`docs/agents/notifications.md`); W3 profile upkeep (`yaarjoy-navi-ingest`). Job work needs no issue, start check or pane; issues are for changing how Claude works. Open each reply on job work with its workflow and stage ("W1 · S2").
 
-- **`jot` message**: open a Capture page (`CONTEXT.md`) for what the user wants to say, sorted into cards. Follow `docs/agents/capture.md`.
-- **Bare URL message**: a Job posting. Open it in your own tab (`yaarjoy-navi-browser`), save a Share (`docs/agents/job-needs.md`), then wait. Applying: `docs/agents/apply-process.md`.
-- **`post` message**: a Share for the job-needs tally: `post` with a URL, a screenshot or a one-line mention of a posting. Save it by `docs/agents/job-needs.md`; it is no Application unless the user asks to apply.
-- **`find jobs` message**: scan the chosen companies' public job feeds with career-ops and show the new Jobs as a table; a pick goes through the bare-URL steps. Follow `docs/agents/job-needs.md`, Finding jobs (#687).
-- **Mail**: the job mail (Gmail, Outlook's job alias) is read by any chat the job seeker asks ("check mails") and sent from this chat, through `/home/joy/.local/bin/navi-mail` (#957, #1200); read `.claude/rules/mail.md` first (#739, #964).
-- **`check notifications on linkedin|gmail`**: `docs/agents/notifications.md`.
-- **Gig message**: an `upwork.com/jobs/...` URL, or `gig <url>` for a direct request, is a Gig (see `CONTEXT.md`), never a Job. Run `yaarjoy-navi-gig`.
-- **`ref <url>` message**: a Reference (see `CONTEXT.md`), never a Job. An optional last word says how well the user knows it: `gist` (the default), `know`, or `me` ("that's so me"). Follow `docs/agents/references.md`.
+| What the job seeker says | Starts |
+|---|---|
+| a Job link, a LinkedIn post, "apply to X", `post <url or mention>` | W1 · S0 (`post`: a Share only, unless they ask to apply) |
+| `find jobs` | the next-jobs list (`docs/agents/job-needs.md`, Finding jobs) |
+| "who replied?", "check mails", `check notifications on linkedin\|gmail` | W2; mail goes through `/home/joy/.local/bin/navi-mail`: read `.claude/rules/mail.md` first |
+| "outreach to next N", `/yaarjoy-navi-outreach` | W2 · career calls (`docs/agents/people-outreach.md`) |
+| a story, a correction, a file, "show resume" | W3 |
+| `jot` | a Capture page (`docs/agents/capture.md`) |
+| an `upwork.com/jobs/...` link, `gig <url>` | a Gig, never a Job: `yaarjoy-navi-gig` |
+| `ref <url> [gist\|know\|me]` | a Reference, never a Job: `docs/agents/references.md` |
+
 - **Browser**: the laptop's Chrome, reached through a tunnel. Claude sessions share it, a tab each (#600), and Submit and Send wait for the user's go-ahead in chat. Before a session's first browser action, and after any that fails, load the `yaarjoy-navi-browser` skill: the browser doctor check, filling and uploads, and site gotchas (#293).
 - **Records**: each job reviewed gets an `applications` row. Status is `prospect` while preparing (also a company approached with no Job, and the standing LinkedIn / standalone-Resume rows), `applied` on submit (recorded with the Documents sent, by `/yaarjoy-navi-write`'s last step), or `skipped` with a `skip_reason` when the user drops it. Timestamps are UTC ISO read from the system clock at write time, never a remembered date.
 - **Accounts**: every site account is created with `joypal.careers@outlook.in` (the job seeker's rule, 2026-11-19). Before creating one, look for an existing account for the site: the `accounts` table, then the job alias inbox (`/home/joy/.local/bin/navi-mail outlook list`). Confirmation mail arrives there. The job seeker types any password into the page; get it for `accounts` through the `yaarjoy-secret-handoff` skill, then save the login there.
-- **Documents**: any Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter, Platform profile, Story card or Gap report, for a Job, a Gig or standalone, goes through `/yaarjoy-navi-write`. It holds the research, curation, wording and honesty rules, and logs every Sent Document in `sent_document`, the only record of what was claimed.
+- **Documents**: any Resume, Cover letter, Form answer, Outreach message, LinkedIn copy, Case study, Proposal letter, Platform profile, Story card or Gap report, for a Job, a Gig or standalone, goes through `/yaarjoy-navi-write`. It holds the research, curation and wording rules, and logs every Sent Document in `sent_document`, the only record of what was claimed.
 - **File delivery across Remote Control**: Claude Code does not expose which client (phone vs laptop/VS Code) sent the current message. When you share a file, always do both: send it with `SendUserFile` and include its absolute repo path in chat.
 - **Outcomes**: when an Application reaches `screening`, `interview`, `offer`, `rejected`, `no_response` or `withdrawn`, run `/yaarjoy-navi-log-outcome` right away. It feeds `docs/fit-playbook.md`, and only writes to Learned on the user's explicit confirmation.
 - **Storage**: `navigator.db` (SQLite, in the data folder above, history in a private repo) holds everything captured, passwords included, until the user says otherwise. Freelance records (Gigs, Proposals, platform profiles) live in `freelance.db`: read `freelance/freelance.md` first. The schema grows on demand: ask the user what to record and when before adding a table. The exception is the career context (raw stories, Facts, narrative context, capabilities, working style, traits): it lives in `portfolio.db`, never in `navigator.db`. Read `portfolio/portfolio.md` first, before any query or write; it holds the `sent_document` exception.

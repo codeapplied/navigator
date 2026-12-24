@@ -15,16 +15,23 @@ A need is on the list when at least 20% of those postings state it, never fewer 
 
 Done when the `add` command prints the Share's id.
 
-## Still-open check (#688)
+## Qualify (W1 S1)
 
-After the Share is saved and before the Fit check (`.claude/skills/yaarjoy-navi-write/resume.md`, Fit check, step 0), check the posting still takes applications:
+The one home for the checks that decide whether a Job is worth a run (#1258, from #1257 M2): open, place, posted date, deal-breakers, quick fit. `docs/agents/apply-process.md` S1, Finding jobs below, and the Fit check (`.claude/skills/yaarjoy-navi-write/resume.md`, step 0) point here. Run it after the Share is saved, and end on one table for the job seeker:
 
-1. `bun scripts/job-needs/liveness.ts <url>` asks the site's feed (Greenhouse, Lever, Ashby, Workday). It prints `open`, `closed` or `unknown` with an evidence line.
-2. `unknown`, whether `via: none` (no feed; Breezy, Keka, custom pages) or a failed feed: read the page in the laptop Chrome (`yaarjoy-navi-browser`) and pipe its text into `bun scripts/job-needs/liveness.ts <url> --page`.
-3. `closed`: show the evidence to the job seeker; skip the Job with a `skip_reason` only on their ok. The Share stays saved and counts (#234).
-4. Still `unknown`: the Fit check goes ahead with a "couldn't confirm open" line.
+| Open | Place | Posted | Deal-breakers | Quick fit |
+|---|---|---|---|---|
 
-An open posting then goes through the deal-breaker rules (`docs/agents/deal-breakers.md`, #689) before the Fit check.
+1. **Still open?** (#688) `bun scripts/job-needs/liveness.ts <url>` asks the site's feed (Greenhouse, Lever, Ashby, Workday). It prints `open`, `closed` or `unknown` with an evidence line.
+   - `unknown`, whether `via: none` (no feed; Breezy, Keka, custom pages) or a failed feed: read the page in the laptop Chrome (`yaarjoy-navi-browser`) and pipe its text into `bun scripts/job-needs/liveness.ts <url> --page`; act on that result.
+   - `closed`: show the evidence line to the job seeker; on their ok, set the Application `skipped` with a `skip_reason` ("posting closed: <evidence>") and stop. The Share stays saved and counts (#234).
+   - Still `unknown`: go on, and tell the job seeker "couldn't confirm open" beside the page's link.
+2. **Posted date, on the employer's own page** (its job board or feed, e.g. Ashby's `publishedAt`), never a listing site's: listing sites showed SigNoz's AI GTM Engineer as posted 2026-12-20 when SigNoz had posted it 2026-07-20 (2026-12-23). A "last N days" ask keeps only roles the employer's date puts in range; the rest are listed as older.
+3. **Status and place on the employer's own page** (listing sites showed Trademo's closed role as open and Nometria's in-office role as Remote, 2026-11-19): read the employer's own page or application form for office days and place. A place the job seeker can't take is `skip suggested`.
+4. **Deal-breakers**: the rules in `docs/agents/deal-breakers.md` (#689), run as the Fit check's step 1b.
+5. **Quick fit**: one line from the posting's body against the current Base Resume's printed lines (Finding jobs, step 2); the full Fit check is S3.
+
+Done when the job seeker says apply or skip.
 
 The closed-phrase list is adapted from career-ops `check-liveness.mjs` (MIT, santifer/career-ops).
 
@@ -35,9 +42,8 @@ On a `find jobs` message, career-ops's scan (kept trial in `~/trials/career-ops`
 1. Run `cd ~/trials/career-ops && node scan.mjs --quiet --json`. It saves its seen-jobs list (`data/scan-history.tsv`), so a repeat scan lists only jobs not seen before. `--dry-run` previews without saving; do not use it for the real run.
 2. The receipt's `added_urls` are the new jobs. Look each URL up in `data/pipeline.md`: its line holds `url | company | title | location | posted`. Show them as a table (company, title, location, posted, link). `added: 0`: say "no new jobs".
    - **Read each posting's body** before listing it (the scan matches titles only; a "Growth Manager" title held a restaurant field-sales role, 2026-11-19). Open the URL, read responsibilities and requirements, and add a `Fit` column: one line from the body against the current Base Resume's printed lines (`pdftotext data/resumes/current/Navaneeth-Joypal-Resume-I.pdf -`; the Experience rows alone undersold the job seeker, 2026-11-19), ending `skip suggested` when the body's work is clearly not theirs. This is a quick read, not the Fit check in step 3; the job seeker still decides every pick.
-   - **Check the posted date on the employer's own page** (its job board or feed, e.g. Ashby's `publishedAt`), never a listing site's: listing sites showed SigNoz's AI GTM Engineer as posted 2026-12-20 when SigNoz had posted it 2026-07-20 (2026-12-23). A "last N days" ask keeps only roles the employer's date puts in range; the rest are listed as older.
-   - **Check status and place on the employer's own page** before listing it (listing sites showed Trademo's closed role as open and Nometria's in-office role as Remote, 2026-11-19). Run `bun scripts/job-needs/liveness.ts <url>` (then `--page` with the page text when it says `unknown`, as in Still-open check), and read the employer's own page or application form for office days and place. Add `Open` and `Place` columns beside `Fit`. A closed job, or a place the job seeker can't take, is listed with `skip suggested`, never dropped silently.
-3. The job seeker picks. Each pick is handled as a bare Job URL: open it, save the Share (above), then the still-open check, the deal-breakers (`docs/agents/deal-breakers.md`) and the Fit check. A job not picked stays seen and is not listed again.
+   - **Open, Place, Posted**: run Qualify's steps 1-3 (above) on each row before listing it, and add `Open`, `Place` and `Posted` columns beside `Fit`. A closed job, or a place the job seeker can't take, is listed with `skip suggested`, never dropped silently.
+3. The job seeker picks one; the others wait on the next-jobs list (`docs/agents/apply-process.md`, One job at a time). The pick starts W1 at S0. A job not picked stays seen and is not listed again.
 4. A company missing from the list, or a dead feed (`errors` in the receipt): edit `portals.yml` only on the job seeker's ok.
 
 A daily timer (`install-scan-schedule.sh`) is not installed; it is a separate ask.
