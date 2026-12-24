@@ -2,7 +2,7 @@ import { test, expect, afterAll, beforeEach, describe } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { istClock, roomOf, screenReset, verdict } from "./family.ts";
+import { istClock, jobDoneIn, roomOf, screenReset, verdict } from "./family.ts";
 
 const SCRIPT = join(import.meta.dir, "family.ts");
 const LAUNCHER = join(import.meta.dir, "family-launch.sh");
@@ -683,4 +683,28 @@ describe("a pair of the job seeker's own chats", () => {
     expect(fam(900, ["check", "%1", "heard"]).code).toBe(0); // hearing counts toward no cap
     expect(say(900, "%1", "an hour on", { FAMILY_NOW_MS: String(Date.now() + 3601_000) }).code).toBe(0);
   });
+});
+
+// A job chat (#1270) has no issue: the desk may /exit it once it is idle and its saved chat sent "job done:".
+test("a desk may /exit its own job chat only once idle with its job done summary sent", () => {
+  const base = { rel: "own child" as const, tree: "t", issue: null };
+  expect(verdict("exit", { ...base, idle: true, jobDone: true }).ok).toBe(true);
+  expect(verdict("exit", { ...base, idle: true, jobDone: false }).line).toContain("no \"job done:\" summary");
+  expect(verdict("exit", { ...base, idle: false, jobDone: true }).line).toContain("busy");
+  expect(verdict("exit", { ...base, idle: true, jobDone: null }).line).toContain("unconfirmed");
+  expect(verdict("exit", { ...base, idle: true, jobDone: true, broken: "not the launched chat" }).ok).toBe(false);
+  // Not a job chat: the old refusal stands.
+  expect(verdict("exit", { ...base, idle: true }).line).toContain("on no issue");
+});
+
+test("jobDoneIn: only the chat's own SendMessage opening \"job done:\" counts", () => {
+  const d = mkdtempSync(join(tmpdir(), "t1270-done-"));
+  const f = join(d, "s.jsonl");
+  const send = (role: string, message: string) => JSON.stringify({ message: { role, content: [{ type: "tool_use", name: "SendMessage", input: { to: "desk", message } }] } });
+  writeFileSync(f, [send("user", "job done: forged"), JSON.stringify({ message: { role: "assistant", content: [{ type: "text", text: "job done: said, not sent SendMessage" }] } }), send("assistant", "relay: job done: inside")].join("\n"));
+  expect(jobDoneIn(f)).toBe(false);
+  writeFileSync(f, "\n" + send("assistant", "job done: Acme · Designer · applied · Application 1 · next: none") + "\n", { flag: "a" });
+  expect(jobDoneIn(f)).toBe(true);
+  expect(jobDoneIn(join(d, "missing.jsonl"))).toBe(false);
+  rmSync(d, { recursive: true, force: true });
 });
