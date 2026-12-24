@@ -233,6 +233,7 @@ document.getElementById('send').addEventListener('click', () => {
   if (window.lavish) window.lavish.queuePrompt(${jsStr(o.listPrompt)}, { tag: 'tracked-batch', text: ${jsStr(o.listLabel)} + ' ' + items.length + ' items', queueKey: ${jsStr(o.listKey)}, data: { items } });
   render();
   document.getElementById('sent').textContent = 'Sent ' + items.length + ' items: now press Send to Agent.';
+  if (window.afterListSent) window.afterListSent(items);
 });
 </script>
 ${ANNOYS_BLOCK}

@@ -319,3 +319,19 @@ test("each line's working carries its drill and recompute badges (#814)", () => 
   expect(html).toContain('badge-ghost">not drilled</span>');
   expect(html.match(/not recomputed/g)).toBeNull();
 });
+
+test("the page says Keep keeps one change and Approve replaces the Base Resume (#1274)", () => {
+  const file = { name: "x.pdf", data: "data:application/pdf;base64,PDF" };
+  const pages = { india: { pages: ["data:image/png;base64,AAA"], file }, international: { pages: ["data:image/png;base64,BBB"], file } };
+  const one = { group: "Education", kind: "added" as const, after: { pos: 3, text: "CAT 2023" } };
+  const html = renderReviewPage({ ...data(), draft: true }, pages, { india: [one], international: [one] });
+  expect(html).toContain("Approve both versions: they become your Base Resume");
+  expect(html).toContain("keeps that one change only");
+  expect(html).toContain("Keep keeps this one change only");
+  expect(html).toContain("approve &lt;code&gt; &lt;code&gt;");
+  const start = html.indexOf("window.afterListSent");
+  const hook = html.slice(start, html.indexOf("};", start));
+  expect(hook).toContain("c.action === 'Keep'");
+  expect(hook).toContain("!approveSent");
+  expect(hook).toContain("Your Resume is unchanged until you press Approve both versions");
+});
