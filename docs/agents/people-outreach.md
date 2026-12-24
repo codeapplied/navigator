@@ -19,7 +19,13 @@ Every text goes through `/yaarjoy-navi-write` (kind `outreach_message`). Every m
 
 ### Find the people
 
-- **Hiring**: in Pune or wherever the role sits, by LinkedIn people search on the company plus the unit's name, plus "talent acquisition" or "HR": the unit's head (likely hiring manager), the person a hire would report to, and one or two recruiters. A sister company with a similar name (a group's R&D or finance arm) hires separately: leave it out. Done when each person has a name, a title from their own profile, a location and a connection degree.
+- **Hiring**: the purpose is to be seen early and remembered, ahead of the hundreds who apply through the same form: make the first impression with the people who screen and decide, and make saying yes easy for them (the job seeker, 2026-12-24, Swiggy run, after the first list held a peer and a regional head but no recruiter). Find, in this order, the same day as applying:
+  1. **The recruiters for this role**: the company's own talent acquisition people (titles such as Talent Acquisition, Talent Specialist, Recruiter, HR Business Partner). Best evidence is a person who has posted this role or its family on LinkedIn: read the posts and reposts on the profiles of the company's people found so far, then search the company plus "talent acquisition" or "talent specialist" plus the region. An agency recruiter or a person at another company is not one.
+  2. **The hiring-side lead**: the unit's or region's head, likely the hiring manager, and the person a hire would report to, wherever the role sits.
+  3. **Optional**: a peer in the same role or one level up, for a word on the work or a pointer; never in place of 1 and 2.
+
+  A sister company with a similar name (a group's R&D or finance arm) hires separately: leave it out. Done when at least one recruiter and one hiring-side lead are named with a title from their own profile, a location and a connection degree, or the reply lists the searches run and says "no recruiter found".
+  - **The recruiter's text** is a screening summary they can act on in a minute: the role and its link, the day applied, two or three proofs that match the posting's must-haves (never a form answer already sent), the screening facts the posting asks for (location readiness, notice period), and one clear ask: shortlist consideration, or the name of the colleague who handles the role.
   - **Intro paths** (job seeker, 2026-12-23: "All iit madras connections, treat them as I know going forward"): read the mutual connections with each person. Mutual connections from IIT Madras count as people the job seeker knows: offer them as intro paths, strongest first, and ask one at a time so the target isn't sent several forwards.
   - **Follow the company** on LinkedIn once its page is read (the job seeker, 2026-12-23, SigNoz run).
 - **Career call**: Career-call mode, 1. Pick.
