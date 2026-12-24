@@ -174,8 +174,8 @@ export function paneProblems(listing: string, bgName: BgName = () => null, recor
     const launch = r.cmd.match(/NAVI_LAUNCH=([a-z0-9]+)/)?.[1];
     const what = whatOf(r.cmd);
     if (opener) {
-      // An opener that has closed is a chat ended mid-build, not a placement fault. A job chat sits in a
-      // tab of its own, away from the desk that opened it (#1270 D4).
+      // An opener that has closed is a chat ended mid-build, not a placement fault. A job chat splits in
+      // beside its desk (#1270 D7); one from a desk with no pane, or opened before D7, sits in a tab of its own.
       const tab = tabOf.get(opener);
       if (tab && tab !== r.session && !/job-window\.sh run /.test(r.cmd)) out.push({ pane: r.pane, what, problem: `its opener ${opener} is in another tab` });
     } else if (launch) {

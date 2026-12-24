@@ -16,6 +16,9 @@ if [[ "${2:-}" =~ ^%[0-9]+$ ]]; then
   [ -x "$bun" ] || bun=$(command -v bun)
   [ -n "$bun" ] && chip=$("$bun" "$(dirname "$0")/family-look.ts" chip "$2" 2>/dev/null)
   [ -n "$chip" ] && chip=" $chip ·"
+  # A job chat (#1270 D7) splits in beside the desk: its border names the Job, from the pane's @job option.
+  job=$(tmux show-options -pqv -t "$2" @job 2>/dev/null)
+  [ -n "$job" ] && chip=" 💼 ${job//#/##} ·$chip"
 fi
 short="${dir/#$HOME/\~}"
 short="${short//#/##}" # a # would start a tmux format

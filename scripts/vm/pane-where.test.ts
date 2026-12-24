@@ -134,3 +134,14 @@ test("a pane opened by another gets its family chip, and so does its opener; a b
   expect(at("not-a-pane;touch PWNED3", repo)).not.toContain("◆");
   expect(existsSync(join(root, "PWNED3"))).toBe(false);
 });
+
+// A job chat's border names its Job from the pane's @job option, a "#" doubled so tmux shows it as text (#1270 D7).
+test("a job chat's pane names its Job, '#' escaped", () => {
+  T("new-session", "-d", "-s", "job", "sleep 60");
+  const pane = T("list-panes", "-t", "=job", "-F", "#{pane_id}");
+  T("set-option", "-p", "-t", pane, "@job", "A#b·Designer");
+  const sock = T("display", "-p", "#{socket_path}");
+  const p = Bun.spawnSync(["bash", WHERE, plain, pane], { cwd: root, env: { ...env, TMUX: `${sock},0,0` }, stdout: "pipe" });
+  expect(p.stdout.toString()).toContain("💼 A##b·Designer ·");
+  T("kill-session", "-t", "=job");
+});
