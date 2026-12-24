@@ -26,7 +26,7 @@ export const ON_RESUME: Record<string, [1 | 2, string]> = {
   "financial-modelling": [1, "Set the live Amazon price for 4 pack sizes using a buyer survey and the lowest price that covers all costs"],
   "ai-fluency": [1, "Claude Code"],
   "customer-communication": [1, "Generated 2 orders from live demos of biodegradable products"],
-  "sales-experience": [1, "taking a live demo of biodegradable products to 150 local companies"],
+  "sales-experience": [1, "live demos of biodegradable products to 150 local companies"],
 };
 
 // Confirmed Portfolio Facts that back each code, hand-matched (#710 batch 1).
