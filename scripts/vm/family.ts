@@ -346,18 +346,23 @@ function savedChat(session: string): string | null {
   return dirs.map((d) => join(root, d, `${session}.jsonl`)).find((f) => existsSync(f)) ?? null;
 }
 
-// A job chat's saved chat holds a SendMessage whose text opens "job done:" (apply-process.md, Job chats, Its end).
+// A job chat's saved chat holds a SendMessage whose text opens "job done:" (apply-process.md, Job chats, Its end), and
+// no line the job seeker typed after it: a later ask puts the chat back to work (#1286 review).
 export function jobDoneIn(file: string): boolean {
   let text = "";
   try { text = readFileSync(file, "utf8"); } catch { return false; }
+  let done = false;
   for (const line of text.split("\n")) {
-    if (!line.includes("SendMessage") || !line.includes("job done:")) continue;
+    if (!line.trim()) continue;
     let o: any;
     try { o = JSON.parse(line); } catch { continue; }
-    const parts = Array.isArray(o?.message?.content) ? o.message.content : [];
-    if (o?.message?.role === "assistant" && parts.some((c: any) => c?.type === "tool_use" && c?.name === "SendMessage" && typeof c?.input?.message === "string" && c.input.message.trimStart().startsWith("job done:"))) return true;
+    const m = o?.message;
+    const parts = typeof m?.content === "string" ? [{ type: "text", text: m.content }] : Array.isArray(m?.content) ? m.content : [];
+    if (m?.role === "assistant" && parts.some((c: any) => c?.type === "tool_use" && c?.name === "SendMessage" && typeof c?.input?.message === "string" && c.input.message.trimStart().startsWith("job done:"))) done = true;
+    // A typed line: a user text part that is no tool result, hook note or message from another chat.
+    else if (m?.role === "user" && !o.isMeta && parts.some((c: any) => c?.type === "text" && typeof c.text === "string" && c.text.trim() && !/^\s*<(cross-session-message|system-reminder|task-notification|local-command|command-name)/.test(c.text))) done = false;
   }
-  return false;
+  return done;
 }
 
 function savedAtLimit(session: string): boolean | null {

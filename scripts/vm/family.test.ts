@@ -212,6 +212,23 @@ describe("the rest of the matrix", () => {
     expect(r.out).toContain("refused: #12's open Questions could not be read");
   });
 
+  test("a desk types /exit into its own job chat once its saved chat sent \"job done:\" (#1270)", () => {
+    chat("%1", 100, 1000, "bash -l");
+    const id = fam(100, ["launch"]).out;
+    chat("%2", 200, 2000, `CLAUDE_PANE=1 NAVI_PARENT=%1 NAVI_LAUNCH=${id} bash -lc '/x/job-window.sh run abc opus'`);
+    fam(200, ["child", id, "200"], { TMUX_PANE: "%2" });
+    fam(200, ["child-session", id], { FAMILY_POLL_TRIES: "1" });
+    mkdirSync(join(projects, "p"), { recursive: true });
+    const saved = join(projects, "p", "s-200.jsonl");
+    writeFileSync(saved, JSON.stringify({ message: { role: "user", content: "job chat (#1270): W1 · S0" } }) + "\n");
+    expect(fam(100, ["exit", "%2"]).out).toContain("no \"job done:\" summary yet");
+    expect(sent()).toEqual([]);
+    writeFileSync(saved, JSON.stringify({ message: { role: "assistant", content: [{ type: "tool_use", name: "SendMessage", input: { to: "desk", message: "job done: Acme · Designer · applied · Application 1 · next: none" } }] } }) + "\n", { flag: "a" });
+    const r = fam(100, ["exit", "%2"]);
+    expect(r.out).toContain("allowed: /exit into your own job chat");
+    expect(sent()).toEqual(["tmux send-keys -t %2 -l /exit", "tmux send-keys -t %2 Enter"]);
+  });
+
   test("a child on no issue: /exit stays the job seeker's", () => {
     chat("%1", 100, 1000, "bash -l");
     opens(100, "%1", "%2", 200, null);
@@ -705,6 +722,11 @@ test("jobDoneIn: only the chat's own SendMessage opening \"job done:\" counts", 
   expect(jobDoneIn(f)).toBe(false);
   writeFileSync(f, "\n" + send("assistant", "job done: Acme · Designer · applied · Application 1 · next: none") + "\n", { flag: "a" });
   expect(jobDoneIn(f)).toBe(true);
+  // A line the job seeker types afterwards puts the chat back to work; a message from another chat does not.
+  writeFileSync(f, "\n" + JSON.stringify({ message: { role: "user", content: "<cross-session-message from=\"x\">hi</cross-session-message>" } }), { flag: "a" });
+  expect(jobDoneIn(f)).toBe(true);
+  writeFileSync(f, "\n" + JSON.stringify({ message: { role: "user", content: "one more thing: fix the cover note" } }), { flag: "a" });
+  expect(jobDoneIn(f)).toBe(false);
   expect(jobDoneIn(join(d, "missing.jsonl"))).toBe(false);
   rmSync(d, { recursive: true, force: true });
 });
