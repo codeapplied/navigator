@@ -56,9 +56,10 @@ or create it now:
 
 A Private Document needs none.
 
-An Outreach message to a company's hiring manager, recruiters or other staff
-about a Job also follows `docs/agents/hiring-outreach.md`: connect on LinkedIn
-first, who to write to, and the job seeker's rules for the text (2026-12-23).
+An Outreach message to anyone (a company's hiring people about a Job, or a
+practitioner for a career call) also follows `docs/agents/people-outreach.md`:
+who to write to, connect first, address grade, follow-up, logging, and the job
+seeker's rules for the text.
 
 Done when you hold the Application, Proposal or platform profile id, or the
 Document is Private.
@@ -108,9 +109,8 @@ Done when you can say in your own words what this hiring pipeline is likely
 optimizing for, and every requirement line of the posting is its own item.
 A Base Resume or LinkedIn copy has no posting. Its Requirement list is the
 job-needs tally's "On the list" section (`bun scripts/job-needs/job-needs.ts
-list`), built only from Shares (`docs/agents/job-needs.md`, #234), shown to
-the job seeker to confirm or edit. Under 10 Shares there is no list yet:
-the current base stays. A Proposal letter or Platform
+list`; what it counts: `docs/agents/job-needs.md`), shown to the job seeker
+to confirm or edit. A Proposal letter or Platform
 profile follows [freelance.md](freelance.md) instead.
 
 ## 3. Read what's been learned

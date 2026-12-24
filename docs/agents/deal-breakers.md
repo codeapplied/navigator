@@ -1,6 +1,6 @@
 # Deal-breaker rules (#689)
 
-The job seeker's own rules, run on a Job posting right after the still-open check (`docs/agents/job-needs.md`) and before the Fit check (`.claude/skills/yaarjoy-navi-write/resume.md`, Fit check, step 1b). Idea adapted from career-ops `modes/oferta.md`, Dealbreaker gate (MIT, santifer/career-ops).
+The job seeker's own rules, run on a Job posting right after the still-open check (`docs/agents/job-needs.md`, Qualify (W1 S1)) and before the Fit check (`.claude/skills/yaarjoy-navi-write/resume.md`, Fit check, step 1b). Idea adapted from career-ops `modes/oferta.md`, Dealbreaker gate (MIT, santifer/career-ops).
 
 Run by the model, not a script (#1154): read the saved posting against the table below, quote each hit line, and for a years `pass` quote every years figure seen. Prove each quote with `grep -F -q -- "<quote>" <posting file>`; a quote that is not found stops the step (`.claude/skills/yaarjoy-navi-write/resume.md`, step 1b). Labelled replay set: `docs/agents/deal-breakers-replay.md`.
 

@@ -8,6 +8,18 @@ description: Turns new career material into Portfolio drafts and confirms them i
 Read `portfolio/portfolio.md` first. Every write goes through `withWrite` with
 the job seeker's words, verbatim, as the reply.
 
+## W3: profile upkeep, one way in
+
+Every way career material arrives is one entry (#1258, from #1257 M9): the
+job seeker tells it in chat (a story, a correction, "show resume") or drops a
+file in `inbox/`. Each ends in one batch Read-back (step 4), so Facts are
+saved once and every Document draws on them. Material from a `jot` card, a
+Work export, a voice note or a `ref ... me` Reference comes in through the
+same steps (`docs/agents/ingestion.md`, Entrances 1, 3, 6 and 7). The Base
+Resume is not rebuilt on a look: only when one of its written triggers fires
+(`.claude/skills/yaarjoy-navi-write/resume.md`, Rebuild prompts), and then the
+job seeker decides. "Show resume" shows the current file.
+
 This skill is the Portfolio stage of the ingestion contract
 (`docs/agents/ingestion.md`): before step 1, a new `inbox/` note has its
 `source:` / `origin:` header and has passed `bun scripts/ingest/check.ts`.

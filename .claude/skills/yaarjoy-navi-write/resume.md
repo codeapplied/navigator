@@ -52,16 +52,9 @@ Base when the job seeker decides to apply. The Base aims at GTM engineering /
 RevOps and Founder's Office / BizOps only (#1037 D9: "sales engineeer
 shouldnt be included. thats completely different job.").
 
-**Step 0, still open?** (#688) Before step 1, run `bun scripts/job-needs/liveness.ts <url>`
-(`docs/agents/job-needs.md`, Still-open check). The Share is saved either way.
-- `closed`: show the job seeker the evidence line; on their ok, set the
-  Application `skipped` with a `skip_reason` ("posting closed: <evidence>") and
-  stop. No Fit check.
-- `open`: go on.
-- `unknown` (no feed, or the feed failed): read the page in the laptop Chrome
-  (`yaarjoy-navi-browser`) and pipe its text to `liveness.ts <url> --page`;
-  act on that result as above. Still `unknown`: go on, and tell the job seeker
-  "couldn't confirm open" beside the page's link.
+**Step 0, still open?** (#688) Before step 1, the Job has passed Qualify
+(`docs/agents/job-needs.md`, Qualify (W1 S1), step 1, the one home of the
+still-open check). A closed posting gets no Fit check.
 
 1. **Market**: `india` when the employer hires in India (an Indian company,
    or a global company's India entity); `international` otherwise, a remote
