@@ -253,6 +253,15 @@ const BULLET_SCRIPT = `document.querySelectorAll('.bullet').forEach(b => b.addEv
 // press carries the sha256 of both PDFs on the page and of each one's Selection
 // JSON (APPROVE_PDFS, #783, #786), so finalize refuses a Draft changed after it.
 const approveBtn = document.getElementById('approve');
+let approveSent = false;
+// After a list holding a Keep goes out, with Approve not pressed, say the Resume is unchanged (#1274).
+window.afterListSent = (items) => {
+  const note = document.getElementById('approve-note');
+  if (!approveBtn || approveSent || !items.some(c => c.action === 'Keep')) return;
+  const msg = 'Keep kept one change only. Your Resume is unchanged until you press Approve both versions.';
+  if (note) note.textContent = msg;
+  document.getElementById('sent').textContent += ' ' + msg;
+};
 let approveArmed = null;
 if (approveBtn) approveBtn.addEventListener('click', () => {
   const note = document.getElementById('approve-note');
@@ -269,6 +278,7 @@ if (approveBtn) approveBtn.addEventListener('click', () => {
     window.lavish.queuePrompt('Approve both versions (India and international) of this Draft.', { tag: 'approve', text: 'Approve both versions', data: { pdfs: APPROVE_PDFS, lines: APPROVE_LINES, pressedAt: new Date().toISOString() } });
     window.lavish.sendQueuedPrompts && window.lavish.sendQueuedPrompts();
   }
+  approveSent = true;
   note.textContent = 'Approval sent.';
 });`;
 
@@ -383,7 +393,7 @@ function changesTab(changes: Record<Market, Change[]>, outcomes?: Outcomes): str
   <div class="flex gap-2 items-center"><span class="badge badge-sm ${cls}">${name}</span>${done}<span class="opacity-70">${where(c.before)}${c.before && c.after && where(c.before) !== where(c.after) ? " → " : ""}${c.before && c.after && where(c.before) === where(c.after) ? "" : where(c.after)}</span></div>
   <div class="grid md:grid-cols-2 gap-3"><div><div class="text-xs font-bold opacity-60">BEFORE</div><div class="font-serif">${diff.before || "<i class=opacity-60>not there</i>"}</div></div><div><div class="text-xs font-bold opacity-60">AFTER</div><div class="font-serif">${diff.after || "<i class=opacity-60>cut</i>"}</div></div></div>
   ${reply}
-  ${actPanel(`change-${m}-${i}`, label, "Changes", { actions: ["Keep", "Revert", "Comment"], hint: "Optional: why, or what to write instead" })}
+  ${actPanel(`change-${m}-${i}`, label, "Changes", { actions: ["Keep", "Revert", "Comment"], hint: "Keep keeps this one change only. Optional: why, or what to write instead" })}
 </div></div>`;
     }).join("");
   };
@@ -392,7 +402,7 @@ function changesTab(changes: Record<Market, Change[]>, outcomes?: Outcomes): str
   const fold = reverted.length
     ? `<details class="mt-4"><summary class="cursor-pointer font-bold">Reverted (${reverted.length})</summary>${reverted.map((x) => `<div class="card bg-base-100 mt-2"><div class="card-body p-3 gap-1 text-sm"><div><span class="badge badge-sm ${OUTCOME.Reverted[1]}">${OUTCOME.Reverted[0]}</span> ${esc(x.group)} #${x.pos}${x.market === "both" ? "" : ` · ${x.market}`}</div>${x.text ? `<div class="font-serif">${esc(x.text)}</div>` : ""}<div class="text-xs"><b>Claude:</b> ${esc(x.reply)}</div></div></div>`).join("")}</details>`
     : "";
-  const intro = `${sent}<div class="alert alert-info alert-soft text-sm"><span><b>Before</b> is the current Base Resume, <b>after</b> the new Draft. <del>Struck</del> words were removed, <ins>marked</ins> words added. Open <b>Act on this</b> on a change to keep or revert it, then send your list.</span></div>`;
+  const intro = `${sent}<div class="alert alert-info alert-soft text-sm"><span><b>Before</b> is the current Base Resume, <b>after</b> the new Draft. <del>Struck</del> words were removed, <ins>marked</ins> words added. Open <b>Act on this</b> on a change to keep or revert it, then send your list. <b>Keep</b> keeps that one change only: the Resume stays as it is until you press <b>Approve both versions</b> on the Resume tab, or type <code>approve &lt;code&gt; &lt;code&gt;</code> in the chat.</span></div>`;
   return same
     ? `${intro}<div class="text-xs font-bold opacity-60">INDIA AND INTERNATIONAL (the same changes)</div>${table("india", changes.india)}${fold}`
     : `${intro}<div class="text-xs font-bold opacity-60">INDIA</div>${table("india", changes.india)}<div class="text-xs font-bold opacity-60 mt-4">INTERNATIONAL</div>${table("international", changes.international)}${fold}`;
@@ -403,7 +413,7 @@ function changesTab(changes: Record<Market, Change[]>, outcomes?: Outcomes): str
 // button; every other tab stays as it was.
 export function renderReviewPage(d: ReviewData, pages?: Record<Market, Printed>, changes?: Record<Market, Change[]>, outcomes?: Outcomes, fit?: FitView & { postingText?: string | null }): string {
   const tabs: [string, string, string][] = [];
-  const approve = d.draft && pages ? `<div class="flex items-center gap-3 mb-3"><button type="button" id="approve" class="btn btn-success">Approve both versions</button><span id="approve-note" class="text-sm opacity-70"></span></div>` : "";
+  const approve = d.draft && pages ? `<div class="flex items-center gap-3 mb-3"><button type="button" id="approve" class="btn btn-success">Approve both versions</button><span id="approve-note" class="text-sm opacity-70"></span></div><div class="text-sm opacity-70 mb-3">Approve both versions: they become your Base Resume. Nothing else on this page changes it. The other way: type <code>approve &lt;code&gt; &lt;code&gt;</code> in the chat, with the two codes shown under the PDFs.</div>` : "";
   if (fit) tabs.push(["fit", fit.application.company, fitTab(d, fit, approve)]);
   if (pages) {
     const col = (m: Market, name: string) => `<div><div class="flex items-center gap-3 mb-1"><span class="text-xs font-bold opacity-60">${name}</span><a class="btn btn-sm btn-primary" href="${pages[m].file.data}" download="${esc(pages[m].file.name)}">Download PDF</a></div>${pages[m].file.builtAt ? `<div class="text-xs opacity-70 mb-2">Resume built ${esc(ist(pages[m].file.builtAt!))} · code ${esc(pages[m].file.sha256.slice(0, 8))}</div>` : ""}${pages[m].pages.map((src, i) => `<img src="${src}" alt="${name} Resume, page ${i + 1}" class="w-full shadow border border-base-300 bg-white mb-3">`).join("")}</div>`;
