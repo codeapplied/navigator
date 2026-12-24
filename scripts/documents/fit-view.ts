@@ -363,7 +363,7 @@ document.addEventListener('click', (ev) => {
   if (num) { const line = document.querySelector('.line[data-ss~="' + num.closest('.note').dataset.s + '"]'); line && inColumn(line); }
 });
 document.querySelectorAll('.did').forEach(k => k.addEventListener('change', () => k.closest('.gap').querySelector('.didbox').classList.toggle('hidden', !k.checked)));
-document.querySelectorAll('.gv, .gvnone').forEach(r => r.addEventListener('change', () => { const g = r.closest('.gap'), ta = g.querySelector('textarea'); if (r.classList.contains('gvnone') && r.checked) g.querySelectorAll('.gv').forEach(x => { x.checked = false; }); if (r.classList.contains('gv') && r.checked) g.querySelector('.gvnone').checked = false; ta.value = [...g.querySelectorAll('.gv:checked')].map(x => x.value).join('\\n'); ta.focus(); }));
+document.querySelectorAll('.gv, .gvnone').forEach(r => r.addEventListener('change', () => { const g = r.closest('.gap'), ta = g.querySelector('textarea'); if (r.classList.contains('gvnone') && r.checked) g.querySelectorAll('.gv').forEach(x => { x.checked = false; }); if (r.classList.contains('gv') && r.checked) g.querySelector('.gvnone').checked = false; const auto = [...g.querySelectorAll('.gv:checked')].map(x => x.value).join('\\n'); if (ta.value === '' || ta.value === (ta.dataset.auto || '')) { ta.value = auto; ta.dataset.auto = auto; } ta.focus(); }));
 // The Resume and the notes scroll separately (the job seeker, 2026-11-18): this
 // scrolls only the column holding el, so the other column stays where it is.
 function inColumn(el) {

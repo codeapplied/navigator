@@ -38,7 +38,7 @@ The job seeker keeps the say over risky browser steps. Before any of these, in a
 - Submit and Send of any form or message.
 - Running raw script in the page (`browser_evaluate`, `browser_run_code_unsafe`).
 
-Reading, scrolling and filling from the task's hand-in file on a site already approved need no ask. This is a written rule, not a gate: no Claude Code prompt backs it (D3). It also does not stop another program on the VM from using Chrome's debug ports, which stay open to every account (known limit, #956 D5).
+Reading, scrolling and filling from the approved answers and `profile` columns, or the task's hand-in file, on a site already approved need no ask. This is a written rule, not a gate: no Claude Code prompt backs it (D3). It also does not stop another program on the VM from using Chrome's debug ports, which stay open to every account (known limit, #956 D5).
 
 ## LinkedIn: Claude reads and clicks
 
