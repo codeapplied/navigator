@@ -40,6 +40,10 @@ The job seeker keeps the say over risky browser steps. Before any of these, in a
 
 Reading, scrolling and filling from the task's hand-in file on a site already approved need no ask. This is a written rule, not a gate: no Claude Code prompt backs it (D3). It also does not stop another program on the VM from using Chrome's debug ports, which stay open to every account (known limit, #956 D5).
 
+## LinkedIn: Claude reads and clicks
+
+Standing permission (the job seeker, 2026-12-23: "you read, you click and keep in loop until i say you are on your own"): Claude reads LinkedIn pages and clicks on them (follow, connect, open a message box, type), naming each click in chat before and after. Each connection request, message and comment is still a send: it waits for the go on its exact text (Ask first, above). Known risk, accepted by the job seeker: LinkedIn's help page bans bots that automate activity on an account (`docs/research/company-research-for-candidates.md`, S61), so keep clicks to what a person would do by hand, one at a time, no bulk runs.
+
 ## Before the first action, and after any failure
 
 The browser is the laptop's Chrome, reached through a tunnel. Before a session's first browser action, and after any browser action that fails, run `bun scripts/browser-doctor.ts`, then retry the action. The doctor reopens a Chrome closed while the launcher runs, and Playwright MCP reconnects to it in the same session (checked 2026-10-13, #141). It also wakes tabs Chrome's Memory Saver put to sleep: a 30 s `initializeServer` timeout on the first Playwright call after hours idle, while the doctor says `bridge ok`, is a sleeping tab (#417); run the doctor, which wakes it (the laptop briefly shows that tab), then retry. On `FAIL`, give the user its `fix:` lines and wait for "done".

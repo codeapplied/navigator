@@ -33,6 +33,7 @@ Exploration phase: apply to a few jobs one at a time, learn the process, find pa
 
 - **`jot` message**: open a Capture page (`CONTEXT.md`) for what the user wants to say, sorted into cards. Follow `docs/agents/capture.md`.
 - **Bare URL message**: a Job posting. Open it in this chat's own tab (`yaarjoy-navi-browser`), save it as a Share (`docs/agents/job-needs.md`), and wait for the user. The browsing chat is optional (job seeker, 2026-12-23, reversing #964's hand-off for job sites): use it when the job seeker asks, or for a link or mail they didn't choose (`yaarjoy-navi-browser`, The browsing chat).
+- **Applying to a Job**: the ten steps in order, from the opening to follow-ups: `docs/agents/apply-process.md`.
 - **`post` message**: a Share for the job-needs tally: `post` with a URL, a screenshot or a one-line mention of a posting. Save it by `docs/agents/job-needs.md`; it is no Application unless the user asks to apply.
 - **`find jobs` message**: scan the chosen companies' public job feeds with career-ops and show the new Jobs as a table; a pick goes through the bare-URL steps. Follow `docs/agents/job-needs.md`, Finding jobs (#687).
 - **Mail**: the job mail (Gmail, and Outlook's job alias) is read by any chat the job seeker asks ("check mails"), or by the browsing chat as a `mail` task, and sent from this chat, both through `/home/joy/.local/bin/navi-mail` (#957, #1200); read `.claude/rules/mail.md` first (#739, #964).
