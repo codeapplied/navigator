@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 // `job-window.sh` (#1270): a job chat splits in beside the desk (D7), labelled <company>·<role> by its @job
-// option, the desk recorded as its parent; a desk with no pane gets a tab of its own, pinned, with a "press +"
+// option, the desk recorded as its parent; a desk with no pane splits it beside the job seeker's pane, or with no
+// client attached gets a tab of its own, pinned, with a "press +"
 // notice; one job chat at a time. On a real tmux server of its
 // own (`-L`), never the job seeker's; a fake claude keeps it offline.
 const SCRIPT = join(import.meta.dir, "job-window.sh");
@@ -84,7 +85,7 @@ test("open: a pane beside the desk, labelled company·role, the desk as parent, 
   expect(T("display-message", "-p", "-t", pane, "#{pane_current_path}")).toBe(dir);
 });
 
-test("open: a desk with no pane gets a tab of its own, pinned, with a press + notice", () => {
+test("open: a desk with no pane and no client attached gets a tab of its own, pinned, with a press + notice", () => {
   const r = runWith(undefined, "open", "Acme", "Product Designer", "opus", "x");
   expect(r.code).toBe(0);
   expect(r.out).toContain("tab Acme·Product Designer");
@@ -144,4 +145,26 @@ test("open: a job chat with no @job, in its own tab, still blocks a second", () 
   expect(r.code).toBe(2);
   expect(r.err).toContain("a job chat is already open");
   expect(desk().split("\n").length).toBe(1);
+});
+
+// A desk outside tmux (no pane) splits the job chat in beside the pane the job seeker is looking at: the latest
+// client, here one attached from a second private server (#1270, the job seeker's pick C).
+test("open: a desk with no pane splits it in beside the job seeker's pane", async () => {
+  const outer = `${sock}-outer`;
+  const O = (...a: string[]) => Bun.spawnSync(["/usr/bin/tmux", "-L", outer, "-f", "/dev/null", ...a], { env, stdout: "pipe" }).stdout.toString().trim();
+  O("new-session", "-d", "-x", "200", "-y", "50", `env -u TMUX /usr/bin/tmux -L ${sock} -f /dev/null attach -t desk`);
+  try {
+    await waitFor(() => T("list-clients").length > 0);
+    const r = runWith(undefined, "open", "Rwazi", "GTM Lead", "opus", "x");
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("in the pane beside yours");
+    expect(sessions()).toEqual(["desk"]);
+    expect(desk().split("\n").length).toBe(2);
+    expect(jobName()).toBe("Rwazi·GTM Lead");
+    expect(existsSync(tabs)).toBe(false);
+  } finally {
+    const s = O("display", "-p", "#{socket_path}");
+    O("kill-server");
+    if (s) rmSync(s, { force: true });
+  }
 });

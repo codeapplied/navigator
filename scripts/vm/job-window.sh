@@ -11,9 +11,10 @@
 #                      split a pane running `run` in beside the desk's pane (claude-pane-place.sh spreads
 #                      the panes), its pane option @job holding <company>·<role> (each kept to letters,
 #                      digits, space, '_' and '-'; the rest becomes '-'; the source fenced as data), which
-#                      the pane's border shows (pane-where.sh). A desk with no pane (a background chat)
-#                      has nowhere to sit beside: a detached tmux session named <company>·<role> instead,
-#                      its name pinned (tab-name.ts @pin) and a "press +" notice in the bar (tabs.ts).
+#                      the pane's border shows (pane-where.sh). A desk with no pane (a chat outside tmux)
+#                      splits it in beside the pane the job seeker is looking at; with no client attached,
+#                      a tmux session named <company>·<role>, pinned (tab-name.ts @pin), with a "press +"
+#                      notice in the bar (tabs.ts).
 #                      <model> is the desk's own (D5): opus, sonnet, fable, or a full model id.
 #   job-window.sh run <id> <model>
 #                      the pane's command: Claude in the main folder, session id <id>, told the prompt;
@@ -97,16 +98,25 @@ EOF
       [ ! -f "$place" ] || bash "$place" "$p" "$tab" || true
       echo "job chat opened: $tab, in the pane beside the desk (pane $p), on $model"
     else
-      # A desk with no pane: a tab of its own, with a "press +" notice (D4's way, kept for this case).
+      # A desk with no pane (a chat outside tmux) has nothing to sit beside: the job chat splits in beside the
+      # pane the job seeker is looking at (claude-pane-place.sh, the latest client), the job seeker's pick C
+      # (2026-12-24: "thats not how rwazi tab should open"). With no client attached: a tab of its own,
+      # pinned, with a "press +" notice.
       tmux has-session -t "=$tab" 2>/dev/null && tab="$tab-$(date +%H%M)"
       p=$(tmux new-session -d -P -F '#{pane_id}' -s "$tab" -n chat -c "$ROOT" "$run")
-      sid=$(tmux display-message -p -t "$p" '#{session_id}')
-      tmux set-option -t "$sid" @pin "$tab"
       tmux set-option -p -t "$p" @job "$tab"
-      if [ "$(tmux display-message -p -t "$p" '#{session_attached}')" = 0 ]; then
-        { mkdir -p "$NOTICES" && printf '%s' "$tab" > "$NOTICES/$tab"; } || echo "job-window: no press + notice for $tab (the tab is open all the same)" >&2
+      place=$(dirname "$SELF")/claude-pane-place.sh
+      [ ! -f "$place" ] || bash "$place" "$p" "$tab" || true
+      if [ "$(tmux display-message -p -t "$p" '#{session_name}')" != "$tab" ]; then
+        echo "job chat opened: $tab, in the pane beside yours (pane $p, tab $(tmux display-message -p -t "$p" '#{session_name}')), on $model"
+      else
+        sid=$(tmux display-message -p -t "$p" '#{session_id}')
+        tmux set-option -t "$sid" @pin "$tab"
+        if [ "$(tmux display-message -p -t "$p" '#{session_attached}')" = 0 ]; then
+          { mkdir -p "$NOTICES" && printf '%s' "$tab" > "$NOTICES/$tab"; } || echo "job-window: no press + notice for $tab (the tab is open all the same)" >&2
+        fi
+        echo "job chat opened: tab $tab (pane $p), on $model; press + in VS Code's terminal to open it"
       fi
-      echo "job chat opened: tab $tab (pane $p), on $model; press + in VS Code's terminal to open it"
     fi
     ;;
   run)
