@@ -37,6 +37,7 @@ Numbers come from `bun scripts/portfolio/voice-measure.ts` (read-only; counted c
 |---|---|
 | Write that the work was done "solo", anywhere, now or later. | chunk 145: "its solo but dont be explicit about it. i dont want my resume or anywhere in futre writing globe about myself saying i did it solo" |
 | Frame the job seeker as "self-taught" or "taught himself". | chunk 29: "dont portrait as selftaught"; chunk 30: "No taught himself etc" |
+| Use idioms or figures of speech ("saved me a wrong turn", "while I have you"). Say the plain meaning instead. | the job seeker, 2026-12-24, on a draft to Shreeja Biswas: "I don't want these kind of things to be in my mail... this is not me, and I don't even know if anybody writes these kind of mails" |
 
 Only two rejections are on record so far. More come from the voice notes and the review of this draft.
 
