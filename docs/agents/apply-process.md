@@ -1,6 +1,6 @@
 # W1: one Job, start to submitted
 
-The job seeker's own order (2026-12-23, SigNoz, Application 119), locked as W1 on 2026-12-24 (#1257 D1, D8: "take one job at a time, then go for it, then and continue through the workflow until the job is submitted"). This file holds only the order and when each stage is done; each stage points to the one file that holds its rules. Every send (form, message, mail, comment, invite) waits for the job seeker's go on its exact text. Job work runs in any chat, with no issue, start check or pane (#1257 M11).
+The job seeker's own order (2026-12-23, SigNoz, Application 119), locked as W1 on 2026-12-24 (#1257 D1, D8: "take one job at a time, then go for it, then and continue through the workflow until the job is submitted"). This file holds only the order and when each stage is done; each stage points to the one file that holds its rules. Every send (form, message, mail, comment, invite) waits for the job seeker's go on its exact text. Each Job runs in its own job chat, with no issue, worktree or start check (#1257 M11, #1270): Job chats, below.
 
 ## One job at a time
 
@@ -11,6 +11,16 @@ The job seeker's own order (2026-12-23, SigNoz, Application 119), locked as W1 o
 - **The stage is stored**: `applications.stage` (S0-S6) holds each open Job's current stage and is set when its "S<n> done" line is written (#1259). A row for a person has `kind = 'person'` and no stage; every count of Jobs reads `WHERE kind = 'job'`.
 - **No fit word before S1**: S0 reports what the source shows (roles, poster, link), never which role fits; fit is judged only after the posting is studied (`docs/agents/job-needs.md`, Qualify step 5: never by title, 2026-12-24).
 - **First line of each reply** names the workflow and stage ("W1 · S2, SigNoz").
+
+## Job chats
+
+One chat per Job, a light desk beside it (#1270; the job seeker, 2026-12-24: "one chat window is consuming almost more than 400,000 tokens").
+
+- **The desk** is the chat the job seeker runs `find jobs` or W2 in (#1270 D3). It holds the next-jobs list and the daily check and runs no W1 stage. A Job to start (a link, "apply to X", a list pick) it hands to a job chat: `scripts/vm/job-window.sh open "<company>" "<role>" <the desk's own model> <source>`, company and role from the next-jobs line or the page's title, else the job seeker's words. It then tells the job seeker the tab's name and to press + in VS Code's terminal. A refusal, "a job chat is already open": the Job joins the next-jobs list (WIP 1).
+- **The job chat** runs S0 to S6 in the main folder, in a tab of its own named `<company>·<role>` (a wrong name: `bun ~/.config/tmux/tab-name.ts pin "<company>·<role>"`). It asks the job seeker in its own pane at every gate; they talk to it directly (#1270 D2, reversing #898's "never ask in your own pane" for job chats only). It is the desk's child in the family (#883), with no brief and no `ask.ts`.
+- **Helpers for heavy reads**: the posting study (S1), the dossier and the people search (S2) each run in a helper agent that returns a short summary with its sources: Haiku to find and read, Sonnet to weigh (`CLAUDE.md`, Subagent choice). The helper reads public pages with `web_fetch`, and a logged-in page in the shared Chrome in a tab of its own, closed when done (`yaarjoy-navi-browser`). A Playwright snapshot or screenshot lands in the context of the chat that takes it, so the job chat takes one only to read back a field it fills (S5) or a page the job seeker must see.
+- **Its end**, after S6 or at a skip: the summary line `job done: <company> · <role> · <applied | skipped: reason> · Application <id> · next: <W2 follow-ups>` goes in the Application's `notes`, then up to the desk: `bun scripts/vm/family.ts parent` names it, `family.ts check <its pane> message`, then SendMessage. A refusal (a chat resumed after a crash is no longer the one the launch record names): the summary goes in the last reply instead, for the job seeker to read. The last reply ends with the `/exit` box, typed by the job seeker in the job tab (`family.ts exit` refuses a child on no issue). The desk then offers the next-jobs list's top line.
+- **Size**: the desk stays under 100,000 tokens across one Job. Read it from the desk's newest saved-chat line: its `usage` input, cache-read and cache-creation tokens, summed.
 
 ## Stages
 
