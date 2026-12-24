@@ -8,7 +8,7 @@
 #   job-window.sh open <company> <role> <model> <source...>
 #                      in the desk's tool call: refuse when a job chat is open; write the first prompt
 #                      to $JOB_WINDOW_STATE/<id>.prompt; record the desk as parent (family.ts launch);
-#                      start a detached tmux session named <company>·<role> ('.' and ':' become '-',
+#                      start a detached tmux session named <company>·<role> ('.', ':' and '/' become '-',
 #                      tmux's own rule) running `run`, its name pinned (tab-name.ts @pin) and a
 #                      "press +" notice in the bar (tabs.ts) until the job seeker opens it. <model> is
 #                      the desk's own (D5): opus, sonnet, fable, or a full model id.
@@ -54,8 +54,8 @@ case "$cmd" in
     [[ "$model" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || refuse "'$model': the model is opus, sonnet, fable or a model id"
     open=$(job_panes)
     [ -z "$open" ] || refuse "a job chat is already open (one at a time, #1257 D8): $open. Finish it, or add this Job to the next-jobs list"
-    # The tab's name: tmux turns '.' and ':' into '_' in a session name; '-' reads better.
-    tab=$(printf '%s·%s' "$company" "$role" | tr '.:' '--' | tr -s ' ')
+    # The tab's name: tmux turns '.' and ':' into '_' in a session name, and '/' can't name the notice file; '-' reads better.
+    tab=$(printf '%s·%s' "$company" "$role" | tr './:' '---' | tr -s ' ')
     tab=${tab:0:60}
     tmux has-session -t "=$tab" 2>/dev/null && tab="$tab-$(date +%H%M)"
     id=$(cat /proc/sys/kernel/random/uuid)
@@ -72,7 +72,7 @@ EOF
     sid=$(tmux display-message -p -t "$p" '#{session_id}')
     tmux set-option -t "$sid" @pin "$tab"
     if [ "$(tmux display-message -p -t "$p" '#{session_attached}')" = 0 ]; then
-      mkdir -p "$NOTICES" && printf '%s' "$tab" > "$NOTICES/$tab"
+      { mkdir -p "$NOTICES" && printf '%s' "$tab" > "$NOTICES/$tab"; } || echo "job-window: no press + notice for $tab (the tab is open all the same)" >&2
     fi
     echo "job chat opened: tab $tab (pane $p), on $model; press + in VS Code's terminal to open it"
     ;;

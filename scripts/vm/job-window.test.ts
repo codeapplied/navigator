@@ -84,10 +84,11 @@ test("open: one job chat at a time", () => {
   expect(run("list").out).toContain("Acme·Designer");
 });
 
-test("open: '.' and ':' in a name become '-' (tmux would mangle them)", () => {
-  const r = run("open", "X.ai", "Lead: Design", "sonnet", "x");
+test("open: '.', ':' and '/' in a name become '-' (tmux would mangle them)", () => {
+  const r = run("open", "X.ai", "Lead: UX/UI Design", "sonnet", "x");
   expect(r.code).toBe(0);
-  expect(sessions()).toEqual(["X-ai·Lead- Design", "desk"]);
+  expect(sessions()).toEqual(["X-ai·Lead- UX-UI Design", "desk"]);
+  expect(readdirSync(tabs)).toEqual(["X-ai·Lead- UX-UI Design"]);
 });
 
 test("open: refuses a missing name or a bad model, opening nothing", () => {
