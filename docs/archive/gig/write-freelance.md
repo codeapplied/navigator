@@ -2,7 +2,7 @@
 
 The Proposal letter and Platform profile branch of `/yaarjoy-navi-write`
 (freelance spec, `docs/specs/2026-09-28-freelance-design.md`).
-Read `freelance/freelance.md` first. Both kinds are Sent: the Scenario method and
+Read `docs/archive/gig/freelance.md` first. Both kinds are Sent: the Scenario method and
 "What a Sent Document shows" in SKILL.md bind them. How platforms rank and show a profile is in
 `docs/research/freelance-profile-structure.md`; check a platform rule
 there before you rely on it.
@@ -74,4 +74,4 @@ against the platform profile: `platformProfileId`.
   "written", sentDocumentId, snapshot, reason, now })`
   (`scripts/freelance/freelance.ts`), the snapshot holding every section
   as published, then `markSent`.
-- **Proposal letter**: `yaarjoy-navi-gig` sends it and moves the Proposal.
+- **Proposal letter**: the archived gig steps (`docs/archive/gig/gig-skill.md`) send it and moves the Proposal.

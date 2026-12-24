@@ -422,7 +422,7 @@ answers and the `profile` columns. Read every field back from the page;
 the upload and Submit each wait for the job seeker's go in chat; after
 Submit, read the site's confirmation, and its time is the `<now>` below.
 
-
+When the job seeker gives the go-ahead to Submit or Send, and it's done,
 record the send in the same step, with one `<now>` for every write:
 - run `markSent(db, <id>, <now>)` for every Document logged on this
   Application that went out with it

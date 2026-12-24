@@ -32,6 +32,7 @@ export const RULES: { test: RegExp; kind: Kind }[] = [
   { test: /^docs\/(research|figures)\//, kind: "explanation" },
   { test: /^docs\/pet-projects\.md$/, kind: "explanation" },
   { test: /^docs\/(adr|slips|audits)\//, kind: "record" },
+  { test: /^docs\/archive\//, kind: "record" },
 ];
 
 // Entry files and source folders outside docs/, listed by hand because they
