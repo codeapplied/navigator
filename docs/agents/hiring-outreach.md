@@ -9,8 +9,10 @@ Every text still goes through `/yaarjoy-navi-write` (kind `outreach_message`, lo
 1. **Read the post whole.** A LinkedIn post may carry its details in an attached document: open it full screen and read every page. Note who posted it: the company's own page, an employee, or a reposter (a jobs-channel owner is not the company). Done when you can name the role, the call to action, any address or phone, and the poster.
 2. **Apply first**, by the post's own call to action. Outreach follows the application, never replaces it.
 3. **Find the people**, in Pune or wherever the role sits, by LinkedIn people search on the company plus the unit's name, plus "talent acquisition" or "HR": the unit's head (likely hiring manager), the person a hire would report to, and one or two recruiters. A sister company with a similar name (a group's R&D or finance arm) hires separately: leave it out. Done when each person has a name, a title from their own profile, a location and a connection degree.
-4. **Connect on LinkedIn before any mail.** A plain request with no note when notes are used up. Already connected: a LinkedIn message first, then the mail. Already pending: leave it, never withdraw. Done when each person shows Pending, or a message is sent.
-5. **Find each address.** Only an address the company or the person published, or one an email tool marks **verified** (job seeker: "Verified is OK"). Grade whose it is: a rare full name is High; a common name, or a surname that only a data-broker site supplies, is Low. Done when every person has an address and a grade, or is marked "no address".
+   - **Intro paths** (job seeker, 2026-12-23: "All iit madras connections, treat them as I know going forward"): read the mutual connections with each person. Mutual connections from IIT Madras count as people the job seeker knows: offer them as intro paths, strongest first, and ask one at a time so the target isn't sent several forwards.
+   - **Follow the company** on LinkedIn once its page is read (the job seeker, 2026-12-23, SigNoz run).
+4. **Connect on LinkedIn before any mail.** A Pending request is enough: mail the person the same day, without waiting for the accept, since an accept can take days (the job seeker, 2026-12-23: "After sending linkedin connect request it will take time. So whenever this situation turns up, mail them"). A plain request with no note when notes are used up. Already connected: a LinkedIn message first, then the mail. Already pending: leave it, never withdraw. Done when each person shows Pending, or a message is sent.
+5. **Find each address.** No address found: LinkedIn only, or ask a colleague of theirs, already in touch, for it (the job seeker, 2026-12-23: "if no email found, stick to linkedin only or ask other collegues for their email id"). Only an address the company or the person published, or one an email tool marks **verified** (job seeker: "Verified is OK"). Grade whose it is: a rare full name is High; a common name, or a surname that only a data-broker site supplies, is Low. Done when every person has an address and a grade, or is marked "no address".
 6. **Write each mail** by the rules below, show it with its preview code, send on the go, log it, and note the send on the Application row.
 7. **Follow up** after 3 working days with no reply, on each channel, as a reply in the same thread (rule 8).
 
@@ -27,7 +29,9 @@ Every text still goes through `/yaarjoy-navi-write` (kind `outreach_message`, lo
   - The later text names the earlier channel once ("I also sent you a note on LinkedIn this morning"); the first-sent text names the mail only as coming. A plain connection request with no note names nothing.
   - A reply is answered on the channel it came in on; the mail on the other channel still goes, carrying what that channel cannot (the Resume, the linked post).
   - LinkedIn and mail may go out the same day; a follow-up on the same channel waits at least 3 working days (step 7).
-- **Humble and kind.** A favour is asked, with an easy no ("I understand if this is not with you").
+- **Humble and kind.** A favour is asked, with an easy no, worded fresh each time.
+- **Signed "Navaneeth"** (the job seeker, 2026-12-24: "All my signature should go as navaneeth"): every message and mail ends on "Navaneeth"; the contact line (phone, email, LinkedIn) may follow it in a first mail. The full legal name appears only where a form or the From line needs it.
+- **Written fresh for each person** (the job seeker, 2026-12-24: "Make sure not repeat the same words and sentence formation from earlier on case to case bases. Make it interesting for people to read and reply back... Be conversational"): read the last few messages sent before drafting, and carry over no stock line from them. Write the way one person talks to another, and end on one easy question that invites a story back.
 - **Attach the Resume** to every mail, and mention the application already sent. Send from Gmail: only its `send` takes `--attach` (one file, up to 5 MB) and `--html-file`; Outlook refuses both.
 
 ## Tools
@@ -41,3 +45,5 @@ Keys sit in `/home/joy/.config/email-finders/` (one `.env` file each, mode 600, 
 | Surfe | LinkedIn-to-email match (`/v2/people/enrich`, Bearer key) | Key not yet working (2026-12-23) |
 
 LinkedIn bans scraping extensions on a logged-in account: use the tools by API or their own sites, never as an extension on the job seeker's LinkedIn.
+
+Phone numbers are skipped: no tool is used to find one, and no outreach goes by phone (the job seeker, 2026-12-23: "skip phone").
