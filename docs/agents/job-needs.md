@@ -29,7 +29,13 @@ The one home for the checks that decide whether a Job is worth a run (#1258, fro
 2. **Posted date, on the employer's own page** (its job board or feed, e.g. Ashby's `publishedAt`), never a listing site's: listing sites showed SigNoz's AI GTM Engineer as posted 2026-12-20 when SigNoz had posted it 2026-07-20 (2026-12-23). A "last N days" ask keeps only roles the employer's date puts in range; the rest are listed as older.
 3. **Status and place on the employer's own page** (listing sites showed Trademo's closed role as open and Nometria's in-office role as Remote, 2026-11-19): read the employer's own page or application form for office days and place. A place the job seeker can't take is `skip suggested`.
 4. **Deal-breakers**: the rules in `docs/agents/deal-breakers.md` (#689), run as the Fit check's step 1b.
-5. **Quick fit**: one line from the posting's body against the current Base Resume's printed lines (Finding jobs, step 2); the full Fit check is S3.
+5. **Study the job, then the quick fit** (the job seeker, 2026-12-24: "further going I dont want you to judge from job titles alone. I want you to dig in and study the job"). A title never decides fit, never makes a role "not a fit", and never earns `skip suggested`; neither does a target-family label. Before any fit word:
+   - read the whole posting: what the person does day to day, what they own, the outcomes they are measured on, the team and who they report to, must-haves against nice-to-haves;
+   - read what the company's own pages say the role is for (stage, customers, product), and the poster's words when it came from a post;
+   - a post or careers page listing several roles: study each role's own posting before naming any of them as close or far;
+   - then judge by the work: does the posting's work share an outcome with the role scorecards (`docs/role-scorecards/`) and the umbrella (`docs/agents/people-outreach.md`, The umbrella), and how far would it step the job seeker up.
+
+   The quick fit is one line quoting the posting's body against the current Base Resume's printed lines (Finding jobs, step 2), naming the posting line it rests on. A role whose posting cannot be read is "not studied yet", never far. The full Fit check is S3.
 
 Done when the job seeker says apply or skip.
 

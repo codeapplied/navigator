@@ -8,6 +8,7 @@ The job seeker's own order (2026-12-23, SigNoz, Application 119), locked as W1 o
 - **The next-jobs list** holds every Job found while one is open (a `find jobs` scan, a second link, a hiring post): `/home/joy/navigator-data/next-jobs.md` (create it on first use), one line each, `<date found> · <company> · <title> · <link> · <source>`, oldest first. Finding never interrupts a run. When a run ends, offer the top line; on the job seeker's pick it starts at S0 and leaves the list.
 - **Done per stage**: each stage ends with one line in chat, `S<n> done: <what it found>` ("S1 done: open, Pune hybrid, no deal-breakers"), and the same line in the Application's `notes`, so a broken chat resumes at the next stage.
 - **The stage is stored**: `applications.stage` (S0-S6) holds each open Job's current stage and is set when its "S<n> done" line is written (#1259). A row for a person has `kind = 'person'` and no stage; every count of Jobs reads `WHERE kind = 'job'`.
+- **No fit word before S1**: S0 reports what the source shows (roles, poster, link), never which role fits; fit is judged only after the posting is studied (`docs/agents/job-needs.md`, Qualify step 5: never by title, 2026-12-24).
 - **First line of each reply** names the workflow and stage ("W1 · S2, SigNoz").
 
 ## Stages
