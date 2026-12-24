@@ -3,7 +3,7 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, SENT_DOCUMENT_SQL } from "../documents/schema";
+import { APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, CONTACTS_SQL, SENT_DOCUMENT_SQL } from "../documents/schema";
 import { logDocument } from "../documents/log";
 import { checkSpec, logSent, type Spec } from "./log-sent";
 
@@ -15,6 +15,7 @@ function setup(): { nav: Database; portfolio: Database } {
   nav.exec("PRAGMA foreign_keys = ON");
   nav.exec(APPLICATIONS_SQL);
   nav.exec(APPLICATIONS_TOUCH_SQL);
+  nav.exec(CONTACTS_SQL);
   for (const sql of SENT_DOCUMENT_SQL) nav.exec(sql);
   nav.exec("INSERT INTO applications (id, job_url, company, job_title, status) VALUES (1, 'https://example.com/earlier', 'Earlier', 'Outreach: Earlier Person, GTM career guidance', 'prospect')");
   logDocument(nav, { applicationId: 1, kind: "outreach_message", createdAt: "2026-12-20T10:00:00Z", body: "earlier", content: { kind: "outreach_message", parts: [] }, factsSnapshot: [], framings: [], findings: [], gaps: [], translations: [], limitsChecked: [{ claimLimitId: 39, how: "copied" }] });

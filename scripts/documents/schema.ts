@@ -31,10 +31,31 @@ export const APPLICATIONS_SQL = `CREATE TABLE applications (
   notes        TEXT,
   created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
   updated_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  kind         TEXT NOT NULL DEFAULT 'job' CHECK (kind IN ('job','person')),
+  stage        TEXT CHECK (stage IS NULL OR stage IN ('S0','S1','S2','S3','S4','S5','S6')),
   ${APPLICATIONS_JOB_URL_CHECK}
 )`;
 
-export const APPLICATIONS_TOUCH_SQL = `CREATE TRIGGER applications_touch AFTER UPDATE ON applications
+// #1259: applications also holds the people reached by outreach (79 frozen sent rows point at
+// them), so `kind` says which row is a job and which a person, and `stage` is a job's W1 stage
+// (S0-S6, docs/agents/apply-process.md). Both are added by ALTER in migrate.ts; a counted job
+// reads `WHERE kind = 'job'`. `contacts` holds one row per person, linked to their row.
+export const APPLICATIONS_KIND_SQL = "ALTER TABLE applications ADD COLUMN kind TEXT NOT NULL DEFAULT 'job' CHECK (kind IN ('job','person'))";
+export const APPLICATIONS_STAGE_SQL = "ALTER TABLE applications ADD COLUMN stage TEXT CHECK (stage IS NULL OR stage IN ('S0','S1','S2','S3','S4','S5','S6'))";
+export const CONTACTS_SQL = `CREATE TABLE contacts (
+  id               INTEGER PRIMARY KEY,
+  application_id   INTEGER NOT NULL UNIQUE REFERENCES applications(id),
+  name             TEXT NOT NULL,
+  title            TEXT,
+  company          TEXT NOT NULL,
+  linkedin_url     TEXT,
+  site_url         TEXT,
+  email            TEXT,
+  email_confidence TEXT CHECK (email_confidence IS NULL OR email_confidence IN ('High','Medium','Low')),
+  created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+)`;
+
+export const APPLICATIONS_TOUCH_SQL =`CREATE TRIGGER applications_touch AFTER UPDATE ON applications
   BEGIN UPDATE applications SET updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = NEW.id; END`;
 
 // One row per Sent Document the job seeker approved (the kinds below are the

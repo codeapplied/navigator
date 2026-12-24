@@ -50,3 +50,9 @@ test("statuses past applied are not waiting", () => {
   for (const s of ["screening", "interview", "offer", "rejected", "withdrawn", "no_response", "skipped"]) add(s, s, "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z");
   expect(applicationsWaiting(db, NOW)).toEqual([]);
 });
+
+test("a person row (kind person) is never counted as an application", () => {
+  add("Acme", "prospect", "2026-01-01T00:00:00Z");
+  db.exec("UPDATE applications SET kind = 'person'");
+  expect(applicationsWaiting(db, NOW)).toEqual([]);
+});

@@ -79,7 +79,7 @@ function gitLog(repo: string, label: string): Commit[] {
 export function fetchRaw(root: string, claudeDir = "/home/joy/.claude"): Raw {
   const issues = fetchIssues();
   const db = openDb(NAVIGATOR_DB, { readonly: true });
-  const apps = db.query("SELECT id, company, status, applied_at, created_at FROM applications").all() as Raw["apps"];
+  const apps = db.query("SELECT id, company, status, applied_at, created_at FROM applications WHERE kind = 'job'").all() as Raw["apps"];
   db.close();
   let proposals = 0;
   try {
