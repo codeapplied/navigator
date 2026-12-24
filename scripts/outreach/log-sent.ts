@@ -78,9 +78,11 @@ export function logSent(nav: Database, portfolio: Database, spec: Spec): { appli
     if (spec.application) {
       const a = spec.application;
       if (nav.query("SELECT 1 FROM applications WHERE job_url = ?").get(a.jobUrl)) throw new Error(`an Application for ${a.jobUrl} exists: pass its applicationId, a person gets no second row`);
-      const r = nav.query("INSERT INTO applications (job_url, company, job_title, source, status, notes, created_at, updated_at) VALUES (?, ?, ?, ?, 'prospect', ?, ?, ?) RETURNING id")
+      const r = nav.query("INSERT INTO applications (job_url, company, job_title, source, status, notes, created_at, updated_at, kind) VALUES (?, ?, ?, ?, 'prospect', ?, ?, ?, 'person') RETURNING id")
         .get(a.jobUrl, a.company, `Outreach: ${spec.name}, GTM career guidance`, a.source, a.notes, spec.sentAt, spec.sentAt) as { id: number };
       applicationId = r.id;
+      // a new person also gets a contacts row (#1259); title and address are added when the notes state them
+      nav.query("INSERT INTO contacts (application_id, name, company, linkedin_url) VALUES (?, ?, ?, ?)").run(applicationId, spec.name, a.company, /linkedin\.com/i.test(a.jobUrl) ? a.jobUrl : null);
     } else if (!nav.query("SELECT 1 FROM applications WHERE id = ?").get(applicationId)) {
       throw new Error(`no Application #${applicationId}`);
     }

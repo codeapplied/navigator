@@ -22,7 +22,7 @@ function calendarDays(from: string, now: Date): number {
 
 export function applicationsWaiting(db: Database, now: Date): Waiting[] {
   const rows = db.query(
-    "SELECT id, company, job_title, status, created_at, applied_at FROM applications WHERE status IN ('prospect', 'applied')",
+    "SELECT id, company, job_title, status, created_at, applied_at FROM applications WHERE kind = 'job' AND status IN ('prospect', 'applied')",
   ).all() as { id: number; company: string; job_title: string; status: string; created_at: string; applied_at: string | null }[];
   const out: Waiting[] = [];
   for (const r of rows) {

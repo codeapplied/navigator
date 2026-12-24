@@ -104,7 +104,7 @@ if (import.meta.main) {
     throw new Error("usage: replies-waiting.ts [--ack <mail id>...]");
   } else {
     const db = openDb(NAVIGATOR_DB, { readonly: true });
-    const people = peopleFrom(db.query("select id, job_title, notes from applications where job_title like 'Outreach:%'").all() as any);
+    const people = peopleFrom(db.query("select id, job_title, notes from applications where kind = 'person'").all() as any);
     const seen = new Set(existsSync(SEEN) ? readFileSync(SEEN, "utf8").split("\n").filter(Boolean) : []);
     const rows = parseRows(run(["gmail", "list", "60", "in:inbox newer_than:14d"]));
     for (const f of classify(rows, people, seen, (id) => run(["gmail", "read", id]))) console.log(line(f));

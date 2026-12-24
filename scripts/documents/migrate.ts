@@ -17,7 +17,8 @@
 import { Database } from "bun:sqlite";
 import { backupDb } from "../backups";
 import { NAVIGATOR_DB, assertNothingRemoved, openDb, schemaSnapshot } from "../data-dir";
-import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, MARKET_REVIEW_SQL, NEED_DROPPED_SQL, JOB_SCORECARD_SQL, MARKET_SQL, QUESTION_BANK_SQL, SENT_DOCUMENT_SQL } from "./schema";
+import { parseContact, type ContactRow } from "../outreach/contacts";
+import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_KIND_SQL, APPLICATIONS_STAGE_SQL, CONTACTS_SQL, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, MARKET_REVIEW_SQL, NEED_DROPPED_SQL, JOB_SCORECARD_SQL, MARKET_SQL, QUESTION_BANK_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 const APPLICATION_COLUMNS =
   "id, job_url, apply_url, company, job_title, location, ats, source, status, skip_reason, applied_at, resume_path, salary_asked, notes, created_at, updated_at";
@@ -128,6 +129,40 @@ export function migrate(db: Database): string[] {
           done.push(`answer_version: added ${column}`);
         }
       }
+      // #1259: people rows labelled, their details in contacts, a job's W1 stage
+      const cols = (db.query("PRAGMA table_info(applications)").all() as { name: string }[]).map((c) => c.name);
+      if (!cols.includes("kind")) {
+        db.exec(APPLICATIONS_KIND_SQL);
+        done.push("applications: added kind");
+      }
+      if (!cols.includes("stage")) {
+        db.exec(APPLICATIONS_STAGE_SQL);
+        done.push("applications: added stage");
+      }
+      const labelled = (db.query("SELECT COUNT(*) AS n FROM applications WHERE job_title LIKE 'Outreach:%' AND kind <> 'person'").get() as { n: number }).n;
+      if (labelled) db.exec("UPDATE applications SET kind = 'person' WHERE job_title LIKE 'Outreach:%' AND kind <> 'person'");
+      if (labelled) done.push(`applications: ${labelled} outreach rows set to person`);
+      if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'contacts'").get()) {
+        db.exec(CONTACTS_SQL);
+        done.push("created contacts");
+      }
+      const unfilled = db.query("SELECT id, company, job_title, job_url, company_url, notes FROM applications WHERE kind = 'person' AND id NOT IN (SELECT application_id FROM contacts)").all() as ContactRow[];
+      const insert = db.query("INSERT INTO contacts (application_id, name, title, company, linkedin_url, site_url, email, email_confidence) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+      for (const r of unfilled) {
+        const c = parseContact(r);
+        insert.run(c.application_id, c.name, c.title, c.company, c.linkedin_url, c.site_url, c.email, c.email_confidence);
+      }
+      if (unfilled.length) done.push(`contacts: ${unfilled.length} people filled from their notes`);
+      // Stage of each open job: S5 once submitted (applied and later), S1 when the market batch picked it
+      // to apply (qualified), else S0 (the row exists). Standing rows (company in parentheses) and
+      // platform profile rows get none. Only where stage is empty, so a later stage is never overwritten.
+      const staged = db.query(`UPDATE applications SET stage = CASE
+          WHEN status IN ('applied','screening','interview','offer') THEN 'S5'
+          WHEN notes LIKE 'Picked APPLY in market batch%' THEN 'S1'
+          ELSE 'S0' END
+        WHERE kind = 'job' AND stage IS NULL AND status IN ('prospect','applied','screening','interview','offer')
+          AND company NOT LIKE '(%)' AND job_title NOT LIKE 'Profile:%'`).run().changes;
+      if (staged) done.push(`applications: stage set on ${staged} open jobs`);
       assertNothingRemoved(before, db);
       const broken = db.query("PRAGMA foreign_key_check").all();
       if (broken.length) throw new Error(`foreign key check failed: ${JSON.stringify(broken)}`);
