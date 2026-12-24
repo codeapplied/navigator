@@ -131,3 +131,33 @@ test("a ledger quote under 15 characters stops the log: it could cover any passa
   const s2 = spec(); s2.document!.quotes = [{ text: "", owner: "Ann Lee", source: "site" }];
   expect(() => logSent(nav, portfolio, s2)).toThrow("under 15 characters");
 });
+
+test("hiring mode: the row title names the role, the contacts row holds title and graded address (#1273 L3)", () => {
+  const { nav, portfolio } = setup();
+  const r = logSent(nav, portfolio, spec({ mode: "hiring", role: "GTM Engineer", personTitle: "Head of Growth", email: "ann@acme.example", emailConfidence: "Medium" }));
+  expect((nav.query("SELECT job_title FROM applications WHERE id = ?").get(r.applicationId) as any).job_title).toBe("Outreach: Ann Lee, hiring for GTM Engineer");
+  const c = nav.query("SELECT title, email, email_confidence FROM contacts WHERE application_id = ?").get(r.applicationId) as any;
+  expect(c).toEqual({ title: "Head of Growth", email: "ann@acme.example", email_confidence: "Medium" });
+  expect(() => logSent(nav, portfolio, spec({ application: { jobUrl: "https://www.linkedin.com/in/bob/", company: "B", source: "t", notes: "n" }, mode: "hiring" }))).toThrow("hiring mode needs role");
+  expect(() => logSent(nav, portfolio, spec({ role: "X" }))).toThrow("role is for hiring mode only");
+});
+
+test("a plain request with no text is logged as (LinkedIn connection request, no note) (#1273 L3)", () => {
+  const { nav, portfolio } = setup();
+  const r = logSent(nav, portfolio, spec({ document: undefined, plainRequest: true, noteLine: "Request sent." }));
+  const doc = nav.query("SELECT body, sent_at FROM sent_document WHERE id = ?").get(r.documentId) as any;
+  expect(doc).toEqual({ body: "(LinkedIn connection request, no note)", sent_at: "2026-12-21T06:00:00Z" });
+  expect(() => logSent(nav, portfolio, spec({ plainRequest: true }))).toThrow("give one");
+});
+
+test("a second touch with the same person, body and send time is refused with the existing id (#1273 L4)", () => {
+  const { nav, portfolio } = setup();
+  const first = logSent(nav, portfolio, spec({ document: undefined, plainRequest: true }));
+  const again = () => logSent(nav, portfolio, spec({ application: undefined, applicationId: first.applicationId, document: undefined, plainRequest: true }));
+  expect(again).toThrow(`already logged: sent_document ${first.documentId}`);
+  expect((nav.query("SELECT COUNT(*) AS n FROM sent_document").get() as any).n).toBe(2);
+  expect(((nav.query("SELECT notes FROM applications WHERE id = ?").get(first.applicationId) as any).notes.match(/Email sent/g) ?? []).length).toBe(1);
+  // another send time is a new touch
+  const later = logSent(nav, portfolio, spec({ application: undefined, applicationId: first.applicationId, document: undefined, plainRequest: true, sentAt: "2026-12-22T06:00:00Z" }));
+  expect(later.documentId).not.toBe(first.documentId);
+});
