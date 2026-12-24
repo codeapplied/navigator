@@ -135,3 +135,13 @@ test("open: '#' and '$(...)' in a name never run, and the source stays one fence
   T("refresh-client", "-S");
   expect(existsSync(mark)).toBe(false);
 });
+
+// A job chat opened before D7 sits in a tab of its own with no @job: it still counts as the one open.
+test("open: a job chat with no @job, in its own tab, still blocks a second", () => {
+  T("new-session", "-d", "-s", "Old·Role", "bash -c 'exec -a job-window.sh sleep 300' # job-window.sh run x opus");
+  expect(run("list").out).toContain("Old·Role");
+  const r = run("open", "Beta", "Designer", "opus", "y");
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("a job chat is already open");
+  expect(desk().split("\n").length).toBe(1);
+});

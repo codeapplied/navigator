@@ -90,7 +90,8 @@ EOF
     run="CLAUDE_PANE=1 NAVI_PARENT=${TMUX_PANE:-none}${launch:+ NAVI_LAUNCH=$launch} bash -lc '$SELF run $id $model'"
     if [ -n "${TMUX_PANE:-}" ] && [ "$(tmux display-message -p -t "$TMUX_PANE" '#{pane_id}' 2>/dev/null || true)" = "$TMUX_PANE" ]; then
       # Beside the desk, in its window (D7): the job seeker sees the job chat with no click.
-      p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$TMUX_PANE" -c "$ROOT" "$run")
+      p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$TMUX_PANE" -c "$ROOT" "$run") \
+        || { rm -f "$STATE/$id.prompt"; refuse "no room to split beside the desk (pane $TMUX_PANE): widen or close a pane, then open again"; }
       tmux set-option -p -t "$p" @job "$tab"
       place=$(dirname "$SELF")/claude-pane-place.sh
       [ ! -f "$place" ] || bash "$place" "$p" "$tab" || true
