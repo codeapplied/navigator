@@ -75,6 +75,7 @@ export interface Facts {
   openQuestion?: string | null; // own child's issue: "" none open, "Q-n-k, ..." open, null/absent not read
   issue?: number | null; // own child's issue, null for a chat on no issue
   jobDone?: boolean | null; // own child is a job chat (#1270): true once its saved chat sent the "job done:" summary, null when unread
+  doneLine?: "job done:" | "piece done:"; // which closing line jobDone looked for: a job chat's, or a worker's (#1287)
   idle?: boolean;        // own child's chat waits for input
   status?: string;       // own child's status as Claude Code records it, named in a resume verdict
   paused?: Paused;
@@ -112,8 +113,10 @@ export function verdict(kind: Kind, f: Facts): Verdict {
   if (f.issue == null && f.jobDone !== undefined) {
     if (f.idle !== true) return no(f.idle === false ? "your job chat is busy; typed keys would queue behind its work" : "your job chat's state could not be read");
     if (f.jobDone == null) return no("your job chat's saved chat could not be read, so its job done summary is unconfirmed");
-    if (!f.jobDone) return no("your job chat has sent no \"job done:\" summary yet: its run is not over");
-    return yes("/exit into your own job chat, a Clean stop (same chat, idle, its job done summary sent)");
+    const what = f.doneLine === "piece done:" ? "worker" : "job chat";
+    const line = f.doneLine ?? "job done:";
+    if (!f.jobDone) return no(`your ${what} has sent no "${line}" summary yet: its run is not over`);
+    return yes(`/exit into your own ${what}, a Clean stop (same chat, idle, its ${line.replace(":", "")} summary sent)`);
   }
   if (f.issue == null) return no("your child is on no issue, so no Question record shows it is clean: ask the job seeker");
   if (f.idle === false) return no("your child's chat is busy; typed keys would queue behind its work");
@@ -348,17 +351,25 @@ function savedChat(session: string): string | null {
 
 // A job chat's saved chat holds a SendMessage whose text opens "job done:" (apply-process.md, Job chats, Its end), and
 // no line the job seeker typed after it: a later ask puts the chat back to work (#1286 review).
-export function jobDoneIn(file: string): boolean {
+// A worker's piece card, read from the file its start command passes as the first prompt (`$(cat <card>)`), so a
+// worker is known by its card asking for the "piece done:" line, never by its pane alone.
+function pieceCard(cmd: string): string {
+  const m = cmd.match(/\$\(cat (\/[^)"'\s]+\.md)\)/);
+  if (!m) return "";
+  try { return readFileSync(m[1], "utf8"); } catch { return ""; }
+}
+
+export function jobDoneIn(file: string, line: "job done:" | "piece done:" = "job done:"): boolean {
   let text = "";
   try { text = readFileSync(file, "utf8"); } catch { return false; }
   let done = false;
-  for (const line of text.split("\n")) {
-    if (!line.trim()) continue;
+  for (const row of text.split("\n")) {
+    if (!row.trim()) continue;
     let o: any;
-    try { o = JSON.parse(line); } catch { continue; }
+    try { o = JSON.parse(row); } catch { continue; }
     const m = o?.message;
     const parts = typeof m?.content === "string" ? [{ type: "text", text: m.content }] : Array.isArray(m?.content) ? m.content : [];
-    if (m?.role === "assistant" && parts.some((c: any) => c?.type === "tool_use" && c?.name === "SendMessage" && typeof c?.input?.message === "string" && c.input.message.trimStart().startsWith("job done:"))) done = true;
+    if (m?.role === "assistant" && parts.some((c: any) => c?.type === "tool_use" && c?.name === "SendMessage" && typeof c?.input?.message === "string" && c.input.message.trimStart().startsWith(line))) done = true;
     // A typed line: a user text part that is no tool result, hook note or message from another chat.
     else if (m?.role === "user" && !o.isMeta && parts.some((c: any) => c?.type === "text" && typeof c.text === "string" && c.text.trim() && !/^\s*<(cross-session-message|system-reminder|task-notification|local-command|command-name)/.test(c.text))) done = false;
   }
@@ -499,10 +510,16 @@ export function check(to: string, kind: Kind, body?: string): Verdict {
   if ("error" in t) return { ok: false, line: `refused: ${t.error}` };
   const f = t.loose ? relationLoose(me, t.loose) : relation(me, t.pane);
   if (kind === "exit" && f.rel === "own child" && !f.broken && f.issue != null) f.openQuestion = openQuestions(f.issue);
-  if (kind === "exit" && f.rel === "own child" && !f.broken && f.issue == null && !t.loose && /job-window\.sh run /.test(startCmd(t.pane))) {
+  // A job chat closes on its "job done:" line (#1270); a worker a lead opened for one piece, on its "piece done:"
+  // line (#1287; the job seeker, 2026-12-25: "once the chat is done with its work. you have to exit and cleanup as a
+  // professional"). Any other child on no issue stays the job seeker's to close.
+  const tc = kind === "exit" && f.rel === "own child" && !f.broken && f.issue == null && !t.loose ? startCmd(t.pane) : "";
+  const doneLine = /job-window\.sh run /.test(tc) ? "job done:" : /CLAUDE_FROM=%\d+/.test(tc) && /\bpiece done: /.test(tc + " " + pieceCard(tc)) ? "piece done:" : null;
+  if (doneLine) {
     const session = sessions().find((s) => s.pane === t.pane)?.session ?? "";
     const file = savedChat(session);
-    f.jobDone = file ? jobDoneIn(file) : null;
+    f.doneLine = doneLine;
+    f.jobDone = file ? jobDoneIn(file, doneLine) : null;
   }
   if (kind === "resume" && f.rel === "own child" && !f.broken) f.paused = pausedNow(t.pane, sessions().find((s) => s.pane === t.pane)?.session ?? "");
   let count: (() => void) | undefined;
