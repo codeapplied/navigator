@@ -229,6 +229,34 @@ describe("the rest of the matrix", () => {
     expect(sent()).toEqual(["tmux send-keys -t %2 -l /exit", "tmux send-keys -t %2 Enter"]);
   });
 
+  test("a lead types /exit into its own worker once its saved chat sent \"piece done:\" (#1287)", () => {
+    chat("%1", 100, 1000, "bash -l");
+    const card = join(dir, "card-people.md");
+    writeFileSync(card, "Build the people list.\nEnd with one SendMessage to the lead that opens `piece done: people · <result> · file: <path>`.\n");
+    const id = fam(100, ["launch"]).out;
+    chat("%2", 200, 2000, `CLAUDE_PANE=1 CLAUDE_FROM=%1 NAVI_LAUNCH=${id} bash -lc '/x/family-launch.sh claude --model sonnet "$(cat ${card})"; exec bash -l'`);
+    fam(200, ["child", id, "200"], { TMUX_PANE: "%2" });
+    fam(200, ["child-session", id], { FAMILY_POLL_TRIES: "1" });
+    mkdirSync(join(projects, "p"), { recursive: true });
+    const saved = join(projects, "p", "s-200.jsonl");
+    writeFileSync(saved, JSON.stringify({ message: { role: "user", content: "Build the people list." } }) + "\n");
+    expect(fam(100, ["exit", "%2"]).out).toContain('your worker has sent no "piece done:" summary yet');
+    writeFileSync(saved, JSON.stringify({ message: { role: "assistant", content: [{ type: "tool_use", name: "SendMessage", input: { to: "lead", message: "piece done: people · 7 listed · file: people.md" } }] } }) + "\n", { flag: "a" });
+    expect(fam(100, ["exit", "%2"]).out).toContain("allowed: /exit into your own worker");
+    expect(sent()).toEqual(["tmux send-keys -t %2 -l /exit", "tmux send-keys -t %2 Enter"]);
+  });
+
+  test("a side chat whose card asks for no \"piece done:\" line stays the job seeker's to close", () => {
+    chat("%1", 100, 1000, "bash -l");
+    const card = join(dir, "card-other.md");
+    writeFileSync(card, "Look into something.\n");
+    const id = fam(100, ["launch"]).out;
+    chat("%2", 200, 2000, `CLAUDE_PANE=1 CLAUDE_FROM=%1 NAVI_LAUNCH=${id} bash -lc '/x/family-launch.sh claude "$(cat ${card})"'`);
+    fam(200, ["child", id, "200"], { TMUX_PANE: "%2" });
+    fam(200, ["child-session", id], { FAMILY_POLL_TRIES: "1" });
+    expect(fam(100, ["exit", "%2"]).out).toContain("your child is on no issue");
+  });
+
   test("a child on no issue: /exit stays the job seeker's", () => {
     chat("%1", 100, 1000, "bash -l");
     opens(100, "%1", "%2", 200, null);
