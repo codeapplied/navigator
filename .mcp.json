@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "calendar": {
+      "type": "http",
+      "url": "https://calendarmcp.googleapis.com/mcp/v1",
+      "oauth": {
+        "clientId": "239389195829-f17em95rnootpbrqfjepgegol0saqinh.apps.googleusercontent.com",
+        "callbackPort": 8080,
+        "scopes": "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly"
+      }
+    }
+  }
+}
