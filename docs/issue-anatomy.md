@@ -106,8 +106,8 @@ flowchart TD
 | `~/.claude/hooks/branch-report.sh` | branches with work not on `origin/main` | #118 |
 | `~/.claude/hooks/stop-check.sh` | unsaved or unpushed work sends Claude back | setup, #181, #501, #776 |
 | `~/.claude/hooks/workaround-check.ts` | names blocks Claude went around | #252 |
-| `plugins/catch-tray` | the tray: File, Drop, Watch | #413, #438, #481 |
-| `plugins/parking-band` | the 📍 trail | #397, #401 |
+| `plugins/catch-tray` | the tray: File, Drop, Watch, in its pane from the band's 🪤 | #413, #438, #481, #1318 |
+| `plugins/parking-band` | the 📍 trail, in its pane from the band's 📍 | #397, #401, #1318 |
 | **GitHub** | | |
 | `.github/workflows/test.yml` | the required `test` check | #169, #170 |
 | `.github/workflows/assignee-follows-you-next.yml` | assignee follows `you-next` | #168 |

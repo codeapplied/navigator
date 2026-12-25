@@ -16,9 +16,9 @@
 //   or ⚠ with the reason; the helper's finished notice is kept out of the chat. A filed row whose labels
 //   GitHub doesn't show keeps a ⚠ naming them (#481, #940).
 // - Each prompt carries the names already in the tray, and the chat's first the Drop notes, as data.
-// - The tray draws in the band, above the Parking band, at every width (#429): a side pane moved as the
-//   window was resized, since Claude Code places panes. Never folded by the mod; the band's own [-] is
-//   the job seeker's.
+// - The tray draws in its pane, opened from a 🪤 segment in the band (#1318, the job seeker's pick,
+//   2026-12-25). It reverses #429, which moved it into the band because a pane moves as the window is
+//   resized (Claude Code places panes): the band's segment, at every width, is what stays put now.
 // - /catches prints a plain list (terminal and phone), answered by typing `file 2`, `drop 1 <note>`,
 //   `watch 3`.
 // After a change here merges, run scripts/vm/band-update.sh (#411).
@@ -52,7 +52,10 @@ const SHOWN = 3
 const HELPERS = { plugin: 'catch-tray', key: 'helpers' } as const
 const FINISHED = { plugin: 'catch-tray', key: 'finished' } as const
 
-const draftKey = (where: Where, name: string) => `${where}:${key(name)}`
+// The tray's pane (#1318): opened from the band's 🪤 segment, Esc closes it.
+const TRAY_PANE = { id: 'catches', title: '🪤 Catches', columns: 64, closeOnEscape: true } as const
+
+const draftKey =(where: Where, name: string) => `${where}:${key(name)}`
 
 // The tray as this chat sees it: This chat from $.state, Across chats fresh from $.store (another chat
 // may have changed it).
@@ -255,11 +258,35 @@ export const register: Register = on => {
   // it one catch per line (a coloured dot, the name, its count, then 📝 👀 ✕ ✎), its 💡 tip dim beneath.
   // The note box opens under its row on ✎; a kept note shows in italics there. At most SHOWN catches,
   // then `+n more`, which shows the rest until the tab changes.
+  // The band keeps one short segment, on one line with the other mods' (#1318, reversing #429's tray in
+  // the band): the New count, amber while any wait, the Watching count, ⏳ while a helper files. A press
+  // opens the tray pane; no turn, nothing typed (#438).
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const drawn = await next(e)
     if (e.props.hasSurvey) return drawn
     // The engine's own band is empty without a survey: only another mod's tree is kept.
     const below = drawn && (drawn as any).type !== 'engine' ? drawn : null
+    const { Box, Text, Button } = $.ui.resolve(e) as any
+    const here: Catch[] = (await $.state.get(HERE)).value ?? []
+    const shared = (await $.state.get(SHARED)).value ?? { watched: [] }
+    const fresh = here.filter(c => c.status !== 'filed').length
+    const filing = here.some(c => c.status === 'filing') || shared.watched.some((w: Watched) => w.status === 'filing')
+    const label = `🪤 New ${fresh}${shared.watched.length ? ` · 👀 ${shared.watched.length}` : ''}${filing ? ' ⏳' : ''}`
+    return (
+      <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
+        <Box flexDirection="row">
+          {fresh ? <Text color={AMBER}>{'● '}</Text> : null}
+          <Button key="tray" plain dimColor={!fresh} label={label} onPress={() => void $.ui.open(TRAY_PANE)} />
+        </Box>
+        {below}
+      </Box>
+    )
+  })
+
+  // The tray pane (#1318): what the band drew before. Claude Code docks it beside the chat in fullscreen
+  // from 110 columns, else above the prompt (#429 moved it out of a pane for that move; the band's
+  // 🪤 segment now stays put while the pane moves).
+  on('ui.render', { component: 'Pane', requestId: TRAY_PANE.id }, async ($, e) => {
     const { Box, Text, Button, Link, Input } = $.ui.resolve(e) as any
     const here: Catch[] = (await $.state.get(HERE)).value ?? []
     const seen: string[] = (await $.state.get(SEEN)).value ?? []
@@ -268,7 +295,7 @@ export const register: Register = on => {
     const shared = (await $.state.get(SHARED)).value ?? { watched: [], quiet: [], notes: [] }
     // The tray is framed like the Parking box (round, dim), so it reads apart from the chat above it
     // and the band below it; W is the band's width, IW the room inside the frame.
-    const W = e.props.bodyColumns
+    const W = Math.max(20, e.props.bodyColumns ?? 60)
     const IW = Math.max(10, W - 4)
 
     const open = here.filter(c => c.status !== 'filed')
@@ -396,7 +423,6 @@ export const register: Register = on => {
           <Text dimColor wrap="truncate">{'─'.repeat(IW)}</Text>
           {body()}
         </Box>
-        {below}
       </Box>
     )
   })

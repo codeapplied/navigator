@@ -31,10 +31,12 @@ const engine = (on: any, band: any = { type: 'engine', ref: 0 }) => {
   on('prompt.submit', (_$: any, e: any) => (submitted.push(e.text), contexts.push(e.context ?? []), { text: e.text }))
   on('session.end', (_$: any, e: any) => ({ sessionId: e.sessionId }))
   on('ui.render', { component: 'AbovePrompt' }, () => band)
+  const opened: any[] = []
+  on('ui.open', (_$: any, e: any) => (opened.push(e), { value: { isPlaced: true } }))
   // Only the engine sets a started helper's agentId, so here none starts: the row shows its ⚠. Reading a
   // helper's answer is tested in scripts/vm/catch-tray.test.ts; matching it by agentId, live (#438).
   on('agent.spawn', (_$: any, e: any) => (spawned.push(e), { model: e.model ?? 'sonnet' }))
-  return { store, submitted, spawned, contexts }
+  return { store, submitted, spawned, contexts, opened }
 }
 
 const CATCH = '| 🔔 gh-app needs the gh word, no reply needed: gh-app wants the gh prefix · 💡 make gh-app say the right form |'
@@ -42,6 +44,8 @@ const CATCH = '| 🔔 gh-app needs the gh word, no reply needed: gh-app wants th
 const key = (name: string) => name.replace(/`/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 const NAME = 'gh-app needs the gh word · gh-app wants the gh prefix'
 const pane = ($: any, surface: any) =>
+  $.ui.mount({ plugin: 'catch-tray', surface, component: 'Pane', requestId: 'catches', props: { bodyColumns: 60 } } as any)
+const band = ($: any, surface: any) =>
   $.ui.mount({ plugin: 'catch-tray', surface, component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 60 } as any })
 const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: any) => t.text).join('\n')
 const labels = async (ui: any) => (await ui.findAll({ type: 'Button' })).map((b: any) => b.props?.label ?? b.text)
@@ -81,12 +85,17 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(all).not.toContain('second one')
   })
 
-  test(`the tray draws above another mod's band (${surface})`, async ($, on) => {
-    engine(on, { type: 'Text', props: {}, children: ['📋 no detours'] })
+  test(`the band shows one 🪤 segment beside another mod's, and a press opens the tray pane, no turn (${surface}, #1318)`, async ($, on) => {
+    const { opened, submitted } = engine(on, { type: 'Text', props: {}, children: ['📍 no detours'] })
     await append(reply(CATCH), $)
-    const all = (await (await pane($, surface)).findAll({ type: 'Text' })).map((t: any) => t.text)
-    expect(all.indexOf(NAME)).toBeGreaterThan(-1)
-    expect(all.at(-1)).toBe('📋 no detours')
+    const ui = await band($, surface)
+    expect(await labels(ui)).toEqual(['🪤 New 1'])
+    const all = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
+    expect(all).toContain('📍 no detours')
+    expect(all.join('\n')).not.toContain(NAME)
+    await ui.press({ key: 'tray' })
+    expect(opened.map(o => o.id)).toEqual(['catches'])
+    expect(submitted).toEqual([])
   })
 
   test(`with nothing caught the tray still shows its tabs and "Nothing new caught." (${surface})`, async ($, on) => {

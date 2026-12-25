@@ -15,10 +15,14 @@ const engine = (on: any) => {
   on('prompt.submit', (_$: any, e: any) => (submitted.push(e.text), { text: e.text }))
   on('ui.render', { component: 'AbovePrompt' }, () => ({ type: 'engine', ref: 0 }))
   on('agent.spawn', (_$: any, e: any) => (spawned.push(e), { model: e.model ?? 'haiku' }))
-  return { store, submitted, spawned }
+  const opened: any[] = []
+  on('ui.open', (_$: any, e: any) => (opened.push(e), { value: { isPlaced: true } }))
+  return { store, submitted, spawned, opened }
 }
 
 const pane = ($: any, surface: any) =>
+  $.ui.mount({ plugin: 'whats-waiting', surface, component: 'Pane', requestId: 'waiting', props: { bodyColumns: 80 } } as any)
+const band = ($: any, surface: any) =>
   $.ui.mount({ plugin: 'whats-waiting', surface, component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 80 } as any })
 const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: any) => t.text).join('\n')
 const labels = async (ui: any) => (await ui.findAll({ type: 'Button' })).map((b: any) => b.props?.label ?? b.text)
@@ -52,6 +56,17 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await texts(ui)).not.toContain('Read-backs\n')
     await ui.press({ key: 'counts' })
     expect(await texts(ui)).toContain('- a (new) → b')
+  })
+
+  test(`the band shows one 📋 segment, the total and the report's age; a press opens the pane, no turn (${surface}, #1318)`, async ($, on) => {
+    const { store, opened, submitted } = engine(on)
+    expect(await labels(await band($, surface))).toEqual(['📋 not checked'])
+    store.set('report', { text: REPORT, at: 0 })
+    const ui = await band($, surface)
+    expect(await labels(ui)).toEqual(['📋 1 waiting · just now'])
+    await ui.press({ key: 'waiting' })
+    expect(opened.map(o => o.id)).toEqual(['waiting'])
+    expect(submitted).toEqual([])
   })
 
   test(`a notice from any other agent reaches the chat (${surface})`, async ($, on) => {

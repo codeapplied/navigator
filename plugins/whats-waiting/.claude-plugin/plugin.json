@@ -1,7 +1,9 @@
 {
   "name": "whats-waiting",
   "version": "0.1.0",
-  "description": "What's waiting (navigator #553): a Check button in the band that hands the whats-waiting report to a background helper and shows one counts line, a click expanding it",
-  "author": { "name": "codeapplied" },
+  "description": "What's waiting (navigator #553, #1318): a 📋 count in the band that opens a pane with the Check button, which hands the report to a background helper, its counts line and the full report",
+  "author": {
+    "name": "codeapplied"
+  },
   "types": "./types/index.d.ts"
 }
