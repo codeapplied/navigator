@@ -33,7 +33,7 @@ const WAIT_HELPER = { plugin: 'whats-waiting', key: 'helper' } as const
 const WAIT_WARN = { plugin: 'whats-waiting', key: 'warn' } as const
 const WAIT_SUMMARY = { plugin: 'whats-waiting', key: 'summary' } as const
 // The job seeker's pick of background (#1319, look 3: forest green): the band, then every pane.
-const BAND_BG = '#1b2e24'
+const BAND_BG = '#000000' // black, the job seeker's ask (2026-12-25), replacing look 3's forest green
 const PANE_BG = '#16261d'
 
 // "5 min ago", as whats-waiting's report.ts says it.
