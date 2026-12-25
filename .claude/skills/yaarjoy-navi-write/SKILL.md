@@ -51,8 +51,9 @@ or create it now:
 - **Outreach or a letter with no Job**: status `prospect`, the company,
   `job_title` naming the approach ("Outreach: Head of Growth"), and `job_url`
   set to the careers page when known.
-- **LinkedIn copy or the Base Resume**: `standingApplication(db,
-  "linkedin" | "standalone_resume", <now>)` (`scripts/documents/log.ts`).
+- **LinkedIn copy, the Base Resume or the booking page description**: `standingApplication(db,
+  "linkedin" | "standalone_resume" | "booking_page", <now>)` (`scripts/documents/log.ts`;
+  the booking page: `docs/agents/people-outreach.md`, The booking page).
 
 A Private Document needs none.
 
