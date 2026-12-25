@@ -354,7 +354,8 @@ function savedChat(session: string): string | null {
 // A worker's piece card, read from the file its start command passes as the first prompt (`$(cat <card>)`), so a
 // worker is known by its card asking for the "piece done:" line, never by its pane alone.
 function pieceCard(cmd: string): string {
-  const m = cmd.match(/\$\(cat (\/[^)"'\s]+\.md)\)/);
+  // Only a card in a job folder's cards/ counts (#1293 review): a doc that merely quotes the line is no card.
+  const m = cmd.match(/\$\(cat (\/home\/joy\/navigator-data\/companies\/[a-z0-9-]+\/job-\d+\/cards\/[a-z0-9-]+\.md)\)/) ?? (process.env.FAMILY_CARDS ? cmd.match(new RegExp(`\\$\\(cat (${process.env.FAMILY_CARDS}/[^)"'\\s]+\\.md)\\)`)) : null);
   if (!m) return "";
   try { return readFileSync(m[1], "utf8"); } catch { return ""; }
 }
@@ -370,8 +371,9 @@ export function jobDoneIn(file: string, line: "job done:" | "piece done:" = "job
     const m = o?.message;
     const parts = typeof m?.content === "string" ? [{ type: "text", text: m.content }] : Array.isArray(m?.content) ? m.content : [];
     if (m?.role === "assistant" && parts.some((c: any) => c?.type === "tool_use" && c?.name === "SendMessage" && typeof c?.input?.message === "string" && c.input.message.trimStart().startsWith(line))) done = true;
-    // A typed line: a user text part that is no tool result, hook note or message from another chat.
-    else if (m?.role === "user" && !o.isMeta && parts.some((c: any) => c?.type === "text" && typeof c.text === "string" && c.text.trim() && !/^\s*<(cross-session-message|system-reminder|task-notification|local-command|command-name)/.test(c.text))) done = false;
+    // A new ask after the summary puts the chat back to work: a line the job seeker typed, or a message from another
+    // chat (its parent's follow-up, #1293 review). Hook notes and tool results don't count.
+    else if (m?.role === "user" && !o.isMeta && parts.some((c: any) => c?.type === "text" && typeof c.text === "string" && c.text.trim() && !/^\s*<(system-reminder|task-notification|local-command|command-name)/.test(c.text))) done = false;
   }
   return done;
 }
@@ -514,7 +516,7 @@ export function check(to: string, kind: Kind, body?: string): Verdict {
   // line (#1287; the job seeker, 2026-12-25: "once the chat is done with its work. you have to exit and cleanup as a
   // professional"). Any other child on no issue stays the job seeker's to close.
   const tc = kind === "exit" && f.rel === "own child" && !f.broken && f.issue == null && !t.loose ? startCmd(t.pane) : "";
-  const doneLine = /job-window\.sh run /.test(tc) ? "job done:" : /CLAUDE_FROM=%\d+/.test(tc) && /\bpiece done: /.test(tc + " " + pieceCard(tc)) ? "piece done:" : null;
+  const doneLine = /job-window\.sh run /.test(tc) ? "job done:" : /CLAUDE_FROM=%\d+/.test(tc) && /`piece done: [^`]*`/.test(pieceCard(tc)) ? "piece done:" : null;
   if (doneLine) {
     const session = sessions().find((s) => s.pane === t.pane)?.session ?? "";
     const file = savedChat(session);

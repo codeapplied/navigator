@@ -168,7 +168,8 @@ export function givenName(from = process.ppid): boolean {
   for (let i = 0; i < 12 && pid > 1; i++) {
     let comm = "", stat = "";
     try { comm = readFileSync(`${PROC}/${pid}/comm`, "utf8").trim(); stat = readFileSync(`${PROC}/${pid}/stat`, "utf8"); } catch { return false; }
-    if (comm === "claude") {
+    // Claude Code runs as `claude`, or under its version number when started from its versions folder (2.1.352).
+    if (comm === "claude" || /^\d+\.\d+\.\d+$/.test(comm)) {
       let args: string[] = [];
       try { args = readFileSync(`${PROC}/${pid}/cmdline`, "utf8").split("\0"); } catch { /* none */ }
       if (args.some((a) => a === "--name" || a === "-n" || a.startsWith("--name="))) return true;

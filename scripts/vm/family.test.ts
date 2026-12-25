@@ -240,9 +240,9 @@ describe("the rest of the matrix", () => {
     mkdirSync(join(projects, "p"), { recursive: true });
     const saved = join(projects, "p", "s-200.jsonl");
     writeFileSync(saved, JSON.stringify({ message: { role: "user", content: "Build the people list." } }) + "\n");
-    expect(fam(100, ["exit", "%2"]).out).toContain('your worker has sent no "piece done:" summary yet');
+    expect(fam(100, ["exit", "%2"], { FAMILY_CARDS: dir }).out).toContain('your worker has sent no "piece done:" summary yet');
     writeFileSync(saved, JSON.stringify({ message: { role: "assistant", content: [{ type: "tool_use", name: "SendMessage", input: { to: "lead", message: "piece done: people · 7 listed · file: people.md" } }] } }) + "\n", { flag: "a" });
-    expect(fam(100, ["exit", "%2"]).out).toContain("allowed: /exit into your own worker");
+    expect(fam(100, ["exit", "%2"], { FAMILY_CARDS: dir }).out).toContain("allowed: /exit into your own worker");
     expect(sent()).toEqual(["tmux send-keys -t %2 -l /exit", "tmux send-keys -t %2 Enter"]);
   });
 
@@ -252,6 +252,17 @@ describe("the rest of the matrix", () => {
     writeFileSync(card, "Look into something.\n");
     const id = fam(100, ["launch"]).out;
     chat("%2", 200, 2000, `CLAUDE_PANE=1 CLAUDE_FROM=%1 NAVI_LAUNCH=${id} bash -lc '/x/family-launch.sh claude "$(cat ${card})"'`);
+    fam(200, ["child", id, "200"], { TMUX_PANE: "%2" });
+    fam(200, ["child-session", id], { FAMILY_POLL_TRIES: "1" });
+    expect(fam(100, ["exit", "%2"]).out).toContain("your child is on no issue");
+  });
+
+  test("a doc outside a job's cards/ that quotes the piece done line makes no worker (#1293 review)", () => {
+    chat("%1", 100, 1000, "bash -l");
+    const doc = join(dir, "apply-process.md");
+    writeFileSync(doc, "Each worker ends with `piece done: <piece> · <result> · file: <path>`.\n");
+    const id = fam(100, ["launch"]).out;
+    chat("%2", 200, 2000, `CLAUDE_PANE=1 CLAUDE_FROM=%1 NAVI_LAUNCH=${id} bash -lc '/x/family-launch.sh claude "$(cat ${doc})"'`);
     fam(200, ["child", id, "200"], { TMUX_PANE: "%2" });
     fam(200, ["child-session", id], { FAMILY_POLL_TRIES: "1" });
     expect(fam(100, ["exit", "%2"]).out).toContain("your child is on no issue");
@@ -750,8 +761,12 @@ test("jobDoneIn: only the chat's own SendMessage opening \"job done:\" counts", 
   expect(jobDoneIn(f)).toBe(false);
   writeFileSync(f, "\n" + send("assistant", "job done: Acme · Designer · applied · Application 1 · next: none") + "\n", { flag: "a" });
   expect(jobDoneIn(f)).toBe(true);
-  // A line the job seeker types afterwards puts the chat back to work; a message from another chat does not.
-  writeFileSync(f, "\n" + JSON.stringify({ message: { role: "user", content: "<cross-session-message from=\"x\">hi</cross-session-message>" } }), { flag: "a" });
+  // A hook note leaves it done; a message from another chat (the parent's follow-up) or a typed line puts it back to work.
+  writeFileSync(f, "\n" + JSON.stringify({ message: { role: "user", content: "<system-reminder>note</system-reminder>" } }), { flag: "a" });
+  expect(jobDoneIn(f)).toBe(true);
+  writeFileSync(f, "\n" + JSON.stringify({ message: { role: "user", content: "<cross-session-message from=\"x\">one more: fix the note</cross-session-message>" } }), { flag: "a" });
+  expect(jobDoneIn(f)).toBe(false);
+  writeFileSync(f, "\n" + send("assistant", "job done: Acme · Designer · applied · Application 1 · next: none") + "\n", { flag: "a" });
   expect(jobDoneIn(f)).toBe(true);
   writeFileSync(f, "\n" + JSON.stringify({ message: { role: "user", content: "one more thing: fix the cover note" } }), { flag: "a" });
   expect(jobDoneIn(f)).toBe(false);

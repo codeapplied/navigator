@@ -205,6 +205,8 @@ test("givenName: --name, -n or a user-set name keeps the chat's own title; a nam
     expect(givenName(31)).toBe(false);
     expect(givenName(41)).toBe(true);
     expect(givenName(51)).toBe(false);
+    ps(60, "2.1.352", 1, ["/home/joy/.local/share/claude/versions/2.1.352", "--name", "v"]); ps(61, "sh", 60, ["sh"]);
+    expect(givenName(61)).toBe(true);
     expect(givenName(999)).toBe(false);
   } finally {
     delete process.env.TAB_NAME_PROC; delete process.env.TAB_NAME_SESSIONS;

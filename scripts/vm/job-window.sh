@@ -94,7 +94,7 @@ EOF
     if [ -n "${TMUX_PANE:-}" ] && [ "$(tmux display-message -p -t "$TMUX_PANE" '#{pane_id}' 2>/dev/null || true)" = "$TMUX_PANE" ]; then
       # Beside the desk, in its window (D7): the job seeker sees the job chat with no click.
       p=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$TMUX_PANE" -c "$ROOT" "$run") \
-        || { rm -f "$STATE/$id.prompt"; refuse "no room to split beside the desk (pane $TMUX_PANE): widen or close a pane, then open again"; }
+        || { rm -f "$STATE/$id.prompt" "$STATE/$id.name"; refuse "no room to split beside the desk (pane $TMUX_PANE): widen or close a pane, then open again"; }
       tmux set-option -p -t "$p" @job "$tab"
       place=$(dirname "$SELF")/claude-pane-place.sh
       [ ! -f "$place" ] || bash "$place" "$p" "$tab" || true
@@ -138,7 +138,7 @@ EOF
       read -rsn1 key || true
       [ "$key" = r ] || exec bash -l
       code=0
-      claude --resume "$id" --model "$model" || code=$?
+      claude --resume "$id" --name "$(cat "$STATE/$id.name" 2>/dev/null || echo "job chat")" --model "$model" || code=$?
     done
     rm -f "$STATE/$id.prompt" "$STATE/$id.name"
     ;;

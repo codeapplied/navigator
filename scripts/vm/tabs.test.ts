@@ -62,7 +62,7 @@ test("navi-tab.sh attaches to the oldest waiting tab, else starts a fresh main t
   expect(Bun.file(log).size).toBeGreaterThan(0);
   const logged = require("node:fs").readFileSync(log, "utf8");
   expect(logged).toContain("new-session -s main·");
-  expect(logged).toMatch(new RegExp(`-s main·(\\d{6}) -n chat -c ${dir}/navigator claude --name main·\\d{4}; exec bash -l`)); // each own chat a name of its own, the time it opened (2026-12-25) // /exit ends Claude only; the tab keeps a shell in ~/navigator (#608)
+  expect(logged).toMatch(new RegExp(`-s main·(\\d{6}) -n chat -c ${dir}/navigator claude --name main·\\1; exec bash -l`)); // each own chat a name of its own, the time it opened (2026-12-25) // /exit ends Claude only; the tab keeps a shell in ~/navigator (#608)
   rmSync(log);
   writeFileSync(join(notes, "line-gone"), "#1");
   Bun.sleepSync(20);
