@@ -213,3 +213,20 @@ test("givenName: --name, -n or a user-set name keeps the chat's own title; a nam
     rmSync(d, { recursive: true, force: true });
   }
 });
+
+test("a shared tab keeps its asker's name: an issue chat split in beside the desk renames nothing (PR #1308, Q15)", () => {
+  const repo = require("node:fs").mkdtempSync(join(require("node:os").tmpdir(), "t1308-"));
+  Bun.spawnSync(["git", "init", "-q", "-b", "issue-514-work-tabs", repo]);
+  const desk = T("new-session", "-d", "-s", "main·200", "-c", "/tmp", "-P", "-F", "#{pane_id}", "sleep 30");
+  sync(desk, "find jobs for me");
+  const named = T("display", "-p", "-t", desk, "#{session_name}");
+  expect(named).toBe("main·find-jobs");
+  const build = T("split-window", "-d", "-P", "-F", "#{pane_id}", "-t", desk, "-c", repo, "sleep 30");
+  sync(build, "start the issue");
+  expect(T("display", "-p", "-t", desk, "#{session_name}")).toBe(named);
+  // once the desk is gone, the chat left in the tab owns it and names it
+  T("kill-pane", "-t", desk);
+  sync(build, "go on");
+  expect(T("display", "-p", "-t", build, "#{session_name}")).toBe("514-work-tabs");
+  require("node:fs").rmSync(repo, { recursive: true, force: true });
+});

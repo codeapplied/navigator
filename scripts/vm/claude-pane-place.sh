@@ -49,7 +49,7 @@ if [ -n "$line" ]; then
   tmux set-option -t "$tab" @line "$line"
   # A tab nobody is looking at gets a notice that stays until a client shows it (tabs.ts clears it).
   if [ "$(tmux display -p -t "$tab:" '#{session_attached}')" = 0 ] && [ ! -e "$notices/line-$line" ]; then
-    mkdir -p "$notices" && printf '#%s' "$line" > "$notices/line-$line"
+    mkdir -p "$notices" && printf '#%s ready: Ctrl+b w' "$line" > "$notices/line-$line"
   fi
   [ "$(tmux list-panes -t "$pane" -F '#{pane_start_command}' | grep -c 'CLAUDE_PANE=1')" -ge 3 ] && tmux select-layout -E -t "$pane"
   exit 0
@@ -57,7 +57,7 @@ fi
 
 # A pane opened by a Claude chat names that chat's pane in its command (CLAUDE_FROM=%12, #615; NAVI_PARENT=%12
 # for an issue's build, #920; NAVI_PARENT=none names no pane): it joins
-# beside it, in that chat's tab, whichever tab the job seeker is on. No bar notice, no flash: the job
+# beside it, in that chat's tab, whichever tab the job seeker is on. No flash; a bar notice only when that tab is out of sight (PR #1308). The job
 # seeker checks it themself. A pane that is gone, or no CLAUDE_FROM, falls through to the way below.
 from=$(tmux display -p -t "$pane" '#{pane_start_command}' | grep -oE '(CLAUDE_FROM|NAVI_PARENT)=%[0-9]+' | head -1 | cut -d= -f2)
 if [ -n "$from" ] && [ "$from" != "$pane" ] && [ "$(tmux display -p -t "$from" '#{pane_id}' 2>/dev/null)" = "$from" ]; then
@@ -67,6 +67,14 @@ if [ -n "$from" ] && [ "$from" != "$pane" ] && [ "$(tmux display -p -t "$from" '
     tmux join-pane -d -h -s "$pane" -t "$from"
   fi
   [ "$(tmux list-panes -t "$pane" -F '#{pane_start_command}' | grep -c 'CLAUDE_PANE=1')" -ge 3 ] && tmux select-layout -E -t "$pane"
+  # Out of sight (PR #1308, Q16): when the asker's tab isn't the one the job seeker typed in last, the bar
+  # says where the chat went, until they use that tab (tabs.ts clears it).
+  tab=$(tmux display -p -t "$from" '#{session_name}')
+  focused=$(tmux list-clients -F '#{client_activity} #{session_name}' | sort -rn | head -1 | cut -d' ' -f2-)
+  if [ "$tab" != "$focused" ]; then
+    notices=${NAVI_TABS_DIR:-$HOME/.cache/navi-tabs}
+    mkdir -p "$notices" && printf '%s opened beside %s' "$label" "$tab" > "$notices/beside-$tab"
+  fi
   exit 0
 fi
 

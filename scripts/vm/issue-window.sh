@@ -12,7 +12,7 @@
 #                                     pane split beside $TMUX_PANE, the chat that opened it, in its window, whatever the
 #                                     line of work (#920). With no such pane (a background chat) the pane joins the tmux
 #                                     session of line <top issue>, named <n>-<slug> (a sub-issue joins its parent's tab; a
-#                                     new line opens a background tab with a "press +" notice in the
+#                                     new line opens a background tab with a "ready: Ctrl+b w" notice in the
 #                                     bar, claude-pane-place.sh), the job seeker's tab never moving, and the
 #                                     launch record names that chat as the parent all the same. The build chat's
 #                                     model, Sonnet unless the start check picked Opus, is set at launch:
@@ -242,7 +242,7 @@ case "$cmd" in
       else
         # An opener with no pane (a background chat) has nowhere to sit beside: the pane joins its line of
         # work's tab (a tmux session found by its @line option, #520, #583), a new line opening a background
-        # tab with a "press +" notice in the bar (D2, #920).
+        # tab with a "ready: Ctrl+b w" notice in the bar (D2, #920).
         line=$(line_of "$n")
         # The line's tab is found by its @line option, never by name (#583); a new one is named <n>-<slug>
         # after the top issue (this issue's slug when it is the top), line-<n> when the slug is unknown.

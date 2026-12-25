@@ -4,7 +4,7 @@
 // The planted panes live in a tmux server of their own (socket navi-890-demo), so no real reader of
 // launch records (pane-tree.ts, family.ts, the reconciler, issue-window.sh watch) ever sees them. The
 // job seeker's screen reaches it through one tab on the real server, opened by VS Code's + button
-// (the `press +` notice, tabs.ts), whose single pane runs the demo server's client.
+// (the `ready: Ctrl+b w` notice, tabs.ts), whose single pane runs the demo server's client.
 //
 // Run: bun scripts/vm/family-demo.ts start         plant the family, one window per variant, and the notice
 //      bun scripts/vm/family-demo.ts show <name>   switch the demo to a variant: today, A, B, C, D, after, test
@@ -166,7 +166,7 @@ function start() {
   // The one tab on the real server, and its notice; claude-pane-place.sh only moves panes made by new-window.
   run(["tmux", "new-session", "-d", "-s", TAB, "-x", "195", "-y", "48", `CLAUDE_PANE=1 env -u TMUX tmux -L ${SOCK} attach -t demo`]);
   mkdirSync(NOTICES, { recursive: true });
-  writeFileSync(join(NOTICES, TAB), "#890 colour demo\n");
+  writeFileSync(join(NOTICES, TAB), "#890 colour demo ready: Ctrl+b w\n");
   console.log(`started: tab ${TAB}, windows ${Object.keys(VARIANTS).join(", ")}`);
 }
 

@@ -289,6 +289,16 @@ _Avoid_: Summary, progress file, `/tmp` note
 A tmux tab (shown as a VS Code tab) for one top issue and its sub-issues, named `<n>-<slug>` while a build pane of that line is open in it, and `main·<topic>` otherwise. Not a Track, which is a line of work on the board (#583, #658).
 _Avoid_: Track (for the tab)
 
+**Shown** / **Hidden**:
+A Work tab is Shown while a VS Code tab shows it, and Hidden while none does; a Hidden tab's chats keep running.
+
+**One place only**:
+The rule that a chat shows in one VS Code tab at a time: putting it somewhere new moves it, and the place it left closes if nothing is left there.
+
+**Double view**:
+Two VS Code tabs showing the same Work tab: one chat seen twice, so typing in one view types in both. One place only rules it out.
+_Avoid_: copy (nothing is copied)
+
 **Question**:
 A build chat's ask to the job seeker, posted on its own issue by `scripts/relay/ask.ts` as a 🟪 choice with an ID `Q-<issue>-<n>`, a fingerprint and an end at most 24 h away. It is acted on once, through `useAnswer`, and its life (asked, answered, spent and the ends) is `scripts/relay/life.ts`'s table (#864). The asking chat waits for its answer with `scripts/relay/wait.ts` (#869).
 _Avoid_: Prompt, choice (a choice is any 🟪 box; a Question is the build's kind)

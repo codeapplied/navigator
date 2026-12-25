@@ -146,7 +146,13 @@ export async function sync(pane = process.env.TMUX_PANE ?? "", ask = "", transcr
   const tab: Tab = { name: sname, line: line > 0 ? line : null, pin: opt(sid, "@pin"), topic, stale };
   const stamp = sname.startsWith("main·") ? sname.slice(5) : new Date().toTimeString().slice(0, 8).replaceAll(":", "");
   const want = tabName(tab, work, stamp);
-  if (want && want !== sname) {
+  // The tab belongs to the chat that asked (PR #1308, Q15, changing #583/#595 for a shared tab): only its
+  // owner, the first chat to sync in it while still there, renames it, so an issue chat that split in
+  // beside the desk leaves the desk's name alone.
+  const here = tmux("list-panes", "-s", "-t", sid, "-F", "#{pane_id}").split("\n");
+  if (!here.includes(opt(sid, "@owner"))) tmux("set-option", "-t", sid, "@owner", pane);
+  const owner = opt(sid, "@owner") === pane;
+  if (owner && want && want !== sname) {
     const others = tmux("list-sessions", "-F", "#{session_id} #{session_name}").split("\n")
       .map((l) => l.split(" ")).filter(([id]) => id !== sid).map(([, ...n]) => n.join(" "));
     tmux("rename-session", "-t", sid, freeName(want, others));

@@ -13,7 +13,7 @@
 #                      digits, space, '_' and '-'; the rest becomes '-'; the source fenced as data), which
 #                      the pane's border shows (pane-where.sh). A desk with no pane (a chat outside tmux)
 #                      splits it in beside the pane the job seeker is looking at; with no client attached,
-#                      a tmux session named <company>·<role>, pinned (tab-name.ts @pin), with a "press +"
+#                      a tmux session named <company>·<role>, pinned (tab-name.ts @pin), with a "ready: Ctrl+b w"
 #                      notice in the bar (tabs.ts).
 #                      <model> is the desk's own (D5): opus, sonnet, fable, or a full model id.
 #   job-window.sh run <id> <model>
@@ -103,7 +103,7 @@ EOF
       # A desk with no pane (a chat outside tmux) has nothing to sit beside: the job chat splits in beside the
       # pane the job seeker is looking at (claude-pane-place.sh, the latest client), the job seeker's pick C
       # (2026-12-24: "thats not how rwazi tab should open"). With no client attached: a tab of its own,
-      # pinned, with a "press +" notice.
+      # pinned, with a "ready: Ctrl+b w" notice.
       tmux has-session -t "=$tab" 2>/dev/null && tab="$tab-$(date +%H%M)"
       p=$(tmux new-session -d -P -F '#{pane_id}' -s "$tab" -n chat -c "$ROOT" "$run")
       tmux set-option -p -t "$p" @job "$tab"
@@ -115,9 +115,9 @@ EOF
         sid=$(tmux display-message -p -t "$p" '#{session_id}')
         tmux set-option -t "$sid" @pin "$tab"
         if [ "$(tmux display-message -p -t "$p" '#{session_attached}')" = 0 ]; then
-          { mkdir -p "$NOTICES" && printf '%s' "$tab" > "$NOTICES/$tab"; } || echo "job-window: no press + notice for $tab (the tab is open all the same)" >&2
+          { mkdir -p "$NOTICES" && printf '%s ready: Ctrl+b w' "$tab" > "$NOTICES/$tab"; } || echo "job-window: no notice for $tab (the tab is open all the same)" >&2
         fi
-        echo "job chat opened: tab $tab (pane $p), on $model; press + in VS Code's terminal to open it"
+        echo "job chat opened: tab $tab (pane $p), on $model; open it from the Ctrl+b w list"
       fi
     fi
     ;;

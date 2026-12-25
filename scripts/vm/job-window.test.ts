@@ -62,7 +62,7 @@ const jobName = () => T("display-message", "-p", "-t", jobPane(), "#{@job}");
 const sessions = () => T("list-sessions", "-F", "#{session_name}").split("\n").sort();
 const waitFor = async (f: () => boolean) => { for (let i = 0; i < 50 && !f(); i++) await Bun.sleep(100); };
 
-test("open: a pane beside the desk, labelled company·role, the desk as parent, no tab and no notice (D7)", async () => {
+test("open: a pane beside the desk, labelled company·role, the desk as parent, no tab (D7); out of sight, a beside notice (PR #1308)", async () => {
   const d = desk();
   const r = run("open", "Acme", "Product Designer", "opus", "https://example.com/jobs/1", "via LinkedIn");
   expect(r.code).toBe(0);
@@ -74,7 +74,9 @@ test("open: a pane beside the desk, labelled company·role, the desk as parent, 
   expect(T("display-message", "-p", "-t", pane, "#{@job}")).toBe("Acme·Product Designer");
   expect(T("display-message", "-p", "-t", pane, "#{pane_start_command}")).toContain(`NAVI_PARENT=${d}`);
   expect(T("show-options", "-qv", "-t", "=desk:", "@pin")).toBe("");
-  expect(existsSync(tabs)).toBe(false);
+  // no client shows the desk here, so it is out of sight: the bar says where the chat went
+  expect(readdirSync(tabs)).toEqual(["beside-desk"]);
+  expect(readFileSync(join(tabs, "beside-desk"), "utf8")).toBe("Acme·Product Designer opened beside desk");
   const [prompt] = readdirSync(state).filter((f) => f.endsWith(".prompt"));
   expect(readFileSync(join(state, prompt), "utf8")).toContain(`<source-${prompt.replace(".prompt", "")}>\nhttps://example.com/jobs/1 via LinkedIn\n</source-${prompt.replace(".prompt", "")}>`);
   // The pane's chat starts in the main folder, on the desk's model, with its own session id.
@@ -85,11 +87,11 @@ test("open: a pane beside the desk, labelled company·role, the desk as parent, 
   expect(T("display-message", "-p", "-t", pane, "#{pane_current_path}")).toBe(dir);
 });
 
-test("open: a desk with no pane and no client attached gets a tab of its own, pinned, with a press + notice", () => {
+test("open: a desk with no pane and no client attached gets a tab of its own, pinned, with a ready: Ctrl+b w notice", () => {
   const r = runWith(undefined, "open", "Acme", "Product Designer", "opus", "x");
   expect(r.code).toBe(0);
   expect(r.out).toContain("tab Acme·Product Designer");
-  expect(r.out).toContain("press +");
+  expect(r.out).toContain("Ctrl+b w");
   expect(sessions()).toEqual(["Acme·Product Designer", "desk"]);
   expect(T("show-options", "-v", "-t", "=Acme·Product Designer:", "@pin")).toBe("Acme·Product Designer");
   expect(readdirSync(tabs)).toEqual(["Acme·Product Designer"]);

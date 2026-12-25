@@ -26,7 +26,7 @@ test("a frame: title and clock, the selected line in reverse video, cut lines en
   expect(f[2]).toBe(fit("a".repeat(50), 40));
   expect(f[2].endsWith("…")).toBe(true);
   expect(f[3].startsWith("\x1b[7mb")).toBe(true);
-  expect(f.at(-1)).toBe("↑↓ move   Enter jump   c clean up   Esc close");
+  expect(f.at(-1)).toBe("↑↓ move   Enter open (t this tab · n new · h beside · s swap)   c clean up   Esc close");
   expect(f.length).toBe(8);
 });
 
@@ -124,7 +124,7 @@ test("tabs: the tab on screen, then hidden sessions with their start day; each p
   // each pane by both tmux names, its address then its pane ID (#563)
   expect(ls[2]).toContain(`pane u:1.0 ${panes.a} `);
   expect(ls[4]).toMatch(/^   └ pane u:2\.0 %\d+ +🌿 issue-12 +shell$/);
-  expect(ls[5]).toBe("🙈 hidden: no tab shows these; Enter shows one in this tab");
+  expect(ls[5]).toBe("🙈 hidden: no tab shows these; Enter: where to open one");
   expect(ls[6]).toMatch(/^ ▣ session v · since \w{3} \d{1,2} \w{3}$/);
   expect(ls[7]).toMatch(/^   └ pane v:0\.0 %\d+ +🏠 navigator +✳ Main chat +✏️ working$/);
   // a plain shell is no chat; a background chat and one whose pane closed are ☁, with their worktree
@@ -142,7 +142,7 @@ test("🧹: a worktree with a live chat never, in the map, the list and the bar;
   expect(run(["bun", WT, "bar"])).toContain("claude-wt/old");
 });
 
-test("Ctrl+b W: the pop-up draws in under half a second; ↓ Enter jump to the pane; Esc closes", () => {
+test("Ctrl+b W: the pop-up draws in under half a second; ↓ Enter opens the open menu, t jumps to the pane; Esc closes", () => {
   const client = T("list-clients", "-F", "#{client_name}");
   expect(T("display", "-p", "-t", "u", "#{window_index}")).toBe("0");
   const screen = () => O("capture-pane", "-p");
@@ -165,7 +165,10 @@ test("Ctrl+b W: the pop-up draws in under half a second; ↓ Enter jump to the p
   Bun.sleepSync(200);
   O("send-keys", "Enter");
   expect(until((s) => !s.includes("Work map ─"))).toBeLessThan(3000);
-  Bun.sleepSync(200);
+  // the open menu (open-menu.sh, PR #1308) draws once the pop-up has closed; t shows the pick in this tab
+  expect(until((s) => s.includes("This tab") && s.includes("Swap places"))).toBeLessThan(3000);
+  O("send-keys", "t");
+  Bun.sleepSync(400);
   expect(T("display", "-p", "-t", "u", "#{window_index}")).toBe("1");
   expect(T("display", "-p", "-t", "u:1", "#{pane_id}")).toBe(panes.b);
 
@@ -179,20 +182,19 @@ test("Ctrl+b W: the pop-up draws in under half a second; ↓ Enter jump to the p
 test("💤 a hidden session with no Claude in it is listed, never closed; one on screen or with a chat is not (#519)", () => {
   const pane = (id: string, session: string, shown: boolean) => ({ pane: { id, where: `${session}:0.0`, session, shown, created: 1, dir: "/x", title: "" }, row: null, chat: null, status: "shell" });
   const chat = { id: "c", name: "", cwd: "/x", pane: "%3" };
-  const ls = lines({ panes: [pane("%1", "a", true), pane("%2", "b", false), { ...pane("%3", "c", false), chat }], noPane: [], rows: [], ready: [], crowd: [] }).map((l) => l.text);
+  const ls = lines({ panes: [pane("%1", "a", true), pane("%2", "b", false), { ...pane("%3", "c", false), chat }], noPane: [], rows: [], ready: [] }).map((l) => l.text);
   expect(ls).toContain("💤 sessions nobody sees, no Claude running: b");
-  expect(lines({ panes: [pane("%1", "a", true)], noPane: [], rows: [], ready: [], crowd: [] }).some((l) => l.text.startsWith("💤"))).toBe(false);
+  expect(lines({ panes: [pane("%1", "a", true)], noPane: [], rows: [], ready: [] }).some((l) => l.text.startsWith("💤"))).toBe(false);
 });
 
-test("🆕 a waiting tab and ✂ a crowded one show under their tab in the Work map (#520)", () => {
+test("🆕 a notice shows under its tab in the Work map, in its own words; no crowd note (#520, PR #1308)", () => {
   const pane = (id: string, session: string, shown: boolean) => ({ pane: { id, where: `${session}:0.0`, session, shown, created: 1, dir: "/x", title: "" }, row: null, chat: null, status: "shell" });
   const ls = lines({
     panes: [pane("%1", "0", true), pane("%2", "line-514", false)], noPane: [], rows: [],
-    ready: [{ session: "line-514", label: "#514", since: 1 }],
-    crowd: [{ session: "line-514", count: 5, finished: true, close: { id: "%2", where: "line-514:0.0", session: "line-514", shown: false, created: 1, dir: "/x", title: "" } }],
+    ready: [{ session: "line-514", label: "#514 ready: Ctrl+b w", since: 1 }],
   }).map((l) => l.text);
-  expect(ls).toContain("   🆕 #514 ready: press +");
-  expect(ls).toContain("   ✂ 5 panes in line-514: close %2 (line-514:0.0, finished)");
+  expect(ls).toContain("   🆕 #514 ready: Ctrl+b w");
+  expect(ls.some((l) => l.includes("✂"))).toBe(false);
 });
 
 test("⏳ a hidden session whose every Claude waits on you is listed with its worktree and wait; one with a Claude working, a shell only, or on screen is not (#586)", () => {
@@ -210,13 +212,13 @@ test("⏳ a hidden session whose every Claude waits on you is listed with its wo
       pane("%5", "busy", false, true, "⏳ you", home, now - 7200),
       pane("%6", "busy", false, true, "✏️ working", home),
       pane("%7", "sh", false, false, "shell", home),
-    ], noPane: [], rows: [], ready: [], crowd: [],
+    ], noPane: [], rows: [], ready: [],
   }, now).map((l) => l.text);
   expect(ls).toContain("⏳ sessions nobody sees, Claude idle: idle (🏠 navigator, 2 h), two (🏠 navigator, 🌿 issue-9, 10 min)");
 });
 
 test("⏳ no hidden session with an idle Claude: no line", () => {
-  expect(lines({ panes: [], noPane: [], rows: [], ready: [], crowd: [] }).some((l) => l.text.startsWith("⏳"))).toBe(false);
+  expect(lines({ panes: [], noPane: [], rows: [], ready: [] }).some((l) => l.text.startsWith("⏳"))).toBe(false);
 });
 
 test("how long: minutes under an hour, hours under two days, then days", () => {
