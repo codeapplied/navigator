@@ -1,6 +1,6 @@
 # Piece cards (#1298, part of #1287)
 
-A **piece card** is the one prompt a worker chat starts from. The lead copies the card's file here to `<job folder>/cards/<piece>.md` (`<job folder>` = `/home/joy/navigator-data/companies/<company>/job-<n>`), fills each `<…>` (check: `grep -n "<[^>]*>" <card>` prints nothing), and opens the worker with `scripts/vm/worker-window.sh open <card> <model>` (#1297). Nothing is handed to a worker by memory: what it needs is on its card or arrives by the hand-off rule below.
+A **piece card** is the one prompt a worker chat starts from. The lead copies the card's file here to `<job folder>/cards/<piece>.md` (`<job folder>` = `/home/joy/navigator-data/companies/<company>/job-<n>`), fills each `<…>` (check: `grep -n "<[^>]*>" <card> | grep -v "piece done:\|<job folder>\|<slug>\|<IST>"` prints nothing (those four stay by design: the worker fills them)), and opens the worker with `scripts/vm/worker-window.sh open <card> <model>` (#1297). Nothing is handed to a worker by memory: what it needs is on its card or arrives by the hand-off rule below.
 
 The pilot's lessons the template answers (Job 139, `pilot-log.md`): a worker contradicted S1's checked posting date (08:06), could not find the Hunter key (08:08), sent to a profile that did not match (08:26), left `applications.stage` unwritten (09:35), and its tray notes died with its chat (09:35).
 
