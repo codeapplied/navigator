@@ -122,8 +122,9 @@ test("n on my own tab, or h and s on my own pane, change nothing", () => {
 test("the menu warns when the pick is open in another tab, and when h would empty its tab", () => {
   const r = Bun.spawnSync(["bash", MENU, "pick", "=c:", A], { env: { ...env, TMUX_CMD: `tmux -L ${tag}-user`, OPEN_MENU_DRY: "1" }, stdout: "pipe" });
   const out = r.stdout.toString();
-  expect(out).toContain("open in another tab: it moves from there");
-  expect(out).toContain("h leaves its tab empty: that tab closes");
+  expect(out).toContain("⚠ open in another tab: it moves from there");
+  expect(out).toContain("⚠ h leaves its tab empty: that tab closes");
+  expect(out.split("\n").some((l) => l.startsWith("-"))).toBe(false); // no line tmux would read as a flag
   const quiet = Bun.spawnSync(["bash", MENU, "pick", "=b:", A], { env: { ...env, TMUX_CMD: `tmux -L ${tag}-user`, OPEN_MENU_DRY: "1" }, stdout: "pipe" });
   expect(quiet.stdout.toString().trim()).toBe("");
 });
@@ -168,4 +169,22 @@ test("end to end: Enter in the list draws the menu on that tab; t then shows the
   O("send-keys", "-t", "=ta:", "t");
   settle();
   expect(clients()[A]).not.toBe("a");
+});
+
+test("end to end: a pick open in another tab draws the menu with both warnings (PR #1309)", () => {
+  U("set-environment", "-g", "TMUX_CMD", `tmux -L ${tag}-user`);
+  const mine = U("list-clients", "-F", "#{client_name} #{pane_id}").split("\n").find((l) => l.startsWith(A + " "))!.split(" ")[1];
+  // the list filtered to c (which tab B shows), so Enter picks it
+  U("choose-tree", "-Zs", "-f", "#{==:#{session_name},c}", "-t", mine, `run-shell "${MENU} pick '%%' '#{client_name}'"`);
+  settle();
+  O("send-keys", "-t", "=ta:", "Enter");
+  settle();
+  const screen = O("capture-pane", "-p", "-t", "=ta:");
+  expect(screen).toContain("Open c");
+  expect(screen).toContain("⚠ open in another tab: it moves from there");
+  expect(screen).toContain("⚠ h leaves its tab empty: that tab closes");
+  expect(screen).toContain("Swap places");
+  O("send-keys", "-t", "=ta:", "c");
+  settle();
+  expect(clients()).toEqual({ [A]: "a", [B]: "c" }); // cancel changes nothing
 });
