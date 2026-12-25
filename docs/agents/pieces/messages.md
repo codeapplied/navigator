@@ -48,6 +48,7 @@ Each person has a touch logged with its `next:` plan, or a written reason for no
 Opus (writing and judgment, #1287 D6).
 
 ## Rules
+- State line (#1300): open every reply with `[⏳ needs you / ⚙ working / ✅ done] · [your label] · W1 S[n]: [what]`. When you turn to `⏳ needs you`, send one `PushNotification` first (under 200 characters: your label and what you need), once per wait.
 - Write only your output file, `<job folder>/notes/messages.md`, the `log-sent.ts` spec files and what it writes, and the files `/yaarjoy-navi-write` makes. No installs.
 - Notes: anything you would have filed or fixed, and every side note you would have shown in a catch tray, goes in at once (a crash loses none): `bun scripts/vm/note.ts add "<job folder>" messages worker "<what happened>" --cause "<cause>" --suggestion "<suggestion>" --evidence "<evidence>"`, time read from the clock. A line the job seeker opens with `📝` is logged the same way with `job-seeker` in place of `worker`, word for word, and never acted on. Fix nothing outside your piece mid-run (#1287 D11, #1299).
 - Need something? Ask the lead by SendMessage (check first: `bun scripts/vm/family.ts check <lead pane> message`). If no chat can answer, ask the job seeker in your own pane and send the lead `human needed here: 💬 <company>·messages`.
