@@ -1,11 +1,11 @@
 // Work map (#521): Ctrl+b W opens a tmux pop-up of every tab, then the hidden sessions, each pane with
 // the worktree it is in and its Claude chat; one view, by tab (the job seeker's pick, 2026-10-23).
-// ↑↓ move, Enter jumps to the pane, Esc closes. `c` opens the clean-up page (cleanup.ts, #1002): the one
+// ↑↓ move, Enter opens the open menu (open-menu.sh, PR #1308), Esc closes. `c` opens the clean-up page (cleanup.ts, #1002): the one
 // way the map clears a leftover worktree or branch, through the delete core (#998 D2, reversing #521 D3's
 // "it only looks"). Each worktree's issue, PR and size: `bun worktrees.ts list`.
 //
 //   bun workmap.ts open <client>    Ctrl+b W: opens the pop-up on that tmux client
-//   bun workmap.ts popup <client>   what runs inside it, redrawn every 2 s; Enter switches <client>
+//   bun workmap.ts popup <client>   what runs inside it, redrawn every 2 s; Enter opens the menu on <client>
 //   bun workmap.ts print            the map once, as text, for a chat or a test
 //
 // Built on worktrees.ts (decision 1): the same rows the bar reads, plus the panes and the chats.
@@ -15,13 +15,13 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
-import { crowded, crowdText, finishedPanes, notices, NOTICES, type Crowd, type Notice } from "./tabs";
+import { focusedTab, notices, NOTICES, type Notice } from "./tabs";
 import { inside, machine, refreshIfDue, REPOS, TMUX, width, type Machine, type Pane, type Row, type Session } from "./worktrees";
 import { page } from "./cleanup";
 
 const WAITING = process.env.NAVI_WT_WAITING ?? process.env.CLAUDE_WAITING_DIR ?? `${process.env.HOME}/.cache/claude-waiting`;
 
-export interface Line { text: string; target: string | null; key: string } // target: the pane Enter jumps to; key: kept selected across redraws
+export interface Line { text: string; target: string | null; key: string } // target: the pane Enter picks; key: kept selected across redraws
 
 // Pane ids with a waiting marker (one file per pane, named by the id without %).
 export function waitingPanes(dir = WAITING): Set<string> {
@@ -58,7 +58,7 @@ export function rowOf(dir: string, rows: Row[]): Row | null {
 const chatTitle = (p: Pane | null, s: Session) => p?.title.replace(/^[^\p{L}\p{N}]*/u, "") || s.name || "Claude";
 
 export interface PaneInfo { pane: Pane; row: Row | null; chat: Session | null; status: string; waitSince?: number }
-export interface Map { panes: PaneInfo[]; noPane: (Session & { row: Row | null })[]; rows: Row[]; ready: Notice[]; crowd: Crowd[]; loose?: string[] }
+export interface Map { panes: PaneInfo[]; noPane: (Session & { row: Row | null })[]; rows: Row[]; ready: Notice[]; loose?: string[] }
 
 // Local branches no worktree holds, main left out, both repos: the 🌱 line (#1002). Only local git, no
 // GitHub and no verdict, since the map redraws every 2 s; the verdicts are the clean-up page's.
@@ -82,9 +82,8 @@ export function buildMap(m: Machine, waiting: Set<string>, since: globalThis.Map
     return { pane, row: rowOf(pane.dir, m.rows), chat, status, waitSince: since.get(pane.id) };
   });
   const noPane = m.sessions.filter((s) => !s.pane || !ids.has(s.pane)).map((s) => ({ ...s, row: rowOf(s.cwd, m.rows) }));
-  // #520: tabs opened in the background that nobody has visited, and tabs past the pane cap
-  const chats = new Set(panes.filter((p) => p.chat).map((p) => p.pane.id));
-  return { panes, noPane, rows: m.rows, ready: notices(NOTICES, m.panes), crowd: crowded(m.panes, chats, waiting, finishedPanes(m.rows)), loose };
+  // #520: chats opened out of sight (tabs.ts); no crowd note since PR #1308
+  return { panes, noPane, rows: m.rows, ready: notices(NOTICES, m.panes, focusedTab()), loose };
 }
 
 // A tab is a tmux session a client shows (a VS Code tab); a session no client shows runs hidden, its
@@ -110,13 +109,11 @@ export function lines(map: Map, now = Math.floor(Date.now() / 1000)): Line[] {
   const hidden = tabs.filter((t) => !shown.includes(t));
   for (const t of [...shown, ...hidden]) {
     const ps = map.panes.filter((p) => p.pane.session === t);
-    if (t === hidden[0]) out.push({ text: "🙈 hidden: no tab shows these; Enter shows one in this tab", target: null, key: "hidden" });
+    if (t === hidden[0]) out.push({ text: "🙈 hidden: no tab shows these; Enter: where to open one", target: null, key: "hidden" });
     const head = shown.includes(t) ? `▣ tab ${t} · on screen` : ` ▣ session ${t} · since ${since(ps[0].pane.created)}`;
     out.push({ text: head, target: ps[0].pane.id, key: `tab:${t}` });
     const ready = map.ready.find((n) => n.session === t);
-    if (ready) out.push({ text: `   🆕 ${ready.label} ready: press +`, target: ps[0].pane.id, key: `ready:${t}` });
-    const crowd = map.crowd.find((c) => c.session === t);
-    if (crowd) out.push({ text: `   ✂ ${crowdText(crowd)}`, target: crowd.close?.id ?? ps[0].pane.id, key: `crowd:${t}` });
+    if (ready) out.push({ text: `   🆕 ${ready.label}`, target: ps[0].pane.id, key: `ready:${t}` });
     ps.forEach((p, i) => {
       const branch = i === ps.length - 1 ? "   └ " : "   ├ ";
       const wt = p.row ? `${p.row.main ? "🏠" : "🌿"} ${p.row.name}` : "📁 other folder";
@@ -168,7 +165,14 @@ export function frame(ls: Line[], sel: number, cols: number, rowsN: number): str
     const t = fit(l.text, cols);
     return top + i === sel ? `\x1b[7m${t}${" ".repeat(Math.max(0, cols - width(t)))}\x1b[0m` : t;
   });
-  return [head, "", ...body, ...Array(Math.max(0, room - body.length)).fill(""), "↑↓ move   Enter jump   c clean up   Esc close"];
+  return [head, "", ...body, ...Array(Math.max(0, room - body.length)).fill(""), "↑↓ move   Enter open (t this tab · n new · h beside · s swap)   c clean up   Esc close"];
+}
+
+// The command Enter runs: open-menu.sh (installed beside this file) on the picked line, after the pop-up closes.
+export function menuCmd(l: Line, client: string, menu = `${import.meta.dir}/open-menu.sh`): string {
+  const q = (s: string) => `'${s.replace(/'/g, "")}'`;
+  const target = l.key.startsWith("tab:") ? `=${l.key.slice(4)}:` : (l.target ?? "");
+  return `sleep 0.3; ${q(menu)} pick ${q(target)} ${q(client)}`;
 }
 
 async function popup(client: string) {
@@ -228,8 +232,10 @@ async function popup(client: string) {
     else if (k === "\x1b[A" || k === "\x1bOA" || k === "k") { const i = pick(sel - 1, -1); if (i >= 0) sel = i; }
     else if (k === "\x1b[B" || k === "\x1bOB" || k === "j") { const i = pick(sel + 1, 1); if (i >= 0) sel = i; }
     else if (k === "\r" || k === "\n") {
+      // The open menu, as Ctrl+b w's Enter (PR #1308): a tab row picks the tab, any other row its pane.
+      // A menu can't draw over a pop-up, so it opens just after this one closes.
       const t = sel >= 0 ? ls[sel].target : null;
-      if (t) Bun.spawnSync([...TMUX, "switch-client", "-c", client, "-t", t, ";", "select-window", "-t", t, ";", "select-pane", "-t", t]);
+      if (t) Bun.spawnSync([...TMUX, "run-shell", "-b", menuCmd(ls[sel], client)]);
       quit();
     } else return;
     want = sel >= 0 ? ls[sel].key : null;

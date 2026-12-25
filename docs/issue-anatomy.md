@@ -80,7 +80,7 @@ flowchart TD
 | `scripts/takeover/` | the start-check audit | #855 |
 | `scripts/vm/claude-pane-place.sh` | places a new pane beside its opener | #335, #520, #920 |
 | `scripts/vm/tab-name.ts` | names tab, window and title by the work | #583 |
-| `scripts/vm/tabs.ts`, `scripts/vm/navi-tab.sh` | `press +` notice, `✂`, the `+` profile | #520 |
+| `scripts/vm/tabs.ts`, `scripts/vm/navi-tab.sh`, `scripts/vm/open-menu.sh` | `ready: Ctrl+b w` and `opened beside` notices, the `+` profile (a bare terminal), the open menu | #520, PR #1308 |
 | `scripts/vm/pane-where.sh` | the strip atop each pane | #389, #390, #890 |
 | `scripts/vm/worktrees.ts` | every worktree's state, the 🧹 segment | #547, #521 |
 | `scripts/vm/workmap.ts` | the `Ctrl+b W` Work map; `c` opens the clean-up page, 🌱 lists branches with no worktree | #521, #563, #1002 |
