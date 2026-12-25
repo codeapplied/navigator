@@ -15,7 +15,7 @@ Write for both. The page folds everything after about two lines behind Google's 
 
 ## Principles
 
-1. **The first two lines stand alone.** Greeting, then **What to expect**: length, the shape of the call, how to move it ("If the time stops working, move it from the invite; no need to email."). A guest who reads nothing else is still ready.
+1. **The first two lines stand alone.** Greeting, then **What to expect**: length, the shape of the call, how to change it. Google gives a guest only "Cancel or book another appointment", no reschedule (test booking, 2026-12-25), so say exactly that: "If the time stops working, cancel from the invite and pick a new slot; no need to email.". A guest who reads nothing else is still ready.
 2. **Story order for the rest:** the change in the field, then the job seeker's place in it, then where that comes from (education, experience). The job seeker, 2026-12-25: "industry, then its about me, then its about from where i come".
 3. **Say what each part brings, not the tasks.** An education line names what the degree gave, with its signal (IIT Madras NIRF No. 1, IIM Udaipur AACSB), never "X from Y". The job seeker: "dont describe the tasks", "add signals".
 4. **One proof per claim**, as a link in the words, never a raw address: a repo, the Loom video, the film. Schools link to the department or programme page (`ed.iitm.ac.in`, `mba.iimu.ac.in`).
@@ -23,9 +23,9 @@ Write for both. The page folds everything after about two lines behind Google's 
 6. **No line about what the job seeker is not asking for.** The job seeker cut it: "this should go".
 7. **Formatting from the editor:** bold for the greeting, headings and list labels; a real bulleted list; italic for the closing line.
 
-## One page per purpose
+## One page per purpose, when the plan allows
 
-A text that fits every reader fits none well. The job seeker, 2026-12-25: "it should not be same for other purposes".
+A text that fits every reader fits none well. The job seeker, 2026-12-25: "it should not be same for other purposes". The free Google account allows one booking page ("Create more" shows "Upgrade", 2026-12-25), so until a paid plan is the job seeker's call, the one live page serves every reader: the outreach message carries the reader-specific part, and the booking question shows the purpose. The table is what each page would hold once a plan allows more.
 
 | Page | Reader | Length | Description leads with | Booking question |
 |---|---|---|---|---|
@@ -42,7 +42,7 @@ The text and the settings work together; check both when writing a page:
 - **Booking question:** one, optional, so the call starts prepared.
 - **Notice:** long enough that the earliest slot can't be booked while the job seeker sleeps (10 hours on the live page).
 - **Reminders:** not offered on this account (checked 2026-12-25); the What to expect line carries the "how to move it" instead.
-- **Before calling a page done:** a test booking from a second account shows what the guest receives. Not yet done for the live page.
+- **Before calling a page done:** a test booking from a second account shows what the guest receives. Done 2026-12-25 from `joypal.careers@outlook.in`: the guest's event is titled "<page title> (<guest name>)"; the invite carries the Meet link, the booking answers under "Booked by" and the whole description; its plain-text part drops the links (the HTML part was not read); Google sends two mails per booking and per cancel. Cancel a test from the host calendar's event ("Cancel appointment"): the guest link, opened signed in as the host, offers only booking another.
 
 ## Typing it into the page
 

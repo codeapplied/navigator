@@ -243,6 +243,7 @@ https://calendar.google.com/calendar/appointments/schedules/AcZssZ1mYCVQfUuNdWB8
 | Booking form | name, email, phone (optional), "What would you like to cover? (Your LinkedIn or company helps me prepare.)" (optional) | the job seeker; the question from the expert review |
 | Description | kind `booking_page` in `sent_document`, on the standing "Booking page" Application (`standingApplication(db, "booking_page", …)`) | written by `/yaarjoy-navi-write` ([booking-page.md](../../.claude/skills/yaarjoy-navi-write/booking-page.md)), approved on the page |
 
+- One page only: the free account offers no second booking page (checked 2026-12-25). Guests cannot reschedule; they cancel from the invite and book again.
 - No API reaches it: neither the Calendar API nor Google's Calendar MCP has appointment schedules (checked 2026-12-25). Edit it in the job seeker's Chrome (`yaarjoy-navi-browser`); the editor's gotchas are there.
 - A booking lands as an event with a Meet link on that calendar and a mail to the Gmail inbox, so no invite is made by hand: read the booking mail at the daily check and put the time in the `applications` row's notes. **The invite** below is for a person who sends times instead.
 
