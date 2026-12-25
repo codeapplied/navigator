@@ -155,7 +155,7 @@ a skill there is background only (tier c), so it is no Gap, and its line asks th
 for an episode that would show it. Also read
 `builder_attribute` in full, the learnings (`builder_context`,
 `section='learned'`), `builder_viewpoint`, `builder_goal`,
-`builder_linkable_artifact` and `benchmark` (outside facts with their source and
+`builder_linkable_artifact` and the read-only `benchmark` table (named in `portfolio.md`, What the builder may read; outside facts with their source and
 date: the expert's half, [Two halves](#two-halves)).
 
 Done when:
@@ -457,7 +457,7 @@ Every Document, and every message, page or answer written for the job seeker (Re
 | The expert's | what an expert in their seat would bring: public facts (rankings, accreditations, company and market data), how the field works, the reader's context, structure and framing, and what the job seeker did not ask for | `benchmark` rows, research with sources, outside knowledge ([Scenario method](#scenario-method), step 1) | a public fact carries its source and date (a `benchmark` row when it will be reused); never written as the job seeker's own result; a claim about the job seeker still needs their pick |
 
 - **Fill between the stories:** join the Facts with the context a reader needs (why it mattered, what is usual for that role, company stage and year), so the piece reads as one account, not a list.
-- **Be the advanced version of them:** decide what an expert would add that was not asked for (a signal, a structure, a guardrail, a missing step), add it, and name it in the show-it message (step 8) with its reason. The job seeker keeps the final word.
+- **Be the advanced version of them:** decide what an expert would add that was not asked for (a signal, a structure, a guardrail, a missing step), add it, and name it in the show-it message (step 8) with its reason. An addition is still bound by [What a Sent Document shows](#what-a-sent-document-shows) and the Scenario method: no self-assessment, link or claim about the job seeker past a confirmed Fact or a pick. The job seeker keeps the final word.
 - **Outside facts are not Read-back material:** a fact anyone can check (a school's rank, an accreditation) is a `benchmark` row with its source and date, not a Fact for the job seeker to confirm (2026-12-25: NIRF moved to `benchmark`).
 
 ## Scenario method
