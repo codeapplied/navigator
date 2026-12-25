@@ -32,9 +32,15 @@ const paneOf = (s: string) => U("display", "-p", "-t", `=${s}:`, "#{pane_id}");
 const tabs = () => U("list-sessions", "-F", "#{session_name}").split("\n").filter(Boolean).sort();
 
 let A = "", B = ""; // the two "VS Code tabs"
-beforeEach(() => {
+// End this test's pair of servers and delete their socket files, so no run leaves any behind.
+const endServers = () => {
+  const sockets = [U("display", "-p", "#{socket_path}"), O("display", "-p", "#{socket_path}")];
   U("kill-server");
   O("kill-server");
+  for (const s of sockets) if (s) rmSync(s, { force: true });
+};
+beforeEach(() => {
+  endServers();
   tag = `${base}-${++run}`;
   rmSync(NEXT, { force: true });
   for (const s of ["a", "b", "c"]) U("new-session", "-d", "-s", s, "-x", "200", "-y", "50", "sleep 600");
@@ -49,8 +55,7 @@ beforeEach(() => {
   expect(A && B).toBeTruthy();
 });
 afterAll(() => {
-  U("kill-server");
-  O("kill-server");
+  endServers();
   rmSync(dir, { recursive: true, force: true });
 });
 
