@@ -1,7 +1,7 @@
 {
   "name": "catch-tray",
   "version": "0.1.0",
-  "description": "Catch tray (navigator #413, #1318): possible issues Claude catches mid-task, a 🪤 count in the band that opens the tray pane, where the job seeker files, drops or watches each",
+  "description": "Catch tray (navigator #413, #1318, #1319): possible issues Claude catches mid-task, in the tray pane where the job seeker files, drops or watches each; the band's 🪤 piece, drawn by parking-band, opens it",
   "author": {
     "name": "codeapplied"
   },

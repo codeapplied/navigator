@@ -17,11 +17,30 @@
 // main folder, which nothing else brings up to date.
 import type { Register } from 'claude-code'
 
-import { box, type Seg } from './frame'
+import { AMBER, box, type Seg } from './frame'
 import { KEPT, build, pinLines, ref, returnNote, switchNote, trailTexts, unpinnedFilings, type Node, type Trail } from './trail'
 
-// The trail's pane (#1318): opened from the band's 📍 segment, Esc closes it.
+// The trail's pane (#1318): opened from the band's 📍 piece, Esc closes it.
 const TRAIL_PANE = { id: 'trail', title: '📍 Trail', columns: 64, closeOnEscape: true } as const
+// The other two mods' panes, opened from their pieces of the one band line (#1319). Their ids and titles
+// must match catch-tray's TRAY_PANE and whats-waiting's WAITING_PANE.
+const TRAY_PANE = { id: 'catches', title: '🪤 Catches', columns: 64, closeOnEscape: true } as const
+const WAIT_PANE = { id: 'waiting', title: "📋 What's waiting", columns: 64, closeOnEscape: true } as const
+// The values the band reads from them (each owner's types/index.d.ts says what they hold).
+const TRAY_HERE = { plugin: 'catch-tray', key: 'here' } as const
+const TRAY_SHARED = { plugin: 'catch-tray', key: 'shared' } as const
+const WAIT_HELPER = { plugin: 'whats-waiting', key: 'helper' } as const
+const WAIT_WARN = { plugin: 'whats-waiting', key: 'warn' } as const
+const WAIT_SUMMARY = { plugin: 'whats-waiting', key: 'summary' } as const
+// The job seeker's pick of background (#1319, look 3: forest green): the band, then every pane.
+const BAND_BG = '#1b2e24'
+const PANE_BG = '#16261d'
+
+// "5 min ago", as whats-waiting's report.ts says it.
+const age = (ms: number, now: number) => {
+  const m = Math.max(0, Math.floor((now - ms) / 60_000))
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`
+}
 
 let lines: string[] = []
 let filed: number[] = [] // issues filed in a reply with no 📍 line (#407)
@@ -120,21 +139,40 @@ export const register: Register = on => {
     return r
   })
 
-  // The band keeps one short segment, on one line with the other mods' (#1318, reversing #397/#401's
-  // whole box in the band): where the chat is now, and ⚠ while an issue was filed with no 📍 line. A press
-  // opens the trail pane; it starts no turn and types nothing (#438).
+  // The one band line (#1319): Claude Code gives each mod its own band row, so this mod draws all three
+  // pieces and the catch tray and what's waiting draw none. 📍 where the chat is now (⚠ while an issue
+  // was filed with no 📍 line); 🪤 the tray's New and Watching counts, read from catch-tray's values;
+  // 📋 the last report's total and age, read from whats-waiting's. Any mod may read another's values, and
+  // a read while drawing redraws when they change. A press opens that mod's pane (its id): no turn,
+  // nothing typed (#438). On the job seeker's pick of background (look 3, forest green).
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const drawn = await next(e)
     if (e.props.hasSurvey) return drawn
-    const below = drawn && (drawn as any).type !== 'engine' ? drawn : null
-    const { Box, Button } = $.ui.resolve(e)
+    const { Box, Text, Button } = $.ui.resolve(e)
     const t = build(lines)
     const at = t.current ? (t.current === t.root ? 'A' : ref(t.current)) : 'no detours'
     const flag = filed.length ? ` ⚠ filed #${filed.join(', #')}` : returned ? ' ↩' : picked ? ' · switching' : ''
+    const here: { status: string }[] = (await ($.state as any).get(TRAY_HERE)).value ?? []
+    const watched: { status: string }[] = ((await ($.state as any).get(TRAY_SHARED)).value ?? { watched: [] }).watched ?? []
+    const fresh = here.filter(c => c.status !== 'filed').length
+    const filing = [...here, ...watched].some(c => c.status === 'filing')
+    const tray = `🪤 New ${fresh}${watched.length ? ` · 👀 ${watched.length}` : ''}${filing ? ' ⏳' : ''}`
+    const now = await $.clock.now()
+    const held: { at: number } | null = (await ($.state as any).get(WAIT_HELPER)).value ?? null
+    const warn: string | null = (await ($.state as any).get(WAIT_WARN)).value ?? null
+    const sum: { total: number; at: number } | null = (await ($.state as any).get(WAIT_SUMMARY)).value ?? null
+    const waiting =
+      held && now - held.at < 10 * 60_000
+        ? '📋 ⏳ checking…'
+        : `📋 ${sum ? `${sum.total} waiting · ${age(sum.at, now)}` : 'not checked'}${warn ? ' ⚠' : ''}`
     return (
-      <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
+      <Box flexDirection="row" flexWrap="wrap" columnGap={4} backgroundColor={BAND_BG} paddingX={1} width={e.props.bodyColumns}>
         <Button key="trail" plain label={`📍 ${at}${flag}`} onPress={() => void $.ui.open(TRAIL_PANE)} />
-        {below}
+        <Box flexDirection="row">
+          {fresh ? <Text color={AMBER}>{'● '}</Text> : null}
+          <Button key="tray" plain dimColor={!fresh} label={tray} onPress={() => void $.ui.open(TRAY_PANE)} />
+        </Box>
+        <Button key="waiting" plain dimColor={!sum?.total} label={waiting} onPress={() => void $.ui.open(WAIT_PANE)} />
       </Box>
     )
   })
@@ -160,7 +198,7 @@ export const register: Register = on => {
     }
 
     return (
-      <Box flexDirection="column" width={W}>
+      <Box flexDirection="column" width={W} backgroundColor={PANE_BG}>
         {box(t, W, { filed, returned, picked }).map((segs, i) => (
           <Box key={`b${i}`} flexDirection="row">
             {segs.map((s, j) => paint(s, `${i}.${j}`))}
