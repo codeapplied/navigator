@@ -75,7 +75,12 @@ export const register: Register = on => {
   // The helper's answer (its turn.complete) becomes the stored report, or a ⚠.
   on('turn.complete', async ($, e, next) => {
     const r = await next(e)
-    if (e.agentId === undefined) return r
+    // Every turn (#1319 review): the report is shared by every chat, the summary is this chat's copy, and a
+    // plugin reload raises no session.start, so each chat catches up at its next reply.
+    if (e.agentId === undefined) {
+      await publish($)
+      return r
+    }
     const helper: { id: string; at: number } | null = (await $.state.get(HELPER)).value ?? null
     if (!helper || helper.id !== e.agentId) return r
     const done = settle((e as any).answer, await $.clock.now())
