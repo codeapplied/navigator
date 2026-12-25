@@ -2,11 +2,11 @@
 
 The one home for writing to people (#1258, from #1257 M7): what used to sit in `hiring-outreach.md` and the `yaarjoy-navi-outreach` skill. One rule set (find, connect, address grade, follow-up, log), two modes:
 
-| | **Hiring** (W1 S6) | **Career call** (W2) |
+| | **Hiring** (W1 S2 and S6) | **Career call** (W2) |
 |---|---|---|
 | Who | the hiring manager, the person the role reports to, the recruiters, at a company already applied to | one GTM practitioner from the corpus or the job seeker |
 | Ask | the role: a short call, or to be pointed to whoever handles it | 20 minutes on a call for their story; no job ask |
-| Started by | `docs/agents/apply-process.md`, S6 | `/yaarjoy-navi-outreach <name or corpus id>` (typed by hand), or "outreach to next N" |
+| Started by | `docs/agents/apply-process.md`, S2 (plain request and follow), S6 (messages) | `/yaarjoy-navi-outreach <name or corpus id>` (typed by hand), or "outreach to next N" |
 | Resume | attached to every mail | none |
 | Logged on | the Job's Application | a `prospect` row `Outreach: <name>, GTM career guidance` |
 | Rules taught on | Mercedes-Benz India run (Application 115, 2026-12-23), SigNoz, Understory, Stedi | the Henry run and rounds 1-4 of #1190 (2026-12-20 to 2026-12-21) |
@@ -42,7 +42,7 @@ A Pending request is enough: mail the person the same day, without waiting for t
 
 **Hiring mode, first visit** (#1301, #1287 D8, the job seeker: "send without asking"): on the first profile visit, before Submit, send a plain request with no note to every 2nd or 3rd person and follow them; no go is asked, and a person already Pending or connected needs no click. Messages that mention the application (a 1st-degree message, a free message, the mail) wait until after Submit. A note spends one of the 3 personalized ones a month, so it keeps its own ask.
 
-- **Open the Message button on every profile, connected or not** (the job seeker, 2026-12-24, Rwazi: "some profiles on linkedin will have message button. check whether you can send message"). An Open Profile shows a compose box marked "Free message": that LinkedIn message goes out like a 1st-degree message, beside the plain request and before the mail, and waits for the job seeker's go on its exact text (Ask first) (Kapil Mathrani and Joseph Rutakangwa, 2026-12-24). A Premium offer in place of the compose box means no free message (Eric Sewankambo, 2026-12-24; first seen 2026-12-21): close it, buy nothing, and the person waits for their accept.
+- **Open the Message button on every profile, connected or not** (the job seeker, 2026-12-24, Rwazi: "some profiles on linkedin will have message button. check whether you can send message"). An Open Profile shows a compose box marked "Free message": that LinkedIn message goes out like a 1st-degree message, after Submit (Hiring mode, first visit) and before the mail, and waits for the job seeker's go on its exact text (Ask first) (Kapil Mathrani and Joseph Rutakangwa, 2026-12-24). A Premium offer in place of the compose box means no free message (Eric Sewankambo, 2026-12-24; first seen 2026-12-21): close it, buy nothing, and the person waits for their accept.
 - **Find Connect before any mail, every profile** (the job seeker, 2026-12-24, after Aakash Singh Bhadoria was mailed with no request: "You skipped sending connect request to aakash. Check why did you miss it and take precautions that it wont happen again"). A 3rd-degree profile (and some 2nd) shows only Follow and Message; Connect sits under More (the "…" button). Open More and read its menu every time the page shows none of Connect, Pending or Message as the next step (already connected). "Follow only" is a verdict only after that menu shows no Connect, and the reply says so in one line ("More opened: no Connect"). Done when the toast is seen, Pending shows (including after the email-verify box below), the person is already connected (a message first, as above), or that line is written; no mail draft is shown before one of these.
 - Read "N personalized invitations remaining" in the box and ask before spending the last one. When More holds no Connect (Follow only), stop and show the job seeker; the mail then goes out as the first contact, naming no LinkedIn touch.
 - **LinkedIn asks for their email** (some profiles, found 2026-12-21 on Kevin Leary's): the Connect box says "To verify this member knows you, please enter their email to connect" and "Send without a note" stays greyed out until one is typed. The job seeker's word (2026-12-21): type the address you hold, and the person is still reached. Type the High one (Address grade). Afterwards the box says "Invitation to <name> will be sent if the email matches" and the profile shows "Pending", with no "Invitation sent" toast: log the touch as sent with "delivery unconfirmed", and the mail then goes to both addresses (Two addresses, below).
@@ -134,7 +134,7 @@ After an Application goes out, write to the people at the company who hire for i
 2. **Apply first**, by the post's own call to action. Messages and mail follow the application, never replace it.
 3. **Find the people**, **connect** (the plain request and follow go out on the first visit, before Submit, without asking), **grade each address** (Shared rules).
 4. **After Submit, write each message and mail** by the rules below, show it with its preview code, send on the go, log it, and note the send on the Application row.
-5. **Take-over** (#1287 D10): once the first outreach has gone out, the job seeker takes over the conversation. A reply waits for the daily check; no follow-up reminder is set.
+5. **Take-over** (#1287 D10): once a person's first message or mail has gone out (the plain request does not count), the job seeker takes over that conversation. A reply waits for the daily check; no follow-up reminder is set.
 
 Rules for the text:
 
