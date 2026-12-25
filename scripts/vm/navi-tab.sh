@@ -13,4 +13,6 @@ if [ -n "$waiting" ]; then
   exec tmux attach -t "$waiting"
 fi
 # Claude is not the session's only program: /exit ends it, a shell stays so the tab does not close (#608).
-exec tmux new-session -s "main·$(date +%H%M%S)" -n chat -c "$HOME/navigator" 'claude --name main; exec bash -l'
+# Each of the job seeker's own chats gets its own name, the time it opened, so no two share one (2026-12-25).
+stamp=$(date +%H%M%S)
+exec tmux new-session -s "main·$stamp" -n chat -c "$HOME/navigator" "claude --name main·$stamp; exec bash -l"

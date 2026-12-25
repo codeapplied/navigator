@@ -6,7 +6,8 @@
 // Tabs are found by their @line option (the top issue's number), never by name (claude-pane-place.sh).
 //
 //   bun tab-name.ts sync            hook (UserPromptSubmit, Stop): rename this pane's tab and window
-//   bun tab-name.ts start           SessionStart hook: sync, then print the chat's name as sessionTitle
+//   bun tab-name.ts start           SessionStart hook: sync, then print the chat's name as sessionTitle, unless
+//                                   the chat was given one (--name, or /rename): a given name is never overwritten
 //   bun tab-name.ts pin <name>      "rename tab to <name>": the name stays until unpinned
 //   bun tab-name.ts unpin           names follow the work again
 //   bun tab-name.ts slug <title>    the 2-word slug of an issue title (a new line tab is <n>-<slug>)
@@ -157,6 +158,28 @@ export async function sync(pane = process.env.TMUX_PANE ?? "", ask = "", transcr
   return work.issue !== null ? `${work.issue}-${work.slug}` : (want ?? sname);
 }
 
+// A name the chat was given (the job seeker, 2026-12-25: "make sure "start-up hook overrides" never happens"): Claude
+// started with --name / -n, or a name Claude Code records as the user's (`nameSource: "user"`, set by --name or
+// /rename). The hook's own Claude is found by walking up from this process to the first `claude`.
+export function givenName(from = process.ppid): boolean {
+  const PROC = process.env.TAB_NAME_PROC ?? "/proc";
+  const SESSIONS = process.env.TAB_NAME_SESSIONS ?? `${process.env.HOME}/.claude/sessions`;
+  let pid = from;
+  for (let i = 0; i < 12 && pid > 1; i++) {
+    let comm = "", stat = "";
+    try { comm = readFileSync(`${PROC}/${pid}/comm`, "utf8").trim(); stat = readFileSync(`${PROC}/${pid}/stat`, "utf8"); } catch { return false; }
+    // Claude Code runs as `claude`, or under its version number when started from its versions folder (2.1.352).
+    if (comm === "claude" || /^\d+\.\d+\.\d+$/.test(comm)) {
+      let args: string[] = [];
+      try { args = readFileSync(`${PROC}/${pid}/cmdline`, "utf8").split("\0"); } catch { /* none */ }
+      if (args.some((a) => a === "--name" || a === "-n" || a.startsWith("--name="))) return true;
+      try { return JSON.parse(readFileSync(`${SESSIONS}/${pid}.json`, "utf8")).nameSource === "user"; } catch { return false; }
+    }
+    pid = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
+  }
+  return false;
+}
+
 if (import.meta.main) {
   const [cmd, arg] = process.argv.slice(2);
   if (cmd === "sync") {
@@ -165,7 +188,8 @@ if (import.meta.main) {
   } else if (cmd === "start") {
     const hook = await stdinJson();
     const title = await sync(undefined, "", "", hook.source === "clear");
-    if (title) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", sessionTitle: title } }));
+    // A given name stays: the tab still follows the work, the chat's own title is never overwritten.
+    if (title && !givenName()) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", sessionTitle: title } }));
   } else if (cmd === "pin" && arg) {
     const sid = tmux("display", "-p", "-t", process.env.TMUX_PANE ?? "", "#{session_id}");
     if (!sid) { console.error("tab-name: not in a tmux pane"); process.exit(1); }
