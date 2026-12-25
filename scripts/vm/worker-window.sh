@@ -54,7 +54,7 @@ case "$cmd" in
     label=${label%$'\r'}
     # The label reaches a shell command and a tmux option: no quotes, $, backtick, backslash, '#', control characters.
     [ -n "$label" ] && [ "${#label}" -le 60 ] || refuse "the label is empty or over 60 characters"
-    case "$label" in *[\'\"\$\`\\#]*) refuse "the label holds a quote, \$, backtick, backslash or '#': $label" ;; esac
+    case "$label" in *[\'\"\$\`\\#\|]*) refuse "the label holds a quote, \$, backtick, backslash, '#' or '|': $label" ;; esac
     printf '%s' "$label" | LC_ALL=C grep -qP '[\x00-\x1f\x7f]' && refuse "the label holds a control character"
     [[ "$label" == *" "*"·"* ]] || refuse "the label is '<emoji> <company>·<piece>': $label"
     piece=$(basename "$card" .md)
@@ -89,17 +89,29 @@ case "$cmd" in
     index=$job/index.md
     row="| $piece | $label | $p | $model | $id | cards/$piece.md | $started |"
     hdr='## Workers (worker-window.sh)'
-    last=$(grep -v '^[[:space:]]*$' "$index" 2>/dev/null | tail -n 1 || true)
-    if ! grep -qxF "$hdr" "$index" 2>/dev/null || [ "${last:0:1}" != "|" ]; then
+    if grep -qxF "$hdr" "$index" 2>/dev/null; then
+      # Insert the row right under the Workers table (after its last consecutive "|" line), wherever else the
+      # file has grown; a file lacking a final newline is ended first by awk's own output.
+      tmp=$(mktemp "$job/.index.XXXXXX")
+      awk -v hdr="$hdr" -v row="$row" '
+        st == 0 && $0 == hdr { st = 1; print; next }
+        st == 1 && /^\|/ { seen = 1; print; next }
+        st == 1 && seen { print row; st = 2; print; next }
+        { print }
+        END { if (st == 1) { if (!seen) { print "| Piece | Worker (border label) | Pane | Model | Session id | Card | Started (IST) |"; print "|---|---|---|---|---|---|---|" } print row } }
+      ' "$index" > "$tmp" && mv "$tmp" "$index" || { rm -f "$tmp"; refuse "could not add the row to $index"; }
+    else
+      # No Workers section yet: add it at the end, after a newline if the file lacks one and a blank line.
+      [ ! -s "$index" ] || [ -z "$(tail -c1 "$index")" ] || echo >> "$index"
       {
         [ -s "$index" ] && echo
         echo "$hdr"
         echo
         echo '| Piece | Worker (border label) | Pane | Model | Session id | Card | Started (IST) |'
         echo '|---|---|---|---|---|---|---|'
+        echo "$row"
       } >> "$index"
     fi
-    echo "$row" >> "$index"
     echo "worker opened: $label, $where, on $model, session $id; row added to $index"
     ;;
   *)

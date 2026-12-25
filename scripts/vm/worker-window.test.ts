@@ -171,3 +171,46 @@ test("refuses a second worker with the same label", () => {
   expect(r.code).toBe(2);
   expect(r.err).toContain("already open");
 });
+
+test("refuses a label with a pipe, which would split the index.md row", () => {
+  expect(run("open", card("dossier", "label: 🔬 Acme|x·dossier"), "sonnet").code).toBe(2);
+});
+
+test("the row lands under the Workers table however index.md ends", () => {
+  const hdr = "## Workers (worker-window.sh)\n\n| Piece | Worker (border label) | Pane | Model | Session id | Card | Started (IST) |\n|---|---|---|---|---|---|---|\n| old | x | %1 | opus | s | c | t |";
+  // No final newline; another table after the Workers one; a blank-line tail.
+  for (const tail of ["", "\n\n## Other\n\n| a | b |\n|---|---|\n| 1 | 2 |\n", "\n\n\n"]) {
+    writeFileSync(join(jobDir, "index.md"), hdr + tail);
+    rmSync(join(dir, "stay"), { force: true });
+    writeFileSync(join(dir, "stay"), "");
+    for (const p of lead().split("\n").slice(1)) T("kill-pane", "-t", p);
+    run("open", card("dossier"), "sonnet");
+    const lines = readFileSync(join(jobDir, "index.md"), "utf8").split("\n");
+    const i = lines.findIndex((l) => l.startsWith("| dossier |"));
+    expect(lines[i - 1]).toBe("| old | x | %1 | opus | s | c | t |");
+    expect(lines.filter((l) => l.startsWith("| dossier |")).length).toBe(1);
+    if (tail.includes("Other")) expect(lines).toContain("| 1 | 2 |");
+  }
+});
+
+test("a file with no final newline gets one before the new section", () => {
+  writeFileSync(join(jobDir, "index.md"), "# Job 7");
+  run("open", card("dossier"), "sonnet");
+  expect(readFileSync(join(jobDir, "index.md"), "utf8").startsWith("# Job 7\n\n## Workers")).toBe(true);
+});
+
+test("NAVI_LAUNCH reaches the worker, started through family-launch.sh, from the lead's launch record", async () => {
+  // A copy of the launcher beside a stub family.ts: `launch` prints a fixed id, `child` records nothing.
+  const sd = join(dir, "scripts-copy");
+  mkdirSync(sd, { recursive: true });
+  for (const f of ["worker-window.sh", "family-launch.sh"]) { writeFileSync(join(sd, f), readFileSync(join(import.meta.dir, f))); chmodSync(join(sd, f), 0o755); }
+  writeFileSync(join(sd, "family.ts"), `if (process.argv[2] === "launch") console.log("abc123");\n`);
+  const e: Record<string, string> = { ...env, HOME: dir, WORKER_WINDOW_ROOT: dir, FAMILY_CARDS: companies, FAMILY_DIR: recs, TMUX_PANE: lead().split("\n")[0] };
+  const p = Bun.spawnSync(["bash", join(sd, "worker-window.sh"), "open", card("dossier"), "sonnet"], { env: e, stdout: "pipe", stderr: "pipe" });
+  expect(p.stderr.toString()).toBe("");
+  const cmd = T("display", "-p", "-t", workerPane(), "#{pane_start_command}");
+  expect(cmd).toContain("NAVI_LAUNCH=abc123");
+  expect(cmd).toContain("family-launch.sh claude");
+  await waitFor(() => existsSync(join(dir, "claude-args")));
+  expect(readFileSync(join(dir, "claude-args"), "utf8")).toContain("LAUNCH=abc123");
+});
