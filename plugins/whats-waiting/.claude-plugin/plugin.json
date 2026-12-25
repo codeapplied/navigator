@@ -1,7 +1,7 @@
 {
   "name": "whats-waiting",
   "version": "0.1.0",
-  "description": "What's waiting (navigator #553, #1318): a 📋 count in the band that opens a pane with the Check button, which hands the report to a background helper, its counts line and the full report",
+  "description": "What's waiting (navigator #553, #1318, #1319): a pane with the Check button, which hands the report to a background helper, its counts line and the full report; the band's 📋 piece, drawn by parking-band, opens it",
   "author": {
     "name": "codeapplied"
   },

@@ -23,8 +23,12 @@ const HELPER = { plugin: 'whats-waiting', key: 'helper' } as const
 const FINISHED = { plugin: 'whats-waiting', key: 'finished' } as const
 const OPEN = { plugin: 'whats-waiting', key: 'open' } as const
 const WARN = { plugin: 'whats-waiting', key: 'warn' } as const
+const SUMMARY = { plugin: 'whats-waiting', key: 'summary' } as const
 
-// The pane (#1318): opened from the band's 📋 segment, Esc closes it.
+// The pane's background, the job seeker's pick (#1319, look 3: forest green).
+const PANE_BG = '#16261d'
+
+// The pane (#1318): opened from the band's 📋 piece, which parking-band draws (#1319); Esc closes it.
 const WAITING_PANE = { id: 'waiting', title: "📋 What's waiting", columns: 64, closeOnEscape: true } as const
 
 // What the band segment and the pane both draw from.
@@ -36,6 +40,13 @@ async function view($: any) {
   const warn: string | null = (await $.state.get(WARN)).value ?? null
   const report = ((await $.store.get('report')) as Report | undefined) ?? undefined
   return { now, helper, open, warn, report, sections: parseReport(report?.text) }
+}
+
+// The band's 📋 piece is drawn by parking-band, which draws the one band line (#1319): it reads this.
+async function publish($: any) {
+  const report = ((await $.store.get('report')) as Report | undefined) ?? undefined
+  const sections = parseReport(report?.text)
+  await $.state.set(SUMMARY, sections && report ? { total: waitingTotal(sections), at: report.at } : null)
 }
 
 // The press: one helper at a time; no turn in the chat.
@@ -57,6 +68,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const r = await next(e)
     await $.state.set(HELPER, null)
+    await publish($)
     return r
   })
 
@@ -68,6 +80,7 @@ export const register: Register = on => {
     if (!helper || helper.id !== e.agentId) return r
     const done = settle((e as any).answer, await $.clock.now())
     if ('report' in done) await $.store.set('report', done.report)
+    await publish($)
     await $.state.set(WARN, 'warn' in done ? done.warn : null)
     await $.state.set(HELPER, null)
     await $.state.set(FINISHED, [...((await $.state.get(FINISHED)).value ?? []), e.agentId].slice(-20))
@@ -90,26 +103,6 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // The band keeps one short segment, on one line with the other mods' (#1318): ⏳ while checking, else
-  // how many things wait and how old the report is, ⚠ on a failed run. A press opens the pane; no turn.
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    const drawn = await next(e)
-    if (e.props.hasSurvey) return drawn
-    // The engine's own band is empty without a survey: only another mod's tree is kept.
-    const below = drawn && (drawn as any).type !== 'engine' ? drawn : null
-    const { Box, Button } = $.ui.resolve(e) as any
-    const { now, helper, warn, report, sections } = await view($)
-    const label = helper
-      ? '📋 ⏳ checking…'
-      : `📋 ${sections && report ? `${waitingTotal(sections)} waiting · ${age(report.at, now)}` : 'not checked'}${warn ? ' ⚠' : ''}`
-    return (
-      <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
-        <Button key="waiting" plain label={label} onPress={() => void $.ui.open(WAITING_PANE)} />
-        {below}
-      </Box>
-    )
-  })
-
   // The pane (#1318): what the band drew before, Check, the counts line and the full report under it.
   on('ui.render', { component: 'Pane', requestId: WAITING_PANE.id }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e) as any
@@ -117,7 +110,7 @@ export const register: Register = on => {
     const { now, helper, open, warn, report, sections } = await view($)
     const lines = (report?.text ?? '').split('\n')
     return (
-      <Box flexDirection="column" width={W}>
+      <Box flexDirection="column" width={W} backgroundColor={PANE_BG}>
         <Box flexDirection="column" width={W} paddingX={1}>
           <Box flexDirection="row" gap={1}>
             <Text>{'📋'}</Text>

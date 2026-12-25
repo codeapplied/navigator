@@ -1,7 +1,7 @@
 {
   "name": "parking-band",
   "version": "0.1.0",
-  "description": "Parking box (navigator #397, #401, #1318): the chat's trail of detours from its own 📍 lines, one 📍 segment in the band that opens the trail pane",
+  "description": "Parking box (navigator #397, #401, #1318, #1319): the chat's trail of detours from its own 📍 lines, and the one band line: 📍, 🪤 and 📋, each opening its mod's pane",
   "author": {
     "name": "codeapplied"
   }

@@ -12,6 +12,7 @@ const engine = (on: any) => {
   on('store.get', (_$: any, e: any) => ({ value: store.get(e.key) }))
   on('store.set', (_$: any, e: any) => (store.set(e.key, e.value), { value: undefined }))
   on('clock.now', () => ({ value: 0 }))
+  on('session.start', (_$: any, e: any) => e)
   on('prompt.submit', (_$: any, e: any) => (submitted.push(e.text), { text: e.text }))
   on('ui.render', { component: 'AbovePrompt' }, () => ({ type: 'engine', ref: 0 }))
   on('agent.spawn', (_$: any, e: any) => (spawned.push(e), { model: e.model ?? 'haiku' }))
@@ -58,15 +59,14 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await texts(ui)).toContain('- a (new) → b')
   })
 
-  test(`the band shows one 📋 segment, the total and the report's age; a press opens the pane, no turn (${surface}, #1318)`, async ($, on) => {
-    const { store, opened, submitted } = engine(on)
-    expect(await labels(await band($, surface))).toEqual(['📋 not checked'])
+  test(`a stored report is published as the band's summary, which parking-band draws; no band row of its own (${surface}, #1319)`, async ($, on) => {
+    const { store } = engine(on)
+    const sets: any[] = []
+    on('state.set', async (_$: any, e: any, next: any) => (sets.push(e), next(e)))
     store.set('report', { text: REPORT, at: 0 })
-    const ui = await band($, surface)
-    expect(await labels(ui)).toEqual(['📋 1 waiting · just now'])
-    await ui.press({ key: 'waiting' })
-    expect(opened.map(o => o.id)).toEqual(['waiting'])
-    expect(submitted).toEqual([])
+    await $.session.start({ source: 'startup', cwd: '/home/joy/navigator' } as any)
+    expect(sets.filter(x => x.key === 'summary').at(-1)?.value).toEqual({ total: 1, at: 0 })
+    expect(await labels(await band($, surface))).toEqual([])
   })
 
   test(`a notice from any other agent reaches the chat (${surface})`, async ($, on) => {

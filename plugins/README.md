@@ -1,6 +1,6 @@
 # Band mods
 
-The mods that draw in the band above Claude's prompt, each a Claude Code plugin loaded from this folder. Each keeps one short segment there, all on one line, and a press on it opens the mod's own side pane, a tab beside the others (#1318). Claude Code docks a pane beside the chat in fullscreen from 110 columns, else above the prompt:
+The mods that draw in the band above Claude's prompt, each a Claude Code plugin loaded from this folder. The band is one line on a forest-green background, drawn by parking-band alone (#1319): Claude Code gives each mod its own band row, so parking-band draws all three pieces, reading the catch tray's and what's waiting's values (any mod may read another's), and the other two draw no band row. A press on a piece opens that mod's own side pane, a tab beside the others (#1318), on a darker green. A pane id or title changed in one mod changes in parking-band too. Claude Code docks a pane beside the chat in fullscreen from 110 columns, else above the prompt:
 
 - `parking-band/`: the Parking box, the chat's trail of detours (#397): `📍 <where now>`, the box in the Trail pane
 - `catch-tray/`: the catch tray, what Claude catches mid-task (#413): `🪤 New n · 👀 m`, the tray in the Catches pane

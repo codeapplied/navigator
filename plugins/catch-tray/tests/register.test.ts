@@ -85,17 +85,10 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(all).not.toContain('second one')
   })
 
-  test(`the band shows one 🪤 segment beside another mod's, and a press opens the tray pane, no turn (${surface}, #1318)`, async ($, on) => {
-    const { opened, submitted } = engine(on, { type: 'Text', props: {}, children: ['📍 no detours'] })
+  test(`the tray draws no band row of its own: parking-band draws its 🪤 piece (${surface}, #1319)`, async ($, on) => {
+    engine(on)
     await append(reply(CATCH), $)
-    const ui = await band($, surface)
-    expect(await labels(ui)).toEqual(['🪤 New 1'])
-    const all = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
-    expect(all).toContain('📍 no detours')
-    expect(all.join('\n')).not.toContain(NAME)
-    await ui.press({ key: 'tray' })
-    expect(opened.map(o => o.id)).toEqual(['catches'])
-    expect(submitted).toEqual([])
+    expect(await labels(await band($, surface))).toEqual([])
   })
 
   test(`with nothing caught the tray still shows its tabs and "Nothing new caught." (${surface})`, async ($, on) => {

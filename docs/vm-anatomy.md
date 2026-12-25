@@ -87,7 +87,7 @@ sequenceDiagram
   C->>H: SessionStart: work-guard (root) lists worktrees other running chats hold; a dead chat's claim passes on or is dropped (#355)
   C->>H: SessionStart: branch-report, navigator-refresh (fetch origin), account-switch-check, disk-space
   C->>C: loads managed + user settings, CLAUDE.md files, rules, output style, skill list
-  C->>C: plugins start: parking band, catch tray, what's waiting (one line above the prompt, each opening its side pane), account switch (status line, /account)
+  C->>C: plugins start: parking band (the one line above the prompt: 📍 🪤 📋, each opening its side pane), catch tray, what's waiting, account switch (status line, /account)
   J->>C: types "issue 366"
   C->>H: UserPromptSubmit: claude-waiting clear
   C->>C: Skill yaarjoy-navi-issue-start → start check (grilling, domain-modeling)

@@ -52,7 +52,9 @@ const SHOWN = 3
 const HELPERS = { plugin: 'catch-tray', key: 'helpers' } as const
 const FINISHED = { plugin: 'catch-tray', key: 'finished' } as const
 
-// The tray's pane (#1318): opened from the band's 🪤 segment, Esc closes it.
+// The tray's pane (#1318): opened from the band's 🪤 piece, which parking-band draws from HERE and SHARED
+// (#1319, the one band line); Esc closes it. Its background is the job seeker's pick (#1319, look 3).
+const PANE_BG = '#16261d'
 const TRAY_PANE = { id: 'catches', title: '🪤 Catches', columns: 64, closeOnEscape: true } as const
 
 const draftKey =(where: Where, name: string) => `${where}:${key(name)}`
@@ -258,31 +260,6 @@ export const register: Register = on => {
   // it one catch per line (a coloured dot, the name, its count, then 📝 👀 ✕ ✎), its 💡 tip dim beneath.
   // The note box opens under its row on ✎; a kept note shows in italics there. At most SHOWN catches,
   // then `+n more`, which shows the rest until the tab changes.
-  // The band keeps one short segment, on one line with the other mods' (#1318, reversing #429's tray in
-  // the band): the New count, amber while any wait, the Watching count, ⏳ while a helper files. A press
-  // opens the tray pane; no turn, nothing typed (#438).
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    const drawn = await next(e)
-    if (e.props.hasSurvey) return drawn
-    // The engine's own band is empty without a survey: only another mod's tree is kept.
-    const below = drawn && (drawn as any).type !== 'engine' ? drawn : null
-    const { Box, Text, Button } = $.ui.resolve(e) as any
-    const here: Catch[] = (await $.state.get(HERE)).value ?? []
-    const shared = (await $.state.get(SHARED)).value ?? { watched: [] }
-    const fresh = here.filter(c => c.status !== 'filed').length
-    const filing = here.some(c => c.status === 'filing') || shared.watched.some((w: Watched) => w.status === 'filing')
-    const label = `🪤 New ${fresh}${shared.watched.length ? ` · 👀 ${shared.watched.length}` : ''}${filing ? ' ⏳' : ''}`
-    return (
-      <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
-        <Box flexDirection="row">
-          {fresh ? <Text color={AMBER}>{'● '}</Text> : null}
-          <Button key="tray" plain dimColor={!fresh} label={label} onPress={() => void $.ui.open(TRAY_PANE)} />
-        </Box>
-        {below}
-      </Box>
-    )
-  })
-
   // The tray pane (#1318): what the band drew before. Claude Code docks it beside the chat in fullscreen
   // from 110 columns, else above the prompt (#429 moved it out of a pane for that move; the band's
   // 🪤 segment now stays put while the pane moves).
@@ -408,7 +385,7 @@ export const register: Register = on => {
     }
 
     return (
-      <Box flexDirection="column" width={W}>
+      <Box flexDirection="column" width={W} backgroundColor={PANE_BG}>
         <Box flexDirection="column" width={W} borderStyle="round" borderDimColor paddingX={1}>
           <Box flexDirection="row" flexWrap="wrap">
             <Text>{'🪤 '}</Text>

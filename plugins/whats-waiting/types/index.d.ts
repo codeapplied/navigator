@@ -12,6 +12,9 @@ declare module 'claude-code' {
       open: boolean
       // Why the last Check gave no report, shown until the next try.
       warn: string | null
+      // What the band's 📋 piece shows, read by parking-band, which draws the one band line (#1319):
+      // the last report's waiting total and when it was taken, or null before any report.
+      summary: { total: number; at: number } | null
     }
   }
 }
