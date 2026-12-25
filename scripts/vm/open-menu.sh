@@ -49,9 +49,11 @@ letgo() { local c; for c in $(others); do tmux_ detach-client -t "$c"; done; }
 
 if [ "$cmd" = pick ]; then
   elsewhere=$(others | wc -l)
+  # Warning lines are plain items that do nothing: a name starting with "-" (tmux's disabled item) is
+  # read as a flag when it comes first, and the menu never draws (PR #1309).
   warn=()
-  if [ "$sid" != "$mysid" ] && [ "$elsewhere" -gt 0 ]; then warn+=("-⚠ open in another tab: it moves from there" "" ""); fi
-  if [ -n "$alone" ] && [ "$sid" != "$mysid" ]; then warn+=("-  h leaves its tab empty: that tab closes" "" ""); fi
+  if [ "$sid" != "$mysid" ] && [ "$elsewhere" -gt 0 ]; then warn+=("⚠ open in another tab: it moves from there" "" ""); fi
+  if [ -n "$alone" ] && [ "$sid" != "$mysid" ]; then warn+=("⚠ h leaves its tab empty: that tab closes" "" ""); fi
   q() { printf "run-shell \"'%s' do %s '%s' '%s'\"" "$SELF" "$1" "$target" "$client"; }
   if [ -n "${OPEN_MENU_DRY:-}" ]; then printf '%s\n' "${warn[@]}" | grep -v '^$'; exit 0; fi
   tmux_ display-menu -c "$client" -T "#[align=centre]Open $sname" "${warn[@]}" \
