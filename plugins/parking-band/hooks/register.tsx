@@ -32,7 +32,7 @@ const TRAY_SHARED = { plugin: 'catch-tray', key: 'shared' } as const
 const WAIT_HELPER = { plugin: 'whats-waiting', key: 'helper' } as const
 const WAIT_WARN = { plugin: 'whats-waiting', key: 'warn' } as const
 const WAIT_SUMMARY = { plugin: 'whats-waiting', key: 'summary' } as const
-// The job seeker's pick of background (#1319, look 3: forest green): the band, then every pane.
+// Backgrounds: the band black (the job seeker's ask, 2026-12-25); every pane dark green (#1319, look 3).
 const BAND_BG = '#000000' // black, the job seeker's ask (2026-12-25), replacing look 3's forest green
 const PANE_BG = '#16261d'
 
@@ -144,7 +144,7 @@ export const register: Register = on => {
   // was filed with no 📍 line); 🪤 the tray's New and Watching counts, read from catch-tray's values;
   // 📋 the last report's total and age, read from whats-waiting's. Any mod may read another's values, and
   // a read while drawing redraws when they change. A press opens that mod's pane (its id): no turn,
-  // nothing typed (#438). On the job seeker's pick of background (look 3, forest green).
+  // nothing typed (#438). On a black background (the job seeker's ask, 2026-12-25).
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const drawn = await next(e)
     if (e.props.hasSurvey) return drawn
