@@ -38,7 +38,7 @@ The lead writes `applications.stage` and the `S<n> done` line. <Or: this worker 
 
 ## Rules
 - Write only your output file and `<job folder>/notes/<piece>.md`. No installs. <piece-specific write limits>
-- Notes: anything you would have filed or fixed goes in `notes/<piece>.md`, one line each with the time. Fix nothing mid-run outside your piece; your own catch-tray notes end with your chat.
+- Notes: anything you would have filed or fixed, and every side note you would have shown in a catch tray, goes in at once (a crash loses none): `bun scripts/vm/note.ts add "<job folder>" <piece> worker "<what happened>" --cause "<cause>" --suggestion "<suggestion>" --evidence "<evidence>"`, time read from the clock. A line the job seeker opens with `📝` is logged the same way with `job-seeker` in place of `worker`, word for word, and never acted on. Fix nothing outside your piece mid-run (#1287 D11, #1299).
 - Every send, upload and Submit is confirmed by the job seeker, typed in your own pane, on its exact text.
 - Need something? Ask the lead by SendMessage (check first: `bun scripts/vm/family.ts check <lead pane> message`). If no chat can answer, ask the job seeker in your own pane and send the lead `human needed here: <your label>`. One question per reply, its recommended answer under **Reply with:**.
 - A logged-in page goes in the shared Chrome in a tab of your own, closed when done (`yaarjoy-navi-browser`, load it before the first browser action).
