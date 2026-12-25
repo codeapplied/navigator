@@ -2,8 +2,8 @@
 // the prompt box; it changes the band itself, or hands the work to a background helper and shows the
 // result in the band.
 //
-// Parking box band (navigator #397, #401): the chat's trail of detours, drawn above the prompt inside
-// Claude's own screen, so tmux zoom, splits and windows never hide it. Built only from the 📍 lines in
+// Parking box (navigator #397, #401): the chat's trail of detours, inside Claude's own screen, so tmux
+// zoom, splits and windows never hide it: one 📍 segment in the band, the whole box in its pane (#1318). Built only from the 📍 lines in
 // this chat's replies ($.session.messages): no file, nothing from GitHub or other chats. The full box shows
 // from the chat's start, `no detours` until the first (#410); all done and back on A, one calm line.
 // The 📍 line forms reach Claude from ~/.claude/rules/parking-band.md, not from a prompt.compose hook:
@@ -19,6 +19,9 @@ import type { Register } from 'claude-code'
 
 import { box, type Seg } from './frame'
 import { KEPT, build, pinLines, ref, returnNote, switchNote, trailTexts, unpinnedFilings, type Node, type Trail } from './trail'
+
+// The trail's pane (#1318): opened from the band's 📍 segment, Esc closes it.
+const TRAIL_PANE = { id: 'trail', title: '📍 Trail', columns: 64, closeOnEscape: true } as const
 
 let lines: string[] = []
 let filed: number[] = [] // issues filed in a reply with no 📍 line (#407)
@@ -117,17 +120,32 @@ export const register: Register = on => {
     return r
   })
 
-  // Another mod's band (the catch tray, #413) is drawn above the box, whichever runs
-  // first (#429).
+  // The band keeps one short segment, on one line with the other mods' (#1318, reversing #397/#401's
+  // whole box in the band): where the chat is now, and ⚠ while an issue was filed with no 📍 line. A press
+  // opens the trail pane; it starts no turn and types nothing (#438).
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const drawn = await next(e)
     if (e.props.hasSurvey) return drawn
     const below = drawn && (drawn as any).type !== 'engine' ? drawn : null
+    const { Box, Button } = $.ui.resolve(e)
     const t = build(lines)
+    const at = t.current ? (t.current === t.root ? 'A' : ref(t.current)) : 'no detours'
+    const flag = filed.length ? ` ⚠ filed #${filed.join(', #')}` : returned ? ' ↩' : picked ? ' · switching' : ''
+    return (
+      <Box flexDirection="row" flexWrap="wrap" columnGap={3} width={e.props.bodyColumns}>
+        <Button key="trail" plain label={`📍 ${at}${flag}`} onPress={() => void $.ui.open(TRAIL_PANE)} />
+        {below}
+      </Box>
+    )
+  })
 
+  // The trail pane (#1318): the whole box the band drew before, at the pane's width. Claude Code docks it
+  // beside the chat in fullscreen from 110 columns, else above the prompt.
+  on('ui.render', { component: 'Pane', requestId: TRAIL_PANE.id }, async ($, e) => {
+    const t = build(lines)
     const { Box, Text, Link, Button } = $.ui.resolve(e)
-    const W = e.props.bodyColumns
-    // (3) A click on an open row that isn't the current one marks it in the band; nothing is typed. A
+    const W = Math.max(20, e.props.bodyColumns ?? 60)
+    // (3) A click on an open row that isn't the current one marks it in the pane; nothing is typed. A
     // second click on it takes the mark back.
     const switchTo = (n: Node) => () => {
       picked = picked === n.name ? null : n.name
@@ -143,7 +161,6 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column" width={W}>
-        {below}
         {box(t, W, { filed, returned, picked }).map((segs, i) => (
           <Box key={`b${i}`} flexDirection="row">
             {segs.map((s, j) => paint(s, `${i}.${j}`))}

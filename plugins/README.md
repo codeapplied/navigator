@@ -1,10 +1,10 @@
 # Band mods
 
-The mods that draw in the band above Claude's prompt, each a Claude Code plugin loaded from this folder:
+The mods that draw in the band above Claude's prompt, each a Claude Code plugin loaded from this folder. Each keeps one short segment there, all on one line, and a press on it opens the mod's own side pane, a tab beside the others (#1318). Claude Code docks a pane beside the chat in fullscreen from 110 columns, else above the prompt:
 
-- `parking-band/`: the Parking box, the chat's trail of detours (#397)
-- `catch-tray/`: the catch tray, what Claude catches mid-task (#413)
-- `whats-waiting/`: the Check button, the what's-waiting report on demand as one counts line a click expands (#553)
+- `parking-band/`: the Parking box, the chat's trail of detours (#397): `📍 <where now>`, the box in the Trail pane
+- `catch-tray/`: the catch tray, what Claude catches mid-task (#413): `🪤 New n · 👀 m`, the tray in the Catches pane
+- `whats-waiting/`: the what's-waiting report on demand (#553): `📋 n waiting · <age>`, Check and the report in its pane
 
 Other mods here:
 
@@ -12,7 +12,7 @@ Other mods here:
 
 ## The band rule (#438)
 
-A band button never starts a turn in the chat and never touches the prompt box. It changes the band itself, or hands the work to a background helper (a subagent) and shows the result in the band. Claude hears of a band change with the job seeker's next prompt, as context beside it.
+A band or pane button never starts a turn in the chat and never touches the prompt box. It changes the band itself, or hands the work to a background helper (a subagent) and shows the result in the band. Claude hears of a band change with the job seeker's next prompt, as context beside it.
 
 - No `$.prompt.submit` and no `$.prompt.fill` from a band button.
 - A helper's finished notice is kept out of the chat by the mod that started it (a `prompt.submit` hook that drops it).

@@ -2,7 +2,7 @@
 // the prompt box; it changes the band itself, or hands the work to a background helper and shows the
 // result in the band.
 //
-// What's waiting (navigator #553): a Check button in the band. A press hands the run to the `whats-waiting`
+// What's waiting (navigator #553): a 📋 segment in the band opens its pane (#1318), which holds the Check button. A press hands the run to the `whats-waiting`
 // agent (Haiku) as a background helper; its report fills the band as one counts line, and a click on the
 // line opens the full report. On demand only: no timer. Report only: nothing is fixed or removed.
 // - The counts are counted from the report's lines here (report.ts), never taken from the helper's word.
@@ -13,7 +13,7 @@
 // After a change here merges, run scripts/vm/band-update.sh (#411).
 import type { Register } from 'claude-code'
 
-import { LOST_MS, PROMPT, age, countsLine, ist, parseReport, settle, type Report } from './report'
+import { LOST_MS, PROMPT, age, countsLine, ist, parseReport, settle, waitingTotal, type Report } from './report'
 
 const AMBER = '#e6c83c'
 const GREEN = '#50c878'
@@ -23,6 +23,20 @@ const HELPER = { plugin: 'whats-waiting', key: 'helper' } as const
 const FINISHED = { plugin: 'whats-waiting', key: 'finished' } as const
 const OPEN = { plugin: 'whats-waiting', key: 'open' } as const
 const WARN = { plugin: 'whats-waiting', key: 'warn' } as const
+
+// The pane (#1318): opened from the band's 📋 segment, Esc closes it.
+const WAITING_PANE = { id: 'waiting', title: "📋 What's waiting", columns: 64, closeOnEscape: true } as const
+
+// What the band segment and the pane both draw from.
+async function view($: any) {
+  const now = await $.clock.now()
+  const held = (await $.state.get(HELPER)).value ?? null
+  const helper = held && now - held.at < LOST_MS ? held : null
+  const open: boolean = (await $.state.get(OPEN)).value ?? false
+  const warn: string | null = (await $.state.get(WARN)).value ?? null
+  const report = ((await $.store.get('report')) as Report | undefined) ?? undefined
+  return { now, helper, open, warn, report, sections: parseReport(report?.text) }
+}
 
 // The press: one helper at a time; no turn in the chat.
 async function check($: any) {
@@ -76,25 +90,35 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // The band keeps one short segment, on one line with the other mods' (#1318): ⏳ while checking, else
+  // how many things wait and how old the report is, ⚠ on a failed run. A press opens the pane; no turn.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const drawn = await next(e)
     if (e.props.hasSurvey) return drawn
     // The engine's own band is empty without a survey: only another mod's tree is kept.
     const below = drawn && (drawn as any).type !== 'engine' ? drawn : null
-    const { Box, Text, Button } = $.ui.resolve(e) as any
-    const W = e.props.bodyColumns
-    const now = await $.clock.now()
-    const held = (await $.state.get(HELPER)).value ?? null
-    const helper = held && now - held.at < LOST_MS ? held : null
-    const open: boolean = (await $.state.get(OPEN)).value ?? false
-    const warn: string | null = (await $.state.get(WARN)).value ?? null
-    const report = ((await $.store.get('report')) as Report | undefined) ?? undefined
-    const sections = parseReport(report?.text)
+    const { Box, Button } = $.ui.resolve(e) as any
+    const { now, helper, warn, report, sections } = await view($)
+    const label = helper
+      ? '📋 ⏳ checking…'
+      : `📋 ${sections && report ? `${waitingTotal(sections)} waiting · ${age(report.at, now)}` : 'not checked'}${warn ? ' ⚠' : ''}`
+    return (
+      <Box flexDirection="row" flexWrap="wrap" columnGap={3} width={e.props.bodyColumns}>
+        <Button key="waiting" plain label={label} onPress={() => void $.ui.open(WAITING_PANE)} />
+        {below}
+      </Box>
+    )
+  })
 
+  // The pane (#1318): what the band drew before, Check, the counts line and the full report under it.
+  on('ui.render', { component: 'Pane', requestId: WAITING_PANE.id }, async ($, e) => {
+    const { Box, Text, Button } = $.ui.resolve(e) as any
+    const W = Math.max(20, e.props.bodyColumns ?? 60)
+    const { now, helper, open, warn, report, sections } = await view($)
     const lines = (report?.text ?? '').split('\n')
     return (
       <Box flexDirection="column" width={W}>
-        <Box flexDirection="column" width={W} borderStyle="round" borderDimColor paddingX={1}>
+        <Box flexDirection="column" width={W} paddingX={1}>
           <Box flexDirection="row" gap={1}>
             <Text>{'📋'}</Text>
             {helper ? (
@@ -117,7 +141,6 @@ export const register: Register = on => {
               })
             : null}
         </Box>
-        {below}
       </Box>
     )
   })
