@@ -26,7 +26,7 @@ on 2026-09-28 (#63).
   from an official body: IIT Madras `ranked #1 in India (Govt. of India NIRF,
   2019–2025)`, IIM Udaipur `AACSB-accredited`; the range must include the
   degree year and match the latest NIRF edition (recheck nirfindia.org once
-  NIRF 2026 is out), and each gloss cites its ranking or accreditation Fact.
+  NIRF 2026 is out), and each gloss cites its source: a `benchmark` row (source and date; NIRF since 2026-12-25) or the accreditation Fact.
   *Both:* no entrance-exam scores (CAT percentile, JEE rank: the job seeker,
   2026-11-29, #1035, "remove both, cat percentile and jee rank"), and an
   institution gloss goes on its degree line.

@@ -320,6 +320,7 @@ Views, confirmed rows only. The builder never queries a base table directly:
 - `builder_framing`: a saved Framing's Bullets, confirmed Facts only
 - `builder_workstream`: a Workstream's confirmed Facts
 - `builder_viewpoint`, `builder_goal`: confirmed viewpoints (with `stance`, `endorsement`, speaker and source) and goals
+- `benchmark` (the one base table the builder reads, read-only): outside facts with their source and date, the expert half of a Document (`yaarjoy-navi-write`, Two halves); they carry no confirm gate and are never printed as the job seeker's
 - `builder_viewpoint_fact`: a confirmed viewpoint's links to confirmed Facts (#1103)
 - `builder_defence_card`: confirmed defence cards (#1185)
 - `builder_line_evidence`, `builder_line_drill`, `builder_line_recompute`: every
