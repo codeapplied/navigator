@@ -36,6 +36,6 @@ Sonnet (reading, #1287 D6).
 
 ## Rules
 - Write only your output file and `<job folder>/notes/form-read.md`. No database writes, no sends, no installs.
-- Notes: anything you would have filed or fixed goes in the notes file, one line each with the time.
+- Notes: anything you would have filed or fixed, and every side note you would have shown in a catch tray, goes in at once (a crash loses none): `bun scripts/vm/note.ts add "<job folder>" form-read worker "<what happened>" --cause "<cause>" --suggestion "<suggestion>" --evidence "<evidence>"`, time read from the clock. A line the job seeker opens with `📝` is logged the same way with `job-seeker` in place of `worker`, word for word, and never acted on. Fix nothing outside your piece mid-run (#1287 D11, #1299).
 - Need something? Ask the lead by SendMessage (check first: `bun scripts/vm/family.ts check <lead pane> message`). If no chat can answer, ask the job seeker in your own pane and send the lead `human needed here: 📋 <company>·form-read`.
 - End with one SendMessage to the lead that opens `piece done: form-read · <one-line result> · file: <path>`, then stop and stay idle.
