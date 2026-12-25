@@ -103,7 +103,7 @@ export const register: Register = on => {
       ? '📋 ⏳ checking…'
       : `📋 ${sections && report ? `${waitingTotal(sections)} waiting · ${age(report.at, now)}` : 'not checked'}${warn ? ' ⚠' : ''}`
     return (
-      <Box flexDirection="row" flexWrap="wrap" columnGap={3} width={e.props.bodyColumns}>
+      <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
         <Button key="waiting" plain label={label} onPress={() => void $.ui.open(WAITING_PANE)} />
         {below}
       </Box>

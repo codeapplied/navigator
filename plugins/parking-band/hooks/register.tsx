@@ -132,7 +132,7 @@ export const register: Register = on => {
     const at = t.current ? (t.current === t.root ? 'A' : ref(t.current)) : 'no detours'
     const flag = filed.length ? ` ⚠ filed #${filed.join(', #')}` : returned ? ' ↩' : picked ? ' · switching' : ''
     return (
-      <Box flexDirection="row" flexWrap="wrap" columnGap={3} width={e.props.bodyColumns}>
+      <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
         <Button key="trail" plain label={`📍 ${at}${flag}`} onPress={() => void $.ui.open(TRAIL_PANE)} />
         {below}
       </Box>

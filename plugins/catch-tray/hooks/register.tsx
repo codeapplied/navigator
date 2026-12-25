@@ -269,11 +269,11 @@ export const register: Register = on => {
     const { Box, Text, Button } = $.ui.resolve(e) as any
     const here: Catch[] = (await $.state.get(HERE)).value ?? []
     const shared = (await $.state.get(SHARED)).value ?? { watched: [] }
-    const fresh = here.filter(c => c.status === 'open').length
+    const fresh = here.filter(c => c.status !== 'filed').length
     const filing = here.some(c => c.status === 'filing') || shared.watched.some((w: Watched) => w.status === 'filing')
     const label = `🪤 New ${fresh}${shared.watched.length ? ` · 👀 ${shared.watched.length}` : ''}${filing ? ' ⏳' : ''}`
     return (
-      <Box flexDirection="row" flexWrap="wrap" columnGap={3} width={e.props.bodyColumns}>
+      <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
         <Box flexDirection="row">
           {fresh ? <Text color={AMBER}>{'● '}</Text> : null}
           <Button key="tray" plain dimColor={!fresh} label={label} onPress={() => void $.ui.open(TRAY_PANE)} />
