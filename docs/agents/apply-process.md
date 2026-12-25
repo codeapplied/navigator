@@ -10,7 +10,7 @@ The job seeker's own order (2026-12-23, SigNoz, Application 119), locked as W1 o
 - **The done line names its rule** (#1272): each "S<n> done" line also names the rule it checked, as the file and section from the Rules column ("S4 done: 5 answers approved; checked form-answer.md, Pay questions"), so a reader can tell the check ran against a rule and not by feel.
 - **The stage is stored**: `applications.stage` (S0-S6) holds each open Job's current stage and is set when its "S<n> done" line is written (#1259). A row for a person has `kind = 'person'` and no stage; every count of Jobs reads `WHERE kind = 'job'`.
 - **No fit word before S1**: S0 reports what the source shows (roles, poster, link), never which role fits; fit is judged only after the posting is studied (`docs/agents/job-needs.md`, Qualify step 5: never by title, 2026-12-24).
-- **First line of each reply** names the workflow and stage ("W1 · S2, SigNoz").
+- **First line of each reply** is the state line (State line, below).
 
 ## Job chats
 
@@ -24,6 +24,15 @@ One chat per Job, a light desk beside it (#1270; the job seeker, 2026-12-24: "on
 - **Notes** (#1299, #1287 D11): every worker, and the lead, logs what it would have filed or fixed with `scripts/vm/note.ts add` into `<job folder>/notes/<piece>.md` as it happens; a line the job seeker opens with `📝` is logged word for word and never acted on; nothing is fixed mid-run. After Submit, before the `job done:` line, the lead runs `note.ts merge`, shows the one merged table, clarifies each row with the job seeker one at a time, files accepted rows (`yaarjoy-navi-issue-file`) and puts declined ones on `/home/joy/navigator-data/notes-dropped.md` with the reason. Rules: `docs/agents/pieces/README.md`, Notes.
 - **Its end**, after S6 or at a skip: the summary line `job done: <company> · <role> · <applied | skipped: reason> · Application <id> · next: <W2 follow-ups>` goes in the Application's `notes`, then up to the desk: `bun scripts/vm/family.ts parent` names it, `family.ts check <its pane> message`, then SendMessage. A refusal (a chat resumed after a crash is no longer the one the launch record names): the summary goes in the last reply instead, for the job seeker to read. Any cleanup it needs the job seeker's yes for (a delete, closing a review page) is asked in its own pane before the summary goes up, since a yes typed in the desk is not one. The desk then closes it, keeping the job seeker in the loop (the job seeker, 2026-12-25: "you can cordinate, control the child pane keeping me loop"): `bun scripts/vm/family.ts exit <its pane>`, allowed once the job chat is idle and its saved chat holds the `job done:` SendMessage; the desk names the close in one line, then offers the next-jobs list's top line. A refusal: the desk says why and the job seeker types `/exit` in the job chat's pane.
 - **Size**: the desk stays under 100,000 tokens across one Job. Read it from the desk's newest saved-chat line: its `usage` input, cache-read and cache-creation tokens, summed.
+
+## State line
+
+(#1300, #1287 D16.) The first line of every reply of a desk, lead, job chat or worker, so the job seeker sees each chat's state on phone, web and VS Code: `<state> · <label> · W1 S<n>: <what>`.
+
+- **State**: `⏳ needs you` (a question, a go, a step only they can do), `⚙ working`, or `✅ done` (its `what` is the output file or result).
+- **Label**: the chat's own name, the one in its pane border (`💼 <company>·<role>` for a job chat, `<emoji> <company>·<piece>` for a worker).
+- **Example**: `⏳ needs you · 💼 SigNoz·PM · W1 S4: approve answer 2`.
+- **A push per wait**: when a chat turns to `⏳ needs you`, it sends one `PushNotification` first, under 200 characters: its label and what it needs. Claude Code skips it while the job seeker is at the terminal, so it reaches the phone only when they are away (#1287 O11). Not again for the same wait.
 
 ## Stages
 

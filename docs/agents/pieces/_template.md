@@ -37,6 +37,7 @@ The lead writes `applications.stage` and the `S<n> done` line. <Or: this worker 
 <Sonnet to read and search, Opus to write and judge (#1287 D6)>
 
 ## Rules
+- State line (#1300): open every reply with `[⏳ needs you / ⚙ working / ✅ done] · [your label] · W1 S[n]: [what]`. When you turn to `⏳ needs you`, send one `PushNotification` first (under 200 characters: your label and what you need), once per wait.
 - Write only your output file and `<job folder>/notes/<piece>.md`. No installs. <piece-specific write limits>
 - Notes: anything you would have filed or fixed, and every side note you would have shown in a catch tray, goes in at once (a crash loses none): `bun scripts/vm/note.ts add "<job folder>" <piece> worker "<what happened>" --cause "<cause>" --suggestion "<suggestion>" --evidence "<evidence>"`, time read from the clock. A line the job seeker opens with `📝` is logged the same way with `job-seeker` in place of `worker`, word for word, and never acted on. Fix nothing outside your piece mid-run (#1287 D11, #1299).
 - Every send, upload and Submit is confirmed by the job seeker, typed in your own pane, on its exact text.
