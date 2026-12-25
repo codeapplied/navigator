@@ -22,6 +22,7 @@ have changed since you last read it.
 | `case_study` | Sent | markdown | `data/documents/` |
 | `proposal_letter` | Sent | plain text | the log ([freelance.md](../../../docs/archive/gig/write-freelance.md)) |
 | `platform_profile` | Sent | markdown, one heading per profile field | `data/documents/` ([freelance.md](../../../docs/archive/gig/write-freelance.md)) |
+| `booking_page` | Sent | rich text typed into the booking page editor | the log, on the standing "Booking page" Application ([booking-page.md](booking-page.md)) |
 | `story_card` | Private | markdown | `data/documents/` |
 | `gap_report` | Private | markdown | `data/documents/` |
 
@@ -51,8 +52,9 @@ or create it now:
 - **Outreach or a letter with no Job**: status `prospect`, the company,
   `job_title` naming the approach ("Outreach: Head of Growth"), and `job_url`
   set to the careers page when known.
-- **LinkedIn copy or the Base Resume**: `standingApplication(db,
-  "linkedin" | "standalone_resume", <now>)` (`scripts/documents/log.ts`).
+- **LinkedIn copy, the Base Resume or the booking page description**: `standingApplication(db,
+  "linkedin" | "standalone_resume" | "booking_page", <now>)` (`scripts/documents/log.ts`;
+  the booking page: `docs/agents/people-outreach.md`, The booking page).
 
 A Private Document needs none.
 

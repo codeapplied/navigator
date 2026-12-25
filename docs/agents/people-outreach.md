@@ -201,7 +201,7 @@ Draft the email only after touch 1 has settled: the toast or the sent tick seen 
 | Pending request found | The same as the plain request, saying it follows the connection request. |
 | None (Follow only) | The same as the plain request, naming no LinkedIn touch. |
 
-Every version ends with 20 minutes and "send me any two times, or a window". Each email is written from that person's page, by the angle note of step 3: its own quote, data point, matching Fact, question and subject line; only the ask and the signature repeat between people.
+Every version ends with 20 minutes, the booking page link (**The booking page**, below) and two times as the fallback: "pick a time here: <link>, or send me two times that suit you" (the job seeker, 2026-12-25; it replaces "send me any two times, or a window"). Each email is written from that person's page, by the angle note of step 3: its own quote, data point, matching Fact, question and subject line; only the ask and the signature repeat between people.
 
 **Links** (the job seeker, 2026-12-21): so the person and the job seeker can open each other's pages from the mail, the greeting's name links to the person's LinkedIn profile, and the words that point at their site or résumé ("your site", "your résumé") link to that page. The plain part writes each as `words (https://...)` like the signature, and the HTML links the same words. A LinkedIn message carries no link: the thread sits on their profile.
 
@@ -227,6 +227,24 @@ When a reply comes, the writer answers as the job seeker (a LinkedIn reply goes 
 | A referral | Thank them, offer a forwardable two-line blurb, ask whether to use their name, tell them what came of it. |
 | Silence | One follow-up (Shared rules, Follow-up). Then stop. |
 | A decline | One line of thanks. |
+
+**The booking page** (the job seeker, 2026-12-25): a Google Calendar appointment schedule on `joypalnavaneeth@gmail.com`, the one link every ask carries:
+
+```
+https://calendar.google.com/calendar/appointments/schedules/AcZssZ1mYCVQfUuNdWB82f4yWz3-V17UXaOU69ihOdOb_txDO5sLps7o1Le0IOlQJLOFiZOqMyW1xx7S
+```
+
+| Setting | Value | Set by |
+|---|---|---|
+| Title | Navaneeth: GTM, growth, next steps | the job seeker's pick |
+| Length, video | 20 minutes, Google Meet | the job seeker |
+| Hours (IST) | Mon–Fri 4–7am and 3–11pm; Sat 4–9am and 6pm–12am; Sun 12–2am and 6am–4pm (the Saturday night block runs on) | the job seeker: US evenings and India/Europe/Africa days |
+| Window | 45 days ahead, 10 hours' notice (so the 4am slots can't be booked overnight), 20 minutes between calls, no daily cap | the job seeker; notice raised on the expert review, 2026-12-25 |
+| Booking form | name, email, phone (optional), "What would you like to cover? (Your LinkedIn or company helps me prepare.)" (optional) | the job seeker; the question from the expert review |
+| Description | kind `booking_page` in `sent_document`, on the standing "Booking page" Application (`standingApplication(db, "booking_page", …)`) | written by `/yaarjoy-navi-write` ([booking-page.md](../../.claude/skills/yaarjoy-navi-write/booking-page.md)), approved on the page |
+
+- No API reaches it: neither the Calendar API nor Google's Calendar MCP has appointment schedules (checked 2026-12-25). Edit it in the job seeker's Chrome (`yaarjoy-navi-browser`); the editor's gotchas are there.
+- A booking lands as an event with a Meet link on that calendar and a mail to the Gmail inbox, so no invite is made by hand: read the booking mail at the daily check and put the time in the `applications` row's notes. **The invite** below is for a person who sends times instead.
 
 **The invite** (#1201): the one calendar is `joypalnavaneeth@gmail.com`, the video is Google Meet, and Calendly, Topmate and any later tool sync into that calendar so times never clash (the job seeker, 2026-12-20). Claude has no calendar API sign-in (the Gmail sign-in has no Calendar scope; #1204; adding one: `.claude/rules/mail.md`, Google access beyond mail), so it makes the event by the "add event" page in the job seeker's own signed-in Chrome, on the job seeker's word ("you do it for me", 2026-12-20):
 

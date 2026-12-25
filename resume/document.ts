@@ -10,6 +10,7 @@ export const DOCUMENT_KINDS = [
   "case_study",
   "proposal_letter",
   "platform_profile",
+  "booking_page",
   "story_card",
   "gap_report",
 ] as const;

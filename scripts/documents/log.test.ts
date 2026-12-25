@@ -106,6 +106,10 @@ test("standingApplication creates the standing prospect once and reuses it", () 
   expect(db.query("SELECT company, job_title, status, job_url, created_at FROM applications WHERE id = ?").get(b)).toEqual({
     company: "(standalone)", job_title: "Standalone Resume", status: "prospect", job_url: null, created_at: "2026-09-24T10:00:00Z",
   });
+  const c = standingApplication(db, "booking_page", "2026-12-25T02:24:00Z");
+  expect([a, b]).not.toContain(c);
+  expect(standingApplication(db, "booking_page", "2026-12-26T10:00:00Z")).toBe(c);
+  expect(db.query("SELECT company, job_title FROM applications WHERE id = ?").get(c)).toEqual({ company: "Google Calendar", job_title: "Booking page" });
 });
 
 test("factsSnapshot takes each confirmed Fact's statement, ownership and numbers, and refuses an unconfirmed one", () => {

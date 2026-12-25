@@ -316,11 +316,13 @@ export function markSent(db: Database, id: number, sentAt: string, opts: { draft
   if (exists.application_id != null) removeSentDraft(draftTarget("job", exists.application_id), opts.draft ?? exists.path, opts.draftsRoot);
 }
 
-// The two Sent Documents that belong to no company: each gets one standing
-// prospect Application, created on first use.
+// The Sent Documents that belong to no company: each gets one standing
+// prospect Application, created on first use. The booking page is the public
+// Google Calendar appointment page linked from outreach asks (2026-12-25).
 const STANDING = {
   linkedin: { company: "LinkedIn", jobTitle: "Profile copy" },
   standalone_resume: { company: "(standalone)", jobTitle: "Standalone Resume" },
+  booking_page: { company: "Google Calendar", jobTitle: "Booking page" },
 } as const;
 
 function findStanding(db: Database, which: keyof typeof STANDING): number | null {
