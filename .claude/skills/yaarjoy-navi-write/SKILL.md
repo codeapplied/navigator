@@ -154,8 +154,9 @@ in one Read-back; a keyword is Gap or "stays off" only after that finds nothing.
 a skill there is background only (tier c), so it is no Gap, and its line asks the job seeker
 for an episode that would show it. Also read
 `builder_attribute` in full, the learnings (`builder_context`,
-`section='learned'`), `builder_viewpoint`, `builder_goal` and
-`builder_linkable_artifact`.
+`section='learned'`), `builder_viewpoint`, `builder_goal`,
+`builder_linkable_artifact` and `benchmark` (outside facts with their source and
+date: the expert's half, [Two halves](#two-halves)).
 
 Done when:
 - all four Sections have been read (an empty one is a seen-and-decided
@@ -304,6 +305,7 @@ Show the job seeker the Document, with:
 - the findings you accepted
 - the brief (step 2): who, what, where, beside the voice register line
 - the voice register and the exemplar chunk ids used (step 6, Voice)
+- **what the expert half added** ([Two halves](#two-halves)): each outside fact with its source and date, and each thing added that the job seeker did not ask for, one line each with why
 - for a Resume: everything above goes on the review page, not in chat
   (once a chat table stood in for it, #1163). Proof: `ls -l` on the page file
   `review-page.ts` wrote shows it exists and is not empty, and the page is open
@@ -444,6 +446,19 @@ send left unrecorded: find what went out and record it before moving on.
 
 Done when a Sent Document has its `sent_document` row, or a Private
 Document has its file.
+
+## Two halves
+
+Every Document, and every message, page or answer written for the job seeker (Resume, outreach, replies, LinkedIn, booking pages, forms, interviews, and any kind not named here), is two halves joined. The job seeker, 2026-12-25: "I gave my information and i keep adding to the knowledge base about me and my experience. The other half which an expert would do that i am not mentioning here should be done by you. filling between the stories. being me as but at an expert and advanced level".
+
+| Half | What it holds | Where it comes from | Rule |
+|---|---|---|---|
+| The job seeker's | what they did, owned, learned, want: Facts, claims, viewpoints, goals, their words | the Portfolio (`builder_*` views), confirmed by Read-back | never printed past what a confirmed Fact or a picked scenario holds |
+| The expert's | what an expert in their seat would bring: public facts (rankings, accreditations, company and market data), how the field works, the reader's context, structure and framing, and what the job seeker did not ask for | `benchmark` rows, research with sources, outside knowledge ([Scenario method](#scenario-method), step 1) | a public fact carries its source and date (a `benchmark` row when it will be reused); never written as the job seeker's own result; a claim about the job seeker still needs their pick |
+
+- **Fill between the stories:** join the Facts with the context a reader needs (why it mattered, what is usual for that role, company stage and year), so the piece reads as one account, not a list.
+- **Be the advanced version of them:** decide what an expert would add that was not asked for (a signal, a structure, a guardrail, a missing step), add it, and name it in the show-it message (step 8) with its reason. The job seeker keeps the final word.
+- **Outside facts are not Read-back material:** a fact anyone can check (a school's rank, an accreditation) is a `benchmark` row with its source and date, not a Fact for the job seeker to confirm (2026-12-25: NIRF moved to `benchmark`).
 
 ## Scenario method
 

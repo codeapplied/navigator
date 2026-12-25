@@ -42,7 +42,7 @@ The text and the settings work together; check both when writing a page:
 - **Booking question:** one, optional, so the call starts prepared.
 - **Notice:** long enough that the earliest slot can't be booked while the job seeker sleeps (10 hours on the live page).
 - **Reminders:** not offered on this account (checked 2026-12-25); the What to expect line carries the "how to move it" instead.
-- **Before calling a page done:** a test booking from a second account shows what the guest receives. Done 2026-12-25 from `joypal.careers@outlook.in`: the guest's event is titled "<page title> (<guest name>)"; the invite carries the Meet link, the booking answers under "Booked by" and the whole description; its plain-text part drops the links (the HTML part was not read); Google sends two mails per booking and per cancel. Cancel a test from the host calendar's event ("Cancel appointment"): the guest link, opened signed in as the host, offers only booking another.
+- **Before calling a page done:** a test booking from a second account shows what the guest receives. Done 2026-12-25 from `joypal.careers@outlook.in`: the guest's event is titled "<page title> (<guest name>)"; the invite carries the Meet link, the booking answers under "Booked by" and the whole description; its plain-text part drops the links, and its HTML part keeps all of them (read in Gmail, 2026-12-25, each behind Google's link redirect); Google sends two mails per booking and per cancel. Cancel a test from the host calendar's event ("Cancel appointment"): the guest link, opened signed in as the host, offers only booking another.
 
 ## Typing it into the page
 
