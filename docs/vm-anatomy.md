@@ -183,7 +183,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 <!-- vm-anatomy:skills-project -->
 | Name | What | Why | Used by |
 |---|---|---|---|
-| `yaarjoy-navi-browser` | How to drive the browser in navigator - the laptop's Chrome reached through a tunnel from the VM, via Playwright MCP. | #600 #956 #141 #417 | 15: CLAUDE.md, ~/.claude/skills/yaarjoy-tool-notes/SKILL.md |
+| `yaarjoy-navi-browser` | How to drive the browser in navigator - the laptop's Chrome reached through a tunnel from the VM, via Playwright MCP. | #600 #956 #141 #417 | 16: CLAUDE.md, ~/.claude/skills/yaarjoy-tool-notes/SKILL.md |
 | `yaarjoy-navi-handoff` | Hands a chat's state to the next reader through GitHub - a Stopped at comment on the chat's own issue, facts on an issue it touched, a new issue, the… | #667 #668 #579 #891 | 6: .claude/skills/yaarjoy-navi-issue-file/SKILL.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
 | `yaarjoy-navi-ingest` | Turns new career material into Portfolio drafts and confirms them in one batch Read-back, then re-reads the skill profile. | #1258 #1257 | 16: ~/.claude/settings.json, CLAUDE.md |
 | `yaarjoy-navi-issue-file` | Steps for filing a new navigator GitHub issue - split the request into one change per issue, search all issues first and link close-by ones, then lab… | #460 #455 #456 #834 | 10: AGENTS.md, ~/.claude/rules/catch-tray.md |
@@ -495,6 +495,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 |---|---|---|
 | `rea` | every project (`~/.claude.json`) | — |
 | `playwright` | every project (`~/.claude.json`) | — |
+| `calendar` | navigator (`.mcp.json`) | — |
 <!-- /vm-anatomy:mcp -->
 
 The claude.ai connectors (Gmail, Calendar, Drive, Docs, Dice, ZipRecruiter, Ahrefs, Composio …) come with the signed-in account, not from disk.

@@ -415,6 +415,17 @@ All files sit in `/var/lib/navi-keys/mail/` (owner `navi-keys`, folder 700, file
 
 **Undo:** delete the files above; delete the Cloud project `navigator-mail` (Shut down, kept 30 days) and the Entra app; remove the app at `myaccount.google.com/permissions` and `account.live.com/consent/Manage`.
 
+## 8. Calendar MCP (#1204, PR #1313)
+
+Google's hosted Calendar MCP server, `https://calendarmcp.googleapis.com/mcp/v1` (generally available 2026-11-24; free Standard Tier, 5,000 requests a day per project), registered for navigator only as `calendar` in `.mcp.json`. Nothing is installed on the VM.
+
+- **Google side**: Cloud project `personal-mode-app` (ID `atomic-nation-518212-p0`, Personal mode), Web application client `navigator-calendar` (AI-powered agent box ticked, redirect `http://localhost:8080/callback`), Google Calendar API and Calendar MCP enabled (checked 2026-12-25). Its Desktop client is the Gmail one (section 7); the MCP needs a Web client.
+- **Scopes**: pinned in `.mcp.json` (`oauth.scopes`) to `calendar.events` and `calendar.readonly`; Google granted both on 2026-12-25.
+- **Where the sign-in lives**: the client secret and the token sit in `~/.claude/.credentials.json` (mode 600), readable by every chat of the `joy` account, unlike the mail tokens under `navi-keys`: the job seeker took that trade on 2026-12-25 (option A). A known Claude Code bug can drop saved MCP sign-ins when many chats run at once (anthropics/claude-code #117593, 2026-12-15).
+- **A new work folder** asks to approve the `.mcp.json` server once: `claude` started there shows the box, or add `"enabledMcpjsonServers": ["calendar"]` to that folder's `.claude/settings.local.json` (git-ignored).
+- **Sign in again** (a tool says the server needs authentication): in Claude's pane, `claude mcp login --no-browser calendar` prints Google's link and listens on the VM's `127.0.0.1:8080`. Open the link in Claude's own Chrome tab after a catcher that hands the redirect to the VM, so no code is pasted (a page script: ask first, `yaarjoy-navi-browser`): `page.context().route("http://localhost:8080/**", async r => { await r.fetch(); await r.fulfill({ body: "Signed in" }); })`. The job seeker approves in Chrome; the pane prints `Authenticated with "calendar"`. Then `unroute` and close the tab. The redirect address holds a one-time code that a tool error can print; it is spent once the pane says Authenticated.
+- **Undo**: `claude mcp logout calendar`, delete the `calendar` entry from `.mcp.json` by PR, remove the app at `myaccount.google.com/permissions`, and delete the client `navigator-calendar` in the Cloud console.
+
 ## Earlier: self-stop
 
 A self-stop script (deallocate after 30 idle minutes, through the VM's managed identity) was installed and removed on 2026-10-09: the job seeker chose to stop the VM by hand. It is in git history (`scripts/vm/`, commit `5bc61ca`). The VM's system-assigned managed identity remains; since 2026-10-23 it holds Owner on the subscription, for Azure CLI on the VM (section 1, #103).
