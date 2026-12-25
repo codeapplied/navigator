@@ -71,7 +71,7 @@ export const SENT_DOCUMENT_SQL = [
   application_id      INTEGER REFERENCES applications(id),
   proposal_id         INTEGER,     -- freelance.db proposal.id, for a Proposal letter
   platform_profile_id INTEGER,     -- freelance.db platform_profile.id, for a Platform profile
-  kind            TEXT NOT NULL CHECK (kind IN ('resume','cover_letter','form_answer','outreach_message','linkedin_copy','case_study','proposal_letter','platform_profile')),
+  kind            TEXT NOT NULL CHECK (kind IN ('resume','cover_letter','form_answer','outreach_message','linkedin_copy','case_study','proposal_letter','platform_profile','booking_page')),
   created_at      TEXT NOT NULL,   -- UTC ISO: when the job seeker approved it
   sent_at         TEXT,            -- UTC ISO: when it was submitted or sent; NULL = approved, not sent
   supersedes_id   INTEGER REFERENCES sent_document(id),

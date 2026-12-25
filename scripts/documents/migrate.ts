@@ -77,6 +77,17 @@ export function migrate(db: Database): string[] {
         db.exec(SENT_DOCUMENT_SQL.find((sql) => sql.includes("TRIGGER sent_document_frozen"))!);
         done.push("sent_document: added review_choices");
       }
+      const sentSql = (db.query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'sent_document'").get() as { sql: string }).sql;
+      if (!sentSql.includes("'booking_page'")) {
+        // A new kind widens the kind CHECK, which can't be altered: rebuild, keeping every row and column by name.
+        const kept = (db.query("PRAGMA table_info(sent_document)").all() as { name: string }[]).map((c) => c.name).join(", ");
+        db.exec(SENT_DOCUMENT_SQL[0].replace("CREATE TABLE sent_document (", "CREATE TABLE sent_document_new ("));
+        db.exec(`INSERT INTO sent_document_new (${kept}) SELECT ${kept} FROM sent_document`);
+        db.exec("DROP TABLE sent_document"); // takes its triggers with it
+        db.exec("ALTER TABLE sent_document_new RENAME TO sent_document");
+        for (const sql of SENT_DOCUMENT_SQL.slice(1)) db.exec(sql);
+        done.push("sent_document: added kind booking_page");
+      }
       const profile = db.query("PRAGMA table_info(profile)").all() as { name: string }[];
       if (profile.length && !profile.some((c) => c.name === "languages")) {
         db.exec("ALTER TABLE profile ADD COLUMN languages TEXT"); // JSON: [{language, level}], as the job seeker gave them

@@ -22,6 +22,7 @@ have changed since you last read it.
 | `case_study` | Sent | markdown | `data/documents/` |
 | `proposal_letter` | Sent | plain text | the log ([freelance.md](../../../docs/archive/gig/write-freelance.md)) |
 | `platform_profile` | Sent | markdown, one heading per profile field | `data/documents/` ([freelance.md](../../../docs/archive/gig/write-freelance.md)) |
+| `booking_page` | Sent | rich text typed into the booking page editor | the log, on the standing "Booking page" Application ([booking-page.md](booking-page.md)) |
 | `story_card` | Private | markdown | `data/documents/` |
 | `gap_report` | Private | markdown | `data/documents/` |
 

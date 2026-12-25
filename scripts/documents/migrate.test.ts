@@ -378,3 +378,24 @@ test("applications gains kind and stage, outreach rows become person with a cont
   expect(db.query("SELECT application_id, name, title, email, email_confidence FROM contacts").all()).toEqual([{ application_id: 3, name: "Ann Lee", title: "Head of Ops", email: "ann@gamma.io", email_confidence: "High" }]);
   expect(migrate(db)).toEqual([]);
 });
+
+test("a sent_document from before the booking page is rebuilt to take kind booking_page, keeping every row and its rules", () => {
+  const db = legacy();
+  migrate(db);
+  addDocument(db);
+  // Put back the table as it was before booking_page, rows and all.
+  const old = SENT_DOCUMENT_SQL[0].replace(",'booking_page'", "").replace("CREATE TABLE sent_document (", "CREATE TABLE sent_document_old (");
+  db.exec(old);
+  db.exec("INSERT INTO sent_document_old SELECT * FROM sent_document");
+  db.exec("DROP TABLE sent_document");
+  db.exec("ALTER TABLE sent_document_old RENAME TO sent_document");
+  for (const sql of SENT_DOCUMENT_SQL.slice(1)) db.exec(sql);
+  const before = db.query("SELECT * FROM sent_document ORDER BY id").all();
+  expect(migrate(db)).toEqual(["sent_document: added kind booking_page"]);
+  expect(db.query("SELECT * FROM sent_document ORDER BY id").all()).toEqual(before);
+  db.exec(`INSERT INTO sent_document (application_id, kind, created_at, body, content, facts_snapshot, framings, findings, gaps, translations, limits_checked)
+           VALUES (1, 'booking_page', '2026-12-25T02:24:00Z', 't', '{}', '[]', '[]', '[]', '[]', '[]', '[]')`);
+  expect(() => db.exec("UPDATE sent_document SET body = 'x' WHERE kind = 'booking_page'")).toThrow(/never edited/);
+  expect(() => db.exec("DELETE FROM sent_document WHERE id = 1")).toThrow(/never removed/);
+  expect(migrate(db)).toEqual([]);
+});

@@ -239,8 +239,9 @@ https://calendar.google.com/calendar/appointments/schedules/AcZssZ1mYCVQfUuNdWB8
 | Title | Navaneeth: GTM, growth, next steps | the job seeker's pick |
 | Length, video | 20 minutes, Google Meet | the job seeker |
 | Hours (IST) | Mon–Fri 4–7am and 3–11pm; Sat 4–9am and 6pm–12am; Sun 12–2am and 6am–4pm (the Saturday night block runs on) | the job seeker: US evenings and India/Europe/Africa days |
-| Window | 45 days ahead, 2 hours' notice, 20 minutes between calls, no daily cap | the job seeker |
-| Description | logged in `sent_document` on the standing "Booking page" Application (`standingApplication(db, "booking_page", …)`) | written by `/yaarjoy-navi-write`, approved on the page |
+| Window | 45 days ahead, 10 hours' notice (so the 4am slots can't be booked overnight), 20 minutes between calls, no daily cap | the job seeker; notice raised on the expert review, 2026-12-25 |
+| Booking form | name, email, phone (optional), "What would you like to cover? (Your LinkedIn or company helps me prepare.)" (optional) | the job seeker; the question from the expert review |
+| Description | kind `booking_page` in `sent_document`, on the standing "Booking page" Application (`standingApplication(db, "booking_page", …)`) | written by `/yaarjoy-navi-write` ([booking-page.md](../../.claude/skills/yaarjoy-navi-write/booking-page.md)), approved on the page |
 
 - No API reaches it: neither the Calendar API nor Google's Calendar MCP has appointment schedules (checked 2026-12-25). Edit it in the job seeker's Chrome (`yaarjoy-navi-browser`); the editor's gotchas are there.
 - A booking lands as an event with a Meet link on that calendar and a mail to the Gmail inbox, so no invite is made by hand: read the booking mail at the daily check and put the time in the `applications` row's notes. **The invite** below is for a person who sends times instead.
