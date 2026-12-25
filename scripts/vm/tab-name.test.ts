@@ -176,3 +176,38 @@ test("start with source clear resets the topic, so the next ask names the tab", 
   sync(p, "plan the new feature");
   expect(T("list-sessions", "-F", "#{session_name}")).toContain("main·plan-new-feature");
 });
+
+// A given name is never overwritten (2026-12-25): --name / -n on the chat's Claude, or nameSource "user" in its record.
+test("givenName: --name, -n or a user-set name keeps the chat's own title; a nameless chat gets the tab's", async () => {
+  const { givenName } = await import("./tab-name.ts");
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const d = mkdtempSync(join(tmpdir(), "t-given-"));
+  const proc = join(d, "proc"), sess = join(d, "sessions");
+  mkdirSync(sess, { recursive: true });
+  const ps = (pid: number, comm: string, ppid: number, args: string[]) => {
+    mkdirSync(join(proc, String(pid)), { recursive: true });
+    writeFileSync(join(proc, String(pid), "comm"), comm + "\n");
+    writeFileSync(join(proc, String(pid), "stat"), `${pid} (${comm}) S ${ppid} 0 0`);
+    writeFileSync(join(proc, String(pid), "cmdline"), args.join("\0") + "\0");
+  };
+  process.env.TAB_NAME_PROC = proc;
+  process.env.TAB_NAME_SESSIONS = sess;
+  try {
+    ps(10, "claude", 1, ["claude", "--name", "👥 Adopt·people", "--model", "sonnet"]); ps(11, "bash", 10, ["bash", "-c", "hook"]);
+    ps(20, "claude", 1, ["claude", "-n", "x"]); ps(21, "sh", 20, ["sh"]);
+    ps(30, "claude", 1, ["claude", "--model", "opus"]); ps(31, "sh", 30, ["sh"]);
+    ps(40, "claude", 1, ["claude", "--resume", "abc"]); ps(41, "sh", 40, ["sh"]);
+    writeFileSync(join(sess, "40.json"), JSON.stringify({ name: "my rename", nameSource: "user" }));
+    ps(50, "claude", 1, ["claude", "--model", "opus", "write a note named --name later"]); ps(51, "sh", 50, ["sh"]);
+    expect(givenName(11)).toBe(true);
+    expect(givenName(21)).toBe(true);
+    expect(givenName(31)).toBe(false);
+    expect(givenName(41)).toBe(true);
+    expect(givenName(51)).toBe(false);
+    expect(givenName(999)).toBe(false);
+  } finally {
+    delete process.env.TAB_NAME_PROC; delete process.env.TAB_NAME_SESSIONS;
+    rmSync(d, { recursive: true, force: true });
+  }
+});
