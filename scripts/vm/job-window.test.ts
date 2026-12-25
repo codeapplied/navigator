@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 
 // `job-window.sh` (#1270): a job chat splits in beside the desk (D7), labelled <company>·<role> by its @job
 // option, the desk recorded as its parent; a desk with no pane splits it beside the job seeker's pane, or with no
-// client attached gets a tab of its own, pinned, with a "press +"
+// client attached gets a tab of its own, pinned, with a "ready: Ctrl+b w"
 // notice; one job chat at a time. On a real tmux server of its
 // own (`-L`), never the job seeker's; a fake claude keeps it offline.
 const SCRIPT = join(import.meta.dir, "job-window.sh");
