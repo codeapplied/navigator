@@ -8,8 +8,10 @@ import { alwaysLoadedRuleBytes, budgetFor, bytes, isAlwaysLoaded, missingPaths, 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
 const userClaude = join(homedir(), ".claude");
 
-// Budgets: the slimmed size (after #1084, measured 2026-12-03) plus 10%. Raise one only by
-// a decision in an issue, never to make this test pass (#1087).
+// Budgets: the slimmed size (after #1084, measured 2026-12-03) plus 10%. A size past its budget is a
+// warning, never a failure (PR #1310, the job seeker 2026-12-25, reversing #1087 D14's "fails"): the size
+// stands in for the real pain, rules Claude misses, which the weekly slips review counts (docs/agents/slips.md).
+// Over budget: prune (move history out, merge repeats, move a rule to a skill or a check), never just raise it.
 const PROJECT_SLIMMED = 16063; // CLAUDE.md 9120 + AGENTS.md 6943
 const USER_SLIMMED = 24978; // ~/.claude CLAUDE.md 4913 + its six rules 20065 (the six have no paths:)
 const PROJECT_BUDGET = budgetFor(PROJECT_SLIMMED);
@@ -56,19 +58,22 @@ test("a permission naming a missing path is reported, an existing one is not", (
   expect(missingPaths(settings).map((m) => m.path)).toEqual([`${tmp}/gone.sh`, `${tmp}/nope`]);
 });
 
-test("CLAUDE.md plus AGENTS.md stay within the project budget", () => {
-  const total = bytes(join(repo, "CLAUDE.md")) + bytes(join(repo, "AGENTS.md"));
-  expect(total).toBeLessThanOrEqual(PROJECT_BUDGET);
+// The size, and a warning line when it is past the budget; the test itself passes.
+const report = (what: string, total: number, budget: number) => {
+  expect(total).toBeGreaterThan(0); // the files were found and measured
+  if (total > budget) console.warn(`⚠ size budget: ${what} ${total} bytes, budget ${budget} (+${total - budget}): time to prune`);
+};
+
+test("CLAUDE.md plus AGENTS.md: measured, a warning past the project budget", () => {
+  report("CLAUDE.md + AGENTS.md", bytes(join(repo, "CLAUDE.md")) + bytes(join(repo, "AGENTS.md")), PROJECT_BUDGET);
 });
 
-test("the project's always-loaded rules stay within the project budget", () => {
-  const total = bytes(join(repo, "CLAUDE.md")) + bytes(join(repo, "AGENTS.md")) + alwaysLoadedRuleBytes(join(repo, ".claude/rules"));
-  expect(total).toBeLessThanOrEqual(PROJECT_BUDGET);
+test("the project's always-loaded rules: measured, a warning past the project budget", () => {
+  report("project always-loaded", bytes(join(repo, "CLAUDE.md")) + bytes(join(repo, "AGENTS.md")) + alwaysLoadedRuleBytes(join(repo, ".claude/rules")), PROJECT_BUDGET);
 });
 
-test.skipIf(!existsSync(userClaude))("~/.claude CLAUDE.md plus its always-loaded rules stay within the user budget", () => {
-  const total = bytes(join(userClaude, "CLAUDE.md")) + alwaysLoadedRuleBytes(join(userClaude, "rules"));
-  expect(total).toBeLessThanOrEqual(USER_BUDGET);
+test.skipIf(!existsSync(userClaude))("~/.claude CLAUDE.md plus its always-loaded rules: measured, a warning past the user budget", () => {
+  report("~/.claude always-loaded", bytes(join(userClaude, "CLAUDE.md")) + alwaysLoadedRuleBytes(join(userClaude, "rules")), USER_BUDGET);
 });
 
 test.skipIf(!existsSync(userClaude))("~/.claude/settings.json permissions name only paths that exist", () => {
