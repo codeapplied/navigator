@@ -96,9 +96,11 @@ export function closedChats(r: Record | null, boot: number, live: Chat[]): Chat[
 export const barText = (closed: Chat[]) =>
   closed.length ? `♻ ${closed.length} chat${closed.length === 1 ? "" : "s"} closed at shutdown: reopen chats · ` : "";
 
-// A tmux session name: tmux refuses ":" and "." in one, and the name must be new.
+// A tmux session name: tmux reads -s as a format, so a chat name holding #{…} or #(…) would run as tmux
+// code (security review of PR #1342): only letters, digits, space, _, · and - are kept; tmux also
+// refuses ":" and "." in a name, and the name must be new.
 export function sessionName(name: string, taken: Set<string>): string {
-  const base = `♻ ${name}`.replace(/[:.]/g, "-").slice(0, 40);
+  const base = `♻ ${name.replace(/[^\p{L}\p{N} _·-]/gu, "-")}`.slice(0, 40);
   let n = base, i = 2;
   while (taken.has(n)) n = `${base}-${i++}`;
   return n;
@@ -116,8 +118,10 @@ export function reopen(closed: Chat[]): string[] {
   const done: string[] = [];
   for (const c of closed) {
     const s = sessionName(c.name, taken);
+    // No -c: tmux reads it as a format too; the quoted cd in the command (never read as one) does it.
+    if (!/^[0-9a-f-]{8,64}$/.test(c.sessionId)) throw new Error(`shutdown-chats: ${c.name}: session id ${c.sessionId} is not one`);
     const cmd = `bash -lc ${q(`cd ${q(c.cwd)} && claude --resume ${c.sessionId}; exec bash -l`)}`;
-    const r = tmux("new-session", "-d", "-s", s, "-c", c.cwd, cmd);
+    const r = tmux("new-session", "-d", "-s", s, cmd);
     if (!r.ok) throw new Error(`shutdown-chats: could not open ${c.name}: ${r.err}`);
     taken.add(s);
     done.push(s);

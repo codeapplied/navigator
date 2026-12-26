@@ -54,6 +54,9 @@ test("tmux session names: no : or ., never one already taken", () => {
   expect(sessionName("main·185153", new Set())).toBe("♻ main·185153");
   expect(sessionName("a.b:c", new Set())).toBe("♻ a-b-c");
   expect(sessionName("x", new Set(["♻ x", "♻ x-2"]))).toBe("♻ x-3");
+  // tmux reads a session name as a format: #{…} and #(…) must never reach it (security review of PR #1342)
+  expect(sessionName("evil #(touch /tmp/x) #{host}", new Set())).toBe("♻ evil --touch -tmp-x- --host-");
+  expect(sessionName("evil #(x)", new Set())).not.toContain("#");
 });
 
 test("reopen: each chat in a detached tmux session of its own, on a private tmux server", () => {
@@ -67,7 +70,7 @@ test("reopen: each chat in a detached tmux session of its own, on a private tmux
   mkdirSync(bin, { recursive: true });
   writeFileSync(join(bin, "claude"), "#!/bin/sh\necho \"claude $*\"; sleep 60\n", { mode: 0o755 });
   const code = `import { reopen } from ${JSON.stringify(join(import.meta.dir, "shutdown-chats.ts"))};
-    console.log(reopen([{ sessionId: "s1", name: "one", cwd: "/tmp", kind: "interactive" }, { sessionId: "s2", name: "two.x", cwd: "/tmp", kind: "bg" }]).join("|"));`;
+    console.log(reopen([{ sessionId: "aaaa1111", name: "one", cwd: "/tmp", kind: "interactive" }, { sessionId: "bbbb2222", name: "two.x", cwd: "/tmp/a#{host}b", kind: "bg" }]).join("|"));`;
   const p = Bun.spawnSync(["bun", "-e", code], { env: { ...env, PATH: `${bin}:${env.PATH}` }, stdout: "pipe", stderr: "pipe" });
   try {
     expect(p.stderr.toString()).toBe("");
