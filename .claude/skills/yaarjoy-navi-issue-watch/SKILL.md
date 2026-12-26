@@ -11,7 +11,7 @@ Starts after `yaarjoy-navi-issue-start`'s go. The child's side is `yaarjoy-navi-
 
 **Small issues stay here** (#1332, reversing #340 for small issues; #1325 D16): an agreed issue expected to take about 30 min is built in this chat, with no pane and no watch. A pane opens only for long or parallel work. How: claim it (`scripts/vm/ship open <n> --slug <slug>` from the main folder), then EnterWorktree with `.claude/worktrees/issue-<n>-<slug>` in this chat; its refusals are in Worktree refusals below.
 
-After the body is rewritten, the build moves to a chat started inside the issue's worktree: Claude Code's worktree refusals hit only chats that moved in with EnterWorktree (#334, #340).
+For long or parallel work, after the body is rewritten, the build moves to a chat started inside the issue's worktree: Claude Code's worktree refusals hit only chats that moved in with EnterWorktree (#334, #340).
 
 1. Refresh `origin/main` (`docs/agents/github.md`, Running gh and git), then run `/home/joy/navigator/scripts/vm/issue-window.sh open <n> <slug>` from the main folder, adding `opus` when that is the build model. It makes `.claude/worktrees/issue-<n>-<slug>` with plain git, and opens Claude inside it on the build model, told `issue <n>`, in a split pane beside the job seeker's (#335). Proof: a `slug:` line in its output and the worktree in `git worktree list`; either missing, or an error: stop and ask.
 2. Tell the job seeker the pane is open, the build carries on there, and this chat reports each change. This chat writes nothing into that worktree: the chat started inside it holds it (work guard).
