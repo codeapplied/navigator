@@ -88,8 +88,11 @@ export function askPart(text: string): string {
 // (the reply rules, Next move).
 export function suggestedReplies(text: string): string[] {
   const at = text.search(/reply with/i);
-  if (at >= 0) return [...text.slice(at).matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1].trim());
-  return [...text.matchAll(/my pick:\s*\*\*([^*\n]+)\*\*/gi)].map((m) => m[1].trim());
+  // "reply with" in plain prose, with no box after it, falls through to the pick.
+  const boxes = at >= 0 ? [...text.slice(at).matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1].trim()) : [];
+  if (boxes.length) return boxes;
+  // The rules fix `My pick: **X**`; bold around the whole line, or none, is read too.
+  return [...text.matchAll(/my pick:\**[ \t]*\**([^*\n]+?)\**[ \t]*(?:[.,;|]|\n|$)/gi)].map((m) => m[1].trim());
 }
 
 // The answer took the box when, case, spaces and punctuation aside, it is the
