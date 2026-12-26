@@ -29,7 +29,9 @@ test("the owners' pane hooks hear a pane parking-band opened (plugin '*', #1336:
 });
 
 test("every value parking-band reads from the other two is declared in its owner's contract", () => {
-  const refs = [...band.matchAll(/\{ plugin: '(catch-tray|whats-waiting)', key: '([a-z]+)' \}/g)].map((m) => [m[1]!, m[2]!]);
+  const refs = [...band.matchAll(/\{ plugin: ['"](catch-tray|whats-waiting)['"], key: ['"]([A-Za-z0-9_]+)['"]/g)].map((m) => [m[1]!, m[2]!]);
+  // Every mention of the two mods is one of these reads: a read in another spelling fails here, never slips by.
+  expect(refs.length).toBe((band.match(/plugin: ['"](catch-tray|whats-waiting)['"]/g) ?? []).length);
   expect(refs.length).toBeGreaterThanOrEqual(5);
   for (const [plugin, key] of refs) {
     const contract = src(`${plugin}/types/index.d.ts`);

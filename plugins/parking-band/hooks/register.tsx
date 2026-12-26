@@ -169,8 +169,9 @@ export const register: Register = on => {
     const held: { at: number } | null = (await ($.state as any).get(WAIT_HELPER)).value ?? null
     const warn: string | null = (await ($.state as any).get(WAIT_WARN)).value ?? null
     const sum: { total: number; at: number } | null = (await ($.state as any).get(WAIT_SUMMARY)).value ?? null
+    const checking = !!held && now - held.at < HELPER_LOST_MS
     const waiting =
-      held && now - held.at < HELPER_LOST_MS
+      checking
         ? '📋 ⏳ checking…'
         : `📋 ${sum ? `${sum.total} waiting · ${age(sum.at, now)}` : 'not checked'}${warn ? ' ⚠' : ''}`
     return (
@@ -185,7 +186,7 @@ export const register: Register = on => {
           </Button>
         </Box>
         <Button key="waiting" plain label={waiting} onPress={() => void $.ui.open(WAIT_PANE)}>
-          <Text color={sum && now - sum.at > STALE_MS ? STALE : INK.wait}>{waiting}</Text>
+          <Text color={!checking && sum && now - sum.at > STALE_MS ? STALE : INK.wait}>{waiting}</Text>
         </Button>
       </Box>
     )
