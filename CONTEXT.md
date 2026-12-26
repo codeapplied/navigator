@@ -326,3 +326,31 @@ _Avoid_: Nudge (for chat to chat), wake, notify
 **Small change**:
 A change that passes the small test and so skips the issue: its target is named, it changes no earlier decision, touches no shared machinery (VM, hooks, settings, database schema, `ship`), sends or spends nothing outside the repo, needs no choice from the job seeker and is expected to finish in one chat. Size is never counted in lines. It is claimed by a draft PR on a `small-<slug>` branch (`ship open --no-issue`); its why is in the commit body and its change map in the PR description (#1207).
 _Avoid_: Quick fix, tiny issue, no-issue issue
+
+**Environment**:
+Everything about how Claude works for the job seeker, as opposed to the job hunt it serves: its instructions, data structure, code, chat machinery, terminal, connections, the VM, the issue system, and Claude's own behaviour, learning and memory, with the job seeker's learning about the setup, the helpers Claude starts, cost and limits, safety and recovery (#1325 D2, D5).
+_Avoid_: Setup (the old single label for all of it), system
+
+**Repair**:
+A change to the Environment. An issue holds a Repair and nothing else; work that serves the job hunt directly is **Job work** and lives in the job records. A mixed issue splits into its Repair and its Job work (#1325 D4).
+_Avoid_: Task, ticket (both blur the two)
+
+**Job work**:
+Work the job hunt itself needs: an Application, an outreach, a career project. Never an issue (#1325 D4).
+_Avoid_: Issue work
+
+**Design talk**:
+A conversation still deciding how something should work, as opposed to a request to do a named thing. Nothing is filed from it until the job seeker and Claude reach a shared understanding (#1325 D15).
+_Avoid_: Brainstorm, planning chat
+
+**Agreed issue**:
+An issue filed from a plan the job seeker already agreed in a Design talk, marked with an `Agreed:` line. Its start check confirms it is still needed and runs the look-back trace, then the work starts without a fresh read-back (#1325 D13).
+_Avoid_: Ready issue, pre-approved
+
+**Lesson batch**:
+The corrections the job seeker gives during one job run, shipped together as one change when the run ends, unless they say "ship it now" (#1325 D9).
+_Avoid_: Hotfix, quick lesson
+
+**Inferred**:
+A detail Claude filled in from the job seeker's material rather than from their own words. It stays marked and out of every Document until they confirm it (#1325 D6).
+_Avoid_: Assumed, estimated
