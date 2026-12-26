@@ -24,7 +24,7 @@ flowchart LR
     Keys["navi-keys account<br/>GitHub keys"]
     Mail["scripts/mail<br/>job mail, tokens in<br/>~/.config/navigator-mail (#739)"]
     Gemma["~/llama.cpp + ~/models<br/>local Gemma (#119)"]
-    Timer["systemd user timer<br/>relay-reconcile, every 5 min (#870)"]
+    Timer["systemd user timers<br/>relay-reconcile, every 5 min (#870)<br/>weekly-report, Mondays 09:00 IST (#1331)"]
   end
   subgraph GH["GitHub (codeapplied)"]
     RNav["navigator: issues, PRs, board"]
@@ -126,7 +126,7 @@ sequenceDiagram
 | Parallel | web search and fetch (plugin `parallel`) | MCP |
 | Laptop Chrome | job-site forms, LinkedIn | Playwright MCP over the SSH tunnel (`yaarjoy-navi-browser`) |
 
-Scheduled jobs: one user timer, `relay-reconcile.timer` (#870): every 5 min it runs `scripts/relay/reconcile.ts run`, which lists answered Questions no chat spent and reopens an orphaned one (`docs/vm-setup.md`, Relay reconciler). It needs linger on (`loginctl show-user joy -p Linger`) to run with nobody logged in. No crontab (checked 2026-10-17). The weekly slips review and daily check run when the job seeker asks (`whats-waiting`).
+Scheduled jobs: one user timer, `relay-reconcile.timer` (#870): every 5 min it runs `scripts/relay/reconcile.ts run`, which lists answered Questions no chat spent and reopens an orphaned one (`docs/vm-setup.md`, Relay reconciler). It needs linger on (`loginctl show-user joy -p Linger`) to run with nobody logged in. No crontab (checked 2026-10-17). A second user timer, `weekly-report.timer` (#1331): Mondays 09:00 IST it runs `scripts/weekly-report.ts run`, which posts one comment on the log issue #1354 (`docs/vm-setup.md`, Weekly report). The deeper slips review and the daily check run when the job seeker asks (`whats-waiting`).
 
 ## Findings
 
@@ -287,7 +287,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/config-guard.ts` | Size and path guards for the always-loaded Claude config (#1087, D14 of #1082). | #1087 #1082 | nothing found |
 | `scripts/data-dir.ts` | Where the live databases sit (ADR 0009): one shared folder outside the repo, so every session and worktree reads and writes the same copy, and git ne… | — | 37: CLAUDE.md, .claude/rules/live-databases.md |
 | `scripts/data-snapshot.ts` | The live databases' history (ADR 0009). | #774 | 9: ~/.claude/settings.json, ~/.claude/hooks/data-snapshot.sh |
-| `scripts/decision-log.ts` | The decision log (#822): one line for every call Claude makes alone under docs/agents/decision-rights.md, so the job seeker can read what was decided… | #822 #824 #898 | 8: ~/.claude/rules/safe-execution.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
+| `scripts/decision-log.ts` | The decision log (#822): one line for every call Claude makes alone under docs/agents/decision-rights.md, so the job seeker can read what was decided… | #822 #824 #1331 #898 | 9: ~/.claude/rules/safe-execution.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
 | `scripts/disk-space.ts` | Warns before the VM's disk fills (#214): free space under 10 GB, or the trash over 5 GB, with the biggest trash items. | #214 #195 #547 | 4: ~/.claude/settings.json, .claude/agents/whats-waiting.md |
 | `scripts/docs-index.ts` | docs/README.md, generated (#1085 step two, #1082 D9): every doc with a kind label (how-to, reference, explanation, record, source), found by path rul… | #1085 #1082 | 2: docs/README.md, docs/agents/ingestion.md |
 | `scripts/documents/applications-waiting.ts` | Applications waiting on the job seeker's next move: a prospect left 3+ days (apply or skip), and an applied one silent 7+ days (follow up) or 28+ day… | — | 1: .claude/agents/whats-waiting.md |
@@ -307,7 +307,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/fit-playbook/playbook.ts` | The fit playbook (issue #32, closing the loop from wayfinder issue #19): turns a Sent Document's outcome into feedback for future ones, without ever … | #32 #19 | 3: .claude/skills/yaarjoy-navi-log-outcome/SKILL.md, .claude/skills/yaarjoy-navi-write/SKILL.md |
 | `scripts/freelance/freelance.ts` | Reads and writes the live freelance.db (scripts/data-dir.ts) (freelance spec, decisions 4-11): the platform profile record, Gigs, and the Proposals m… | — | 6: .claude/agents/whats-waiting.md, docs/archive/gig/freelance.md |
 | `scripts/freelance/schema.ts` | freelance.db's schema (freelance spec, decisions 4-11): Gigs and the Proposals made on them, and the platform profile record in three layers: the pro… | — | 9: docs/archive/gig/freelance.md, scripts/documents/log.ts |
-| `scripts/gh-dora.ts` | gh-dora (#968): #830's GitHub-use numbers for any window, counted the way #830 counted them on 2026-11-07 with one-off code, so Proof 3 on #830 and t… | #968 #830 #836 #849 | 1: docs/issue-anatomy.md |
+| `scripts/gh-dora.ts` | gh-dora (#968): #830's GitHub-use numbers for any window, counted the way #830 counted them on 2026-11-07 with one-off code, so Proof 3 on #830 and t… | #968 #830 #836 #849 | 2: docs/issue-anatomy.md, scripts/weekly-report.ts |
 | `scripts/ingest/check.ts` | Dedup before write (docs/agents/ingestion.md, step 3). | — | 35: .claude/skills/yaarjoy-navi-ingest/SKILL.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
 | `scripts/intake-source.ts` | Source intake form (#1120): runs from .github/workflows/source-intake.yml on a new issue filed with .github/ISSUE_TEMPLATE/3-source-intake.yml. | #1120 #891 | 3: docs/agents/references.md, docs/issue-anatomy.md |
 | `scripts/issue-anatomy.ts` | The issue map's Parts table (#498): docs/issue-anatomy.md lists every file taking part in an issue's life, by hand, between <!-- parts:start/end -->. | #498 | 2: .claude/agents/whats-waiting.md, docs/issue-anatomy.md |
@@ -375,12 +375,12 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/relay/sim.ts` | A fake GitHub for a question's life (#864): it plays one event at a time on a GitHub-shaped record, through the real code (ask.ts posts, withdraws an… | #864 | nothing found |
 | `scripts/relay/stall.ts` | The stall audit (#898, parent #895): every time a child chat asked the job seeker in its own pane, and how long they were kept waiting, by kind of as… | #898 #895 #860 #520 | 4: docs/agents/issue-tracker.md, docs/issue-anatomy.md |
 | `scripts/relay/wait.ts` | The answer wake-up (#869, parent #865): a read-only wait the asking chat runs as a background job (run_in_background) right after ask.ts posts, so th… | #869 #865 #924 #867 | 17: ~/.claude/settings.json, ~/.claude/rules/safe-execution.md |
-| `scripts/review-comment.ts` | The PR review comment (#535): built from the yaarjoy-navi-pr-review report, checked before posting, and the decision stamp once settled. | #535 | 2: docs/agents/github.md, docs/issue-anatomy.md |
+| `scripts/review-comment.ts` | The PR review comment (#535): built from the yaarjoy-navi-pr-review report, checked before posting, and the decision stamp once settled. | #535 | 3: docs/agents/github.md, docs/issue-anatomy.md |
 | `scripts/review-model.ts` | Picks the model for a PR's fresh-eyes review (#528): Opus when the PR touches a protected place, where a missed bug is costly; Sonnet otherwise; no r… | #528 | 5: .claude/agents/yaarjoy-navi-pr-review.md, docs/agents/github.md |
 | `scripts/scene-live.ts` | Live check for #891: a planted issue with a Scene, handed to a headless Claude (Sonnet, no tools) with the start-check text from the skill; its first… | #891 | 1: docs/issue-anatomy.md |
 | `scripts/scene-replay.ts` | Replay over the saved chats (#891): for each issue whose pane a chat opened, the new chat's first question, set beside the issue body as it was filed… | #891 | 1: docs/issue-anatomy.md |
 | `scripts/scene.ts` | The Scene block of an issue (#891): the moment a chat filed it, so the new pane's start check reads it back instead of asking the job seeker to re-te… | #891 | 3: docs/agents/issue-tracker.md, docs/issue-anatomy.md |
-| `scripts/slips.ts` | Counts Claude's failed tool calls in the saved chats, by error text, so slips are found from the record instead of Claude's own reports (#220). | #220 | 12: .claude/agents/whats-waiting.md, docs/agents/slips.md |
+| `scripts/slips.ts` | Counts Claude's failed tool calls in the saved chats, by error text, so slips are found from the record instead of Claude's own reports (#220). | #220 #1331 | 14: .claude/agents/whats-waiting.md, docs/agents/slips.md |
 | `scripts/takeover/cold-start.ts` | The cold-start test (#855, Done when box 6): can a fresh chat, given only an issue, tell the next step and the decisions in force? | #855 | nothing found |
 | `scripts/takeover/issue-at.ts` | An issue as it stood at a moment, rebuilt from GitHub's edit history (#855): the body and every comment cut to time t, each back to its newest versio… | #855 | 2: scripts/takeover/cold-start.ts, scripts/takeover/vanished.ts |
 | `scripts/takeover/kappa.ts` | Cohen's kappa between two labellers (#855, Done when box 2): how far they agree beyond what chance would give. | #855 | nothing found |
@@ -392,7 +392,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/tooling-audit/lib.ts` | Tooling audit (#962): the pure counting behind the page, with no network, disk or clock of its own, so a test can feed it a few made-up issues. | #962 | 3: scripts/tooling-audit/fetch.ts, scripts/tooling-audit/page.ts |
 | `scripts/tooling-audit/open-window.ts` | Tooling audit (#962): opens a URL in a new Chrome window of the laptop's Chrome (through the tunnel on localhost:9222), so the audit page does not ta… | #962 | 1: docs/agents/tooling-audit.md |
 | `scripts/tooling-audit/page.ts` | Tooling audit (#962): draws the 8-tab Lavish page from the analysis. | #962 | 36: ~/.claude/rules/plain-language.md, ~/.claude/skills/anatomy/references/3d.md |
-| `scripts/tooling-audit/run.ts` | Tooling audit (#962): one command refreshes the audit page. | #962 | 20: /etc/claude-code/managed-settings.json, ~/.claude/skills/anatomy/CONTRIBUTING.md |
+| `scripts/tooling-audit/run.ts` | Tooling audit (#962): one command refreshes the audit page. | #962 | 21: /etc/claude-code/managed-settings.json, ~/.claude/skills/anatomy/CONTRIBUTING.md |
 | `scripts/tooling-audit/usage.ts` | Tooling audit (#962): which scripts, helpers and hooks the saved chats actually run, and who calls each from code. | #962 | 4: ~/.claude/skills/anatomy/README.md, scripts/tooling-audit/lib.ts |
 | `scripts/trace.ts` | Lists the commits behind a file, or some of its lines, and the issues, chats and decision records each one names, so a change can be checked against … | #248 | 6: AGENTS.md, ~/.claude/rules/look-back.md |
 | `scripts/usage-audit.ts` | Usage audit (#945): tokens per issue, chat, model and subagent, and the cache hit rate, counted from the raw saved chats (~/.claude/projects/**/*.jso… | #945 | 2: scripts/tooling-audit/page.ts, scripts/tooling-audit/run.ts |
@@ -415,7 +415,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/family-pair.ts` | Approved pairs of top-level chats (#1101): two chats the job seeker opened themselves (no launcher) may SendMessage each other once the job seeker ap… | #1101 #883 | 2: scripts/relay/breaks.ts, scripts/vm/family.ts |
 | `scripts/vm/family-replay.ts` | The family access matrix (#883) replayed on past saved chats: every key a chat typed into another chat's pane, and every time a chat asked the job se… | #883 #924 | nothing found |
 | `scripts/vm/family.ts` | Which chat may reach which, by the family access matrix (#883). | #883 #924 #946 #1101 | 38: ~/.claude/rules/safe-execution.md, ~/.claude/hooks/stop-check.sh |
-| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on 4 repositories of the personal account codeappli… | #837 #531 #1328 #834 | 73: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
+| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on 4 repositories of the personal account codeappli… | #837 #531 #1328 #834 | 74: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
 | `scripts/vm/gh-public` | gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91). | #91 #337 | 11: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-git/SKILL.md |
 | `scripts/vm/git-remote-navi` | Installed as ~/.local/bin/git-remote-navi (#391, chosen on Q-391-1). | #391 | 2: docs/agents/github.md, docs/vm-setup.md |
 | `scripts/vm/helper-drift.ts` | Root-owned helper copies that fell behind the repo (#1327, #1325 D41). | #1327 #1325 #1156 | 2: docs/vm-setup.md, scripts/vm/ship |
@@ -444,7 +444,8 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/worktrees.ts` | Worktree state (#547): one row per git worktree of navigator and ~/.claude (~/claude-wt), saying its issue open or closed (or, with no issue in its n… | #547 #521 | 12: ~/.claude/hooks/work-guard.ts, docs/agents/github.md |
 | `scripts/vm-anatomy.ts` | The VM's anatomy lists (#366): every skill, agent, rule, hook, script, helper, plugin, MCP server and repo found on disk, each with what it does (its… | #366 | 7: AGENTS.md, ~/.claude/hooks/stop-check.sh |
 | `scripts/voice-notes.ts` | Voice notes form (#1111): notes the job seeker dictated and pasted into .github/ISSUE_TEMPLATE/4-voice-notes.yml. | #1111 | 1: docs/issue-anatomy.md |
-| `scripts/waits.ts` | Lists every time a chat waited on the job seeker, from the saved chats, so the decision-rights list (docs/agents/decision-rights.md) rests on the rec… | #822 #821 #850 | 14: docs/agents/decision-rights.md, docs/agents/pane-states.md |
+| `scripts/waits.ts` | Lists every time a chat waited on the job seeker, from the saved chats, so the decision-rights list (docs/agents/decision-rights.md) rests on the rec… | #822 #821 #850 | 15: docs/agents/decision-rights.md, docs/agents/pane-states.md |
+| `scripts/weekly-report.ts` | The weekly report (#1331; #1325 D34, D35): one comment each Monday on the log issue #1354, built by a timer (scripts/vm/systemd/weekly-report.*), nev… | #1331 #1325 #1354 | 5: docs/agents/slips.md, docs/issue-anatomy.md |
 <!-- /vm-anatomy:scripts -->
 
 ### Helper commands

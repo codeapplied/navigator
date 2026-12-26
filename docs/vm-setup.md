@@ -67,6 +67,16 @@ A systemd user timer (#870) runs `scripts/relay/reconcile.ts run` from the main 
 - **Remove**: `systemctl --user disable --now relay-reconcile.timer`, then `systemctl --user disable relay-reconcile.service` to drop the links; the state file is `~/.cache/relay/reconcile.json`.
 - **A dry run** that writes nothing anywhere: `bun scripts/relay/reconcile.ts run --dry-run`.
 
+### Weekly report
+
+A systemd user timer (#1331) runs `scripts/weekly-report.ts run` from the main folder every Monday 09:00 IST and posts one comment on the log issue #1354 (`docs/agents/slips.md`, Weekly report). `Persistent=true` makes a Monday the VM was off run at the next boot; the run posts once a week, so a catch-up and a manual run never double. One run costs about 5% of a 5-hour limit, nearly all of it the `claude -p` call that drafts the slip fixes (#1325 D34).
+
+- **Install**, from the main folder once the PR is merged, never from a worktree (a worktree is removed):
+  `systemctl --user link /home/joy/navigator/scripts/vm/systemd/weekly-report.service /home/joy/navigator/scripts/vm/systemd/weekly-report.timer`, then `systemctl --user enable --now weekly-report.timer`.
+- **Check**: `systemctl --user list-timers weekly-report.timer` shows the next run; `journalctl --user -u weekly-report -n 20` the last; `bun scripts/slips.ts` prints `Weekly report: overdue` once no comment has been posted for 9 days (state file `~/.cache/weekly-report/last.json`, what's-waiting runs it).
+- **A test run** that posts a comment marked as a test, which does not count as a Monday: `bun scripts/weekly-report.ts run --test`; one that posts nothing: `--dry`; one with no Claude call: `--no-claude`.
+- **Remove**: `systemctl --user disable --now weekly-report.timer`, then `systemctl --user disable weekly-report.service` to drop the links.
+
 ## 2. Updates and tools
 
 Each install is logged in `~/.claude/installs.md` on the VM, with how to remove it. Already on the image: git 2.43, tmux 3.4, Python 3.12, curl, tar, xz.

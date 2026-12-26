@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { add, demoted, digest, entries, line, parse, OVERRIDE_UNDO } from "./decision-log";
@@ -14,22 +14,23 @@ test("a line holds the IST time, the chat, what was decided and its undo, on one
 
 test("the first add writes the header; later adds append", () => {
   const f = file();
-  add({ at, chat: "a", what: "posted the plan comment on #30", undo: "delete the comment" }, f);
-  add({ at: new Date(at.getTime() + 60_000), chat: "b", what: "started #31's build", undo: "say stop" }, f);
+  add({ at, chat: "a", kind: "housekeeping", what: "posted the plan comment on #30", undo: "delete the comment" }, f);
+  add({ at: new Date(at.getTime() + 60_000), chat: "b", kind: "start", what: "started #31's build", undo: "say stop" }, f);
   const text = readFileSync(f, "utf8");
   expect(text.startsWith("# Decision log\n")).toBe(true);
   expect(entries(text)).toHaveLength(2);
-  expect(entries(text, Date.parse("2026-11-07T09:00:30Z"))).toEqual(["- 2026-11-07 14:31 IST · chat b · started #31's build · undo: say stop"]);
+  expect(entries(text, Date.parse("2026-11-07T09:00:30Z"))).toEqual(["- 2026-11-07 14:31 IST · chat b · kind start · started #31's build · undo: say stop"]);
 });
 
 test("an entry with no undo is refused", () => {
-  expect(() => add({ at, chat: "a", what: "closed #12", undo: " " }, file())).toThrow(/undo/);
+  expect(() => add({ at, chat: "a", kind: "start", what: "closed #12", undo: " " }, file())).toThrow(/undo/);
 });
 
 test("a call names its row; an unknown row or an override with none is refused", () => {
   expect(line({ at, chat: "a", kind: "merge", what: "merged #905", undo: "revert" })).toBe("- 2026-11-07 14:30 IST · chat a · kind merge · merged #905 · undo: revert\n");
   expect(() => add({ at, chat: "a", kind: "nope", what: "x", undo: "y" }, file())).toThrow(/unknown kind/);
-  expect(() => add({ at, chat: "a", override: true, what: "x", undo: "y" }, file())).toThrow(/override/);
+  expect(() => add({ at, chat: "a", what: "x", undo: "y" }, file())).toThrow(/names its kind/);
+  expect(() => add({ at, chat: "a", override: true, what: "x", undo: "y" }, file())).toThrow(/names its kind/);
 });
 
 test("lines parse back, old ones with no row included", () => {
@@ -50,7 +51,7 @@ test("a row overridden twice in 14 days moves to ask-me; once, or long ago, does
 test("the digest lists each call with its undo, the overrides, and the rows moved", () => {
   const f = file();
   add({ at, chat: "a", kind: "merge", what: "merged #905", undo: "revert PR #905" }, f);
-  add({ at, chat: "a", what: "posted a comment", undo: "delete it" }, f);
+  appendFileSync(f, "- 2026-11-07 14:30 IST · chat a · posted a comment · undo: delete it\n"); // a line from before D36: still read
   add({ at, chat: "b", kind: "merge", what: "wanted it held", undo: OVERRIDE_UNDO, override: true }, f);
   add({ at, chat: "b", kind: "merge", what: "wanted it held again", undo: OVERRIDE_UNDO, override: true }, f);
   const d = digest(readFileSync(f, "utf8"), 0, at.getTime()).join("\n");

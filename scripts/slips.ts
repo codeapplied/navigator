@@ -5,7 +5,7 @@
 //
 // Default output feeds what's-waiting: a `Repeat failure:` line for each of the 5
 // kinds of failure seen in the most chats (3 or more) in the last 7 days, then a `Slips review:` line when the
-// newest weekly report in docs/slips/ is 7 or more days old (or missing).
+// last Monday comment on the weekly report issue is 9 or more days old (or none is on record, #1331).
 // --all prints every kind, then the costly calls and most-searched chats, for
 // the weekly report file.
 //
@@ -164,6 +164,18 @@ export function daysSinceReport(dir: string, now: number): number | null {
   return Math.floor((now - Date.parse(`${dates.at(-1)}T00:00:00+05:30`)) / DAY);
 }
 
+// The weekly report's state file (#1331): scripts/weekly-report.ts writes it after a Monday comment is posted.
+export const WEEKLY_STATE = join(process.env.HOME ?? "/home/joy", ".cache", "weekly-report", "last.json");
+export const WEEKLY_DUE_DAYS = WINDOW_DAYS + 2; // the timer fires on Mondays; two days of slack before it counts as stopped
+
+// Days since the last Monday comment was posted, or null when none is on record.
+export function daysSinceWeekly(file: string, now: number): number | null {
+  try {
+    const at = Date.parse(JSON.parse(readFileSync(file, "utf8")).postedAt);
+    return Number.isNaN(at) ? null : Math.floor((now - at) / DAY);
+  } catch { return null; }
+}
+
 export function report(kinds: Kind[], reportAge: number | null, all: boolean): string[] {
   // A repeat is a slip (Claude used a tool wrong) or a tool problem (a guard
   // blocking harmless work); Claude sorts which when it reads the line.
@@ -171,9 +183,9 @@ export function report(kinds: Kind[], reportAge: number | null, all: boolean): s
   const out = shown.map((k) => all
     ? `${k.count}× in ${k.chats} chats: ${k.key}`
     : `Repeat failure: ${k.count}× in ${k.chats} chats this week: ${k.key} → Claude checks whether it's a slip or a tool problem, then proposes a fix, on the job seeker's yes`);
-  if (!all && (reportAge === null || reportAge >= WINDOW_DAYS)) {
-    const when = reportAge === null ? "none yet" : `last one ${reportAge}d ago`;
-    out.push(`Slips review: weekly report due (${when}) → on the job seeker's yes, Claude runs /insights in a new window and writes docs/slips/<date>.md`);
+  if (!all && (reportAge === null || reportAge >= WEEKLY_DUE_DAYS)) {
+    const when = reportAge === null ? "none on record" : `last one ${reportAge}d ago`;
+    out.push(`Weekly report: overdue (${when}) → the Monday timer may have stopped: check systemctl --user status weekly-report.timer (#1331)`);
   }
   return out;
 }
@@ -184,7 +196,7 @@ if (import.meta.main) {
   const all = process.argv.includes("--all");
   const files = chatFiles(PROJECTS, since);
   const failures = files.flatMap((f) => failuresIn(readFileSync(f.path, "utf8"), f.chat));
-  for (const line of report(groupKinds(failures, since), daysSinceReport(REPORTS, now), all)) console.log(line);
+  for (const line of report(groupKinds(failures, since), daysSinceWeekly(WEEKLY_STATE, now), all)) console.log(line);
   if (all) {
     const calls = files.map((f) => callsIn(readFileSync(f.path, "utf8"), f.chat, f.path));
     // Subagent files count under their parent chat; their searches are listed per file.

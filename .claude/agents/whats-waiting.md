@@ -83,7 +83,7 @@ Issues
 - Map: docs/vm-anatomy.md out of date, 1 new on disk (yaarjoy-new-skill) → Claude runs bun scripts/vm-anatomy.ts --write and updates the map's drawings, on the job seeker's yes
 - Map: docs/issue-anatomy.md parts out of date, 1 new on disk (.github/workflows/new.yml) → Claude runs bun scripts/issue-anatomy.ts --write and words the new rows, on the job seeker's yes
 - Repeat failure: 14× in 12 chats this week: Bash: GraphQL: Could not resolve to a Repository with the name …. (repository) → Claude checks whether it's a slip or a tool problem, then proposes a fix, on the job seeker's yes
-- Slips review: weekly report due (last one 7d ago) → on the job seeker's yes, Claude runs /insights in a new window and writes docs/slips/<date>.md
+- Weekly report: overdue (last one 9d ago) → the Monday timer may have stopped: check systemctl --user status weekly-report.timer (#1331)
 - Alerts: 4 open → Claude checks each, then updates the library or dismisses it with a reason, on the job seeker's yes
 - Alert: high #3 pillow in tools/parse-check/uv.lock: <summary> → same
 
