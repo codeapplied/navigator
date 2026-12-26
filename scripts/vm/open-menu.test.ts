@@ -181,6 +181,19 @@ test("end to end: Enter in the list draws the menu on that tab; t then shows the
   expect(clients()[A]).not.toBe("a");
 });
 
+test("end to end: a plain Enter in the menu still picks This VS Code tab, past the moves line and warnings (PR #1323 review)", () => {
+  U("set-environment", "-g", "TMUX_CMD", `tmux -L ${tag}-user`);
+  const mine = U("list-clients", "-F", "#{client_name} #{pane_id}").split("\n").find((l) => l.startsWith(A + " "))!.split(" ")[1];
+  U("choose-tree", "-Zs", "-f", "#{==:#{session_name},b}", "-t", mine, `run-shell "${MENU} pick '%%' '#{client_name}'"`);
+  settle();
+  O("send-keys", "-t", "=ta:", "Enter");
+  settle();
+  expect(O("capture-pane", "-p", "-t", "=ta:")).toContain("⚠ t: a goes to no VS Code tab (keeps running)");
+  O("send-keys", "-t", "=ta:", "Enter");
+  settle();
+  expect(clients()[A]).toBe("b");
+});
+
 test("end to end: a pick open in another tab draws the menu with both warnings (PR #1309)", () => {
   U("set-environment", "-g", "TMUX_CMD", `tmux -L ${tag}-user`);
   const mine = U("list-clients", "-F", "#{client_name} #{pane_id}").split("\n").find((l) => l.startsWith(A + " "))!.split(" ")[1];

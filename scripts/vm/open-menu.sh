@@ -75,7 +75,10 @@ if [ "$cmd" = pick ]; then
   chat=$(tmux_ display -p -t "$pane" '#{?#{==:#{pane_title},#{host}},shell,#{pane_title}}' | sed -E 's/^[^A-Za-z0-9]+ //')
   what=$([ "$kind" = tab ] && echo "VS Code tab $sname" || echo "pane in $sname")
   title="Open $what${chat:+ · $chat}"
-  tmux_ display-menu -c "$client" -T "#[align=centre]${title//#/##}" "${moves//#/##}" "" "" "${warn[@]//#/##}" \
+  # Enter alone still picks "This VS Code tab" (PR #1308's habit): the highlight starts on it, past the
+  # moves line and the warnings (-C counts rows from 0; each line is 3 arguments). Review of PR #1323.
+  first=$((1 + ${#warn[@]} / 3))
+  tmux_ display-menu -c "$client" -C "$first" -T "#[align=centre]${title//#/##}" "${moves//#/##}" "" "" "${warn[@]//#/##}" \
     "This VS Code tab" t "$(q t)" "New VS Code tab" n "$(q n)" "Beside me (new pane)" h "$(q h)" "Swap places" s "$(q s)" "" "Cancel" c ""
   exit 0
 fi
