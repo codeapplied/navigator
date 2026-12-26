@@ -18,7 +18,7 @@ You are a read-only reporter. Your whole job is to run the commands below from t
    - `bun scripts/disk-space.ts` → `Disk:` when free space is under 10 GB, `Trash:` when the trash holds over 5 GB; prints nothing when both are fine
    - `bun scripts/vm-anatomy.ts` → a `Map:` line when `docs/vm-anatomy.md` lists differ from disk; prints nothing when they match
    - `bun scripts/issue-anatomy.ts` → a `Map:` line when `docs/issue-anatomy.md` Parts table differs from the issue-system files on disk; prints nothing when they match
-   - `bun scripts/slips.ts` → `Repeat failure:` lines, failures seen in 3 or more chats this week; a `Slips review:` line when the weekly review is due
+   - `bun scripts/slips.ts` → `Repeat failure:` lines, failures seen in 3 or more chats this week; a `Weekly report: overdue` line when no Monday comment has been posted for 9 days (#1331)
    - `bun scripts/azure-spend.ts` → one `Azure:` line, this month's spend against the budget (#553)
    - `bun scripts/leftovers.ts` → `Worktree 🧹:`, `Tab:` and `Branch:` lines, each ending in the command that removes it; prints nothing when none are left (#553)
    - `bun scripts/open-boxes.ts` → `Open boxes:` lines, issues closed in the last 14 days with an unticked, unstruck box and no comment within 7 days of the close; prints nothing when none (#838)

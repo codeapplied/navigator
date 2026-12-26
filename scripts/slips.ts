@@ -4,7 +4,7 @@
 // (unchecked claims, jargon); this covers the exact counts /insights leaves out.
 //
 // Default output feeds what's-waiting: a `Repeat failure:` line for each of the 5
-// kinds of failure seen in the most chats (3 or more) in the last 7 days, then a `Slips review:` line when the
+// kinds of failure seen in the most chats (3 or more) in the last 7 days, then a `Weekly report: overdue` line when the
 // last Monday comment on the weekly report issue is 9 or more days old (or none is on record, #1331).
 // --all prints every kind, then the costly calls and most-searched chats, for
 // the weekly report file.
