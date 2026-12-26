@@ -5,6 +5,8 @@
 // `ship land` runs this after a merge: it compares each helper of the landed repo, as `origin/main` now
 // holds it, with the installed copy and prints the exact install line for each that differs.
 //
+// The repo side is read from the mirror `ship` just refreshed (/var/lib/navi-keys/mirrors/<repo>.git), so it works from any folder.
+//
 // Run: bun scripts/vm/helper-drift.ts <navigator|claude-config>     (always exits 0: it informs, never blocks)
 
 export type Helper = { repo: "navigator" | "claude-config"; src: string; dest: string; install: string };
@@ -72,9 +74,14 @@ export function report(findings: Finding[]): string {
   const lines = ["helper-drift: installed copies behind the repo (the running copy is the old one until reinstalled):"];
   const seen = new Set<string>();
   for (const f of findings) {
-    lines.push(`  ${f.state}: ${f.helper.dest}  (repo: ${f.helper.src})`);
+    lines.push(`  ${f.state === "no source" ? "not compared (no repo file)" : f.state}: ${f.helper.dest}  (repo: ${f.helper.src})`);
     if (!seen.has(f.helper.install)) { seen.add(f.helper.install); lines.push(`    ${f.helper.install}`); }
   }
+  // The comparison read origin/main; an install line copies the checkout's file. Same bytes only when the
+  // checkout is main as merged, so check that first (the review's finding, #1327).
+  const srcs = [...new Set(findings.map((f) => f.helper.src))].join(" ");
+  lines.push("  Install from the main folder, only after this prints nothing (the line copies the checkout's file, this check read origin/main):");
+  lines.push(`    git diff --exit-code origin/main -- ${srcs}`);
   lines.push("  Root installs need the job seeker's yes and password in Claude's pane (docs/vm-setup.md).");
   return lines.join("\n");
 }
@@ -84,7 +91,7 @@ if (import.meta.main) {
   if (repo !== "navigator" && repo !== "claude-config") { console.error("usage: bun scripts/vm/helper-drift.ts <navigator|claude-config>"); process.exit(2); }
   const { existsSync, readFileSync } = await import("node:fs");
   const readRepo = (src: string) => {
-    const p = Bun.spawnSync(["git", "show", `origin/main:${src}`], { stdout: "pipe", stderr: "pipe" });
+    const p = Bun.spawnSync(["git", "--git-dir", `/var/lib/navi-keys/mirrors/${repo}.git`, "show", `main:${src}`], { stdout: "pipe", stderr: "pipe" });
     return p.exitCode === 0 ? p.stdout.toString() : null;
   };
   const readInstalled = (dest: string) => (existsSync(dest) ? readFileSync(dest, "utf8") : null);
