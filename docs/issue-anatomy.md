@@ -66,7 +66,7 @@ flowchart TD
 | `grilling`, `domain-modeling` (mattpocock-skills) | the full start check's questioning | plugin |
 | **Scripts** | | |
 | `scripts/vm/gh-app` | `gh` and `git` with the App key, as `navi-keys`; its refusals and review mode: `github.md` | #104, #337, #531, #827, #834, #918 |
-| `scripts/vm/ship` | `open`: push, draft PR as the claim; `land`: auto-merge, checks, cleanup; `drop-claim`: close an unused claim, print its branch's typed delete | #382, #918, #938, #1245 |
+| `scripts/vm/ship` | `open`: runs the tests the change touches (`ship-tests.ts`), pushes, draft PR as the claim; `land`: refuses unticked boxes, a missing review comment and a missing change map, writes the change map into the PR, then auto-merge, checks, cleanup; `drop-claim`: close an unused claim, print its branch's typed delete | #382, #918, #938, #1245, #1326 |
 | `scripts/vm/claims.ts` | the one reader of claims (open PRs) | #938 |
 | `scripts/vm/issue-window.sh` | `open` worktree and pane; `run` Claude and the `/exit` save; `watch` the build's states; `open --after` once per done | #340, #510, #559, #873, #883, #920, #924, #946 |
 | `scripts/vm/clear.ts` | the delete core: each leftover worktree or branch's verdict (safe, needs a look, blocked), and the one delete step (`/exit`, its sweep and the clean-up page call it): bundle, remove, log the undo; `restore` puts a logged clear back | #1001, #998, #1002 |

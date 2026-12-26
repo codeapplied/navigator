@@ -425,7 +425,7 @@ for it. Then dispatch the `yaarjoy-navi-resume-review` agent with the PDF path, 
 target (the base's Requirement list and market) and the Quality bar path. It
 judges the three standard-reading rules (R1–R3) and nothing else: the hard
 core is `verify`'s, and suggestions bind no one (#1045). Pass nothing from the
-Portfolio: its read is cold on purpose. Then, for each item in its report:
+Portfolio: its read is cold on purpose. When the Resume ships in a PR of only `data/resumes/` files, post `<!-- resume-review pr=<n> -->` as a comment on it once the review is done: `ship land` reads it as the review on record (#1326 D24). Then, for each item in its report:
 
 - **Flag**: fix the wording and rebuild, or, when the flag rests on a
   Portfolio fact the reviewer can't see, write down why it stands.

@@ -59,6 +59,20 @@ const arg = (name: string) => {
   return i >= 0 ? process.argv[i + 1] : undefined;
 };
 
+// `--issue <n>` (#1326 D32): the gate `ship land` runs. Prints each unticked box of one issue's body and exits 1;
+// exit 0 and no output when every box is ticked or struck through. A read error exits 2, never 0.
+if (import.meta.main && arg("--issue")) {
+  const gh = (process.env.OPEN_BOXES_GH ?? "/home/joy/.local/bin/gh-app gh").split(" ");
+  const r = Bun.spawnSync([...gh, "issue", "view", String(arg("--issue")), "--json", "body", "--jq", ".body"], { stdout: "pipe", stderr: "pipe" });
+  if (r.exitCode !== 0) {
+    console.error(`open-boxes: gh failed: ${r.stderr.toString().trim()}`);
+    process.exit(2);
+  }
+  const boxes = openBoxes(r.stdout.toString());
+  for (const b of boxes) console.log(`- [ ] ${b}`);
+  process.exit(boxes.length ? 1 : 0);
+}
+
 if (import.meta.main) {
   const until = arg("--until") ?? new Date().toISOString().slice(0, 10);
   const since = arg("--since") ?? new Date(Date.parse(until) - 14 * DAY).toISOString().slice(0, 10);
