@@ -88,6 +88,15 @@ test("suggested replies are the code boxes after Reply with, not earlier code", 
   expect(suggestedReplies("```\nbun test\n```")).toEqual([]);
 });
 
+test("with no Reply with box, the suggestion is the My pick line (2026-12-26 on)", () => {
+  const ask = "| A | … |\n| B | … |\n\nMy pick: **A**. Red team: it fails if …\n\nShould job chats keep the box (A), or drop it (B)?";
+  expect(suggestedReplies(ask)).toEqual(["A"]);
+  expect(matchesBox(suggestedReplies(ask)[0], "a")).toBe(true);
+  expect(suggestedReplies("A table of options, and a question?")).toEqual([]);
+  // A Reply with box still wins on older replies.
+  expect(suggestedReplies("My pick: **A**\n**Reply with:**\n```\nB\n```")).toEqual(["B"]);
+});
+
 test("the topic comes from the asking part, so report words don't sort it", () => {
   const text = "I deleted the old branch and sent the test mail.\n\n**Next move:** pick A or B.";
   expect(topicOf(askPart(text))).toBe("pick among options");
