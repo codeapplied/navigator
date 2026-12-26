@@ -297,10 +297,11 @@ check_review() { # <pr>
 # codeapplied-reviewer on the PR's head commit once check_review passed, so a merge typed by hand with
 # no review has no status and GitHub refuses it. Until the app holds the permission and the root-owned
 # gh-app is reinstalled, the post fails: that says so and goes on, since the ruleset is the lock (and
-# does not exist yet in that case).
-post_review_status() { # <pr>
-  local sha note out
-  sha=$(gh pr view "$1" --json headRefOid --jq .headRefOid 2>&1) || fail "read PR #$1" "$sha"
+# does not exist yet in that case). The commit is the one land read before the checks, and the merge is
+# held to it (--match-head-commit): a push in between can't carry the status to an unreviewed commit
+# (the security review of #1328; the review comment's own binding to a commit is #1339).
+post_review_status() { # <pr> <the head commit land read before every check>
+  local sha=$2 note out
   note=$(tr -c 'A-Za-z0-9 .,:;()_/#-' ' ' <<<"${REVIEW_NOTE:-reviewed}" | sed 's/^[^A-Za-z0-9]*//' | cut -c1-140)
   if out=$("$GH" review status "$repo" "$sha" success "$note" 2>&1); then
     say "review status posted on ${sha:0:7}: $note"
@@ -365,13 +366,15 @@ land_pr() {
   if [ "$state" = MERGED ]; then
     step "PR #$pr already merged: cleaning up only"
   else
+    local head; head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid 2>&1) || fail "read PR #$pr" "$head"
+    [[ "$head" =~ ^[0-9a-f]{40}$ ]] || fail "read PR #$pr" "unexpected head commit: $head"
     step "check for open sub-issues"
     check_children "$pr"
     step "check the closing issues' boxes"
     check_boxes "$pr"
     step "check the review"
     check_review "$pr"
-    post_review_status "$pr"
+    post_review_status "$pr" "$head"
     write_change_map "$pr"
     # The claim's draft (#938) is marked ready here: GitHub never merges a draft.
     local draft; draft=$(gh pr view "$pr" --json isDraft --jq .isDraft 2>&1) || fail "read PR #$pr" "$draft"
@@ -384,12 +387,12 @@ land_pr() {
     local mergeable; mergeable=$(gh pr view "$pr" --json mergeable --jq .mergeable 2>&1) || fail "read PR #$pr" "$mergeable"
     [ "$mergeable" != CONFLICTING ] || fail "merge conflict" "PR #$pr has a merge conflict; resolve it on the branch, then run ship land $pr again"
     step "turn on auto-merge"
-    local mergeflags=(--auto --merge); [ "$repo" = navigator ] || mergeflags+=(--delete-branch)
+    local mergeflags=(--auto --merge --match-head-commit "$head"); [ "$repo" = navigator ] || mergeflags+=(--delete-branch)
     if ! out=$(gh pr merge "$pr" "${mergeflags[@]}" 2>&1); then
       # claude-config has auto-merge off and no checks (PR #37, 2026-10-26): merge it now, still a merge commit.
       grep -qi "auto merge is not allowed" <<<"$out" || fail "auto-merge" "$out"
       say "auto-merge is off for this repo: merging now"
-      out=$(gh pr merge "$pr" --merge --delete-branch 2>&1) || fail "merge" "$out"
+      out=$(gh pr merge "$pr" --merge --match-head-commit "$head" --delete-branch 2>&1) || fail "merge" "$out"
     fi
     step "wait for the checks"
     out=$(gh pr checks "$pr" --watch --interval 20 2>&1); rc=$?

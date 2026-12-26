@@ -437,7 +437,7 @@ test("land: a repo with auto-merge off gets a direct merge commit, then carries 
   expect(r.code).toBe(0);
   const merges = calls().filter((l) => l.includes("pr merge"));
   expect(merges.length).toBe(2);
-  expect(merges[1]).toContain("--merge --delete-branch");
+  expect(merges[1]).toContain("--merge --match-head-commit 0123456789abcdef0123456789abcdef01234567 --delete-branch");
   expect(merges[1]).not.toContain("--auto");
   expect(r.out).toContain("PR #77 landed");
 });
@@ -714,6 +714,10 @@ test("land (#1328): a passed review posts the review status on the PR's head com
   const calls = readFileSync(log, "utf8");
   expect(calls).toContain("gh-app review status navigator 0123456789abcdef0123456789abcdef01234567 success reviewed by codeapplied-reviewer");
   expect(calls.indexOf("review status")).toBeLessThan(calls.indexOf("pr merge"));
+  // The head is read once, before the checks; the status and the merge both hold to it (security review of #1328).
+  expect(calls.indexOf("--json headRefOid")).toBeLessThan(calls.indexOf("--json files"));
+  expect(calls.match(/--json headRefOid/g)).toHaveLength(1);
+  expect(calls).toContain("pr merge 77 --auto --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567");
 });
 
 test("land (#1328): a skip verdict posts the status with the skip note; a failed post warns and goes on", () => {
