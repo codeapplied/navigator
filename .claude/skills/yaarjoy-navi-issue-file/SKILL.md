@@ -14,7 +14,6 @@ One change per issue, small enough for one PR: a change with more than about 6 D
   - The same change, closed as not planned: reopen it and comment the new ask.
   - The same change, closed as completed: file it; it says `Related: #n` and how this one differs.
   - Close-by, touching the same file, tool or feature: the new issue says `Related: #n` and how they connect. A shared word alone is no link; when unsure, leave it out.
-  - **Work in progress** (2026-10-15): when a link proves wrong or a missed one turns up, tell the job seeker, propose a new bar, and update this skill on their ok.
 
 ## The Scene (#891)
 
@@ -22,7 +21,7 @@ An issue filed from a chat carries a **Scene**, right after Why, so the new pane
 
 ## What the chat said (#855)
 
-Before posting, list every reason, constraint and pick the job seeker gave in this chat about the issue's change. Each goes in the body: a reason or constraint quoted in **Why**, a pick as a **Decisions** row with its ID (`D1`…, `docs/agents/issue-tracker.md`, Formatting code). These are what a later start check would otherwise ask again: in 14 days, 4 of the 6 corrections an issue caused were about something never written in it, and 3 of those repeated what the job seeker had said in the chat that filed or rewrote it ("one point of contact", "decide case by case"). Done when every item on the list is in the body, or named in chat as left out and why.
+Before posting, list every reason, constraint and pick the job seeker gave in this chat about the issue's change. Each goes in the body: a reason or constraint quoted in **Why**, a pick as a **Decisions** row with its ID (`D1`…, `docs/agents/issue-tracker.md`, Formatting code). These are what a later start check would otherwise ask again. Done when every item on the list is in the body, or named in chat as left out and why.
 
 ## Filing from a chat's hand-off
 
@@ -34,4 +33,4 @@ When the job seeker asks in the chat to file a catch from the tray: file it by t
 
 ## A security review finding
 
-The rule lives in `AGENTS.md`, A security review finding (#338). A finding is its own issue with `Follow-up of #A` in its body (`--add-blocked-by` allowed), never a sub-issue: a sub-issue is only a piece of its parent, linked by `gh-app gh issue edit <child> --parent <parent>` (`docs/agents/github.md`, Sub-issue, #918). Several findings on one piece of work share one issue, a row each.
+The rule and the `Follow-up of #A` form: `AGENTS.md`, A security review finding (#338, #918). Several findings on one piece of work share one issue, a row each.

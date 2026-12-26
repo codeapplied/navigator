@@ -4,7 +4,7 @@
 // map is small (a table) or big (the #413 layout); Claude adds the plain words and posts the comment.
 // Usage: bun scripts/change-map.ts <issue>
 // Read-only. GitHub goes through gh-app (CHANGE_MAP_GH overrides it); ~/.claude is CHANGE_MAP_CLAUDE_DIR.
-// Closing step: .claude/skills/yaarjoy-navi-issue-start/SKILL.md, Closing it.
+// Closing step: .claude/skills/yaarjoy-navi-issue-close/SKILL.md.
 
 import { homedir } from "node:os";
 import { join } from "node:path";

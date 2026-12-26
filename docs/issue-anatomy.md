@@ -23,13 +23,13 @@ flowchart TD
   Claim --> Grill["🤖↔🧑 start check: still needed?<br/>read-back + answer check (#855)"]
   Grill -- "lasting choice" --> Choice["🤖 choice, you-next<br/>🐙 choices.yml → claude-next"] --> Grill
   Grill -- "go" --> Body["🤖 body rewritten, 'body updated'"]
-  Body --> Pane["🤖 issue-window.sh open:<br/>worktree + pane, told 'issue n'"]
+  Body --> Pane["🤖 yaarjoy-navi-issue-watch:<br/>issue-window.sh open, worktree + pane"]
   Pane -. parent .-> Watch["🤖 issue-window.sh watch"]
   Pane --> Build["🤖 build: commit per step, tick boxes"]
   Build --> Review["🤖 bun test, review-model.ts,<br/>yaarjoy-navi-pr-review"]
   Review --> PR["🤖 ship open / ship land<br/>🐙 test check, auto-merge"]
   PR --> Merge["🐙 merge closes issue → Done"]
-  Merge --> Map["🤖 change map, milestone check"]
+  Merge --> Map["🤖 yaarjoy-navi-issue-close:<br/>change map, milestone check"]
   Map --> Next["🤖 parent opens the next in its family<br/>(next-issue.ts), or says why not"]
   Next --> Exit["/exit → 🪝 leftovers saved,<br/>worktree removed, claim dropped"]
 ```
@@ -38,7 +38,9 @@ flowchart TD
 |---|---|
 | A step fails, a security finding, a new ask mid-issue | `AGENTS.md` |
 | Plan past ~6 boxes or one PR | `github.md`, Sub-issue (#460) |
-| Already claimed, a sub-issue, done, `/clear` | `yaarjoy-navi-issue-start` |
+| Already claimed, a sub-issue, `/clear` | `yaarjoy-navi-issue-start` |
+| The pane, the watch, the parent's moves, the next pick | `yaarjoy-navi-issue-watch` |
+| Done: the change map | `yaarjoy-navi-issue-close` |
 | The chat turns aside | `~/.claude/rules/parking-band.md` |
 | A reversal | `~/.claude/rules/look-back.md` |
 
@@ -61,16 +63,18 @@ flowchart TD
 | **Skills** | | |
 | `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search, labels, links, Scene, security follow-ups | #293, #251, #507, #891 |
 | `.claude/skills/yaarjoy-navi-handoff` | where a chat's state goes; the Stopped at template | #668 |
-| `.claude/skills/yaarjoy-navi-issue-start` | claim, start check, own pane, parent's moves, building, change map | #293, #340, #446, #507, #531, #891 |
+| `.claude/skills/yaarjoy-navi-issue-start` | claim, start check, the build's own side, `/clear` | #293, #855, #891, #1330 |
+| `.claude/skills/yaarjoy-navi-issue-watch` | own pane, the watch, the parent's moves, the next pick | #340, #873, #898, #1330 |
+| `.claude/skills/yaarjoy-navi-issue-close` | the change map and the next-issue line | #446, #1326, #1330 |
 | `~/.claude/skills/yaarjoy-git` | git policy: merge when complete, short branches, still the user's call | setup, #528 |
 | `grilling`, `domain-modeling` (mattpocock-skills) | the full start check's questioning | plugin |
 | **Scripts** | | |
 | `scripts/vm/gh-app` | `gh` and `git` with the App key, as `navi-keys`; its refusals and review mode: `github.md` | #104, #337, #531, #827, #834, #918 |
-| `scripts/vm/ship` | `open`: runs the tests the change touches (`ship-tests.ts`), pushes, draft PR as the claim; `land`: refuses unticked boxes, a missing review comment and a missing change map, writes the change map into the PR, then auto-merge, checks, cleanup; `drop-claim`: close an unused claim, print its branch's typed delete | #382, #918, #938, #1245, #1326 |
+| `scripts/vm/ship` | `open` claims with a draft PR; `land` gates and merges; `drop-claim` closes an unused claim (`github.md`, PRs and merges) | #382, #918, #938, #1245, #1326 |
 | `scripts/vm/claims.ts` | the one reader of claims (open PRs) | #938 |
 | `scripts/vm/issue-window.sh` | `open` worktree and pane; `run` Claude and the `/exit` save; `watch` the build's states; `open --after` once per done | #340, #510, #559, #873, #883, #920, #924, #946 |
-| `scripts/vm/clear.ts` | the delete core: each leftover worktree or branch's verdict (safe, needs a look, blocked), and the one delete step (`/exit`, its sweep and the clean-up page call it): bundle, remove, log the undo; `restore` puts a logged clear back | #1001, #998, #1002 |
-| `scripts/vm/cleanup.ts` | the clean-up page, `c` in the Work map: every leftover by verdict, tick, dry run, `y` clears through `clear.ts`, `u` undoes one from the log | #1002, #998 |
+| `scripts/vm/clear.ts` | the delete core: each leftover's verdict and the one delete step, with its logged undo (`restore`) | #1001, #998, #1002 |
+| `scripts/vm/cleanup.ts` | the clean-up page, `c` in the Work map: leftovers by verdict, tick, dry run, `y` clears, `u` undoes | #1002, #998 |
 | `scripts/vm/next-issue.ts` | the parent's next pick in its family | #873 |
 | `scripts/vm/issue-brief.ts` | one read of all a start check searches | #383 |
 | `scripts/vm/issue-order.ts` | sets a parent's sub-issue order | #914 |
@@ -104,6 +108,7 @@ flowchart TD
 | `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start, lists others' | setup, #142, #340, #435, #941 |
 | `~/.claude/hooks/navigator-refresh.sh` | refreshes `origin/main` | setup |
 | `~/.claude/hooks/branch-report.sh` | branches with work not on `origin/main` | #118 |
+| `~/.claude/hooks/claude-waiting.sh` | marks a chat as waiting on the job seeker, so the bar lists it and the watch prints `waiting on you` | #253 |
 | `~/.claude/hooks/stop-check.sh` | unsaved or unpushed work sends Claude back | setup, #181, #501, #776 |
 | `~/.claude/hooks/workaround-check.ts` | names blocks Claude went around | #252 |
 | `plugins/catch-tray` | the tray: File, Drop, Watch, in its pane from the band's 🪤 | #413, #438, #481, #1318 |

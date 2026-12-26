@@ -52,7 +52,7 @@ A plain markdown table holds anything with links. GitHub strips borders and inli
 
 A **choice** is a question that outlives the chat asking it: a lasting record any later chat reads, both sides tick (#256). Chat stays the main way to talk. On the issue: start-check questions, In/Out picks, one-of-several. In chat: "go", a yes before a change, "unclear", Submit, and how Claude runs the work (model, window, tool), whose answer goes in the rewrite comment (#257).
 
-**Lavish or the issue**: the issue by default, as Mermaid or code-block mockups and a table (#395); Lavish only for what text can't show (`~/.claude/CLAUDE.md`, Showing options).
+**Lavish or the issue**: `~/.claude/CLAUDE.md`, Showing options (#395).
 
 **The way to answer**, picked per question by what is easiest for the job seeker (#260); one round may mix ways, each with its own marker:
 
@@ -124,12 +124,9 @@ A finish line over issues: a deadline goal (10 applications by a date), a releas
 
 ## Small changes: no issue (#1207)
 
-The test is in `AGENTS.md`, Small changes skip the issue. A Small change has no issue, so:
+A Small change has no issue (the test and steps: `AGENTS.md`, Small changes skip the issue):
 
-- **Claim**: `scripts/vm/ship open --no-issue --title <t> [--slug <s>]` from the main folder opens a draft PR on `small-<slug>` with no `Closes` line. `claims.ts` reads only `Closes` and `issue-<n>-*` branches, so it lists no claim; the open PR is the claim.
-- **Record**: the why in the commit body (`trace.ts` reads it); the change map in the PR description; no boxes (`open-boxes.ts` scans issues only).
-- **Land**: `ship land <pr>` is unchanged and needs no issue number.
-- **Turning into an issue**: when the test flips mid-work, file the issue (`yaarjoy-navi-issue-file`), then run `ship open <n>` on the same branch: the open PR gains `Closes #n` and the branch is kept.
+- **Claim, record, land, turning into an issue**: `AGENTS.md`, Small changes skip the issue. `claims.ts` reads only `Closes` and `issue-<n>-*` branches, so a small change lists no claim; the open PR is the claim, and `open-boxes.ts` scans issues only.
 - **Dropping an unused claim** (#1245): `scripts/vm/ship drop-claim <pr>` closes a claim PR with a comment, then prints the one command that deletes its remote branch (`gh-app gh api --write -X DELETE repos/codeapplied/navigator/git/refs/heads/<branch>`) for the caller to type: gh-app refuses a DELETE from inside a script, and the typed command's `--write` box is the job seeker's approval. A closed PR keeps its branch, so the delete is needed. It acts only on a not-merged draft (or already closed) PR with 0 changed files whose commits are all claim commits, on an `issue-<n>-*` or `small-*` branch; any other case refuses and names the test that failed.
 
 ## Pull requests as a triage surface
