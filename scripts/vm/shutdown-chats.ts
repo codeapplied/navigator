@@ -24,16 +24,26 @@ const TMUX = (process.env.TMUX_CMD ?? "tmux").split(" ");
 export interface Chat { sessionId: string; name: string; cwd: string; kind: string }
 export interface Record { at: number; chats: Chat[]; boot?: number }
 
-const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+// Running, and the same process: after a boot a process number is reused, so its start (field 22 of
+// /proc/<pid>/stat, after the name in parentheses) must match the session file's procStart (review of PR #1342).
+export function alive(pid: number, procStart?: string): boolean {
+  try { process.kill(pid, 0); } catch { return false; }
+  if (procStart === undefined) return true;
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    return stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19] === String(procStart);
+  } catch { return false; }
+}
 
-// The chats running now, by their session files.
-export function liveChats(dir = SESSIONS, isAlive = alive): Chat[] {
+// The chats running now, by their session files. A background job (kind "bg") is no open chat: it is
+// left out, so it is never counted or reopened as one (review of PR #1342).
+export function liveChats(dir = SESSIONS, isAlive: (pid: number, procStart?: string) => boolean = alive): Chat[] {
   if (!existsSync(dir)) return [];
   const out: Chat[] = [];
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
     let o: any;
     try { o = JSON.parse(readFileSync(`${dir}/${f}`, "utf8")); } catch { continue; }
-    if (!o?.sessionId || !o?.pid || !isAlive(o.pid)) continue;
+    if (!o?.sessionId || !o?.pid || o.kind === "bg" || !isAlive(o.pid, o.procStart)) continue;
     out.push({ sessionId: o.sessionId, name: o.name ?? o.sessionId.slice(0, 8), cwd: o.cwd ?? HOME, kind: o.kind ?? "interactive" });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));

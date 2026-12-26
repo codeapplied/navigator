@@ -2,7 +2,7 @@ import { test, expect, afterAll } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { barText, beforeBoot, closedChats, liveChats, readLast, record, sessionName, type Chat } from "./shutdown-chats";
+import { alive, barText, beforeBoot, closedChats, liveChats, readLast, record, sessionName, type Chat } from "./shutdown-chats";
 
 const dir = mkdtempSync(join(tmpdir(), "shutdown-chats-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -17,9 +17,18 @@ test("live chats: a session file whose process runs; a dead one, a broken file a
   writeFileSync(join(s, "3.json"), "{not json");
   writeFileSync(join(s, "1.abc.key"), "k");
   writeFileSync(join(s, "4.json"), JSON.stringify({ pid: 4, sessionId: "cccc3333", cwd: "/n", kind: "bg" }));
-  const live = liveChats(s, (pid) => pid !== 2);
-  expect(live.map((c) => c.name)).toEqual(["cccc3333", "main·185153"]); // no name: the id's first 8
-  expect(live.find((c) => c.sessionId === "cccc3333")!.kind).toBe("bg");
+  writeFileSync(join(s, "5.json"), JSON.stringify({ pid: 5, procStart: "99", sessionId: "dddd4444", cwd: "/n" }));
+  const live = liveChats(s, (pid, start) => pid !== 2 && start !== "99"); // 5: its number reused by another process
+  expect(live.map((c) => c.name)).toEqual(["main·185153"]); // 4 is a background job: no chat
+});
+
+test("alive: this test's own process with its real start passes; a wrong start or a dead number does not", () => {
+  const stat = require("node:fs").readFileSync(`/proc/${process.pid}/stat`, "utf8");
+  const start = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
+  expect(alive(process.pid, start)).toBe(true);
+  expect(alive(process.pid, "1")).toBe(false);
+  expect(alive(process.pid)).toBe(true);
+  expect(alive(2 ** 22 + 7, start)).toBe(false);
 });
 
 test("a shutdown: the record from before the boot is kept apart, so the 5-min record never loses it", () => {
