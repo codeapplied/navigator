@@ -7,9 +7,14 @@
 
 import { existsSync } from "node:fs";
 
+// A change to a writing rule runs the writing eval (#1334 D22): the rule files and the eval cases.
+const WRITING_RULES = /^(\.claude\/skills\/yaarjoy-navi-write\/[^/]+\.md|portfolio\/voice\.md|docs\/writing-eval\/cases\.json)$/;
+const WRITING_EVAL_TEST = "scripts/writing-eval.test.ts";
+
 export function testsFor(files: string[], exists: (p: string) => boolean = existsSync): string[] {
   const out = new Set<string>();
   for (const f of files) {
+    if (WRITING_RULES.test(f) && exists(WRITING_EVAL_TEST)) out.add(WRITING_EVAL_TEST);
     if (/\.test\.[jt]sx?$/.test(f)) { if (exists(f)) out.add(f); continue; }
     const sibling = f.replace(/\.[^./]+$/, "") + ".test.ts";
     if (exists(sibling)) out.add(sibling);
