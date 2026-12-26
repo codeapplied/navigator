@@ -58,3 +58,9 @@ test("--issue: unticked boxes print and exit 1; ticked or struck through exit 0;
   expect(cli("- [x] a\n- [ ] left")).toEqual({ code: 1, out: "- [ ] left" });
   expect(cli("", 1).code).toBe(2);
 });
+
+test("CRLF bodies and + or numbered task lists still count (security review of #1326)", () => {
+  expect(openBoxes("- [x] a\r\n- [ ] left\r\n")).toEqual(["left"]);
+  expect(openBoxes("+ [ ] plus\n1. [ ] first\n2) [ ] second")).toEqual(["plus", "first", "second"]);
+  expect(cli("- [x] a\r\n- [ ] left\r\n").code).toBe(1);
+});

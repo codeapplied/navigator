@@ -277,11 +277,14 @@ $out"
 # A PR needs the fresh-eyes review on record, unless review-model.ts says skip (#1326 D23, D24).
 check_review() { # <pr>
   local files verdict comments
-  files=$(gh pr view "$1" --json files --jq '.files[].path' 2>&1) || fail "read PR #$1" "$files"
+  # GitHub lists up to 100 files here: a list shorter than changedFiles is no list (security review of #1326).
+  files=$(gh pr view "$1" --json files,changedFiles --jq 'if .changedFiles == (.files|length) then .files[].path else "TRUNCATED" end' 2>&1) || fail "read PR #$1" "$files"
+  [ "$files" != TRUNCATED ] || fail "review" "PR #$1 changes more files than GitHub lists here, so the review verdict can't be read from the list. Split the PR, or ask the job seeker"
   verdict=$($REVIEW_MODEL $files 2>&1) || fail "read the review verdict" "$verdict"
   [[ "$verdict" == *:* ]] || fail "read the review verdict" "unexpected output: $verdict"
   if [[ "$verdict" == skip:* ]]; then say "no review needed ($verdict)"; return 0; fi
-  comments=$(gh pr view "$1" --json comments --jq '.comments[].body' 2>&1) || fail "read PR #$1" "$comments"
+  # Only the reviewer's own account counts: anyone else's comment holding the same words is no review (security review of #1326).
+  comments=$(gh pr view "$1" --json comments --jq '.comments[] | select(.author.login == "codeapplied-reviewer") | .body' 2>&1) || fail "read PR #$1" "$comments"
   if grep -q "checked by codeapplied-reviewer" <<<"$comments"; then return 0; fi
   # A PR of only data/resumes/ files (a Resume) passes on its Resume review's record (D24; resume/ is build code, reviewed as code).
   if [ -n "$files" ] && ! grep -qv '^data/resumes/' <<<"$files" && grep -qF "<!-- resume-review pr=$1 -->" <<<"$comments"; then return 0; fi
@@ -305,7 +308,7 @@ $bad  Tick each box whose step is done; strike through one that was dropped with
 # A small PR (no closing issue) has no issue to read, so its builder writes the `## Change map` and ship checks it is there.
 write_change_map() { # <pr>
   [ "$repo" = navigator ] || return 0
-  local closing n map="" old new
+  local closing n map="" old new after
   closing=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$closing"
   old=$(gh pr view "$1" --json body --jq .body 2>&1) || fail "read PR #$1" "$old"
   if [ -z "$closing" ]; then
@@ -321,9 +324,13 @@ write_change_map() { # <pr>
   new=$(awk '/<!-- change-map -->/{skip=1} !skip{print} /<!-- \/change-map -->/{skip=0}' <<<"$old")
   new+=$'\n\n'"<!-- change-map -->"$'\n'"## Change map"$'\n\n'"$map""<!-- /change-map -->"
   out=$(gh pr edit "$1" --body "$new" 2>&1) || fail "change map" "could not write PR #$1's description: $out"
+  # The map holds issue and PR titles, which anyone may word: a `Closes #n` in one would change what the merge closes
+  # after the boxes were checked (security review of #1326). The closing set must be the same after the edit.
+  after=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$after"
+  [ "$(sort <<<"$after")" = "$(sort <<<"$closing")" ] || fail "change map" "writing the map changed PR #$1's closing issues (was: $(tr '\n' ' ' <<<"$closing")now: $(tr '\n' ' ' <<<"$after")). Remove the closing words from the titles it quotes, then run ship land $1 again"
   for n in $closing; do
     if ! gh issue view "$n" --json comments --jq '.comments[].body' 2>/dev/null | grep -qF "Change map: PR #$1"; then
-      out=$(gh issue comment "$n" --body "Change map: PR #$1's description holds it (written by ship land before the merge, #1326)." 2>&1) || fail "change map" "could not link it from #$n: $out"
+      out=$(gh issue comment "$n" --body "## Change map"$'\n\n'"Change map: PR #$1's description holds it (written by ship land before the merge, #1326)." 2>&1) || fail "change map" "could not link it from #$n: $out"
     fi
   done
 }

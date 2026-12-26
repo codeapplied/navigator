@@ -29,8 +29,10 @@ export function stripCode(body: string): string {
 // Boxes left empty and not struck through: `- [ ] text`, but not `- [ ] ~~text~~` and not `- [x]`.
 export function openBoxes(body: string): string[] {
   const out: string[] = [];
-  for (const line of stripCode(body).split("\n")) {
-    const m = line.match(/^\s*(?:>\s*)*[-*]\s+\[ \]\s+(.*)$/);
+  // GitHub keeps the CRLF a web edit writes, and renders `+` and `1.` lists as task lists too: a box the parser
+  // misses is a box the gate lets through (security review of #1326).
+  for (const line of stripCode(body.replace(/\r\n?/g, "\n")).split("\n")) {
+    const m = line.match(/^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[ \]\s+(.*)$/);
     if (m && !/^~~.*~~/.test(m[1]!.trim())) out.push(m[1]!.trim());
   }
   return out;

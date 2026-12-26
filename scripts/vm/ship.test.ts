@@ -29,7 +29,8 @@ case "$1 $2" in
       create) echo "https://github.com/codeapplied/navigator/pull/77" ;;
       view)
         if [[ "$*" == *commits* ]]; then cat "${f("drop-pr")}" 2>/dev/null
-        elif [[ "$*" == *closingIssuesReferences* ]]; then cat "${f("closing")}" 2>/dev/null
+        elif [[ "$*" == *closingIssuesReferences* ]]; then
+          if [ -e "${f("closing-after")}" ] && grep -q "pr edit" "${log}"; then cat "${f("closing-after")}"; else cat "${f("closing")}" 2>/dev/null; fi
         elif [[ "$*" == *"--json body"* ]]; then cat "${f("pr-body")}" 2>/dev/null
         elif [[ "$*" == *"--json files"* ]]; then cat "${f("pr-files")}" 2>/dev/null
         elif [[ "$*" == *"--json comments"* ]]; then cat "${f("pr-comments")}" 2>/dev/null
@@ -81,7 +82,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc"]) rmSync(f(n), { force: true });
+  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -753,7 +754,7 @@ test("land (D31): a closing issue's change map is written into the PR before the
   const edit = c.findIndex((l) => l.includes("pr edit 77 --body") && l.includes("<!-- change-map -->") && l.includes("| scripts/vm/ship | gates |"));
   expect(edit).toBeGreaterThan(-1);
   expect(c.findIndex((l) => l.includes("pr merge"))).toBeGreaterThan(edit);
-  expect(c.some((l) => l.includes("issue comment 1326") && l.includes("Change map: PR #77"))).toBe(true);
+  expect(c.some((l) => l.includes("issue comment 1326") && l.includes("## Change map") && l.includes("Change map: PR #77"))).toBe(true);
 });
 
 test("land (D31): a change map script that fails stops the merge", () => {
@@ -763,5 +764,27 @@ test("land (D31): a change map script that fails stops the merge", () => {
   const r = run(["land", "77"]);
   expect(r.code).toBe(1);
   expect(r.out).toContain("FAILED at change map");
+  expect(merged()).toBe(false);
+});
+
+test("land (security review): only the reviewer account's comments are read, and a truncated file list stops", () => {
+  writeFileSync(f("verdict"), "sonnet: no protected place touched\n");
+  writeFileSync(f("pr-files"), "TRUNCATED\n");
+  const r = run(["land", "77"]);
+  expect(r.out).toContain("FAILED at review");
+  expect(r.out).toContain("more files than GitHub lists");
+  writeFileSync(f("pr-files"), "scripts/vm/ship\n");
+  writeFileSync(f("pr-comments"), "<sub>checked by codeapplied-reviewer</sub>\n");
+  openThenMerged();
+  expect(run(["land", "77"]).code).toBe(0);
+  expect(readFileSync(log, "utf8")).toContain('select(.author.login == "codeapplied-reviewer")');
+});
+
+test("land (security review): a map that changes the closing issues is refused", () => {
+  writeFileSync(f("closing"), "1326\n");
+  writeFileSync(f("closing-after"), "1326\n5\n");
+  const r = run(["land", "77"], { SHIP_CLOSING_TEST: "1" });
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("changed PR #77's closing issues");
   expect(merged()).toBe(false);
 });
