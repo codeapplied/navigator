@@ -310,6 +310,7 @@ test("land: a PR with a merge conflict stops at once and hands back (#1156)", ()
   expect(r.out).toContain("PR #77 has a merge conflict");
   expect(r.out).not.toContain("wait for the merge");
   expect(calls().some((l) => l.includes("pr checks") || l.includes("pr merge"))).toBe(false);
+  expect(calls().some((l) => l.includes("review status"))).toBe(false); // the status waits for the last gate (review of PR #1343)
 });
 
 test("land: a conflict GitHub reports only after the first read (UNKNOWN, then CONFLICTING) still stops at once (#1156)", () => {

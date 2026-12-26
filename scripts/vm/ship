@@ -378,7 +378,6 @@ land_pr() {
     check_boxes "$pr"
     step "check the review"
     check_review "$pr"
-    post_review_status "$pr" "$head"
     write_change_map "$pr"
     # The claim's draft (#938) is marked ready here: GitHub never merges a draft.
     local draft; draft=$(gh pr view "$pr" --json isDraft --jq .isDraft 2>&1) || fail "read PR #$pr" "$draft"
@@ -390,6 +389,9 @@ land_pr() {
     # out the whole timeout (#1156). Only CONFLICTING stops; UNKNOWN (GitHub still computing) goes on.
     local mergeable; mergeable=$(gh pr view "$pr" --json mergeable --jq .mergeable 2>&1) || fail "read PR #$pr" "$mergeable"
     [ "$mergeable" != CONFLICTING ] || fail "merge conflict" "PR #$pr has a merge conflict; resolve it on the branch, then run ship land $pr again"
+    # Last gate before the merge: a status posted earlier would stay on the commit if the change map or the
+    # conflict check then stopped the landing (review of PR #1343).
+    post_review_status "$pr" "$head"
     step "turn on auto-merge"
     local mergeflags=(--auto --merge --match-head-commit "$head"); [ "$repo" = navigator ] || mergeflags+=(--delete-branch)
     if ! out=$(gh pr merge "$pr" "${mergeflags[@]}" 2>&1); then
