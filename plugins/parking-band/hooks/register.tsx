@@ -38,6 +38,11 @@ const PANE_BG = '#16261d'
 // Text on the black band, the job seeker's pick from six looks (2026-12-26, look 3): one colour per piece,
 // none dim, since dim and the theme's own text colour didn't read on black.
 const INK = { trail: '#5fd7ff', tray: '#ffd75f', wait: '#87d787' } as const
+// 📋 turns orange once the last report is older than a day: time to press Check (2026-12-26).
+const STALE = '#ffaf5f'
+const STALE_MS = 24 * 3600_000
+// A Check helper not back by then is lost; equal to whats-waiting's LOST_MS (scripts/vm/band-mods-match.test.ts).
+const HELPER_LOST_MS = 10 * 60_000
 
 // "5 min ago", as whats-waiting's report.ts says it.
 const age = (ms: number, now: number) => {
@@ -164,8 +169,9 @@ export const register: Register = on => {
     const held: { at: number } | null = (await ($.state as any).get(WAIT_HELPER)).value ?? null
     const warn: string | null = (await ($.state as any).get(WAIT_WARN)).value ?? null
     const sum: { total: number; at: number } | null = (await ($.state as any).get(WAIT_SUMMARY)).value ?? null
+    const checking = !!held && now - held.at < HELPER_LOST_MS
     const waiting =
-      held && now - held.at < 10 * 60_000
+      checking
         ? '📋 ⏳ checking…'
         : `📋 ${sum ? `${sum.total} waiting · ${age(sum.at, now)}` : 'not checked'}${warn ? ' ⚠' : ''}`
     return (
@@ -180,7 +186,7 @@ export const register: Register = on => {
           </Button>
         </Box>
         <Button key="waiting" plain label={waiting} onPress={() => void $.ui.open(WAIT_PANE)}>
-          <Text color={INK.wait}>{waiting}</Text>
+          <Text color={!checking && sum && now - sum.at > STALE_MS ? STALE : INK.wait}>{waiting}</Text>
         </Button>
       </Box>
     )
