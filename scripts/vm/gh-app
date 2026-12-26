@@ -18,6 +18,9 @@
 #                                                      gh as the second app, codeapplied-reviewer, so a PR
 #                                                      review shows as its own bot (#531): only reads a PR
 #                                                      and posts a comment on it, in navigator or claude-config
+#   gh-app review status <repo> <sha> success <text>   the one commit status the review lock reads (#1328):
+#                                                      'review' on that commit, in navigator or claude-config;
+#                                                      a key narrowed to commit statuses alone
 #
 # Claude runs this outside its sandbox (sandbox.excludedCommands), so like gh-public it trusts nothing a
 # sandboxed command can write: the shebang's 'env -i' starts bash with an empty environment, gh gets its
@@ -49,8 +52,9 @@ OWNER=codeapplied
 OWNER_INSTALLATION=170077555
 STATE="$HOME/gh-app"
 KEY_FILE="$STATE/app.pem"
-# The reviewer app (#531): Pull requests read and write only, installed on these two repos. Its keys are
-# asked for those repos and that permission alone, so a key can't reach more even if the app is given more.
+# The reviewer app (#531): Pull requests read and write, and (#1328) Commit statuses write, installed on these
+# two repos. Its keys are asked for those repos and one permission alone, so a key can't reach more even if
+# the app is given more.
 REVIEWER_APP_ID=5406503
 REVIEWER_INSTALLATION=173638213
 REVIEWER_KEY_FILE="$STATE/reviewer.pem"
@@ -92,11 +96,15 @@ fi
 mode=app
 # No 'me' mode: nothing run from a chat acts as the job seeker (#856, reverses #104).
 if [ "$cmd" = review ]; then
-  [ "${1:-}" = gh ] || refuse "'review' runs only gh: gh-app review gh pr <view|diff|checks|list|comment> <args>"
-  mode=review cmd=gh
-  shift
+  case "${1:-}" in
+    gh) mode=review cmd=gh; shift; only=pull_requests=write ;;
+    # The one status the review lock reads (#1328): a key narrowed to commit statuses alone, so the
+    # pull-request key can't set one and the status key can't comment.
+    status) mode=review_status cmd=gh; shift; only=statuses=write; status_in=("$@"); set -- ;;
+    *) refuse "'review' runs only gh or status: gh-app review gh pr <view|diff|checks|list|comment> <args>, or gh-app review status <repo> <sha> success <description>" ;;
+  esac
   APP_ID=$REVIEWER_APP_ID KEY_FILE=$REVIEWER_KEY_FILE installation=$REVIEWER_INSTALLATION
-  only=pull_requests=write repos=$(IFS=,; echo "${REVIEWER_REPOS[*]}")
+  repos=$(IFS=,; echo "${REVIEWER_REPOS[*]}")
 fi
 
 # Checks on gh's arguments: commands that could print a key, read a local file into GitHub, run another
@@ -274,6 +282,20 @@ check_review() {
   done
   [ -z "$next" ] || refuse "'$a' needs a value"
   [ "$sub" != comment ] || [ -n "$number" ] || refuse "pr comment needs the PR's number"
+}
+# 'review status <repo> <sha> success <description>' becomes one POST of the status named 'review' on
+# that commit. Only success, only the two repos, only a full commit id, and a description of plain
+# characters: nothing the caller types reaches gh as a flag, a path or a second endpoint (#1328).
+status_args=()
+review_status_args() {
+  [ $# -eq 4 ] || refuse "usage: gh-app review status <navigator|claude-config> <40-character commit id> success <description>"
+  local r
+  for r in "${REVIEWER_REPOS[@]}"; do [ "$1" = "$r" ] && break; r=; done
+  [ -n "$r" ] || refuse "the reviewer sets a status only in ${REVIEWER_REPOS[*]}, not '$1'"
+  [[ "$2" =~ ^[0-9a-f]{40}$ ]] || refuse "'$2' is not a full 40-character commit id"
+  [ "$3" = success ] || refuse "the review status is 'success' only, not '$3'"
+  [[ "$4" =~ ^[A-Za-z0-9][A-Za-z0-9\ .,:\;\(\)_/#-]{0,139}$ ]] || refuse "the status description is 1 to 140 plain characters (letters, digits, space and . , : ; ( ) _ / # -), starting with a letter or digit"
+  status_args=(api --method POST "repos/$OWNER/$1/statuses/$2" -f state=success -f context=review -f "description=$4")
 }
 check_review_repo() {
   local r
@@ -519,9 +541,13 @@ name_re='^[A-Za-z0-9_][A-Za-z0-9_.-]*$'
 branch_re='^[A-Za-z0-9_][A-Za-z0-9._/-]*$'
 case "$cmd" in
   gh)
-    [ "$mode" != review ] || check_review "$@"
-    if [ "$mode" != review ]; then body_files "$@"; set -- "${rewritten[@]}"; fi
-    check_gh "$@"
+    case "$mode" in
+      review) check_review "$@" ;;
+      # The arguments are built here from checked parts, never typed (#1328): no body_files, no check_gh.
+      review_status) review_status_args "${status_in[@]}"; set -- "${status_args[@]}" ;;
+      *) body_files "$@"; set -- "${rewritten[@]}" ;;
+    esac
+    [ "$mode" = review_status ] || check_gh "$@"
     key=$(app_token)
     start
     [ "$1 ${2:-}" != "issue edit" ] || check_loops "${@:3}"
