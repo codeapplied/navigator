@@ -344,7 +344,7 @@ A conversation still deciding how something should work, as opposed to a request
 _Avoid_: Brainstorm, planning chat
 
 **Agreed issue**:
-An issue filed from a plan the job seeker already agreed in a Design talk, marked with an `Agreed:` line. Its start check only confirms it is still needed, then the work starts without a fresh read-back (#1325 D13).
+An issue filed from a plan the job seeker already agreed in a Design talk, marked with an `Agreed:` line. Its start check confirms it is still needed and runs the look-back trace, then the work starts without a fresh read-back (#1325 D13).
 _Avoid_: Ready issue, pre-approved
 
 **Lesson batch**:
