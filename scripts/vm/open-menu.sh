@@ -56,15 +56,29 @@ if [ "$cmd" = pick ]; then
   warn=()
   if [ "$sid" != "$mysid" ] && [ "$elsewhere" -gt 0 ]; then warn+=("⚠ open in another VS Code tab: it moves from there" "" ""); fi
   if [ -n "$alone" ] && [ "$sid" != "$mysid" ]; then warn+=("⚠ h leaves its VS Code tab empty: that tab closes" "" ""); fi
+  # t swaps what this VS Code tab shows: the tmux session it showed keeps running, unseen when no other
+  # VS Code tab shows it (2026-12-26); the bar then counts it (tabs.ts) and Ctrl+b w lists it.
+  if [ "$sid" != "$mysid" ] && [ "$(tmux_ list-clients -t "$mysid" | wc -l)" -le 1 ]; then
+    mysname=$(tmux_ display -p -t "$mysid" '#{session_name}')
+    warn+=("⚠ t: $mysname goes to no VS Code tab (keeps running)" "" "")
+  fi
+  # What each key moves (2026-12-26): a VS Code tab row (a tmux session or window) moves whole for t and
+  # n, but h and s take only its active pane; a pane row moves that pane alone, t showing its whole tab.
+  if [ "$kind" = tab ]; then moves="t, n: the whole VS Code tab · h, s: its active pane"
+  else moves="t: shows its VS Code tab · n, h, s: this pane only"; fi
   q() { printf "run-shell \"'%s' do %s '%s' '%s'\"" "$SELF" "$1" "$target" "$client"; }
   if [ -n "${OPEN_MENU_DRY:-}" ]; then printf '%s\n' "${warn[@]}" | grep -v '^$'; exit 0; fi
   # The title names what was picked by the agreed words (2026-12-26): a VS Code tab (a tmux session or
   # one of its tmux windows) or a pane, then its chat's name (the pane title, its status mark dropped).
   # tmux reads # in a title as a format, so a chat named "#1315 …" has each # doubled.
-  chat=$(tmux_ display -p -t "$pane" '#{pane_title}' | sed -E 's/^[^A-Za-z0-9]+ //')
+  # A plain shell's title is the machine's name: it shows as "shell", so it never reads as a chat.
+  chat=$(tmux_ display -p -t "$pane" '#{?#{==:#{pane_title},#{host}},shell,#{pane_title}}' | sed -E 's/^[^A-Za-z0-9]+ //')
   what=$([ "$kind" = tab ] && echo "VS Code tab $sname" || echo "pane in $sname")
-  title="Open $what · $chat"
-  tmux_ display-menu -c "$client" -T "#[align=centre]${title//#/##}" "${warn[@]}" \
+  title="Open $what${chat:+ · $chat}"
+  # Enter alone still picks "This VS Code tab" (PR #1308's habit): the highlight starts on it, past the
+  # moves line and the warnings (-C counts rows from 0; each line is 3 arguments). Review of PR #1323.
+  first=$((1 + ${#warn[@]} / 3))
+  tmux_ display-menu -c "$client" -C "$first" -T "#[align=centre]${title//#/##}" "${moves//#/##}" "" "" "${warn[@]//#/##}" \
     "This VS Code tab" t "$(q t)" "New VS Code tab" n "$(q n)" "Beside me (new pane)" h "$(q h)" "Swap places" s "$(q s)" "" "Cancel" c ""
   exit 0
 fi

@@ -19,7 +19,7 @@ test("a ready notice stays while no client shows its tab, and goes once one does
   expect(barText(away, nd)).toBe("🆕 #514 ready: Ctrl+b w · ");
   expect(barText(away, nd)).toBe("🆕 #514 ready: Ctrl+b w · ");
   const visited = [pane("%1", "0"), pane("%2", "line-514", true)];
-  expect(barText(visited, nd)).toBe("");
+  expect(barText(visited, nd)).toBe("🙈 1 in no VS Code tab: Ctrl+b w · "); // "0" is now shown nowhere
   expect(existsSync(join(nd, "line-514"))).toBe(false);
 });
 
@@ -51,6 +51,15 @@ test("an empty notice file still reads; a notice for a tab that no longer exists
 test("no limit on chats in a tab: many panes give no note (PR #1308, reversing #520's crowd note)", () => {
   const ps = ["%5", "%3", "%9", "%4", "%7", "%8"].map((id) => pane(id, "line-514", true));
   expect(barText(ps, join(nd, "none"))).toBe("");
+});
+
+test("the bar counts tmux sessions no VS Code tab shows, except one a notice already names (2026-12-26)", () => {
+  const ps = [pane("%1", "main·desk", true), pane("%2", "left"), pane("%3", "left"), pane("%4", "also")];
+  expect(barText(ps, join(nd, "none"))).toBe("🙈 2 in no VS Code tab: Ctrl+b w · ");
+  writeFileSync(join(nd, "also"), "also ready: Ctrl+b w");
+  expect(barText(ps, nd)).toBe("🆕 also ready: Ctrl+b w 🙈 1 in no VS Code tab: Ctrl+b w · ");
+  rmSync(join(nd, "also"));
+  expect(barText([pane("%1", "main·desk", true)], join(nd, "none"))).toBe("");
 });
 
 // navi-tab.sh, the + button, against a fake tmux that logs its calls

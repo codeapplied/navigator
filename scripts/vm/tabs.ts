@@ -46,8 +46,18 @@ export function notices(dir: string, panes: Pane[], focused: string | null = nul
 
 export const noticeText = (ns: Notice[]) => ns.map((n) => `🆕 ${n.label}`).join(" ");
 
+// Tmux sessions no VS Code tab shows and no notice names (2026-12-26): t in the open menu leaves the
+// session it replaced running unseen, so the bar counts them; Ctrl+b w lists them.
+export function unseen(panes: Pane[], ns: Notice[]): string[] {
+  const named = new Set(ns.map((n) => n.session));
+  const shown = new Set(panes.filter((p) => p.shown).map((p) => p.session));
+  return [...new Set(panes.map((p) => p.session))].filter((s) => !shown.has(s) && !named.has(s));
+}
+
 export function barText(panes: Pane[], dir = NOTICES, focused: string | null = null): string {
-  const t = noticeText(notices(dir, panes, focused));
+  const ns = notices(dir, panes, focused);
+  const n = unseen(panes, ns).length;
+  const t = [noticeText(ns), n ? `🙈 ${n} in no VS Code tab: Ctrl+b w` : ""].filter(Boolean).join(" ");
   return t ? t + " · " : "";
 }
 

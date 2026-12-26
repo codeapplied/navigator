@@ -131,7 +131,11 @@ test("the menu warns when the pick is open in another tab, and when h would empt
   expect(out).toContain("⚠ h leaves its VS Code tab empty: that tab closes");
   expect(out.split("\n").some((l) => l.startsWith("-"))).toBe(false); // no line tmux would read as a flag
   const quiet = Bun.spawnSync(["bash", MENU, "pick", "=b:", A], { env: { ...env, TMUX_CMD: `tmux -L ${tag}-user`, OPEN_MENU_DRY: "1" }, stdout: "pipe" });
-  expect(quiet.stdout.toString().trim()).toBe("");
+  // b is shown nowhere, but t from A replaces a, which only A shows: that one warning (2026-12-26)
+  expect(quiet.stdout.toString().trim()).toBe("⚠ t: a goes to no VS Code tab (keeps running)");
+  // a pane of A's own tab: t replaces nothing, so no warning
+  const own = Bun.spawnSync(["bash", MENU, "pick", paneOf("a"), A], { env: { ...env, TMUX_CMD: `tmux -L ${tag}-user`, OPEN_MENU_DRY: "1" }, stdout: "pipe" });
+  expect(own.stdout.toString().trim()).toBe("");
 });
 
 test("a gone pick, or a wrong action, stops loudly", () => {
@@ -177,6 +181,19 @@ test("end to end: Enter in the list draws the menu on that tab; t then shows the
   expect(clients()[A]).not.toBe("a");
 });
 
+test("end to end: a plain Enter in the menu still picks This VS Code tab, past the moves line and warnings (PR #1323 review)", () => {
+  U("set-environment", "-g", "TMUX_CMD", `tmux -L ${tag}-user`);
+  const mine = U("list-clients", "-F", "#{client_name} #{pane_id}").split("\n").find((l) => l.startsWith(A + " "))!.split(" ")[1];
+  U("choose-tree", "-Zs", "-f", "#{==:#{session_name},b}", "-t", mine, `run-shell "${MENU} pick '%%' '#{client_name}'"`);
+  settle();
+  O("send-keys", "-t", "=ta:", "Enter");
+  settle();
+  expect(O("capture-pane", "-p", "-t", "=ta:")).toContain("⚠ t: a goes to no VS Code tab (keeps running)");
+  O("send-keys", "-t", "=ta:", "Enter");
+  settle();
+  expect(clients()[A]).toBe("b");
+});
+
 test("end to end: a pick open in another tab draws the menu with both warnings (PR #1309)", () => {
   U("set-environment", "-g", "TMUX_CMD", `tmux -L ${tag}-user`);
   const mine = U("list-clients", "-F", "#{client_name} #{pane_id}").split("\n").find((l) => l.startsWith(A + " "))!.split(" ")[1];
@@ -186,7 +203,9 @@ test("end to end: a pick open in another tab draws the menu with both warnings (
   O("send-keys", "-t", "=ta:", "Enter");
   settle();
   const screen = O("capture-pane", "-p", "-t", "=ta:");
-  expect(screen).toContain("Open VS Code tab c");
+  expect(screen).toContain("Open VS Code tab c · shell"); // a plain shell reads "shell", not the machine name
+  expect(screen).toContain("t, n: the whole VS Code tab · h, s: its active pane");
+  expect(screen).toContain("⚠ t: a goes to no VS Code tab (keeps running)");
   expect(screen).toContain("⚠ open in another VS Code tab: it moves from there");
   expect(screen).toContain("⚠ h leaves its VS Code tab empty: that tab closes");
   expect(screen).toContain("Swap places");
