@@ -11,6 +11,7 @@
 // Tests: bun test scripts/vm/tabs.test.ts
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmuxPanes, TMUX, type Pane } from "./worktrees";
+import { barText as shutdownBar, beforeBoot, bootTime, closedChats, liveChats } from "./shutdown-chats";
 
 export const NOTICES = process.env.NAVI_TABS_DIR ?? `${process.env.HOME}/.cache/navi-tabs`;
 
@@ -64,7 +65,9 @@ export function barText(panes: Pane[], dir = NOTICES, focused: string | null = n
 if (import.meta.main) {
   if (process.argv[2] === "bar") {
     mkdirSync(NOTICES, { recursive: true });
-    process.stdout.write(barText(await tmuxPanes(), NOTICES, focusedTab()));
+    // The chats the last shutdown closed lead the bar until reopened (shutdown-chats.ts, 2026-12-26).
+    const boot = bootTime();
+    process.stdout.write(shutdownBar(closedChats(beforeBoot(boot), boot, liveChats())) + barText(await tmuxPanes(), NOTICES, focusedTab()));
   } else {
     console.error("usage: tabs.ts bar");
     process.exit(2);

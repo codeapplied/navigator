@@ -216,9 +216,9 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 <!-- vm-anatomy:rules -->
 | Name | What | Why |
 |---|---|---|
-| `~/.claude/rules/catch-tray.md` | The catch tray, in the band above the prompt, holds the problems you show mid-task, so the job seeker decides later which become issues and the chat … | #413 #429 #570 #573 |
+| `~/.claude/rules/catch-tray.md` | The catch tray, in its pane (🪤 in the band above the prompt opens it, navigator #1319), holds the problems you show mid-task, so the job seeker deci… | #413 #429 #570 #573 |
 | `~/.claude/rules/look-back.md` | Chesterton's fence: before changing what earlier work built, find out why it is there. | #248 |
-| `~/.claude/rules/parking-band.md` | A band above the prompt shows this chat's trail of detours, built only from 📍 lines in your replies. | #397 #401 #407 |
+| `~/.claude/rules/parking-band.md` | The 📍 in the band above the prompt shows where this chat is, and opens its Trail pane, the whole trail of detours; both are built only from 📍 lines… | #397 #401 #407 #1319 |
 | `~/.claude/rules/plain-language.md` | Treat me as new to anything technical (servers, code, git, security, cloud) unless the list says I know it. | #707 #1199 #697 |
 | `~/.claude/rules/safe-execution.md` | This gates changes, not thinking. | #822 #214 #222 #293 |
 | `~/.claude/rules/tab-names.md` | The tmux tab (VS Code tab), its window and its title follow the work. | #583 |
@@ -280,7 +280,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/backups.ts` | Backs a database up to <data folder>/backups/ before a write or migration, as <prefix>-<UTC ISO, ":" and "." as "-">.db, and keeps only the newest MA… | — | 9: docs/resume-pipeline.md, scripts/documents/fit-page.ts |
 | `scripts/browser-doctor.ts` | Checks the browser bridge hop by hop (#98): Playwright MCP on the VM drives the laptop's Chrome through an SSH reverse tunnel. | #98 #600 #141 #417 | 5: .claude/skills/yaarjoy-navi-browser/SKILL.md, .claude/skills/yaarjoy-navi-write/resume.md |
 | `scripts/change-map.ts` | Gathers what a piece of work changed, for the change map Claude posts when an issue closes (#446): the PRs that finish it or are part of it, their fi… | #446 #413 | 3: .claude/skills/yaarjoy-navi-issue-start/SKILL.md, docs/issue-anatomy.md |
-| `scripts/chats.ts` | One reader of the saved chats (~/.claude/projects) for the questions that cross from chat to chat: who started a chat, and which messages another cha… | #850 #849 | 18: docs/agents/decision-rights.md, docs/vm-setup.md |
+| `scripts/chats.ts` | One reader of the saved chats (~/.claude/projects) for the questions that cross from chat to chat: who started a chat, and which messages another cha… | #850 #849 | 20: docs/agents/decision-rights.md, docs/vm-setup.md |
 | `scripts/choices.ts` | Choices on an issue: a question to the job seeker that outlives the chat that asked it (#256, guide in docs/agents/issue-tracker.md, Asking the job s… | #256 #863 #535 | 12: .claude/skills/yaarjoy-navi-write/resume.md, docs/agents/github.md |
 | `scripts/config-guard.ts` | Size and path guards for the always-loaded Claude config (#1087, D14 of #1082). | #1087 #1082 | nothing found |
 | `scripts/data-dir.ts` | Where the live databases sit (ADR 0009): one shared folder outside the repo, so every session and worktree reads and writes the same copy, and git ne… | — | 37: CLAUDE.md, .claude/rules/live-databases.md |
@@ -413,7 +413,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/family-pair.ts` | Approved pairs of top-level chats (#1101): two chats the job seeker opened themselves (no launcher) may SendMessage each other once the job seeker ap… | #1101 #883 | 2: scripts/relay/breaks.ts, scripts/vm/family.ts |
 | `scripts/vm/family-replay.ts` | The family access matrix (#883) replayed on past saved chats: every key a chat typed into another chat's pane, and every time a chat asked the job se… | #883 #924 | nothing found |
 | `scripts/vm/family.ts` | Which chat may reach which, by the family access matrix (#883). | #883 #924 #946 #1101 | 37: ~/.claude/rules/safe-execution.md, ~/.claude/hooks/stop-check.sh |
-| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on 4 repositories of the personal account codeappli… | #837 #531 #834 #337 | 69: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
+| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on 4 repositories of the personal account codeappli… | #837 #531 #834 #337 | 70: ~/.claude/settings.json, /etc/claude-code/managed-settings.json |
 | `scripts/vm/gh-public` | gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91). | #91 #337 | 10: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-git/SKILL.md |
 | `scripts/vm/git-remote-navi` | Installed as ~/.local/bin/git-remote-navi (#391, chosen on Q-391-1). | #391 | 2: docs/agents/github.md, docs/vm-setup.md |
 | `scripts/vm/issue-brief.ts` | One read of everything a start check searches (#383, feeding #855's answer check): the issue's title, state and labels; its body, or an older issue's… | #383 #855 #938 #914 | 3: .claude/skills/yaarjoy-navi-issue-start/SKILL.md, docs/agents/github.md |
@@ -427,12 +427,13 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/navi-tab.sh` | The VS Code `navi-tab` terminal profile, run by the + button (#520; changed by PR #1308, reversing #520's "+ joins the oldest waiting tab" and its "f… | #520 #1308 | 4: docs/issue-anatomy.md, docs/vm-setup.md |
 | `scripts/vm/next-issue.ts` | The parent chat's next move after a child issue is done (#873): which issue it opens next. | #873 #938 #914 #899 | 11: .claude/agents/whats-waiting.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md |
 | `scripts/vm/note.ts` | Worker notes (#1299, part of #1287 D11). | #1299 #1287 | 17: docs/agents/apply-process.md, docs/agents/ingestion.md |
-| `scripts/vm/open-menu.sh` | The open menu (2026-12-25, fast lane, PR #1308; reverses #521's "Ctrl+b w stays as tmux ships it"): Enter in the Ctrl+b w list, or in the Work map (C… | #1308 #521 | 5: docs/issue-anatomy.md, docs/vm-setup.md |
+| `scripts/vm/open-menu.sh` | The open menu (2026-12-25, fast lane, PR #1308; reverses #521's "Ctrl+b w stays as tmux ships it"): Enter in the Ctrl+b w list, or in the Work map (C… | #1308 #521 | 6: docs/issue-anatomy.md, docs/vm-setup.md |
 | `scripts/vm/order-replay.ts` | Replays every issue claim of the last N days against the one source of order inside a family (#914): the parent's sub-issue order. | #914 #938 | 1: scripts/vm/ship |
 | `scripts/vm/pane-watch.sh` | Claude's follow-through on its own pane (#476): re-reads the pane every 2 s and ends printing one line. | #476 #473 | 3: ~/.claude/settings.json, ~/.claude/rules/safe-execution.md |
 | `scripts/vm/pane-where.sh` | Pane location strip (#389): the title line on top of every tmux pane, saying which folder kind and branch the pane is in. | #389 #890 #848 #396 | 6: docs/issue-anatomy.md, docs/vm-setup.md |
 | `scripts/vm/ship` | One command for the ship steps Claude hand-typed in 60-72 chats (#382): push, open the PR, wait for the checks, wait for the merge, refresh main, del… | #382 #528 #531 #535 | 21: AGENTS.md, ~/.claude/skills/anatomy/SKILL.md |
 | `scripts/vm/ship-tests.ts` | The tests a change touches (#1326 D20), run by `ship open` before it pushes. | #1326 | 3: docs/agents/github.md, docs/issue-anatomy.md |
+| `scripts/vm/shutdown-chats.ts` | Shutdown chats (2026-12-26, fast lane): the nightly 01:00 IST Azure shutdown (set 2026-12-21) closes every chat still open, with no word. | — | 4: docs/vm-setup.md, scripts/vm/systemd/shutdown-chats.service |
 | `scripts/vm/tab-name.ts` | Work names (#583): the tmux tab (session), window and VS Code tab title follow the work, renamed live. | #583 | 9: ~/.claude/settings.json, ~/.claude/rules/tab-names.md |
 | `scripts/vm/tabs.ts` | Tab notices (#520, changed by PR #1308): a chat Claude opens out of the job seeker's sight leaves a notice file in ~/.cache/navi-tabs, its text the b… | #520 #1308 #514 | 9: docs/issue-anatomy.md, docs/vm-setup.md |
 | `scripts/vm/worker-window.sh` | A worker chat (#1297, part of #1287): one Claude chat per piece of a Job, opened by the Job's lead from the piece's card, in a pane split in beside t… | #1297 #1287 #1293 #883 | 2: docs/agents/apply-process.md, docs/agents/pieces/README.md |
