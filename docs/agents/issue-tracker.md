@@ -81,6 +81,8 @@ A **choice** is a question that outlives the chat asking it: a lasting record an
 
 ### A build's question (#864)
 
+**Relay freeze** (#1332, #1325 D18): no new relay parts until the relay carries more than 10 questions in 14 days. Reviewed again 2027-01-25.
+
 A build asks the job seeker through one tool, on its own issue, and acts only through `useAnswer` (`scripts/relay/answer.ts`, #859):
 
 ```

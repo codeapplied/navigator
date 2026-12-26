@@ -64,7 +64,7 @@ flowchart TD
 | `.claude/skills/yaarjoy-navi-issue-file` | one change per issue, search, labels, links, Scene, security follow-ups | #293, #251, #507, #891 |
 | `.claude/skills/yaarjoy-navi-handoff` | where a chat's state goes; the Stopped at template | #668 |
 | `.claude/skills/yaarjoy-navi-issue-start` | claim, start check, the build's own side, `/clear` | #293, #855, #891, #1330 |
-| `.claude/skills/yaarjoy-navi-issue-watch` | own pane, the watch, the parent's moves, the next pick | #340, #873, #898, #1330 |
+| `.claude/skills/yaarjoy-navi-issue-watch` | own pane, the watch, the parent's moves, the next pick | #340, #873, #898, #1330, #1332 |
 | `.claude/skills/yaarjoy-navi-issue-close` | the change map and the next-issue line | #446, #1326, #1330 |
 | `~/.claude/skills/yaarjoy-git` | git policy: merge when complete, short branches, still the user's call | setup, #528 |
 | `grilling`, `domain-modeling` (mattpocock-skills) | the full start check's questioning | plugin |
@@ -72,7 +72,7 @@ flowchart TD
 | `scripts/vm/gh-app` | `gh` and `git` with the App key, as `navi-keys`; its refusals and review mode: `github.md` | #104, #337, #531, #827, #834, #918 |
 | `scripts/vm/ship` | `open` claims with a draft PR; `land` gates and merges; `drop-claim` closes an unused claim (`github.md`, PRs and merges) | #382, #918, #938, #1245, #1326 |
 | `scripts/vm/claims.ts` | the one reader of claims (open PRs) | #938 |
-| `scripts/vm/issue-window.sh` | `open` worktree and pane; `run` Claude and the `/exit` save; `watch` the build's states; `open --after` once per done | #340, #510, #559, #873, #883, #920, #924, #946 |
+| `scripts/vm/issue-window.sh` | `open` worktree and pane; `run` Claude and the `/exit` save; `watch` the build's states; `open --after` once per done | #340, #510, #559, #873, #883, #920, #924, #946, #1332 |
 | `scripts/vm/clear.ts` | the delete core: each leftover's verdict and the one delete step, with its logged undo (`restore`) | #1001, #998, #1002 |
 | `scripts/vm/cleanup.ts` | the clean-up page, `c` in the Work map: leftovers by verdict, tick, dry run, `y` clears, `u` undoes | #1002, #998 |
 | `scripts/vm/next-issue.ts` | the parent's next pick in its family | #873 |

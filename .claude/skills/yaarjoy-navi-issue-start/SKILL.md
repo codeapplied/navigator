@@ -42,7 +42,7 @@ Then name the path in one line, from the answer check: **no open decision is the
 
 **The go** (#822, `docs/agents/decision-rights.md`): with no open question left, the go is Claude's, either path, except after a Scene read-back (above), which waits for the job seeker's "go" (#891). Say "starting now, say stop to halt", log it (`bun /home/joy/navigator/scripts/decision-log.ts add --kind start "started #<n>: start check had no open question" "say stop; the branch is unmerged"`) and go on. A plan that reverses an earlier decision, or adds a bot, a cost or an install, asks "ready to start?" instead and waits for the job seeker's "go". Either way, "go" below means this go.
 
-- **After the go**: the pane, the watch and the parent's moves are `yaarjoy-navi-issue-watch`; the change map at the close is `yaarjoy-navi-issue-close`.
+- **After the go**: an agreed issue expected to take about 30 min is built in this chat (#1332, #1325 D16); for long or parallel work, the pane, the watch and the parent's moves are `yaarjoy-navi-issue-watch`; the change map at the close is `yaarjoy-navi-issue-close`.
 
 ## Building
 
