@@ -25,7 +25,8 @@
 #                   record, D24); a small PR (no closing issue) with no `## Change map` in its description. With a closing
 #                   issue it writes the change map into the PR description and links it from the issue (D31).
 #                   Then: mark a draft ready, turn on auto-merge (merge commit), wait for the checks, wait until MERGED, refresh
-#                   and fast-forward main, wait out config.lock, delete the local branch (#1177: a branch inside
+#                   and fast-forward main, name any root-owned helper copy now behind the repo with its install line
+#                   (helper-drift.ts, #1327; informs only), wait out config.lock, delete the local branch (#1177: a branch inside
 #                   origin/main is first pointed at it, as its own GitHub copy is gone, so plain -d judges it
 #                   against main; held by a work folder it is kept with one plain line; -D is never used). A PR already
 #                   MERGED only cleans up, so a second run continues one that ran out of time (10 min).
@@ -53,6 +54,7 @@ TESTS=${SHIP_TESTS:-bun $HERE/ship-tests.ts}                     # the tests a c
 REVIEW_MODEL=${SHIP_REVIEW_MODEL:-bun $HERE/../review-model.ts}  # `skip: ...`, `sonnet: ...` or `opus: ...` for the PR's files
 BOXES=${SHIP_BOXES:-bun $HERE/../open-boxes.ts}                  # `--issue <n>`: prints unticked boxes, exit 1
 CHANGE_MAP=${SHIP_CHANGE_MAP:-bun $HERE/../change-map.ts}        # <issue>: the change map's facts
+DRIFT=${SHIP_DRIFT:-bun $HERE/helper-drift.ts}                   # <repo>: installed helper copies behind origin/main (#1327)
 
 say() { echo "ship: $*"; }
 fail() { say "FAILED at $1${2:+: $2}"; exit 1; }
@@ -400,6 +402,11 @@ land_pr() {
   if [ "$repo" = navigator ]; then
     out=$(bash "$MAIN_FF" 2>&1) || fail "fast-forward main" "$out"; say "$out"
   fi
+
+  # A merge that changes a helper leaves its root-owned copy old (#1327): say which, with the install line.
+  # Informs only; it never fails the landing.
+  step "helper drift"
+  $DRIFT "$repo" 2>&1 | sed 's/^/ship: /' || true
 
   step "wait out config.lock"
   wait_config_lock
