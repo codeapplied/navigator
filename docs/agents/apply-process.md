@@ -62,6 +62,10 @@ One chat per Job, a light desk beside it (#1270; the job seeker, 2026-12-24: "on
 | **S5 Submit** | The form is already filled by S4; read each field back from a screenshot before Submit (a snapshot's text misses a ticked box or a dropped digit); upload and Submit each wait for the go; record the send the same minute | `.claude/skills/yaarjoy-navi-write/SKILL.md`, Applying | the site's confirmation is seen and the Application is `applied` |
 | **S6 Messages** | Plain requests and follows already went out at S2. Now, after Submit: messages that mention the application (LinkedIn message, free message, mail), every text written fresh, signed Navaneeth, each waiting for the go. After a person's first message or mail (the plain request does not count) the job seeker takes over that conversation; the people go to W2 with no follow-up reminder | `docs/agents/people-outreach.md`, Hiring mode | each person has a message logged with its `next:` plan, or is held with the reason |
 
+## Lesson batch (#1325 D9)
+
+A correction the job seeker gives during a run (wording, a rule, a skill) is noted as it comes and applied to the current draft; the changes to rules, skills and docs ship as **one PR** when the run ends (`CONTEXT.md`, Lesson batch). "Ship it now" sends the correction at once, as its own PR.
+
 ## After S6
 
 Replies, accepts, follow-ups due and outcomes are W2, the daily check (`docs/agents/notifications.md`). An outcome (screening, interview, rejection) runs `/yaarjoy-navi-log-outcome`.
