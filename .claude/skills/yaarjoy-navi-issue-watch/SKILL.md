@@ -1,0 +1,54 @@
+---
+name: yaarjoy-navi-issue-watch
+description: Steps for the parent chat after an issue's start check - open the issue's own worktree pane, brief it, watch the build's states, act on each (the parent's moves), pick and open the next issue in the family. Use when the start check of an issue ends in its go, when a `watch` background job prints a state, when a build chat sends a message up, or when a child issue is done.
+---
+
+# Watching a build
+
+Starts after `yaarjoy-navi-issue-start`'s go. The child's side is `yaarjoy-navi-issue-start`, Building; closing is `yaarjoy-navi-issue-close`.
+
+## The issue's own pane
+
+After the body is rewritten, the build moves to a chat started inside the issue's worktree: Claude Code's worktree refusals hit only chats that moved in with EnterWorktree (#334, #340).
+
+1. Refresh `origin/main` (`docs/agents/github.md`, Running gh and git), then run `/home/joy/navigator/scripts/vm/issue-window.sh open <n> <slug>` from the main folder, adding `opus` when that is the build model. It makes `.claude/worktrees/issue-<n>-<slug>` with plain git, and opens Claude inside it on the build model, told `issue <n>`, in a split pane beside the job seeker's (#335). Proof: a `slug:` line in its output and the worktree in `git worktree list`; either missing, or an error: stop and ask.
+2. Tell the job seeker the pane is open, the build carries on there, and this chat reports each change. This chat writes nothing into that worktree: the chat started inside it holds it (work guard).
+   - **Brief it** (#898): once the child's chat is up, `bun scripts/vm/family.ts check <n>-<slug> message`, then SendMessage it the output of `bun scripts/relay/brief.ts <n> <this chat's name>`: its goal and limits (what it decides alone, what it sends up, what it posts as a Question, what stays in its pane), so it asks less.
+3. Follow it to its end (`~/.claude/rules/safe-execution.md`, Delegated work, #510): run `/home/joy/navigator/scripts/vm/issue-window.sh watch <n> <slug> <last>` (`<slug>` is the one `open` printed on its `slug:` line, which differs from the typed one when it picked up a pushed branch, #579) as a background job (`run_in_background`), `<last>` being the state last reported, `working` the first time. Every 2 min it reads the build, and it ends by printing the new state once that differs: `answered Q-<n>-<k>` (a Question the build asked is answered on GitHub, not yet spent: send the build one **ping**, a SendMessage to its `<n>-<slug>` chat holding only the question's link, #869), `waiting on you` (the build chat's `claude-waiting.sh` marker, #253), `check red on #<pr>`, `working` again, `merged #<pr>` (`, waiting on you` added when it waits) while the build chat posts its change map, or an end: `done: change map on #<n>; ...` once a `## Change map` comment is on the issue, `pane closed` after the merge, or `pane closed, no merge` (#559), and the failures `crashed: ...` and `stuck: ...` (#873), and `limit: ...` when the build waits out a usage limit (#887). A state not in this list, or an empty output: no verdict, stop and ask. Report each state in one line and start the watch again with it as `<last>`, until an end; on `done`, after the next pane is open (below), the parent closes the done one with `bun /home/joy/navigator/scripts/vm/family.ts exit <its pane id>` (the family access matrix, #883), and the same on any build that stopped with its issue still open and its Stopped-at note posted: a child needs only a **Clean stop** (same chat, idle, no open Question of its own), no change map (#924); on its refusal, the report names the failing row and, for an open Question, waits for its answer rather than asking the job seeker to type `/exit`; only a child on no issue is left to the job seeker. This chat is the build's **parent**: it, not the build, opens the next issue's pane, by the table below (#873). The build chat keeps its own `/exit` and change map, and opens no pane.
+
+### The parent's moves
+
+The chat the job seeker asked to work on an issue is the parent of every pane it opens; it opens the next pane itself, before the done one closes then closes it with `family.ts exit` (#883). Each move answers what `watch` printed; a failure is told once, in one line, and the watch re-armed with it as `<last>`. A `watch` or `next-issue.ts` output no row matches, or an empty one: stop and ask:
+
+| The child | The parent does | Opens |
+|---|---|---|
+| `done: ...` | `bun /home/joy/navigator/scripts/vm/next-issue.ts <this chat's issue> --after <done>` prints `next: #C ... · <reason>` or `none: <reason>`. On `next`: name it and its reason in one line, claim it from the main folder (`scripts/vm/ship open C --slug <slug>`), run C's start check here, then `issue-window.sh open C <slug> [opus] --after <done>` and watch C | C, once |
+| `pane closed` (merged, then the pane closed before a change map) | as `done`: the work is on `main`; also tell the job seeker the change map is missing (the pane is already closed, so no `exit` follows) | C, once |
+| `none: ...` after a done | tell the job seeker the reason (nothing ready in the family, or every issue closed); never an issue outside the family | nothing |
+| `answered Q-<n>-<k>` | send the build one ping (#869) | nothing |
+| a SendMessage from the child, first line `parent-ask: <kind>` (#898) | an Alone or Act-then-tell kind not in `decision-log.ts demoted`: decide it, log it (`decision-log.ts add --kind <kind> ...`) and answer `relay-authority: parent` plus the call; anything else: tell the child to post it with `ask.ts` | nothing |
+| a SendMessage from the child holding a Question's link (#898) | it joins the queue (`bun scripts/relay/queue.ts <this chat's issue>`, the whole family, oldest first). Ask the job seeker here, one question per reply, and relay their signed words (`docs/agents/issue-tracker.md`, Relaying down). No receipt: say so and point them to the tick on GitHub | nothing |
+| `merged #<pr>` | report; the build still posts its change map | nothing |
+| `check red on #<pr>` (retryable) | report; the build fixes its own check | nothing |
+| `waiting on you` | name what the build waits on; a child asking in its own pane is a slip (`yaarjoy-navi-issue-start`, Building): tell it to send the question up | nothing |
+| `crashed: ...` (Claude ended any way but `/exit`; `r` in the pane resumes) or `pane closed, no merge` | tell the job seeker, with the pane and `r`, or the `Stopped at` comment; nothing opens past a crashed sibling | nothing |
+| `stuck: ...` (no saved line for 30 min while working) | tell the job seeker which pane to look at | nothing |
+| `limit: ...` (the build's last saved line is the usage-limit error, #887) | report it with its reset time; a build chat carries on by itself 30 to 90 s after the reset, and the watch goes on | nothing |
+| `limit, room: ...` (paused at the limit, and the signed-in account has room: after the job seeker's own swap, or a reset, #946) | `bun /home/joy/navigator/scripts/vm/family.ts resume <its pane>`: Esc and `<parent-resume account="<name>"/> continue`, only on its live checks; report it in one line and log it (`decision-log.ts add "resumed #<n> on <account>" "Esc in its pane"`). On an `account-alert swapped` line seen in this chat, run `family.ts resume <pane>` on each own child whose last watch state was `limit: ...`, at once: a refusal types nothing, and the watch's next tick tries again. Never swap accounts (#945 D1) | nothing |
+| a second `done` for the same issue | `next-issue.ts --after <done>` prints `none: #C was already opened after #<done>` before any claim, and `open ... --after <done>` refuses the same way | nothing |
+| the parent's chat closed mid-build | the build carries on unwatched; its change map names the next issue (`yaarjoy-navi-issue-close`, step 5); the next chat on the parent issue reads it and opens that one | nothing, until that chat |
+
+**The digest** (#898): with each `done` report, and when the job seeker asks what was decided without them, show `bun scripts/decision-log.ts digest --days 1`: every call made alone, by row, with its undo. When they undo or change one, log it on its row (`decision-log.ts override <kind> "<what they changed>"`); a row overridden twice in 14 days moves to ask-me by itself (`decision-log.ts demoted`): the parent asks it from then on, and a child refuses it sent as a parent call.
+
+`bun /home/joy/navigator/scripts/pane-tree.ts --tmux` shows which pane opened which (`NAVI_PARENT`, `CLAUDE_FROM`); `--lint --since <ISO>` lists any build chat that opened a pane.
+
+**A sub-issue or follow-up** gets its own `issue-<n>-<slug>` worktree and pane, like any issue: no sub-issue switches branch inside its parent's worktree (#839).
+
+### Worktree refusals
+
+A chat that moved into a worktree with EnterWorktree gets Claude Code's refusals for any Bash command whose text it can't show runs no git (#159): typing into Claude's pane, a `$TMUX_PANE` lookup, a multi-line `gh-app` body, a bare `pwsh`. A chat started inside the worktree gets none (#334), so issue work runs in the issue's pane. In an EnterWorktree chat, for each such step: ExitWorktree (keep), do it from the main folder, then EnterWorktree with the worktree's path. The Pester tests need none of this: `bun test` runs them.
+
+## Choosing what's next
+
+When a child issue is done, the parent picks the next one inside its own family only (#873, decision 3): `bun scripts/vm/next-issue.ts <parent issue> --after <done>` reads GitHub's sub-issue tree under the parent and the blocked-by links, and picks among the issues that are open, have every blocker closed, are not claimed (an open PR, `claims.ts`) and are not containers with open sub-issues of their own: the first in the parent's sub-issue order, printing why. That order, the list on the parent's GitHub page, is the one source of order inside a family (#914): when a split or a start check agrees an order, set it with `bun scripts/vm/issue-order.ts <parent> <n>...` and write the reason for each place in the parent's Decisions; an order written only in prose is read by no script. Nothing ready, or every issue closed: it prints `none: <reason>` (any other output, or an empty one: stop and ask), and the parent tells the job seeker instead of opening an issue outside the family. A sub-issue or follow-up whose parent's branch is not merged can reuse its worktree (`yaarjoy-navi-issue-start`, After a /clear). When the job seeker asks what's next with no family in play, recommend by the board view Next up (#459): open, unblocked `claude-next` issues not In progress and with no parent, the one that unblocks the most first (Priority is gone, #940: an issue with no parent is the job seeker's pick); an issue with a parent is reached through its parent's order (#914); it opens only on their word. Made when an issue is done, not on every `/clear` (#606).
+

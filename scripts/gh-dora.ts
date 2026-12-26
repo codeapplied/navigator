@@ -42,6 +42,8 @@ export const WORD_FILES = [
   "docs/agents/issue-tracker.md",
   "docs/agents/triage-labels.md",
   ".claude/skills/yaarjoy-navi-issue-start/SKILL.md",
+  ".claude/skills/yaarjoy-navi-issue-watch/SKILL.md",
+  ".claude/skills/yaarjoy-navi-issue-close/SKILL.md",
   ".claude/skills/yaarjoy-navi-issue-file/SKILL.md",
   ".claude/skills/yaarjoy-navi-handoff/SKILL.md",
   "docs/issue-anatomy.md",
