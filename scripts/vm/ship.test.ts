@@ -37,7 +37,8 @@ case "$1 $2" in
         elif [[ "$*" == *mergeable* ]]; then
           if [ -e "${f("mergeable")}" ]; then m=$(head -1 "${f("mergeable")}"); [ "$(wc -l < "${f("mergeable")}")" -gt 1 ] && sed -i 1d "${f("mergeable")}"; echo "$m"; else echo MERGEABLE; fi
         elif [[ "$*" == *isDraft* ]]; then cat "${f("draft")}" 2>/dev/null || echo false
-        elif [[ "$*" == *headRefOid* ]]; then echo 0123456789abcdef0123456789abcdef01234567
+        elif [[ "$*" == *headRefOid* ]]; then
+          if [ -s "${f("heads")}" ]; then h=$(head -1 "${f("heads")}"); sed -i 1d "${f("heads")}"; echo "$h"; else echo 0123456789abcdef0123456789abcdef01234567; fi
         elif [[ "$*" == *headRefName* ]]; then echo issue-382-ship-command; else
           s=$(head -1 "${f("states")}"); [ "$(wc -l < "${f("states")}")" -gt 1 ] && sed -i 1d "${f("states")}"; echo "$s"; fi ;;
       checks) cat "${f("checks")}"; exit $(cat "${f("checks-rc")}") ;;
@@ -716,8 +717,21 @@ test("land (#1328): a passed review posts the review status on the PR's head com
   expect(calls.indexOf("review status")).toBeLessThan(calls.indexOf("pr merge"));
   // The head is read once, before the checks; the status and the merge both hold to it (security review of #1328).
   expect(calls.indexOf("--json headRefOid")).toBeLessThan(calls.indexOf("--json files"));
-  expect(calls.match(/--json headRefOid/g)).toHaveLength(1);
+  expect(calls.match(/--json headRefOid/g)).toHaveLength(2); // before the checks, and again just before the status
   expect(calls).toContain("pr merge 77 --auto --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567");
+});
+
+test("land (#1328): a head that moves while the review is checked stops before any status or merge", () => {
+  openThenMerged();
+  writeFileSync(f("verdict"), "opus: touches gh-app\n");
+  writeFileSync(f("pr-files"), "scripts/vm/gh-app\n");
+  writeFileSync(f("pr-comments"), "<sub>checked by codeapplied-reviewer</sub>\n");
+  writeFileSync(f("heads"), "0123456789abcdef0123456789abcdef01234567\nfedcba9876543210fedcba9876543210fedcba98\n");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at review: PR #77's head moved from 0123456 to fedcba9");
+  expect(calls().some((l) => l.includes("review status") || l.includes("pr merge"))).toBe(false);
+  rmSync(f("heads"));
 });
 
 test("land (#1328): a skip verdict posts the status with the skip note; a failed post warns and goes on", () => {
