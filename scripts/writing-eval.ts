@@ -4,7 +4,7 @@
 //   bun scripts/writing-eval.ts                  # every case in docs/writing-eval/cases.json
 //   bun scripts/writing-eval.ts --text <file>    # check one new draft (a file holding its text)
 //
-// Exit 1 when fewer than 80% of the cases are flagged (the Check line of #1334: 8 of 10), or when
+// Exit 1 when fewer than 7 of 9 cases are flagged (the Check line of #1334 after Q-1334-2), or when
 // a case is flagged for a different rule than the one its reason names. Each rule carries the
 // place it is written (`source`), so a flag always says which rule it rests on.
 
@@ -35,8 +35,15 @@ const PATTERNS: { rule: string; source: string; re: RegExp }[] = [
   { rule: "indian-english-formula", source: `${W}, Sounding serious, rule 8`, re: /\b(kindly revert|do the needful|at the earliest|Dear Sir\/?\s?Madam)\b/i },
   { rule: "tone-marks", source: `${W}, Sounding serious, rule 7`, re: /!|\p{Extended_Pictographic}/u },
   { rule: "trait-in-words", source: `${W}, Sounding serious, rule 9`, re: /\b(reliable|dependable|hard-?working|results-driven|self-starter|team player|detail-oriented|highly motivated)\b/i },
+  // Narrow on purpose (#1334 Q-1334-2): "<role> turned <role>" tells the reader the career change was casual. A bare "turned" is
+  // fine ("turned 7,670 records into 634 contacts" is in 78 of 267 Sent Documents), so a number or object after it never matches.
+  { rule: "casual-framing", source: `${V}, What never to do`, re: /\b(?:engineer|developer|designer|analyst|manager|consultant|marketer|founder|teacher)\b(?:\s*\([^)]*\))?\s+turned\s+(?:an?\s+)?(?:mba|engineer|developer|designer|analyst|manager|consultant|marketer|founder|teacher|sales|product)\b/i },
   { rule: "hedge", source: `${W}, Endings, hedges and joins`, re: /\b(I think|I believe|perhaps|maybe|somewhat|kind of|sort of|hopefully|I(?:'|’)ll try|I feel)\b/i },
 ];
+
+// The pass line: 7 of the 9 picked drafts (Q-1334-2 A). Two of the nine rest on register and on drafting too early, which no
+// wording rule can see; their cases stay in the set, listed as misses, so the gap shows on every run.
+const PASS = 7 / 9;
 
 const BULLET_LIMIT = 35; // wording.md, Learning from an outside review: a signal, not a gate
 
@@ -67,7 +74,7 @@ export function runCases(cases: Case[]): { rows: Row[]; flagged: number; ok: boo
     return { id: c.id, date: c.date, expected: c.rule, flags, flagged: flags.length > 0, right: flags.some((f) => f.rule === c.rule) };
   });
   const flagged = rows.filter((r) => r.right).length;
-  return { rows, flagged, ok: rows.length > 0 && flagged / rows.length >= 0.8 };
+  return { rows, flagged, ok: rows.length > 0 && flagged / rows.length >= PASS };
 }
 
 if (import.meta.main) {
@@ -83,6 +90,6 @@ if (import.meta.main) {
   const { rows, flagged, ok } = runCases(cases);
   for (const r of rows)
     console.log(`${r.right ? "FLAGGED" : "MISSED "} ${r.id} (${r.date}) expects ${r.expected}; ${r.flags.map((f) => `${f.rule} "${f.quote}"`).join(", ") || "no flags"}`);
-  console.log(`flagged ${flagged} of ${rows.length} (needs 80%)`);
+  console.log(`flagged ${flagged} of ${rows.length} (needs 7 of 9)`);
   process.exit(ok ? 0 : 1);
 }

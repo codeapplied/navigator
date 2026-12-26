@@ -39,8 +39,9 @@ Numbers come from `bun scripts/portfolio/voice-measure.ts` (read-only; counted c
 | Frame the job seeker as "self-taught" or "taught himself". | chunk 29: "dont portrait as selftaught"; chunk 30: "No taught himself etc" |
 | Copy the job seeker's own chat wording or sentence shape into a Document ("as one of two interns"). Take the fact from what they said and write it fresh, in the register the brief sets; their casual words are a source, never the text. Their words go in verbatim only where a rule asks for them (motivation lines they marked, a quote they asked for). | the job seeker, 2026-12-24, on the Swiggy form: "\"As one of two interns \" this needs to go from everywhere. I told you in very casual language, i didnt ask you to copy the same vocabulary, sentence formation." |
 | Use idioms or figures of speech ("saved me a wrong turn", "while I have you"). Say the plain meaning instead. | the job seeker, 2026-12-24, on a draft to Shreeja Biswas: "I don't want these kind of things to be in my mail... this is not me, and I don't even know if anybody writes these kind of mails" |
+| Frame the career change as "<role> turned <role>" ("Engineer turned MBA"). It reads as casual about the work; a reader should see a serious person. A "turned" before a result ("turned 7,670 records into 634 contacts") is fine. | the job seeker, 2026-12-22, on the Resume bridge line: "this needs to go. It shows i am casual about I done... make the person who reads it that i am a serious person". One phrase is the example; the principle is no casual framing of their own work (#1334) |
 
-Four rejections are on record so far. More come from the voice notes and the review of this draft.
+Five rejections are on record so far. More come from the voice notes and the review of this draft.
 
 ## Exemplar bank
 

@@ -14,6 +14,13 @@ test("each rule flags its own wording and names where it is written", () => {
   expect(evaluate("I built it solo.")[0].source).toContain("voice.md");
 });
 
+test("casual-framing is narrow: a role turned a role, never a result", () => {
+  expect(rules("Engineer (IIT Madras) turned MBA (IIM Udaipur), building lead systems.")).toContain("casual-framing");
+  expect(rules("analyst turned founder")).toContain("casual-framing");
+  expect(rules("a pipeline that turned 7,670 records into 634 contacts")).not.toContain("casual-framing");
+  expect(rules("The engineer turned the data into a report.")).not.toContain("casual-framing");
+});
+
 test("a plain, owned sentence is not flagged", () => {
   expect(evaluate("I sent 1,200 emails from the reps' mailboxes. Nine became demos.")).toEqual([]);
 });
@@ -26,11 +33,11 @@ test("messy real input: mixed case, quotes, a line over 35 words, an unconfirmed
   expect(rules("as one of two interns", { chatWords: ["As one of two interns"] })).toContain("copied-chat-wording");
 });
 
-test("the check line: 8 of 10 flagged passes, 7 of 10 fails, empty fails", () => {
+test("the check line: 7 of 9 passes, 6 of 9 fails, empty fails", () => {
   const mk = (n: number): Case[] =>
-    Array.from({ length: 10 }, (_, i) => ({ id: `c${i}`, date: "2026-12-26", draft: i < n ? "built solo" : "built it", reason: "r", rule: "solo" }));
-  expect(runCases(mk(8)).ok).toBe(true);
-  expect(runCases(mk(7)).ok).toBe(false);
+    Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, date: "2026-12-26", draft: i < n ? "built solo" : "built it", reason: "r", rule: "solo" }));
+  expect(runCases(mk(7)).ok).toBe(true);
+  expect(runCases(mk(6)).ok).toBe(false);
   expect(runCases([]).ok).toBe(false);
 });
 
@@ -38,4 +45,11 @@ test("a case flagged for a different rule than its reason names counts as missed
   const r = runCases([{ id: "x", date: "2026-12-26", draft: "I built it solo!", reason: "r", rule: "hedge" }]);
   expect(r.rows[0].flagged).toBe(true);
   expect(r.rows[0].right).toBe(false);
+});
+
+test("the picked cases: 7 of 9 flagged, and the two not text-checkable stay as misses", async () => {
+  const cases = (await Bun.file(new URL("../docs/writing-eval/cases.json", import.meta.url)).json()) as Case[];
+  const r = runCases(cases);
+  expect(r.ok).toBe(true);
+  expect(r.rows.filter((x) => !x.right).map((x) => x.id).sort()).toEqual(["anirudh-prewritten", "elocity-tasks"]);
 });
