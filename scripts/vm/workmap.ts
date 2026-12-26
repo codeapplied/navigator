@@ -109,8 +109,8 @@ export function lines(map: Map, now = Math.floor(Date.now() / 1000)): Line[] {
   const hidden = tabs.filter((t) => !shown.includes(t));
   for (const t of [...shown, ...hidden]) {
     const ps = map.panes.filter((p) => p.pane.session === t);
-    if (t === hidden[0]) out.push({ text: "🙈 hidden: no tab shows these; Enter: where to open one", target: null, key: "hidden" });
-    const head = shown.includes(t) ? `▣ tab ${t} · on screen` : ` ▣ session ${t} · since ${since(ps[0].pane.created)}`;
+    if (t === hidden[0]) out.push({ text: "🙈 hidden: in no VS Code tab; Enter: where to open one", target: null, key: "hidden" });
+    const head = shown.includes(t) ? `▣ VS Code tab ${t} · on screen` : ` ▣ tmux session ${t} · since ${since(ps[0].pane.created)}`;
     out.push({ text: head, target: ps[0].pane.id, key: `tab:${t}` });
     const ready = map.ready.find((n) => n.session === t);
     if (ready) out.push({ text: `   🆕 ${ready.label}`, target: ps[0].pane.id, key: `ready:${t}` });
@@ -157,7 +157,7 @@ const clock = () => new Date().toTimeString().slice(0, 5);
 
 // One screen: title, the lines (selected one in reverse video, scrolled to stay in view), the keys.
 export function frame(ls: Line[], sel: number, cols: number, rowsN: number): string[] {
-  const title = "Work map ─ by tab";
+  const title = "Work map ─ by VS Code tab";
   const head = title + " ".repeat(Math.max(1, cols - width(title) - 5)) + clock();
   const room = Math.max(1, rowsN - 3);
   const top = Math.max(0, Math.min(sel - Math.floor(room / 2), ls.length - room));
@@ -165,7 +165,7 @@ export function frame(ls: Line[], sel: number, cols: number, rowsN: number): str
     const t = fit(l.text, cols);
     return top + i === sel ? `\x1b[7m${t}${" ".repeat(Math.max(0, cols - width(t)))}\x1b[0m` : t;
   });
-  return [head, "", ...body, ...Array(Math.max(0, room - body.length)).fill(""), "↑↓ move   Enter open (t this tab · n new · h beside · s swap)   c clean up   Esc close"];
+  return [head, "", ...body, ...Array(Math.max(0, room - body.length)).fill(""), "↑↓ move   Enter open (t this VS Code tab · n new · h beside · s swap)   c clean up   Esc close"];
 }
 
 // The command Enter runs: open-menu.sh (installed beside this file) on the picked line, after the pop-up closes.

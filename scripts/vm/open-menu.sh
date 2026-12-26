@@ -1,9 +1,11 @@
 #!/bin/bash
 # The open menu (2026-12-25, fast lane, PR #1308; reverses #521's "Ctrl+b w stays as tmux ships it"):
 # Enter in the Ctrl+b w list, or in the Work map (Ctrl+b W), asks where the pick goes:
-#   t  This tab      this tab shows it (a pane: its tab, that pane selected)
-#   n  New tab       the next + in VS Code opens it, within 2 minutes (navi-tab.sh reads OPEN_NEXT)
-#   h  Beside me     the pane splits in beside yours; a tab pick brings its active pane
+# (Words, agreed 2026-12-26: a VS Code tab shows one tmux session; a tmux window is a name in the
+# bar; a pane is a split box. Here "tab" means VS Code tab.)
+#   t  This VS Code tab  this tab shows it (a pane: its tab, that pane selected)
+#   n  New VS Code tab   the next + in VS Code opens it, within 2 minutes (navi-tab.sh reads OPEN_NEXT)
+#   h  Beside me (new pane)  the pane splits in beside yours; a tab pick brings its active pane
 #   s  Swap places   your pane and the picked one trade places; nothing closes
 #   c  Cancel
 # One place only: a chat shows in one VS Code tab at a time. Every pick but s moves it: another tab
@@ -52,12 +54,18 @@ if [ "$cmd" = pick ]; then
   # Warning lines are plain items that do nothing: a name starting with "-" (tmux's disabled item) is
   # read as a flag when it comes first, and the menu never draws (PR #1309).
   warn=()
-  if [ "$sid" != "$mysid" ] && [ "$elsewhere" -gt 0 ]; then warn+=("⚠ open in another tab: it moves from there" "" ""); fi
-  if [ -n "$alone" ] && [ "$sid" != "$mysid" ]; then warn+=("⚠ h leaves its tab empty: that tab closes" "" ""); fi
+  if [ "$sid" != "$mysid" ] && [ "$elsewhere" -gt 0 ]; then warn+=("⚠ open in another VS Code tab: it moves from there" "" ""); fi
+  if [ -n "$alone" ] && [ "$sid" != "$mysid" ]; then warn+=("⚠ h leaves its VS Code tab empty: that tab closes" "" ""); fi
   q() { printf "run-shell \"'%s' do %s '%s' '%s'\"" "$SELF" "$1" "$target" "$client"; }
   if [ -n "${OPEN_MENU_DRY:-}" ]; then printf '%s\n' "${warn[@]}" | grep -v '^$'; exit 0; fi
-  tmux_ display-menu -c "$client" -T "#[align=centre]Open $sname" "${warn[@]}" \
-    "This tab" t "$(q t)" "New tab" n "$(q n)" "Beside me (split)" h "$(q h)" "Swap places" s "$(q s)" "" "Cancel" c ""
+  # The title names what was picked by the agreed words (2026-12-26): a VS Code tab (a tmux session or
+  # one of its tmux windows) or a pane, then its chat's name (the pane title, its status mark dropped).
+  # tmux reads # in a title as a format, so a chat named "#1315 …" has each # doubled.
+  chat=$(tmux_ display -p -t "$pane" '#{pane_title}' | sed -E 's/^[^A-Za-z0-9]+ //')
+  what=$([ "$kind" = tab ] && echo "VS Code tab $sname" || echo "pane in $sname")
+  title="Open $what · $chat"
+  tmux_ display-menu -c "$client" -T "#[align=centre]${title//#/##}" "${warn[@]}" \
+    "This VS Code tab" t "$(q t)" "New VS Code tab" n "$(q n)" "Beside me (new pane)" h "$(q h)" "Swap places" s "$(q s)" "" "Cancel" c ""
   exit 0
 fi
 
