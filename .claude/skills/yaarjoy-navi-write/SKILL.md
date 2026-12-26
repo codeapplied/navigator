@@ -267,8 +267,9 @@ no longer inferred. An unconfirmed fill may appear only in a Suggestion, a
 show-it note or a question, marked `inferred`, never in a part, a Form answer
 round, a Resume line or a message to send. Resume Suggestions already work
 this way ([resume.md](resume.md), `source`); this is the same rule for every
-kind. The writing eval (`docs/agents/writing-eval.md`) flags a draft that
-prints an unconfirmed fill.
+kind. The writing eval (`docs/agents/writing-eval.md`) flags a draft that prints a
+fill you list as unconfirmed (`--unconfirmed <file>`): it cannot know a fill
+itself, so list every `inferred` fill when you run it.
 
 Every Sent Document follows [wording.md](wording.md). A Gap is written only
 in a Gap report. Work out each claim by the [Scenario method](#scenario-method)

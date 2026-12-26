@@ -6,7 +6,7 @@ const rules = (t: string, ctx = {}) => evaluate(t, ctx).map((f) => f.rule);
 test("each rule flags its own wording and names where it is written", () => {
   expect(rules("I built it solo.")).toContain("solo");
   expect(rules("Largely self-taught in SQL.")).toContain("self-taught");
-  expect(rules("Glad to hit the ground running.")).toContain("idiom");
+  expect(rules("Glad to hit a wrong turn.")).toContain("idiom");
   expect(rules("Kindly revert at the earliest.")).toContain("indian-english-formula");
   expect(rules("Thanks so much!")).toContain("tone-marks");
   expect(rules("A reliable, dependable owner.")).toContain("trait-in-words");
