@@ -109,7 +109,9 @@ export const register: Register = on => {
   })
 
   // The pane (#1318): what the band drew before, Check, the counts line and the full report under it.
-  on('ui.render', { component: 'Pane', requestId: WAITING_PANE.id }, async ($, e) => {
+  // plugin '*': parking-band opens this pane from the band (#1319), and a pane is the opener's drawing, so
+  // without it this hook never hears that pane and it draws blank (seen live, 2026-12-26).
+  on('ui.render', { component: 'Pane', requestId: WAITING_PANE.id, plugin: '*' }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e) as any
     const W = Math.max(20, e.props.bodyColumns ?? 60)
     const { now, helper, open, warn, report, sections } = await view($)

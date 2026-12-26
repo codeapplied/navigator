@@ -263,7 +263,9 @@ export const register: Register = on => {
   // The tray pane (#1318): what the band drew before. Claude Code docks it beside the chat in fullscreen
   // from 110 columns, else above the prompt (#429 moved it out of a pane for that move; the band's
   // 🪤 segment now stays put while the pane moves).
-  on('ui.render', { component: 'Pane', requestId: TRAY_PANE.id }, async ($, e) => {
+  // plugin '*': parking-band opens this pane from the band (#1319), and a pane is the opener's drawing, so
+  // without it this hook never hears that pane and it draws blank (seen live, 2026-12-26).
+  on('ui.render', { component: 'Pane', requestId: TRAY_PANE.id, plugin: '*' }, async ($, e) => {
     const { Box, Text, Button, Link, Input } = $.ui.resolve(e) as any
     const here: Catch[] = (await $.state.get(HERE)).value ?? []
     const seen: string[] = (await $.state.get(SEEN)).value ?? []
