@@ -22,11 +22,11 @@ test("a folder's worktree is the deepest holding it, so a worktree wins over its
 test("a frame: title and clock, the selected line in reverse video, cut lines end in …, the keys last", () => {
   const ls = [{ text: "a".repeat(50), target: "%1", key: "1" }, { text: "b", target: "%2", key: "2" }];
   const f = frame(ls, 1, 40, 8);
-  expect(f[0]).toMatch(/^Work map ─ by tab +\d\d:\d\d$/);
+  expect(f[0]).toMatch(/^Work map ─ by VS Code tab +\d\d:\d\d$/);
   expect(f[2]).toBe(fit("a".repeat(50), 40));
   expect(f[2].endsWith("…")).toBe(true);
   expect(f[3].startsWith("\x1b[7mb")).toBe(true);
-  expect(f.at(-1)).toBe("↑↓ move   Enter open (t this tab · n new · h beside · s swap)   c clean up   Esc close");
+  expect(f.at(-1)).toBe("↑↓ move   Enter open (t this VS Code tab · n new · h beside · s swap)   c clean up   Esc close");
   expect(f.length).toBe(8);
 });
 
@@ -115,7 +115,7 @@ const lineOf = (text: string, has: string) => text.split("\n").find((l) => l.inc
 test("tabs: the tab on screen, then hidden sessions with their start day; each pane with its worktree and chat", () => {
   const m = map();
   const ls = m.split("\n");
-  expect(ls[0]).toBe("▣ tab u · on screen");
+  expect(ls[0]).toBe("▣ VS Code tab u · on screen");
   // window 0 in a folder outside every repo, a plain shell
   expect(ls[1]).toMatch(/^   ├ pane u:0\.0 %\d+ +📁 other folder +shell$/);
   // two chats in one worktree, one waiting on you, one working
@@ -124,8 +124,8 @@ test("tabs: the tab on screen, then hidden sessions with their start day; each p
   // each pane by both tmux names, its address then its pane ID (#563)
   expect(ls[2]).toContain(`pane u:1.0 ${panes.a} `);
   expect(ls[4]).toMatch(/^   └ pane u:2\.0 %\d+ +🌿 issue-12 +shell$/);
-  expect(ls[5]).toBe("🙈 hidden: no tab shows these; Enter: where to open one");
-  expect(ls[6]).toMatch(/^ ▣ session v · since \w{3} \d{1,2} \w{3}$/);
+  expect(ls[5]).toBe("🙈 hidden: in no VS Code tab; Enter: where to open one");
+  expect(ls[6]).toMatch(/^ ▣ tmux session v · since \w{3} \d{1,2} \w{3}$/);
   expect(ls[7]).toMatch(/^   └ pane v:0\.0 %\d+ +🏠 navigator +✳ Main chat +✏️ working$/);
   // a plain shell is no chat; a background chat and one whose pane closed are ☁, with their worktree
   expect(ls[8]).toBe("🌿 worktrees with no chat: issue-12 🧹, claude-wt/old 🧹");
@@ -154,7 +154,7 @@ test("Ctrl+b W: the pop-up draws in under half a second; ↓ Enter opens the ope
 
   const t0 = performance.now();
   run(["bun", SCRIPT, "open", client]);
-  const ms = (performance.now() - t0) + until((s) => s.includes("Work map ─ by tab") && s.includes("issue-10"));
+  const ms = (performance.now() - t0) + until((s) => s.includes("Work map ─ by VS Code tab") && s.includes("issue-10"));
   console.log(`pop-up drawn in ${Math.round(ms)} ms`);
   expect(ms).toBeLessThan(500);
   expect(screen()).toContain("✳ Chat B");
@@ -166,7 +166,7 @@ test("Ctrl+b W: the pop-up draws in under half a second; ↓ Enter opens the ope
   O("send-keys", "Enter");
   expect(until((s) => !s.includes("Work map ─"))).toBeLessThan(3000);
   // the open menu (open-menu.sh, PR #1308) draws once the pop-up has closed; t shows the pick in this tab
-  expect(until((s) => s.includes("This tab") && s.includes("Swap places"))).toBeLessThan(3000);
+  expect(until((s) => s.includes("This VS Code tab") && s.includes("Swap places"))).toBeLessThan(3000);
   O("send-keys", "t");
   Bun.sleepSync(400);
   expect(T("display", "-p", "-t", "u", "#{window_index}")).toBe("1");
