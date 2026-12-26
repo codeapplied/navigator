@@ -14,6 +14,7 @@ Due when what's-waiting shows `Slips review: weekly report due`, or when the job
 1. **Run `/insights`** in a new pane the job seeker can see: in their attached tmux session, `tmux new-window -d -P -F '#{pane_id}' -t <session>: -n insights -c /home/joy/navigator "CLAUDE_PANE=1 bash -lc 'claude; exec bash -l'"`; tmux moves it in as a split beside their pane, keeping its pane id (`docs/vm-setup.md`, tmux). Once the prompt shows, send `/insights` and Enter. Done when the pane shows `insights report is ready` with a `report-<date>.html` path under `~/.claude/usage-data/`.
 2. **Read the report** as text (strip the tags from `~/.claude/usage-data/report.html`): every finding under "Where Things Go Wrong", with its examples.
 3. **Count**: `bun scripts/slips.ts --all`: failure kinds, then costly calls and the 3 most-searched chats. Then the Stop hook's "not pushed" alarms: `bun scripts/alarm-audit.ts --since <last review date>`. Any FALSE after #776 merged is a hook bug: file it, naming #776. Then `bun scripts/open-boxes.ts --since <last review date>`: each line is an issue closed with an open box and no reason (#838); list them in the report.
+   - **Misreads** (the job seeker's pick, 2026-12-26): dispatch an Explore subagent on Haiku over the job seeker's typed messages since the last review, told to write no file, `/tmp` included. Let it count every correction of how Claude read a prompt ("I meant", "I said", "why did you") by cause: a word read one way, scope cut short, an example or "if" taken too literally, "you" misread, a quoted phrase, a rule that overrode the ask, other. Put the rate beside the baseline: about 26 in 766 typed messages, the 14 days to 2026-12-26. A cause seen in 3 or more chats is a slip for step 4; its fix is a check, since the rules in `~/.claude/output-styles/yaarjoy-reply-format.md`, Reading my prompt, already exist.
 4. **Sort** each repeated kind (3 or more chats) and each `/insights` finding: slip or tool problem. Tool problems go to their issue, found or proposed, as `AGENTS.md` says.
 5. **Rank** the slips by what they cost the job seeker: wrong information told to them first, then work they had to redo, then a retry that cost only time.
 6. **Pick a fix per slip**, lowest rung that would have stopped it: a clearer error message from the tool → a hook that reminds → a hook that blocks. A line in `CLAUDE.md` or `AGENTS.md` only where no guard can see the slip (an unchecked claim, jargon).
@@ -58,6 +59,11 @@ Chats read: <n> (slips.ts, last 7 days) · /insights: <date range>
 |---|---|---|---|
 
 Prune step cost: <5h usage before → after>
+
+## Misreads
+<n> in <typed messages> (baseline about 26 in 766, 2026-12-26)
+| Cause | Count | Chats | Fix proposed | Issue |
+|---|---|---|---|---|
 
 ## Counts
 <the --all lines seen in 3 or more chats>
