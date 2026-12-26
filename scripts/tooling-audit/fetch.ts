@@ -106,8 +106,8 @@ export function fetchRaw(root: string, claudeDir = "/home/joy/.claude"): Raw {
   };
 }
 
-// GitHub's own count of the setup issues, to set beside the download's.
+// GitHub's own count of the tooling issues, to set beside the download's (a comma in label: is OR).
 export function fetchTotals(): { all: number; open: number; closed: number } {
-  const n = (q: string) => +gh(["api", "-X", "GET", "search/issues", "-f", `q=repo:${REPO} is:issue label:setup ${q}`, "--jq", ".total_count"]).trim();
+  const n = (q: string) => +gh(["api", "-X", "GET", "search/issues", "-f", `q=repo:${REPO} is:issue label:${TOOLING_LABELS.join(",")} ${q}`, "--jq", ".total_count"]).trim();
   return { all: n(""), open: n("is:open"), closed: n("is:closed") };
 }

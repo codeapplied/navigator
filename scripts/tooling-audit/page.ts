@@ -279,11 +279,11 @@ ${vOrder.map((k) => { const rows = p.verdicts.filter((v) => v.verdict === k && o
 <h2 class="text-xl font-bold">Proof</h2>
 <h3 class="font-bold mt-3">Totals vs GitHub</h3>
 <pre class="text-xs bg-base-200 p-3 rounded overflow-x-auto">${p.ghTotals ? `GitHub search, ${fetched}:
-  is:issue label:setup            ${p.ghTotals.all}
-  is:issue is:open label:setup    ${p.ghTotals.open}
-  is:issue is:closed label:setup  ${p.ghTotals.closed}
+  is:issue label:<tooling>            ${p.ghTotals.all}
+  is:issue is:open label:<tooling>    ${p.ghTotals.open}
+  is:issue is:closed label:<tooling>  ${p.ghTotals.closed}
 ` : "GitHub search totals unavailable this run.\n"}This audit's download: ${a.totals.setup} = ${a.totals.open} open + ${a.totals.completed} completed + ${a.totals.notPlanned} not planned</pre>
-<p class="text-sm">Check it yourself: the Issues page, filter <code>is:issue label:setup</code>.</p>
+<p class="text-sm">Check it yourself: the Issues page, filter <code>is:issue label:setup,behaviour,data,tools,chat,vm,safety</code>.</p>
 <h3 class="font-bold mt-3">Board status of the setup issues</h3>
 ${a.board.items ? table(["GitHub state → board status", "Setup issues"], Object.entries(a.board.by).map(([k, v]) => [k, String(v)])) : `<p class="text-sm">No setup issue sits on a board this run (the board was removed by #941).</p>`}
 <h3 class="font-bold mt-3">Every closed issue has a closer, or is flagged</h3>
