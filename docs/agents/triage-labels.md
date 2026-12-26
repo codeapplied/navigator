@@ -1,6 +1,6 @@
 # Labels
 
-Every open issue carries one **move** label (whose move is next) and one **area** label (which part of the job hunt it serves); a wayfinder ticket adds its `wayfinder:<type>` (`issue-tracker.md`, Wayfinding operations). Who applies them, how they're listed, and the assignee: `github.md`, Labels and assignee.
+Every open issue carries one **move** label (whose move is next) and one **area** label: a **layer** label for a change to the environment (`CONTEXT.md`, Environment), or a job-hunt label for the career and job issues still open (#1325 D39); a wayfinder ticket adds its `wayfinder:<type>` (`issue-tracker.md`, Wayfinding operations). Who applies them, how they're listed, and the assignee: `github.md`, Labels and assignee.
 
 ## Move labels
 
@@ -22,10 +22,15 @@ When a skill names a role ("apply the AFK-ready triage label"), apply the label 
 
 ## Area labels
 
+**Layer labels** (#1333, #1325 D7 and D8): which part of Claude's setup an issue changes. Exactly one per issue, plus `safety` beside it when it applies; an issue that seems to need two layers usually needs splitting.
+
 | Label | Covers |
 | --- | --- |
-| `resume` | Resumes, the Base Resume, the Template, build and verify code |
-| `applying` | Jobs, Applications, Cover letters, Form answers, Outreach messages, the browser bridge |
-| `portfolio` | career material: the Inbox, Facts, Read-backs, Elocity evidence, certifications |
-| `freelance` | Gigs, Proposals, Platform profiles |
-| `setup` | the VM, tools, sandbox, board, repo upkeep |
+| `behaviour` | how Claude thinks, writes, decides, learns and remembers: rules, skills, the thinking model, the expert path |
+| `data` | database tables and the Portfolio's structure |
+| `tools` | scripts, `ship`, `gh-app`, tests, the issue system, connections (browser, mail, Calendar) |
+| `chat` | hooks, settings, permissions, mods, tmux panes and VS Code tabs, parent and child chats |
+| `vm` | disk, installs, accounts, keys, cost and limits, backups and recovery |
+| `safety` | secrets, security findings, what needs the job seeker's yes; beside a layer label |
+
+**Job-hunt labels**, for the career and job issues that stay open until their own design talk (#1325 D39), and for a Source intake (job material): `resume`, `applying`, `portfolio`, `freelance`, as before. `setup` is retired: kept only for closed issues.

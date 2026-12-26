@@ -2,7 +2,6 @@
 name: navigator problems
 description: A bug, idea or change while using Navigator
 title: "bug: "
-labels: ["setup"]
 projects: ["codeapplied/6"]
 body:
   - type: textarea

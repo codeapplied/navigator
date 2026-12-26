@@ -18,7 +18,10 @@ const gql = (query: string, vars: Record<string, string> = {}) => {
   return JSON.parse(gh(args));
 };
 
-const ISSUES = `query($cursor:String){repository(owner:"codeapplied",name:"navigator"){label(name:"setup"){issues(first:40,after:$cursor){pageInfo{hasNextPage endCursor} nodes{
+// The environment issues: `setup` until #1333, the layer labels since (docs/agents/triage-labels.md).
+export const TOOLING_LABELS = ["setup", "behaviour", "data", "tools", "chat", "vm", "safety"];
+
+const ISSUES = `query($cursor:String,$label:String!){repository(owner:"codeapplied",name:"navigator"){label(name:$label){issues(first:40,after:$cursor){pageInfo{hasNextPage endCursor} nodes{
  number title state stateReason createdAt closedAt body
  labels(first:10){nodes{name}}
  milestone{title}
@@ -36,17 +39,21 @@ const ISSUES = `query($cursor:String){repository(owner:"codeapplied",name:"navig
 }}}}}`;
 
 export function fetchIssues(): Issue[] {
-  const out: Issue[] = [];
-  let cursor = "";
-  for (;;) {
-    const page = gql(ISSUES, cursor ? { cursor } : {}).data.repository.label.issues;
-    out.push(...page.nodes);
-    if (!page.pageInfo.hasNextPage) return out;
-    cursor = page.pageInfo.endCursor;
+  const seen = new Map<number, Issue>();
+  for (const label of TOOLING_LABELS) {
+    let cursor = "";
+    for (;;) {
+      const lab = gql(ISSUES, cursor ? { label, cursor } : { label }).data.repository.label;
+      if (!lab) break; // a label not made yet: nothing to read
+      for (const n of lab.issues.nodes) seen.set(n.number, n);
+      if (!lab.issues.pageInfo.hasNextPage) break;
+      cursor = lab.issues.pageInfo.endCursor;
+    }
   }
+  return [...seen.values()];
 }
 
-// Parents, sub-issues and blockers that don't carry the setup label: their title and state, so a family draws whole.
+// Parents, sub-issues and blockers that carry no tooling label (TOOLING_LABELS): their title and state, so a family draws whole.
 export function fetchOutside(issues: Issue[]): Raw["outside"] {
   const have = new Set(issues.map((i) => i.number));
   const need = new Set<number>();
