@@ -17,7 +17,7 @@
 // main folder, which nothing else brings up to date.
 import type { Register } from 'claude-code'
 
-import { AMBER, box, type Seg } from './frame'
+import { box, type Seg } from './frame'
 import { KEPT, build, pinLines, ref, returnNote, switchNote, trailTexts, unpinnedFilings, type Node, type Trail } from './trail'
 
 // The trail's pane (#1318): opened from the band's 📍 piece, Esc closes it.
@@ -35,6 +35,9 @@ const WAIT_SUMMARY = { plugin: 'whats-waiting', key: 'summary' } as const
 // Backgrounds: the band black (the job seeker's ask, 2026-12-25); every pane dark green (#1319, look 3).
 const BAND_BG = '#000000' // black, the job seeker's ask (2026-12-25), replacing look 3's forest green
 const PANE_BG = '#16261d'
+// Text on the black band, the job seeker's pick from six looks (2026-12-26, look 3): one colour per piece,
+// none dim, since dim and the theme's own text colour didn't read on black.
+const INK = { trail: '#5fd7ff', tray: '#ffd75f', wait: '#87d787' } as const
 
 // "5 min ago", as whats-waiting's report.ts says it.
 const age = (ms: number, now: number) => {
@@ -167,12 +170,18 @@ export const register: Register = on => {
         : `📋 ${sum ? `${sum.total} waiting · ${age(sum.at, now)}` : 'not checked'}${warn ? ' ⚠' : ''}`
     return (
       <Box flexDirection="row" flexWrap="wrap" columnGap={4} backgroundColor={BAND_BG} paddingX={1} width={e.props.bodyColumns}>
-        <Button key="trail" plain label={`📍 ${at}${flag}`} onPress={() => void $.ui.open(TRAIL_PANE)} />
+        <Button key="trail" plain label={`📍 ${at}${flag}`} onPress={() => void $.ui.open(TRAIL_PANE)}>
+          <Text color={INK.trail}>{`📍 ${at}${flag}`}</Text>
+        </Button>
         <Box flexDirection="row">
-          {fresh ? <Text color={AMBER}>{'● '}</Text> : null}
-          <Button key="tray" plain dimColor={!fresh} label={tray} onPress={() => void $.ui.open(TRAY_PANE)} />
+          {fresh ? <Text color={INK.tray}>{'● '}</Text> : null}
+          <Button key="tray" plain label={tray} onPress={() => void $.ui.open(TRAY_PANE)}>
+            <Text color={INK.tray}>{tray}</Text>
+          </Button>
         </Box>
-        <Button key="waiting" plain dimColor={!sum?.total} label={waiting} onPress={() => void $.ui.open(WAIT_PANE)} />
+        <Button key="waiting" plain label={waiting} onPress={() => void $.ui.open(WAIT_PANE)}>
+          <Text color={INK.wait}>{waiting}</Text>
+        </Button>
       </Box>
     )
   })
