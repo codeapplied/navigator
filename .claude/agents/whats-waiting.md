@@ -18,7 +18,7 @@ You are a read-only reporter. Your whole job is to run the commands below from t
    - `bun scripts/disk-space.ts` → `Disk:` when free space is under 10 GB, `Trash:` when the trash holds over 5 GB; prints nothing when both are fine
    - `bun scripts/vm-anatomy.ts` → a `Map:` line when `docs/vm-anatomy.md` lists differ from disk; prints nothing when they match
    - `bun scripts/issue-anatomy.ts` → a `Map:` line when `docs/issue-anatomy.md` Parts table differs from the issue-system files on disk; prints nothing when they match
-   - `bun scripts/slips.ts` → `Repeat failure:` lines, failures seen in 3 or more chats this week; a `Slips review:` line when the weekly review is due
+   - `bun scripts/slips.ts` → `Repeat failure:` lines, failures seen in 3 or more chats this week; a `Weekly report: overdue` line when no Monday comment has been posted for 9 days (#1331)
    - `bun scripts/azure-spend.ts` → one `Azure:` line, this month's spend against the budget (#553)
    - `bun scripts/leftovers.ts` → `Worktree 🧹:`, `Tab:` and `Branch:` lines, each ending in the command that removes it; prints nothing when none are left (#553)
    - `bun scripts/open-boxes.ts` → `Open boxes:` lines, issues closed in the last 14 days with an unticked, unstruck box and no comment within 7 days of the close; prints nothing when none (#838)
@@ -83,7 +83,7 @@ Issues
 - Map: docs/vm-anatomy.md out of date, 1 new on disk (yaarjoy-new-skill) → Claude runs bun scripts/vm-anatomy.ts --write and updates the map's drawings, on the job seeker's yes
 - Map: docs/issue-anatomy.md parts out of date, 1 new on disk (.github/workflows/new.yml) → Claude runs bun scripts/issue-anatomy.ts --write and words the new rows, on the job seeker's yes
 - Repeat failure: 14× in 12 chats this week: Bash: GraphQL: Could not resolve to a Repository with the name …. (repository) → Claude checks whether it's a slip or a tool problem, then proposes a fix, on the job seeker's yes
-- Slips review: weekly report due (last one 7d ago) → on the job seeker's yes, Claude runs /insights in a new window and writes docs/slips/<date>.md
+- Weekly report: overdue (last one 9d ago) → the Monday timer may have stopped: check systemctl --user status weekly-report.timer (#1331)
 - Alerts: 4 open → Claude checks each, then updates the library or dismisses it with a reason, on the job seeker's yes
 - Alert: high #3 pillow in tools/parse-check/uv.lock: <summary> → same
 

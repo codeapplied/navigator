@@ -7,9 +7,13 @@ Slips are found from the saved chats (`~/.claude/projects`, every project on the
 - `bun scripts/slips.ts` counts failed tool calls by exact error text, free. Its default output is a what's-waiting section; `--all` prints every kind.
 - `/insights`, Claude Code's built-in report on the last 30 days of chats, finds what no count shows: unchecked claims, explanations too technical to decide on. It costs Claude usage (about 7% of the 5-hour limit on 2026-10-14), and only a typed command starts it.
 
+## Weekly report
+
+A timer posts one comment each Monday on the pinned log issue #1354 (`docs/vm-setup.md`, Weekly report; `scripts/weekly-report.ts`, #1331). **Reverses** "runs on the job seeker's yes, never on a timer" and #426's drop of weekly numbers: the numbers run by themselves (#1325 D34), about 5% of a 5-hour limit. Four parts: this week's repeated failures with a proposed fix each, the calls made alone with their undo, review precision, and the D3 yardstick (waits and asks back, breaks, how-to words). Each fix is a proposal; nothing changes until the job seeker says yes, and each yes becomes its own issue (step 9 below). What's-waiting shows `Weekly report: overdue` when no comment has been posted for 9 days.
+
 ## Weekly review
 
-Due when what's-waiting shows `Slips review: weekly report due`, or when the job seeker asks. It runs on the job seeker's yes, never on a timer.
+The deeper read the comment can't do (what `/insights` finds, the prune step, the misreads count) runs when the job seeker asks, and on that yes only. It starts from the week's comment, so its counts are not run twice.
 
 1. **Run `/insights`** in a new pane the job seeker can see: in their attached tmux session, `tmux new-window -d -P -F '#{pane_id}' -t <session>: -n insights -c /home/joy/navigator "CLAUDE_PANE=1 bash -lc 'claude; exec bash -l'"`; tmux moves it in as a split beside their pane, keeping its pane id (`docs/vm-setup.md`, tmux). Once the prompt shows, send `/insights` and Enter. Done when the pane shows `insights report is ready` with a `report-<date>.html` path under `~/.claude/usage-data/`.
 2. **Read the report** as text (strip the tags from `~/.claude/usage-data/report.html`): every finding under "Where Things Go Wrong", with its examples.

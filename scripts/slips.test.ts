@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { kindKey, failuresIn, groupKinds, chatFiles, daysSinceReport, report, callsIn, costLines, type Failure } from "./slips";
+import { kindKey, failuresIn, groupKinds, chatFiles, daysSinceReport, daysSinceWeekly, report, callsIn, costLines, type Failure } from "./slips";
 
 const use = (id: string, name: string, input: object = {}) => JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id, name, input } ] } });
 const result = (id: string, content: unknown, at = "2026-10-14T03:00:00Z", is_error = true) =>
@@ -77,8 +77,10 @@ test("the daily view shows the top 5 kinds seen in 3+ chats, and the review when
   const daily = report(kinds, 3, false);
   expect(daily).toHaveLength(5);
   expect(daily[0]).toStartWith("Repeat failure: 7× in 7 chats this week: Bash: error 0 →");
-  expect(report(kinds, 7, false).at(-1)).toStartWith("Slips review: weekly report due (last one 7d ago)");
-  expect(report([], null, false)).toEqual([expect.stringContaining("(none yet)")]);
+  expect(report(kinds, 9, false).at(-1)).toStartWith("Weekly report: overdue (last one 9d ago)");
+  expect(report(kinds, 8, false).some((l) => l.startsWith("Weekly report"))).toBe(false);
+  expect(report(kinds, null, false).at(-1)).toContain("none on record");
+  expect(report([], null, false)).toEqual([expect.stringContaining("none on record")]);
   expect(report(kinds, null, true)).toHaveLength(7);
   expect(report(kinds, null, true)[6]).toBe("2× in 2 chats: Bash: error 6");
 });
@@ -116,4 +118,14 @@ test("cost lines: biggest outputs first, then the 3 chats with the most searches
     "7 searches: /p/c3.jsonl",
     "5 searches: /p/c4.jsonl",
   ]);
+});
+
+test("days since the weekly comment come from the state file; a missing or broken file is none on record", () => {
+  const dir = mkdtempSync(join(tmpdir(), "weekly-state-"));
+  const f = join(dir, "last.json");
+  expect(daysSinceWeekly(f, Date.now())).toBeNull();
+  writeFileSync(f, "{not json");
+  expect(daysSinceWeekly(f, Date.now())).toBeNull();
+  writeFileSync(f, JSON.stringify({ monday: "2026-12-21", postedAt: "2026-12-21T04:00:00Z" }));
+  expect(daysSinceWeekly(f, Date.parse("2026-12-30T05:00:00Z"))).toBe(9);
 });

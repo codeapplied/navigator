@@ -4,12 +4,12 @@
 // the data folder; each add commits and pushes it with the data snapshot, since
 // the end-of-turn hook only fires when a database changed.
 //
-// Each call may name its kind (scripts/relay/ask.ts's KINDS, the rows of decision-rights.md), so the digest
+// Each call names its kind (refused without one, #1331 D36) (scripts/relay/ask.ts's KINDS, the rows of decision-rights.md), so the digest
 // can count by row and an override lands on the row it was made under (#898). A row the job seeker overrode
 // OVERRIDES_TO_DEMOTE times in DEMOTE_DAYS moves to ask-me: the parent asks them instead of deciding, and a child
 // refuses that kind sent down as the parent's own call (authority.ts).
 //
-// Run: bun scripts/decision-log.ts add [--kind <kind>] "<what was decided>" "<how to undo it>"
+// Run: bun scripts/decision-log.ts add --kind <kind> "<what was decided>" "<how to undo it>"
 //      bun scripts/decision-log.ts override <kind> "<what the job seeker changed>"
 //      bun scripts/decision-log.ts restore <kind>         the job seeker's "move <kind> back": its overrides so far stop counting
 //      bun scripts/decision-log.ts list [--days N]
@@ -41,9 +41,8 @@ export function line(e: Entry): string {
 
 export function add(e: Entry, file = LOG): string {
   if (!one(e.what) || !one(e.undo)) throw new Error("decision-log: both what was decided and how to undo it are needed");
-  if (e.kind !== undefined && !KINDS[e.kind]) throw new Error(`decision-log: unknown kind "${e.kind}": one of ${Object.keys(KINDS).join(", ")}`);
-  if (e.override && !e.kind) throw new Error("decision-log: an override names the kind of call it overrode");
-  if (e.restore && !e.kind) throw new Error("decision-log: a restore names the row it moves back");
+  if (!e.kind) throw new Error(`decision-log: a call names its kind (--kind <kind>), the row it was made under: one of ${Object.keys(KINDS).join(", ")} (#1331 D36)`);
+  if (!KINDS[e.kind]) throw new Error(`decision-log: unknown kind "${e.kind}": one of ${Object.keys(KINDS).join(", ")}`);
   if (!existsSync(file)) writeFileSync(file, HEADER);
   const l = line(e);
   appendFileSync(file, l);
@@ -128,7 +127,7 @@ if (import.meta.main) {
     const since = di >= 0 ? Date.now() - Number(rest[di + 1]) * 86_400_000 : 0;
     if (existsSync(LOG)) for (const l of entries(readFileSync(LOG, "utf8"), since)) console.log(l);
   } else {
-    console.error('usage: bun scripts/decision-log.ts add [--kind <kind>] "<what was decided>" "<how to undo it>"\n       bun scripts/decision-log.ts override <kind> "<what the job seeker changed>"\n       bun scripts/decision-log.ts restore <kind>\n       bun scripts/decision-log.ts list|digest [--days N] | demoted');
+    console.error('usage: bun scripts/decision-log.ts add --kind <kind> "<what was decided>" "<how to undo it>"\n       bun scripts/decision-log.ts override <kind> "<what the job seeker changed>"\n       bun scripts/decision-log.ts restore <kind>\n       bun scripts/decision-log.ts list|digest [--days N] | demoted');
     process.exit(2);
   }
 }

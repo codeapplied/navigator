@@ -1,0 +1,12 @@
+# The weekly report (#1331): one pass of scripts/weekly-report.ts, which builds the four parts and posts them as one
+# comment on the log issue #1354. Run by weekly-report.timer; linked from the main folder (docs/vm-setup.md, Weekly
+# report). Its output is in 'journalctl --user -u weekly-report'. The Claude step costs about 5% of a 5-hour limit (#1325 D34).
+[Unit]
+Description=navigator weekly report: one comment on #1354 (#1331)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/joy/navigator
+Environment=PATH=/home/joy/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/joy/.local/bin/bun /home/joy/navigator/scripts/weekly-report.ts run
+TimeoutStartSec=8min

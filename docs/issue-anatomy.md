@@ -102,7 +102,7 @@ flowchart TD
 | `scripts/review-model.ts` | picks the review's model | #528 |
 | `scripts/issue-anatomy.ts` | checks this table against disk | #498 |
 | `scripts/gh-dora.ts` | GitHub use numbers and how-to word counts | #968, #842 |
-| `scripts/slips.ts`, `docs/agents/slips.md` | Claude's own slips | #220 |
+| `scripts/slips.ts`, `docs/agents/slips.md`, `scripts/weekly-report.ts`, `scripts/vm/systemd/weekly-report.*` | Claude's own slips; the Monday report on #1354 | #220, #1331 |
 | `scripts/waits.ts`, `docs/agents/decision-rights.md`, `scripts/decision-log.ts` | waits on the job seeker; who decides what; calls made alone | #822, #898 |
 | **Hooks and mods** | | |
 | `~/.claude/hooks/work-guard.ts` (a root copy runs) | claims a worktree at chat start, lists others' | setup, #142, #340, #435, #941 |
