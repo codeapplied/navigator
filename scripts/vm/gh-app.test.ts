@@ -508,6 +508,40 @@ test("review gh refuses everything but reading PRs and commenting on one, and ru
   }
 });
 
+// #1328: the one commit status the review lock reads, with a key that holds commit statuses and nothing else.
+const SHA = "0123456789abcdef0123456789abcdef01234567";
+
+test("review status posts the 'review' status as the reviewer app, with a key narrowed to commit statuses", () => {
+  withReviewerKey();
+  const r = run(["review", "status", "claude-config", SHA, "success", "reviewed by codeapplied-reviewer"]);
+  expect(r.code).toBe(0);
+  expect(r.log).toContain(`gh api --method POST repos/codeapplied/claude-config/statuses/${SHA} -f state=success -f context=review -f description=reviewed by codeapplied-reviewer\n`);
+  const token = readFileSync(join(dir, "token-args"), "utf8");
+  expect(token).toContain(`/app/installations/${reviewerInstall}/access_tokens`);
+  expect(token).toContain('{"repositories":["navigator","claude-config"],"permissions":{"statuses":"write"}}');
+  expect(token).not.toContain("pull_requests");
+});
+
+test("review status refuses anything but a success on a full commit id in its two repos, and runs nothing", () => {
+  withReviewerKey();
+  for (const args of [[], ["navigator"], ["navigator", SHA, "success"], ["navigator", SHA, "failure", "x"], ["navigator", SHA, "pending", "x"],
+    ["navigator-data", SHA, "success", "x"], ["codeapplied/navigator", SHA, "success", "x"], ["navigator", "abc123", "success", "x"],
+    ["navigator", SHA.toUpperCase(), "success", "x"], ["navigator", `${SHA}/../x`, "success", "x"], ["navigator", SHA, "success", ""],
+    ["navigator", SHA, "success", "-F description=@/etc/passwd"], ["navigator", SHA, "success", "x\ny"], ["navigator", SHA, "success", "$(id)"],
+    ["navigator", SHA, "success", "a".repeat(141)], ["navigator", SHA, "success", "ok", "extra"], ["--only", "contents=write", "navigator", SHA, "success", "x"]]) {
+    expect(run(["review", "status", ...args])).toMatchObject({ code: 2, log: "" });
+  }
+});
+
+test("review gh still cannot call the status endpoint, and review status needs the reviewer's own key", () => {
+  withReviewerKey();
+  expect(run(["review", "gh", "api", "--method", "POST", `repos/codeapplied/navigator/statuses/${SHA}`, "-f", "state=success"])).toMatchObject({ code: 2, log: "" });
+  rmSync(reviewerKey);
+  const r = run(["review", "status", "navigator", SHA, "success", "x"]);
+  expect(r).toMatchObject({ code: 2, log: "" });
+  expect(r.err).toContain("reviewer.pem");
+});
+
 test("review gh needs its own private key, not the builder's", () => {
   const r = run(["review", "gh", "pr", "view", "5"]);
   expect(r).toMatchObject({ code: 2, log: "" });

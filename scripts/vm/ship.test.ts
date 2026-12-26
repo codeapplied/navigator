@@ -37,6 +37,7 @@ case "$1 $2" in
         elif [[ "$*" == *mergeable* ]]; then
           if [ -e "${f("mergeable")}" ]; then m=$(head -1 "${f("mergeable")}"); [ "$(wc -l < "${f("mergeable")}")" -gt 1 ] && sed -i 1d "${f("mergeable")}"; echo "$m"; else echo MERGEABLE; fi
         elif [[ "$*" == *isDraft* ]]; then cat "${f("draft")}" 2>/dev/null || echo false
+        elif [[ "$*" == *headRefOid* ]]; then echo 0123456789abcdef0123456789abcdef01234567
         elif [[ "$*" == *headRefName* ]]; then echo issue-382-ship-command; else
           s=$(head -1 "${f("states")}"); [ "$(wc -l < "${f("states")}")" -gt 1 ] && sed -i 1d "${f("states")}"; echo "$s"; fi ;;
       checks) cat "${f("checks")}"; exit $(cat "${f("checks-rc")}") ;;
@@ -700,6 +701,33 @@ test("land (D23): a review comment lets it merge; a skip verdict needs none", ()
   rmSync(f("pr-comments"));
   openThenMerged();
   expect(run(["land", "77"]).code).toBe(0);
+});
+
+// #1328 (#1325 D28): the review passing posts the `review` status GitHub's ruleset on main requires.
+test("land (#1328): a passed review posts the review status on the PR's head commit, before the merge", () => {
+  openThenMerged();
+  writeFileSync(f("verdict"), "opus: touches gh-app\n");
+  writeFileSync(f("pr-files"), "scripts/vm/gh-app\n");
+  writeFileSync(f("pr-comments"), "<sub>checked by codeapplied-reviewer</sub>\n");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(0);
+  const calls = readFileSync(log, "utf8");
+  expect(calls).toContain("gh-app review status navigator 0123456789abcdef0123456789abcdef01234567 success reviewed by codeapplied-reviewer");
+  expect(calls.indexOf("review status")).toBeLessThan(calls.indexOf("pr merge"));
+});
+
+test("land (#1328): a skip verdict posts the status with the skip note; a failed post warns and goes on", () => {
+  openThenMerged();
+  writeFileSync(f("verdict"), "skip: notes only (docs)\n");
+  rmSync(f("pr-comments"), { force: true });
+  writeFileSync(f("fail"), "review status");
+  writeFileSync(f("fail-out"), "gh-app: no installation permission");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("WARNING: the review status was not posted");
+  expect(r.out).toContain("gh-app: no installation permission");
+  expect(readFileSync(log, "utf8")).toContain("success no review needed: notes only (docs)");
+  rmSync(f("fail")); rmSync(f("fail-out"));
 });
 
 test("land (D23): an unreadable review verdict is no verdict, so it stops", () => {

@@ -284,13 +284,29 @@ check_review() { # <pr>
   [ "$files" != TRUNCATED ] || fail "review" "PR #$1 changes more files than GitHub lists here, so the review verdict can't be read from the list. Split the PR, or ask the job seeker"
   verdict=$($REVIEW_MODEL $files 2>&1) || fail "read the review verdict" "$verdict"
   [[ "$verdict" == *:* ]] || fail "read the review verdict" "unexpected output: $verdict"
-  if [[ "$verdict" == skip:* ]]; then say "no review needed ($verdict)"; return 0; fi
+  if [[ "$verdict" == skip:* ]]; then say "no review needed ($verdict)"; REVIEW_NOTE="no review needed: ${verdict#skip: }"; return 0; fi
   # Only the reviewer's own account counts: anyone else's comment holding the same words is no review (security review of #1326).
   comments=$(gh pr view "$1" --json comments --jq '.comments[] | select(.author.login == "codeapplied-reviewer") | .body' 2>&1) || fail "read PR #$1" "$comments"
-  if grep -q "checked by codeapplied-reviewer" <<<"$comments"; then return 0; fi
+  if grep -q "checked by codeapplied-reviewer" <<<"$comments"; then REVIEW_NOTE="reviewed by codeapplied-reviewer"; return 0; fi
   # A PR of only data/resumes/ files (a Resume) passes on its Resume review's record (D24; resume/ is build code, reviewed as code).
-  if [ -n "$files" ] && ! grep -qv '^data/resumes/' <<<"$files" && grep -qF "<!-- resume-review pr=$1 -->" <<<"$comments"; then return 0; fi
+  if [ -n "$files" ] && ! grep -qv '^data/resumes/' <<<"$files" && grep -qF "<!-- resume-review pr=$1 -->" <<<"$comments"; then REVIEW_NOTE="Resume review on record"; return 0; fi
   fail "review" "PR #$1 has no review comment (review-model.ts: $verdict). Run the review (docs/agents/github.md, Review), post its comment, then run ship land $1 again"
+}
+
+# The `review` commit status GitHub's ruleset on main requires (#1328, #1325 D28): posted by
+# codeapplied-reviewer on the PR's head commit once check_review passed, so a merge typed by hand with
+# no review has no status and GitHub refuses it. Until the app holds the permission and the root-owned
+# gh-app is reinstalled, the post fails: that says so and goes on, since the ruleset is the lock (and
+# does not exist yet in that case).
+post_review_status() { # <pr>
+  local sha note out
+  sha=$(gh pr view "$1" --json headRefOid --jq .headRefOid 2>&1) || fail "read PR #$1" "$sha"
+  note=$(tr -c 'A-Za-z0-9 .,:;()_/#-' ' ' <<<"${REVIEW_NOTE:-reviewed}" | sed 's/^[^A-Za-z0-9]*//' | cut -c1-140)
+  if out=$("$GH" review status "$repo" "$sha" success "$note" 2>&1); then
+    say "review status posted on ${sha:0:7}: $note"
+  else
+    say "WARNING: the review status was not posted (a merge may wait on GitHub's required status): $out"
+  fi
 }
 
 # Every box of every closing issue ticked or struck through (#1326 D32; #1206 closed with two open).
@@ -355,6 +371,7 @@ land_pr() {
     check_boxes "$pr"
     step "check the review"
     check_review "$pr"
+    post_review_status "$pr"
     write_change_map "$pr"
     # The claim's draft (#938) is marked ready here: GitHub never merges a draft.
     local draft; draft=$(gh pr view "$pr" --json isDraft --jq .isDraft 2>&1) || fail "read PR #$pr" "$draft"
