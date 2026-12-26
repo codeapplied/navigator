@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { compose, doraLines, fold, repeats, istDate, marker, missing, mondayOf, PARTS, precision, precisionLines, sumWaits, type Part } from "./weekly-report";
+import { compose, costLine, doraLines, fold, repeats, istDate, marker, missing, mondayOf, PARTS, precision, precisionLines, sumWaits, type Part } from "./weekly-report";
 import { digest } from "./decision-log";
 
 // Real shapes, taken from the output of 2026-12-26: a stamp whose reason wraps, a stamp for a choice, a plain comment.
@@ -86,4 +86,9 @@ test("a long digest folds below its row counts; a short one stays as it is", () 
   expect(f.slice(0, 3)).toEqual(long.slice(0, 3));
   expect(f.join("\n")).toContain("<details><summary>30 lines");
   expect(f.at(-1)).toBe("</details>");
+});
+
+test("the fix draft's cost line reads the call's own usage record", () => {
+  expect(costLine({ total_cost_usd: 0.004532, usage: { input_tokens: 2, cache_creation_input_tokens: 677, output_tokens: 182 } })).toBe("Fix draft cost: 679 tokens in, 182 out, $0.005 at API list price (one call, Sonnet).");
+  expect(costLine({})).toContain("0 tokens in");
 });

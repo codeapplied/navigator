@@ -133,25 +133,36 @@ export function repeats(out: string): string {
   }).join("\n");
 }
 
+// What the fix draft cost, from the call's own record (D27: counted, not estimated). Dollars are the API list price.
+export function costLine(j: { total_cost_usd?: number; usage?: { input_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; output_tokens?: number } }): string {
+  const u = j.usage ?? {};
+  const tokens = (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+  return `Fix draft cost: ${tokens.toLocaleString("en-US")} tokens in, ${(u.output_tokens ?? 0).toLocaleString("en-US")} out, $${(j.total_cost_usd ?? 0).toFixed(3)} at API list price (one call, Sonnet).`;
+}
+
 function slipsPart(useClaude: boolean): Part {
   const title = PARTS[0];
   try {
     const counts = repeats(sh([bun, `${here}/slips.ts`, "--all"])).slice(0, CAP);
     if (!counts) return { title, body: [`No failure repeated in ${MIN_CHATS} or more chats this week.`] };
     if (!useClaude) return { title, body: ["Fix drafts skipped (--no-claude). Counted failures:", "", "```", counts.trimEnd(), "```"] };
-    let fixes: string;
+    let fixes: string, cost = "";
     try {
       // Isolated (found in the first dry run, 2026-12-26): with the user's settings loaded, the Stop hook and the rules
       // answered instead of the prompt. No settings, an empty folder, its own system prompt, no tools.
       const empty = mkdtempSync(`${tmpdir()}/weekly-report-`);
       try {
-        fixes = sh(["claude", "-p", FIX_PROMPT, "--model", "sonnet", "--tools", "", "--no-session-persistence", "--setting-sources", "", "--system-prompt", "You write short markdown tables for a weekly report. You have no tools and need none."], { input: counts, timeout: 300_000, cwd: empty }).trim();
+        fixes = sh(["claude", "-p", FIX_PROMPT, "--model", "sonnet", "--tools", "", "--no-session-persistence", "--setting-sources", "", "--output-format", "json", "--system-prompt", "You write short markdown tables for a weekly report. You have no tools and need none."], { input: counts, timeout: 300_000, cwd: empty }).trim();
       } finally { rmSync(empty, { recursive: true, force: true }); }
+      const j = JSON.parse(fixes);
+      if (j.is_error) throw new Error(`claude reported an error: ${String(j.result).slice(0, 150)}`);
+      fixes = String(j.result).trim();
+      cost = costLine(j);
       if (!/^\|.*\|\s*\n\|[-| ]+\|/m.test(fixes)) throw new Error(`no table came back: ${fixes.slice(0, 120)}`);
     } catch (e) {
       return { title, body: [`Fix drafts: skipped (${(e as Error).message.slice(0, 200)}). Counted failures:`, "", "```", counts.trimEnd(), "```"], error: undefined };
     }
-    return { title, body: [fixes, "", "<details><summary>The counts behind it</summary>", "", "```", counts.trimEnd(), "```", "", "</details>"] };
+    return { title, body: [fixes, "", cost, "", "<details><summary>The counts behind it</summary>", "", "```", counts.trimEnd(), "```", "", "</details>"] };
   } catch (e) {
     return { title, body: [], error: (e as Error).message };
   }
