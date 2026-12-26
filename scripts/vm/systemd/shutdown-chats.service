@@ -1,0 +1,12 @@
+# Shutdown chats (2026-12-26): records the live chats, so after the nightly shutdown the bar and
+# 'reopen chats' know which were open. Run every 5 min by shutdown-chats.timer. Installed with
+# 'systemctl --user link' from the main folder (docs/vm-setup.md, Starting and stopping).
+[Unit]
+Description=navigator: record the open chats (shutdown-chats.ts)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/joy/navigator
+Environment=PATH=/home/joy/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/joy/.local/bin/bun /home/joy/navigator/scripts/vm/shutdown-chats.ts record
+TimeoutStartSec=1min

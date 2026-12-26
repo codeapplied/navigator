@@ -1,0 +1,12 @@
+# Every 5 min, the first 1 min after the user manager starts (boot, with linger on): that first run
+# keeps the record left from before the boot apart (last-shutdown.json).
+[Unit]
+Description=navigator: record the open chats every 5 min
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

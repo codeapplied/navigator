@@ -1,0 +1,11 @@
+# Shutdown warning (2026-12-26): records the open chats, then tells every VS Code tab the VM shuts down
+# soon, when Azure's auto-shutdown schedule is enabled (quiet otherwise). Run by shutdown-warn.timer.
+[Unit]
+Description=navigator: warn before the nightly shutdown (shutdown-chats.ts warn)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/joy/navigator
+Environment=PATH=/home/joy/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/joy/.local/bin/bun /home/joy/navigator/scripts/vm/shutdown-chats.ts warn
+TimeoutStartSec=2min
