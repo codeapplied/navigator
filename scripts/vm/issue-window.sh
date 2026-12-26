@@ -35,7 +35,7 @@
 #                                     both, r resumes (#453)
 #   issue-window.sh watch <n> <slug> [<last>]
 #                                     the launching chat's follow-through (#510), run as a background
-#                                     job: every 2 min reads the build's state and prints it and exits
+#                                     job: every 15 min (#1332, D17; the child tells its parent by itself, #1321) reads the build's state and prints it and exits
 #                                     once it differs from <last>: "working", "waiting on you" (the
 #                                     claude-waiting.sh marker, #253), "answered Q-<n>-<k>" (a Question
 #                                     the build asked is answered on GitHub, not yet spent: ping
@@ -409,7 +409,7 @@ case "$cmd" in
       else now=working
       fi
       [ "$now" = "$last" ] || { echo "$now"; exit 0; }
-      sleep "${ISSUE_WATCH_EVERY:-120}"
+      sleep "${ISSUE_WATCH_EVERY:-900}"
     done
     ;;
   *) refuse "usage: issue-window.sh open|run <issue number> <slug> [opus|sonnet], or watch <issue number> <slug> [<last>]" ;;
