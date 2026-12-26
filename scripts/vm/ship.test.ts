@@ -69,12 +69,13 @@ fake("tests", `echo "tests $*" >> "${log}"; cat "${f("tests-out")}" 2>/dev/null;
 fake("review-model", `echo "review-model $*" >> "${log}"; cat "${f("verdict")}"`);
 fake("boxes", `echo "boxes $*" >> "${log}"; cat "${f("boxes-out")}" 2>/dev/null; exit $(cat "${f("boxes-rc")}" 2>/dev/null || echo 0)`);
 fake("change-map", `echo "change-map $*" >> "${log}"; cat "${f("map-out")}" 2>/dev/null || echo "| file | row |"; exit $(cat "${f("map-rc")}" 2>/dev/null || echo 0)`);
+fake("drift", `echo "drift $*" >> "${log}"; cat "${f("drift-out")}" 2>/dev/null; exit $(cat "${f("drift-rc")}" 2>/dev/null || echo 0)`);
 fake("main-ff", `echo "main-ff $*" >> "${log}"; echo "main-ff: the main folder is current"`);
 chmodSync(f("main-ff"), 0o644); // like the real main-ff.sh (git mode 100644): ship must run it through bash
 
 const env = { PATH: "/usr/bin:/bin", SHIP_GH: f("gh-app"), SHIP_GIT: f("git"), SHIP_MAIN_FF: f("main-ff"),
   SHIP_POLL: "0", SHIP_TIMEOUT: "0", SHIP_LOCK_WAIT: "0", SHIP_CLAIMS: `cat ${f("claims")}`, SHIP_SLUG: f("slug"),
-  SHIP_TESTS: f("tests"), SHIP_REVIEW_MODEL: f("review-model"), SHIP_BOXES: f("boxes"), SHIP_CHANGE_MAP: f("change-map") };
+  SHIP_TESTS: f("tests"), SHIP_REVIEW_MODEL: f("review-model"), SHIP_BOXES: f("boxes"), SHIP_CHANGE_MAP: f("change-map"), SHIP_DRIFT: f("drift") };
 function run(args: string[], extra: Record<string, string> = {}) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], { env: { ...env, ...extra }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
   return { code: p.exitCode, out: p.stdout.toString().trim(), err: p.stderr.toString().trim() };
@@ -82,7 +83,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after"]) rmSync(f(n), { force: true });
+  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -268,6 +269,18 @@ test("land: auto-merge, checks, wait for MERGED, refresh, ff main, delete branch
   expect(c.find((l) => l.includes("pr merge"))).not.toContain("--delete-branch"); // GitHub deletes it (#172)
 });
 
+test("land: names a helper copy behind the repo after the merge, and a failing check never stops it (#1327)", () => {
+  writeFileSync(f("drift-out"), "helper-drift: installed copies behind the repo\n  differs: /usr/local/lib/navi-keys/gh-app\n");
+  writeFileSync(f("drift-rc"), "1");
+  const r = run(["land", "77"], { SHIP_TIMEOUT: "100" });
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("differs: /usr/local/lib/navi-keys/gh-app");
+  expect(r.out).toContain("PR #77 landed");
+  const c = calls();
+  const at = (o: string) => c.findIndex((l) => l.includes(o));
+  expect(at("drift navigator")).toBeGreaterThan(at("main-ff"));
+  expect(at("drift navigator")).toBeLessThan(at("branch -d"));
+});
 test("land: a red check stops there; nothing after it runs", () => {
   writeFileSync(f("checks"), "test\tfail\n");
   writeFileSync(f("checks-rc"), "1");
