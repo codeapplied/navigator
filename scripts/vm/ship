@@ -18,7 +18,13 @@
 #                   the branch is small-<slug> (--slug, else made from the title), one empty commit, a draft PR with no
 #                   `Closes` line; the PR is its claim. To turn it into an issue after all: file the issue, then run
 #                   `ship open <n>` on the same branch (a PR already open from it gains the `Closes #n`, branch kept).
-#   ship land <pr>  mark a draft ready, turn on auto-merge (merge commit), wait for the checks, wait until MERGED, refresh
+#                   (#1326 D20) on a work branch with changes it first runs the tests those changes touch
+#                   (ship-tests.ts) and pushes nothing while they are red.
+#   ship land <pr>  (#1326) refuses, before anything merges: an unticked box in a closing issue (D32); no review comment
+#                   unless review-model.ts said skip (D23; a PR of only data/resumes/ files passes on a resume-review
+#                   record, D24); a small PR (no closing issue) with no `## Change map` in its description. With a closing
+#                   issue it writes the change map into the PR description and links it from the issue (D31).
+#                   Then: mark a draft ready, turn on auto-merge (merge commit), wait for the checks, wait until MERGED, refresh
 #                   and fast-forward main, wait out config.lock, delete the local branch (#1177: a branch inside
 #                   origin/main is first pointed at it, as its own GitHub copy is gone, so plain -d judges it
 #                   against main; held by a work folder it is kept with one plain line; -D is never used). A PR already
@@ -43,6 +49,10 @@ HERE=$(dirname "$(readlink -f "$0")")
 CLAIMS=${SHIP_CLAIMS:-bun $HERE/claims.ts}      # every claim: #<n> TAB PR #<p> TAB draft|ready TAB branch TAB since
 SLUG=${SHIP_SLUG:-bun $HERE/tab-name.ts slug}   # a title's slug, by tab-name.ts's word rule
 CONFIG_REPO=codeapplied/claude-config
+TESTS=${SHIP_TESTS:-bun $HERE/ship-tests.ts}                     # the tests a change touches (#1326 D20)
+REVIEW_MODEL=${SHIP_REVIEW_MODEL:-bun $HERE/../review-model.ts}  # `skip: ...`, `sonnet: ...` or `opus: ...` for the PR's files
+BOXES=${SHIP_BOXES:-bun $HERE/../open-boxes.ts}                  # `--issue <n>`: prints unticked boxes, exit 1
+CHANGE_MAP=${SHIP_CHANGE_MAP:-bun $HERE/../change-map.ts}        # <issue>: the change map's facts
 
 say() { echo "ship: $*"; }
 fail() { say "FAILED at $1${2:+: $2}"; exit 1; }
@@ -110,6 +120,7 @@ open_pr() {
   [ -z "$noissue" ] || body+="Small change: no issue (AGENTS.md, Small changes). The change map goes below; the why is in the commit body."$'\n'
   [ -z "$note" ] || body+=$'\n'"$note"$'\n'
 
+  check_tests "$branch"
   step "push $branch"
   # claude-config's branch lives in the shared repo behind ~/.claude, so the clone name 'claude-config' finds it from a ~/claude-wt worktree too.
   out=$("$GH" git push "$repo" origin "$branch" 2>&1) || fail "push" "$out"
@@ -252,6 +263,78 @@ check_children() { # <pr>
 $bad  Two ways out for each: close it first, or move it out as a follow-up (gh-app gh issue edit <parent> --remove-sub-issue <child>, then 'Follow-up of #<parent>' in the child). Then run ship land $1 again"
 }
 
+# The tests the change touches must be green before anything is pushed (#1326 D20; 23 pushes reached GitHub red).
+check_tests() { # <branch>
+  [ "$repo" = navigator ] || return 0
+  local files rc; files=$($GIT diff --name-only "origin/main...$1" 2>&1) || fail "read the changes" "$files"
+  [ -n "$files" ] || return 0   # the claim's empty commit changes no file
+  step "run the tests the change touches"
+  out=$($TESTS $files 2>&1); rc=$?
+  [ $rc -eq 0 ] || fail "tests" "the tests this change touches are red, so nothing is pushed. Fix them, then run ship open again:
+$out"
+}
+
+# A PR needs the fresh-eyes review on record, unless review-model.ts says skip (#1326 D23, D24).
+check_review() { # <pr>
+  local files verdict comments
+  # GitHub lists up to 100 files here: a list shorter than changedFiles is no list (security review of #1326).
+  files=$(gh pr view "$1" --json files,changedFiles --jq 'if .changedFiles == (.files|length) then .files[].path else "TRUNCATED" end' 2>&1) || fail "read PR #$1" "$files"
+  [ "$files" != TRUNCATED ] || fail "review" "PR #$1 changes more files than GitHub lists here, so the review verdict can't be read from the list. Split the PR, or ask the job seeker"
+  verdict=$($REVIEW_MODEL $files 2>&1) || fail "read the review verdict" "$verdict"
+  [[ "$verdict" == *:* ]] || fail "read the review verdict" "unexpected output: $verdict"
+  if [[ "$verdict" == skip:* ]]; then say "no review needed ($verdict)"; return 0; fi
+  # Only the reviewer's own account counts: anyone else's comment holding the same words is no review (security review of #1326).
+  comments=$(gh pr view "$1" --json comments --jq '.comments[] | select(.author.login == "codeapplied-reviewer") | .body' 2>&1) || fail "read PR #$1" "$comments"
+  if grep -q "checked by codeapplied-reviewer" <<<"$comments"; then return 0; fi
+  # A PR of only data/resumes/ files (a Resume) passes on its Resume review's record (D24; resume/ is build code, reviewed as code).
+  if [ -n "$files" ] && ! grep -qv '^data/resumes/' <<<"$files" && grep -qF "<!-- resume-review pr=$1 -->" <<<"$comments"; then return 0; fi
+  fail "review" "PR #$1 has no review comment (review-model.ts: $verdict). Run the review (docs/agents/github.md, Review), post its comment, then run ship land $1 again"
+}
+
+# Every box of every closing issue ticked or struck through (#1326 D32; #1206 closed with two open).
+check_boxes() { # <pr>
+  [ "$repo" = navigator ] || return 0
+  local closing n out rc bad=
+  closing=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$closing"
+  for n in $closing; do
+    out=$($BOXES --issue "$n" 2>&1); rc=$?
+    case $rc in 0) ;; 1) bad+="  #$n:"$'\n'"$(sed 's/^/    /' <<<"$out")"$'\n' ;; *) fail "read #$n's boxes" "$out" ;; esac
+  done
+  [ -z "$bad" ] || fail "open boxes" "PR #$1 closes an issue with unticked boxes, so it isn't merged:
+$bad  Tick each box whose step is done; strike through one that was dropped with its reason (- [ ] ~~step~~ dropped: why). Then run ship land $1 again"
+}
+
+# The change map goes into the PR description before the merge, and the issue links to it (#1326 D31, changing #446).
+# A small PR (no closing issue) has no issue to read, so its builder writes the `## Change map` and ship checks it is there.
+write_change_map() { # <pr>
+  [ "$repo" = navigator ] || return 0
+  local closing n map="" old new after
+  closing=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$closing"
+  old=$(gh pr view "$1" --json body --jq .body 2>&1) || fail "read PR #$1" "$old"
+  if [ -z "$closing" ]; then
+    grep -qE '^## Change map' <<<"$old" || fail "change map" "PR #$1 closes no issue, so it is a small change and its description needs a '## Change map' section (a table of what changed, with the undo). Add it with gh pr edit, then run ship land $1 again"
+    return 0
+  fi
+  step "write the change map into PR #$1"
+  for n in $closing; do
+    out=$($CHANGE_MAP "$n" 2>&1) || fail "change map" "change-map.ts $n failed: $out"
+    [ -n "$out" ] || fail "change map" "change-map.ts $n printed nothing"
+    map+="$out"$'\n'
+  done
+  new=$(awk '/<!-- change-map -->/{skip=1} !skip{print} /<!-- \/change-map -->/{skip=0}' <<<"$old")
+  new+=$'\n\n'"<!-- change-map -->"$'\n'"## Change map"$'\n\n'"$map""<!-- /change-map -->"
+  out=$(gh pr edit "$1" --body "$new" 2>&1) || fail "change map" "could not write PR #$1's description: $out"
+  # The map holds issue and PR titles, which anyone may word: a `Closes #n` in one would change what the merge closes
+  # after the boxes were checked (security review of #1326). The closing set must be the same after the edit.
+  after=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$after"
+  [ "$(sort <<<"$after")" = "$(sort <<<"$closing")" ] || fail "change map" "writing the map changed PR #$1's closing issues (was: $(tr '\n' ' ' <<<"$closing")now: $(tr '\n' ' ' <<<"$after")). Remove the closing words from the titles it quotes, then run ship land $1 again"
+  for n in $closing; do
+    if ! gh issue view "$n" --json comments --jq '.comments[].body' 2>/dev/null | grep -qF "Change map: PR #$1"; then
+      out=$(gh issue comment "$n" --body "## Change map"$'\n\n'"Change map: PR #$1's description holds it (written by ship land before the merge, #1326)." 2>&1) || fail "change map" "could not link it from #$n: $out"
+    fi
+  done
+}
+
 pr_state() { gh pr view "$1" --json state --jq .state 2>&1; }
 
 land_pr() {
@@ -266,6 +349,11 @@ land_pr() {
   else
     step "check for open sub-issues"
     check_children "$pr"
+    step "check the closing issues' boxes"
+    check_boxes "$pr"
+    step "check the review"
+    check_review "$pr"
+    write_change_map "$pr"
     # The claim's draft (#938) is marked ready here: GitHub never merges a draft.
     local draft; draft=$(gh pr view "$pr" --json isDraft --jq .isDraft 2>&1) || fail "read PR #$pr" "$draft"
     if [ "$draft" = true ]; then

@@ -43,6 +43,15 @@ hunk has been read against the bug list.
 - an instruction pointing at nothing (a missing file, section, command or
   flag), or contradicting a rule
 - a Done-when box the diff leaves unmet
+- a reversal nobody named: the diff undoes what an earlier issue decided
+  (run `bun /home/joy/navigator/scripts/trace.ts <file> <start>,<end>` on the
+  lines it changes and read the issue behind each commit); the change is fine
+  only when the issue's body says `Reverses #A`
+- a new rule, skill or hook with no home decision: the PR or issue does not
+  say why it is always-read, a skill or a check (`~/.claude/CLAUDE.md`, Look
+  before building), or a rule only a check can enforce sits in prose
+- a rule repeated elsewhere: the same instruction already stated in another
+  rule, skill or doc (`grep` a distinctive phrase), so the two can drift
 - a Resume line that claims a level-4 item (wording.md, The four levels): a
   new action, a larger scope or seniority, a number or outcome, or a tool as
   used. Levels 1 to 3 are never findings, however far the line's words sit

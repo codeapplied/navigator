@@ -38,3 +38,29 @@ test("a change-map comment alone does not clear a close; another comment beside 
   expect(scan([issue({ comments: [map] })])).toHaveLength(1);
   expect(scan([issue({ comments: [map, why] })])).toEqual([]);
 });
+
+// `--issue <n>` (#1326 D32): the gate ship land runs.
+import { mkdtempSync, writeFileSync, chmodSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const cli = (body: string, rc = 0) => {
+  const d = mkdtempSync(join(tmpdir(), "open-boxes-"));
+  const gh = join(d, "gh");
+  writeFileSync(gh, `#!/bin/bash\n${rc ? "echo boom >&2; exit 1" : `cat <<'B'\n${body}\nB`}\n`);
+  chmodSync(gh, 0o755);
+  const p = Bun.spawnSync(["bun", join(import.meta.dir, "open-boxes.ts"), "--issue", "5"], { env: { ...process.env, OPEN_BOXES_GH: gh }, stdout: "pipe", stderr: "pipe" });
+  rmSync(d, { recursive: true, force: true });
+  return { code: p.exitCode, out: p.stdout.toString().trim() };
+};
+
+test("--issue: unticked boxes print and exit 1; ticked or struck through exit 0; a read error exits 2", () => {
+  expect(cli("- [x] a\n- [ ] ~~b~~ dropped: why")).toEqual({ code: 0, out: "" });
+  expect(cli("- [x] a\n- [ ] left")).toEqual({ code: 1, out: "- [ ] left" });
+  expect(cli("", 1).code).toBe(2);
+});
+
+test("CRLF bodies and + or numbered task lists still count (security review of #1326)", () => {
+  expect(openBoxes("- [x] a\r\n- [ ] left\r\n")).toEqual(["left"]);
+  expect(openBoxes("+ [ ] plus\n1. [ ] first\n2) [ ] second")).toEqual(["plus", "first", "second"]);
+  expect(cli("- [x] a\r\n- [ ] left\r\n").code).toBe(1);
+});

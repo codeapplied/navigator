@@ -91,6 +91,8 @@ The chat in the issue's pane reads the body as the issue's meaning (on an older 
 
 The last step before the chat's final reply, once the PR that closes the issue has merged: a change map comment on the issue, so the job seeker and a later chat can see what the work changed, and undo any part (#446).
 
+**`ship land` does steps 1 to 4 for a PR that closes the issue** (#1326, D31, changing #446): it writes the map into the PR description before the merge and posts one `## Change map` comment on the issue linking to it, which the watch reads as done. Do steps 1 to 4 yourself only for a PR landed by hand. Step 5 still applies: post `Next: ...` as its own comment on the issue.
+
 1. `bun scripts/change-map.ts <n>` prints the facts: the PRs, the `~/.claude` commits (by `navigator #n` in their message, and by commit id in the issue's comments), every changed file sorted by kind with its record and undo, the sub-issues, the issues opened after it that name it, and the layout. An empty output or an error: stop and ask.
 2. Read the PRs it lists as only mentioning the issue; add the files of any that were part of the work. Drop the opened-after issues this work didn't file. For each open issue it lists as naming a changed file, read it: if the work may have settled it, comment on it "may be settled by #<n>: <file, one line>"; never close it (#669).
 3. Word it: one plain line per change, files merged into rows by purpose (a test goes with what it tests). **Small** layout: the table only. **Big**: the #413 sample (`issuecomment-6259856124`): Mermaid diagram by kind, the table, What changed from the plan, Filed along the way.
