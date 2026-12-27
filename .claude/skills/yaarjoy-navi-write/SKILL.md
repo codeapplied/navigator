@@ -258,6 +258,19 @@ so and use `written`. Word by its "What to do" rules, with its exemplar chunks
 beside you. Done when the show-it message (step 8) names the register and the
 exemplar chunk ids used.
 
+**Inferred fills** (#1334, #1325 D6): any text you fill in between the job
+seeker's words and the Facts (a gap's likely version, a detail, a number, a
+scope, a motivation) is labelled `inferred`, with its reasoning, and stays out
+of every Document, every kind, until the job seeker confirms it in a Read-back
+(`yaarjoy-navi-ingest`). Once confirmed, cite the new Facts; it is then a Fact,
+no longer inferred. An unconfirmed fill may appear only in a Suggestion, a
+show-it note or a question, marked `inferred`, never in a part, a Form answer
+round, a Resume line or a message to send. Resume Suggestions already work
+this way ([resume.md](resume.md), `source`); this is the same rule for every
+kind. The writing eval (`docs/agents/writing-eval.md`) flags a draft that prints a
+fill you list as unconfirmed (`--unconfirmed <file>`): it cannot know a fill
+itself, so list every `inferred` fill when you run it.
+
 Every Sent Document follows [wording.md](wording.md). A Gap is written only
 in a Gap report. Work out each claim by the [Scenario method](#scenario-method)
 below, and check each part against "What a Sent Document shows".

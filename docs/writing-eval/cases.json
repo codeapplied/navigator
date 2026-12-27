@@ -1,0 +1,75 @@
+[
+  {
+    "id": "stock-phrases-in-mail",
+    "date": "2026-12-24",
+    "draft": "Thanks, Shreeja, that saved me a wrong turn. My application went to the careers mailbox yesterday.\n\nCan I ask you something while I have you? Is the Digital Customer Unit anywhere near your team?",
+    "reason": "this needs to go. I don't want these kind of things to be in my mail... this is not me",
+    "rule": "idiom"
+  },
+  {
+    "id": "chat-wording-copied-into-message",
+    "date": "2026-12-24",
+    "draft": "As one of two interns at Easy Flux, I took live demos of biodegradable products to 150 local companies in Udaipur: 22 booked a meeting, 13 asked for samples and 2 placed orders.",
+    "reason": "\"As one of two interns\" this needs to go from everywhere. I told you in very casual language, i didnt ask you to copy the same vocabulary, sentence formation.",
+    "rule": "copied-chat-wording",
+    "ctx": {
+      "chatWords": [
+        "As one of two interns"
+      ]
+    }
+  },
+  {
+    "id": "tasks-listed-not-corporate-register",
+    "date": "2026-12-25",
+    "draft": "At Elocity Technologies (B2B EV charging), I removed about 1,500 duplicate organizations from Pipedrive and built a daily tender tracker across 6 Canadian procurement portals. IIT Madras engineer, IIM Udaipur MBA.",
+    "reason": "this is not what i want. put it in corporate language. dont describe the tasks",
+    "rule": "task-description"
+  },
+  {
+    "id": "casual-career-change-line",
+    "date": "2026-12-22",
+    "draft": "Engineer (IIT Madras) turned MBA (IIM Udaipur), building the lead systems behind sales teams: who to call, checked data, and the hot leads first.",
+    "reason": "this needs to go. It shows i am casual about I done... make the person who reads it that i am a serious person",
+    "rule": "casual-framing"
+  },
+  {
+    "id": "outreach-too-technical",
+    "date": "2026-12-19",
+    "draft": "Hi Henry, I'm an engineer from India's #1-ranked institute, now transitioning into GTM. I'm going through ~100 GTM resumes and found yours. Could I get 20 min of your guidance, any time?",
+    "reason": "Too technical. Want something like they wont resist... dont use exact vocabulary (register: no wording rule sees it; it was first counted as an unchecked claim, which is not the reason given)",
+    "rule": "register-too-technical"
+  },
+  {
+    "id": "email-drafted-before-outcome",
+    "date": "2026-12-21",
+    "draft": "I just sent you a connection request on LinkedIn and wanted to say why here, where there is more room. I'm an engineer by training, changing careers into GTM, and I'm all in.",
+    "reason": "dont draft the mail before hand, when you dont know what will happen before",
+    "rule": "drafted-before-outcome"
+  },
+  {
+    "id": "unconfirmed-claim-printed",
+    "date": "2026-12-23",
+    "draft": "Your post names four parts of the role. Here is work I have done for each, some of it beyond what my resume shows.",
+    "reason": "you left a line for me... I don't have a specific answer as of now (a claim the job seeker had not confirmed)",
+    "rule": "inferred-printed",
+    "ctx": {
+      "unconfirmed": [
+        "beyond what my resume shows"
+      ]
+    }
+  },
+  {
+    "id": "voice-solo",
+    "date": "2026-12-03",
+    "draft": "I built the whole tender tracker solo.",
+    "reason": "its solo but dont be explicit about it. i dont want my resume or anywhere in futre writing globe about myself saying i did it solo (portfolio/voice.md, chunk 145; the sentence is an example in their words)",
+    "rule": "solo"
+  },
+  {
+    "id": "voice-self-taught",
+    "date": "2026-12-03",
+    "draft": "Self-taught in SQL and APIs, he built the pipeline.",
+    "reason": "dont portrait as selftaught (portfolio/voice.md, chunks 29 and 30; the sentence is an example in their words)",
+    "rule": "self-taught"
+  }
+]

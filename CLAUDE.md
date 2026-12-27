@@ -55,7 +55,7 @@ Three workflows (#1257): W1 one Job, start to submitted, one at a time (`docs/ag
 
 ## Environment gotchas
 
-- **Tests**: `bun test` runs every suite, the laptop's Pester tests included.
+- **Tests**: `bun test` runs every suite, the laptop's Pester tests included. **A change to anything on the job seeker's screen** (a page, a band, a pane, a rendered Document) needs one test fed real, messy input: a saved case from the live data or a past bug (long text, quotes, empty fields, a mixed-case name), not a tidy made-up one (#1334 D21). Home: always-read here, since no check can tell what reaches the screen; `ship land`'s reviewer asks for the test (#1326 D23).
 - **Scripting**: use bun (`bun:sqlite` for the DB). Node 24 is installed. Python 3.14 is managed by uv: run it with `uv run` (`python3.14` is not on PATH), and add packages with `uv add`, not `pip`.
 - **Browser and job-site gotchas** (Playwright install, Workday, LinkedIn redirects, Breezy, file choosers): the `yaarjoy-navi-browser` skill. **Resume build gotchas** (Tectonic): `.claude/rules/resume-build.md`, which loads when a `resume/` or `data/resumes/` file is opened.
 - **A tool copies its cache into each worktree** (`Invalid cross-device link` inside the sandbox): uv's 6 GB copies filled the disk (#214). Before adding a tool that installs from a cache, check its size in a fresh worktree: `docs/vm-setup.md`, Disk space.
