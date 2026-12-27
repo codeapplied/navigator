@@ -113,6 +113,10 @@ The life is `scripts/relay/life.ts`'s table, every state against every event: `b
 
 B has no GitHub event (reactions: community discussion #7168, 2026-10-15); if GitHub adds one, swap the timer for it.
 
+## Showing options (#1362 D10)
+
+Moved from the global `CLAUDE.md`, Showing options. When the user is choosing between designs or needs the names for what they see, post the options as a comment on the issue: labelled mockups in code blocks and a table of what each gains and gives up, by the Formatting code (#413). A flow or causes go on the issue too, as a Mermaid diagram (#395). Use the lavish skill only for what text can’t show: real colours, a page a browser draws, a clickable prototype, notes pinned on a draft (`~/.claude/lavish.md`).
+
 ## Milestones
 
 A finish line over issues: a deadline goal (10 applications by a date), a release (Base Resume v6) or an outside event (an interview). An issue holds one, so a time box goes in the board's Iteration field and a phase in a Phase field, added once a second phase starts.
@@ -126,9 +130,9 @@ A finish line over issues: a deadline goal (10 applications by a date), a releas
 
 ## Small changes: no issue (#1207)
 
-A Small change has no issue (the test and steps: `AGENTS.md`, Small changes skip the issue):
+A Small change has no issue (the test and steps: `docs/agents/issue-rules.md`, Small changes skip the issue):
 
-- **Claim, record, land, turning into an issue**: `AGENTS.md`, Small changes skip the issue. `claims.ts` reads only `Closes` and `issue-<n>-*` branches, so a small change lists no claim; the open PR is the claim, and `open-boxes.ts` scans issues only.
+- **Claim, record, land, turning into an issue**: `docs/agents/issue-rules.md`, Small changes skip the issue. `claims.ts` reads only `Closes` and `issue-<n>-*` branches, so a small change lists no claim; the open PR is the claim, and `open-boxes.ts` scans issues only.
 - **Dropping an unused claim** (#1245): `scripts/vm/ship drop-claim <pr>` closes a claim PR with a comment, then prints the one command that deletes its remote branch (`gh-app gh api --write -X DELETE repos/codeapplied/navigator/git/refs/heads/<branch>`) for the caller to type: gh-app refuses a DELETE from inside a script, and the typed command's `--write` box is the job seeker's approval. A closed PR keeps its branch, so the delete is needed. It acts only on a not-merged draft (or already closed) PR with 0 changed files whose commits are all claim commits, on an `issue-<n>-*` or `small-*` branch; any other case refuses and names the test that failed.
 
 ## Pull requests as a triage surface

@@ -52,3 +52,18 @@ export const missingPaths = (settingsJson: string): { rule: string; path: string
     permissionPaths(rule).filter((p) => !existsSync(p)).map((path) => ({ rule, path })),
   );
 };
+
+/** Bytes of a text, the way every size here is counted (UTF-8). */
+export const textBytes = (text: string | undefined): number => Buffer.byteLength(text ?? "", "utf8");
+
+/**
+ * The hook prompt text the catch tray adds beside each prompt (#1362 D4). Its names change every turn, so
+ * the size is measured on a fixed sample: one name in this chat's tray, one watched name, chat start (the
+ * longest form), no notes. The same input gives the same figure on every run.
+ */
+export const hookPromptSample = {
+  here: [{ name: "x", status: "open" }],
+  watched: [{ name: "x" }],
+  quiet: ["x"],
+  seen: [],
+};

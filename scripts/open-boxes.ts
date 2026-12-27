@@ -18,7 +18,7 @@ const DAY = 86_400_000;
 // but the replay on 24 Oct-7 Nov showed reasons posted 1.4-4 days before the close (#236, #418, #434): 7 days.
 const WINDOW = 7 * DAY;
 
-// The change map is posted at every close (AGENTS.md, Closing an issue), so it says nothing about an open box (#847 review).
+// The change map is posted at every close (docs/agents/issue-rules.md, Closing an issue), so it says nothing about an open box (#847 review).
 export const isChangeMap = (c: { body?: string }) => /^\s*## Change map/.test(c.body ?? "");
 
 // Remove fenced blocks and inline code, so a `- [ ]` shown as an example is not counted.

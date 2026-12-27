@@ -5,7 +5,7 @@ description: Steps for starting work on a navigator GitHub issue - read its bloc
 
 # Starting an issue
 
-The rule lives in `AGENTS.md`, Issue order: every issue started gets a start check before its first change, small or full by the decisions it leaves open. These are the steps.
+The rule lives in `docs/agents/issue-rules.md`, Issue order: every issue started gets a start check before its first change, small or full by the decisions it leaves open. These are the steps.
 
 ## Claim it
 

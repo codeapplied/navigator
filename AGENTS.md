@@ -4,30 +4,27 @@
 
 Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on navigator-vm. See `docs/agents/github.md` (commands, what GitHub refuses, PRs and merges) and `docs/agents/issue-tracker.md` (writing and asking). Every issue body and comment is laid out by its Formatting code; its key is the pinned issue #469 (#300, #458).
 
-### Issue order
+### Issue rules: when X, read Y
 
-Every open issue sits on the `Navigator` board; inside a family, the order of sub-issues on the parent's GitHub page is the one order, its reasons in the parent's Decisions (`scripts/vm/issue-order.ts` sets it); blocked-by links mark what can't start before another closes; an issue with no parent is the job seeker's pick, with no Priority (#940). The board is how the job seeker cross-checks the work and how each session avoids starting something out of order.
+Every open issue sits on the `Navigator` board; the rules (order, small changes, fast lane, filing, ticking, closing, maps) are in `docs/agents/issue-rules.md` (#1362 D2), read when the row fits.
 
-- **No cap on issues In progress** (#899). When an issue is done, its parent chat (the one the job seeker asked to work on it) opens the next issue's pane from the parent's family, and the done chat ends (`/exit`); a build opens no pane (#873); a sub-issue gets its own worktree and pane (#839).
+| When | Read |
+|---|---|
+| `issue <n>`, any label (start, claim, start check) | skill `yaarjoy-navi-issue-start` |
+| About to change anything in the repo, or a new ask while an issue is open | `docs/agents/issue-rules.md`, Small changes, Fast lane, A new ask |
+| Before `gh issue create`, or work that will not finish in this chat | skill `yaarjoy-navi-issue-file`; `docs/agents/issue-rules.md`, Filing an issue |
+| A security review finding | `docs/agents/issue-rules.md`, A security review finding |
+| The build pane, a family, the next issue | skill `yaarjoy-navi-issue-watch`; `docs/agents/issue-rules.md`, Finding an order, No cap |
+| Ticking a box, closing, shipping | skill `yaarjoy-navi-issue-close`; `docs/agents/issue-rules.md`, Ticking, Closing, Shipping |
+| A PR that changes the issue system or a VM part | `docs/agents/issue-rules.md`, The issue map, The VM map |
+| A label or link changes | list each in chat, one line each |
+
 - **Starting an issue** (`issue <n>`, any label, `claude-next` included): load the `yaarjoy-navi-issue-start` skill before anything else: blockers, the claim (its draft PR, #938), the **start check** and its go (#855, #822), the body rewrite. An agreed issue of about 30 min is built in the current chat (#1332, D16); the issue's own pane for long or parallel work, the watch and the parent's moves are `yaarjoy-navi-issue-watch` (#340, #873); a chat started inside its `issue-<n>-<slug>` worktree does the build.
   - **Worktree refusals** in a chat that moved in with EnterWorktree: `yaarjoy-navi-issue-watch`, Worktree refusals.
-- **Small changes skip the issue** (#1207): a **Small change** (`CONTEXT.md`) passes all of: target named; no earlier decision changed (`trace.ts` first); nothing sent or spent outside the repo; no choice needed from the job seeker; expected to finish in one chat. Any no or unsure means an issue. Size is never counted in lines. Claim it with `scripts/vm/ship open --no-issue --title <t> [--slug <s>]` from the main folder (draft PR on `small-<slug>`), build, then `ship land <pr>`. Why in the commit body, change map in the PR description under `## Change map` (`ship land` refuses without it, #1326), no boxes. If a test above flips mid-work, file the issue and run `ship open <n>` on the same branch: the PR gains `Closes #n`.
-- **Fast lane** (job seeker, 2026-12-21): a direct ask to change how Claude works (rule, skill, hook, tool) is done in that chat: no issue, no start check, no question about a reversal, which the report names. A PR keeps the undo (`ship open --no-issue`; `~/.claude` files go by claude-config's PR; the ask names protected ones). Still asked: a send, delete, spend, install, a root install, and `yaarjoy-git`'s "Still the user's call".
-- **Filing an issue** (#1325 D11): an issue is filed only when the work won't finish in this chat or waits on the job seeker's decision; a Small change (above) and a Fast-lane change need none. Nothing is filed from a **design talk** (`CONTEXT.md`) until the job seeker and Claude reach a shared understanding (D15); an issue filed from that agreed plan carries `Agreed: <date>, <where>` in its body, and its start check runs only still-needed and the look-back trace, then starts (D13, `yaarjoy-navi-issue-start`). Before filing, load the `yaarjoy-navi-issue-file` skill: one change per issue, search all issues first and link close-by ones, then the labels and links (#251, #293).
-- **A new ask while an issue is open**: same test. Needed to finish that issue: it goes in. Otherwise: done in this chat, or a new issue linked to it.
 - **A step fails**: when a check, tool, hook, the sandbox or an outside service fails, or a doc's instruction proves wrong, search open issues for it and read the hits: a shared word isn't a match.
   - A match: name the issue in chat in the same message, and comment on it once per chat (`docs/agents/github.md`, Failure comment). These comments need no yes.
-  - No match: show it as a 🔔 side note ending `· 💡 <suggestion>` and carry on; the job seeker files it from the catch tray (`~/.claude/rules/catch-tray.md`, #413).
+  - No match: a 🔔 side note (`~/.claude/rules/catch-tray.md`), then carry on.
   - Claude's own slip (the instructions were right): say it in one line in chat, naming the instruction it missed, and carry on. The weekly slips review finds it in the saved chats and fixes repeats (`docs/agents/slips.md`).
-- **A security review finding** (the security-guidance commit review, or any review that names a hole): filed in the same turn by `yaarjoy-navi-issue-file`, as its own issue, named `Follow-up of #A` when the hole is in open issue `#A`'s work (blocked-by allowed), never as its sub-issue: a sub-issue is only a piece of its parent, and a parent can't close over an open child (#918). The fix goes inside the open issue when that issue's change isn't safe without it, and the finding closes naming the fix; otherwise it waits its turn on the board.
-- **Shipping**: several issues may ship in one PR, which closes each of them.
-- **Finding an order**: inside a family, set the sub-issue order (`bun scripts/vm/issue-order.ts <parent> <n>...`) and write each place's reason in the parent's Decisions. When one issue can't start before another closes, also add the link (`gh-app gh issue edit <n> --add-blocked-by <m>`) and comment the one-line reason on the blocked issue.
-- **Ticking**: tick each box Claude wrote (body, an older issue's rewrite comment, any list) the moment its step finishes; a step not done is struck through with its reason, box left empty: `- [ ] ~~step~~ dropped: why`. Every box is ticked or struck through before a close, and before merging a PR that closes the issue (#313, #316). `bun scripts/open-boxes.ts` lists closes that left a box open with no comment near the close; what's-waiting and the slips review run it (#838).
-- **Closing an issue**: name in chat what it unblocked, check its milestone (`docs/agents/issue-tracker.md`, Milestones, Watching), and post its change map as the last step (`ship land` writes it into the PR and links it from the issue, #1326; `yaarjoy-navi-issue-close`, #446).
-- **Choosing what's next**: `yaarjoy-navi-issue-watch`, Choosing what's next.
-- Every change to labels or links is listed in chat, one line each.
-- **The issue map**: a PR that changes any part of the issue system (a rule, skill, script, hook, workflow or board field `docs/issue-anatomy.md` lists) updates that map too (#497).
-- **The VM map**: a change that adds, removes or renames a VM part (a skill, agent, rule, hook, script, helper, plugin, MCP server or repo `docs/vm-anatomy.md` lists) runs `bun scripts/vm-anatomy.ts --write` and updates the map's drawings in the same PR; a `~/.claude` change, in a navigator PR the same day. `stop-check.sh` shows a notice once per chat while the map is behind (#501).
 
 ### Milestones
 
