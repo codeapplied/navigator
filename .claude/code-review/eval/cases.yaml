@@ -1,0 +1,72 @@
+cases:
+  - name: pr-1217
+    base: 1302850849ea325c3899de44161de6f9277cc7cd
+    head: c8d6091bd1be44350fed87c05b291e80d48056e8
+    expected_findings:
+      - file: scripts/mail/gmail.ts
+        line: 211
+        severity: important
+        summary: "replyContext never asks Gmail for the To header (this PR added To to listMails' request instead), so reply.to is always empty and checkReplyRecipient refuses every reply to a mail the account itself sent."
+        failure_scenario: "The account sent mail 123 to a@example.com; `send --reply-to 123 --to a@example.com` reads no To header, reply.to is \"\", and the send is refused."
+    source: "PR 1217, fixed in PR 1220"
+  - name: pr-1308
+    base: 30611def219a0dbd54c7e7b114968028da12dc62
+    head: 45a2040dc9bf7f65bf7cdfe8fdaf09595fb56cc7
+    expected_findings:
+      - file: scripts/vm/open-menu.sh
+        line: 53
+        severity: important
+        summary: "The warning menu items start with \"-\" (tmux's disabled-item prefix). When one is the first item after the options, display-menu parses it as a flag and fails with \"invalid flag\", so no menu draws."
+        failure_scenario: "A session already shown in another client is picked; warn starts with \"-⚠ open in another tab\", display-menu exits with invalid flag, and the user sees no menu."
+    source: "PR 1308, fixed in PR 1309"
+  - name: pr-905
+    base: 33924a41b91d8f065448d9bf6c2b8e72e79d3af0
+    head: 938d53be1f9168ee93e531dc1ecb3b4b7899ae5a
+    expected_findings:
+      - file: scripts/relay/signer.ts
+        line: 99
+        severity: important
+        summary: "hook() skips only prompts holding the cross-session wrapper. Other prompt text that nobody typed (a background task's task-notification, a system reminder) still binds the only waiting question, so it is signed as a typed answer."
+        failure_scenario: One question Q-1-a waits in a chat; a background wait finishes and its task-notification arrives as a prompt; bindingOf returns Q-1-a and a receipt is written as if it had been typed.
+    source: "PR 905, fixed in PR 907"
+  - name: pr-1024
+    base: 4730ebba0c2cadb8192c3a51389dc6d476eba567
+    head: b3f0bfef5a2e8c24527133bceb2543538c91ee8c
+    expected_findings: []
+    source: healthy control for pr-1217
+  - name: pr-944
+    base: 5a06834754199b541c8f188d0ecd60827a54c4ec
+    head: 8e3114328eca06481031a38cb8d47b824f5f82b0
+    expected_findings: []
+    source: healthy control for pr-1308
+  - name: pr-943
+    base: 5d523647cbfec43ddaf0abe92cb822cdd11ef9fe
+    head: f165ae339e585650b0d25b79a6d778a2f7a5dc94
+    expected_findings: []
+    source: healthy control for pr-905
+
+  - name: pr-934
+    base: 5f65aa0cfa51267c4636b43b684d6e4bf5b544f5
+    head: 38f0be58994d2eea5c8da7f2bea95ee493bac6b9
+    expected_findings: []
+    source: healthy control
+  - name: pr-979
+    base: 0ee663dcbe99ea72c34fa262a6ab58ab19133a8b
+    head: aefbabf79bbda075e89591ff55ce89ff2f81c131
+    expected_findings: []
+    source: healthy control
+  - name: pr-929
+    base: 53229dddabec6b15800d730712e4f597643503d4
+    head: 1e130a392b390d80c3c1a5b84da34032bdc5a101
+    expected_findings: []
+    source: healthy control
+  - name: pr-947
+    base: f165ae339e585650b0d25b79a6d778a2f7a5dc94
+    head: 399d0ea7c5f6f3209ea5f4adc5a369088064368d
+    expected_findings: []
+    source: healthy control
+  - name: pr-926
+    base: 510395bc357bf198b37232b2f78dd8e769a731bf
+    head: 6e76e05df45c3b885ff98f33c732225b65e57e7c
+    expected_findings: []
+    source: healthy control
