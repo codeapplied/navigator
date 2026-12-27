@@ -34,7 +34,7 @@ flowchart LR
   end
   subgraph Cloud["Anthropic and other services"]
     Claude["Claude API, claude.ai account<br/>usage limits, connectors"]
-    MCPs["MCP servers: Playwright, REA (local),<br/>Parallel search, Gmail, Calendar, Drive …"]
+    MCPs["MCP servers: Playwright,<br/>Parallel search, Gmail, Calendar, Drive …"]
     Mailboxes["Gmail API, Microsoft Graph<br/>the two job mailboxes"]
   end
   VSC -- SSH --> Tmux
@@ -65,7 +65,7 @@ Most general first; a later layer adds to the earlier ones.
 | Managed settings: deny and ask rules, work-guard hooks | `/etc/claude-code/managed-settings.json`, `/usr/local/lib/navi-claude` | root only, by `navi-claude-install` (#338) |
 | User settings: hooks, plugins, output style, status line | `~/.claude/settings.json` | Claude, after the job seeker's yes (protected change) |
 | Global instructions | `~/.claude/CLAUDE.md`, `~/.claude/rules/*.md`, `~/.claude/terms.md`, output style `yaarjoy-reply-format` | Claude, after a yes |
-| Global skills | `~/.claude/skills/yaarjoy-*`, `lavish`, `axi`, `anatomy`, `reverse-engineer-anything`; plugins' skills | Claude, after a yes |
+| Global skills | `~/.claude/skills/yaarjoy-*`, `lavish`, `axi`, `anatomy`; plugins' skills | Claude, after a yes |
 | Project instructions | `CLAUDE.md` → `AGENTS.md`, `CONTEXT.md`, `docs/agents/*` | any issue's PR |
 | Project skills, agents, rules | `.claude/skills`, `.claude/agents`, `.claude/rules` | any issue's PR |
 | Project settings | `.claude/settings.local.json` (git-ignored, history kept by `settings-history.sh`) | Claude Code itself, mostly |
@@ -168,7 +168,6 @@ Leave as is, already a skill, script or agent and used: the start check (`grilli
 | `anatomy` | Build crafted, highly detailed, interactive isometric SVG figures that explain a technical idea as a real physical object (a test rig, a dial gauge, … | — | 5: docs/README.md, docs/audits/reorg-2026-12-03/VERIFICATION.md |
 | `axi` | AXI defines ergonomic standards for building CLI tools that autonomous agents interact with through shell execution. | — | 4: ~/.claude/skills/yaarjoy-axi/SKILL.md, ~/.claude/skills/yaarjoy-axi/catalog.md |
 | `lavish` | Turn complex or visual agent responses into rich, reviewable HTML artifacts (HTML files) the user can annotate and send feedback on, using the lavish… | — | 22: ~/.claude/CLAUDE.md, CLAUDE.md |
-| `reverse-engineer-anything` | Reverse engineer native, managed, Electron/JavaScript, packaged, firmware, and browser targets with REA. | — | loads by its description |
 | `yaarjoy-axi` | Suggests an AXI (agent-ergonomic CLI, axi.md) once a tool keeps fighting back - the same step fails a third time in a session, a workaround recurs ac… | — | loads by its description |
 | `yaarjoy-claude-pane` | How Claude finds or opens its own tmux pane on the user's screen and runs work there - a command the user would otherwise run or paste, a long-runnin… | #476 #1295 #883 #615 | 5: ~/.claude/rules/safe-execution.md, ~/.claude/hooks/claude-autocommit.sh |
 | `yaarjoy-git` | Git housekeeping Claude owns end to end (branch, commit, push, PR, merge, clean up), so the user never schedules it. | #842 #340 #528 #560 | 22: AGENTS.md, ~/.claude/rules/safe-execution.md |
@@ -392,7 +391,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/tooling-audit/fetch.ts` | Tooling audit (#962): downloads everything the page counts, read only: the setup issues with their links, closers and timeline (gh-app GraphQL, inclu… | #962 | 6: ~/.claude/settings.json, scripts/relay/reconcile.ts |
 | `scripts/tooling-audit/lib.ts` | Tooling audit (#962): the pure counting behind the page, with no network, disk or clock of its own, so a test can feed it a few made-up issues. | #962 | 3: scripts/tooling-audit/fetch.ts, scripts/tooling-audit/page.ts |
 | `scripts/tooling-audit/open-window.ts` | Tooling audit (#962): opens a URL in a new Chrome window of the laptop's Chrome (through the tunnel on localhost:9222), so the audit page does not ta… | #962 | 1: docs/agents/tooling-audit.md |
-| `scripts/tooling-audit/page.ts` | Tooling audit (#962): draws the 8-tab Lavish page from the analysis. | #962 | 36: ~/.claude/rules/plain-language.md, ~/.claude/skills/anatomy/references/3d.md |
+| `scripts/tooling-audit/page.ts` | Tooling audit (#962): draws the 8-tab Lavish page from the analysis. | #962 | 34: ~/.claude/rules/plain-language.md, ~/.claude/skills/anatomy/references/3d.md |
 | `scripts/tooling-audit/run.ts` | Tooling audit (#962): one command refreshes the audit page. | #962 | 21: /etc/claude-code/managed-settings.json, ~/.claude/skills/anatomy/CONTRIBUTING.md |
 | `scripts/tooling-audit/usage.ts` | Tooling audit (#962): which scripts, helpers and hooks the saved chats actually run, and who calls each from code. | #962 | 4: ~/.claude/skills/anatomy/README.md, scripts/tooling-audit/lib.ts |
 | `scripts/trace.ts` | Lists the commits behind a file, or some of its lines, and the issues, chats and decision records each one names, so a change can be checked against … | #248 | 6: AGENTS.md, ~/.claude/rules/look-back.md |
@@ -501,7 +500,6 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 <!-- vm-anatomy:mcp -->
 | Name | What | Why |
 |---|---|---|
-| `rea` | every project (`~/.claude.json`) | — |
 | `playwright` | every project (`~/.claude.json`) | — |
 | `calendar` | navigator (`.mcp.json`) | — |
 <!-- /vm-anatomy:mcp -->

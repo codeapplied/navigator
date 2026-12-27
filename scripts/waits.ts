@@ -1,8 +1,8 @@
 // Lists every time a chat waited on the job seeker, from the saved chats, so the
 // decision-rights list (docs/agents/decision-rights.md) rests on the record of
 // real waits, not a guess (#822). Free: no Claude usage. Three kinds of wait:
-//   reply       Claude's reply asked something (a Reply with box or a closing
-//               question) and the job seeker typed or accepted the answer
+//   reply       Claude's reply asked something (a Reply with box, a My pick line
+//               or a closing question) and the job seeker typed or accepted the answer
 //   question    an AskUserQuestion box, from shown to answered
 //   permission  a permission prompt the job seeker answered
 // A message typed while Claude was still working (`queued`), an ask typed in by
@@ -83,11 +83,16 @@ export function askPart(text: string): string {
   return at >= 0 ? text.slice(at) : text.slice(-600);
 }
 
-// Code boxes under a "Reply with" line: the replies Claude suggested.
+// The replies Claude suggested: code boxes under a "Reply with" line (replies before
+// 2026-12-26), else the pick in a `My pick: **X**` line, which replaced the box then
+// (the reply rules, Next move).
 export function suggestedReplies(text: string): string[] {
   const at = text.search(/reply with/i);
-  if (at < 0) return [];
-  return [...text.slice(at).matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1].trim());
+  // "reply with" in plain prose, with no box after it, falls through to the pick.
+  const boxes = at >= 0 ? [...text.slice(at).matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1].trim()) : [];
+  if (boxes.length) return boxes;
+  // The rules fix `My pick: **X**`; bold around the whole line, or none, is read too.
+  return [...text.matchAll(/my pick:\**[ \t]*\**([^*\n]+?)\**[ \t]*(?:[.,;|]|\n|$)/gi)].map((m) => m[1].trim());
 }
 
 // The answer took the box when, case, spaces and punctuation aside, it is the
