@@ -51,5 +51,5 @@ test("the picked cases: 7 of 9 flagged, and the two not text-checkable stay as m
   const cases = (await Bun.file(new URL("../docs/writing-eval/cases.json", import.meta.url)).json()) as Case[];
   const r = runCases(cases);
   expect(r.ok).toBe(true);
-  expect(r.rows.filter((x) => !x.right).map((x) => x.id).sort()).toEqual(["anirudh-prewritten", "elocity-tasks"]);
+  expect(r.rows.filter((x) => !x.right).map((x) => x.id).sort()).toEqual(["email-drafted-before-outcome", "tasks-listed-not-corporate-register"]);
 });
