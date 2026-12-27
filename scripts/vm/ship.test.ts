@@ -542,7 +542,7 @@ test("small change: claude-config refuses --no-issue (#1207)", () => {
 test("small change: turned into an issue on the same branch, the open PR gains Closes #n and no second PR opens (#1207)", () => {
   writeFileSync(f("branch"), "small-claims-are\n");
   writeFileSync(f("pr-open"), "77\n");
-  writeFileSync(f("pr-body"), "Small change: no issue (AGENTS.md, Small changes).\n");
+  writeFileSync(f("pr-body"), "Small change: no issue (docs/agents/issue-rules.md, Small changes).\n");
   const r = run(["open", "1300"]);
   expect(r.code).toBe(0);
   expect(r.out.split("\n").pop()).toBe("77");

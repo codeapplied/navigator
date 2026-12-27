@@ -14,7 +14,7 @@
 #                   issue claimed by an open PR from another branch (#213); a PR already open from this
 #                   branch is the same claim (a resume, or the end of the work): pushed, never a second PR.
 #                   Prints "ship: #<n> claimed by draft PR #<p>" per issue.
-#   ship open --no-issue --title <t> [--slug <s>]   a Small change (#1207, AGENTS.md): no issue. From the main folder
+#   ship open --no-issue --title <t> [--slug <s>]   a Small change (#1207, docs/agents/issue-rules.md): no issue. From the main folder
 #                   the branch is small-<slug> (--slug, else made from the title), one empty commit, a draft PR with no
 #                   `Closes` line; the PR is its claim. To turn it into an issue after all: file the issue, then run
 #                   `ship open <n>` on the same branch (a PR already open from it gains the `Closes #n`, branch kept).
@@ -119,7 +119,7 @@ open_pr() {
   for n in "${issues[@]}"; do
     if [ "$repo" = navigator ]; then body+="Closes #$n"$'\n'; else body+="Part of navigator #$n"$'\n'; fi
   done
-  [ -z "$noissue" ] || body+="Small change: no issue (AGENTS.md, Small changes). The change map goes below; the why is in the commit body."$'\n'
+  [ -z "$noissue" ] || body+="Small change: no issue (docs/agents/issue-rules.md, Small changes). The change map goes below; the why is in the commit body."$'\n'
   [ -z "$note" ] || body+=$'\n'"$note"$'\n'
 
   check_tests "$branch"

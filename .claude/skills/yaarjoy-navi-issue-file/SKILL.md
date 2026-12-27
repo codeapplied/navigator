@@ -5,7 +5,7 @@ description: Steps for filing a new navigator GitHub issue - split the request i
 
 # Filing an issue
 
-The rule lives in `AGENTS.md`, Issue order: an issue is filed only when the work won't be finished in this chat or waits on the job seeker's decision, and never from a design talk before shared understanding (#1325 D11, D15). These are the steps.
+The rule lives in `docs/agents/issue-rules.md`, Filing an issue: an issue is filed only when the work won't be finished in this chat or waits on the job seeker's decision, and never from a design talk before shared understanding (#1325 D11, D15). These are the steps.
 
 One change per issue, small enough for one PR: a change with more than about 6 Done-when boxes, or more than one PR, files as a parent with a sub-issue per piece (`docs/agents/github.md`, Sub-issue, #460). First list the changes the request holds. The test: if the other parts were dropped, would the job seeker still want this one? Yes: it is its own change, with its own issue. No: it serves another change and goes in that change's issue. When the test is unclear, ask the job seeker one question with your recommendation before filing. Write each title to the 60-character limit and each body by the Formatting code: **Why** · **Scene** · **Done when** · **Links** (`docs/agents/github.md`, Title, #455, #456). Pass the body as one quoted `--body "..."`, line breaks included, or write it to `scratch/<n>.md` and pass `--body-file scratch/<n>.md`, a relative path (#834, #681). End Done when with the Check line: `- [ ] Check: <command> passes` for a code issue, the check in words for a notes or writing issue (`docs/agents/issue-tracker.md`, Formatting code, #527). Then give each issue its move and area labels (`docs/agents/triage-labels.md`), listed in chat for the job seeker to correct; the board has no Track, Size or Priority (#940), and an issue with no parent is the job seeker's pick. Add the links it needs (`AGENTS.md`, Finding an order). Proof after filing: `gh-app gh issue view <n> --json title,labels --jq '.title, [.labels[].name]'` shows a title of at most 60 characters and the labels listed in chat; a label missing or an error: stop and ask.
 
@@ -33,4 +33,4 @@ When the job seeker asks in the chat to file a catch from the tray: file it by t
 
 ## A security review finding
 
-The rule and the `Follow-up of #A` form: `AGENTS.md`, A security review finding (#338, #918). Several findings on one piece of work share one issue, a row each.
+The rule and the `Follow-up of #A` form: `docs/agents/issue-rules.md`, A security review finding (#338, #918). Several findings on one piece of work share one issue, a row each.

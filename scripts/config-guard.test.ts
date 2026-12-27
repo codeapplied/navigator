@@ -3,17 +3,21 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { alwaysLoadedRuleBytes, budgetFor, bytes, isAlwaysLoaded, missingPaths, permissionPaths } from "./config-guard";
+import { contextNote } from "../plugins/catch-tray/hooks/tray";
+import { alwaysLoadedRuleBytes, budgetFor, bytes, hookPromptSample, isAlwaysLoaded, missingPaths, permissionPaths, textBytes } from "./config-guard";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
-const userClaude = join(homedir(), ".claude");
+// CLAUDE_HOME points the user-side checks at another copy of ~/.claude, such as a claude-config worktree before its PR merges.
+const userClaude = process.env.CLAUDE_HOME ?? join(homedir(), ".claude");
 
 // Budgets: the slimmed size (after #1084, measured 2026-12-03) plus 10%. A size past its budget is a
 // warning, never a failure (PR #1310, the job seeker 2026-12-25, reversing #1087 D14's "fails"): the size
 // stands in for the real pain, rules Claude misses, which the weekly slips review counts (docs/agents/slips.md).
 // Over budget: prune (move history out, merge repeats, move a rule to a skill or a check), never just raise it.
-const PROJECT_SLIMMED = 16063; // CLAUDE.md 9120 + AGENTS.md 6943
-const USER_SLIMMED = 24978; // ~/.claude CLAUDE.md 4913 + its six rules 20065 (the six have no paths:)
+const PROJECT_SLIMMED = 11673; // CLAUDE.md 8138 + AGENTS.md 3535, after #1362 (was 16063 after #1084)
+// After #1362 D4 the user-side figure weighs all three kinds of always-read text: ~/.claude CLAUDE.md 5425 + its six rules 21598
+// (the six have no paths:) + the reply format 5851 + the catch tray hook's prompt text 315 (a fixed sample, see hookPromptSample).
+const USER_SLIMMED = 33189;
 const PROJECT_BUDGET = budgetFor(PROJECT_SLIMMED);
 const USER_BUDGET = budgetFor(USER_SLIMMED);
 
@@ -72,8 +76,19 @@ test("the project's always-loaded rules: measured, a warning past the project bu
   report("project always-loaded", bytes(join(repo, "CLAUDE.md")) + bytes(join(repo, "AGENTS.md")) + alwaysLoadedRuleBytes(join(repo, ".claude/rules")), PROJECT_BUDGET);
 });
 
-test.skipIf(!existsSync(userClaude))("~/.claude CLAUDE.md plus its always-loaded rules: measured, a warning past the user budget", () => {
-  report("~/.claude always-loaded", bytes(join(userClaude, "CLAUDE.md")) + alwaysLoadedRuleBytes(join(userClaude, "rules")), USER_BUDGET);
+test("the hook prompt text is measured on a fixed sample: the same figure every run", () => {
+  const once = textBytes(contextNote(hookPromptSample as never, [], true));
+  expect(once).toBeGreaterThan(0);
+  expect(textBytes(contextNote(hookPromptSample as never, [], true))).toBe(once);
+});
+
+test.skipIf(!existsSync(userClaude))("~/.claude CLAUDE.md, its always-loaded rules, the reply format and the hook text: measured, a warning past the user budget", () => {
+  const text =
+    bytes(join(userClaude, "CLAUDE.md")) +
+    alwaysLoadedRuleBytes(join(userClaude, "rules")) +
+    bytes(join(userClaude, "output-styles/yaarjoy-reply-format.md")) +
+    textBytes(contextNote(hookPromptSample as never, [], true));
+  report("~/.claude always-loaded (CLAUDE.md + rules + reply format + hook text)", text, USER_BUDGET);
 });
 
 test.skipIf(!existsSync(userClaude))("~/.claude/settings.json permissions name only paths that exist", () => {

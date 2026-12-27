@@ -40,7 +40,7 @@ Merge commit, never squash, in both (the job seeker's call, 2026-10-20): it keep
 
 | Do | Command or rule |
 |---|---|
-| Create | `gh issue create --title "..." --body "..." --label "<move>,<area>"`, one change per issue (`AGENTS.md`, Filing an issue) |
+| Create | `gh issue create --title "..." --body "..." --label "<move>,<area>"`, one change per issue (`docs/agents/issue-rules.md`, Filing an issue) |
 | Read | `gh issue view <n> --comments`, or `bun scripts/vm/issue-brief.ts <n>` before a start |
 | List | `gh issue list --state open --json number,title,labels` (`--label` to filter) |
 | Comment, label | `gh issue comment <n> --body "..."`; `gh issue edit <n> --add-label/--remove-label "..."` |

@@ -2,7 +2,7 @@
 
 One map of how an issue works (#421, #497): its life from a thought to a close, who acts, and the parts taking part. The rules live where the Parts table points; how an issue is written: `docs/agents/issue-tracker.md`; GitHub, the board, worktrees and merges: `docs/agents/github.md`.
 
-**Keep it current**: a change to any part listed here updates this map in the same PR (`AGENTS.md`, Issue order). `scripts/issue-anatomy.ts` checks the Parts table against disk; whats-waiting prints its `Map:` line when they differ (#498). The machine around it: `docs/vm-anatomy.md`, "Life of one chat".
+**Keep it current**: a change to any part listed here updates this map in the same PR (`docs/agents/issue-rules.md`, The issue map). `scripts/issue-anatomy.ts` checks the Parts table against disk; whats-waiting prints its `Map:` line when they differ (#498). The machine around it: `docs/vm-anatomy.md`, "Life of one chat".
 
 ## Lifecycle
 
@@ -11,7 +11,7 @@ One map of how an issue works (#421, #497): its life from a thought to a close, 
 ```mermaid
 flowchart TD
   T["A thought, a failure, a new ask"] --> C{"Finished in this chat?"}
-  C -- yes --> Sm{"Small change?<br/>(AGENTS.md test)"}
+  C -- yes --> Sm{"Small change?<br/>(issue-rules.md test)"}
   Sm -- yes --> Done0["🤖 ship open --no-issue:<br/>draft PR on small-slug, ship land"]
   Sm -- "no or unsure" --> File
   C -- no --> Catch["🤖 🔔 side note → 🪝 catch tray"]
@@ -36,7 +36,8 @@ flowchart TD
 
 | When | Where |
 |---|---|
-| A step fails, a security finding, a new ask mid-issue | `AGENTS.md` |
+| A step fails | `AGENTS.md` |
+| A security finding, a new ask mid-issue, small changes, fast lane, ticking, closing | `docs/agents/issue-rules.md` (pointer table in `AGENTS.md`) |
 | Plan past ~6 boxes or one PR | `github.md`, Sub-issue (#460) |
 | Already claimed, a sub-issue, `/clear` | `yaarjoy-navi-issue-start` |
 | The pane, the watch, the parent's moves, the next pick | `yaarjoy-navi-issue-watch` |
@@ -52,7 +53,8 @@ flowchart TD
 | Part | What it does | Made by |
 |---|---|---|
 | **Rules** | | |
-| `AGENTS.md`, Issue order | starting, filing, failures, security, shipping, ticking, closing | setup, #251, #293, #338, #340, #507 |
+| `AGENTS.md`, Issue rules table | the pointer table: when X, read Y; "A step fails" | setup, #251, #293, #338, #340, #507, #1362 |
+| `docs/agents/issue-rules.md` | small changes, fast lane, filing, security, shipping, ticking, closing, the two maps | #1362 (moved from `AGENTS.md`) |
 | `docs/agents/github.md` | `gh-app`, what GitHub refuses, issue commands, labels, board, worktrees, PRs, merges | #842, #833 |
 | `docs/agents/issue-tracker.md` | the Formatting code, choices, a build's question, relaying, milestones | setup, #241, #256, #455, #456, #507 |
 | `docs/agents/triage-labels.md` | the move, area and script labels | setup, #168 |
