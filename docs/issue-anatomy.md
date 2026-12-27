@@ -11,7 +11,7 @@ One map of how an issue works (#421, #497): its life from a thought to a close, 
 ```mermaid
 flowchart TD
   T["A thought, a failure, a new ask"] --> C{"Finished in this chat?"}
-  C -- yes --> Sm{"Small change?<br/>(AGENTS.md test)"}
+  C -- yes --> Sm{"Small change?<br/>(issue-rules.md test)"}
   Sm -- yes --> Done0["🤖 ship open --no-issue:<br/>draft PR on small-slug, ship land"]
   Sm -- "no or unsure" --> File
   C -- no --> Catch["🤖 🔔 side note → 🪝 catch tray"]

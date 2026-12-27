@@ -42,7 +42,7 @@ Three workflows (#1257): W1 one Job, start to submitted, one at a time (`docs/ag
 
 - **Browser**: the laptop's Chrome, reached through a tunnel. Claude sessions share it, a tab each (#600), and Submit and Send wait for the user's go-ahead in chat. Before a session's first browser action, and after any that fails, load the `yaarjoy-navi-browser` skill: the browser doctor check, filling and uploads, and site gotchas (#293).
 - **Accounts**: every site account is created with `joypal.careers@outlook.in` (the job seeker's rule, 2026-11-19). Before creating one, look for an existing account for the site: the `accounts` table, then the job alias inbox (`/home/joy/.local/bin/navi-mail outlook list`). Confirmation mail arrives there. The job seeker types any password into the page; get it for `accounts` through the `yaarjoy-secret-handoff` skill, then save the login there.
-- **Records, Documents, Outcomes, storage**: load `yaarjoy-navi-apply` at the start of a job chat, and before any read or write of `navigator.db`, `portfolio.db` or `freelance.db` (#1362). Every Document goes through `/yaarjoy-navi-write`; an Application reaching `screening` or beyond runs `/yaarjoy-navi-log-outcome`.
+- **Records, Documents, Outcomes, storage**: load `yaarjoy-navi-apply` at the start of a job chat, and before any read or write of `navigator.db`, `portfolio.db` or `freelance.db` (#1362). Every Document goes through `/yaarjoy-navi-write`; an Application reaching any outcome status runs `/yaarjoy-navi-log-outcome`.
 
 ## Tooling audit
 

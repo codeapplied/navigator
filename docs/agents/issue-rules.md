@@ -1,6 +1,6 @@
 # Issue rules
 
-Moved out of `AGENTS.md` (#1362 D2): the always-read file keeps a pointer table, this file holds the rules. Section names are kept so older references still find them.
+Moved out of `AGENTS.md` (#1362 D2): the always-read file keeps a pointer table, this file holds the rules. The bullet names are kept, so a reference to one still finds it.
 
 ## Issue order
 

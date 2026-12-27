@@ -52,7 +52,7 @@ A plain markdown table holds anything with links. GitHub strips borders and inli
 
 A **choice** is a question that outlives the chat asking it: a lasting record any later chat reads, both sides tick (#256). Chat stays the main way to talk. On the issue: start-check questions, In/Out picks, one-of-several. In chat: "go", a yes before a change, "unclear", Submit, and how Claude runs the work (model, window, tool), whose answer goes in the rewrite comment (#257).
 
-**Lavish or the issue**: `~/.claude/CLAUDE.md`, Showing options (#395).
+**Lavish or the issue**: the Showing options section below (#395).
 
 **The way to answer**, picked per question by what is easiest for the job seeker (#260); one round may mix ways, each with its own marker:
 
@@ -115,7 +115,7 @@ B has no GitHub event (reactions: community discussion #7168, 2026-10-15); if Gi
 
 ## Showing options (#1362 D10)
 
-Moved from the global `CLAUDE.md`, Showing options. When the user is choosing between designs or needs the names for what they see, post the options as a comment on the issue: labelled mockups in code blocks and a table of what each gains and gives up, by the Formatting code (#413). A flow or causes go on the issue too, as a Mermaid diagram (#395). Use the lavish skill only for what text can’t show: real colours, a page a browser draws, a clickable prototype, notes pinned on a draft (`~/.claude/lavish.md`).
+Moved from the global `CLAUDE.md`, Showing options. When the user is choosing between designs or needs the names for what they see, post the options as a comment on the issue: labelled mockups in code blocks and a table of what each gains and gives up, by the Formatting code (#413). A flow or causes go on the issue too, as a Mermaid diagram (#395). Lavish, only for what text can't show: `~/.claude/lavish.md`.
 
 ## Milestones
 
