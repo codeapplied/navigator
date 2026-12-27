@@ -44,3 +44,29 @@ cases:
     head: f165ae339e585650b0d25b79a6d778a2f7a5dc94
     expected_findings: []
     source: healthy control for pr-905
+
+  - name: pr-934
+    base: 5f65aa0cfa51267c4636b43b684d6e4bf5b544f5
+    head: 38f0be58994d2eea5c8da7f2bea95ee493bac6b9
+    expected_findings: []
+    source: healthy control
+  - name: pr-979
+    base: 0ee663dcbe99ea72c34fa262a6ab58ab19133a8b
+    head: aefbabf79bbda075e89591ff55ce89ff2f81c131
+    expected_findings: []
+    source: healthy control
+  - name: pr-929
+    base: 53229dddabec6b15800d730712e4f597643503d4
+    head: 1e130a392b390d80c3c1a5b84da34032bdc5a101
+    expected_findings: []
+    source: healthy control
+  - name: pr-947
+    base: f165ae339e585650b0d25b79a6d778a2f7a5dc94
+    head: 399d0ea7c5f6f3209ea5f4adc5a369088064368d
+    expected_findings: []
+    source: healthy control
+  - name: pr-926
+    base: 510395bc357bf198b37232b2f78dd8e769a731bf
+    head: 6e76e05df45c3b885ff98f33c732225b65e57e7c
+    expected_findings: []
+    source: healthy control
