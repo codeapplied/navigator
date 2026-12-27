@@ -65,9 +65,13 @@ The dispatch gives you:
    Facts it cites (`facts`) and place it on `rules`, The four levels. A level-4
    reach is a finding: a new action, a larger scope or seniority, a number or
    outcome the Facts don't state, a tool claimed as used, an ownership word
-   above the Fact's. Levels 1 to 3 are never findings, however far the words
-   sit from the Facts'. A level-4 line the snapshot shows the job seeker
-   confirmed is fine. Done when every changed Bullet has a level.
+   above the Fact's. Read the Bullet whole after its parts: each piece may
+   rest on a Fact while its joins ("that", "by", "resulting in", a participle)
+   claim a cause, or tie a number to an outcome, that no Fact records
+   (`rules`, Joins claim a cause). That join is a level-4 reach. Levels 1 to 3
+   are never findings, however far the words sit from the Facts'. A level-4
+   line the snapshot shows the job seeker confirmed is fine. Done when every
+   changed Bullet has a level.
 
 ## Report
 
