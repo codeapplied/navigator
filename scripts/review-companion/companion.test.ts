@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkCase, loadCases, type Case } from "./cases.ts";
 import { parse, report, score } from "./score.ts";
 import { bodyAt, render, type IssueRecord } from "./snapshot.ts";
 import { agentPrompt, ALLOWED, claudeArgs, READ } from "./run.ts";
-import { checkPath, gitArgs, main as readMain } from "./read.ts";
+import { checkPath, gitArgs, main as readMain, safeEnv } from "./read.ts";
 
 // Issue 1332's real edit history (2026-12-26, the pr-1355 case), trimmed to the lines each edit changed: the
 // boxes ticked at 13:23:09, then the Reverses line added at 13:24:05, after the old reviewer's finding.
@@ -170,6 +171,32 @@ describe("the run's guard (#1379)", () => {
     expect(d).toEqual(expect.arrayContaining(["--no-ext-diff", "--no-textconv", "abc1234", "HEAD", "--", "scripts/x.ts"]));
     expect(d.some((a) => a.startsWith("--output"))).toBe(false);
     expect(gitArgs("show", ["HEAD~1", "docs/a.md"], "abc1234").at(-1)).toBe("HEAD~1:docs/a.md");
+  });
+  test("git never reads a bare repo a branch commits, so its fsmonitor command never runs (#1379)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "companion-bare-"));
+    try {
+      const repo = join(dir, "repo");
+      const marker = join(dir, "ran");
+      const g = (...a: string[]) => Bun.spawnSync(["git", "-C", repo, ...a], { stdout: "pipe", stderr: "pipe" });
+      mkdirSync(join(repo, "evil", "objects"), { recursive: true });
+      mkdirSync(join(repo, "evil", "refs"), { recursive: true });
+      Bun.spawnSync(["git", "init", "-q", repo]);
+      writeFileSync(join(repo, "evil", "HEAD"), "ref: refs/heads/main\n");
+      writeFileSync(join(repo, "evil", "config"), `[core]\n\tbare = true\n\tfsmonitor = "touch ${marker}; false"\n`);
+      writeFileSync(join(repo, "evil", "x.ts"), "a\nb\n");
+      writeFileSync(join(repo, "evil", "objects", "keep"), "");
+      writeFileSync(join(repo, "evil", "refs", "keep"), "");
+      g("add", "-A");
+      g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "plant");
+      const head = g("rev-parse", "HEAD").stdout.toString().trim();
+      const planted = (env?: Record<string, string>) => Bun.spawnSync(["git", "-C", join(repo, "evil"), "config", "--get", "core.fsmonitor"], { stdout: "pipe", stderr: "pipe", env }).stdout.toString();
+      expect(planted({ PATH: process.env.PATH!, HOME: process.env.HOME! })).toContain("touch");
+      expect(planted(safeEnv())).not.toContain("touch");
+      try { readMain(["trace", "evil/x.ts", "1,2"], { COMPANION_REPO: repo, COMPANION_BASE: head }); } catch {}
+      expect(existsSync(marker)).toBe(false);
+      symlinkSync("/etc/hostname", join(repo, "out"));
+      expect(() => readMain(["trace", "out", "1,1"], { COMPANION_REPO: repo, COMPANION_BASE: head })).toThrow("leads outside the checkout");
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
   test("it stops without the checkout the runner sets, and refuses SQL in fact ids", () => {
     expect(() => readMain(["files"], {})).toThrow("COMPANION_REPO and COMPANION_BASE are not set");

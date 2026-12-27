@@ -13,6 +13,7 @@
 // Tests: bun test scripts/review-companion
 
 import { Database } from "bun:sqlite";
+import { realpathSync } from "node:fs";
 import { join } from "node:path";
 
 const HERE = join(import.meta.dir, "../..");
@@ -60,8 +61,28 @@ export function gitArgs(action: string, args: string[], base: string): string[] 
   throw new Error(`unknown action: ${action} (files, diff, show, log, trace, facts)`);
 }
 
+// Every git this wrapper starts, trace.ts's included, inherits this: no bare repository found by discovery, so a
+// bare repo committed inside a reviewed branch can't lend git its config (a core.fsmonitor command, #1379), and no
+// fsmonitor at all.
+export function safeEnv(): Record<string, string> {
+  return {
+    PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "/home/joy",
+    GIT_CONFIG_COUNT: "2", GIT_CONFIG_KEY_0: "safe.bareRepository", GIT_CONFIG_VALUE_0: "explicit",
+    GIT_CONFIG_KEY_1: "core.fsmonitor", GIT_CONFIG_VALUE_1: "false",
+  };
+}
+
+// The file, resolved through any symlink, must sit inside the checkout.
+export function inside(repo: string, path: string): string {
+  const full = join(repo, checkPath(path));
+  let real: string;
+  try { real = realpathSync(full); } catch { throw new Error(`no such file at the PR head: ${path}`); }
+  if (!real.startsWith(realpathSync(repo) + "/")) throw new Error(`refused path: ${path} (it leads outside the checkout)`);
+  return real;
+}
+
 function run(cmd: string[], cwd: string): string {
-  const r = Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe", env: { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "/home/joy" } });
+  const r = Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe", env: safeEnv() });
   if (r.exitCode !== 0) throw new Error(r.stderr.toString().trim().slice(0, 400) || `${cmd[0]} exited ${r.exitCode}`);
   return r.stdout.toString();
 }
@@ -84,7 +105,7 @@ export function main(argv: string[], env = process.env): string {
   if (action === "facts") { if (args.length !== 1) throw new Error("facts takes one comma-separated list"); return facts(args[0]); }
   if (action === "trace") {
     if (args.length !== 2 || !RANGE.test(args[1])) throw new Error("trace takes a path and <start>,<end>");
-    return run(["bun", "--no-env-file", join(HERE, "scripts/trace.ts"), join(repo, checkPath(args[0])), args[1]], HERE);
+    return run(["bun", "--no-env-file", join(HERE, "scripts/trace.ts"), inside(repo, args[0]), args[1]], HERE);
   }
   return run(["git", "-C", repo, ...gitArgs(action ?? "", args, base)], HERE);
 }
