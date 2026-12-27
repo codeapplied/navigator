@@ -36,13 +36,8 @@
     "id": "outreach-too-technical",
     "date": "2026-12-19",
     "draft": "Hi Henry, I'm an engineer from India's #1-ranked institute, now transitioning into GTM. I'm going through ~100 GTM resumes and found yours. Could I get 20 min of your guidance, any time?",
-    "reason": "Too technical. Want something like they wont resist... dont use exact vocabulary",
-    "rule": "inferred-printed",
-    "ctx": {
-      "unconfirmed": [
-        "#1-ranked"
-      ]
-    }
+    "reason": "Too technical. Want something like they wont resist... dont use exact vocabulary (register: no wording rule sees it; it was first counted as an unchecked claim, which is not the reason given)",
+    "rule": "register-too-technical"
   },
   {
     "id": "email-drafted-before-outcome",
