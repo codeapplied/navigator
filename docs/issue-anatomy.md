@@ -102,7 +102,7 @@ flowchart TD
 | `scripts/change-map.ts` | facts for the closing change map | #446, #669 |
 | `scripts/review-comment.ts` | builds and checks the PR review comment | #535 |
 | `scripts/review-model.ts` | picks the review's model | #528 |
-| `scripts/review-companion/run.ts`, `score.ts`, `snapshot.ts`, `cases.ts` | the review companion's case run on `.claude/code-review/companion/` | #1372 |
+| `scripts/review-companion/run.ts`, `score.ts`, `snapshot.ts`, `cases.ts`, `read.sh` | the review companion's case run on `.claude/code-review/companion/`; `read.sh`, its one read-only command | #1372, #1379 |
 | `scripts/issue-anatomy.ts` | checks this table against disk | #498 |
 | `scripts/gh-dora.ts` | GitHub use numbers and how-to word counts | #968, #842 |
 | `scripts/slips.ts`, `docs/agents/slips.md`, `scripts/weekly-report.ts`, `scripts/vm/systemd/weekly-report.*` | Claude's own slips; the Monday report on #1354 | #220, #1331 |

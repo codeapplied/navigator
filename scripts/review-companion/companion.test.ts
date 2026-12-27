@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { checkCase, loadCases, type Case } from "./cases.ts";
 import { parse, report, score } from "./score.ts";
 import { bodyAt, render, type IssueRecord } from "./snapshot.ts";
-import { agentPrompt, ALLOWED, claudeArgs } from "./run.ts";
+import { agentPrompt, ALLOWED, claudeArgs, READ } from "./run.ts";
+import { checkPath, gitArgs, main as readMain } from "./read.ts";
 
 // Issue 1332's real edit history (2026-12-26, the pr-1355 case), trimmed to the lines each edit changed: the
 // boxes ticked at 13:23:09, then the Reverses line added at 13:24:05, after the old reviewer's finding.
@@ -72,7 +73,32 @@ const bug: Case = checkCase({
 });
 const healthy: Case = { ...bug, name: "pr-2", expected: [] };
 
+// The trial review of pr-1355 (2026-12-27 18:38 IST), its lines word for word, trimmed: prose around a code
+// block, backticks and quotes inside the finding text.
+const TRIAL = [
+  "Four findings. Only 1 of the 4 Done-when boxes is met, and both reversals lack a `Reverses` line.",
+  "",
+  "```",
+  "finding kind=done-when issue=1332 box=1 :: The diff builds small issues in the current chat, but nothing records the pointer comment on #340 that the box asks for (D16).",
+  "finding kind=done-when issue=1332 box=4 :: No PR line, comment or test records a run of `bun test scripts/vm/issue-window.test.ts` passing.",
+  "finding kind=reversal issue=340 file=.claude/skills/yaarjoy-navi-issue-watch/SKILL.md:12 :: The new \"Small issues stay here\" paragraph undoes #340's rule that every issue is built in its own worktree pane, and the snapshot has no `Reverses #340` line.",
+  "finding kind=reversal issue=510 file=scripts/vm/issue-window.sh:412 :: The default watch interval goes from 120 s, which #510 set in commit 226a373, to 900 s.",
+  "companion: 4 findings · done-when 1/4 met",
+  "```",
+  "",
+  "- **Box 3 is met by the diff.** The relay freeze and its 2027-01-25 review date are in `docs/agents/issue-tracker.md`.",
+].join("\n");
+
 describe("parse and score", () => {
+  test("the trial's real report: the expected reversal caught, the rest extras", () => {
+    const c = checkCase({ ...bug, name: "pr-1355", expected: [{ kind: "reversal", issue: 340, summary: "s" }] });
+    const r = parse(TRIAL);
+    expect(r.unparsed).toEqual([]);
+    expect(r.summary).toBe("companion: 4 findings · done-when 1/4 met");
+    const s = score(c, r);
+    expect(s.caught.length).toBe(1);
+    expect(s.extras.map((f) => f.kind)).toEqual(["done-when", "done-when", "reversal"]);
+  });
   test("reads each finding shape and keeps the broken line apart", () => {
     const r = parse(MESSY);
     expect(r.found.map((f) => f.kind)).toEqual(["done-when", "reversal", "resume"]);
@@ -127,11 +153,27 @@ describe("cases", () => {
   });
 });
 
-describe("the run's guard", () => {
-  test("Bash is allowed only read commands, and no git command that writes", () => {
-    const bash = ALLOWED.filter((a) => a.startsWith("Bash("));
-    for (const a of bash) expect(a).toMatch(/^Bash\((git (diff|log|show)|bun \/home\/joy\/navigator\/scripts\/trace\.ts|sqlite3 -readonly -safe \S+):\*\)$/);
-    expect(ALLOWED.some((a) => /Edit|Write|git -C|gh/.test(a))).toBe(false);
+describe("the run's guard (#1379)", () => {
+  test("Bash is allowed one command, the read wrapper, and no other tool that writes", () => {
+    expect(ALLOWED.filter((a) => a.startsWith("Bash("))).toEqual([`Bash(${READ}:*)`]);
+    expect(ALLOWED.filter((a) => !a.startsWith("Bash(")).some((a) => /Edit|Write|git|gh|bun|sqlite/.test(a))).toBe(false);
+  });
+  test("the wrapper refuses every option and every path outside the checkout", () => {
+    for (const p of ["--output=/tmp/x", "-o", "/etc/passwd", "../x", "a/../../b", "HEAD:secret", "a*"]) expect(() => checkPath(p)).toThrow("refused path");
+    expect(() => gitArgs("diff", ["--no-index"], "abc1234")).toThrow("refused path");
+    expect(() => gitArgs("show", ["--output=/tmp/x"], "abc1234")).toThrow("refused revision");
+    expect(() => gitArgs("log", ["a.ts", "-1"], "abc1234")).toThrow("refused count");
+    expect(() => gitArgs("push", [], "abc1234")).toThrow("unknown action");
+  });
+  test("each git command it builds has its options fixed: no external diff or text filter", () => {
+    const d = gitArgs("diff", ["scripts/x.ts"], "abc1234");
+    expect(d).toEqual(expect.arrayContaining(["--no-ext-diff", "--no-textconv", "abc1234", "HEAD", "--", "scripts/x.ts"]));
+    expect(d.some((a) => a.startsWith("--output"))).toBe(false);
+    expect(gitArgs("show", ["HEAD~1", "docs/a.md"], "abc1234").at(-1)).toBe("HEAD~1:docs/a.md");
+  });
+  test("it stops without the checkout the runner sets, and refuses SQL in fact ids", () => {
+    expect(() => readMain(["files"], {})).toThrow("COMPANION_REPO and COMPANION_BASE are not set");
+    expect(() => readMain(["facts", "1;DROP TABLE fact"], { COMPANION_REPO: "/tmp", COMPANION_BASE: "abc1234" })).toThrow("refused fact ids");
   });
   test("the headless run ignores settings files and passes the agent as its system prompt", () => {
     const args = claudeArgs("claude-opus-5-5", "/tmp/agent.md", ["/x"], "go");

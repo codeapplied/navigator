@@ -7,7 +7,7 @@
 //
 // Each review gets its own checkout at the case's head (a shared clone in $TMPDIR, removed after) and a headless
 // `claude -p --restricted`: no settings files, so no hooks; the file tools confined to the checkout, the snapshot
-// and the rules; Bash only for the read commands below, every other tool call refused. Results go to
+// and the rules; Bash only for read.sh (below), every other tool call refused. Results go to
 // .claude/code-review/companion/results/ (git-ignored). Long: run it in Claude's pane.
 // Tests: bun test scripts/review-companion
 
@@ -23,14 +23,11 @@ const CLAUDE = process.env.COMPANION_CLAUDE ?? "claude";
 const AGENT = join(import.meta.dir, "../../.claude/agents/yaarjoy-navi-review-companion.md");
 const RULES = process.env.COMPANION_RULES ?? join(SOURCE, ".claude/skills/yaarjoy-navi-write/wording.md");
 
-// The only Bash the companion may run: read commands, matched by prefix. Claude Code checks each part of a
-// chained command on its own, so `git diff x && git push` is refused at the push.
-export const ALLOWED = [
-  "Read", "Grep", "Glob",
-  "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)",
-  "Bash(bun /home/joy/navigator/scripts/trace.ts:*)",
-  "Bash(sqlite3 -readonly -safe /home/joy/navigator-data/portfolio.db:*)",
-];
+// The only Bash the companion may run: read.sh, whose fixed actions check every argument and refuse every option
+// (#1379: raw `git diff:*` let `--output` write a file and `--no-index` read outside the checkout, and `bun`
+// run from the checkout would load its bunfig.toml). Claude Code checks each part of a chained command on its own.
+export const READ = join(import.meta.dir, "read.sh");
+export const ALLOWED = ["Read", "Grep", "Glob", `Bash(${READ}:*)`];
 
 export function agentPrompt(file = AGENT): string {
   const text = readFileSync(file, "utf8");
@@ -40,7 +37,7 @@ export function agentPrompt(file = AGENT): string {
 }
 
 export function dispatch(c: Case, repo: string, snapshot: string, rules: string): string {
-  return [`repo: ${repo}`, `base: ${c.base}`, `snapshot: ${snapshot}`, `rules: ${rules}`, "", "Review this PR by your steps and give your report."].join("\n");
+  return [`repo: ${repo}`, `base: ${c.base}`, `snapshot: ${snapshot}`, `rules: ${rules}`, `read: ${READ}`, "", "Review this PR by your steps and give your report."].join("\n");
 }
 
 export function claudeArgs(model: string, systemFile: string, dirs: string[], prompt: string): string[] {
@@ -66,7 +63,7 @@ async function reviewOnce(c: Case, rep: number, model: string, systemFile: strin
     const snapshot = join(DIR, "snapshots", `${c.name}.md`);
     readFileSync(snapshot);
     const args = claudeArgs(model, systemFile, [dirname(snapshot), dirname(RULES)], dispatch(c, repo, snapshot, RULES));
-    const p = Bun.spawn(args, { cwd: repo, stdout: "pipe", stderr: "pipe" });
+    const p = Bun.spawn(args, { cwd: repo, stdout: "pipe", stderr: "pipe", env: { ...process.env, COMPANION_REPO: repo, COMPANION_BASE: c.base } });
     const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
     if (code !== 0) return { case: c.name, rep, ok: false, error: `claude exited ${code}: ${(err || out).slice(0, 300)}` };
     const j = JSON.parse(out);
