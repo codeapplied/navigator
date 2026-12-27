@@ -54,6 +54,18 @@ function sh(cmd: string[], cwd?: string): string {
   return r.stdout.toString();
 }
 
+// A failed headless run, with Claude's own message kept (the 2026-12-27 run cut it off, so the cause was unreadable)
+// and the cost it spent before failing.
+export function failure(name: string, rep: number, code: number, out: string, err: string): Review {
+  let j: any = null;
+  try { j = JSON.parse(out); } catch {}
+  const said = j ? String(j.result ?? j.error ?? "") : (err || out);
+  return { case: name, rep, ok: false, error: `claude exited ${code}: ${said.trim().slice(0, 300) || "(no message)"}`, costUsd: j?.total_cost_usd ?? 0 };
+}
+
+// A usage limit ends the run: every review after it would fail too and score nothing.
+export const LIMIT = /usage limit|limit reached|rate.?limit|resets? at|out of (extra )?usage/i;
+
 async function reviewOnce(c: Case, rep: number, model: string, systemFile: string): Promise<Review & { text?: string }> {
   const work = mkdtempSync(join(tmpdir(), `companion-${c.name}-${rep}-`));
   const repo = join(work, "repo");
@@ -65,7 +77,7 @@ async function reviewOnce(c: Case, rep: number, model: string, systemFile: strin
     const args = claudeArgs(model, systemFile, [dirname(snapshot), dirname(RULES)], dispatch(c, repo, snapshot, RULES));
     const p = Bun.spawn(args, { cwd: repo, stdout: "pipe", stderr: "pipe", env: { ...process.env, COMPANION_REPO: repo, COMPANION_BASE: c.base } });
     const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
-    if (code !== 0) return { case: c.name, rep, ok: false, error: `claude exited ${code}: ${(err || out).slice(0, 300)}` };
+    if (code !== 0) return failure(c.name, rep, code, out, err);
     const j = JSON.parse(out);
     if (j.is_error) return { case: c.name, rep, ok: false, error: `claude: ${String(j.result).slice(0, 300)}`, costUsd: j.total_cost_usd };
     const r = parse(String(j.result ?? ""));
@@ -83,6 +95,7 @@ if (import.meta.main) {
   const opt = (name: string, def: string) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : def; };
   const only = argv.flatMap((a, i) => (argv[i - 1] === "--case" ? [a] : []));
   const reps = Number(opt("--reps", "3"));
+  const cont = opt("--continue", "");
   const jobs = Number(opt("--jobs", "3"));
   const model = opt("--model", "claude-opus-5-5");
   if (!(reps > 0 && jobs > 0)) { console.error("--reps and --jobs must be positive numbers"); process.exit(2); }
@@ -94,12 +107,18 @@ if (import.meta.main) {
   const sysDir = mkdtempSync(join(tmpdir(), "companion-agent-"));
   const systemFile = join(sysDir, "agent.md");
   writeFileSync(systemFile, agentPrompt());
-  const queue = cases.flatMap((c) => Array.from({ length: reps }, (_, i) => ({ c, rep: i + 1 })));
+  // --continue <results file>: keep its finished reviews and run only the rest, so none is paid for twice.
+  const kept: (Review & { text?: string })[] = cont ? (JSON.parse(readFileSync(cont, "utf8")).results as Review[]).filter((r) => r.ok && cases.some((c) => c.name === r.case)) : [];
+  const done = new Set(kept.map((r) => `${r.case}#${r.rep}`));
+  const queue = cases.flatMap((c) => Array.from({ length: reps }, (_, i) => ({ c, rep: i + 1 }))).filter((j) => !done.has(`${j.c.name}#${j.rep}`));
+  if (cont) console.log(`continue: ${kept.length} finished reviews kept from ${cont}`);
   console.log(`run: ${cases.length} cases x ${reps} reviews = ${queue.length} reviews, ${jobs} at a time, on ${model}`);
-  const results: (Review & { text?: string })[] = [];
+  const results: (Review & { text?: string })[] = [...kept];
+  let stopped = "";
   const worker = async () => {
-    for (let job = queue.shift(); job; job = queue.shift()) {
+    for (let job = queue.shift(); job && !stopped; job = queue.shift()) {
       const r = await reviewOnce(job.c, job.rep, model, systemFile);
+      if (!r.ok && LIMIT.test(r.error ?? "")) { stopped = r.error!; queue.length = 0; }
       results.push(r);
       const s = r.scored;
       console.log(`${r.case} rep ${r.rep}: ${r.ok ? `caught ${s!.caught.length}/${job.c.expected.length}, extras ${s!.extras.length}` : `failed: ${r.error}`} ($${(r.costUsd ?? 0).toFixed(2)})`);
@@ -107,6 +126,7 @@ if (import.meta.main) {
   };
   await Promise.all(Array.from({ length: jobs }, worker));
   rmSync(sysDir, { recursive: true, force: true });
+  if (stopped) console.log(`\nstopped at the usage limit: ${stopped}\nrun again with --continue <this run's results file> once the limit resets`);
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const resultsDir = join(DIR, "results");

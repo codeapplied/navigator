@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { checkCase, loadCases, type Case } from "./cases.ts";
 import { parse, report, score } from "./score.ts";
 import { bodyAt, render, type IssueRecord } from "./snapshot.ts";
-import { agentPrompt, ALLOWED, claudeArgs, READ } from "./run.ts";
+import { agentPrompt, ALLOWED, claudeArgs, failure, LIMIT, READ } from "./run.ts";
 import { checkPath, gitArgs, main as readMain, safeEnv } from "./read.ts";
 
 // Issue 1332's real edit history (2026-12-26, the pr-1355 case), trimmed to the lines each edit changed: the
@@ -201,6 +201,15 @@ describe("the run's guard (#1379)", () => {
   test("it stops without the checkout the runner sets, and refuses SQL in fact ids", () => {
     expect(() => readMain(["files"], {})).toThrow("COMPANION_REPO and COMPANION_BASE are not set");
     expect(() => readMain(["facts", "1;DROP TABLE fact"], { COMPANION_REPO: "/tmp", COMPANION_BASE: "abc1234" })).toThrow("refused fact ids");
+  });
+  test("a failed run keeps Claude's message and its cost, and a usage limit is told apart (the 2026-12-27 run)", () => {
+    // The shape the 2026-12-27 run printed, from its saved failures, with the message the pane showed at the limit.
+    const out = JSON.stringify({ type: "result", subtype: "success", is_error: true, duration_api_ms: 0, stop_reason: "stop_sequence", session_id: "1dc8beb6-e6ab-49a9-ad22-f57d8f6cf537", result: "Usage limit reached · Continuing automatically at 7:30pm", total_cost_usd: 1.6497684000000001, usage: { input_tokens: 0, output_tokens: 0 } });
+    const f = failure("pr-825", 2, 1, out, "");
+    expect(f.error).toBe("claude exited 1: Usage limit reached · Continuing automatically at 7:30pm");
+    expect(f.costUsd).toBeCloseTo(1.65);
+    expect(LIMIT.test(f.error!)).toBe(true);
+    expect(LIMIT.test(failure("pr-1", 1, 1, "", "fatal: not a git repository").error!)).toBe(false);
   });
   test("the headless run ignores settings files and passes the agent as its system prompt", () => {
     const args = claudeArgs("claude-opus-5-5", "/tmp/agent.md", ["/x"], "go");
