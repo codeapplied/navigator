@@ -51,7 +51,7 @@ case "$1 $2" in
   "gh issue") echo "Claims are draft PRs: ship open at the start" ;;
   "gh api") if [[ "$*" == *git/ref/heads* ]]; then cat "${f("ref-sha")}" 2>/dev/null || echo abc123
     elif [[ "$*" == *"/pulls/"*"/files"* ]]; then # the paginated files list (#1339): F <path>, then P <old path> for a rename
-      sed "s/^/F\t/" "${f("pr-files")}" 2>/dev/null; sed "s/^/P\t/" "${f("pr-renames")}" 2>/dev/null; true
+      sed "s/^/F\t/" "${f("pr-files")}" 2>/dev/null; sed "s/^/P\t/" "${f("pr-renames")}" 2>/dev/null; sed "s/^/A\t/" "${f("pr-added")}" 2>/dev/null; true
     elif [[ "$*" == *"/compare/"* ]]; then cat "${f("compare")}" 2>/dev/null || echo ahead
     else cat "${f("subs")}" 2>/dev/null; fi ;;
 esac
@@ -94,7 +94,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc"]) rmSync(f(n), { force: true });
+  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-added", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -704,6 +704,27 @@ test("land (D23): a PR with no review comment is refused before it merges", () =
   expect(r.code).toBe(1);
   expect(r.out).toContain("ship: FAILED at review");
   expect(merged()).toBe(false);
+});
+
+test("land (#1392): a spec verdict still needs the review comment; only skip goes without", () => {
+  writeFileSync(f("verdict"), "spec: skills, rules, agents or agent docs, and no code\n");
+  writeFileSync(f("pr-files"), ".claude/skills/x/SKILL.md\n");
+  reviewed("just a note");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("ship: FAILED at review");
+  expect(merged()).toBe(false);
+});
+
+test("land (Q-1392-1): a file the PR adds reaches review-model.ts as --added; an edited one doesn't", () => {
+  reviewOn();
+  writeFileSync(f("pr-files"), ".claude/skills/new/SKILL.md\n.claude/skills/old/SKILL.md\n");
+  writeFileSync(f("pr-added"), ".claude/skills/new/SKILL.md\n");
+  reviewed(clean());
+  run(["land", "77"]);
+  const line = calls().find((l) => l.startsWith("review-model"))!;
+  expect(line).toContain("--added .claude/skills/new/SKILL.md");
+  expect(line).not.toContain("--added .claude/skills/old/SKILL.md");
 });
 
 test("land (D23): a review comment lets it merge; a skip verdict needs none", () => {

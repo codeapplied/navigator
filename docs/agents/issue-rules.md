@@ -24,3 +24,14 @@ Every open issue sits on the `Navigator` board; inside a family, the order of su
 - **The VM map**: a change that adds, removes or renames a VM part (a skill, agent, rule, hook, script, helper, plugin, MCP server or repo `docs/vm-anatomy.md` lists) runs `bun scripts/vm-anatomy.ts --write` and updates the map's drawings in the same PR; a `~/.claude` change, in a navigator PR the same day. `stop-check.sh` shows a notice once per chat while the map is behind (#501).
 
 (Milestones, Labels and Domain docs stay in `AGENTS.md`.)
+
+## Review tiers
+
+Each PR's review fits its risk (#1391 D1, #1392): `bun scripts/review-model.ts` gives each changed file a tier, and the PR takes the highest one, so a mixed PR gets the fuller review. The script holds the lists, each entry tested; the Review steps are in `docs/agents/github.md`, Review.
+
+| Verdict | When every file is… | Review |
+|---|---|---|
+| `skip:` | a note (`docs/research`, `docs/slips`, `references`, `docs/audits`; markdown, text, PDF and image files only: a script or a data file a script reads is not a note), the generated `docs/README.md` (a test checks it on every CI run), `CONTEXT.md`, or `docs/pet-projects.md` | tests only; `ship land` needs no review comment (#1391 D2) |
+| `spec:` | edits to existing markdown in navigator's `.claude/` skills, rules and agents (claude-config's at its root), `CLAUDE.md`, `AGENTS.md` or `docs/agents/` (not the piece cards, which a script reads), plus any `skip:` files | the spec finder and the checker, on Sonnet: tests can't read meaning (#1391 D4) |
+| `sonnet:` | anything else: code, any other doc, a new skill, rule or agent file (#1392 D1) | both finders and the checker, on Sonnet |
+| `opus:` | any one file in a protected place (the script's `RISKY` list, the review and its gate included) | both finders and the checker, on Opus |

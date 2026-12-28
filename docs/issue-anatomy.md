@@ -26,7 +26,7 @@ flowchart TD
   Body --> Pane["🤖 yaarjoy-navi-issue-watch:<br/>issue-window.sh open, worktree + pane"]
   Pane -. parent .-> Watch["🤖 issue-window.sh watch"]
   Pane --> Build["🤖 build: commit per step, tick boxes"]
-  Build --> Review["🤖 bun test, review-model.ts,<br/>two finders, then the checker"]
+  Build --> Review["🤖 bun test, review-model.ts tier,<br/>finders, then the checker"]
   Review --> PR["🤖 ship open / ship land<br/>🐙 test check, auto-merge"]
   PR --> Merge["🐙 merge closes issue → Done"]
   Merge --> Map["🤖 yaarjoy-navi-issue-close:<br/>change map, milestone check"]

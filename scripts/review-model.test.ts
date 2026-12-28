@@ -1,6 +1,8 @@
 import { test, expect } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
-import { pickModel, rulePlaces, RISKY, NOT_FILES } from "./review-model";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pickModel, parseArgs, rulePlaces, RISKY, NOT_FILES, AUTO } from "./review-model";
 
 const RULE = "/home/joy/.claude/rules/safe-execution.md";
 
@@ -29,6 +31,13 @@ test("each risky place picks opus and names the file", () => {
     ["navi-claude/managed-settings.json", "the deny and ask rules"],
     ["scripts/vm/gh-app", "gh-app"],
     ["scripts/vm/navi-keys.sudoers", "the keys account"],
+    [".claude/agents/yaarjoy-navi-pr-review.md", "the review and its gate"],
+    ["agents/yaarjoy-navi-pr-check.md", "the review and its gate"],
+    ["scripts/review/guard.ts", "the review and its gate"],
+    ["scripts/review/read.sh", "the review and its gate"],
+    ["scripts/review/read.ts", "the review and its gate"],
+    ["scripts/review-model.ts", "the review and its gate"],
+    ["scripts/review-comment.ts", "the review and its gate"],
   ];
   for (const [file, place] of cases) {
     const out = pickModel(["README.md", file]);
@@ -42,8 +51,106 @@ test("ordinary code and docs pick sonnet; tests beside a helper don't count as t
   expect(pickModel(["scripts/vm/gh-app.test.ts", "scripts/vm/issue-window.sh"])).toStartWith("sonnet: ");
 });
 
-test("notes only skip the review; notes plus anything else don't", () => {
-  expect(pickModel(["docs/research/x.md", "docs/slips/2026-w42.md", "references/a/text.md"])).toStartWith("skip: notes only");
-  expect(pickModel(["docs/research/x.md", "CLAUDE.md"])).toStartWith("sonnet: ");
+test("skip: every entry on the auto-stamp list, alone or together", () => {
+  const cases: [string, string][] = [
+    ["docs/research/x.md", "notes"],
+    ["docs/slips/2026-w42.md", "notes"],
+    ["references/a/text.md", "notes"],
+    ["docs/audits/reorg-2026-12-03/DIAGNOSIS.md", "notes"],
+    ["docs/README.md", "a generated map"],
+    ["CONTEXT.md", "CONTEXT.md"],
+    ["docs/pet-projects.md", "a plain doc"],
+  ];
+  for (const [file, kind] of cases) expect(pickModel([file])).toBe(`skip: ${kind} only`);
+  expect(new Set(cases.map(([, k]) => k))).toEqual(new Set(AUTO.map((p) => p.place)));
+  expect(pickModel(cases.map(([f]) => f))).toBe("skip: notes, a generated map, CONTEXT.md, a plain doc only");
   expect(pickModel([])).toStartWith("skip: ");
+});
+
+test("not on the auto-stamp list: hand-written maps, docs agents follow, look-alike paths", () => {
+  for (const f of ["docs/vm-anatomy.md", "docs/issue-anatomy.md", "docs/fit-playbook.md", "docs/resume-pipeline.md",
+    "docs/vm-setup.md", "docs/specs/x.md", "docs/archive/gig/freelance.md", "scripts/references/x.ts", "sub/CONTEXT.md", "docs/research.md",
+    "docs/audits/reorg-2026-12-03/replay/run.sh", "docs/audits/reorg-2026-12-03/tools/inventory.ts", "docs/research/gtm-engineer-corpus/corpus-fetch.ts",
+    "docs/audits/tooling/themes.json", "references/a/rows.csv", "docs/research/x.svg", "docs/azure-vm-guide.html"])
+    expect(pickModel([f])).toBe("sonnet: no protected place touched");
+});
+
+test("spec: skills, rules, agents, CLAUDE.md, AGENTS.md and docs/agents, in navigator and in claude-config", () => {
+  for (const f of [".claude/skills/yaarjoy-navi-write/SKILL.md", ".claude/rules/live-databases.md", ".claude/agents/whats-waiting.md",
+    "CLAUDE.md", "AGENTS.md", ".claude/CLAUDE.md", "docs/agents/github.md", "docs/agents/triage-labels.md",
+    "skills/yaarjoy-git/SKILL.md", "rules/safe-execution.md", "agents/Explore.md"])
+    expect(pickModel([f])).toStartWith("spec: ");
+});
+
+test("spec: only the real instruction folders; piece cards, which a script reads, are code", () => {
+  for (const f of ["docs/agents/pieces/dossier.md", "scripts/x/rules/prompt.md", "inbox/agents/note.md", "resume/skills/list.md",
+    "plugins/catch-tray/CLAUDE.md", "plugins/x/skills/y/SKILL.md"])
+    expect(pickModel([f])).toBe("sonnet: no protected place touched");
+});
+
+test("spec: a script inside a skill, rule or agent folder is code", () => {
+  expect(pickModel([".claude/skills/x/SKILL.md", ".claude/skills/x/run.ts"])).toBe("sonnet: no protected place touched");
+  expect(pickModel(["skills/x/helper.sh"])).toBe("sonnet: no protected place touched");
+  expect(pickModel(["docs/agents/x.json"])).toBe("sonnet: no protected place touched");
+});
+
+test("a mixed PR takes the fuller tier: skip < spec < sonnet < opus", () => {
+  expect(pickModel(["docs/research/x.md", ".claude/skills/x/SKILL.md"])).toStartWith("spec: ");
+  expect(pickModel(["CONTEXT.md", "CLAUDE.md"])).toStartWith("spec: ");
+  expect(pickModel([".claude/skills/x/SKILL.md", "scripts/disk-space.ts"])).toBe("sonnet: no protected place touched");
+  expect(pickModel(["docs/research/x.md", "scripts/disk-space.ts"])).toBe("sonnet: no protected place touched");
+  expect(pickModel(["rules/safe-execution.md", "hooks/stop-check.sh"])).toStartWith("opus: ");
+  expect(pickModel(["docs/research/x.md", "settings.json"])).toStartWith("opus: ");
+});
+
+// The script's own file list (no arguments), in a throwaway repo: a moved file counts at its old place too,
+// as ship land counts it, so moving a protected file into a skill folder keeps the Opus review (review of PR #1395).
+test("a renamed file counts at its old place: moving a hook into rules/ still picks opus", () => {
+  const dir = mkdtempSync(join(tmpdir(), "review-model-"));
+  const git = (...a: string[]) => { const r = Bun.spawnSync(["git", "-C", dir, ...a]); if (r.exitCode !== 0) throw new Error(r.stderr.toString()); };
+  try {
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "t@example.invalid"); git("config", "user.name", "t");
+    mkdirSync(join(dir, "hooks"));
+    writeFileSync(join(dir, "hooks", "guard.md"), "a hook's notes\n".repeat(20));
+    git("add", "."); git("commit", "-qm", "base");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    mkdirSync(join(dir, "rules"));
+    git("mv", "hooks/guard.md", "rules/guard.md"); git("commit", "-qm", "move");
+    const out = Bun.spawnSync(["bun", join(import.meta.dir, "review-model.ts")], { cwd: dir });
+    expect(out.stdout.toString()).toStartWith("opus: touches ~/.claude/hooks (hooks/guard.md)");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Q-1392-1 (job seeker, "A"): a new instruction file gets the full review; only edits to existing ones get spec:.
+test("a new skill, rule or agent file picks sonnet; an edit to an existing one stays spec:", () => {
+  expect(pickModel([".claude/skills/old/SKILL.md"], [])).toStartWith("spec: ");
+  expect(pickModel([".claude/skills/new/SKILL.md", ".claude/skills/old/SKILL.md"], [".claude/skills/new/SKILL.md"]))
+    .toBe("sonnet: adds a new instruction file (.claude/skills/new/SKILL.md)");
+  expect(pickModel(["rules/new.md"], ["rules/new.md"])).toStartWith("sonnet: adds a new instruction file");
+  expect(pickModel(["docs/research/new.md", ".claude/rules/x.md"], ["docs/research/new.md"])).toStartWith("spec: ");
+  expect(pickModel(["docs/research/new.md"], ["docs/research/new.md"])).toBe("skip: notes only");
+  expect(parseArgs(["a.md", "--added", "b.md"])).toEqual({ files: ["a.md", "b.md"], added: ["b.md"] });
+  expect(() => parseArgs(["--added"])).toThrow();
+});
+
+test("with no arguments a new skill in the branch picks sonnet, an edited one spec:", () => {
+  const dir = mkdtempSync(join(tmpdir(), "review-model-"));
+  const git = (...a: string[]) => { const r = Bun.spawnSync(["git", "-C", dir, ...a]); if (r.exitCode !== 0) throw new Error(r.stderr.toString()); };
+  const pick = () => Bun.spawnSync(["bun", join(import.meta.dir, "review-model.ts")], { cwd: dir }).stdout.toString().trim();
+  try {
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "t@example.invalid"); git("config", "user.name", "t");
+    mkdirSync(join(dir, ".claude", "skills", "old"), { recursive: true });
+    writeFileSync(join(dir, ".claude", "skills", "old", "SKILL.md"), "old\n");
+    git("add", "."); git("commit", "-qm", "base");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    writeFileSync(join(dir, ".claude", "skills", "old", "SKILL.md"), "old, reworded\n");
+    git("commit", "-qam", "edit");
+    expect(pick()).toStartWith("spec: ");
+    mkdirSync(join(dir, ".claude", "skills", "new"));
+    writeFileSync(join(dir, ".claude", "skills", "new", "SKILL.md"), "new\n");
+    git("add", "."); git("commit", "-qm", "add");
+    expect(pick()).toBe("sonnet: adds a new instruction file (.claude/skills/new/SKILL.md)");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

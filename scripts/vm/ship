@@ -52,7 +52,7 @@ CLAIMS=${SHIP_CLAIMS:-bun $HERE/claims.ts}      # every claim: #<n> TAB PR #<p> 
 SLUG=${SHIP_SLUG:-bun $HERE/tab-name.ts slug}   # a title's slug, by tab-name.ts's word rule
 CONFIG_REPO=codeapplied/claude-config
 TESTS=${SHIP_TESTS:-bun $HERE/ship-tests.ts}                     # the tests a change touches (#1326 D20)
-REVIEW_MODEL=${SHIP_REVIEW_MODEL:-bun $HERE/../review-model.ts}  # `skip: ...`, `sonnet: ...` or `opus: ...` for the PR's files
+REVIEW_MODEL=${SHIP_REVIEW_MODEL:-bun $HERE/../review-model.ts}  # `skip: ...`, `spec: ...`, `sonnet: ...` or `opus: ...` for the PR's files; all but skip need the review comment
 BOXES=${SHIP_BOXES:-bun $HERE/../open-boxes.ts}                  # `--issue <n>`: prints unticked boxes, exit 1
 CHANGE_MAP=${SHIP_CHANGE_MAP:-bun $HERE/../change-map.ts}        # <issue>: the change map's facts
 DRIFT=${SHIP_DRIFT:-bun $HERE/helper-drift.ts}                   # <repo>: installed helper copies behind origin/main (#1327)
@@ -281,15 +281,18 @@ $out"
 # A PR needs the fresh-eyes review on record, unless review-model.ts says skip (#1326 D23, D24), and the review
 # must cover the head commit land read first (#1339): a review of an older head says nothing about later commits.
 check_review() { # <pr> <head>
-  local list files count verdict comments out rc
+  local list files added count verdict comments out rc
   # The paginated files list (gh pr view stops at 100), with a renamed file's old path too: moving a protected file
   # out of its place must still pick the review model that place needs (security review of #1337). A list shorter
   # than changedFiles is no list (security review of #1326).
-  list=$("$GH" gh api --paginate "repos/$slug/pulls/$1/files" --jq '.[] | "F\t\(.filename)", (if .previous_filename then "P\t\(.previous_filename)" else empty end)' 2>&1) || fail "read PR #$1's files" "$list"
+  list=$("$GH" gh api --paginate "repos/$slug/pulls/$1/files" --jq '.[] | "F\t\(.filename)", (if .previous_filename then "P\t\(.previous_filename)" else empty end), (if .status == "added" or .status == "renamed" or .status == "copied" then "A\t\(.filename)" else empty end)' 2>&1) || fail "read PR #$1's files" "$list"
   count=$(gh pr view "$1" --json changedFiles --jq .changedFiles 2>&1) || fail "read PR #$1" "$count"
   [ "$(grep -c $'^F\t' <<<"$list")" = "$count" ] || fail "review" "PR #$1 changes $count files but GitHub listed $(grep -c $'^F\t' <<<"$list"), so the review verdict can't be read from the list. Split the PR, or ask the job seeker"
   files=$(cut -f2- <<<"$list" | sort -u)
-  verdict=$($REVIEW_MODEL $files 2>&1) || fail "read the review verdict" "$verdict"
+  # A file the PR creates (a rename's new path too) goes as --added: a new instruction file gets the full review,
+  # not spec: (Q-1392-1), the same as review-model.ts reads from git with --no-renames --diff-filter=A.
+  added=$(grep $'^A\t' <<<"$list" | cut -f2- | sed 's/^/--added /')
+  verdict=$($REVIEW_MODEL $files $added 2>&1) || fail "read the review verdict" "$verdict"
   [[ "$verdict" == *:* ]] || fail "read the review verdict" "unexpected output: $verdict"
   if [[ "$verdict" == skip:* ]]; then say "no review needed ($verdict)"; REVIEW_NOTE="no review needed: ${verdict#skip: }"; return 0; fi
   # Only the reviewer's own account counts: anyone else's comment holding the same words is no review (security review of #1326).
