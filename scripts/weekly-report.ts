@@ -184,7 +184,11 @@ function precisionPart(sinceDate: string): Part {
   try {
     const j = JSON.parse(sh([GH, "gh", "pr", "list", "--state", "merged", "--search", `merged:>=${sinceDate}`, "--json", "number,comments", "--limit", "100"]));
     const bodies = j.flatMap((p: { comments: { body: string }[] }) => p.comments.map((c) => c.body));
-    return { title: PARTS[2], body: precisionLines(precision(bodies)) };
+    // Each finder's finds and how many were real, from review_findings (#1382 D6), beside the stamp count.
+    let finders: string[];
+    try { finders = sh([bun, `${here}/review/findings.ts`, "stats", "--since", sinceDate]).trimEnd().split("\n"); }
+    catch (e) { finders = [`Finders: unavailable: ${(e as Error).message.split("\n")[0]}`]; }
+    return { title: PARTS[2], body: [...precisionLines(precision(bodies)), "", ...finders] };
   } catch (e) { return { title: PARTS[2], body: [], error: (e as Error).message }; }
 }
 

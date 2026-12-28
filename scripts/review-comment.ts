@@ -1,4 +1,4 @@
-// The PR review comment (#535): built from the yaarjoy-navi-pr-review report, checked before posting,
+// The PR review comment (#535): built from the checker's report (yaarjoy-navi-pr-check, #1382), checked before posting,
 // and the decision stamp once settled. The job seeker reads one line or one question; code details sit
 // in a fold for Claude. A bug is Claude's to fix; only a choice (what the job seeker gets, pays or
 // risks) asks them, as a choice (way A, rule each:N, one box per answer). The first layout, with a
