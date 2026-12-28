@@ -38,10 +38,13 @@ The dispatch gives you:
 1. Read `snapshot`. List each issue's **Done when** boxes, numbered from 1 in
    the order they appear, and its **Decisions** and `Reverses #A` lines.
 2. Read the whole diff. Read a changed file in full where a hunk depends on
-   code outside it.
+   code outside it. When the diff changes a Resume, do step 5 next, while
+   the Bullets are fresh, then steps 3 and 4.
 3. **Done-when**: give each box one verdict.
    - **met**: the diff does it, or a record shows it (a PR description line,
-     an issue comment, a test the diff adds).
+     an issue comment, a test the diff adds). A box that names where its
+     record goes ("posted on #848") is met by a record there: the snapshot
+     holds each issue a box names.
    - **pending**: what is left is housekeeping the builder does before
      `ship land`, which refuses an unticked box: a tick, a pointer comment, a
      change map, or a `bun test` run, which the required `test` check makes.

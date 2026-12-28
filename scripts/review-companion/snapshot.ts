@@ -32,13 +32,27 @@ export function bodyAt(issue: IssueRecord, asOf: string): string {
   throw new Error(`#${issue.number}: no version of the body before ${asOf}`);
 }
 
-export function render(prNumber: number, prBody: string, issues: IssueRecord[], asOf: string): string {
+// The issues a Done-when box names ("posted on #848", "its report on #865"): a box's record often sits there, and
+// without them the companion reads a posted result as missing (the 2026-12-27 run: 14 of 18 false alarms, pr-885).
+export function boxIssues(body: string, own: number[]): number[] {
+  const boxes = body.split(/\r?\n/).filter((l) => /^\s*- \[[ xX]\]/.test(l));
+  const refs = boxes.flatMap((l) => [...l.matchAll(/(?<![\w/])#(\d+)\b/g)].map((m) => Number(m[1])));
+  return [...new Set(refs)].filter((n) => !own.includes(n));
+}
+
+function issueBlock(i: IssueRecord, asOf: string, heading: string): string[] {
   const t = Date.parse(asOf);
+  const parts = [`## ${heading} #${i.number}: ${i.title}`, "", bodyAt(i, asOf).trim(), ""];
+  for (const c of i.comments.nodes.filter((c) => Date.parse(c.createdAt) < t)) parts.push(`### Comment by ${c.author?.login ?? "ghost"}, ${c.createdAt}`, "", c.body.trim(), "");
+  return parts;
+}
+
+export function render(prNumber: number, prBody: string, issues: IssueRecord[], asOf: string, named: IssueRecord[] = []): string {
   const parts = [`# Snapshot as of ${asOf}`, "", `## PR #${prNumber} description`, "", prBody.trim(), ""];
-  for (const i of issues) {
-    parts.push(`## Issue #${i.number}: ${i.title}`, "", bodyAt(i, asOf).trim(), "");
-    const cs = i.comments.nodes.filter((c) => Date.parse(c.createdAt) < t);
-    for (const c of cs) parts.push(`### Comment by ${c.author?.login ?? "ghost"}, ${c.createdAt}`, "", c.body.trim(), "");
+  for (const i of issues) parts.push(...issueBlock(i, asOf, "Issue"));
+  for (const i of named) {
+    try { parts.push(...issueBlock(i, asOf, "Named in a Done-when box: issue")); }
+    catch { parts.push(`## Named in a Done-when box: issue #${i.number}: not yet filed at ${asOf}`, ""); }
   }
   return parts.join("\n");
 }
@@ -67,7 +81,10 @@ export function fetchPrBody(n: number): string {
 export function write(name: string, pr: number, asOf: string, issues: number[]): string {
   const file = join(DIR, "snapshots", `${name}.md`);
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, render(pr, fetchPrBody(pr), issues.map(fetchIssue), asOf));
+  const own = issues.map(fetchIssue);
+  // A number that is a pull request, not an issue, has no issue record: skipped, named in a line instead.
+  const named = [...new Set(own.flatMap((i) => boxIssues(bodyAt(i, asOf), issues)))].flatMap((n) => { try { return [fetchIssue(n)]; } catch { return []; } });
+  writeFileSync(file, render(pr, fetchPrBody(pr), own, asOf, named));
   return file;
 }
 

@@ -112,7 +112,14 @@ if (import.meta.main) {
   const done = new Set(kept.map((r) => `${r.case}#${r.rep}`));
   const queue = cases.flatMap((c) => Array.from({ length: reps }, (_, i) => ({ c, rep: i + 1 }))).filter((j) => !done.has(`${j.c.name}#${j.rep}`));
   if (cont) console.log(`continue: ${kept.length} finished reviews kept from ${cont}`);
-  console.log(`run: ${cases.length} cases x ${reps} reviews = ${queue.length} reviews, ${jobs} at a time, on ${model}`);
+  console.log(`run: ${cases.length} cases x ${reps} reviews, ${queue.length} to run, ${jobs} at a time, on ${model}`);
+  // Saved after every review, so a stop (a limit, Ctrl+C) keeps every finished one for --continue (the 2026-12-28 stop
+  // kept only 10 counts in the pane).
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const resultsDir = join(DIR, "results");
+  mkdirSync(resultsDir, { recursive: true });
+  const resultsFile = join(resultsDir, `${stamp}.json`);
+  const save = () => writeFileSync(resultsFile, JSON.stringify({ model, reps, results }, null, 2));
   const results: (Review & { text?: string })[] = [...kept];
   let stopped = "";
   const worker = async () => {
@@ -120,6 +127,7 @@ if (import.meta.main) {
       const r = await reviewOnce(job.c, job.rep, model, systemFile);
       if (!r.ok && LIMIT.test(r.error ?? "")) { stopped = r.error!; queue.length = 0; }
       results.push(r);
+      save();
       const s = r.scored;
       console.log(`${r.case} rep ${r.rep}: ${r.ok ? `caught ${s!.caught.length}/${job.c.expected.length}, extras ${s!.extras.length}` : `failed: ${r.error}`} ($${(r.costUsd ?? 0).toFixed(2)})`);
     }
@@ -128,10 +136,7 @@ if (import.meta.main) {
   rmSync(sysDir, { recursive: true, force: true });
   if (stopped) console.log(`\nstopped at the usage limit: ${stopped}\nrun again with --continue <this run's results file> once the limit resets`);
 
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const resultsDir = join(DIR, "results");
-  mkdirSync(resultsDir, { recursive: true });
-  writeFileSync(join(resultsDir, `${stamp}.json`), JSON.stringify({ model, reps, results }, null, 2));
+  save();
   console.log("\n" + report(cases, results));
   console.log(`\nsaved: .claude/code-review/companion/results/${stamp}.json`);
 }

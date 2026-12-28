@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkCase, loadCases, type Case } from "./cases.ts";
 import { parse, report, score } from "./score.ts";
-import { bodyAt, render, type IssueRecord } from "./snapshot.ts";
+import { bodyAt, boxIssues, render, type IssueRecord } from "./snapshot.ts";
 import { agentPrompt, ALLOWED, claudeArgs, failure, LIMIT, READ } from "./run.ts";
 import { checkPath, gitArgs, main as readMain, safeEnv } from "./read.ts";
 
@@ -31,6 +31,17 @@ describe("snapshot", () => {
     expect(bodyAt(issue1332, "2026-12-26T13:23:00Z")).toBe(BOXES_OPEN);
     expect(bodyAt(issue1332, "2026-12-26T13:24:00Z")).toBe(BOXES_TICKED);
     expect(bodyAt(issue1332, "2026-12-27T00:00:00Z")).toContain("Reverses #340");
+  });
+  test("the issues a box names are found, from issue 861's real boxes (pr-885's false alarms)", () => {
+    const body = [
+      "**Done when**",
+      "- [ ] Replay of 27 Oct to 10 Nov from the raw saved chats (`~/.claude/projects/*.jsonl`), before and after the Question system: questions the relay would close, removed, grouped, routed, minutes saved; posted on #848",
+      "- [ ] Live run: #871's 10 ticks count as acted (its report on #865); one tick made by the bot on test issue #879 is refused, shown from GitHub's record",
+      "- [x] Red team: its log posted on #852",
+      "Related: #900 (outside the boxes)",
+      "- [ ] Check: `bun scripts/relay/audit.ts --days 14` reports no unmatched answer, and `bun test` passes; see issue-861 and codeapplied/navigator#861",
+    ].join("\n");
+    expect(boxIssues(body, [861])).toEqual([848, 871, 865, 879, 852]);
   });
   test("an edit at the exact cutoff is left out", () => {
     expect(bodyAt(issue1332, "2026-12-26T13:24:05Z")).toBe(BOXES_TICKED);
