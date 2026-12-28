@@ -365,9 +365,29 @@ restore_body() { # <pr> <body>
   local o; o=$(gh pr edit "$1" --body "$2" 2>&1) || say "WARNING: could not put PR #$1's description back: $o"
 }
 
-# Undoes the strip edit when the run stops before a new map is written: the old map stays until a run replaces it.
+# Undoes the strip edit when the run stops before a new map is written. The old map goes back neutralised, never as it
+# was: a closing word it held must not return with it (security review of PR #1384 at 0eee10a, #1386).
 unstrip() { # <pr> <base> <old>
-  [ "$2" = "$3" ] || restore_body "$1" "$3"
+  [ "$2" = "$3" ] && return 0
+  local section; section=$(awk '/^<!-- change-map -->\r?$/{skip=1; next} /^<!-- \/change-map -->\r?$/{skip=0; next} skip{print}' <<<"$3" | neutralise)
+  restore_body "$1" "$2"$'\n\n'"<!-- change-map -->"$'\n'"$section"$'\n'"<!-- /change-map -->"
+}
+
+# GitHub updates a PR's closing issues a moment after its description changes: a read 1 s after an edit still
+# showed the old set, and one at 2 s the new (PR #1384, 2026-12-28). So the set is read after SETTLE seconds, then
+# again every 2 s until two reads agree (at most 10). Prints the set; exit 1 with the error on a failed read.
+SETTLE=${SHIP_SETTLE:-3}
+closing_set() { # <pr>
+  local a b i
+  sleep "$SETTLE"
+  a=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || { echo "$a"; return 1; }
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    sleep "$(( SETTLE > 0 ? 2 : 0 ))"
+    b=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || { echo "$b"; return 1; }
+    [ "$(sort <<<"$a")" = "$(sort <<<"$b")" ] && { echo "$b"; return 0; }
+    a=$b
+  done
+  echo "the closing issues kept changing for $(( SETTLE + 20 ))s"; return 1
 }
 
 # The change map goes into the PR description before the merge, and the issue links to it (#1326 D31, changing #446).
@@ -378,11 +398,16 @@ write_change_map() { # <pr>
   old=$(gh pr view "$1" --json body --jq .body 2>&1) || fail "read PR #$1" "$old"
   # The baseline is the description without a map an earlier run wrote (#1339): a map left behind could already hold
   # a closing word, and reading the closing set with it in would take the injected issue as one the PR always closed.
+  # A start line with no end line would cut the rest of the description away: stop before any edit (review of PR #1384).
+  [ "$(grep -cE $'^<!-- change-map -->\r?$' <<<"$old")" = "$(grep -cE $'^<!-- /change-map -->\r?$' <<<"$old")" ] \
+    || fail "change map" "PR #$1's description has a '<!-- change-map -->' line with no matching '<!-- /change-map -->' (or the other way round), so the old map can't be cut out safely. Fix the description with gh pr edit, then run ship land $1 again"
   base=$(awk '/^<!-- change-map -->\r?$/{skip=1} !skip{print} /^<!-- \/change-map -->\r?$/{skip=0}' <<<"$old")
   if [ "$base" != "$old" ]; then
     out=$(gh pr edit "$1" --body "$base" 2>&1) || fail "change map" "could not take the old map out of PR #$1's description: $out"
+    closing=$(closing_set "$1") || { unstrip "$1" "$base" "$old"; fail "read PR #$1" "$closing"; }
+  else
+    closing=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$closing"
   fi
-  closing=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$closing"
   if [ -z "$closing" ]; then
     grep -qE '^## Change map' <<<"$base" || fail "change map" "PR #$1 closes no issue, so it is a small change and its description needs a '## Change map' section (a table of what changed, with the undo). Add it with gh pr edit, then run ship land $1 again"
     return 0
@@ -399,7 +424,7 @@ write_change_map() { # <pr>
   # The map holds issue and PR titles, which anyone may word: a `Closes #n` in one would change what the merge closes
   # after the boxes were checked (security review of #1326). neutralise breaks those words; the closing set must
   # still be the same after the edit, and when it is not (or can't be read) the description goes back to $base (#1339).
-  if ! after=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1); then
+  if ! after=$(closing_set "$1"); then
     restore_body "$1" "$base"; fail "read PR #$1" "$after (the description was put back without the map)"
   fi
   if [ "$(sort <<<"$after")" != "$(sort <<<"$closing")" ]; then

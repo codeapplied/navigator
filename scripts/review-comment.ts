@@ -8,7 +8,8 @@
 // Every comment and stamp ends with one marker line naming the commit it covers (#1339), so ship land can refuse a
 // review of an older head, and gh-app can read it (#1345):
 //   <!-- review pr=<n> head=<40-hex sha> hold=<n,n|none> -->        the review; hold = the findings that hold the merge
-//   <!-- review-stamp pr=<n> head=<40-hex sha> settles=<n,n> -->     a decision stamp; head = the PR head it settles
+//   <!-- review-stamp pr=<n> head=<40-hex sha> settles=<n:verb,...> -->  a decision stamp; verb fixed|kept|chose; head =
+//                                                                       the PR head it was posted on
 // Only the last line of a comment is read as a marker, so a marker quoted in a finding's diff never counts.
 //
 // Run: bun scripts/review-comment.ts build <pr> --head <sha> --what "<what the PR does>" < report.md
@@ -41,9 +42,9 @@ const FIELDS = ["Mark", "Kind", "Blocks merge", "Plain words", "Why it matters",
 export function parseReport(report: string): Finding[] {
   if (/^\s*review: no findings\s*$/m.test(report) && !/^###\s/m.test(report)) return [];
   const parts = report.split(/^###\s+/m).slice(1);
-  const seen = new Set<string>();
+  const seen = new Set<number>();
   return parts.map((part) => {
-    const head = part.split("\n")[0].match(/^(\d+)\.\s*(🔴|🟡|🟣)\s*(.+)$/u);
+    const head = part.split("\n")[0].match(/^([1-9]\d*)\.\s*(🔴|🟡|🟣)\s*(.+)$/u);
     if (!head) throw new Error(`a finding's heading must read '### <n>. <🔴|🟡|🟣> <title>': ${part.split("\n")[0]}`);
     const field = (name: string, needed = true) => {
       const m = part.match(new RegExp(`^- ${name.replace(/[?]/g, "\\?")}:[ \\t]*(.*)$`, "m"));
@@ -52,10 +53,13 @@ export function parseReport(report: string): Finding[] {
     };
     for (const f of FIELDS) field(f);
     // A repeated number would collapse two findings into one hold, so a stamp on one settled both (#1386).
-    if (seen.has(head[1])) throw new Error(`finding number ${head[1]} is used twice`);
-    seen.add(head[1]);
+    if (seen.has(Number(head[1]))) throw new Error(`finding number ${head[1]} is used twice`);
+    seen.add(Number(head[1]));
+    if (!field("Mark").startsWith(head[2])) throw new Error(`finding ${head[1]}'s Mark '${field("Mark")}' does not match its heading's ${head[2]}`);
     // Blocks merge is read exactly, and a 🔴 always holds the merge: anything else is a broken report, never a pass (#1386).
-    const blocksWord = field("Blocks merge").match(/^(yes|no)\b/i)?.[1].toLowerCase();
+    // Only a bare "no" reads as no; "yes" may carry words after it, since it is the answer that holds.
+    const bm = field("Blocks merge").match(/^(?:(yes)\b.*|(no)\.?)$/i);
+    const blocksWord = bm ? (bm[1] ? "yes" : "no") : undefined;
     if (!blocksWord) throw new Error(`finding ${head[1]}'s Blocks merge is yes or no, not '${field("Blocks merge")}'`);
     if (head[2] === "🔴" && blocksWord === "no") throw new Error(`finding ${head[1]} is 🔴 fix before merge, so Blocks merge is yes`);
     const kind = field("Kind").toLowerCase();
@@ -175,21 +179,28 @@ export function build(pr: number, what: string, findings: Finding[], date: strin
 // The marker on a comment's last line, or null. Anything above the last line is never read as one.
 export type Marker =
   | { kind: "review"; pr: number; head: string; hold: number[] }
-  | { kind: "stamp"; pr: number; head: string; settles: number[] };
+  | { kind: "stamp"; pr: number; head: string; settles: { n: number; verb: Verb }[] };
+export type Verb = "fixed" | "kept" | "chose";
 const nums = (s: string) => (s === "none" ? [] : s.split(",").map(Number));
 export function markerOf(body: string): Marker | null {
   const last = body.replace(/\r\n/g, "\n").trimEnd().split("\n").pop() ?? "";
-  let m = last.match(/^<!-- review pr=(\d+) head=([0-9a-f]{40}) hold=(none|\d+(?:,\d+)*) -->$/);
+  let m = last.match(/^<!-- review pr=(\d+) head=([0-9a-f]{40}) hold=(none|[1-9]\d*(?:,[1-9]\d*)*) -->$/);
   if (m) return { kind: "review", pr: Number(m[1]), head: m[2], hold: nums(m[3]) };
-  m = last.match(/^<!-- review-stamp pr=(\d+) head=([0-9a-f]{40}) settles=(\d+(?:,\d+)*) -->$/);
-  if (m) return { kind: "stamp", pr: Number(m[1]), head: m[2], settles: nums(m[3]) };
+  m = last.match(/^<!-- review-stamp pr=(\d+) head=([0-9a-f]{40}) settles=([1-9]\d*:(?:fixed|kept|chose)(?:,[1-9]\d*:(?:fixed|kept|chose))*) -->$/);
+  if (m) return { kind: "stamp", pr: Number(m[1]), head: m[2], settles: m[3].split(",").map((x) => ({ n: Number(x.split(":")[0]), verb: x.split(":")[1] as Verb })) };
   return null;
 }
 
-// The findings a built comment says hold the merge, read from its Details fold (one line under each heading).
+// Each finding heading in a built comment with the status line under it (null when that line is missing or broken).
+function headingsOf(comment: string) {
+  return [...comment.matchAll(/^### (\d+)\. (🔴|🟡|🟣) .*(?:\n(.*))?$/gmu)].map((m) => {
+    const st = (m[3] ?? "").match(/^(🔴|🟡|🟣) [^·\n]+ · (bug|choice) · (blocks|does not block) the merge$/u);
+    return { raw: m[1], n: Number(m[1]), mark: m[2], status: st ? { mark: st[1], kind: st[2], blocks: st[3] === "blocks" } : null };
+  });
+}
+// The findings a built comment says hold the merge: every blocking bug and every choice.
 function holdsInComment(comment: string): number[] {
-  return [...comment.matchAll(/^### (\d+)\. (?:🔴|🟡|🟣) .*\n(?:🔴|🟡|🟣) [^·\n]+ · (bug|choice) · (blocks|does not block) the merge$/gmu)]
-    .filter((m) => m[2] === "choice" || m[3] === "blocks").map((m) => Number(m[1]));
+  return headingsOf(comment).filter((h) => h.status && (h.status.kind === "choice" || h.status.blocks)).map((h) => h.n);
 }
 
 // The parts every review comment must hold; returns what is missing.
@@ -213,9 +224,14 @@ export function check(comment: string): string[] {
     return missing;
   }
   if (!findings) missing.push("at least one '### <n>. <mark>' finding");
-  const numbers = [...comment.matchAll(/^### (\d+)\. (?:🔴|🟡|🟣) /gmu)].map((m) => m[1]);
-  if (new Set(numbers).size !== numbers.length) missing.push("each finding number once");
-  if (/^🔴 [^·\n]+ · (bug|choice) · does not block the merge$/mu.test(comment)) missing.push("every 🔴 finding blocking the merge");
+  const heads = headingsOf(comment);
+  if (heads.some((h) => !/^[1-9]\d*$/.test(h.raw))) missing.push("finding numbers with no leading zero");
+  if (new Set(heads.map((h) => h.n)).size !== heads.length) missing.push("each finding number once");
+  for (const h of heads) {
+    if (!h.status) missing.push(`a status line under finding ${h.raw}`);
+    else if (h.status.mark !== h.mark) missing.push(`finding ${h.raw}'s status line with its heading's mark ${h.mark}`);
+    else if (h.mark === "🔴" && !h.status.blocks) missing.push("every 🔴 finding blocking the merge");
+  }
   if (!comment.includes("<details><summary>Details (for Claude)</summary>")) missing.push("the 'Details (for Claude)' fold");
   for (const part of ["**Plain words:**", "**Where:**", "```diff", "**New to this?**"]) {
     const n = comment.split(part).length - 1;
@@ -242,16 +258,17 @@ export function check(comment: string): string[] {
 // The decision stamp: a double box (settled decisions), one line per finding, long reasons wrapped.
 // The head is the PR's head commit once the fixes are pushed: the stamp settles the review for that commit (#1339).
 export function stamp(pr: number, decisions: string[], date: string, head: string): string {
-  const settled: number[] = [];
+  const settled: string[] = [];
   const lines = decisions.map((d) => {
     const m = d.match(/^(\d+) (fixed|kept|chose) (.+)$/);
     if (!m) throw new Error(`a decision reads '<n> fixed <commit>', '<n> kept <reason>' or '<n> chose <option>': ${d}`);
-    settled.push(Number(m[1]));
+    if (!/^[1-9]\d*$/.test(m[1])) throw new Error(`a finding number has no leading zero: ${d}`);
+    settled.push(`${m[1]}:${m[2]}`);
     return m[2] === "fixed" ? `${m[1]} fixed in ${m[3]}` : m[2] === "kept" ? `${m[1]} kept: ${m[3]}` : `${m[1]} chose: ${m[3]}`;
   });
   if (!settled.length) throw new Error("a stamp settles at least one finding");
   return [`**Decision on PR #${pr}** · ${date} IST`, "", box([`PR #${pr} decided`, ...lines], "double"), "",
-    `<!-- review-stamp pr=${pr} head=${sha(head)} settles=${list(settled)} -->`].join("\n");
+    `<!-- review-stamp pr=${pr} head=${sha(head)} settles=${[...new Set(settled)].sort((a, b) => parseInt(a) - parseInt(b)).join(",")} -->`].join("\n");
 }
 
 // Whether a stamp may carry the review to a later head (the fix commits) without a fresh review: Q-1339-1. Off until
@@ -259,28 +276,31 @@ export function stamp(pr: number, decisions: string[], date: string, head: strin
 // nothing about the commits after the review (#1386).
 export const STAMP_MOVES_HEAD = false;
 
-// ship land's review gate (#1339): the newest review of this PR, every finding it holds settled by a stamp after
-// it, and the commit they cover equal to the PR's head. Bodies are the reviewer account's, oldest first.
-// ok: the head is the reviewed one. moved: a stamp carries the review from `reviewed` to the head, and the caller
-// must prove `reviewed` is inside the head's history (a force-push could replace the reviewed code).
+// ship land's review gate (#1339, #1386): the newest review of this PR must cover the PR's head, and every
+// finding it holds must be settled by a later stamp on that same head. Bodies are the reviewer account's, oldest first.
+// A `fixed` settles nothing there: a fix is a new commit, and a new commit needs a fresh review; `kept` (it proved
+// wrong) and `chose` (the job seeker's pick) settle on the reviewed head. With stampMovesHead (Q-1339-2's A), a stamp
+// on a later head holding a `fixed` carries the review there: moved, and the caller must prove the reviewed commit is
+// inside the head's history (a force-push could replace the reviewed code).
 export type Gate = { ok: true; reviewed: string; moved: boolean; note: string } | { ok: false; why: string };
 export function gate(pr: number, head: string, bodies: string[], stampMovesHead = STAMP_MOVES_HEAD): Gate {
+  const short = (x: string) => x.slice(0, 7);
   const marks = bodies.map(markerOf).filter((m): m is Marker => !!m && m.pr === pr);
   const at = marks.map((m) => m.kind).lastIndexOf("review");
   if (at < 0) return { ok: false, why: `PR #${pr} has no review comment bound to a commit (its last line '<!-- review pr=${pr} head=<sha> ... -->')` };
   const review = marks[at] as Extract<Marker, { kind: "review" }>;
   const stamps = marks.slice(at + 1) as Extract<Marker, { kind: "stamp" }>[];
-  const settled = new Set(stamps.flatMap((s) => s.settles));
-  const open = review.hold.filter((n) => !settled.has(n));
-  if (open.length) return { ok: false, why: `finding${open.length > 1 ? "s" : ""} ${open.join(", ")} of the review hold${open.length > 1 ? "" : "s"} the merge with no decision stamp: fix or decide, then post review-comment.ts stamp` };
-  const covered = stamps.length ? stamps[stamps.length - 1].head : review.head;
-  const short = (s: string) => s.slice(0, 7);
-  if (covered !== head) {
-    const by = stamps.length ? "the last decision stamp covers" : "the review covers";
-    return { ok: false, why: `${by} ${short(covered)}, but PR #${pr}'s head is ${short(head)}: commits came after it. Review the new head, or stamp the fixes with --head set to the PR's head` };
+  const moved = review.head !== head;
+  const later = stamps.filter((s) => s.head === head && moved && s.settles.some((x) => x.verb === "fixed"));
+  if (moved && !(stampMovesHead && later.length)) {
+    const or = stampMovesHead ? ", or a stamp of the fixes on it" : "";
+    return { ok: false, why: `the review covers ${short(review.head)}, but PR #${pr}'s head is ${short(head)}: the commits after it need a fresh review${or}` };
   }
-  const moved = covered !== review.head;
-  if (moved && !stampMovesHead) return { ok: false, why: `the review covers ${short(review.head)}, not the head ${short(head)}: the commits after it need a fresh review on the head` };
+  const settled = new Set(stamps.flatMap((s) =>
+    s.head === review.head ? s.settles.filter((x) => x.verb !== "fixed").map((x) => x.n)
+      : moved && s.head === head ? s.settles.map((x) => x.n) : []));
+  const open = review.hold.filter((n) => !settled.has(n));
+  if (open.length) return { ok: false, why: `finding${open.length > 1 ? "s" : ""} ${open.join(", ")} of the review hold${open.length > 1 ? "" : "s"} the merge with no decision stamp on ${short(head)}: fix it and review again, or stamp it kept or chose` };
   return { ok: true, reviewed: review.head, moved, note: moved ? `reviewed at ${short(review.head)}, fixes stamped at ${short(head)}` : `reviewed by codeapplied-reviewer at ${short(head)}` };
 }
 

@@ -31,6 +31,7 @@ case "$1 $2" in
       view)
         if [[ "$*" == *commits* ]]; then cat "${f("drop-pr")}" 2>/dev/null
         elif [[ "$*" == *closingIssuesReferences* ]]; then
+          if [ -e "${f("closing-fail-after-edit")}" ] && grep -q "pr edit" "${log}"; then echo "HTTP 502" >&2; exit 1; fi
           if [ -e "${f("closing-after")}" ] && grep -q "pr edit" "${log}"; then cat "${f("closing-after")}"; else cat "${f("closing")}" 2>/dev/null; fi
         elif [[ "$*" == *"--json body"* ]]; then cat "${f("pr-body")}" 2>/dev/null
         elif [[ "$*" == *"--json changedFiles"* ]]; then cat "${f("pr-count")}" 2>/dev/null || grep -c . "${f("pr-files")}" 2>/dev/null || echo 0
@@ -83,7 +84,7 @@ chmodSync(f("main-ff"), 0o644); // like the real main-ff.sh (git mode 100644): s
 const env = { PATH: "/usr/bin:/bin", SHIP_GH: f("gh-app"), SHIP_GIT: f("git"), SHIP_MAIN_FF: f("main-ff"),
   SHIP_POLL: "0", SHIP_TIMEOUT: "0", SHIP_LOCK_WAIT: "0", SHIP_CLAIMS: `cat ${f("claims")}`, SHIP_SLUG: f("slug"),
   SHIP_TESTS: f("tests"), SHIP_REVIEW_MODEL: f("review-model"), SHIP_BOXES: f("boxes"), SHIP_CHANGE_MAP: f("change-map"), SHIP_DRIFT: f("drift"),
-  SHIP_REVIEW_GATE: `${process.execPath} ${join(import.meta.dir, "../review-comment.ts")} gate` };
+  SHIP_SETTLE: "0", SHIP_REVIEW_GATE: `${process.execPath} ${join(import.meta.dir, "../review-comment.ts")} gate` };
 function run(args: string[], extra: Record<string, string> = {}) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], { env: { ...env, ...extra }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
   return { code: p.exitCode, out: p.stdout.toString().trim(), err: p.stderr.toString().trim() };
@@ -897,18 +898,18 @@ test("land (#1339): a stale review, of a head before the PR's, is refused before
 
 test("land (#1339, #1386): a blocking finding with no stamp is refused; fix commits after the review need a fresh one", () => {
   reviewOn();
-  const review = buildReview(77, "x", parseReport(blocking), "2026-12-28", H2);
-  reviewed(review);
+  reviewed(buildReview(77, "x", parseReport(blocking), "2026-12-28", HEAD));
   const r = run(["land", "77"]);
   expect(r.code).toBe(1);
   expect(r.out).toContain("finding 1 of the review holds the merge with no decision stamp");
   expect(merged()).toBe(false);
+  const review = buildReview(77, "x", parseReport(blocking), "2026-12-28", H2);
   // the fix commit moved the head to HEAD; a stamp there is not a review of it (the default, #1386)
   openThenMerged();
   reviewed(review, stampReview(77, ["1 fixed abc1234"], "2026-12-28", HEAD));
   const stamped = run(["land", "77"]);
   expect(stamped.code).toBe(1);
-  expect(stamped.out).toContain("the commits after it need a fresh review on the head");
+  expect(stamped.out).toContain("the commits after it need a fresh review");
   // a fresh review of the head lands
   openThenMerged();
   reviewed(review, stampReview(77, ["1 fixed abc1234"], "2026-12-28", HEAD), clean());
@@ -1002,4 +1003,43 @@ test("land (review of PR #1384): a map build that fails after the old map was ta
   expect(edits[0]).not.toContain("change-map");
   expect(edits[1]).toContain("<!-- change-map -->");
   expect(edits[1]).toContain("old");
+});
+
+// #1386 second round, review of PR #1384 round 2.
+test("land (#1386): a failed build puts the old map back neutralised, so a closing word in it does not return", () => {
+  writeFileSync(f("closing"), "1326\n");
+  writeFileSync(f("pr-body"), "Closes #1326\n\n<!-- change-map -->\n## Change map\n\nCloses #5\n<!-- /change-map -->\n");
+  writeFileSync(f("map-rc"), "1");
+  writeFileSync(f("map-out"), "boom");
+  expect(run(["land", "77"]).code).toBe(1);
+  const back = calls().filter((l) => l.includes("pr edit 77 --body"))[1];
+  expect(back).toContain("<!-- change-map -->");
+  expect(back).toContain("<!-- /change-map -->");
+  expect(back).toContain("C\u2060loses #5");
+  expect(back).toContain("Closes #1326"); // the PR's own line is outside the map, untouched
+});
+
+test("land (review of PR #1384 round 2): a failed closing read after the strip puts the map back", () => {
+  writeFileSync(f("closing"), "1326\n");
+  writeFileSync(f("pr-body"), "Closes #1326\n\n<!-- change-map -->\n## Change map\n\nold\n<!-- /change-map -->\n");
+  // the closing reads before any edit pass; the one after the strip edit fails
+  writeFileSync(f("closing-fail-after-edit"), "");
+  const r = run(["land", "77"]);
+  rmSync(f("closing-fail-after-edit"));
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at read PR #77: HTTP 502");
+  const edits = calls().filter((l) => l.includes("pr edit 77 --body"));
+  expect(edits).toHaveLength(2);
+  expect(edits[0]).not.toContain("change-map");
+  expect(edits[1]).toContain("<!-- change-map -->");
+  expect(edits[1]).toContain("old");
+});
+
+test("land (review of PR #1384 round 2): a change-map start line with no end line stops before any edit", () => {
+  writeFileSync(f("closing"), "1326\n");
+  writeFileSync(f("pr-body"), "Closes #1326\n\n<!-- change-map -->\nnotes the builder wrote\n");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("with no matching '<!-- /change-map -->'");
+  expect(calls().some((l) => l.includes("pr edit 77 --body"))).toBe(false);
 });
