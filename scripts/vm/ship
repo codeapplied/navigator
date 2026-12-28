@@ -45,8 +45,9 @@
 #                   PR with its `## Change map`, runs ship land's gates and turns on auto-merge, then stops.
 #   ship wait <pr>  (#1393) reads only, so it runs as a background job: ends with "merged" (then ship land <pr> cleans up:
 #                   it stages the main folder's copies that now match main, so main-ff.sh can move it on), or with
-#                   FAILED at checks and the check's output, or FAILED at wait for the merge (the PR closed, or still
-#                   open after the timeout, with GitHub's mergeable and merge-state reason: run it again). No retry.
+#                   FAILED at checks and the check's output, or FAILED at wait for the merge (the PR closed, still
+#                   open after the timeout with GitHub's mergeable and merge-state reason, or its state could not be
+#                   read: run it again, or read the PR if that stays the same). No retry.
 #
 # Stops at the first failing step and says which: `ship: FAILED at <step>`. Which repo: the origin URL
 # (claude-config adds -R codeapplied/claude-config to every gh call; the live ~/.claude merge, #560, is
