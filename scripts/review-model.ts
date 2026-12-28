@@ -27,6 +27,9 @@ export const RISKY: Place[] = [
   { place: "the deny and ask rules", match: (f) => /(^|\/)managed-settings\.json$/.test(f) },
   { place: "`gh-app`", match: (f) => /^scripts\/vm\/gh-app$/.test(f) },
   { place: "the keys account", match: (f) => /^scripts\/vm\/(navi-keys[^/]*|gh-public)$/.test(f) },
+  // Not in the rule: the review agents carry the guard hook and their tool grants in their frontmatter, so a
+  // change to one is a change to the review itself (security review of #1392).
+  { place: "the review agents", match: (f) => /(^|\/)agents\/yaarjoy-navi-pr-[^/]+\.md$/.test(f) },
 ];
 
 // Places the rule names that are actions, not files a PR changes.
@@ -35,9 +38,11 @@ export const NOT_FILES = ["git that rewrites the live `~/.claude`"];
 // The auto-stamp tier (#1391 D2): files no agent or script acts on as instructions. Each entry is
 // tested, so the full review of a change here sees the list.
 export const AUTO: Place[] = [
-  // Notes: written once, kept as history (#528).
-  { place: "notes", match: (f) => /^(docs\/research|docs\/slips|references|docs\/audits)\//.test(f) },
-  // Generated maps: a script writes them, and its --check test fails when they drift.
+  // Notes: written once, kept as history (#528). Inert file types only: a script kept beside its notes is code
+  // (security review of #1392: docs/audits and docs/research hold .ts and .sh files).
+  { place: "notes", match: (f) => /^(docs\/research|docs\/slips|references|docs\/audits)\/.+\.(md|txt|csv|json|jsonl|pdf|svg|png|jpg)$/.test(f) },
+  // Generated maps: a script writes them, and a test checks the real file on every CI run
+  // (docs-index.test.ts, "the real docs/README.md is current").
   { place: "a generated map", match: (f) => f === "docs/README.md" },
   // Domain words, one entry each (docs/agents/domain.md).
   { place: "CONTEXT.md", match: (f) => f === "CONTEXT.md" },

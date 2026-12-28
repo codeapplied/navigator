@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { build, docFiles, kindOf, titleOf } from "./docs-index";
+import { readFileSync } from "node:fs";
+import { REPO, build, docFiles, kindOf, titleOf } from "./docs-index";
 
 let repo: string;
 beforeEach(() => { repo = mkdtempSync(join(tmpdir(), "docs-index-")); });
@@ -52,4 +53,12 @@ test("only md and html files count, and the output is stable", () => {
   put("docs/README.md", "the index itself");
   expect(docFiles(repo)).toEqual(["docs/agents/a.md"]);
   expect(build(repo).markdown).toBe(build(repo).markdown);
+});
+
+// review-model.ts skips the review for a PR that changes only docs/README.md, on the word that it is generated:
+// this test, run by CI on every PR, is what makes that true (security review of #1392).
+test("the real docs/README.md is current: every doc labelled, nothing hand-edited", () => {
+  const { markdown, unlabelled } = build(REPO);
+  expect(unlabelled).toEqual([]);
+  expect(readFileSync(join(REPO, "docs", "README.md"), "utf8")).toBe(markdown);
 });
