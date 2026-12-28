@@ -117,7 +117,7 @@ chmodSync(join(bin, "gh-app"), 0o755);
 
 const ENV = {
   PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, NAVI_CLEAR_REPOS: repo, NAVI_CLEAR_DIR: bundles,
-  NAVI_CLEAR_MIRRORS: mirrors, NAVI_CLEAR_PRS: prs, NAVI_CLEAR_WT: join(home, "claude-wt"), NAVI_WT_SESSIONS: join(home, "sessions"),
+  NAVI_CLEAR_MIRRORS: mirrors, NAVI_CLEAR_PRS: prs, NAVI_CLEAR_MERGED: join(dir, "merged.json"), NAVI_CLEAR_WT: join(home, "claude-wt"), NAVI_WT_SESSIONS: join(home, "sessions"),
   GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t",
 };
 const sh = (cwd: string, ...a: string[]) => {
@@ -137,6 +137,7 @@ beforeEach(() => {
   mkdirSync(repo, { recursive: true });
   mkdirSync(join(home, "sessions"), { recursive: true });
   writeFileSync(prs, "[]");
+  writeFileSync(join(dir, "merged.json"), "[]");
   g(dir, "init", "-q", "--bare", "-b", "main", gh);
   g(repo, "init", "-q", "-b", "main");
   commit(repo, "start");
@@ -294,6 +295,38 @@ test("sweep clears only safe branches with no worktree; needs-a-look, blocked an
   expect(has("issue-20-merged")).toBe(false);
   expect(has("old-merged")).toBe(false);
   for (const b of ["no-issue-name", "issue-21-local", "issue-22-held", "main"]) expect(has(b)).toBe(true);
+});
+
+test("sweep clears a safe worktree whose PR merged; a fresh one, or one holding git-ignored results, stays (#1394)", () => {
+  addWt("issue-23-merged");
+  commit(wtOf("issue-23-merged"), "done work");
+  g(repo, "push", "-q", gh, "issue-23-merged");
+  g(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request #2 from issue-23-merged", "issue-23-merged");
+  g(repo, "push", "-q", gh, "main");
+  addWt("issue-24-fresh");
+  // the 2026-12-28 leftover, as it was: #1371's paid eval results, ignored by their own folder's `*`
+  addWt("issue-1371-review-eval");
+  const w = wtOf("issue-1371-review-eval");
+  mkdirSync(join(w, ".claude/code-review/eval"), { recursive: true });
+  commit(w, "eval set", ".claude/code-review/eval/cases.yaml");
+  g(repo, "push", "-q", gh, "issue-1371-review-eval");
+  g(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request #3", "issue-1371-review-eval");
+  g(repo, "push", "-q", gh, "main");
+  const res = join(w, ".claude/code-review/eval/results");
+  mkdirSync(join(res, "2026-12-27T12-05-48Z/failed"), { recursive: true });
+  writeFileSync(join(res, ".gitignore"), "*\n");
+  writeFileSync(join(res, "2026-12-27T12-05-48Z/aggregate-result.json"), '{"cases": 6, "cost_usd": 4.1}\n');
+  mkdirSync(join(w, "scratch")); // empty: nothing to lose
+  writeFileSync(join(dir, "merged.json"), JSON.stringify([{ headRefName: "issue-23-merged" }, { headRefName: "issue-1371-review-eval" }]));
+  const r = sh(home, "bun", SCRIPT, "sweep");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("worktree issue-23-merged and branch issue-23-merged cleared");
+  expect(existsSync(wtOf("issue-23-merged"))).toBe(false);
+  expect(existsSync(wtOf("issue-24-fresh"))).toBe(true);
+  expect(readFileSync(join(res, "2026-12-27T12-05-48Z/aggregate-result.json"), "utf8")).toContain("cost_usd");
+  // its reason names the results folder itself, not ".claude/", and skips the empty scratch/
+  expect(cli("verdict", repo, "issue-1371-review-eval").out)
+    .toContain("needs a look: git-ignored files that no commit saves: .claude/code-review/eval/results/\n");
 });
 
 test("restore drill: a cleared branch comes back from its bundle in a throwaway clone of GitHub's main", () => {

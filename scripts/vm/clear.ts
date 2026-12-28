@@ -12,7 +12,8 @@
 //                                                                the worktree, delete the local branch, log it.
 //                                                                Exit 0 cleared, 1 kept (the reason printed), 2 refused
 //   bun clear.ts sweep [--owner <n>]                             clear every "safe" local branch with no worktree,
-//                                                                both repos (#434's merged sweep, widened by #519 D8)
+//                                                                both repos (#434's merged sweep, widened by #519 D8),
+//                                                                and every "safe" worktree whose PR merged (#1394)
 //   bun clear.ts clears                                          the clear log, newest first, as JSON lines
 //   bun clear.ts restore <when>                                  put the clear logged at <when> back (#1002)
 //
@@ -120,12 +121,20 @@ export function worktreesOf(repo: string): { path: string; branch: string; main:
   });
 }
 
-// Git-ignored files in a worktree, as top-level names (a folder as "dir/"), rebuildable ones left out.
+// Git-ignored files in a worktree, rebuildable ones left out, each shown as its outermost folder that holds no
+// tracked file ("dir/"), or as itself when it sits beside tracked files. Not cut to the top level: #1394's
+// leftovers read ".claude/", which told the job seeker nothing and copied the whole tracked .claude/ aside.
 export function ignoredIn(wt: string): string[] {
   const r = git(wt, "ls-files", "-z", "--others", "--ignored", "--exclude-standard");
-  if (!r.ok) return [];
-  const names = r.out.split("\0").filter(Boolean).filter((f) => !/(^|\/)(node_modules|\.venv)\//.test(f));
-  return [...new Set(names.map((f) => (f.includes("/") ? f.split("/")[0] + "/" : f)))].sort();
+  const t = git(wt, "ls-files", "-z");
+  if (!r.ok || !t.ok) return [];
+  const trackedDirs = new Set<string>([""]);
+  for (const f of t.out.split("\0").filter(Boolean)) for (let i = f.indexOf("/"); i >= 0; i = f.indexOf("/", i + 1)) trackedDirs.add(f.slice(0, i));
+  const shown = r.out.split("\0").filter(Boolean).filter((f) => !/(^|\/)(node_modules|\.venv)\//.test(f)).map((f) => {
+    for (let i = f.indexOf("/"); i >= 0; i = f.indexOf("/", i + 1)) if (!trackedDirs.has(f.slice(0, i))) return f.slice(0, i) + "/";
+    return f;
+  });
+  return [...new Set(shown)].sort();
 }
 
 // Commits of the branch not in main, even by patch (offMain), and of those, the ones on no GitHub branch of
@@ -149,6 +158,27 @@ export function openPrs(repo: string): OpenPr[] | null {
     "--json", "number,headRefName,closingIssuesReferences"], { stdout: "pipe", stderr: "pipe" });
   if (p.exitCode !== 0) return null;
   try { return JSON.parse(p.stdout.toString()); } catch { return null; }
+}
+
+// The head branches of the repo's merged PRs (the newest 300), null when they can't be read.
+export function mergedHeads(repo: string): Set<string> | null {
+  let rows: { headRefName: string }[];
+  if (env.NAVI_CLEAR_MERGED) { try { rows = JSON.parse(readFileSync(env.NAVI_CLEAR_MERGED, "utf8")); } catch { return null; } }
+  else {
+    const p = Bun.spawnSync(["gh-app", "gh", "pr", "list", "--repo", `codeapplied/${cloneOf(repo)}`, "--state", "merged", "--limit", "300",
+      "--json", "headRefName"], { stdout: "pipe", stderr: "pipe" });
+    if (p.exitCode !== 0) return null;
+    try { rows = JSON.parse(p.stdout.toString()); } catch { return null; }
+  }
+  return new Set(rows.map((r) => r.headRefName));
+}
+
+// What the sweep clears (#434, #519 D8, #1394): a safe branch with no worktree; and a safe worktree whose PR
+// merged with every commit in main, so a chat that ended without /exit (a crash, a killed pane, a shell kept)
+// leaves no folder behind. A worktree with no merged PR (a fresh one, work under way) stays.
+export function sweepable(f: Facts, merged: Set<string> | null, owner: number | null = null): boolean {
+  if (verdict(f, owner).verdict !== "safe") return false;
+  return !f.worktree || (f.offMain === 0 && !!merged?.has(f.branch));
 }
 
 // Refresh refs/remotes/origin/* from GitHub with prune, the way issue-window.sh's fetch_origin does: a stale
@@ -349,12 +379,13 @@ if (import.meta.main) {
   } else if (cmd === "sweep" && !rest.length) {
     for (const repo of REPOS.filter((r) => existsSync(join(r, ".git")))) {
       if (!fetchOrigin(repo)) { say(`${basename(repo)}: GitHub's branches couldn't be refreshed; nothing swept`); continue; }
-      const held = new Set(worktreesOf(repo).map((w) => w.branch));
       const prs = openPrs(repo);
+      const merged = mergedHeads(repo);
       for (const b of git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads").out.split("\n").filter(Boolean)) {
-        if (held.has(b) || verdict(factsOf(real(repo), b, prs), owner).verdict !== "safe") continue;
+        const f = factsOf(real(repo), b, prs);
+        if (!sweepable(f, merged, owner)) continue;
         const r = clear(repo, b, { owner, fetch: false });
-        if (r.ok) say(`branch ${b} cleared (${basename(repo)}): ${r.lines.at(-1)}`);
+        if (r.ok) say(`${f.worktree ? `worktree ${basename(f.worktree)} and branch` : "branch"} ${b} cleared (${basename(repo)}): ${r.lines.at(-1)}`);
       }
     }
   } else if (cmd === "clears" && !rest.length) {

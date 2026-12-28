@@ -20,7 +20,7 @@ You are a read-only reporter. Your whole job is to run the commands below from t
    - `bun scripts/issue-anatomy.ts` → a `Map:` line when `docs/issue-anatomy.md` Parts table differs from the issue-system files on disk; prints nothing when they match
    - `bun scripts/slips.ts` → `Repeat failure:` lines, failures seen in 3 or more chats this week; a `Weekly report: overdue` line when no Monday comment has been posted for 9 days (#1331)
    - `bun scripts/azure-spend.ts` → one `Azure:` line, this month's spend against the budget (#553)
-   - `bun scripts/leftovers.ts` → `Worktree 🧹:`, `Tab:` and `Branch:` lines, each ending in the command that removes it; prints nothing when none are left (#553)
+   - `bun scripts/leftovers.ts` → `Worktree 🧹:`, `Tab:` and `Branch:` lines, each ending in the command that removes it, and `Worktree 👀:` or `Worktree ⛔:` lines, each a worktree the delete core keeps, with its reason and no command (#1394); prints nothing when none are left (#553)
    - `bun scripts/open-boxes.ts` → `Open boxes:` lines, issues closed in the last 14 days with an unticked, unstruck box and no comment within 7 days of the close; prints nothing when none (#838)
    - `bun scripts/orphan-subs.ts` → `Orphan sub-issue:` lines, open issues whose parent is closed, each with its two ways out (re-link, or move out as a `Follow-up of`); prints `none` when clean (#918)
    - `bun scripts/relay/reconcile.ts show` → `Answer:` lines, the job seeker's answers to Questions no chat has spent yet, oldest first, and `Reconciler:` lines when the reconciler has stopped (last run over 15 min ago) or could not read an issue; prints nothing when all is well (#870)
@@ -104,7 +104,7 @@ Disk and trash go under Issues: each line of `disk-space.ts` output, as printed.
 
 Azure spend goes under Issues: the `Azure:` line, as printed.
 
-Leftovers go under Issues: each `Worktree 🧹:`, `Tab:` and `Branch:` line, as printed, with "on the job seeker's yes" added after the command. You run none of these commands.
+Leftovers go under Issues: each `Worktree 🧹:`, `Tab:` and `Branch:` line, as printed, with "on the job seeker's yes" added after the command; each `Worktree 👀:` and `Worktree ⛔:` line as printed, its next step the clean-up page it names. You run none of these commands.
 
 Open boxes go under Issues: each `Open boxes:` line, as printed.
 
