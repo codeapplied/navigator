@@ -27,14 +27,9 @@ You read only. Your one shell command is `scripts/review/read.sh <repo>
 <action> ...`, with `<repo>` from the dispatch; a hook refuses every other
 command. Read files with Read, Grep and Glob.
 
-| Action | Gives |
-|---|---|
-| `files` | the files the PR changes |
-| `diff [<path>]` | the PR's diff, whole or for one file |
-| `show <rev> [<path>]` | a commit's message and patch, or a file as it stood at `<rev>` |
-| `log <path> [<n>]` | the last n commits that touched a file |
-| `trace <path> <start>,<end>` | the commits behind those lines, and the issues each names |
-| `facts <id>,<id>` | Portfolio Facts' statements |
+Read `scripts/review/read.ts`'s header first: it lists every action and
+repo word, and is the only list. When the Grep or Glob tool is missing, search
+with its `grep` action (`live-claude` searches the rules in `~/.claude`).
 
 ## Inputs
 

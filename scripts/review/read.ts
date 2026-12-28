@@ -7,10 +7,12 @@
 //   read.sh <repo> show <rev> [<path>]      a commit (message and patch), or a file as it stood at <rev>
 //   read.sh <repo> log <path> [<n>]         the last n commits (default 15) that touched a file
 //   read.sh <repo> trace <path> <start>,<end>   scripts/trace.ts on those lines at the PR head
+//   read.sh <repo> grep <word> [<word>...]   lines at the PR head holding those words as one phrase (fixed text,
+//                                           any case), at most 200; this setup has no Grep tool for the agents
 //   read.sh <repo> facts <id>[,<id>...]     the Portfolio Facts' statements, read-only
 //
-// <repo> is `here` (the navigator checkout this file sits in) or `claude-wt/<branch>` (a claude-config worktree
-// under ~/claude-wt). The PR is HEAD; its base is `git merge-base origin/main HEAD`, worked out here, so no word
+// <repo> is `here` (the navigator checkout this file sits in), `claude-wt/<branch>` (a claude-config worktree
+// under ~/claude-wt) or `live-claude` (the live ~/.claude, to find a rule stated elsewhere). The PR is HEAD; its base is `git merge-base origin/main HEAD`, worked out here, so no word
 // the agent sends sets it. The reviewers' own files come from the branch under review (Claude Code loads agents
 // from the session's checkout), so this fence stops a review from writing, not a PR from changing its reviewer.
 // Tests: bun test scripts/review
@@ -21,6 +23,7 @@ import { join } from "node:path";
 
 export const HERE = join(import.meta.dir, "../..");
 const CLAUDE_WT = process.env.REVIEW_CLAUDE_WT ?? "/home/joy/claude-wt";
+const LIVE_CLAUDE = process.env.REVIEW_LIVE_CLAUDE ?? "/home/joy/.claude";
 const PORTFOLIO = process.env.REVIEW_PORTFOLIO ?? "/home/joy/navigator-data/portfolio.db";
 
 const REV = /^(HEAD|[0-9a-f]{7,40})(~\d{1,3}|\^)?$/;
@@ -43,9 +46,10 @@ export function checkRev(r: string | undefined): string {
 // The checkout a <repo> word names: this one, or a claude-config worktree by its branch folder.
 export function repoOf(word: string | undefined, here = HERE, claudeWt = CLAUDE_WT): string {
   if (word === "here") return here;
+  if (word === "live-claude") return LIVE_CLAUDE;
   const m = word?.match(/^claude-wt\/(.+)$/);
   if (m && BRANCH.test(m[1]) && !m[1].includes("..")) return join(claudeWt, m[1]);
-  throw new Error(`refused repo: ${word ?? "(none)"} (here, or claude-wt/<branch>)`);
+  throw new Error(`refused repo: ${word ?? "(none)"} (here, claude-wt/<branch> or live-claude)`);
 }
 
 // The git command each action runs. Options are fixed here; no word the agent sends becomes an option.
@@ -64,6 +68,11 @@ export function gitArgs(action: string, args: string[], base: string): string[] 
       const rev = checkRev(args[0]);
       return args.length === 2 ? [...safe, "show", `${rev}:${checkPath(args[1])}`] : [...safe, "show", ...noDrivers, "--stat", "--patch", rev];
     }
+    case "grep": {
+      const phrase = args.join(" ");
+      if (!args.length || phrase.length > 120 || /[\0\n]/.test(phrase)) throw new Error("grep takes one to a few words, at most 120 characters");
+      return [...safe, "grep", "-n", "-I", "-i", "-F", "--no-color", "-e", phrase, "HEAD", "--"];
+    }
     case "log": {
       if (!args.length || args.length > 2) throw new Error("log takes a path and an optional count");
       const n = args[1] ?? "15";
@@ -71,7 +80,7 @@ export function gitArgs(action: string, args: string[], base: string): string[] 
       return [...safe, "log", `-n${n}`, "--format=%h %ad %s%n%b", "--date=short", "HEAD", "--", checkPath(args[0])];
     }
   }
-  throw new Error(`unknown action: ${action} (files, diff, show, log, trace, facts)`);
+  throw new Error(`unknown action: ${action} (files, diff, show, log, grep, trace, facts)`);
 }
 
 // Every git this wrapper starts, trace.ts's included, inherits this: no bare repository found by discovery, so a
@@ -94,8 +103,12 @@ export function inside(repo: string, path: string): string {
   return real;
 }
 
+// Every command this wrapper starts goes through here, with safeEnv. spawn is swappable so a test can see the env.
+export let spawn = (cmd: string[], cwd: string, env: Record<string, string>) => Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe", env });
+export function setSpawn(s: typeof spawn) { spawn = s; }
+
 function run(cmd: string[], cwd: string): string {
-  const r = Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe", env: safeEnv() });
+  const r = spawn(cmd, cwd, safeEnv());
   if (r.exitCode !== 0) throw new Error(r.stderr.toString().trim().slice(0, 400) || `${cmd[0]} exited ${r.exitCode}`);
   return r.stdout.toString();
 }
@@ -126,6 +139,13 @@ export function main(argv: string[], opts: { here?: string; claudeWt?: string } 
     return run(["bun", "--no-env-file", join(HERE, "scripts/trace.ts"), inside(repo, args[0]), args[1]], HERE);
   }
   gitArgs(action ?? "", args, "0000000"); // checks every argument before any git runs
+  if (action === "grep") {
+    const r = spawn(["git", "-C", repo, ...gitArgs("grep", args, "0000000")], repo, safeEnv());
+    if (r.exitCode === 1) return "no match\n"; // git grep exits 1 when nothing matches
+    if (r.exitCode !== 0) throw new Error(r.stderr.toString().trim().slice(0, 400) || `git grep exited ${r.exitCode}`);
+    const lines = r.stdout.toString().split("\n").filter(Boolean);
+    return lines.slice(0, 200).join("\n") + (lines.length > 200 ? `\n... ${lines.length - 200} more lines: use a longer phrase\n` : "\n");
+  }
   return run(["git", "-C", repo, ...gitArgs(action ?? "", args, baseOf(repo))], repo);
 }
 

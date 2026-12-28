@@ -98,7 +98,7 @@ export function record(db: Database, repo: string, pr: number, rows: Row[], mode
 
 // A decision line, as review-comment.ts stamp takes it: "<n> fixed <commit>", "<n> kept <why>", "<n> chose <option>".
 export function parseFate(line: string): { n: number; fate: "fixed" | "not real" | "choice"; note: string } {
-  const m = line.trim().match(/^(\d+)\s+(fixed|kept|chose)(?:\s+in)?:?\s*(.*)$/);
+  const m = line.trim().match(/^(\d+)\s+(fixed|kept|chose)(?:\s+in\b)?:?\s*(.*)$/);
   if (!m) throw new Error(`a decision reads '<n> fixed <commit>', '<n> kept <why>' or '<n> chose <option>': ${line}`);
   return { n: Number(m[1]), fate: m[2] === "fixed" ? "fixed" : m[2] === "kept" ? "not real" : "choice", note: m[3] };
 }

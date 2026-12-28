@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { REVIEW_FINDINGS_SQL } from "../documents/schema.ts";
 import { joinRows, parseFate, parseFinds, parseVerdicts, record, reportFinds, setFates, stats, statsLines } from "./findings.ts";
 import { verdict } from "./guard.ts";
-import { checkPath, gitArgs, main as readMain, repoOf, safeEnv } from "./read.ts";
+import { checkPath, gitArgs, main as readMain, repoOf, safeEnv, setSpawn, spawn } from "./read.ts";
 
 describe("the read wrapper (#1379, #1382)", () => {
   test("it refuses every option and every path outside the checkout", () => {
@@ -48,11 +48,29 @@ describe("the read wrapper (#1379, #1382)", () => {
       const planted = (env?: Record<string, string>) => Bun.spawnSync(["git", "-C", join(repo, "evil"), "config", "--get", "core.fsmonitor"], { stdout: "pipe", stderr: "pipe", env }).stdout.toString();
       expect(planted({ PATH: process.env.PATH!, HOME: process.env.HOME! })).toContain("touch");
       expect(planted(safeEnv())).not.toContain("touch");
-      try { readMain(["here", "trace", "evil/x.ts", "1,2"], { here: repo }); } catch {}
       expect(existsSync(marker)).toBe(false);
       symlinkSync("/etc/hostname", join(repo, "out"));
       expect(() => readMain(["here", "trace", "out", "1,1"], { here: repo })).toThrow("leads outside the checkout");
     } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  test("every command the wrapper starts, trace and git alike, gets safeEnv (the PR #1383 review: a swallowed error hid a missing fence)", () => {
+    const seen: Record<string, string>[] = [];
+    const real = spawn;
+    setSpawn((cmd, cwd, env) => { seen.push(env); return real(cmd, cwd, env); });
+    try {
+      try { readMain(["here", "trace", "scripts/review/read.ts", "1,2"]); } catch {}
+      try { readMain(["here", "grep", "safeEnv"]); } catch {}
+      try { readMain(["here", "log", "scripts/review/read.ts", "1"]); } catch {}
+    } finally { setSpawn(real); }
+    expect(seen.length).toBeGreaterThanOrEqual(3);
+    for (const env of seen) expect(env).toEqual(safeEnv());
+  });
+  test("grep searches the PR head for a phrase, any case, and says when nothing matches", () => {
+    expect(readMain(["here", "grep", "EVERY", "argument", "checked,", "every", "option", "refused"])).toContain("scripts/review/read.ts");
+    expect(readMain(["here", "grep", "zq9x-no-such-phrase-7"])).toBe("no match\n");
+    expect(gitArgs("grep", ["--output=x"], "abc1234")).toEqual(expect.arrayContaining(["-e", "--output=x"]));
+    expect(() => gitArgs("grep", [], "abc1234")).toThrow("grep takes");
+    expect(repoOf("live-claude", "/r", "/wt")).toMatch(/\.claude$/);
   });
   test("a checkout with no origin/main stops loudly instead of diffing against a guess; SQL in fact ids is refused", () => {
     const dir = mkdtempSync(join(tmpdir(), "review-nobase-"));
@@ -186,6 +204,8 @@ describe("the finds record (findings.ts)", () => {
     expect(() => setFates(d, "navigator", 9, ["1 fixed abc"])).toThrow("no review of navigator PR #9");
     expect(parseFate("3 chose B")).toEqual({ n: 3, fate: "choice", note: "B" });
     expect(parseFate("1 fixed in 9f3c2ab").note).toBe("9f3c2ab");
+    expect(parseFate("2 kept intentional, step already writes them").note).toBe("intentional, step already writes them");
+    expect(parseFate("1 fixed index.ts").note).toBe("index.ts");
   });
   test("the table refuses a fate on a dropped find and a kept find with no number", () => {
     const d = db();

@@ -21,14 +21,9 @@ You read only. Your one shell command is `scripts/review/read.sh <repo>
 <action> ...`, with `<repo>` from the dispatch; a hook refuses every other
 command. Read files with Read, Grep and Glob.
 
-| Action | Gives |
-|---|---|
-| `files` | the files the PR changes |
-| `diff [<path>]` | the PR's diff, whole or for one file |
-| `show <rev> [<path>]` | a commit's message and patch, or a file as it stood at `<rev>` |
-| `log <path> [<n>]` | the last n commits that touched a file |
-| `trace <path> <start>,<end>` | the commits behind those lines, and the issues each names |
-| `facts <id>,<id>` | Portfolio Facts' statements |
+Read `scripts/review/read.ts`'s header first: it lists every action and
+repo word, and is the only list. When the Grep or Glob tool is missing, search
+with its `grep` action (`live-claude` searches the rules in `~/.claude`).
 
 ## Inputs
 
@@ -66,8 +61,8 @@ The dispatch gives you:
    reason for being always-read, a skill or a check (`~/.claude/CLAUDE.md`,
    Look before building), or a rule only a check can enforce written as prose.
 6. **Repeated rule**: an instruction the diff adds that another rule, skill or
-   doc already states (Grep a distinctive phrase of it across `~/.claude` and
-   the checkout), so the two can drift.
+   doc already states (search a distinctive phrase of it in `here` and
+   `live-claude`), so the two can drift.
 7. **Resume claims**: only when the diff changes a Resume (`data/resumes/`, a
    Selection JSON, a Base Resume). For each added or changed Bullet, read the
    Facts it cites (`facts`) and place it on The four levels
