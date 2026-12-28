@@ -8,7 +8,7 @@
 // tally's posting_share and posting_need (#234), and the target-role
 // map's market_code, market_posting and market_need (#710), and market_review
 // for the batches the job seeker reviews (#714), and the Question bank's
-// question and answer_version (#981). SQLite can't alter a
+// question and answer_version (#981), and review_findings (#1382). SQLite can't alter a
 // CHECK, so applications is rebuilt by the documented 12-step procedure
 // (foreign keys off, copy, drop, rename, foreign_key_check). Idempotent: a
 // current db returns [] and is left untouched.
@@ -18,7 +18,7 @@ import { Database } from "bun:sqlite";
 import { backupDb } from "../backups";
 import { NAVIGATOR_DB, assertNothingRemoved, openDb, schemaSnapshot } from "../data-dir";
 import { parseContact, type ContactRow } from "../outreach/contacts";
-import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_KIND_SQL, APPLICATIONS_STAGE_SQL, CONTACTS_SQL, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, MARKET_REVIEW_SQL, NEED_DROPPED_SQL, JOB_SCORECARD_SQL, MARKET_SQL, QUESTION_BANK_SQL, SENT_DOCUMENT_SQL } from "./schema";
+import { APPLICATIONS_JOB_URL_CHECK, APPLICATIONS_KIND_SQL, APPLICATIONS_STAGE_SQL, CONTACTS_SQL, APPLICATIONS_SQL, APPLICATIONS_TOUCH_SQL, JOB_NEEDS_SQL, MARKET_REVIEW_SQL, NEED_DROPPED_SQL, JOB_SCORECARD_SQL, MARKET_SQL, QUESTION_BANK_SQL, REVIEW_FINDINGS_SQL, SENT_DOCUMENT_SQL } from "./schema";
 
 const APPLICATION_COLUMNS =
   "id, job_url, apply_url, company, job_title, location, ats, source, status, skip_reason, applied_at, resume_path, salary_asked, notes, created_at, updated_at";
@@ -174,6 +174,10 @@ export function migrate(db: Database): string[] {
         WHERE kind = 'job' AND stage IS NULL AND status IN ('prospect','applied','screening','interview','offer')
           AND company NOT LIKE '(%)' AND job_title NOT LIKE 'Profile:%'`).run().changes;
       if (staged) done.push(`applications: stage set on ${staged} open jobs`);
+      if (!db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'review_findings'").get()) {
+        db.exec(REVIEW_FINDINGS_SQL); // #1382: the PR reviewers' finds and their fate
+        done.push("created review_findings");
+      }
       assertNothingRemoved(before, db);
       const broken = db.query("PRAGMA foreign_key_check").all();
       if (broken.length) throw new Error(`foreign key check failed: ${JSON.stringify(broken)}`);

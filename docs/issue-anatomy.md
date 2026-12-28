@@ -26,7 +26,7 @@ flowchart TD
   Body --> Pane["🤖 yaarjoy-navi-issue-watch:<br/>issue-window.sh open, worktree + pane"]
   Pane -. parent .-> Watch["🤖 issue-window.sh watch"]
   Pane --> Build["🤖 build: commit per step, tick boxes"]
-  Build --> Review["🤖 bun test, review-model.ts,<br/>yaarjoy-navi-pr-review"]
+  Build --> Review["🤖 bun test, review-model.ts,<br/>two finders, then the checker"]
   Review --> PR["🤖 ship open / ship land<br/>🐙 test check, auto-merge"]
   PR --> Merge["🐙 merge closes issue → Done"]
   Merge --> Map["🤖 yaarjoy-navi-issue-close:<br/>change map, milestone check"]
@@ -102,6 +102,8 @@ flowchart TD
 | `scripts/change-map.ts` | facts for the closing change map | #446, #669 |
 | `scripts/review-comment.ts` | builds and checks the PR review comment | #535 |
 | `scripts/review-model.ts` | picks the review's model | #528 |
+| `scripts/review/read.sh`, `read.ts`, `guard.ts` | the reviewers' only shell command, and the hook that holds them to it | #1379, #1382 |
+| `scripts/review/findings.ts` | records each find, its checker verdict and fate; per-finder stats | #1382 |
 | `scripts/issue-anatomy.ts` | checks this table against disk | #498 |
 | `scripts/gh-dora.ts` | GitHub use numbers and how-to word counts | #968, #842 |
 | `scripts/slips.ts`, `docs/agents/slips.md`, `scripts/weekly-report.ts`, `scripts/vm/systemd/weekly-report.*` | Claude's own slips; the Monday report on #1354 | #220, #1331 |
@@ -123,6 +125,6 @@ flowchart TD
 | `.github/workflows/voice-notes.yml` | scans a Voice notes issue for secrets (runs `voice-notes.ts scan`); `voice-notes.ts save <n>` saves the notes as `own_words` chunks at `issue <n>` | #1111 |
 | `.github/ISSUE_TEMPLATE/*.yml` | issue forms (the Source intake form is `3-source-intake.yml`, the Voice notes form `4-voice-notes.yml`) | #173, #1120, #1111 |
 | Navigator board (project 6) | Status, views, Insights | #104, #459, #940 |
-| `.claude/agents/yaarjoy-navi-pr-review.md` | fresh-eyes PR review | #528 |
+| `.claude/agents/yaarjoy-navi-pr-review.md`, `yaarjoy-navi-pr-spec-review.md`, `yaarjoy-navi-pr-check.md` | PR review: code finder, spec finder, checker | #528, #1382 |
 | `.claude/agents/whats-waiting.md` | the daily check | setup, #168, #498 |
 <!-- parts:end -->
