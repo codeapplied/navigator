@@ -475,9 +475,6 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `npm` | link to ~/.local/node-v24.21.0/bin/npm | — |
 | `npx` | link to ~/.local/node-v24.21.0/bin/npx | — |
 | `tectonic` | program | — |
-| `tsc` | link to ../lib/node_modules/typescript/bin/tsc | — |
-| `tsserver` | link to ../lib/node_modules/typescript/bin/tsserver | — |
-| `typescript-language-server` | link to ../lib/node_modules/typescript-language-server/lib/cli.mjs | — |
 | `uv` | program | — |
 | `uvx` | program | — |
 | `yt-dlp` | link to ~/.local/share/uv/tools/yt-dlp/bin/yt-dlp | — |
@@ -487,10 +484,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 <!-- vm-anatomy:plugins -->
 | Name | What | Why |
 |---|---|---|
-| `commit-commands@claude-plugins-official` | **off.** Streamline your git workflow with simple commands for committing, pushing, and creating pull requests | — |
 | `security-guidance@claude-plugins-official` | Security review for Claude-generated code. | — |
-| `claude-md-management@claude-plugins-official` | **off.** Tools to maintain and improve CLAUDE.md files - audit quality, capture session learnings, and keep project memory current. | — |
-| `typescript-lsp@claude-plugins-official` | — | — |
 | `mattpocock-skills@mattpocock` | Matt Pocock's agent skills for real engineering: grilling, spec/ticket flows, TDD, code review, domain modelling and more. | — |
 | `parallel@parallel-agent-skills` | Web search, web research, and web scraping for public pages. | — |
 | `parking-band@navigator-plugins` | Parking box (navigator #397, #401): the chat's trail of detours in a band above the prompt, from its own 📍 lines | — |

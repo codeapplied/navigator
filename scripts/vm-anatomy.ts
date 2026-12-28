@@ -41,7 +41,7 @@ export const KINDS: Record<string, string> = {
 
 const read = (p: string) => { try { return readFileSync(p, "utf8"); } catch { return ""; } };
 const list = (d: string) => { try { return readdirSync(d).sort(); } catch { return []; } };
-const json = (p: string): any => { try { return JSON.parse(read(p)); } catch { return {}; } };
+const json = (p: string): any => { try { const v = JSON.parse(read(p)); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
 const isTest = (n: string) => /\.test\.|\.Tests\.|fixtures/.test(n);
 
 // The first sentence, trimmed to one table cell.
@@ -183,9 +183,18 @@ export function scan(r: Roots): Item[] {
   }
 
   const installed = json(join(claude, "plugins", "installed_plugins.json")).plugins ?? {};
+  const markets = json(join(claude, "plugins", "known_marketplaces.json"));
   for (const [name, on] of Object.entries(user.enabledPlugins ?? {})) {
-    const at = installed[name]?.[0]?.installPath ?? "";
-    const meta = json(join(at, ".claude-plugin", "plugin.json"));
+    let at = installed[name]?.[0]?.installPath ?? "";
+    let meta = json(join(at, ".claude-plugin", "plugin.json"));
+    if (!meta.description) {
+      // A plugin read from a folder marketplace keeps no cache copy (#1364); its recorded installPath can point at a trashed one.
+      const [plugin, market] = name.split("@");
+      const loc = markets?.[market]?.installLocation;
+      const live = typeof loc === "string" && loc ? join(loc, plugin) : "";
+      const liveMeta = live ? json(join(live, ".claude-plugin", "plugin.json")) : {};
+      if (liveMeta.description) { at = live; meta = liveMeta; }
+    }
     const what = firstSentence(meta.description ?? "");
     items.push({ kind: "plugins", name, what: on ? what : `**off.** ${what}`, why: [], path: at });
   }
