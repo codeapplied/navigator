@@ -67,7 +67,7 @@ describe("the read wrapper (#1379, #1382)", () => {
   });
   test("grep searches the PR head for a phrase, any case, and says when nothing matches", () => {
     expect(readMain(["here", "grep", "EVERY", "argument", "checked,", "every", "option", "refused"])).toContain("scripts/review/read.ts");
-    expect(readMain(["here", "grep", "zq9x-no-such-phrase-7"])).toBe("no match\n");
+    expect(readMain(["here", "grep", "zq9x-nomatch", "7y"])).toBe("no match\n");
     expect(gitArgs("grep", ["--output=x"], "abc1234")).toEqual(expect.arrayContaining(["-e", "--output=x"]));
     expect(() => gitArgs("grep", [], "abc1234")).toThrow("grep takes");
     expect(repoOf("live-claude", "/r", "/wt")).toMatch(/\.claude$/);
