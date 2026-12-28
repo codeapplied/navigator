@@ -1161,9 +1161,9 @@ function noteRepo() {
   return { root, main, g };
 }
 const gitEnv = { PATH: "/usr/bin:/bin", HOME: dir, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
-function runNote(repo: { root: string; main: string }, args: string[], extra: Record<string, string> = {}) {
+function runNote(repo: { root: string; main: string }, args: string[], extra: Record<string, string> = {}, cwd = repo.main) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], {
-    cwd: repo.main, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+    cwd, timeout: 20000, stdin: "ignore", stdout: "pipe", stderr: "pipe",
     env: { ...env, ...gitEnv, SHIP_GIT: "git", SHIP_MAIN_ROOT: repo.main, SHIP_MIRRORS: join(repo.root, "mirrors"), SHIP_REVIEW_MODEL: REVIEW_MODEL_REAL, ...extra },
   });
   return { code: p.exitCode, out: p.stdout.toString().trim() + p.stderr.toString().trim() };
@@ -1275,7 +1275,8 @@ test("wait (#1393): pending checks keep it waiting; a merge ends it with the cle
   expect(r.out).toContain("PR #77 merged: run ship land 77 to clean up");
   // A run that times out says so and names the rerun.
   writeFileSync(f("states"), "OPEN\n");
-  expect(run(["wait", "77"]).out).toContain("FAILED at wait for the merge: still OPEN after 0s; run ship wait 77 again");
+  // A run that times out with green checks says GitHub's reason, so a repeat isn't blind (review of PR #1398, code-10).
+  expect(run(["wait", "77"]).out).toContain("FAILED at wait for the merge: still OPEN after 0s (GitHub says: MERGEABLE); run ship wait 77 again");
 });
 
 test("land (#1393): a merged note's cleanup stages the main folder's matching copies, so main-ff can move it on", () => {
@@ -1295,5 +1296,87 @@ test("land (#1393): a merged note's cleanup stages the main folder's matching co
   expect(r.out).toContain("PR #77 landed");
   const staged = r0.g(r0.main, "diff", "--cached", "--name-only");
   expect(staged).toBe("docs/research/a.md"); // the slips file differs from main, so it is left alone
+  rmSync(r0.root, { recursive: true, force: true });
+});
+
+// Review of PR #1398 (round 1): each kept find, on real git.
+test("note (review code-4): the commit and PR title keep '&' and lose only closing words; the body is neutralised", () => {
+  const r0 = noteRepo();
+  writeFileSync(join(r0.main, "docs/research/qa.md"), "q & a\n");
+  const r = runNote(r0, ["note", "--title", "Q&A notes: fix list", "--slug", "qa", "--why", "Resolves #3 <!-- x -->", "docs/research/qa.md"]);
+  expect(r.code).toBe(0);
+  const wj = "\u2060";
+  expect(r0.g(r0.main, "log", "-1", "--format=%s", "note-qa")).toBe(`Q&A notes: f${wj}ix list`);
+  expect(r0.g(r0.main, "log", "-1", "--format=%b", "note-qa")).toContain(`R${wj}esolves #3 <!-- x -->`);
+  const create = ghCalls().find((l) => l.startsWith("gh-app gh pr create"))!;
+  expect(create).toContain(`--title Q&A notes: f${wj}ix list --body`);
+  expect(create).toContain(`Q&amp;A notes: f${wj}ix list`);
+  expect(create).toContain(`R${wj}esolves #3 &lt;!-- x --&gt;`);
+  rmSync(r0.root, { recursive: true, force: true });
+});
+
+test("note, open (review code-2): an option with no value stops at once instead of looping", () => {
+  const r0 = noteRepo();
+  writeFileSync(join(r0.main, "docs/research/a.md"), "a\n");
+  for (const o of ["--title", "--slug", "--why"]) {
+    const r = runNote(r0, ["note", "--title", "T", "docs/research/a.md", o]);
+    expect(r.out).toContain(`FAILED at arguments: ${o} needs a value`);
+  }
+  for (const o of ["--title", "--note", "--slug"]) {
+    const p = Bun.spawnSync(["bash", SCRIPT, "open", "382", o], { env, timeout: 10000, stdout: "pipe", stderr: "pipe" });
+    expect(p.stdout.toString()).toContain(`FAILED at arguments: ${o} needs a value`);
+  }
+  rmSync(r0.root, { recursive: true, force: true });
+});
+
+test("note (review code-1): run from a subfolder, it still reads each path from the repo's top", () => {
+  const r0 = noteRepo();
+  writeFileSync(join(r0.main, "docs/research/a.md"), "the top's\n");
+  Bun.spawnSync(["mkdir", "-p", join(r0.main, "docs/docs/research")]);
+  writeFileSync(join(r0.main, "docs/docs/research/a.md"), "a decoy\n");
+  const r = runNote(r0, ["note", "--title", "From below", "--slug", "below", "docs/research/a.md"], {}, join(r0.main, "docs"));
+  expect(r.code).toBe(0);
+  expect(r0.g(r0.main, "show", "note-below:docs/research/a.md")).toBe("the top's");
+  rmSync(r0.root, { recursive: true, force: true });
+});
+
+test("note (review code-5, code-8): a name with a space, '|' or a backtick is refused before any call", () => {
+  const r0 = noteRepo();
+  for (const n of ["docs/research/my note.md", "docs/research/a|b.md", "docs/research/a`b.md"]) {
+    writeFileSync(join(r0.main, n), "x\n");
+    const r = runNote(r0, ["note", "--title", "T", n]);
+    expect(r.out).toContain("FAILED at refused");
+    expect(r.out).toContain("no space, '|' or backtick");
+  }
+  expect(calls()).toEqual([]);
+  rmSync(r0.root, { recursive: true, force: true });
+});
+
+test("note (review code-7, code-3): a file keeps its mode on main, and the temporary index is removed", () => {
+  const r0 = noteRepo();
+  writeFileSync(join(r0.main, "docs/research/run.md"), "one\n");
+  chmodSync(join(r0.main, "docs/research/run.md"), 0o755);
+  r0.g(r0.main, "add", "docs/research/run.md"); r0.g(r0.main, "commit", "-qm", "exec");
+  r0.g(r0.main, "push", "-q", join(r0.root, "mirrors/navigator.git"), "main");
+  r0.g(r0.main, "fetch", "-q", join(r0.root, "mirrors/navigator.git"), "+refs/heads/*:refs/remotes/origin/*");
+  writeFileSync(join(r0.main, "docs/research/run.md"), "two\n");
+  writeFileSync(join(r0.main, "docs/research/new.md"), "new\n");
+  const tmp = join(r0.root, "tmp"); Bun.spawnSync(["mkdir", "-p", tmp]);
+  const r = runNote(r0, ["note", "--title", "Modes", "--slug", "modes", "docs/research/run.md", "docs/research/new.md"], { TMPDIR: tmp });
+  expect(r.code).toBe(0);
+  expect(r0.g(r0.main, "ls-tree", "note-modes", "docs/research/run.md").split(" ")[0]).toBe("100755");
+  expect(r0.g(r0.main, "ls-tree", "note-modes", "docs/research/new.md").split(" ")[0]).toBe("100644");
+  expect(Bun.spawnSync(["ls", "-A", tmp]).stdout.toString().trim()).toBe("");
+  rmSync(r0.root, { recursive: true, force: true });
+});
+
+test("note (review code-9): where auto-merge is off and the PR merged at once, it says merged, not 'GitHub merges it'", () => {
+  const r0 = noteRepo();
+  writeFileSync(join(r0.main, "docs/research/a.md"), "a\n");
+  writeFileSync(f("fail"), "--auto"); writeFileSync(f("fail-out"), "auto merge is not allowed for this repository\n");
+  const r = runNote(r0, ["note", "--title", "Now", "--slug", "now", "docs/research/a.md"]);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("PR #77 is merged (auto-merge is off here)");
+  expect(r.out).not.toContain("GitHub merges it once the checks pass");
   rmSync(r0.root, { recursive: true, force: true });
 });

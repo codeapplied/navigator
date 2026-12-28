@@ -82,6 +82,7 @@ open_pr() {
   local issues=() title= note= slug= noissue=
   while [ $# -gt 0 ]; do
     case "$1" in
+      --title|--note|--slug) [ $# -ge 2 ] || fail "arguments" "$1 needs a value" ;;&
       --title) title=$2; shift 2 ;;
       --note) note=$2; shift 2 ;;
       --slug) slug=$2; shift 2 ;;
@@ -375,10 +376,18 @@ $bad  Tick each box whose step is done; strike through one that was dropped with
 # `&` is escaped first, so a keyword written as an entity (`&#67;loses`) stays text; a keyword is matched beside any
 # non-letter, `_` included (`_Closes #5_`), and the pass runs twice so two keywords one character apart both break
 # (security review of PR #1384 at 0f10487, #1386 row 11).
-neutralise() {
+closer_kw() {
   local wj=$'\xe2\x81\xa0'   # U+2060 as UTF-8 bytes, so it holds in any locale
-  local kw="s/(^|[^[:alnum:]])(c)(los(e|es|ed))([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI; s/(^|[^[:alnum:]])(f)(ix(es|ed)?)([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI; s/(^|[^[:alnum:]])(r)(esolv(e|es|ed))([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI"
+  echo "s/(^|[^[:alnum:]])(c)(los(e|es|ed))([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI; s/(^|[^[:alnum:]])(f)(ix(es|ed)?)([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI; s/(^|[^[:alnum:]])(r)(esolv(e|es|ed))([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI"
+}
+neutralise() {
+  local kw; kw=$(closer_kw)
   sed -E "s/&/\\&amp;/g; $kw; $kw; s/<!--/\\&lt;!--/g; s/-->/--\\&gt;/g"
+}
+# Only the closing words, for plain text that is never read as markdown: a commit message, a PR title (#1393 review, code-4).
+break_closers() {
+  local kw; kw=$(closer_kw)
+  sed -E "$kw; $kw"
 }
 
 # Puts a description back after a failed map write; a failed restore is said in the same stop, never hidden.
@@ -508,15 +517,16 @@ land_pr() { # <pr> [--no-wait]: --no-wait (ship note, #1393) stops once auto-mer
     # conflict check then stopped the landing (review of PR #1343).
     post_review_status "$pr" "$head"
     step "turn on auto-merge"
-    local mergeflags=(--auto --merge --match-head-commit "$head"); [ "$repo" = navigator ] || mergeflags+=(--delete-branch)
+    local merged_now= mergeflags=(--auto --merge --match-head-commit "$head"); [ "$repo" = navigator ] || mergeflags+=(--delete-branch)
     if ! out=$(gh pr merge "$pr" "${mergeflags[@]}" 2>&1); then
       # claude-config has auto-merge off and no checks (PR #37, 2026-10-26): merge it now, still a merge commit.
       grep -qi "auto merge is not allowed" <<<"$out" || fail "auto-merge" "$out"
-      say "auto-merge is off for this repo: merging now"
+      say "auto-merge is off for this repo: merging now"; merged_now=1
       out=$(gh pr merge "$pr" --merge --match-head-commit "$head" --delete-branch 2>&1) || fail "merge" "$out"
     fi
     if [ "$nowait" = --no-wait ]; then
-      say "auto-merge is on for PR #$pr: GitHub merges it once the checks pass"
+      if [ -n "$merged_now" ]; then say "PR #$pr is merged (auto-merge is off here)"
+      else say "auto-merge is on for PR #$pr: GitHub merges it once the checks pass"; fi
       say "next: ship wait $pr (a read-only background wait: merged, or the failed check), then ship land $pr cleans up"
       return 0
     fi
@@ -628,6 +638,8 @@ note_files() { # <root> <file>...: refuses a path that could reach outside the n
   local root=$1 p real; shift
   for p; do
     case "$p" in /*|./*|*/./*|*/.|*//*|..|../*|*/..|*/../*|"") fail "refused" "'$p': give the path from the repo's top, with no '..', '.' or '//'" ;; esac
+    # ship land's gates pass the names unquoted, and the change map puts them in a table (#1393 review, code-5, code-8).
+    [[ "$p" =~ ^[A-Za-z0-9._/@+-]+$ ]] || fail "refused" "'$p': a note's name is letters, digits and . _ / @ + - only (no space, '|' or backtick)"
     [ ! -L "$root/$p" ] || fail "refused" "'$p' is a link: a note is a plain file"
     [ -f "$root/$p" ] || fail "refused" "'$p' is not a file in $root (ship note adds and edits files; it deletes none)"
     real=$(readlink -f "$root/$p")
@@ -639,6 +651,7 @@ ship_note() {
   local title= nslug= why= files=()
   while [ $# -gt 0 ]; do
     case "$1" in
+      --title|--slug|--why) [ $# -ge 2 ] || fail "arguments" "$1 needs a value" ;;&
       --title) title=$2; shift 2 ;;
       --slug) nslug=$2; shift 2 ;;
       --why) why=$2; shift 2 ;;
@@ -652,6 +665,8 @@ ship_note() {
   [ "$root" = "$MAIN_ROOT" ] || fail "branch" "ship note runs from the main folder ($MAIN_ROOT), not $root: a worktree is what it saves"
   branch=$($GIT branch --show-current)
   [ "$branch" = main ] || fail "branch" "ship note runs from the main folder on main, not on '${branch:-a detached commit}'"
+  # The paths are the repo top's, and git reads a path from the current folder: run from the top (#1393 review, code-1).
+  cd "$root" || fail "read the folder" "can't enter $root"
   note_files "$root" "${files[@]}"
   # The tier is review-model.ts's own verdict (#1392): only skip: ships this way. A new file goes as --added.
   local f added=() verdict
@@ -680,17 +695,22 @@ ship_note() {
     fail "branch" "$name is taken: give --slug"
   fi
   # A closing word in the title or the why would close that issue from the commit on main, or from the PR's title
-  # in its merge commit: both are neutralised everywhere they go (as ship land's change map is, #1339).
-  title=$(neutralise <<<"$title"); [ -z "$why" ] || why=$(neutralise <<<"$why")
+  # in its merge commit: it is broken everywhere the text goes. The commit and the PR title are plain text, so only
+  # those words change there; the PR body is markdown, so it gets the full neutralise, as ship land's map does (#1339).
+  local mdtitle mdwhy; mdtitle=$(neutralise <<<"$title"); [ -z "$why" ] || mdwhy=$(neutralise <<<"$why")
+  title=$(break_closers <<<"$title"); [ -z "$why" ] || why=$(break_closers <<<"$why")
 
   step "commit on origin/main, no worktree"
-  local index tree c msg; index=$(mktemp) || fail "commit" "no temporary index"
-  # The temporary index is this run's own file; the folder's own index and files are left as they are.
-  trap 'rm -f "$index"' EXIT
+  local index tree c msg mode; index=$(mktemp) || fail "commit" "no temporary index"
+  # The temporary index is this run's own file; the folder's own index and files are left as they are. The name is
+  # put in now: the trap runs at the script's end, after this function's locals are gone (#1393 review, code-3).
+  trap "rm -f '$index'" EXIT
   out=$(GIT_INDEX_FILE=$index $GIT read-tree origin/main 2>&1) || fail "commit" "$out"
   for f in "${files[@]}"; do
     mine=$($GIT hash-object -w -- "$f" 2>&1) || fail "commit" "$mine"
-    out=$(GIT_INDEX_FILE=$index $GIT update-index --add --cacheinfo "100644,$mine,$f" 2>&1) || fail "commit" "$out"
+    # A file keeps the mode it has on main (an executable stays one); a new file is a plain one (code-7).
+    mode=$($GIT ls-tree origin/main -- "$f" 2>/dev/null | awk '{print $1}'); [ -n "$mode" ] || mode=100644
+    out=$(GIT_INDEX_FILE=$index $GIT update-index --add --cacheinfo "$mode,$mine,$f" 2>&1) || fail "commit" "$out"
   done
   tree=$(GIT_INDEX_FILE=$index $GIT write-tree 2>&1) || fail "commit" "$tree"
   msg="$title"$'\n\n'"Note (#1393): auto-stamp files only ($verdict), shipped with ship note, no worktree."
@@ -708,8 +728,8 @@ ship_note() {
     else rows+="| 📝 Note | added | \`$f\` | revert this PR |"$'\n'; fi
   done
   body="Note: auto-stamp files only, no issue and no worktree (\`ship note\`, #1393; tier: $verdict)."$'\n'
-  [ -z "$why" ] || body+=$'\n'"$why"$'\n'
-  body+=$'\n'"## Change map"$'\n\n'"$title"$'\n\n'"| Kind | What | Where | Undo |"$'\n'"|---|---|---|---|"$'\n'"$rows"
+  [ -z "$why" ] || body+=$'\n'"$mdwhy"$'\n'
+  body+=$'\n'"## Change map"$'\n\n'"$mdtitle"$'\n\n'"| Kind | What | Where | Undo |"$'\n'"|---|---|---|---|"$'\n'"$rows"
   step "open the PR"
   out=$(gh pr create --head "$name" --base main --title "$title" --body "$body" 2>&1) || fail "open the PR" "$out"
   local pr; pr=$(grep -oE '/pull/[0-9]+' <<<"$out" | tail -1 | grep -oE '[0-9]+')
@@ -748,7 +768,11 @@ wait_pr() {
     out=$(gh pr checks "$pr" 2>&1); rc=$?
     # gh pr checks exits 8 while checks are pending, 1 when one failed (or none is reported yet).
     if [ $rc -eq 1 ] && ! grep -qi "no checks reported" <<<"$out"; then fail "checks" "$out"; fi
-    [ "$waited" -lt "$TIMEOUT" ] || fail "wait for the merge" "still $state after ${TIMEOUT}s; run ship wait $pr again"
+    if [ "$waited" -ge "$TIMEOUT" ]; then
+      # Green checks and still open: GitHub's own reason (behind main, a conflict, a missing required status) says why (code-10).
+      local why; why=$(gh pr view "$pr" --json mergeable,mergeStateStatus --jq '"\(.mergeable) \(.mergeStateStatus)"' 2>&1) || why="unread: $why"
+      fail "wait for the merge" "still $state after ${TIMEOUT}s (GitHub says: $why); run ship wait $pr again, or read the PR if that stays the same"
+    fi
     sleep "$POLL"; waited=$((waited + POLL))
   done
 }
