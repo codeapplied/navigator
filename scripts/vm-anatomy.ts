@@ -240,7 +240,7 @@ function corpus(r: Roots) {
     join(claude, "CLAUDE.md"), join(claude, "settings.json"), r.managed, join(r.repo, "CLAUDE.md"), join(r.repo, "AGENTS.md"),
     ...walk(join(claude, "rules"), () => true), ...walk(join(claude, "hooks"), (p) => !isTest(p)),
     ...list(join(claude, "skills")).filter((n) => n !== "synced").flatMap((n) => walk(join(claude, "skills", n), (p) => p.endsWith(".md"))),
-    ...walk(join(r.repo, ".claude"), (p) => p.endsWith(".md") && !relative(r.repo, p).includes("worktrees/") && !relative(r.repo, p).startsWith(".claude/code-review/")),
+    ...walk(join(r.repo, ".claude"), (p) => p.endsWith(".md") && !relative(r.repo, p).includes("worktrees/")),
     ...walk(join(r.repo, "docs"), (p) => p.endsWith(".md") && !p.includes("/slips/") && !p.includes("/research/") && !p.endsWith("vm-anatomy.md")),
     ...walk(join(r.repo, "scripts"), (p) => !isTest(p)),
   ];
