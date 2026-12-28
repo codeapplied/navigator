@@ -12,7 +12,7 @@ So only two kinds of rule remain (#1045 D1, sort approved 2026-12-01, Q-1045-1
   reason to reject. A finding is fixed before any Draft is shown.
 - **Standard reading**: the three rules with interview or hire evidence
   (`docs/research/resume-first-screen-reading.md`). The cold reviewer
-  (`yaarjoy-navi-resume-review`) judges these and nothing else; the writer
+  (`yaarjoy-navi-cold-reader`, mode `resume`) judges these and nothing else; the writer
   applies them too.
 
 Everything else is a **suggestion**: advice the writer may use, which no
@@ -113,5 +113,5 @@ before the cut: `git show b75beee:.claude/skills/yaarjoy-navi-write/quality-bar.
 
 Moved unchanged (#1045):
 D1 and D4 to [wording.md](wording.md), Truth qualifiers; E1, E2 and B1 to
-[resume.md](resume.md); B7 to `SKILL.md`, step 9. resume.md's other Build
+[resume.md](resume.md); B7 to `send.md`, step 9. resume.md's other Build
 rules (P4, W3, W5, S4, S6, B3) are now build suggestions there.

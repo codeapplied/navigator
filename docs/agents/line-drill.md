@@ -45,9 +45,10 @@ Code: `scripts/portfolio/line-drill.ts`. Every write runs inside
    3. What was it before?
    4. What did the team do, and what did you do?
 
-   Then dispatch the Agent `yaarjoy-navi-mock-interviewer` on Sonnet with the
-   line, the company, the role and the four answers, and nothing from the
-   Portfolio. Ask its follow-up, send the answer back to the same agent
+   Then dispatch the Agent `yaarjoy-navi-cold-reader` on Sonnet, mode `line`,
+   with the line, the company, the role and the four answers in the dispatch
+   text, and nothing from the Portfolio. Tell it to open no file (#814, #1363
+   D14). Ask its follow-up, send the answer back to the same agent
    (SendMessage), and take its grade. Done when the grade JSON is back.
 5. **The call.** Show the grade, its reason and any softer wording. Save the
    drill (`saveDrill`), then the job seeker's call (`decideDrill`): hold, soften
