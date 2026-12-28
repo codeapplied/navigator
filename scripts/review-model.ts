@@ -2,9 +2,9 @@
 // PR takes the highest one, so a mixed PR falls to the fuller review. The tiers, lowest first:
 //   skip:   every file is a note, a generated map, CONTEXT.md or a plain doc (AUTO, below): tests and no
 //           reviewer run (#1391 D2). #1345's helper reads this exact word, so it stays `skip:`.
-//   spec:   only skills, rules, agents, CLAUDE.md, AGENTS.md or docs/agents/ markdown, and no code: the spec
-//           finder and the checker only, since tests can't read meaning (#1391 D4).
-//   sonnet: anything else: both finders and the checker.
+//   spec:   only edits to existing skills, rules, agents, CLAUDE.md, AGENTS.md or docs/agents/ markdown, and no
+//           code: the spec finder and the checker only, since tests can't read meaning (#1391 D4).
+//   sonnet: anything else, a new instruction file included (Q-1392-1): both finders and the checker.
 //   opus:   a protected place, where a missed bug is costly: both finders and the checker on Opus.
 // A script picks, not an agent: routing by a plain rule is the simplest thing that works
 // (Anthropic, "Building effective agents"). The protected places come from ~/.claude/rules/safe-execution.md,
@@ -12,7 +12,7 @@
 // the test fails when that rule names a place this list lacks. Paths match in navigator
 // (`.claude/skills/...`) and in claude-config (`skills/...` at its root).
 //
-// Run: bun scripts/review-model.ts [file ...]
+// Run: bun scripts/review-model.ts [file ...] [--added <file>]...
 // With no files it reads the PR's: git diff --name-only --no-renames origin/main...HEAD, so a moved file
 // counts at its old place too, as ship land counts it (review of PR #1395).
 // Prints one line: `opus: <why>`, `sonnet: <why>`, `spec: <why>` or `skip: <why>`.
@@ -64,7 +64,9 @@ export const SPEC = (f: string) =>
   /^(\.claude\/)?(skills|rules|agents)\/.+\.md$/.test(f) ||
   (/^docs\/agents\/.+\.md$/.test(f) && !f.startsWith("docs/agents/pieces/"));
 
-export function pickModel(files: string[]): string {
+// `added`: the files the PR creates (a rename's new path counts). A new instruction file gets the full review,
+// since it shapes every later chat; only an edit to an existing one gets spec: (job seeker, Q-1392-1, "A").
+export function pickModel(files: string[], added: string[] = []): string {
   if (files.length === 0) return "skip: no changed files";
   const hits = RISKY.flatMap((p) => {
     const f = files.find(p.match);
@@ -73,6 +75,8 @@ export function pickModel(files: string[]): string {
   if (hits.length > 0) return `opus: touches ${hits.join(", ")}`;
   const auto = (f: string) => AUTO.some((p) => p.match(f));
   if (files.some((f) => !auto(f) && !SPEC(f))) return "sonnet: no protected place touched";
+  const fresh = added.find(SPEC);
+  if (fresh) return `sonnet: adds a new instruction file (${fresh})`;
   if (files.some(SPEC)) return "spec: skills, rules, agents or agent docs, and no code";
   const kinds = AUTO.filter((p) => files.some(p.match)).map((p) => p.place);
   return `skip: ${kinds.join(", ")} only`;
@@ -87,15 +91,33 @@ export function rulePlaces(rule: string): string[] {
   });
 }
 
-if (import.meta.main) {
-  let files = Bun.argv.slice(2);
-  if (files.length === 0) {
-    const diff = Bun.spawnSync(["git", "diff", "--name-only", "--no-renames", "origin/main...HEAD"]);
-    if (diff.exitCode !== 0) {
-      console.error(diff.stderr.toString().trim());
-      process.exit(1);
-    }
-    files = diff.stdout.toString().split("\n").filter(Boolean);
+// `--added <file>` names a file the PR creates (it counts as changed too); ship land passes them from GitHub's list.
+export function parseArgs(argv: string[]): { files: string[]; added: string[] } {
+  const files: string[] = [], added: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--added") {
+      const f = argv[++i];
+      if (!f) throw new Error("--added needs a file");
+      added.push(f); files.push(f);
+    } else files.push(argv[i]);
   }
-  console.log(pickModel(files));
+  return { files, added };
+}
+
+function gitNames(...filter: string[]): string[] {
+  const diff = Bun.spawnSync(["git", "diff", "--name-only", "--no-renames", ...filter, "origin/main...HEAD"]);
+  if (diff.exitCode !== 0) {
+    console.error(diff.stderr.toString().trim());
+    process.exit(1);
+  }
+  return diff.stdout.toString().split("\n").filter(Boolean);
+}
+
+if (import.meta.main) {
+  let { files, added } = parseArgs(Bun.argv.slice(2));
+  if (files.length === 0) {
+    files = gitNames();
+    added = gitNames("--diff-filter=A");
+  }
+  console.log(pickModel(files, added));
 }

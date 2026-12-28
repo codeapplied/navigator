@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pickModel, rulePlaces, RISKY, NOT_FILES, AUTO } from "./review-model";
+import { pickModel, parseArgs, rulePlaces, RISKY, NOT_FILES, AUTO } from "./review-model";
 
 const RULE = "/home/joy/.claude/rules/safe-execution.md";
 
@@ -119,5 +119,38 @@ test("a renamed file counts at its old place: moving a hook into rules/ still pi
     git("mv", "hooks/guard.md", "rules/guard.md"); git("commit", "-qm", "move");
     const out = Bun.spawnSync(["bun", join(import.meta.dir, "review-model.ts")], { cwd: dir });
     expect(out.stdout.toString()).toStartWith("opus: touches ~/.claude/hooks (hooks/guard.md)");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Q-1392-1 (job seeker, "A"): a new instruction file gets the full review; only edits to existing ones get spec:.
+test("a new skill, rule or agent file picks sonnet; an edit to an existing one stays spec:", () => {
+  expect(pickModel([".claude/skills/old/SKILL.md"], [])).toStartWith("spec: ");
+  expect(pickModel([".claude/skills/new/SKILL.md", ".claude/skills/old/SKILL.md"], [".claude/skills/new/SKILL.md"]))
+    .toBe("sonnet: adds a new instruction file (.claude/skills/new/SKILL.md)");
+  expect(pickModel(["rules/new.md"], ["rules/new.md"])).toStartWith("sonnet: adds a new instruction file");
+  expect(pickModel(["docs/research/new.md", ".claude/rules/x.md"], ["docs/research/new.md"])).toStartWith("spec: ");
+  expect(pickModel(["docs/research/new.md"], ["docs/research/new.md"])).toBe("skip: notes only");
+  expect(parseArgs(["a.md", "--added", "b.md"])).toEqual({ files: ["a.md", "b.md"], added: ["b.md"] });
+  expect(() => parseArgs(["--added"])).toThrow();
+});
+
+test("with no arguments a new skill in the branch picks sonnet, an edited one spec:", () => {
+  const dir = mkdtempSync(join(tmpdir(), "review-model-"));
+  const git = (...a: string[]) => { const r = Bun.spawnSync(["git", "-C", dir, ...a]); if (r.exitCode !== 0) throw new Error(r.stderr.toString()); };
+  const pick = () => Bun.spawnSync(["bun", join(import.meta.dir, "review-model.ts")], { cwd: dir }).stdout.toString().trim();
+  try {
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "t@example.invalid"); git("config", "user.name", "t");
+    mkdirSync(join(dir, ".claude", "skills", "old"), { recursive: true });
+    writeFileSync(join(dir, ".claude", "skills", "old", "SKILL.md"), "old\n");
+    git("add", "."); git("commit", "-qm", "base");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    writeFileSync(join(dir, ".claude", "skills", "old", "SKILL.md"), "old, reworded\n");
+    git("commit", "-qam", "edit");
+    expect(pick()).toStartWith("spec: ");
+    mkdirSync(join(dir, ".claude", "skills", "new"));
+    writeFileSync(join(dir, ".claude", "skills", "new", "SKILL.md"), "new\n");
+    git("add", "."); git("commit", "-qm", "add");
+    expect(pick()).toBe("sonnet: adds a new instruction file (.claude/skills/new/SKILL.md)");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
