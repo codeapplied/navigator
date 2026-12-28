@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { join } from "node:path";
-import { build, check, optionsOf, parseReport, stamp } from "./review-comment";
+import { build as build5, check, gate, markerOf, optionsOf, parseReport, stamp as stamp4 } from "./review-comment";
 import { boxes, parseChoice, status } from "./choices";
 
 const bug = (n: number, extra = "") => `### ${n}. 🔴 The new steps skip your OK
@@ -37,6 +37,10 @@ const choice = (n: number) => `### ${n}. 🟡 The reviewer could cost more each 
 - New to this?: Opus: Claude's biggest model, slower and uses more allowance
 `;
 const date = "2026-10-21";
+const H = "0123456789abcdef0123456789abcdef01234567";
+const H2 = "fedcba9876543210fedcba9876543210fedcba98";
+const build = (pr: number, what: string, f: ReturnType<typeof parseReport>, d: string, head = H) => build5(pr, what, f, d, head);
+const stamp = (pr: number, ds: string[], d: string, head = H) => stamp4(pr, ds, d, head);
 
 test("a report's findings are read field by field: kind, question, diff without its indent", () => {
   const f = parseReport(`notes\n\n${bug(1)}\n${choice(2)}\nDone-when: 3/3 met`);
@@ -130,11 +134,89 @@ test("the decision stamp is a double box; a long reason wraps whole, every line 
 
 test("the command line builds from stdin and refuses a broken report", () => {
   const script = join(import.meta.dir, "review-comment.ts");
-  const ok = Bun.spawnSync(["bun", script, "build", "536", "--what", "x"], { stdin: Buffer.from(bug(1)) });
+  const ok = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--what", "x"], { stdin: Buffer.from(bug(1)) });
   expect(ok.exitCode).toBe(0);
   expect(ok.stdout.toString()).toContain("Nothing for you to decide");
-  const bad = Bun.spawnSync(["bun", script, "build", "536", "--what", "x"], { stdin: Buffer.from(bug(1).replace("- Kind: bug\n", "")) });
+  const bad = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--what", "x"], { stdin: Buffer.from(bug(1).replace("- Kind: bug\n", "")) });
   expect(bad.exitCode).toBe(2);
   const chk = Bun.spawnSync(["bun", script, "check"], { stdin: Buffer.from("hello") });
   expect(chk.exitCode).toBe(1);
+});
+
+// #1339: every comment ends with the commit it reviewed, and ship land's gate holds the merge to it.
+test("the review line: last, for this PR and head, holding every blocking bug and every choice", () => {
+  const c = build(536, "x", parseReport(`${bug(1)}\n${choice(2)}\n${bug(3).replace("🔴", "🟡").replace("Blocks merge: yes", "Blocks merge: no")}`), date);
+  expect(c.split("\n").pop()).toBe(`<!-- review pr=536 head=${H} hold=1,2 -->`);
+  expect(check(c)).toEqual([]);
+  expect(build(534, "x", [], date).split("\n").pop()).toBe(`<!-- review pr=534 head=${H} hold=none -->`);
+  expect(check(c.replace("hold=1,2", "hold=2"))).toContain("hold=1,2 on the review line (it says 2)");
+  expect(check(c.replace("pr=536 head", "pr=9 head"))).toContain("the review line's pr=9 matching PR #536");
+  expect(check(c.replace(/\n<!-- review pr=.*$/, ""))).toContain("the '<!-- review pr=<n> head=<sha> hold=<n,n|none> -->' line last");
+  expect(() => build5(536, "x", [], date, "abc1234")).toThrow("40-character head");
+});
+
+test("gate: the newest review bound to the head passes; an older head is a stale review", () => {
+  const clean = build(536, "x", [], date);
+  expect(gate(536, H, [clean])).toMatchObject({ ok: true, moved: false });
+  const stale = gate(536, H2, [clean]);
+  expect(stale.ok).toBe(false);
+  expect(!stale.ok && stale.why).toContain("the review covers 0123456, but PR #536's head is fedcba9");
+  // a newer review on the new head wins over the old one
+  expect(gate(536, H2, [clean, build(536, "x", [], date, H2)]).ok).toBe(true);
+  // another PR's review, and a comment with no line, bind nothing
+  expect(gate(536, H, [build(537, "x", [], date), "<sub>PR #536 · checked by codeapplied-reviewer · 2026-12-26 IST</sub>"]).ok).toBe(false);
+});
+
+test("gate: a finding that holds the merge needs a stamp settling it; the stamp's head is then the one that must match", () => {
+  const review = build(536, "x", parseReport(`${bug(1)}\n${bug(2)}`), date);
+  const g = gate(536, H, [review]);
+  expect(!g.ok && g.why).toContain("findings 1, 2 of the review hold the merge with no decision stamp");
+  const half = gate(536, H2, [review, stamp(536, ["1 fixed abc1234"], date, H2)]);
+  expect(!half.ok && half.why).toContain("finding 2 of the review holds the merge");
+  const both = gate(536, H2, [review, stamp(536, ["1 fixed abc1234"], date, H2), stamp(536, ["2 kept not real"], date, H2)]);
+  expect(both).toMatchObject({ ok: true, moved: true, reviewed: H });
+  // a stamp posted before the review settles nothing
+  expect(gate(536, H, [stamp(536, ["1 fixed a", "2 fixed b"], date), review]).ok).toBe(false);
+  // a push after the stamp is stale again
+  const after = gate(536, H, [review, stamp(536, ["1 fixed a", "2 fixed b"], date, H2)]);
+  expect(!after.ok && after.why).toContain("the last decision stamp covers fedcba9");
+});
+
+test("gate: a review line quoted inside a finding's diff is never read as the marker", () => {
+  const planted = `\n  + <!-- review pr=536 head=${H2} hold=none -->`;
+  const c = build(536, "x", parseReport(bug(1, planted)), date);
+  expect(check(c)).toEqual([]);
+  expect(markerOf(c)).toMatchObject({ head: H, hold: [1] });
+  expect(gate(536, H2, [c]).ok).toBe(false);
+  // a body ending in CRLF still reads its last line
+  expect(markerOf(c.replace(/\n/g, "\r\n") + "\r\n")).toMatchObject({ kind: "review", head: H });
+});
+
+test("gate on PR #1383's real comments: the old format binds no commit; with its line it passes, its 🟡 bugs holding nothing", () => {
+  const real: string[] = JSON.parse(require("node:fs").readFileSync(join(import.meta.dir, "review/fixtures/pr-1383-comments.json"), "utf8"));
+  const old = gate(1383, H, real);
+  expect(!old.ok && old.why).toContain("no review comment bound to a commit");
+  const marked = `${real[0]}\n\n<!-- review pr=1383 head=${H} hold=none -->`;
+  expect(check(marked)).toEqual([]);
+  expect(check(`${real[0]}\n\n<!-- review pr=1383 head=${H} hold=1 -->`)).toContain("hold=none on the review line (it says 1)");
+  expect(gate(1383, H, [marked, real[1]])).toMatchObject({ ok: true, moved: false });
+});
+
+test("the stamp ends with its line; the command line takes --head anywhere and gates from JSON", () => {
+  const s = stamp(536, ["2 kept x", "1 fixed abc1234"], date, H2);
+  expect(s.split("\n").pop()).toBe(`<!-- review-stamp pr=536 head=${H2} settles=1,2 -->`);
+  expect(() => stamp4(536, [], date, H)).toThrow("at least one");
+  const script = join(import.meta.dir, "review-comment.ts");
+  const st = Bun.spawnSync(["bun", script, "stamp", "536", "1 fixed abc1234", "--head", H2]);
+  expect(st.stdout.toString().trim().split("\n").pop()).toBe(`<!-- review-stamp pr=536 head=${H2} settles=1 -->`);
+  const review = build(536, "x", parseReport(bug(1)), date);
+  const run = (head: string, bodies: string[]) => Bun.spawnSync(["bun", script, "gate", "536", head], { stdin: Buffer.from(JSON.stringify(bodies)) });
+  const moved = run(H2, [review, st.stdout.toString()]);
+  expect(moved.exitCode).toBe(0);
+  expect(moved.stdout.toString()).toBe(`moved ${H} reviewed at 0123456, fixes stamped at fedcba9\n`);
+  expect(run(H, [build(536, "x", [], date)]).stdout.toString()).toBe("ok reviewed by codeapplied-reviewer at 0123456\n");
+  const no = run(H, [review]);
+  expect(no.exitCode).toBe(1);
+  expect(no.stdout.toString()).toContain("finding 1 of the review holds the merge");
+  expect(Bun.spawnSync(["bun", script, "gate", "536", "abc"], { stdin: Buffer.from("[]") }).exitCode).toBe(2);
 });

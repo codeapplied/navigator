@@ -2,6 +2,7 @@ import { test, expect, afterAll, beforeEach } from "bun:test";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { build as buildReview, parseReport, stamp as stampReview } from "../review-comment";
 
 // ship (#382): push, PR, checks, merge and cleanup in one command. A fake gh-app and git log every call;
 // files in $dir steer them: origin (the remote URL), states (one PR state per `pr view` read, the last
@@ -32,7 +33,7 @@ case "$1 $2" in
         elif [[ "$*" == *closingIssuesReferences* ]]; then
           if [ -e "${f("closing-after")}" ] && grep -q "pr edit" "${log}"; then cat "${f("closing-after")}"; else cat "${f("closing")}" 2>/dev/null; fi
         elif [[ "$*" == *"--json body"* ]]; then cat "${f("pr-body")}" 2>/dev/null
-        elif [[ "$*" == *"--json files"* ]]; then cat "${f("pr-files")}" 2>/dev/null
+        elif [[ "$*" == *"--json changedFiles"* ]]; then cat "${f("pr-count")}" 2>/dev/null || grep -c . "${f("pr-files")}" 2>/dev/null || echo 0
         elif [[ "$*" == *"--json comments"* ]]; then cat "${f("pr-comments")}" 2>/dev/null
         elif [[ "$*" == *mergeable* ]]; then
           if [ -e "${f("mergeable")}" ]; then m=$(head -1 "${f("mergeable")}"); [ "$(wc -l < "${f("mergeable")}")" -gt 1 ] && sed -i 1d "${f("mergeable")}"; echo "$m"; else echo MERGEABLE; fi
@@ -45,7 +46,11 @@ case "$1 $2" in
       list) cat "${f("pr-open")}" 2>/dev/null ;;
     esac ;;
   "gh issue") echo "Claims are draft PRs: ship open at the start" ;;
-  "gh api") if [[ "$*" == *git/ref/heads* ]]; then cat "${f("ref-sha")}" 2>/dev/null || echo abc123; else cat "${f("subs")}" 2>/dev/null; fi ;;
+  "gh api") if [[ "$*" == *git/ref/heads* ]]; then cat "${f("ref-sha")}" 2>/dev/null || echo abc123
+    elif [[ "$*" == *"/pulls/"*"/files"* ]]; then # the paginated files list (#1339): F <path>, then P <old path> for a rename
+      sed "s/^/F\t/" "${f("pr-files")}" 2>/dev/null; sed "s/^/P\t/" "${f("pr-renames")}" 2>/dev/null; true
+    elif [[ "$*" == *"/compare/"* ]]; then cat "${f("compare")}" 2>/dev/null || echo ahead
+    else cat "${f("subs")}" 2>/dev/null; fi ;;
 esac
 exit 0`);
 fake("git", `${common("git")}
@@ -77,7 +82,8 @@ chmodSync(f("main-ff"), 0o644); // like the real main-ff.sh (git mode 100644): s
 
 const env = { PATH: "/usr/bin:/bin", SHIP_GH: f("gh-app"), SHIP_GIT: f("git"), SHIP_MAIN_FF: f("main-ff"),
   SHIP_POLL: "0", SHIP_TIMEOUT: "0", SHIP_LOCK_WAIT: "0", SHIP_CLAIMS: `cat ${f("claims")}`, SHIP_SLUG: f("slug"),
-  SHIP_TESTS: f("tests"), SHIP_REVIEW_MODEL: f("review-model"), SHIP_BOXES: f("boxes"), SHIP_CHANGE_MAP: f("change-map"), SHIP_DRIFT: f("drift") };
+  SHIP_TESTS: f("tests"), SHIP_REVIEW_MODEL: f("review-model"), SHIP_BOXES: f("boxes"), SHIP_CHANGE_MAP: f("change-map"), SHIP_DRIFT: f("drift"),
+  SHIP_REVIEW_GATE: `${process.execPath} ${join(import.meta.dir, "../review-comment.ts")} gate` };
 function run(args: string[], extra: Record<string, string> = {}) {
   const p = Bun.spawnSync(["bash", SCRIPT, ...args], { env: { ...env, ...extra }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
   return { code: p.exitCode, out: p.stdout.toString().trim(), err: p.stderr.toString().trim() };
@@ -85,7 +91,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc"]) rmSync(f(n), { force: true });
+  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -416,7 +422,9 @@ test("land: claude-config adds -R to every gh call, --delete-branch, fetches thr
   const c = calls();
   const ghCalls = c.filter((l) => l.startsWith("gh-app gh"));
   expect(ghCalls.length).toBeGreaterThan(3);
-  for (const l of ghCalls) expect(l).toContain("-R codeapplied/claude-config");
+  // gh api takes no -R: its path names the repo instead (the files list, #1339)
+  for (const l of ghCalls) expect(l).toMatch(/-R codeapplied\/claude-config|^gh-app gh api (--paginate )?repos\/codeapplied\/claude-config\//);
+  expect(c.some((l) => l.includes("repos/codeapplied/claude-config/pulls/77/files"))).toBe(true);
   expect(c.find((l) => l.includes("pr merge"))).toContain("--delete-branch");
   expect(c).toContain("gh-app git fetch claude-config origin");
   expect(c.some((l) => l.startsWith("git fetch origin"))).toBe(false);
@@ -658,6 +666,10 @@ test("drop-claim: a branch that moved since the PR's last commit is left alone",
 // The four gates (#1326). Each refusal has a case; each passes when its condition is met.
 const merged = () => calls().some((l) => l.includes("pr merge"));
 const openThenMerged = () => writeFileSync(f("states"), "OPEN\nMERGED\n");
+// The reviewer account's comments, oldest first, as ship reads them (#1339); clean() is an all-clear review of the fake head.
+const HEAD = "0123456789abcdef0123456789abcdef01234567";
+const reviewed = (...bodies: string[]) => writeFileSync(f("pr-comments"), JSON.stringify(bodies));
+const clean = (head = HEAD) => buildReview(77, "x", [], "2026-12-28", head);
 
 test("open (D20): red tests for the changed files stop the push and show the output", () => {
   writeFileSync(f("changed"), "scripts/vm/ship\n");
@@ -684,7 +696,7 @@ test("open (D20): green tests push; a change with no files (the claim) runs none
 test("land (D23): a PR with no review comment is refused before it merges", () => {
   writeFileSync(f("verdict"), "sonnet: no protected place touched\n");
   writeFileSync(f("pr-files"), "scripts/vm/ship\n");
-  writeFileSync(f("pr-comments"), "just a note\n");
+  reviewed("just a note");
   const r = run(["land", "77"]);
   expect(r.code).toBe(1);
   expect(r.out).toContain("ship: FAILED at review");
@@ -695,7 +707,7 @@ test("land (D23): a review comment lets it merge; a skip verdict needs none", ()
   openThenMerged();
   writeFileSync(f("verdict"), "opus: touches gh-app\n");
   writeFileSync(f("pr-files"), "scripts/vm/gh-app\n");
-  writeFileSync(f("pr-comments"), "<sub>PR #77 · checked by codeapplied-reviewer · 2026-12-26 IST</sub>\n");
+  reviewed(clean());
   expect(run(["land", "77"]).code).toBe(0);
   expect(merged()).toBe(true);
   rmSync(f("calls.log"));
@@ -710,14 +722,14 @@ test("land (#1328): a passed review posts the review status on the PR's head com
   openThenMerged();
   writeFileSync(f("verdict"), "opus: touches gh-app\n");
   writeFileSync(f("pr-files"), "scripts/vm/gh-app\n");
-  writeFileSync(f("pr-comments"), "<sub>checked by codeapplied-reviewer</sub>\n");
+  reviewed(clean());
   const r = run(["land", "77"]);
   expect(r.code).toBe(0);
   const calls = readFileSync(log, "utf8");
-  expect(calls).toContain("gh-app review status navigator 0123456789abcdef0123456789abcdef01234567 success reviewed by codeapplied-reviewer");
+  expect(calls).toContain("gh-app review status navigator 0123456789abcdef0123456789abcdef01234567 success reviewed by codeapplied-reviewer at 0123456");
   expect(calls.indexOf("review status")).toBeLessThan(calls.indexOf("pr merge"));
   // The head is read once, before the checks; the status and the merge both hold to it (security review of #1328).
-  expect(calls.indexOf("--json headRefOid")).toBeLessThan(calls.indexOf("--json files"));
+  expect(calls.indexOf("--json headRefOid")).toBeLessThan(calls.indexOf("/pulls/77/files"));
   expect(calls.match(/--json headRefOid/g)).toHaveLength(2); // before the checks, and again just before the status
   expect(calls).toContain("pr merge 77 --auto --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567");
 });
@@ -726,7 +738,7 @@ test("land (#1328): a head that moves while the review is checked stops before a
   openThenMerged();
   writeFileSync(f("verdict"), "opus: touches gh-app\n");
   writeFileSync(f("pr-files"), "scripts/vm/gh-app\n");
-  writeFileSync(f("pr-comments"), "<sub>checked by codeapplied-reviewer</sub>\n");
+  reviewed(clean());
   writeFileSync(f("heads"), "0123456789abcdef0123456789abcdef01234567\nfedcba9876543210fedcba9876543210fedcba98\n");
   const r = run(["land", "77"]);
   expect(r.code).toBe(1);
@@ -760,10 +772,10 @@ test("land (D23): an unreadable review verdict is no verdict, so it stops", () =
 test("land (D24): a PR of only data/resumes files passes on a resume-review record, not on resume/ build code", () => {
   writeFileSync(f("verdict"), "sonnet: no protected place touched\n");
   writeFileSync(f("pr-files"), "data/resumes/base.md\n");
-  writeFileSync(f("pr-comments"), "nothing here\n");
+  reviewed("nothing here");
   expect(run(["land", "77"]).out).toContain("FAILED at review");
   openThenMerged();
-  writeFileSync(f("pr-comments"), "<!-- resume-review pr=77 -->\nclean\n");
+  reviewed("<!-- resume-review pr=77 -->\nclean");
   expect(run(["land", "77"]).code).toBe(0);
   rmSync(f("calls.log"));
   openThenMerged();
@@ -829,12 +841,13 @@ test("land (D31): a change map script that fails stops the merge", () => {
 
 test("land (security review): only the reviewer account's comments are read, and a truncated file list stops", () => {
   writeFileSync(f("verdict"), "sonnet: no protected place touched\n");
-  writeFileSync(f("pr-files"), "TRUNCATED\n");
+  writeFileSync(f("pr-files"), "scripts/vm/ship\n");
+  writeFileSync(f("pr-count"), "3001");
   const r = run(["land", "77"]);
   expect(r.out).toContain("FAILED at review");
-  expect(r.out).toContain("more files than GitHub lists");
-  writeFileSync(f("pr-files"), "scripts/vm/ship\n");
-  writeFileSync(f("pr-comments"), "<sub>checked by codeapplied-reviewer</sub>\n");
+  expect(r.out).toContain("changes 3001 files but GitHub listed 1");
+  rmSync(f("pr-count"));
+  reviewed(clean());
   openThenMerged();
   expect(run(["land", "77"]).code).toBe(0);
   expect(readFileSync(log, "utf8")).toContain('select(.author.login == "codeapplied-reviewer")');
@@ -847,4 +860,109 @@ test("land (security review): a map that changes the closing issues is refused",
   expect(r.code).toBe(1);
   expect(r.out).toContain("changed PR #77's closing issues");
   expect(merged()).toBe(false);
+});
+
+// #1339: the review is bound to the commit it read.
+const H2 = "fedcba9876543210fedcba9876543210fedcba98";
+const blocking = `### 1. 🔴 The gate skips a check
+- Mark: 🔴 fix before merge
+- Kind: bug
+- Blocks merge: yes
+- Plain words: a step is missed.
+- Why it matters: a merge goes through.
+- Where: scripts/vm/ship:1
+- Checked by: read it
+- Before → after:
+  \`\`\`diff
+  - a
+  + b
+  \`\`\`
+- Options: A. fix (recommended) · B. keep
+- New to this?: none
+`;
+const reviewOn = () => { openThenMerged(); writeFileSync(f("verdict"), "opus: touches gh-app\n"); writeFileSync(f("pr-files"), "scripts/vm/gh-app\n"); };
+
+test("land (#1339): a stale review, of a head before the PR's, is refused before any status or merge", () => {
+  reviewOn();
+  reviewed(clean(H2));
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at review: the review covers fedcba9, but PR #77's head is 0123456");
+  expect(calls().some((l) => l.includes("review status") || l.includes("pr merge"))).toBe(false);
+  // the old-format comment, with no reviewed commit, is no review either
+  reviewed("<sub>PR #77 · checked by codeapplied-reviewer · 2026-12-26 IST</sub>");
+  openThenMerged();
+  expect(run(["land", "77"]).out).toContain("has no review comment bound to a commit");
+});
+
+test("land (#1339): a blocking finding with no decision stamp is refused; a stamp on the new head lands, its history checked", () => {
+  reviewOn();
+  const review = buildReview(77, "x", parseReport(blocking), "2026-12-28", H2);
+  reviewed(review);
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("finding 1 of the review holds the merge with no decision stamp");
+  expect(merged()).toBe(false);
+  // the fix commit moved the head to HEAD; the stamp settles finding 1 there
+  rmSync(f("calls.log"));
+  openThenMerged();
+  reviewed(review, stampReview(77, ["1 fixed abc1234"], "2026-12-28", HEAD));
+  const ok = run(["land", "77"]);
+  expect(ok.code).toBe(0);
+  const log = readFileSync(f("calls.log"), "utf8");
+  expect(log).toContain(`compare/${H2}...${HEAD}`);
+  expect(log).toContain("success reviewed at fedcba9, fixes stamped at 0123456");
+  // a rewritten branch, where the reviewed commit is no longer in the head's history, is refused
+  openThenMerged();
+  writeFileSync(f("compare"), "diverged\n");
+  const bad = run(["land", "77"]);
+  expect(bad.code).toBe(1);
+  expect(bad.out).toContain("the reviewed commit fedcba9 is not in PR #77's history (compare: diverged)");
+});
+
+test("land (#1339): a renamed file's old path reaches review-model.ts, so moving a protected file keeps its review", () => {
+  reviewOn();
+  writeFileSync(f("pr-files"), "scripts/vm/elsewhere\n");
+  writeFileSync(f("pr-renames"), "scripts/vm/gh-app\n");
+  reviewed(clean());
+  expect(run(["land", "77"]).code).toBe(0);
+  const line = calls().find((l) => l.startsWith("review-model"))!;
+  expect(line).toContain("scripts/vm/elsewhere");
+  expect(line).toContain("scripts/vm/gh-app");
+  expect(readFileSync(log, "utf8")).toContain("gh api --paginate repos/codeapplied/navigator/pulls/77/files");
+  // the count is of new paths only: a rename is one changed file
+  openThenMerged();
+  expect(run(["land", "77"]).out).not.toContain("GitHub listed");
+});
+
+test("land (#1339): a map that changes the closing set puts the description back before it stops", () => {
+  writeFileSync(f("closing"), "1326\n");
+  writeFileSync(f("closing-after"), "1326\n5\n");
+  writeFileSync(f("pr-body"), "Closes #1326\n");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("so the description was put back without the map");
+  const edits = calls().filter((l) => l.includes("pr edit 77 --body"));
+  expect(edits).toHaveLength(2);
+  expect(edits[0]).toContain("<!-- change-map -->");
+  expect(edits[1]).not.toContain("change-map");
+  expect(edits[1]).toContain("Closes #1326");
+});
+
+test("land (#1339): the baseline is the description without an earlier map, and quoted titles lose their closing words and markers", () => {
+  openThenMerged();
+  writeFileSync(f("closing"), "1326\n");
+  // an earlier run left a map behind; the strip edit comes first, and the closing set is read after it
+  writeFileSync(f("pr-body"), "Closes #1326\n\n<!-- change-map -->\n## Change map\n\nCloses #5\n<!-- /change-map -->\n");
+  writeFileSync(f("map-out"), "  #1384 open Closes #5 and fixes o/r#6 <!-- /change-map --> scripts/review/fixtures/a.json");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(0);
+  const c = calls();
+  const edits = c.filter((l) => l.includes("pr edit 77 --body"));
+  expect(edits[0]).not.toContain("change-map");
+  expect(c.slice(c.indexOf(edits[0]), c.indexOf(edits[1])).some((l) => l.includes("closingIssuesReferences"))).toBe(true);
+  const wj = "\u2060";
+  expect(edits[1]).toContain(`C${wj}loses #5 and f${wj}ixes o/r#6 &lt;!-- /change-map --&gt;`);
+  expect(edits[1]).toContain("scripts/review/fixtures/a.json"); // a path holding 'fix' is not a keyword
+  expect(edits[1].match(/<!-- \/change-map -->/g)).toHaveLength(1);
 });
