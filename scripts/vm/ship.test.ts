@@ -895,7 +895,7 @@ test("land (#1339): a stale review, of a head before the PR's, is refused before
   expect(run(["land", "77"]).out).toContain("has no review comment bound to a commit");
 });
 
-test("land (#1339): a blocking finding with no decision stamp is refused; a stamp on the new head lands, its history checked", () => {
+test("land (#1339, #1386): a blocking finding with no stamp is refused; fix commits after the review need a fresh one", () => {
   reviewOn();
   const review = buildReview(77, "x", parseReport(blocking), "2026-12-28", H2);
   reviewed(review);
@@ -903,11 +903,23 @@ test("land (#1339): a blocking finding with no decision stamp is refused; a stam
   expect(r.code).toBe(1);
   expect(r.out).toContain("finding 1 of the review holds the merge with no decision stamp");
   expect(merged()).toBe(false);
-  // the fix commit moved the head to HEAD; the stamp settles finding 1 there
-  rmSync(f("calls.log"));
+  // the fix commit moved the head to HEAD; a stamp there is not a review of it (the default, #1386)
   openThenMerged();
   reviewed(review, stampReview(77, ["1 fixed abc1234"], "2026-12-28", HEAD));
-  const ok = run(["land", "77"]);
+  const stamped = run(["land", "77"]);
+  expect(stamped.code).toBe(1);
+  expect(stamped.out).toContain("the commits after it need a fresh review on the head");
+  // a fresh review of the head lands
+  openThenMerged();
+  reviewed(review, stampReview(77, ["1 fixed abc1234"], "2026-12-28", HEAD), clean());
+  expect(run(["land", "77"]).code).toBe(0);
+});
+
+test("land (#1339): when the gate says a stamp moved the head, ship proves the reviewed commit is in the head's history", () => {
+  // the gate's `moved` answer (Q-1339-1's A), given by a fake gate since the real one refuses it by default
+  fake("gate-moved", `echo "moved ${H2} reviewed at fedcba9, fixes stamped at 0123456"`);
+  reviewOn();
+  const ok = run(["land", "77"], { SHIP_REVIEW_GATE: f("gate-moved") });
   expect(ok.code).toBe(0);
   const log = readFileSync(f("calls.log"), "utf8");
   expect(log).toContain(`compare/${H2}...${HEAD}`);
@@ -915,7 +927,7 @@ test("land (#1339): a blocking finding with no decision stamp is refused; a stam
   // a rewritten branch, where the reviewed commit is no longer in the head's history, is refused
   openThenMerged();
   writeFileSync(f("compare"), "diverged\n");
-  const bad = run(["land", "77"]);
+  const bad = run(["land", "77"], { SHIP_REVIEW_GATE: f("gate-moved") });
   expect(bad.code).toBe(1);
   expect(bad.out).toContain("the reviewed commit fedcba9 is not in PR #77's history (compare: diverged)");
 });
@@ -965,4 +977,29 @@ test("land (#1339): the baseline is the description without an earlier map, and 
   expect(edits[1]).toContain(`C${wj}loses #5 and f${wj}ixes o/r#6 &lt;!-- /change-map --&gt;`);
   expect(edits[1]).toContain("scripts/review/fixtures/a.json"); // a path holding 'fix' is not a keyword
   expect(edits[1].match(/<!-- \/change-map -->/g)).toHaveLength(1);
+});
+
+test("land (#1339): an earlier map in a CRLF description is still taken out of the baseline", () => {
+  openThenMerged();
+  writeFileSync(f("closing"), "1326\n");
+  writeFileSync(f("pr-body"), "Closes #1326\r\n\r\n<!-- change-map -->\r\n## Change map\r\n\r\nCloses #5\r\n<!-- /change-map -->\r\n");
+  expect(run(["land", "77"]).code).toBe(0);
+  const edits = calls().filter((l) => l.includes("pr edit 77 --body"));
+  expect(edits[0]).not.toContain("Closes #5");
+  expect(edits[1].match(/<!-- change-map -->/g)).toHaveLength(1);
+});
+
+test("land (review of PR #1384): a map build that fails after the old map was taken out puts the description back as found", () => {
+  writeFileSync(f("closing"), "1326\n");
+  writeFileSync(f("pr-body"), "Closes #1326\n\n<!-- change-map -->\n## Change map\n\nold\n<!-- /change-map -->\n");
+  writeFileSync(f("map-rc"), "1");
+  writeFileSync(f("map-out"), "boom");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at change map");
+  const edits = calls().filter((l) => l.includes("pr edit 77 --body"));
+  expect(edits).toHaveLength(2);
+  expect(edits[0]).not.toContain("change-map");
+  expect(edits[1]).toContain("<!-- change-map -->");
+  expect(edits[1]).toContain("old");
 });

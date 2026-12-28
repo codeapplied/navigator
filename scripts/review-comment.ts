@@ -41,6 +41,7 @@ const FIELDS = ["Mark", "Kind", "Blocks merge", "Plain words", "Why it matters",
 export function parseReport(report: string): Finding[] {
   if (/^\s*review: no findings\s*$/m.test(report) && !/^###\s/m.test(report)) return [];
   const parts = report.split(/^###\s+/m).slice(1);
+  const seen = new Set<string>();
   return parts.map((part) => {
     const head = part.split("\n")[0].match(/^(\d+)\.\s*(🔴|🟡|🟣)\s*(.+)$/u);
     if (!head) throw new Error(`a finding's heading must read '### <n>. <🔴|🟡|🟣> <title>': ${part.split("\n")[0]}`);
@@ -50,6 +51,13 @@ export function parseReport(report: string): Finding[] {
       return m?.[1].trim() ?? "";
     };
     for (const f of FIELDS) field(f);
+    // A repeated number would collapse two findings into one hold, so a stamp on one settled both (#1386).
+    if (seen.has(head[1])) throw new Error(`finding number ${head[1]} is used twice`);
+    seen.add(head[1]);
+    // Blocks merge is read exactly, and a 🔴 always holds the merge: anything else is a broken report, never a pass (#1386).
+    const blocksWord = field("Blocks merge").match(/^(yes|no)\b/i)?.[1].toLowerCase();
+    if (!blocksWord) throw new Error(`finding ${head[1]}'s Blocks merge is yes or no, not '${field("Blocks merge")}'`);
+    if (head[2] === "🔴" && blocksWord === "no") throw new Error(`finding ${head[1]} is 🔴 fix before merge, so Blocks merge is yes`);
     const kind = field("Kind").toLowerCase();
     if (kind !== "bug" && kind !== "choice") throw new Error(`finding ${head[1]}'s Kind is 'bug' or 'choice', not '${kind}'`);
     const question = field("Question", kind === "choice");
@@ -60,7 +68,7 @@ export function parseReport(report: string): Finding[] {
       mark: head[2] as Finding["mark"],
       title: head[3].trim(),
       kind,
-      blocks: /^yes/i.test(field("Blocks merge")),
+      blocks: blocksWord === "yes",
       plain: field("Plain words"),
       why: field("Why it matters"),
       where: field("Where"),
@@ -205,6 +213,9 @@ export function check(comment: string): string[] {
     return missing;
   }
   if (!findings) missing.push("at least one '### <n>. <mark>' finding");
+  const numbers = [...comment.matchAll(/^### (\d+)\. (?:🔴|🟡|🟣) /gmu)].map((m) => m[1]);
+  if (new Set(numbers).size !== numbers.length) missing.push("each finding number once");
+  if (/^🔴 [^·\n]+ · (bug|choice) · does not block the merge$/mu.test(comment)) missing.push("every 🔴 finding blocking the merge");
   if (!comment.includes("<details><summary>Details (for Claude)</summary>")) missing.push("the 'Details (for Claude)' fold");
   for (const part of ["**Plain words:**", "**Where:**", "```diff", "**New to this?**"]) {
     const n = comment.split(part).length - 1;
@@ -243,15 +254,17 @@ export function stamp(pr: number, decisions: string[], date: string, head: strin
     `<!-- review-stamp pr=${pr} head=${sha(head)} settles=${list(settled)} -->`].join("\n");
 }
 
-// Whether a stamp may carry the review to a later head (the fix commits) without a fresh review: Q-1339-1.
-export const STAMP_MOVES_HEAD = true;
+// Whether a stamp may carry the review to a later head (the fix commits) without a fresh review: Q-1339-1. Off until
+// the job seeker answers: a stamp is words anyone with the reviewer account can post, so on its own it proves
+// nothing about the commits after the review (#1386).
+export const STAMP_MOVES_HEAD = false;
 
 // ship land's review gate (#1339): the newest review of this PR, every finding it holds settled by a stamp after
 // it, and the commit they cover equal to the PR's head. Bodies are the reviewer account's, oldest first.
 // ok: the head is the reviewed one. moved: a stamp carries the review from `reviewed` to the head, and the caller
 // must prove `reviewed` is inside the head's history (a force-push could replace the reviewed code).
 export type Gate = { ok: true; reviewed: string; moved: boolean; note: string } | { ok: false; why: string };
-export function gate(pr: number, head: string, bodies: string[]): Gate {
+export function gate(pr: number, head: string, bodies: string[], stampMovesHead = STAMP_MOVES_HEAD): Gate {
   const marks = bodies.map(markerOf).filter((m): m is Marker => !!m && m.pr === pr);
   const at = marks.map((m) => m.kind).lastIndexOf("review");
   if (at < 0) return { ok: false, why: `PR #${pr} has no review comment bound to a commit (its last line '<!-- review pr=${pr} head=<sha> ... -->')` };
@@ -267,7 +280,7 @@ export function gate(pr: number, head: string, bodies: string[]): Gate {
     return { ok: false, why: `${by} ${short(covered)}, but PR #${pr}'s head is ${short(head)}: commits came after it. Review the new head, or stamp the fixes with --head set to the PR's head` };
   }
   const moved = covered !== review.head;
-  if (moved && !STAMP_MOVES_HEAD) return { ok: false, why: `the review covers ${short(review.head)}, not the head ${short(head)}: fixes need a fresh review` };
+  if (moved && !stampMovesHead) return { ok: false, why: `the review covers ${short(review.head)}, not the head ${short(head)}: the commits after it need a fresh review on the head` };
   return { ok: true, reviewed: review.head, moved, note: moved ? `reviewed at ${short(review.head)}, fixes stamped at ${short(head)}` : `reviewed by codeapplied-reviewer at ${short(head)}` };
 }
 

@@ -365,6 +365,11 @@ restore_body() { # <pr> <body>
   local o; o=$(gh pr edit "$1" --body "$2" 2>&1) || say "WARNING: could not put PR #$1's description back: $o"
 }
 
+# Undoes the strip edit when the run stops before a new map is written: the old map stays until a run replaces it.
+unstrip() { # <pr> <base> <old>
+  [ "$2" = "$3" ] || restore_body "$1" "$3"
+}
+
 # The change map goes into the PR description before the merge, and the issue links to it (#1326 D31, changing #446).
 # A small PR (no closing issue) has no issue to read, so its builder writes the `## Change map` and ship checks it is there.
 write_change_map() { # <pr>
@@ -373,7 +378,7 @@ write_change_map() { # <pr>
   old=$(gh pr view "$1" --json body --jq .body 2>&1) || fail "read PR #$1" "$old"
   # The baseline is the description without a map an earlier run wrote (#1339): a map left behind could already hold
   # a closing word, and reading the closing set with it in would take the injected issue as one the PR always closed.
-  base=$(awk '/^<!-- change-map -->$/{skip=1} !skip{print} /^<!-- \/change-map -->$/{skip=0}' <<<"$old")
+  base=$(awk '/^<!-- change-map -->\r?$/{skip=1} !skip{print} /^<!-- \/change-map -->\r?$/{skip=0}' <<<"$old")
   if [ "$base" != "$old" ]; then
     out=$(gh pr edit "$1" --body "$base" 2>&1) || fail "change map" "could not take the old map out of PR #$1's description: $out"
   fi
@@ -384,12 +389,13 @@ write_change_map() { # <pr>
   fi
   step "write the change map into PR #$1"
   for n in $closing; do
-    out=$($CHANGE_MAP "$n" 2>&1) || fail "change map" "change-map.ts $n failed: $out"
-    [ -n "$out" ] || fail "change map" "change-map.ts $n printed nothing"
+    # A stop before the new map is written leaves the description as it was found (review of PR #1384).
+    out=$($CHANGE_MAP "$n" 2>&1) || { unstrip "$1" "$base" "$old"; fail "change map" "change-map.ts $n failed: $out"; }
+    [ -n "$out" ] || { unstrip "$1" "$base" "$old"; fail "change map" "change-map.ts $n printed nothing"; }
     map+="$(neutralise <<<"$out")"$'\n'
   done
   new=$base$'\n\n'"<!-- change-map -->"$'\n'"## Change map"$'\n\n'"$map""<!-- /change-map -->"
-  out=$(gh pr edit "$1" --body "$new" 2>&1) || fail "change map" "could not write PR #$1's description: $out"
+  out=$(gh pr edit "$1" --body "$new" 2>&1) || { unstrip "$1" "$base" "$old"; fail "change map" "could not write PR #$1's description: $out"; }
   # The map holds issue and PR titles, which anyone may word: a `Closes #n` in one would change what the merge closes
   # after the boxes were checked (security review of #1326). neutralise breaks those words; the closing set must
   # still be the same after the edit, and when it is not (or can't be read) the description goes back to $base (#1339).

@@ -173,12 +173,17 @@ test("gate: a finding that holds the merge needs a stamp settling it; the stamp'
   expect(!g.ok && g.why).toContain("findings 1, 2 of the review hold the merge with no decision stamp");
   const half = gate(536, H2, [review, stamp(536, ["1 fixed abc1234"], date, H2)]);
   expect(!half.ok && half.why).toContain("finding 2 of the review holds the merge");
-  const both = gate(536, H2, [review, stamp(536, ["1 fixed abc1234"], date, H2), stamp(536, ["2 kept not real"], date, H2)]);
-  expect(both).toMatchObject({ ok: true, moved: true, reviewed: H });
+  const bodies = [review, stamp(536, ["1 fixed abc1234"], date, H2), stamp(536, ["2 kept not real"], date, H2)];
+  // the default (#1386, until Q-1339-1): fix commits after the review need a fresh review on the new head
+  const fresh = gate(536, H2, bodies);
+  expect(!fresh.ok && fresh.why).toContain("the commits after it need a fresh review on the head");
+  expect(gate(536, H2, bodies, true)).toMatchObject({ ok: true, moved: true, reviewed: H });
+  // a stamp on the reviewed head itself (a finding that proved wrong) settles it with no move
+  expect(gate(536, H, [review, stamp(536, ["1 kept not real", "2 kept not real"], date, H)])).toMatchObject({ ok: true, moved: false });
   // a stamp posted before the review settles nothing
   expect(gate(536, H, [stamp(536, ["1 fixed a", "2 fixed b"], date), review]).ok).toBe(false);
   // a push after the stamp is stale again
-  const after = gate(536, H, [review, stamp(536, ["1 fixed a", "2 fixed b"], date, H2)]);
+  const after = gate(536, H, [review, stamp(536, ["1 fixed a", "2 fixed b"], date, H2)], true);
   expect(!after.ok && after.why).toContain("the last decision stamp covers fedcba9");
 });
 
@@ -212,11 +217,22 @@ test("the stamp ends with its line; the command line takes --head anywhere and g
   const review = build(536, "x", parseReport(bug(1)), date);
   const run = (head: string, bodies: string[]) => Bun.spawnSync(["bun", script, "gate", "536", head], { stdin: Buffer.from(JSON.stringify(bodies)) });
   const moved = run(H2, [review, st.stdout.toString()]);
-  expect(moved.exitCode).toBe(0);
-  expect(moved.stdout.toString()).toBe(`moved ${H} reviewed at 0123456, fixes stamped at fedcba9\n`);
+  expect(moved.exitCode).toBe(1); // the default refuses a moved head (#1386)
+  expect(moved.stdout.toString()).toContain("need a fresh review");
   expect(run(H, [build(536, "x", [], date)]).stdout.toString()).toBe("ok reviewed by codeapplied-reviewer at 0123456\n");
   const no = run(H, [review]);
   expect(no.exitCode).toBe(1);
   expect(no.stdout.toString()).toContain("finding 1 of the review holds the merge");
   expect(Bun.spawnSync(["bun", script, "gate", "536", "abc"], { stdin: Buffer.from("[]") }).exitCode).toBe(2);
+});
+
+// #1386: the security review of PR #1384's first push.
+test("a report with a vague Blocks merge, a 🔴 that does not block, or a repeated number is refused", () => {
+  expect(() => parseReport(bug(1).replace("Blocks merge: yes", "Blocks merge: probably"))).toThrow("Blocks merge is yes or no");
+  expect(() => parseReport(bug(1).replace("Blocks merge: yes", "Blocks merge: no"))).toThrow("is 🔴 fix before merge, so Blocks merge is yes");
+  expect(() => parseReport(`${bug(1)}\n${bug(1)}`)).toThrow("finding number 1 is used twice");
+  expect(parseReport(bug(1).replace("Blocks merge: yes", "Blocks merge: Yes, it stops the merge"))[0].blocks).toBe(true);
+  const c = build(536, "x", parseReport(`${bug(1)}\n${bug(2)}`), date);
+  expect(check(c.replace("### 2. 🔴", "### 1. 🔴"))).toContain("each finding number once");
+  expect(check(c.replace("🔴 fix before merge · bug · blocks the merge", "🔴 fix before merge · bug · does not block the merge"))).toContain("every 🔴 finding blocking the merge");
 });
