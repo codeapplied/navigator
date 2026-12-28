@@ -260,3 +260,31 @@ export const QUESTION_BANK_SQL = [
   UNIQUE (question_id, round)
 )`,
 ];
+
+// The PR reviewers' finds (#1382 D6): one row per find a finder reported, with the checker's verdict and, once
+// Claude acts, its fate, so each finder's precision shows on real PRs (scripts/review/findings.ts). A re-review of
+// the same PR is a new round. report_no is the find's number in the posted comment (several finds may share one);
+// NULL when the checker dropped it. fate: fixed (the PR changed), not real (kept as is: the find was wrong),
+// choice (the job seeker picked; neither right nor wrong).
+export const REVIEW_FINDINGS_SQL = `CREATE TABLE review_findings (
+  id             INTEGER PRIMARY KEY,
+  repo           TEXT NOT NULL CHECK (repo IN ('navigator','claude-config')),
+  pr             INTEGER NOT NULL CHECK (pr >= 1),
+  round          INTEGER NOT NULL CHECK (round >= 1),
+  finder         TEXT NOT NULL CHECK (finder IN ('code','spec')),
+  find_id        TEXT NOT NULL,     -- the finder's own id, code-<k> or spec-<k>
+  sure           TEXT NOT NULL CHECK (sure IN ('sure','unsure')),
+  place          TEXT NOT NULL,     -- file:line, or the issue and box
+  claim          TEXT NOT NULL,     -- what goes wrong, in the finder's words
+  model          TEXT,              -- review-model.ts's pick for the run
+  verdict        TEXT NOT NULL CHECK (verdict IN ('kept','dropped')),
+  verdict_reason TEXT NOT NULL,
+  report_no      INTEGER CHECK (report_no IS NULL OR report_no >= 1),
+  fate           TEXT CHECK (fate IN ('fixed','not real','choice')),
+  fate_note      TEXT,              -- the commit, the reason or the option, from the decision stamp
+  found_at       TEXT NOT NULL,     -- UTC ISO, read from the clock at write time
+  fate_at        TEXT,
+  UNIQUE (repo, pr, round, find_id),
+  CHECK ((verdict = 'kept') = (report_no IS NOT NULL)),
+  CHECK (fate IS NULL OR verdict = 'kept')
+)`;
