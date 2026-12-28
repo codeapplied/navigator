@@ -547,7 +547,7 @@ export function check(to: string, kind: Kind, body?: string): Verdict {
     f.jobDone = file ? jobDoneIn(file, doneLine) : null;
   }
   if (kind === "box" && f.rel === "own child" && !f.broken && !t.loose) f.box = boxOn(tmux("capture-pane", "-p", "-t", t.pane));
-  if (kind === "resume" && f.rel === "own child" && !f.broken) f.paused =pausedNow(t.pane, sessions().find((s) => s.pane === t.pane)?.session ?? "");
+  if (kind === "resume" && f.rel === "own child" && !f.broken) f.paused = pausedNow(t.pane, sessions().find((s) => s.pane === t.pane)?.session ?? "");
   let count: (() => void) | undefined;
   if ((kind === "message" || kind === "heard") && f.rel === "root" && !f.broken && !t.loose) {
     const p = pairFacts(me, t.pane, kind, body);
