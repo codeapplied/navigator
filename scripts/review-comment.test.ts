@@ -206,7 +206,7 @@ test("gate: a fix review stands on the earlier review, link by link, each link h
   expect(gate(536, H3, [review, fixes, fixReview, fix2])).toMatchObject({ ok: true, links: [[H2, H3], [H, H2]] });
   // a fix review whose base was never reviewed stands on nothing
   const orphan = gate(536, H2, [build(536, "x", [], date, H2, H3)]);
-  expect(!orphan.ok && orphan.why).toContain("starts from 1111111, which has no review of its own before it");
+  expect(!orphan.ok && orphan.why).toContain("starts from 1111111, but the review right before it does not exist");
   // a fix review's own held finding needs a kept or chose stamp on its head; fixed would need another fix review
   const fixHolds = build(536, "x", parseReport(bug(1)), date, H2, H);
   expect(gate(536, H2, [review, fixes, fixHolds]).ok).toBe(false);
@@ -283,4 +283,27 @@ test("a Mark unlike its heading, a 'no' with words after it, or a leading-zero n
   // the status line must sit under its own heading with the heading's mark
   expect(check(c.replace("### 2. 🔴", "### 2. 🟡"))).toContain("finding 2's status line with its heading's mark 🟡");
   expect(check(c.replace(/(### 2\. 🔴 .*)\n.*\n/, "$1\n\n"))).toContain("a status line under finding 2");
+});
+
+// #1386 rows 13-15 (security review of PR #1384 at 19cae85).
+test("gate: a stamp answers only its own review, a fixed counts only on the fix review's head, and no review is skipped", () => {
+  const H3 = "1111111111111111111111111111111111111111";
+  const r0 = build(536, "x", parseReport(bug(1)), date, H);         // full review at H holds 1
+  const r1 = build(536, "x", parseReport(bug(1)), date, H2, H);     // fix review at H2 holds its own 1
+  const r2 = build(536, "x", [], date, H3, H2);                    // fix review at H3
+  // row 13: one "1 fixed" (for r1, posted on H3) must not also settle r0's finding 1
+  const one = gate(536, H3, [r0, r1, stamp(536, ["1 fixed abc"], date, H3), r2]);
+  expect(!one.ok && one.why).toContain("finding 1 of the review at 0123456 holds the merge");
+  // each answered in its own window: r0's before r1 (on H2), r1's before r2 (on H3)
+  const both = [r0, stamp(536, ["1 fixed abc"], date, H2), r1, stamp(536, ["1 fixed def"], date, H3), r2];
+  expect(gate(536, H3, both)).toMatchObject({ ok: true, links: [[H2, H3], [H, H2]] });
+  // row 14: a fixed on an unrelated head settles nothing, nor one posted after the fix review
+  expect(gate(536, H2, [r0, stamp(536, ["1 fixed abc"], date, H3), build(536, "x", [], date, H2, H)]).ok).toBe(false);
+  expect(gate(536, H2, [r0, build(536, "x", [], date, H2, H), stamp(536, ["1 fixed abc"], date, H2)]).ok).toBe(false);
+  // the review finder's case: one stamp on the new head, a fix and a keep together, settles both
+  const two = build(536, "x", parseReport(`${bug(1)}\n${bug(2)}`), date, H);
+  expect(gate(536, H2, [two, stamp(536, ["1 fixed abc", "2 kept not real"], date, H2), build(536, "x", [], date, H2, H)]).ok).toBe(true);
+  // row 15: a fix review can't skip the review posted right before it
+  const skip = gate(536, H3, [build(536, "x", [], date, H), r1, build(536, "x", [], date, H3, H)]);
+  expect(!skip.ok && skip.why).toContain("starts from 0123456, but the review right before it covers fedcba9");
 });

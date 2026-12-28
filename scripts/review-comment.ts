@@ -291,20 +291,29 @@ export function gate(pr: number, head: string, bodies: string[]): Gate {
   let cur = reviews[reviews.length - 1];
   if (cur.m.head !== head)
     return { ok: false, why: `the review covers ${short(cur.m.head)}, but PR #${pr}'s head is ${short(head)}: the commits after it need a review (a fix review: review-comment.ts build --base ${short(cur.m.head)}…)` };
+  // Each review is answered only by the stamps posted after it and before the next review in the chain (#1386 row 13).
+  // On the newest review, kept or chose on its own head settle. On an earlier link, any verb settles on the head of the
+  // fix review that read the fix (row 14), and kept or chose on the link's own head.
   const links: [string, string][] = [];
-  for (let newest = true; ; newest = false) {
+  let next: { m: Review; i: number } | null = null;
+  for (;;) {
     const r = cur.m;
-    const stamps = marks.filter((x) => x.m.kind === "stamp" && x.i > cur.i).map((x) => x.m as Extract<Marker, { kind: "stamp" }>);
-    const settled = new Set(stamps.flatMap((st) => st.settles.filter((x) => st.head === r.head ? x.verb !== "fixed" : !newest && x.verb === "fixed").map((x) => x.n)));
+    const end = next ? next.i : Infinity;
+    const later = next?.m.head;
+    const stamps = marks.filter((x) => x.m.kind === "stamp" && x.i > cur.i && x.i < end).map((x) => x.m as Extract<Marker, { kind: "stamp" }>);
+    const settled = new Set(stamps.flatMap((st) => st.settles.filter((x) => st.head === later || (st.head === r.head && x.verb !== "fixed")).map((x) => x.n)));
     const open = r.hold.filter((n) => !settled.has(n));
     if (open.length) {
-      const how = newest ? "fix it and run a fix review, or stamp it kept or chose" : "stamp it, then run ship land again";
+      const how = next ? `stamp it with --head ${short(later!)} before that fix review, or review again` : "fix it and run a fix review, or stamp it kept or chose";
       return { ok: false, why: `finding${open.length > 1 ? "s" : ""} ${open.join(", ")} of the review at ${short(r.head)} hold${open.length > 1 ? "" : "s"} the merge with no decision stamp: ${how}` };
     }
     if (!r.base) break;
-    const prev = reviews.filter((x) => x.i < cur.i && x.m.head === r.base).pop();
-    if (!prev) return { ok: false, why: `the fix review at ${short(r.head)} starts from ${short(r.base)}, which has no review of its own before it` };
+    // A fix review starts from the review right before it, so none in between is skipped with its held findings (row 15).
+    const prev = reviews[reviews.indexOf(cur) - 1];
+    if (!prev || prev.m.head !== r.base)
+      return { ok: false, why: `the fix review at ${short(r.head)} starts from ${short(r.base)}, but the review right before it ${prev ? `covers ${short(prev.m.head)}` : "does not exist"}: a fix review starts from the last review` };
     links.push([r.base, r.head]);
+    next = cur;
     cur = prev;
   }
   const note = links.length ? `reviewed at ${short(head)} (fix reviews back to the full one at ${short(cur.m.head)})` : `reviewed by codeapplied-reviewer at ${short(head)}`;
