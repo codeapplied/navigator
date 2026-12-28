@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
-import { REPO, build, docFiles, kindOf, titleOf } from "./docs-index";
+import { REPO, build, docFiles, kindOf, titleOf, trackedDocFiles } from "./docs-index";
 
 let repo: string;
 beforeEach(() => { repo = mkdtempSync(join(tmpdir(), "docs-index-")); });
@@ -59,10 +59,7 @@ test("only md and html files count, and the output is stable", () => {
 // this test, run by CI on every PR, is what makes that true (security review of #1392).
 // Tracked files only, as CI sees them: an untracked note in a working copy must not turn this red (review of PR #1395).
 test("the real docs/README.md is current: every doc labelled, nothing hand-edited", () => {
-  const ls = Bun.spawnSync(["git", "-C", REPO, "ls-files", "--", "docs"]);
-  expect(ls.exitCode).toBe(0);
-  const tracked = new Set(ls.stdout.toString().split("\n").filter(Boolean));
-  const { markdown, unlabelled } = build(REPO, docFiles(REPO).filter((f) => tracked.has(f)));
+  const { markdown, unlabelled } = build(REPO, trackedDocFiles(REPO));
   expect(unlabelled).toEqual([]);
   expect(readFileSync(join(REPO, "docs", "README.md"), "utf8")).toBe(markdown);
 });

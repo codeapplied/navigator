@@ -67,6 +67,15 @@ export function docFiles(repo: string): string[] {
   return out.sort();
 }
 
+// The docs git tracks, as CI sees them: --write, --check and the real-index test all read this one list, so an
+// untracked draft under docs/ never makes them disagree (review of PR #1395). Throws when git can't list them.
+export function trackedDocFiles(repo: string): string[] {
+  const ls = Bun.spawnSync(["git", "-C", repo, "ls-files", "--", "docs"]);
+  if (ls.exitCode !== 0) throw new Error(`git ls-files failed: ${ls.stderr.toString().trim()}`);
+  const tracked = new Set(ls.stdout.toString().split("\n").filter(Boolean));
+  return docFiles(repo).filter((f) => tracked.has(f));
+}
+
 // A file two or more folders below its docs/<dir>/ is counted into one row for
 // that subfolder, so the index stays readable (docs/research has 6 sources folders).
 const rowKey = (path: string) => path.split("/").slice(0, path.split("/").length > 3 ? 3 : undefined).join("/") + (path.split("/").length > 3 ? "/" : "");
@@ -112,7 +121,7 @@ export function build(repo: string, files = docFiles(repo)): { markdown: string;
 
 function main(argv: string[]): number {
   const target = join(REPO, "docs", "README.md");
-  const { markdown, unlabelled } = build(REPO);
+  const { markdown, unlabelled } = build(REPO, trackedDocFiles(REPO));
   if (argv.includes("--write")) { writeFileSync(target, markdown); console.log(`wrote ${target}`); return 0; }
   if (argv.includes("--check")) {
     const current = existsSync(target) ? readFileSync(target, "utf8") : "";
