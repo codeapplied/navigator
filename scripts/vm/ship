@@ -305,13 +305,16 @@ check_review() { # <pr> <head>
   esac
   case "$out" in
     "ok "*) REVIEW_NOTE=${out#ok } ;;
-    "moved "*)
-      # A stamp carried the review to the fix commits: the reviewed commit must still be in the head's history,
-      # or a force-push replaced the code the review read.
-      local reviewed rest; read -r _ reviewed rest <<<"$out"
-      [[ "$reviewed" =~ ^[0-9a-f]{40}$ ]] || fail "read the review" "unexpected gate output: $out"
-      local st; st=$("$GH" gh api "repos/$slug/compare/$reviewed...$2" --jq .status 2>&1) || fail "read the review" "could not compare ${reviewed:0:7} with the head: $st"
-      [ "$st" = ahead ] || [ "$st" = identical ] || fail "review" "the reviewed commit ${reviewed:0:7} is not in PR #$1's history (compare: $st): the branch was rewritten after the review, so review the new head"
+    "links "*)
+      # Fix reviews (#1339 D1) read only the commits from an earlier reviewed head to theirs: each such base must be in
+      # its head's history, or a force-push replaced code a review read and the chain proves nothing.
+      local pairs rest pair b h st; read -r _ pairs rest <<<"$out"
+      [[ "$pairs" =~ ^[0-9a-f]{40}:[0-9a-f]{40}(,[0-9a-f]{40}:[0-9a-f]{40})*$ ]] || fail "read the review" "unexpected gate output: $out"
+      for pair in ${pairs//,/ }; do
+        b=${pair%%:*}; h=${pair#*:}
+        st=$("$GH" gh api "repos/$slug/compare/$b...$h" --jq .status 2>&1) || fail "read the review" "could not compare ${b:0:7} with ${h:0:7}: $st"
+        [ "$st" = ahead ] || [ "$st" = identical ] || fail "review" "the reviewed commit ${b:0:7} is not in the history of ${h:0:7} (compare: $st): the branch was rewritten after that review, so review the new head in full"
+      done
       REVIEW_NOTE=$rest ;;
     *) fail "read the review" "unexpected gate output: $out" ;;
   esac

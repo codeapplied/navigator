@@ -903,7 +903,7 @@ test("land (#1339, #1386): a blocking finding with no stamp is refused; fix comm
   reviewed(buildReview(77, "x", parseReport(blocking), "2026-12-28", HEAD));
   const r = run(["land", "77"]);
   expect(r.code).toBe(1);
-  expect(r.out).toContain("finding 1 of the review holds the merge with no decision stamp");
+  expect(r.out).toContain("finding 1 of the review at 0123456 holds the merge with no decision stamp");
   expect(merged()).toBe(false);
   const review = buildReview(77, "x", parseReport(blocking), "2026-12-28", H2);
   // the fix commit moved the head to HEAD; a stamp there is not a review of it (the default, #1386)
@@ -911,28 +911,36 @@ test("land (#1339, #1386): a blocking finding with no stamp is refused; fix comm
   reviewed(review, stampReview(77, ["1 fixed abc1234"], "2026-12-28", HEAD));
   const stamped = run(["land", "77"]);
   expect(stamped.code).toBe(1);
-  expect(stamped.out).toContain("the commits after it need a fresh review");
-  // a fresh review of the head lands
+  expect(stamped.out).toContain("the commits after it need a review (a fix review");
+  // a fix review of the commits since fedcba9 lands, its link checked against GitHub's history (#1339 D1)
   openThenMerged();
-  reviewed(review, stampReview(77, ["1 fixed abc1234"], "2026-12-28", HEAD), clean());
+  rmSync(f("calls.log"));
+  reviewed(review, stampReview(77, ["1 fixed abc1234"], "2026-12-28", HEAD), buildReview(77, "x", [], "2026-12-28", HEAD, H2));
   expect(run(["land", "77"]).code).toBe(0);
+  expect(readFileSync(f("calls.log"), "utf8")).toContain(`compare/${H2}...${HEAD}`);
 });
 
-test("land (#1339): when the gate says a stamp moved the head, ship proves the reviewed commit is in the head's history", () => {
-  // the gate's `moved` answer (Q-1339-1's A), given by a fake gate since the real one refuses it by default
-  fake("gate-moved", `echo "moved ${H2} reviewed at fedcba9, fixes stamped at 0123456"`);
+test("land (#1339 D1): every fix-review link is checked against GitHub's history; a rewritten branch stops", () => {
+  const H3 = "1111111111111111111111111111111111111111";
+  fake("gate-links", `echo "links ${H3}:${H2},${H2}:${HEAD} reviewed at 0123456 (fix reviews back to the full one at 1111111)"`);
   reviewOn();
-  const ok = run(["land", "77"], { SHIP_REVIEW_GATE: f("gate-moved") });
+  const ok = run(["land", "77"], { SHIP_REVIEW_GATE: f("gate-links") });
   expect(ok.code).toBe(0);
   const log = readFileSync(f("calls.log"), "utf8");
+  expect(log).toContain(`compare/${H3}...${H2}`);
   expect(log).toContain(`compare/${H2}...${HEAD}`);
-  expect(log).toContain("success reviewed at fedcba9, fixes stamped at 0123456");
-  // a rewritten branch, where the reviewed commit is no longer in the head's history, is refused
+  expect(log).toContain("success reviewed at 0123456 (fix reviews back to the full one at 1111111)");
   openThenMerged();
+  rmSync(f("calls.log"));
   writeFileSync(f("compare"), "diverged\n");
-  const bad = run(["land", "77"], { SHIP_REVIEW_GATE: f("gate-moved") });
+  const bad = run(["land", "77"], { SHIP_REVIEW_GATE: f("gate-links") });
   expect(bad.code).toBe(1);
-  expect(bad.out).toContain("the reviewed commit fedcba9 is not in PR #77's history (compare: diverged)");
+  expect(bad.out).toContain("the reviewed commit 1111111 is not in the history of fedcba9 (compare: diverged)");
+  expect(merged()).toBe(false);
+  // a garbled links line is no answer
+  fake("gate-bad", `echo "links nonsense note"`);
+  openThenMerged();
+  expect(run(["land", "77"], { SHIP_REVIEW_GATE: f("gate-bad") }).out).toContain("FAILED at read the review: unexpected gate output");
 });
 
 test("land (#1339): a renamed file's old path reaches review-model.ts, so moving a protected file keeps its review", () => {
