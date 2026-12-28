@@ -41,7 +41,7 @@ export const KINDS: Record<string, string> = {
 
 const read = (p: string) => { try { return readFileSync(p, "utf8"); } catch { return ""; } };
 const list = (d: string) => { try { return readdirSync(d).sort(); } catch { return []; } };
-const json = (p: string): any => { try { return JSON.parse(read(p)); } catch { return {}; } };
+const json = (p: string): any => { try { const v = JSON.parse(read(p)); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
 const isTest = (n: string) => /\.test\.|\.Tests\.|fixtures/.test(n);
 
 // The first sentence, trimmed to one table cell.

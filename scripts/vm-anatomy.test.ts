@@ -106,6 +106,20 @@ test("a plugin whose recorded cache path is gone is read from its folder marketp
   expect(plugins[0].path).toBe(join(home, "navigator/plugins/band"));
 });
 
+test("a settings, plugin or marketplace file holding only null does not stop the scan (#1364)", () => {
+  const home = mkdtempSync(join(tmpdir(), "anatomy-"));
+  const w = (p: string, s: string) => { mkdirSync(join(p, ".."), { recursive: true }); writeFileSync(p, s); };
+  w(join(home, ".claude/settings.json"), JSON.stringify({ enabledPlugins: { "band@navi": true } }));
+  w(join(home, ".claude/plugins/installed_plugins.json"), "null");
+  w(join(home, ".claude/plugins/known_marketplaces.json"), "null");
+  const plugins = scan({ home, repo: join(home, "navigator"), managed: join(home, "none.json") }).filter((i) => i.kind === "plugins");
+  expect(plugins.map((i) => `${i.name}: ${i.what}`)).toEqual(["band@navi: "]);
+  w(join(home, ".claude/plugins/known_marketplaces.json"), JSON.stringify({ navi: { installLocation: join(home, "navigator/plugins") } }));
+  w(join(home, "navigator/plugins/band/.claude-plugin/plugin.json"), "null");
+  const again = scan({ home, repo: join(home, "navigator"), managed: join(home, "none.json") }).filter((i) => i.kind === "plugins");
+  expect(again.map((i) => `${i.name}: ${i.what}`)).toEqual(["band@navi: "]);
+});
+
 test("a plugin set to false in settings is listed, marked off, not dropped", () => {
   const home = mkdtempSync(join(tmpdir(), "anatomy-"));
   const w = (p: string, s: string) => { mkdirSync(join(p, ".."), { recursive: true }); writeFileSync(p, s); };
