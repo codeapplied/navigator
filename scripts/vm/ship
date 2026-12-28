@@ -355,14 +355,18 @@ $bad  Tick each box whose step is done; strike through one that was dropped with
 # The map's text is facts quoted from titles anyone may word (#1339): a word joiner (U+2060, invisible) inside every
 # closing keyword (close, fix, resolve and their forms) stops GitHub reading one, whatever follows it (#n, owner/repo#n,
 # an issue URL), and `<!--` is shown as text, so a title can't open or close a marker. Reads stdin, writes stdout.
+# `&` is escaped first, so a keyword written as an entity (`&#67;loses`) stays text; a keyword is matched beside any
+# non-letter, `_` included (`_Closes #5_`), and the pass runs twice so two keywords one character apart both break
+# (security review of PR #1384 at 0f10487, #1386 row 11).
 neutralise() {
   local wj=$'\xe2\x81\xa0'   # U+2060 as UTF-8 bytes, so it holds in any locale
-  sed -E "s/\\b(c)(los(e|es|ed))\\b/\\1${wj}\\2/gI; s/\\b(f)(ix(es|ed)?)\\b/\\1${wj}\\2/gI; s/\\b(r)(esolv(e|es|ed))\\b/\\1${wj}\\2/gI; s/<!--/\\&lt;!--/g; s/-->/--\\&gt;/g"
+  local kw="s/(^|[^[:alnum:]])(c)(los(e|es|ed))([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI; s/(^|[^[:alnum:]])(f)(ix(es|ed)?)([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI; s/(^|[^[:alnum:]])(r)(esolv(e|es|ed))([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI"
+  sed -E "s/&/\\&amp;/g; $kw; $kw; s/<!--/\\&lt;!--/g; s/-->/--\\&gt;/g"
 }
 
 # Puts a description back after a failed map write; a failed restore is said in the same stop, never hidden.
 restore_body() { # <pr> <body>
-  local o; o=$(gh pr edit "$1" --body "$2" 2>&1) || say "WARNING: could not put PR #$1's description back: $o"
+  local o; o=$(gh pr edit "$1" --body "$2" 2>&1) || { say "WARNING: could not put PR #$1's description back: $o"; return 1; }
 }
 
 # Undoes the strip edit when the run stops before a new map is written. The old map goes back neutralised, never as it
@@ -413,8 +417,16 @@ write_change_map() { # <pr>
   if [ -z "$closing" ]; then
     # It closes no issue now, so ship writes no map: the one cut out goes back, neutralised, and serves as the small
     # change's map (review of PR #1384 round 3).
-    unstrip "$1" "$base" "$old"
-    [ "$base" = "$old" ] || base=$old
+    if [ "$base" != "$old" ]; then
+      # The put-back must close nothing, and the check reads what GitHub now holds (#1386 rows 11, 12).
+      unstrip "$1" "$base" "$old" || fail "change map" "could not put the old map back into PR #$1's description"
+      after=$(closing_set "$1") || { restore_body "$1" "$base"; fail "read PR #$1" "$after (the description was left without the old map)"; }
+      if [ -n "$after" ]; then
+        restore_body "$1" "$base"
+        fail "change map" "the old map, put back, made PR #$1 close $(tr '\n' ' ' <<<"$after")so the description was left without it. Check the description, then run ship land $1 again"
+      fi
+      base=$(gh pr view "$1" --json body --jq .body 2>&1) || fail "read PR #$1" "$base"
+    fi
     grep -qE '^## Change map' <<<"$base" || fail "change map" "PR #$1 closes no issue, so it is a small change and its description needs a '## Change map' section (a table of what changed, with the undo). Add it with gh pr edit, then run ship land $1 again"
     return 0
   fi

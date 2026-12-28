@@ -32,6 +32,8 @@ case "$1 $2" in
         if [[ "$*" == *commits* ]]; then cat "${f("drop-pr")}" 2>/dev/null
         elif [[ "$*" == *closingIssuesReferences* ]]; then
           if [ -e "${f("closing-fail-after-edit")}" ] && grep -q "pr edit" "${log}"; then echo "HTTP 502" >&2; exit 1; fi
+          # closing-by-edits: line k+1 is the set (comma-joined, "-" for none) once k description edits are logged
+          if [ -e "${f("closing-by-edits")}" ]; then k=$(grep -c "pr edit" "${log}"); sed -n "$((k+1))p" "${f("closing-by-edits")}" | tr ',' '\n' | grep -v '^-$'; exit 0; fi
           if [ -e "${f("closing-after")}" ] && grep -q "pr edit" "${log}"; then cat "${f("closing-after")}"; else cat "${f("closing")}" 2>/dev/null; fi
         elif [[ "$*" == *"--json body"* ]]; then cat "${f("pr-body")}" 2>/dev/null
         elif [[ "$*" == *"--json changedFiles"* ]]; then cat "${f("pr-count")}" 2>/dev/null || grep -c . "${f("pr-files")}" 2>/dev/null || echo 0
@@ -1062,4 +1064,44 @@ test("land (review of PR #1384 round 3): a PR that no longer closes an issue get
   expect(edits[0]).not.toContain("change-map");
   expect(edits[1]).toContain("## Change map");
   expect(edits[1]).toContain("C\u2060loses #5");
+});
+
+// #1386 rows 11 and 12 (security review of PR #1384 at 0f10487).
+test("land (#1386): neutralise breaks keywords beside '_' and keeps entity-written ones as text", () => {
+  openThenMerged();
+  writeFileSync(f("closing"), "1326\n");
+  writeFileSync(f("pr-body"), "Closes #1326\n");
+  writeFileSync(f("map-out"), "  #9 open _Closes #5_ and &#67;loses #6, fix,fixes #7 scripts/review/fixtures/a.json");
+  expect(run(["land", "77"]).code).toBe(0);
+  const edit = calls().find((l) => l.includes("pr edit 77 --body") && l.includes("<!-- change-map -->"))!;
+  const wj = "\u2060";
+  expect(edit).toContain(`_C${wj}loses #5_`);
+  expect(edit).toContain("&amp;#67;loses #6");
+  expect(edit).toContain(`f${wj}ix,f${wj}ixes #7`);
+  expect(edit).toContain("scripts/review/fixtures/a.json");
+});
+
+test("land (#1386): a put-back old map that makes the PR close an issue is taken out again, and ship stops", () => {
+  // no closing issue before; the put-back (a missed keyword, say) makes GitHub report one
+  writeFileSync(f("pr-body"), "Small.\n\n<!-- change-map -->\n## Change map\n\nrow\n<!-- /change-map -->\n");
+  writeFileSync(f("closing-by-edits"), "-\n-\n5\n-\n");
+  const r = run(["land", "77"]);
+  rmSync(f("closing-by-edits"));
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("the old map, put back, made PR #77 close 5");
+  const edits = calls().filter((l) => l.includes("pr edit 77 --body"));
+  expect(edits).toHaveLength(3); // strip, put back, take out again
+  expect(edits[2]).not.toContain("change-map");
+  expect(merged()).toBe(false);
+});
+
+test("land (#1386): a put-back that GitHub refuses stops ship instead of checking the local copy", () => {
+  writeFileSync(f("pr-body"), "Small.\n\n<!-- change-map -->\n## Change map\n\nUNIQROW\n<!-- /change-map -->\n");
+  writeFileSync(f("fail"), "UNIQROW");
+  writeFileSync(f("fail-out"), "HTTP 502");
+  const r = run(["land", "77"]);
+  rmSync(f("fail")); rmSync(f("fail-out"));
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("could not put the old map back into PR #77's description");
+  expect(merged()).toBe(false);
 });
