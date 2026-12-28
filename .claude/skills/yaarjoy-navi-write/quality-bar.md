@@ -12,7 +12,7 @@ So only two kinds of rule remain (#1045 D1, sort approved 2026-12-01, Q-1045-1
   reason to reject. A finding is fixed before any Draft is shown.
 - **Standard reading**: the three rules with interview or hire evidence
   (`docs/research/resume-first-screen-reading.md`). The cold reviewer
-  (`yaarjoy-navi-cold-reader`, mode `resume`) judges these and nothing else; the writer
+  (`yaarjoy-navi-cold-reader`, mode `resume`, dispatched on Opus) judges these and nothing else; the writer
   applies them too.
 
 Everything else is a **suggestion**: advice the writer may use, which no

@@ -41,7 +41,7 @@ exemplar chunk ids used.
 
 Every Sent Document follows [wording.md](wording.md). A Gap is written only
 in a Gap report. Work out each claim by the [Scenario method](SKILL.md#scenario-method)
-below ([SKILL.md](SKILL.md#what-a-sent-document-shows) holds both), and check each part against "What a Sent Document shows".
+in SKILL.md, and check each part against [What a Sent Document shows](SKILL.md#what-a-sent-document-shows).
 
 Done when every claim rests on a scenario the job seeker picked, or on a Fact
 already on record, and every part passes "What a Sent Document shows".

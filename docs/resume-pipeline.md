@@ -123,7 +123,7 @@ Each links to its issue; a closed issue means the problem is fixed.
 | Skill profile | `scripts/portfolio/profile.ts`, `builder_skill_profile` | Each Skill's profile skill and tier: own work prints, a degree or role alone only implies (`profile.ts trace`, #756) |
 | Build | `resume/build.ts`, `resume/template.tex` | Selection JSON to a one- or two-page PDF (Tectonic) |
 | Checks | `resume/verify.ts`, `resume/layout.ts`, `resume/parse-check.ts` | Page count, Summary of at most 2 and Bullets of at most 3 printed lines (#1071), layout, 5 parser readings, links that open, pattern Claim limits; no judgement of a claim's truth (#1134, ADR 0011) |
-| Cold reviewer | `.claude/agents/yaarjoy-navi-cold-reader.md` (mode `resume`) | Reader-style read of the PDF (a recruiter, #1046 D2), judging only the three standard-reading Quality bar rules, R1–R3 (#1045); every other rule is the writer's or `verify`'s |
+| Cold reviewer | `.claude/agents/yaarjoy-navi-cold-reader.md` (mode `resume`, dispatched on Opus) | Reader-style read of the PDF (a recruiter, #1046 D2), judging only the three standard-reading Quality bar rules, R1–R3 (#1045); every other rule is the writer's or `verify`'s |
 | Review page | `scripts/documents/review-page.ts` | The Resume beside every Workstream, In or Out, built for Lavish; with `--fit`, the one page for a Job, opening on its tab (`fit-view.ts`, #1010) |
 | Suggestions | `scripts/documents/suggestions.ts` | checks each Suggestion against the printed lines; `answer` and `gap` record the job seeker's presses beside the Fit check file |
 | Workstreams | `workstream`, `workstream_fact` in portfolio.db | Each Experience's Facts grouped by piece of work |
