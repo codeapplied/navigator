@@ -67,13 +67,15 @@ export function docFiles(repo: string): string[] {
   return out.sort();
 }
 
-// The docs git tracks, as CI sees them: --write, --check and the real-index test all read this one list, so an
-// untracked draft under docs/ never makes them disagree (review of PR #1395). Throws when git can't list them.
+// The docs git keeps or would keep: tracked ones plus new ones not yet added, minus git-ignored files. --write,
+// --check and the real-index test all read this one list (review of PR #1395, rounds 2 and 3), so a doc just
+// written shows up at ingestion's Index step, and a new folder with no rule still fails --check before the commit.
+// -z keeps names with non-ASCII letters unescaped. Throws when git can't list them.
 export function trackedDocFiles(repo: string): string[] {
-  const ls = Bun.spawnSync(["git", "-C", repo, "ls-files", "--", "docs"]);
+  const ls = Bun.spawnSync(["git", "-C", repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "docs"]);
   if (ls.exitCode !== 0) throw new Error(`git ls-files failed: ${ls.stderr.toString().trim()}`);
-  const tracked = new Set(ls.stdout.toString().split("\n").filter(Boolean));
-  return docFiles(repo).filter((f) => tracked.has(f));
+  const kept = new Set(ls.stdout.toString().split("\0").filter(Boolean));
+  return docFiles(repo).filter((f) => kept.has(f));
 }
 
 // A file two or more folders below its docs/<dir>/ is counted into one row for
