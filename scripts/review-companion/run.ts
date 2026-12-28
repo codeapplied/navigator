@@ -64,7 +64,7 @@ export function failure(name: string, rep: number, code: number, out: string, er
 }
 
 // A usage limit ends the run: every review after it would fail too and score nothing.
-export const LIMIT = /usage limit|limit reached|rate.?limit|resets? at|out of (extra )?usage/i;
+export const LIMIT = /usage limit|limit reached|hit your [^·]*limit|rate.?limit|resets? (at )?\d|out of (extra )?usage/i;
 
 async function reviewOnce(c: Case, rep: number, model: string, systemFile: string): Promise<Review & { text?: string }> {
   const work = mkdtempSync(join(tmpdir(), `companion-${c.name}-${rep}-`));

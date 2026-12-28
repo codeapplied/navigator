@@ -210,6 +210,8 @@ describe("the run's guard (#1379)", () => {
     expect(f.costUsd).toBeCloseTo(1.65);
     expect(LIMIT.test(f.error!)).toBe(true);
     expect(LIMIT.test(failure("pr-1", 1, 1, "", "fatal: not a git repository").error!)).toBe(false);
+    // The message the continued run got on 2026-12-27, word for word; the first pattern missed it and the run went on.
+    expect(LIMIT.test("claude exited 1: You've hit your 5-hour limit · resets 3:50am (Asia/Kolkata)")).toBe(true);
   });
   test("the headless run ignores settings files and passes the agent as its system prompt", () => {
     const args = claudeArgs("claude-opus-5-5", "/tmp/agent.md", ["/x"], "go");
