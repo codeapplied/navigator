@@ -2,7 +2,7 @@ import { test, expect, afterAll, beforeEach, describe } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { istClock, jobDoneIn, roomOf, screenReset, verdict } from "./family.ts";
+import { boxOn, istClock, jobDoneIn, roomOf, screenReset, verdict } from "./family.ts";
 
 const SCRIPT = join(import.meta.dir, "family.ts");
 const LAUNCHER = join(import.meta.dir, "family-launch.sh");
@@ -772,4 +772,28 @@ test("jobDoneIn: only the chat's own SendMessage opening \"job done:\" counts", 
   expect(jobDoneIn(f)).toBe(false);
   expect(jobDoneIn(join(d, "missing.jsonl"))).toBe(false);
   rmSync(d, { recursive: true, force: true });
+});
+
+// #1368 D4 (the job seeker's B on Q-1368-1): Enter into an own child's start-up box. The screen is the 2026-12-27
+// reopen's own capture of the main·desk-1334-watch pane, kept as it came (its cut border character included).
+const BOX = "──────────────────────────────────────────────�\n  Resume this conversation?\n  This conversation has been inactive for 10h 7m and is 558.4k tokens long. Resuming it will use about 5% of your 5-hour usage limit.\n  ❯ 1. Resume\n    2. Start a new conversation  Claude can look this one up if you refer to it later\n  enter to confirm · esc to resume\n";
+
+test("boxOn reads the whole start-up box at the bottom, and not a chat quoting its question", () => {
+  expect(boxOn(BOX)).toBe(true);
+  // a chat's reply that quotes the question, with its own input box under it
+  expect(boxOn("● The box said:\n  Resume this conversation?\n  ❯ 1. Resume\n\n╭────────╮\n│ > yes go │\n╰────────╯\n  ⏵⏵ auto mode on")).toBe(false);
+  expect(boxOn("Resume this conversation?\n> ")).toBe(false);
+  // the second option picked: Enter would start a new conversation
+  expect(boxOn(BOX.replace("❯ 1. Resume", "  1. Resume").replace("    2. Start", "  ❯ 2. Start"))).toBe(false);
+  expect(boxOn(BOX + "work\n".repeat(3))).toBe(false);
+});
+
+test("a box verdict passes only into an own child whose screen shows the box", () => {
+  const base = { rel: "own child" as const, tree: "t", issue: 1 };
+  expect(verdict("box", { ...base, box: true }).ok).toBe(true);
+  expect(verdict("box", { ...base, box: false }).ok).toBe(false);
+  expect(verdict("box", { ...base, box: null }).ok).toBe(false);
+  expect(verdict("box", base).ok).toBe(false);
+  expect(verdict("box", { ...base, box: true, broken: "the chat in %2 is not the one its parent started" }).ok).toBe(false);
+  for (const rel of ["grandchild", "parent", "sibling", "root", "other"] as const) expect(verdict("box", { ...base, rel, box: true }).ok).toBe(false);
 });

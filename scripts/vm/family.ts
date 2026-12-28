@@ -61,7 +61,8 @@ const PROC = process.env.FAMILY_PROC ?? "/proc";
 // --- the decision ----------------------------------------------------------------
 export type Rel = "own child" | "grandchild" | "parent" | "sibling" | "root" | "other";
 // heard: the receiving side of a message, checked before acting on it (#1101); it counts toward no cap.
-export type Kind = "exit" | "message" | "keys" | "resume" | "heard";
+// box: Enter alone into an own child while Claude Code's start-up box "Resume this conversation?" waits (#1368 D4).
+export type Kind = "exit" | "message" | "keys" | "resume" | "heard" | "box";
 // What the resume check read (#946): each null/absent when not read.
 export interface Paused {
   screen: string | null;   // the reset the child's screen names ("2:40pm"), null when no limit line near its bottom
@@ -79,6 +80,7 @@ export interface Facts {
   idle?: boolean;        // own child's chat waits for input
   status?: string;       // own child's status as Claude Code records it, named in a resume verdict
   paused?: Paused;
+  box?: boolean | null;  // own child's screen shows the "Resume this conversation?" box near its bottom; null when unread
   pair?: { ok: boolean; why: string }; // the job seeker's own chat: the pair they approved with this one (#1101)
 }
 export interface Verdict { ok: boolean; line: string; account?: string }
@@ -88,6 +90,13 @@ export function verdict(kind: Kind, f: Facts): Verdict {
   const yes = (why: string): Verdict => ({ ok: true, line: `allowed: ${why} · tree: ${f.tree}` });
   if (f.broken) return no(f.broken);
   if (kind === "keys") return no("no chat types into another chat's pane but a parent's /exit or resume line; send work words by SendMessage");
+  // A reopened child's start-up box (#1368 D4, the job seeker's B on Q-1368-1): Enter takes its default, Resume.
+  if (kind === "box") {
+    if (f.rel !== "own child") return no(`Enter on the start-up box goes only into your own child, and this is ${f.rel === "grandchild" ? "a grandchild: its own parent answers it" : f.rel === "other" ? "not in your family line" : f.rel === "root" ? "a chat no chat opened" : `your ${f.rel}`}`);
+    if (f.box == null) return no("the child's screen could not be read");
+    if (!f.box) return no("the child's screen shows no \"Resume this conversation?\" box near its bottom");
+    return yes("Enter into your own child, whose screen shows the \"Resume this conversation?\" box: its default, Resume");
+  }
   if (kind === "resume") {
     if (f.rel !== "own child") return no(`the resume line goes only into your own child, and this is ${f.rel === "grandchild" ? "a grandchild: its own parent resumes it" : f.rel === "other" ? "not in your family line" : f.rel === "root" ? "a chat no chat opened" : `your ${f.rel}`}`);
     const p = f.paused;
@@ -332,6 +341,20 @@ function openQuestions(n: number): string | null {
 // the last LIMIT_TAIL non-blank lines of the pane's visible area: the input box and status rows sit under it.
 export const LIMIT_SCREEN = /Usage limit reached · Continuing automatically at (\d{1,2}(?::\d\d)?\s*[ap]m)/i;
 const LIMIT_TAIL = 15;
+// Claude Code's start-up box on a long or idle conversation, whole, as the 2026-12-27 reopen captured it:
+//   Resume this conversation? / This conversation has been inactive for … / ❯ 1. Resume / 2. Start a new … /
+//   enter to confirm · esc to resume
+// The question, then the selected "1. Resume", then the confirm line at the very bottom, at most 6 lines apart: a
+// chat that only quotes the question (a report, a code block) has its own input box under it, and Enter there would
+// send what sits in it as the job seeker's words (#1368 D4).
+export function boxOn(screen: string): boolean {
+  const lines = screen.split("\n").map((l) => l.replace(/^[│|\s]+|[│|\s]+$/g, "")).filter((l) => l);
+  const tail = lines.slice(-8);
+  const q = tail.findIndex((l) => l === "Resume this conversation?");
+  const pick = tail.findIndex((l, i) => i > q && /^❯\s*1\.\s*Resume$/.test(l));
+  const confirm = tail.length - 1;
+  return q >= 0 && pick > q && /^enter to confirm\b/.test(tail[confirm]) && confirm - q <= 6;
+}
 export function screenReset(screen: string): string | null {
   const tail = screen.split("\n").filter((l) => l.trim()).slice(-LIMIT_TAIL);
   for (const l of tail.reverse()) { const m = l.match(LIMIT_SCREEN); if (m) return m[1].replace(/\s+/g, "").toLowerCase(); }
@@ -523,7 +546,8 @@ export function check(to: string, kind: Kind, body?: string): Verdict {
     f.doneLine = doneLine;
     f.jobDone = file ? jobDoneIn(file, doneLine) : null;
   }
-  if (kind === "resume" && f.rel === "own child" && !f.broken) f.paused = pausedNow(t.pane, sessions().find((s) => s.pane === t.pane)?.session ?? "");
+  if (kind === "box" && f.rel === "own child" && !f.broken && !t.loose) f.box = boxOn(tmux("capture-pane", "-p", "-t", t.pane));
+  if (kind === "resume" && f.rel === "own child" && !f.broken) f.paused =pausedNow(t.pane, sessions().find((s) => s.pane === t.pane)?.session ?? "");
   let count: (() => void) | undefined;
   if ((kind === "message" || kind === "heard") && f.rel === "root" && !f.broken && !t.loose) {
     const p = pairFacts(me, t.pane, kind, body);
@@ -672,7 +696,7 @@ if (import.meta.main) {
     if (!r.ok) process.exit(2);
   } else if (cmd === "pairs") {
     for (const l of listPairs()) console.log(l);
-  } else if ((cmd === "check" && a && (b === "exit" || b === "message" || b === "resume" || b === "heard")) || ((cmd === "exit" || cmd === "resume") && a)) {
+  } else if ((cmd === "check" && a && (b === "exit" || b === "message" || b === "resume" || b === "heard" || b === "box")) || ((cmd === "exit" || cmd === "resume") && a)) {
     // --stdin: the message itself, so a pair's caps are checked and the send counted (#1101).
     const body = cmd === "check" && b === "message" && process.argv.includes("--stdin") ? await Bun.stdin.text() : undefined;
     const v = check(a!, cmd === "check" ? (b as Kind) : cmd, body);
@@ -699,7 +723,7 @@ if (import.meta.main) {
       console.log(`typed ${cmd === "exit" ? "/exit" : `Esc and ${text}`} into ${t.pane}`);
     }
   } else {
-    console.error("usage: family.ts launch | child <id> <pid> | check <pane|name> exit|message [--stdin]|heard|resume | exit <pane> | resume <pane> | parent | pair <pane|name> | unpair <pane|name> | pairs");
+    console.error("usage: family.ts launch | child <id> <pid> | check <pane|name> exit|message [--stdin]|heard|resume|box | exit <pane> | resume <pane> | parent | pair <pane|name> | unpair <pane|name> | pairs");
     process.exit(2);
   }
 }
