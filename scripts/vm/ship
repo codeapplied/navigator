@@ -399,8 +399,10 @@ write_change_map() { # <pr>
   # The baseline is the description without a map an earlier run wrote (#1339): a map left behind could already hold
   # a closing word, and reading the closing set with it in would take the injected issue as one the PR always closed.
   # A start line with no end line would cut the rest of the description away: stop before any edit (review of PR #1384).
-  [ "$(grep -cE $'^<!-- change-map -->\r?$' <<<"$old")" = "$(grep -cE $'^<!-- /change-map -->\r?$' <<<"$old")" ] \
-    || fail "change map" "PR #$1's description has a '<!-- change-map -->' line with no matching '<!-- /change-map -->' (or the other way round), so the old map can't be cut out safely. Fix the description with gh pr edit, then run ship land $1 again"
+  # The lines must alternate start, end, start, end: a count alone would pass an end line above its start (security
+  # review of PR #1384 at 056936c, #1386 row 10).
+  awk '/^<!-- change-map -->\r?$/{if(o)bad=1; o=1} /^<!-- \/change-map -->\r?$/{if(!o)bad=1; o=0} END{exit (bad||o)}' <<<"$old" \
+    || fail "change map" "PR #$1's description has '<!-- change-map -->' and '<!-- /change-map -->' lines that don't pair up in order, so the old map can't be cut out safely. Fix the description with gh pr edit, then run ship land $1 again"
   base=$(awk '/^<!-- change-map -->\r?$/{skip=1} !skip{print} /^<!-- \/change-map -->\r?$/{skip=0}' <<<"$old")
   if [ "$base" != "$old" ]; then
     out=$(gh pr edit "$1" --body "$base" 2>&1) || fail "change map" "could not take the old map out of PR #$1's description: $out"
@@ -409,6 +411,10 @@ write_change_map() { # <pr>
     closing=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$closing"
   fi
   if [ -z "$closing" ]; then
+    # It closes no issue now, so ship writes no map: the one cut out goes back, neutralised, and serves as the small
+    # change's map (review of PR #1384 round 3).
+    unstrip "$1" "$base" "$old"
+    [ "$base" = "$old" ] || base=$old
     grep -qE '^## Change map' <<<"$base" || fail "change map" "PR #$1 closes no issue, so it is a small change and its description needs a '## Change map' section (a table of what changed, with the undo). Add it with gh pr edit, then run ship land $1 again"
     return 0
   fi

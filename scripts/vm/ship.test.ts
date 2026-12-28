@@ -1040,6 +1040,26 @@ test("land (review of PR #1384 round 2): a change-map start line with no end lin
   writeFileSync(f("pr-body"), "Closes #1326\n\n<!-- change-map -->\nnotes the builder wrote\n");
   const r = run(["land", "77"]);
   expect(r.code).toBe(1);
-  expect(r.out).toContain("with no matching '<!-- /change-map -->'");
+  expect(r.out).toContain("lines that don't pair up in order");
   expect(calls().some((l) => l.includes("pr edit 77 --body"))).toBe(false);
+  // equal counts in the wrong order stop too (#1386 row 10)
+  writeFileSync(f("pr-body"), "Closes #1326\n<!-- /change-map -->\nmine\n<!-- change-map -->\nmore\n");
+  rmSync(f("calls.log"));
+  const end = run(["land", "77"]);
+  expect(end.code).toBe(1);
+  expect(end.out).toContain("lines that don't pair up in order");
+  expect(calls().some((l) => l.includes("pr edit 77 --body"))).toBe(false);
+});
+
+test("land (review of PR #1384 round 3): a PR that no longer closes an issue gets its old map back, neutralised", () => {
+  openThenMerged();
+  // a map from an earlier run, and no closing issue now
+  writeFileSync(f("pr-body"), "Small change now.\n\n<!-- change-map -->\n## Change map\n\n| a | b | Closes #5 |\n<!-- /change-map -->\n");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(0);
+  const edits = calls().filter((l) => l.includes("pr edit 77 --body"));
+  expect(edits).toHaveLength(2);
+  expect(edits[0]).not.toContain("change-map");
+  expect(edits[1]).toContain("## Change map");
+  expect(edits[1]).toContain("C\u2060loses #5");
 });
