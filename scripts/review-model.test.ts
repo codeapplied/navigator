@@ -1,5 +1,7 @@
 import { test, expect } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { pickModel, rulePlaces, RISKY, NOT_FILES, AUTO } from "./review-model";
 
 const RULE = "/home/joy/.claude/rules/safe-execution.md";
@@ -58,7 +60,6 @@ test("skip: every entry on the auto-stamp list, alone or together", () => {
     ["docs/README.md", "a generated map"],
     ["CONTEXT.md", "CONTEXT.md"],
     ["docs/pet-projects.md", "a plain doc"],
-    ["docs/azure-vm-guide.html", "a plain doc"],
   ];
   for (const [file, kind] of cases) expect(pickModel([file])).toBe(`skip: ${kind} only`);
   expect(new Set(cases.map(([, k]) => k))).toEqual(new Set(AUTO.map((p) => p.place)));
@@ -70,15 +71,21 @@ test("not on the auto-stamp list: hand-written maps, docs agents follow, look-al
   for (const f of ["docs/vm-anatomy.md", "docs/issue-anatomy.md", "docs/fit-playbook.md", "docs/resume-pipeline.md",
     "docs/vm-setup.md", "docs/specs/x.md", "docs/archive/gig/freelance.md", "scripts/references/x.ts", "sub/CONTEXT.md", "docs/research.md",
     "docs/audits/reorg-2026-12-03/replay/run.sh", "docs/audits/reorg-2026-12-03/tools/inventory.ts", "docs/research/gtm-engineer-corpus/corpus-fetch.ts",
-    "docs/audits/tooling/themes.json", "references/a/rows.csv", "docs/research/x.svg"])
+    "docs/audits/tooling/themes.json", "references/a/rows.csv", "docs/research/x.svg", "docs/azure-vm-guide.html"])
     expect(pickModel([f])).toBe("sonnet: no protected place touched");
 });
 
 test("spec: skills, rules, agents, CLAUDE.md, AGENTS.md and docs/agents, in navigator and in claude-config", () => {
   for (const f of [".claude/skills/yaarjoy-navi-write/SKILL.md", ".claude/rules/live-databases.md", ".claude/agents/whats-waiting.md",
-    "CLAUDE.md", "AGENTS.md", "docs/agents/github.md", "docs/agents/pieces/dossier.md",
+    "CLAUDE.md", "AGENTS.md", ".claude/CLAUDE.md", "docs/agents/github.md", "docs/agents/triage-labels.md",
     "skills/yaarjoy-git/SKILL.md", "rules/safe-execution.md", "agents/Explore.md"])
     expect(pickModel([f])).toStartWith("spec: ");
+});
+
+test("spec: only the real instruction folders; piece cards, which a script reads, are code", () => {
+  for (const f of ["docs/agents/pieces/dossier.md", "scripts/x/rules/prompt.md", "inbox/agents/note.md", "resume/skills/list.md",
+    "plugins/catch-tray/CLAUDE.md", "plugins/x/skills/y/SKILL.md"])
+    expect(pickModel([f])).toBe("sonnet: no protected place touched");
 });
 
 test("spec: a script inside a skill, rule or agent folder is code", () => {
@@ -94,4 +101,23 @@ test("a mixed PR takes the fuller tier: skip < spec < sonnet < opus", () => {
   expect(pickModel(["docs/research/x.md", "scripts/disk-space.ts"])).toBe("sonnet: no protected place touched");
   expect(pickModel(["rules/safe-execution.md", "hooks/stop-check.sh"])).toStartWith("opus: ");
   expect(pickModel(["docs/research/x.md", "settings.json"])).toStartWith("opus: ");
+});
+
+// The script's own file list (no arguments), in a throwaway repo: a moved file counts at its old place too,
+// as ship land counts it, so moving a protected file into a skill folder keeps the Opus review (review of PR #1395).
+test("a renamed file counts at its old place: moving a hook into rules/ still picks opus", () => {
+  const dir = mkdtempSync(join(tmpdir(), "review-model-"));
+  const git = (...a: string[]) => { const r = Bun.spawnSync(["git", "-C", dir, ...a]); if (r.exitCode !== 0) throw new Error(r.stderr.toString()); };
+  try {
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "t@example.invalid"); git("config", "user.name", "t");
+    mkdirSync(join(dir, "hooks"));
+    writeFileSync(join(dir, "hooks", "guard.md"), "a hook's notes\n".repeat(20));
+    git("add", "."); git("commit", "-qm", "base");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    mkdirSync(join(dir, "rules"));
+    git("mv", "hooks/guard.md", "rules/guard.md"); git("commit", "-qm", "move");
+    const out = Bun.spawnSync(["bun", join(import.meta.dir, "review-model.ts")], { cwd: dir });
+    expect(out.stdout.toString()).toStartWith("opus: touches ~/.claude/hooks (hooks/guard.md)");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

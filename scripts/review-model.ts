@@ -13,7 +13,8 @@
 // (`.claude/skills/...`) and in claude-config (`skills/...` at its root).
 //
 // Run: bun scripts/review-model.ts [file ...]
-// With no files it reads the PR's: git diff --name-only origin/main...HEAD
+// With no files it reads the PR's: git diff --name-only --no-renames origin/main...HEAD, so a moved file
+// counts at its old place too, as ship land counts it (review of PR #1395).
 // Prints one line: `opus: <why>`, `sonnet: <why>`, `spec: <why>` or `skip: <why>`.
 
 export interface Place { place: string; match: (file: string) => boolean }
@@ -49,16 +50,19 @@ export const AUTO: Place[] = [
   { place: "a generated map", match: (f) => f === "docs/README.md" },
   // Domain words, one entry each (docs/agents/domain.md).
   { place: "CONTEXT.md", match: (f) => f === "CONTEXT.md" },
-  // Plain docs: read by people, not followed by an agent or read by a script.
-  { place: "a plain doc", match: (f) => ["docs/pet-projects.md", "docs/azure-vm-guide.html"].includes(f) },
+  // Plain docs: read by people, not followed by an agent or read by a script. Not the Azure guide: the docs
+  // index labels it a how-to, and an HTML page can carry script (review of PR #1395).
+  { place: "a plain doc", match: (f) => f === "docs/pet-projects.md" },
 ];
 
 // The spec tier (#1391 D4): how Claude works, written in words. Markdown only, so a script kept in a
-// skill's folder is still code. Matched at any depth for claude-config's root folders.
+// skill's folder is still code. Only the real instruction folders: navigator's `.claude/` ones and
+// claude-config's at its root, never a folder of the same name elsewhere. Piece cards are left out, since
+// worker-window.sh reads each card's first line (review of PR #1395).
 export const SPEC = (f: string) =>
-  /(^|\/)(CLAUDE|AGENTS)\.md$/.test(f) ||
-  /(^|\/)(skills|rules|agents)\/.+\.md$/.test(f) ||
-  /^docs\/agents\/.+\.md$/.test(f);
+  /^(\.claude\/)?(CLAUDE|AGENTS)\.md$/.test(f) ||
+  /^(\.claude\/)?(skills|rules|agents)\/.+\.md$/.test(f) ||
+  (/^docs\/agents\/.+\.md$/.test(f) && !f.startsWith("docs/agents/pieces/"));
 
 export function pickModel(files: string[]): string {
   if (files.length === 0) return "skip: no changed files";
@@ -86,7 +90,7 @@ export function rulePlaces(rule: string): string[] {
 if (import.meta.main) {
   let files = Bun.argv.slice(2);
   if (files.length === 0) {
-    const diff = Bun.spawnSync(["git", "diff", "--name-only", "origin/main...HEAD"]);
+    const diff = Bun.spawnSync(["git", "diff", "--name-only", "--no-renames", "origin/main...HEAD"]);
     if (diff.exitCode !== 0) {
       console.error(diff.stderr.toString().trim());
       process.exit(1);
