@@ -38,6 +38,10 @@ case "$1 $2" in
         elif [[ "$*" == *"--json body"* ]]; then cat "${f("pr-body")}" 2>/dev/null
         elif [[ "$*" == *"--json changedFiles"* ]]; then cat "${f("pr-count")}" 2>/dev/null || grep -c . "${f("pr-files")}" 2>/dev/null || echo 0
         elif [[ "$*" == *"--json comments"* ]]; then cat "${f("pr-comments")}" 2>/dev/null
+        elif [[ "$*" == *"--json mergeable,mergeStateStatus --jq"* ]]; then # ship wait's timeout reason (review of PR #1398, round 2)
+          [ -e "${f("why-fail")}" ] && { echo "HTTP 502" >&2; exit 1; }
+          # Answers only the exact fields and filter ship asks for, so a typo in either fails the test.
+          [[ "$*" == *'"\\(.mergeable) \\(.mergeStateStatus)"'* ]] && echo "MERGEABLE BEHIND" || echo "wrong filter: $*"
         elif [[ "$*" == *mergeable* ]]; then
           if [ -e "${f("mergeable")}" ]; then m=$(head -1 "${f("mergeable")}"); [ "$(wc -l < "${f("mergeable")}")" -gt 1 ] && sed -i 1d "${f("mergeable")}"; echo "$m"; else echo MERGEABLE; fi
         elif [[ "$*" == *isDraft* ]]; then cat "${f("draft")}" 2>/dev/null || echo false
@@ -95,7 +99,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["head-name", "calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-added", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc"]) rmSync(f(n), { force: true });
+  for (const n of ["why-fail", "head-name", "calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-added", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -1276,7 +1280,12 @@ test("wait (#1393): pending checks keep it waiting; a merge ends it with the cle
   // A run that times out says so and names the rerun.
   writeFileSync(f("states"), "OPEN\n");
   // A run that times out with green checks says GitHub's reason, so a repeat isn't blind (review of PR #1398, code-10).
-  expect(run(["wait", "77"]).out).toContain("FAILED at wait for the merge: still OPEN after 0s (GitHub says: MERGEABLE); run ship wait 77 again");
+  expect(run(["wait", "77"]).out).toContain("FAILED at wait for the merge: still OPEN after 0s (GitHub says: MERGEABLE BEHIND); run ship wait 77 again");
+  // A reason GitHub won't give is said as unread, and the wait still ends.
+  writeFileSync(f("why-fail"), "");
+  const u = run(["wait", "77"]);
+  expect(u.code).toBe(1);
+  expect(u.out).toContain("(GitHub says: unread: HTTP 502); run ship wait 77 again");
 });
 
 test("land (#1393): a merged note's cleanup stages the main folder's matching copies, so main-ff can move it on", () => {
