@@ -1,13 +1,20 @@
-// Picks the model for a PR's fresh-eyes review (#528): Opus when the PR touches a protected
-// place, where a missed bug is costly; Sonnet otherwise; no review when it touches only notes.
+// Picks the tier, and so the review, for a PR (#528, #1392): each changed file gets a tier and the
+// PR takes the highest one, so a mixed PR falls to the fuller review. The tiers, lowest first:
+//   skip:   every file is a note, a generated map, CONTEXT.md or a plain doc (AUTO, below): tests and no
+//           reviewer run (#1391 D2). #1345's helper reads this exact word, so it stays `skip:`.
+//   spec:   only skills, rules, agents, CLAUDE.md, AGENTS.md or docs/agents/ markdown, and no code: the spec
+//           finder and the checker only, since tests can't read meaning (#1391 D4).
+//   sonnet: anything else: both finders and the checker.
+//   opus:   a protected place, where a missed bug is costly: both finders and the checker on Opus.
 // A script picks, not an agent: routing by a plain rule is the simplest thing that works
-// (Anthropic, "Building effective agents"). The places come from ~/.claude/rules/safe-execution.md,
+// (Anthropic, "Building effective agents"). The protected places come from ~/.claude/rules/safe-execution.md,
 // "A protected change" and "A root-owned change", plus gh-app and the keys account (#528);
-// the test fails when that rule names a place this list lacks.
+// the test fails when that rule names a place this list lacks. Paths match in navigator
+// (`.claude/skills/...`) and in claude-config (`skills/...` at its root).
 //
 // Run: bun scripts/review-model.ts [file ...]
 // With no files it reads the PR's: git diff --name-only origin/main...HEAD
-// Prints one line: `opus: <why>`, `sonnet: <why>` or `skip: <why>`.
+// Prints one line: `opus: <why>`, `sonnet: <why>`, `spec: <why>` or `skip: <why>`.
 
 export interface Place { place: string; match: (file: string) => boolean }
 
@@ -25,18 +32,38 @@ export const RISKY: Place[] = [
 // Places the rule names that are actions, not files a PR changes.
 export const NOT_FILES = ["git that rewrites the live `~/.claude`"];
 
-// Notes: a PR touching only these gets no review (#528, Decisions).
-export const NOTES = /^(docs\/research\/|docs\/slips\/|references\/)/;
+// The auto-stamp tier (#1391 D2): files no agent or script acts on as instructions. Each entry is
+// tested, so the full review of a change here sees the list.
+export const AUTO: Place[] = [
+  // Notes: written once, kept as history (#528).
+  { place: "notes", match: (f) => /^(docs\/research|docs\/slips|references|docs\/audits)\//.test(f) },
+  // Generated maps: a script writes them, and its --check test fails when they drift.
+  { place: "a generated map", match: (f) => f === "docs/README.md" },
+  // Domain words, one entry each (docs/agents/domain.md).
+  { place: "CONTEXT.md", match: (f) => f === "CONTEXT.md" },
+  // Plain docs: read by people, not followed by an agent or read by a script.
+  { place: "a plain doc", match: (f) => ["docs/pet-projects.md", "docs/azure-vm-guide.html"].includes(f) },
+];
+
+// The spec tier (#1391 D4): how Claude works, written in words. Markdown only, so a script kept in a
+// skill's folder is still code. Matched at any depth for claude-config's root folders.
+export const SPEC = (f: string) =>
+  /(^|\/)(CLAUDE|AGENTS)\.md$/.test(f) ||
+  /(^|\/)(skills|rules|agents)\/.+\.md$/.test(f) ||
+  /^docs\/agents\/.+\.md$/.test(f);
 
 export function pickModel(files: string[]): string {
   if (files.length === 0) return "skip: no changed files";
-  if (files.every((f) => NOTES.test(f))) return "skip: notes only (docs/research, docs/slips, references)";
   const hits = RISKY.flatMap((p) => {
     const f = files.find(p.match);
     return f ? [`${p.place.replaceAll("`", "")} (${f})`] : [];
   });
   if (hits.length > 0) return `opus: touches ${hits.join(", ")}`;
-  return "sonnet: no protected place touched";
+  const auto = (f: string) => AUTO.some((p) => p.match(f));
+  if (files.some((f) => !auto(f) && !SPEC(f))) return "sonnet: no protected place touched";
+  if (files.some(SPEC)) return "spec: skills, rules, agents or agent docs, and no code";
+  const kinds = AUTO.filter((p) => files.some(p.match)).map((p) => p.place);
+  return `skip: ${kinds.join(", ")} only`;
 }
 
 // The places a rule's two lines name, in their own words.

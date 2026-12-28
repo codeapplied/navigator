@@ -36,7 +36,7 @@ with its `grep` action (`live-claude` searches the rules in `~/.claude`).
 The dispatch gives you:
 - `repo` and `checkout`, as the finders had them
 - the PR description and its issues, as `issue-brief.ts` printed them
-- both finders' reports, every `find` line
+- both finders' reports, every `find` line; on a `spec:` PR (`docs/agents/issue-rules.md`, Review tiers) only the spec finder's, so judge its finds and report no code finder
 
 ## Steps
 

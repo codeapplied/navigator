@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
-import { pickModel, rulePlaces, RISKY, NOT_FILES } from "./review-model";
+import { pickModel, rulePlaces, RISKY, NOT_FILES, AUTO } from "./review-model";
 
 const RULE = "/home/joy/.claude/rules/safe-execution.md";
 
@@ -42,8 +42,47 @@ test("ordinary code and docs pick sonnet; tests beside a helper don't count as t
   expect(pickModel(["scripts/vm/gh-app.test.ts", "scripts/vm/issue-window.sh"])).toStartWith("sonnet: ");
 });
 
-test("notes only skip the review; notes plus anything else don't", () => {
-  expect(pickModel(["docs/research/x.md", "docs/slips/2026-w42.md", "references/a/text.md"])).toStartWith("skip: notes only");
-  expect(pickModel(["docs/research/x.md", "CLAUDE.md"])).toStartWith("sonnet: ");
+test("skip: every entry on the auto-stamp list, alone or together", () => {
+  const cases: [string, string][] = [
+    ["docs/research/x.md", "notes"],
+    ["docs/slips/2026-w42.md", "notes"],
+    ["references/a/text.md", "notes"],
+    ["docs/audits/reorg-2026-12-03/DIAGNOSIS.md", "notes"],
+    ["docs/README.md", "a generated map"],
+    ["CONTEXT.md", "CONTEXT.md"],
+    ["docs/pet-projects.md", "a plain doc"],
+    ["docs/azure-vm-guide.html", "a plain doc"],
+  ];
+  for (const [file, kind] of cases) expect(pickModel([file])).toBe(`skip: ${kind} only`);
+  expect(new Set(cases.map(([, k]) => k))).toEqual(new Set(AUTO.map((p) => p.place)));
+  expect(pickModel(cases.map(([f]) => f))).toBe("skip: notes, a generated map, CONTEXT.md, a plain doc only");
   expect(pickModel([])).toStartWith("skip: ");
+});
+
+test("not on the auto-stamp list: hand-written maps, docs agents follow, look-alike paths", () => {
+  for (const f of ["docs/vm-anatomy.md", "docs/issue-anatomy.md", "docs/fit-playbook.md", "docs/resume-pipeline.md",
+    "docs/vm-setup.md", "docs/specs/x.md", "docs/archive/gig/freelance.md", "scripts/references/x.ts", "sub/CONTEXT.md", "docs/research.md"])
+    expect(pickModel([f])).toBe("sonnet: no protected place touched");
+});
+
+test("spec: skills, rules, agents, CLAUDE.md, AGENTS.md and docs/agents, in navigator and in claude-config", () => {
+  for (const f of [".claude/skills/yaarjoy-navi-write/SKILL.md", ".claude/rules/live-databases.md", ".claude/agents/whats-waiting.md",
+    "CLAUDE.md", "AGENTS.md", "docs/agents/github.md", "docs/agents/pieces/dossier.md",
+    "skills/yaarjoy-git/SKILL.md", "rules/safe-execution.md", "agents/Explore.md"])
+    expect(pickModel([f])).toStartWith("spec: ");
+});
+
+test("spec: a script inside a skill, rule or agent folder is code", () => {
+  expect(pickModel([".claude/skills/x/SKILL.md", ".claude/skills/x/run.ts"])).toBe("sonnet: no protected place touched");
+  expect(pickModel(["skills/x/helper.sh"])).toBe("sonnet: no protected place touched");
+  expect(pickModel(["docs/agents/x.json"])).toBe("sonnet: no protected place touched");
+});
+
+test("a mixed PR takes the fuller tier: skip < spec < sonnet < opus", () => {
+  expect(pickModel(["docs/research/x.md", ".claude/skills/x/SKILL.md"])).toStartWith("spec: ");
+  expect(pickModel(["CONTEXT.md", "CLAUDE.md"])).toStartWith("spec: ");
+  expect(pickModel([".claude/skills/x/SKILL.md", "scripts/disk-space.ts"])).toBe("sonnet: no protected place touched");
+  expect(pickModel(["docs/research/x.md", "scripts/disk-space.ts"])).toBe("sonnet: no protected place touched");
+  expect(pickModel(["rules/safe-execution.md", "hooks/stop-check.sh"])).toStartWith("opus: ");
+  expect(pickModel(["docs/research/x.md", "settings.json"])).toStartWith("opus: ");
 });

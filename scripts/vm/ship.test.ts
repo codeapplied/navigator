@@ -706,6 +706,16 @@ test("land (D23): a PR with no review comment is refused before it merges", () =
   expect(merged()).toBe(false);
 });
 
+test("land (#1392): a spec verdict still needs the review comment; only skip goes without", () => {
+  writeFileSync(f("verdict"), "spec: skills, rules, agents or agent docs, and no code\n");
+  writeFileSync(f("pr-files"), ".claude/skills/x/SKILL.md\n");
+  reviewed("just a note");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("ship: FAILED at review");
+  expect(merged()).toBe(false);
+});
+
 test("land (D23): a review comment lets it merge; a skip verdict needs none", () => {
   openThenMerged();
   writeFileSync(f("verdict"), "opus: touches gh-app\n");
