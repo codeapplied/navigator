@@ -37,6 +37,15 @@
 #                   when the PR is not merged, is still a draft (or already closed), shows 0 changed files, and every
 #                   commit on it is a claim commit; the branch must be issue-<n>-* or small-*, never main. Any other
 #                   case refuses with the test that failed. A branch already gone is not an error.
+#   ship note --title <t> [--slug <s>] [--why <text>] <file>...   (#1393, #1391 D3) a note: files review-model.ts
+#                   says skip: for (the auto-stamp tier) go from the main folder to main with no worktree and no issue.
+#                   Refuses before any call a path with '..', '.', '//', a leading '/', a link, or a file review-model.ts
+#                   doesn't skip; refuses a file changed on origin/main since the folder's copy. Builds the commit on
+#                   origin/main with a temporary index (no checkout), runs the touched tests, pushes note-<slug>, opens the
+#                   PR with its `## Change map`, runs ship land's gates and turns on auto-merge, then stops.
+#   ship wait <pr>  (#1393) reads only, so it runs as a background job: ends with "merged" (then ship land <pr> cleans up:
+#                   it stages the main folder's copies that now match main, so main-ff.sh can move it on), or with
+#                   FAILED at checks and the check's output. No retry.
 #
 # Stops at the first failing step and says which: `ship: FAILED at <step>`. Which repo: the origin URL
 # (claude-config adds -R codeapplied/claude-config to every gh call; the live ~/.claude merge, #560, is
@@ -48,6 +57,8 @@ POLL=${SHIP_POLL:-10}              # seconds between merge-state reads
 TIMEOUT=${SHIP_TIMEOUT:-600}       # seconds `land` waits for the merge
 LOCK_WAIT=${SHIP_LOCK_WAIT:-120}   # seconds to wait for .git/config.lock
 HERE=$(dirname "$(readlink -f "$0")")
+MAIN_ROOT=${SHIP_MAIN_ROOT:-/home/joy/navigator}   # the main folder: where ship note reads its files (#1393)
+MIRRORS=${SHIP_MIRRORS:-/var/lib/navi-keys/mirrors}
 CLAIMS=${SHIP_CLAIMS:-bun $HERE/claims.ts}      # every claim: #<n> TAB PR #<p> TAB draft|ready TAB branch TAB since
 SLUG=${SHIP_SLUG:-bun $HERE/tab-name.ts slug}   # a title's slug, by tab-name.ts's word rule
 CONFIG_REPO=codeapplied/claude-config
@@ -238,7 +249,7 @@ check_claims() { # <branch> <issue>...
 
 refresh_origin() {
   out=$("$GH" git fetch "$repo" origin 2>&1) || fail "refresh main" "$out"
-  out=$($GIT fetch "/var/lib/navi-keys/mirrors/$repo.git" '+refs/heads/*:refs/remotes/origin/*' 2>&1) || fail "refresh main" "$out"
+  out=$($GIT fetch "$MIRRORS/$repo.git" '+refs/heads/*:refs/remotes/origin/*' 2>&1) || fail "refresh main" "$out"
 }
 
 wait_config_lock() {
@@ -464,8 +475,8 @@ write_change_map() { # <pr>
 
 pr_state() { gh pr view "$1" --json state --jq .state 2>&1; }
 
-land_pr() {
-  local pr=${1#\#}
+land_pr() { # <pr> [--no-wait]: --no-wait (ship note, #1393) stops once auto-merge is on; ship wait then watches
+  local pr=${1#\#} nowait=${2:-}
   [[ "$pr" =~ ^[0-9]+$ ]] || fail "arguments" "usage: ship land <pr>"
   local state; state=$(pr_state "$pr") || fail "read PR #$pr" "$state"
   local branch; branch=$(gh pr view "$pr" --json headRefName --jq .headRefName 2>&1) || fail "read PR #$pr" "$branch"
@@ -504,6 +515,11 @@ land_pr() {
       say "auto-merge is off for this repo: merging now"
       out=$(gh pr merge "$pr" --merge --match-head-commit "$head" --delete-branch 2>&1) || fail "merge" "$out"
     fi
+    if [ "$nowait" = --no-wait ]; then
+      say "auto-merge is on for PR #$pr: GitHub merges it once the checks pass"
+      say "next: ship wait $pr (a read-only background wait: merged, or the failed check), then ship land $pr cleans up"
+      return 0
+    fi
     step "wait for the checks"
     out=$(gh pr checks "$pr" --watch --interval 20 2>&1); rc=$?
     if [ $rc -ne 0 ] && grep -qi "no checks reported" <<<"$out"; then
@@ -530,6 +546,7 @@ land_pr() {
   step "refresh main"
   refresh_origin
   if [ "$repo" = navigator ]; then
+    [[ "$branch" != note-* ]] || stage_landed "$pr"
     out=$(bash "$MAIN_FF" 2>&1) || fail "fast-forward main" "$out"; say "$out"
   fi
 
@@ -602,9 +619,145 @@ drop_claim() {
   say "claim PR #$pr closed; every safety test passed"
 }
 
+# A note (#1393, #1391 D2, D3): files in the auto-stamp tier go from the main folder to main in one step, with no
+# worktree and no issue. The commit is built the way make_branch builds a claim: a temporary index on origin/main,
+# the files' blobs from the main folder, commit-tree, a note-<slug> branch, then the same push and the same
+# ship land gates. Not GitHub's file API: gh-app takes no file input, one argument stops at 128 KiB (a PNG or PDF
+# note fails), and a script's `gh api --write` would skip the box the ask rule shows for every API write (#837, #1245).
+note_files() { # <root> <file>...: refuses a path that could reach outside the notes (.., absolute, a link) before any call
+  local root=$1 p real; shift
+  for p; do
+    case "$p" in /*|./*|*/./*|*/.|*//*|..|../*|*/..|*/../*|"") fail "refused" "'$p': give the path from the repo's top, with no '..', '.' or '//'" ;; esac
+    [ ! -L "$root/$p" ] || fail "refused" "'$p' is a link: a note is a plain file"
+    [ -f "$root/$p" ] || fail "refused" "'$p' is not a file in $root (ship note adds and edits files; it deletes none)"
+    real=$(readlink -f "$root/$p")
+    [ "$real" = "$root/$p" ] || fail "refused" "'$p' sits under a linked folder (it is $real)"
+  done
+}
+
+ship_note() {
+  local title= nslug= why= files=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --title) title=$2; shift 2 ;;
+      --slug) nslug=$2; shift 2 ;;
+      --why) why=$2; shift 2 ;;
+      --*) fail "arguments" "unknown option '$1'" ;;
+      *) files+=("$1"); shift ;;
+    esac
+  done
+  { [ -n "$title" ] && [ ${#files[@]} -gt 0 ]; } || fail "arguments" "usage: ship note --title <t> [--slug <s>] [--why <text>] <file>..."
+  [ "$repo" = navigator ] || fail "arguments" "ship note is navigator's: the auto-stamp tier is its list (review-model.ts)"
+  local root branch; root=$($GIT rev-parse --show-toplevel 2>&1) || fail "read the folder" "$root"
+  [ "$root" = "$MAIN_ROOT" ] || fail "branch" "ship note runs from the main folder ($MAIN_ROOT), not $root: a worktree is what it saves"
+  branch=$($GIT branch --show-current)
+  [ "$branch" = main ] || fail "branch" "ship note runs from the main folder on main, not on '${branch:-a detached commit}'"
+  note_files "$root" "${files[@]}"
+  # The tier is review-model.ts's own verdict (#1392): only skip: ships this way. A new file goes as --added.
+  local f added=() verdict
+  for f in "${files[@]}"; do $GIT cat-file -e "origin/main:$f" 2>/dev/null || added+=(--added "$f"); done
+  verdict=$($REVIEW_MODEL "${files[@]}" "${added[@]}" 2>&1) || fail "read the review verdict" "$verdict"
+  [[ "$verdict" == skip:* ]] || fail "refused" "not all auto-stamp files ($verdict): open an issue or a small change for these instead"
+
+  step "refresh main"
+  refresh_origin
+  # Each file must be as the folder last saw it on main: a change on origin/main since would be overwritten.
+  local here there mine changed=0
+  for f in "${files[@]}"; do
+    here=$($GIT rev-parse -q --verify "HEAD:$f" 2>/dev/null || echo none)
+    there=$($GIT rev-parse -q --verify "origin/main:$f" 2>/dev/null || echo none)
+    [ "$here" = "$there" ] || fail "main moved" "'$f' changed on origin/main since this folder's copy: refresh the main folder, redo the edit, then run ship note again"
+    mine=$($GIT hash-object -w -- "$f" 2>&1) || fail "commit" "$mine"
+    [ "$mine" = "$there" ] || changed=1
+  done
+  [ "$changed" = 1 ] || fail "commit" "every file is already the same on origin/main: nothing to ship"
+
+  # nslug, not slug: land_pr below reads the repo's own $slug, which a local of that name would hide.
+  if [ -z "$nslug" ]; then nslug=$($SLUG "$title" 2>/dev/null || true); fi
+  [[ "$nslug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail "slug" "no slug from '$title': give --slug"
+  local name=note-$nslug
+  if $GIT show-ref -q --verify "refs/heads/$name" || $GIT show-ref -q --verify "refs/remotes/origin/$name"; then
+    fail "branch" "$name is taken: give --slug"
+  fi
+  # A closing word in the title or the why would close that issue from the commit on main, or from the PR's title
+  # in its merge commit: both are neutralised everywhere they go (as ship land's change map is, #1339).
+  title=$(neutralise <<<"$title"); [ -z "$why" ] || why=$(neutralise <<<"$why")
+
+  step "commit on origin/main, no worktree"
+  local index tree c msg; index=$(mktemp) || fail "commit" "no temporary index"
+  # The temporary index is this run's own file; the folder's own index and files are left as they are.
+  trap 'rm -f "$index"' EXIT
+  out=$(GIT_INDEX_FILE=$index $GIT read-tree origin/main 2>&1) || fail "commit" "$out"
+  for f in "${files[@]}"; do
+    mine=$($GIT hash-object -w -- "$f" 2>&1) || fail "commit" "$mine"
+    out=$(GIT_INDEX_FILE=$index $GIT update-index --add --cacheinfo "100644,$mine,$f" 2>&1) || fail "commit" "$out"
+  done
+  tree=$(GIT_INDEX_FILE=$index $GIT write-tree 2>&1) || fail "commit" "$tree"
+  msg="$title"$'\n\n'"Note (#1393): auto-stamp files only ($verdict), shipped with ship note, no worktree."
+  [ -z "$why" ] || msg+=$'\n\n'"$why"
+  c=$($GIT commit-tree "$tree" -p origin/main -m "$msg" 2>&1) || fail "commit" "$c"
+  out=$($GIT branch "$name" "$c" 2>&1) || fail "branch" "$out"
+  check_tests "$name"
+  step "push $name"
+  out=$("$GH" git push "$repo" origin "$name" 2>&1) || fail "push" "$out"
+
+  # A note closes no issue, so its builder's map is this table (write_change_map checks the heading).
+  local body rows=
+  for f in "${files[@]}"; do
+    if $GIT cat-file -e "origin/main:$f" 2>/dev/null; then rows+="| 📝 Note | edited | \`$f\` | revert this PR |"$'\n'
+    else rows+="| 📝 Note | added | \`$f\` | revert this PR |"$'\n'; fi
+  done
+  body="Note: auto-stamp files only, no issue and no worktree (\`ship note\`, #1393; tier: $verdict)."$'\n'
+  [ -z "$why" ] || body+=$'\n'"$why"$'\n'
+  body+=$'\n'"## Change map"$'\n\n'"$title"$'\n\n'"| Kind | What | Where | Undo |"$'\n'"|---|---|---|---|"$'\n'"$rows"
+  step "open the PR"
+  out=$(gh pr create --head "$name" --base main --title "$title" --body "$body" 2>&1) || fail "open the PR" "$out"
+  local pr; pr=$(grep -oE '/pull/[0-9]+' <<<"$out" | tail -1 | grep -oE '[0-9]+')
+  [ -n "$pr" ] || fail "open the PR" "no PR number in: $out"
+  say "PR #$pr: $(grep -oE 'https://\S+' <<<"$out" | tail -1)"
+  land_pr "$pr" --no-wait
+}
+
+# After a note lands, the main folder still holds its files as changes, and git won't fast-forward over a changed
+# file even when it matches (tested, #1393). Each of the PR's files whose content in the main folder is now
+# origin/main's is staged, so main-ff.sh can move the folder on; a file that differs is left as it is, and
+# main-ff.sh then says it left the folder.
+stage_landed() { # <pr>
+  local list f mine there
+  list=$("$GH" gh api --paginate "repos/$slug/pulls/$1/files" --jq '.[].filename' 2>&1) || { say "warning: could not read PR #$1's files, so the main folder is left as it is: $list"; return 0; }
+  [ "$($GIT -C "$MAIN_ROOT" branch --show-current 2>/dev/null)" = main ] || return 0
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    mine=$($GIT -C "$MAIN_ROOT" hash-object -- "$f" 2>/dev/null) || continue
+    there=$($GIT -C "$MAIN_ROOT" rev-parse -q --verify "origin/main:$f" 2>/dev/null) || continue
+    [ "$mine" != "$there" ] || $GIT -C "$MAIN_ROOT" add -- "$f" >/dev/null 2>&1 || say "warning: could not stage $f in the main folder"
+  done <<<"$list"
+}
+
+# ship wait (#1393): reads only, so it runs as a background job and wakes the chat once: merged, or why not.
+# No retry: a failed check is printed and the wait ends.
+wait_pr() {
+  local pr=${1#\#} state waited=0 rc
+  [[ "$pr" =~ ^[0-9]+$ ]] || fail "arguments" "usage: ship wait <pr>"
+  while :; do
+    state=$(pr_state "$pr") || fail "wait for the merge" "$state"
+    case "$state" in
+      MERGED) say "PR #$pr merged: run ship land $pr to clean up"; return 0 ;;
+      CLOSED) fail "wait for the merge" "PR #$pr closed without merging" ;;
+    esac
+    out=$(gh pr checks "$pr" 2>&1); rc=$?
+    # gh pr checks exits 8 while checks are pending, 1 when one failed (or none is reported yet).
+    if [ $rc -eq 1 ] && ! grep -qi "no checks reported" <<<"$out"; then fail "checks" "$out"; fi
+    [ "$waited" -lt "$TIMEOUT" ] || fail "wait for the merge" "still $state after ${TIMEOUT}s; run ship wait $pr again"
+    sleep "$POLL"; waited=$((waited + POLL))
+  done
+}
+
 case "$1" in
+  note) shift; ship_note "$@" ;;
+  wait) shift; wait_pr "$@" ;;
   drop-claim) shift; drop_claim "$@" ;;
   open) shift; open_pr "$@" ;;
   land) shift; land_pr "$@" ;;
-  *) echo "usage: ship open <issue>... [--title <t>] [--note <text>] | ship open --no-issue --title <t> | ship land <pr> | ship drop-claim <pr>" >&2; exit 2 ;;
+  *) echo "usage: ship open <issue>... [--title <t>] [--note <text>] | ship open --no-issue --title <t> | ship land <pr> | ship note --title <t> <file>... | ship wait <pr> | ship drop-claim <pr>" >&2; exit 2 ;;
 esac

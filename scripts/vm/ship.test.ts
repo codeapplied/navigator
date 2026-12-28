@@ -43,13 +43,14 @@ case "$1 $2" in
         elif [[ "$*" == *isDraft* ]]; then cat "${f("draft")}" 2>/dev/null || echo false
         elif [[ "$*" == *headRefOid* ]]; then
           if [ -s "${f("heads")}" ]; then h=$(head -1 "${f("heads")}"); sed -i 1d "${f("heads")}"; echo "$h"; else echo 0123456789abcdef0123456789abcdef01234567; fi
-        elif [[ "$*" == *headRefName* ]]; then echo issue-382-ship-command; else
+        elif [[ "$*" == *headRefName* ]]; then cat "${f("head-name")}" 2>/dev/null || echo issue-382-ship-command; else
           s=$(head -1 "${f("states")}"); [ "$(wc -l < "${f("states")}")" -gt 1 ] && sed -i 1d "${f("states")}"; echo "$s"; fi ;;
       checks) cat "${f("checks")}"; exit $(cat "${f("checks-rc")}") ;;
       list) cat "${f("pr-open")}" 2>/dev/null ;;
     esac ;;
   "gh issue") echo "Claims are draft PRs: ship open at the start" ;;
   "gh api") if [[ "$*" == *git/ref/heads* ]]; then cat "${f("ref-sha")}" 2>/dev/null || echo abc123
+    elif [[ "$*" == *"/pulls/"*"/files"*".[].filename"* ]]; then cat "${f("pr-files")}" 2>/dev/null; true # ship land's note cleanup: names only
     elif [[ "$*" == *"/pulls/"*"/files"* ]]; then # the paginated files list (#1339): F <path>, then P <old path> for a rename
       sed "s/^/F\t/" "${f("pr-files")}" 2>/dev/null; sed "s/^/P\t/" "${f("pr-renames")}" 2>/dev/null; sed "s/^/A\t/" "${f("pr-added")}" 2>/dev/null; true
     elif [[ "$*" == *"/compare/"* ]]; then cat "${f("compare")}" 2>/dev/null || echo ahead
@@ -94,7 +95,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-added", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc"]) rmSync(f(n), { force: true });
+  for (const n of ["head-name", "calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-added", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -1133,4 +1134,166 @@ test("land (#1386): a put-back that GitHub refuses stops ship instead of checkin
   expect(r.code).toBe(1);
   expect(r.out).toContain("could not put the old map back into PR #77's description");
   expect(merged()).toBe(false);
+});
+
+// ship note (#1393): a real git repo stands in for the main folder, and a bare one for gh-app's mirror, so the
+// commit built with no worktree is read back from git itself. GitHub stays the fake above.
+const REVIEW_MODEL_REAL = `${process.execPath} ${join(import.meta.dir, "../review-model.ts")}`;
+function noteRepo() {
+  const root = mkdtempSync(join(tmpdir(), "navigator-ship-note-"));
+  const g = (cwd: string, ...a: string[]) => {
+    const r = Bun.spawnSync(["git", ...a], { cwd, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+    if (r.exitCode !== 0) throw new Error(`git ${a.join(" ")}: ${r.stderr}`);
+    return r.stdout.toString().trim();
+  };
+  Bun.spawnSync(["mkdir", "-p", join(root, "mirrors")]);
+  g(root, "init", "-q", "--bare", "-b", "main", join(root, "mirrors/navigator.git"));
+  const main = join(root, "navigator");
+  g(root, "init", "-q", "-b", "main", main);
+  Bun.spawnSync(["mkdir", "-p", join(main, "docs/research"), join(main, "docs/slips"), join(main, ".claude/rules")]);
+  writeFileSync(join(main, "docs/slips/2026-12.md"), "# Slips\n\n- one\n");
+  writeFileSync(join(main, ".claude/rules/x.md"), "rule\n");
+  writeFileSync(join(main, "CLAUDE.md"), "top\n");
+  g(main, "add", "-A"); g(main, "commit", "-qm", "init");
+  g(main, "remote", "add", "origin", "https://github.com/codeapplied/navigator.git");
+  g(main, "push", "-q", join(root, "mirrors/navigator.git"), "main");
+  g(main, "fetch", "-q", join(root, "mirrors/navigator.git"), "+refs/heads/*:refs/remotes/origin/*");
+  return { root, main, g };
+}
+const gitEnv = { PATH: "/usr/bin:/bin", HOME: dir, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
+function runNote(repo: { root: string; main: string }, args: string[], extra: Record<string, string> = {}) {
+  const p = Bun.spawnSync(["bash", SCRIPT, ...args], {
+    cwd: repo.main, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+    env: { ...env, ...gitEnv, SHIP_GIT: "git", SHIP_MAIN_ROOT: repo.main, SHIP_MIRRORS: join(repo.root, "mirrors"), SHIP_REVIEW_MODEL: REVIEW_MODEL_REAL, ...extra },
+  });
+  return { code: p.exitCode, out: p.stdout.toString().trim() + p.stderr.toString().trim() };
+}
+const ghCalls = () => calls().filter((l) => l.startsWith("gh-app"));
+
+test("note (#1393): a file outside the auto-stamp tier is refused by review-model.ts before any GitHub call", () => {
+  const r0 = noteRepo();
+  writeFileSync(join(r0.main, ".claude/rules/x.md"), "rule, reworded\n");
+  const r = runNote(r0, ["note", "--title", "Reword a rule", ".claude/rules/x.md"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at refused: not all auto-stamp files (spec:");
+  expect(ghCalls()).toEqual([]);
+  expect(r0.g(r0.main, "branch", "--list", "note-*")).toBe("");
+  // A note mixed with a code file falls to the fuller tier too.
+  writeFileSync(join(r0.main, "docs/research/a.md"), "a\n");
+  writeFileSync(join(r0.main, "x.ts"), "1\n");
+  expect(runNote(r0, ["note", "--title", "Mixed", "docs/research/a.md", "x.ts"]).out).toContain("FAILED at refused: not all auto-stamp files (sonnet:");
+  expect(ghCalls()).toEqual([]);
+  rmSync(r0.root, { recursive: true, force: true });
+});
+
+test("note (#1393): a path that climbs out, starts at /, or is a link is refused before the verdict is read", () => {
+  const r0 = noteRepo();
+  Bun.spawnSync(["ln", "-s", "../../CLAUDE.md", join(r0.main, "docs/research/link.md")]);
+  Bun.spawnSync(["ln", "-s", "../.claude", join(r0.main, "docs/research/sub")]);
+  for (const p of ["docs/research/../../CLAUDE.md", "/etc/passwd", "./docs/research/a.md", "docs/research//a.md", "docs/research/link.md", "docs/research/sub/rules/x.md", "docs/research/none.md"]) {
+    const r = runNote(r0, ["note", "--title", "Sneak", p]);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("FAILED at refused");
+  }
+  expect(calls()).toEqual([]);
+  rmSync(r0.root, { recursive: true, force: true });
+});
+
+test("note (#1393): a note is committed on origin/main with no worktree, pushed, opened with its map, and auto-merge turned on", () => {
+  const r0 = noteRepo();
+  const messy = "# Agents' \"tiers\" — Ship/Show/Ask\r\n\nCloses #5 in a quote, a tab\there, ünïcode.\n";
+  writeFileSync(join(r0.main, "docs/research/tiers.md"), messy);
+  writeFileSync(join(r0.main, "docs/slips/2026-12.md"), "# Slips\n\n- one\n- two\n");
+  writeFileSync(f("pr-files"), "docs/research/tiers.md\ndocs/slips/2026-12.md\n");
+  writeFileSync(f("states"), "OPEN\n");
+  const before = r0.g(r0.main, "status", "--porcelain");
+  const r = runNote(r0, ["note", "--title", "Closes #9: research on tiers", "--slug", "tiers", "docs/research/tiers.md", "docs/slips/2026-12.md"]);
+  expect(r.out).toContain("auto-merge is on for PR #77");
+  expect(r.code).toBe(0);
+  // The branch holds exactly the folder's bytes, on origin/main, and the folder itself is untouched.
+  expect(r0.g(r0.main, "rev-parse", "note-tiers^")).toBe(r0.g(r0.main, "rev-parse", "origin/main"));
+  expect(r0.g(r0.main, "show", "note-tiers:docs/research/tiers.md") + "\n").toBe(messy);
+  expect(r0.g(r0.main, "diff", "--name-only", "origin/main", "note-tiers")).toBe("docs/research/tiers.md\ndocs/slips/2026-12.md");
+  expect(r0.g(r0.main, "status", "--porcelain")).toBe(before);
+  const c = ghCalls();
+  expect(c).toContain("gh-app git push navigator origin note-tiers");
+  const create = c.find((l) => l.startsWith("gh-app gh pr create"))!;
+  expect(create).toContain("## Change map");
+  expect(create).toContain("| 📝 Note | added | `docs/research/tiers.md` | revert this PR |");
+  expect(create).toContain("| 📝 Note | edited | `docs/slips/2026-12.md` | revert this PR |");
+  expect(create).not.toMatch(/Closes #9/); // neutralised in the PR's title and body, so the PR closes nothing
+  expect(r0.g(r0.main, "log", "-1", "--format=%B", "note-tiers")).not.toMatch(/Closes #9/); // nor its commit on main
+  expect(c.some((l) => l.includes("pr merge 77 --auto --merge"))).toBe(true);
+  expect(c.some((l) => l.includes("pr checks"))).toBe(false); // no waiting: ship wait does that
+  // The gates read this repo's file list, not one named by the note's slug (a local slug would hide the repo's).
+  expect(c.some((l) => l.includes("api --paginate repos/codeapplied/navigator/pulls/77/files"))).toBe(true);
+  rmSync(r0.root, { recursive: true, force: true });
+});
+
+test("note (#1393): a file changed on origin/main since the folder's copy stops before anything is pushed", () => {
+  const r0 = noteRepo();
+  const other = join(r0.root, "other");
+  r0.g(r0.root, "clone", "-q", join(r0.root, "mirrors/navigator.git"), other);
+  writeFileSync(join(other, "docs/slips/2026-12.md"), "# Slips\n\n- someone else's\n");
+  r0.g(other, "commit", "-qam", "theirs"); r0.g(other, "push", "-q", "origin", "main");
+  writeFileSync(join(r0.main, "docs/slips/2026-12.md"), "# Slips\n\n- mine\n");
+  const r = runNote(r0, ["note", "--title", "Mine", "docs/slips/2026-12.md"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at main moved");
+  expect(ghCalls().some((l) => l.includes("git push") || l.includes("pr create"))).toBe(false);
+  rmSync(r0.root, { recursive: true, force: true });
+});
+
+test("note (#1393): red touched tests stop it before the push; it runs once, with no retry", () => {
+  const r0 = noteRepo();
+  writeFileSync(join(r0.main, "docs/research/a.md"), "a\n");
+  writeFileSync(f("tests-rc"), "1"); writeFileSync(f("tests-out"), "1 fail\n");
+  const r = runNote(r0, ["note", "--title", "A note", "docs/research/a.md"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at tests");
+  expect(calls().filter((l) => l.startsWith("tests ")).length).toBe(1);
+  expect(ghCalls().some((l) => l.includes("git push"))).toBe(false);
+  rmSync(r0.root, { recursive: true, force: true });
+});
+
+test("wait (#1393): a failed check ends the wait with its output, after one read and no write", () => {
+  writeFileSync(f("states"), "OPEN\n");
+  writeFileSync(f("checks"), "test\tfail\t1m\thttps://x/run/1\n"); writeFileSync(f("checks-rc"), "1");
+  const r = run(["wait", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at checks: test\tfail");
+  const c = calls();
+  expect(c.filter((l) => l.includes("pr checks")).length).toBe(1);
+  expect(c.some((l) => /pr (merge|edit|create|ready|close)|api --write|git push/.test(l))).toBe(false);
+});
+
+test("wait (#1393): pending checks keep it waiting; a merge ends it with the cleanup line", () => {
+  writeFileSync(f("states"), "OPEN\nOPEN\nMERGED\n");
+  writeFileSync(f("checks"), "test\tpending\n"); writeFileSync(f("checks-rc"), "8");
+  const r = run(["wait", "77"], { SHIP_TIMEOUT: "5" });
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("PR #77 merged: run ship land 77 to clean up");
+  // A run that times out says so and names the rerun.
+  writeFileSync(f("states"), "OPEN\n");
+  expect(run(["wait", "77"]).out).toContain("FAILED at wait for the merge: still OPEN after 0s; run ship wait 77 again");
+});
+
+test("land (#1393): a merged note's cleanup stages the main folder's matching copies, so main-ff can move it on", () => {
+  const r0 = noteRepo();
+  writeFileSync(join(r0.main, "docs/research/a.md"), "landed\n");
+  writeFileSync(join(r0.main, "docs/slips/2026-12.md"), "# Slips\n\n- edited again after the PR\n");
+  // main now holds the note's content for a.md, and an older edit of the slips file.
+  const other = join(r0.root, "other");
+  r0.g(r0.root, "clone", "-q", join(r0.root, "mirrors/navigator.git"), other);
+  Bun.spawnSync(["mkdir", "-p", join(other, "docs/research")]);
+  writeFileSync(join(other, "docs/research/a.md"), "landed\n");
+  writeFileSync(join(other, "docs/slips/2026-12.md"), "# Slips\n\n- the PR's\n");
+  r0.g(other, "add", "-A"); r0.g(other, "commit", "-qm", "note"); r0.g(other, "push", "-q", "origin", "main");
+  writeFileSync(f("states"), "MERGED\n"); writeFileSync(f("head-name"), "note-a\n");
+  writeFileSync(f("pr-files"), "docs/research/a.md\ndocs/slips/2026-12.md\n");
+  const r = runNote(r0, ["land", "77"]);
+  expect(r.out).toContain("PR #77 landed");
+  const staged = r0.g(r0.main, "diff", "--cached", "--name-only");
+  expect(staged).toBe("docs/research/a.md"); // the slips file differs from main, so it is left alone
+  rmSync(r0.root, { recursive: true, force: true });
 });

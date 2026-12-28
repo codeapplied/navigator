@@ -72,7 +72,7 @@ flowchart TD
 | `grilling`, `domain-modeling` (mattpocock-skills) | the full start check's questioning | plugin |
 | **Scripts** | | |
 | `scripts/vm/gh-app` | `gh` and `git` with the App key, as `navi-keys`; its refusals and review mode: `github.md` | #104, #337, #531, #827, #834, #918 |
-| `scripts/vm/ship` | `open` claims with a draft PR; `land` gates and merges; `drop-claim` closes an unused claim (`github.md`, PRs and merges) | #382, #918, #938, #1245, #1326 |
+| `scripts/vm/ship` | `open` claims with a draft PR; `land` gates and merges; `drop-claim` closes an unused claim (`github.md`, PRs and merges); `note` ships `skip:` files with no worktree, `wait` reads until the merge (`issue-rules.md`, Review tiers) | #382, #918, #938, #1245, #1326, #1393 |
 | `scripts/vm/claims.ts` | the one reader of claims (open PRs) | #938 |
 | `scripts/vm/issue-window.sh` | `open` worktree and pane; `run` Claude and the `/exit` save; `watch` the build's states; `open --after` once per done | #340, #510, #559, #873, #883, #920, #924, #946, #1332 |
 | `scripts/vm/clear.ts` | the delete core: each leftover's verdict and the one delete step, with its logged undo (`restore`) | #1001, #998, #1002 |
