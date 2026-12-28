@@ -29,8 +29,13 @@ test("each risky place picks opus and names the file", () => {
     ["navi-claude/managed-settings.json", "the deny and ask rules"],
     ["scripts/vm/gh-app", "gh-app"],
     ["scripts/vm/navi-keys.sudoers", "the keys account"],
-    [".claude/agents/yaarjoy-navi-pr-review.md", "the review agents"],
-    ["agents/yaarjoy-navi-pr-check.md", "the review agents"],
+    [".claude/agents/yaarjoy-navi-pr-review.md", "the review and its gate"],
+    ["agents/yaarjoy-navi-pr-check.md", "the review and its gate"],
+    ["scripts/review/guard.ts", "the review and its gate"],
+    ["scripts/review/read.sh", "the review and its gate"],
+    ["scripts/review/read.ts", "the review and its gate"],
+    ["scripts/review-model.ts", "the review and its gate"],
+    ["scripts/review-comment.ts", "the review and its gate"],
   ];
   for (const [file, place] of cases) {
     const out = pickModel(["README.md", file]);
@@ -64,7 +69,8 @@ test("skip: every entry on the auto-stamp list, alone or together", () => {
 test("not on the auto-stamp list: hand-written maps, docs agents follow, look-alike paths", () => {
   for (const f of ["docs/vm-anatomy.md", "docs/issue-anatomy.md", "docs/fit-playbook.md", "docs/resume-pipeline.md",
     "docs/vm-setup.md", "docs/specs/x.md", "docs/archive/gig/freelance.md", "scripts/references/x.ts", "sub/CONTEXT.md", "docs/research.md",
-    "docs/audits/reorg-2026-12-03/replay/run.sh", "docs/audits/reorg-2026-12-03/tools/inventory.ts", "docs/research/gtm-engineer-corpus/corpus-fetch.ts"])
+    "docs/audits/reorg-2026-12-03/replay/run.sh", "docs/audits/reorg-2026-12-03/tools/inventory.ts", "docs/research/gtm-engineer-corpus/corpus-fetch.ts",
+    "docs/audits/tooling/themes.json", "references/a/rows.csv", "docs/research/x.svg"])
     expect(pickModel([f])).toBe("sonnet: no protected place touched");
 });
 

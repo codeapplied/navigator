@@ -27,9 +27,11 @@ export const RISKY: Place[] = [
   { place: "the deny and ask rules", match: (f) => /(^|\/)managed-settings\.json$/.test(f) },
   { place: "`gh-app`", match: (f) => /^scripts\/vm\/gh-app$/.test(f) },
   { place: "the keys account", match: (f) => /^scripts\/vm\/(navi-keys[^/]*|gh-public)$/.test(f) },
-  // Not in the rule: the review agents carry the guard hook and their tool grants in their frontmatter, so a
-  // change to one is a change to the review itself (security review of #1392).
-  { place: "the review agents", match: (f) => /(^|\/)agents\/yaarjoy-navi-pr-[^/]+\.md$/.test(f) },
+  // Not in the rule: the review itself. The review agents carry the guard hook and their tool grants in their
+  // frontmatter; guard.ts and read.sh/read.ts are that fence; this picker and review-comment.ts decide and
+  // enforce the gate (security reviews of #1392).
+  { place: "the review and its gate", match: (f) => /(^|\/)agents\/yaarjoy-navi-pr-[^/]+\.md$/.test(f) ||
+    /^scripts\/(review\/(guard\.ts|read\.sh|read\.ts)|review-model\.ts|review-comment\.ts)$/.test(f) },
 ];
 
 // Places the rule names that are actions, not files a PR changes.
@@ -39,8 +41,9 @@ export const NOT_FILES = ["git that rewrites the live `~/.claude`"];
 // tested, so the full review of a change here sees the list.
 export const AUTO: Place[] = [
   // Notes: written once, kept as history (#528). Inert file types only: a script kept beside its notes is code
-  // (security review of #1392: docs/audits and docs/research hold .ts and .sh files).
-  { place: "notes", match: (f) => /^(docs\/research|docs\/slips|references|docs\/audits)\/.+\.(md|txt|csv|json|jsonl|pdf|svg|png|jpg)$/.test(f) },
+  // (security review of #1392: docs/audits and docs/research hold .ts and .sh files). Data files (json, csv) are
+  // left out too, since scripts read some of them (docs/audits/tooling/themes.json feeds the audit page).
+  { place: "notes", match: (f) => /^(docs\/research|docs\/slips|references|docs\/audits)\/.+\.(md|txt|pdf|png|jpg)$/.test(f) },
   // Generated maps: a script writes them, and a test checks the real file on every CI run
   // (docs-index.test.ts, "the real docs/README.md is current").
   { place: "a generated map", match: (f) => f === "docs/README.md" },

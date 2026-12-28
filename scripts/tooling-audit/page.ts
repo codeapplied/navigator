@@ -227,7 +227,7 @@ ${fuChains.length ? `<h3 class="font-bold mt-4">Follow-up chains</h3>${table(["C
 ${table(["Issue", "Times reversed"], a.rework.mostReversed.map(([n, c]) => [`${L(n)} ${esc(title(n))}`, String(c)]))}
 <h3 class="font-bold mt-4">Churn by theme</h3>
 <p class="text-xs opacity-70">Themes come from <code>docs/audits/tooling/themes.json</code>; an issue not in it is grouped by its title prefix. Churn = reversals + follow-ups + reopens.</p>
-${table(["Theme", "Issues", "Open", "Reverses", "Follow-ups", "Reopens", "Security", "Churn"], a.rework.themes.map((r) => [r.theme, r.issues, r.open, r.rev, r.fu, r.reopen, r.sec, `<b>${r.churn}</b>`].map(String)))}
+${table(["Theme", "Issues", "Open", "Reverses", "Follow-ups", "Reopens", "Security", "Churn"], a.rework.themes.map((r) => [esc(r.theme), r.issues, r.open, r.rev, r.fu, r.reopen, r.sec, `<b>${r.churn}</b>`].map(String)))}
 <h3 class="font-bold mt-4">Security issues (${a.rework.security.length})</h3>
 ${table(["Issue", "State", "Follow-up of"], a.rework.security.map((n) => [`${L(n)} ${esc(title(n))}`, stateOf(n) === "OPEN" ? badge("Needs a verdict").replace("Needs a verdict", "open").replace("badge-secondary", "badge-warning") : "closed", [...(byN.get(n)?.body ?? "").matchAll(/Follow-up of #(\d+)/gi)].map((m) => L(+m[1])).join(" ")]))}
 `;

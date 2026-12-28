@@ -31,7 +31,7 @@ Each PR's review fits its risk (#1391 D1, #1392): `bun scripts/review-model.ts` 
 
 | Verdict | When every file is… | Review |
 |---|---|---|
-| `skip:` | a note (`docs/research`, `docs/slips`, `references`, `docs/audits`; text, data and image files only, a script there is code), the generated `docs/README.md` (a test checks it on every CI run), `CONTEXT.md`, or a plain doc on the script's list | tests only; `ship land` needs no review comment (#1391 D2) |
+| `skip:` | a note (`docs/research`, `docs/slips`, `references`, `docs/audits`; markdown, text, PDF and image files only: a script or a data file a script reads is not a note), the generated `docs/README.md` (a test checks it on every CI run), `CONTEXT.md`, or a plain doc on the script's list | tests only; `ship land` needs no review comment (#1391 D2) |
 | `spec:` | skill, rule or agent markdown, `CLAUDE.md`, `AGENTS.md` or `docs/agents/` markdown, plus any `skip:` files | the spec finder and the checker, on Sonnet: tests can't read meaning (#1391 D4) |
 | `sonnet:` | anything else: code, any other doc | both finders and the checker, on Sonnet |
-| `opus:` | any one file in a protected place (the script's `RISKY` list, the review agents included) | both finders and the checker, on Opus |
+| `opus:` | any one file in a protected place (the script's `RISKY` list, the review and its gate included) | both finders and the checker, on Opus |
