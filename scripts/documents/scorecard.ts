@@ -1,6 +1,6 @@
 // The job scorecard and the blind reader's results (#982, parent #980 D3, D6, D10).
 // A scorecard is built per Application from the posting's full text and the
-// company's own pages; the blind reader (.claude/agents/yaarjoy-navi-answer-reviewer.md)
+// company's own pages; the blind reader (.claude/agents/yaarjoy-navi-cold-reader.md, mode answers)
 // scores an Answer version against it; this file checks both and writes the
 // reader's result onto the version's answer_version row.
 //

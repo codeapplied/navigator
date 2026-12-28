@@ -1,6 +1,6 @@
 # Booking page description
 
-A Google Calendar appointment schedule's description (the page, its settings and its link: `docs/agents/people-outreach.md`, The booking page). Written by the steps in SKILL.md; this file adds what is particular to the kind. Learned on the first page, 2026-12-25: the job seeker steered the wording through six drafts, then asked for the expert's view instead of their own choices. The principles below are that view; the job seeker's own calls are quoted where they set one.
+A Google Calendar appointment schedule's description (the page, its settings and its link: `docs/agents/people-outreach.md`, The booking page). Written by the steps in `SKILL.md` (its table points to each step's file); this file adds what is particular to the kind. Learned on the first page, 2026-12-25: the job seeker steered the wording through six drafts, then asked for the expert's view instead of their own choices. The principles below are that view; the job seeker's own calls are quoted where they set one.
 
 ## Two readers, one text
 

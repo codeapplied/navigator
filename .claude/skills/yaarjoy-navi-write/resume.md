@@ -35,14 +35,14 @@ on 2026-09-28 (#63).
   degree year.
 
 - **Building the base**: follow the sections below Fit check, with the
-  base's Requirement list (SKILL.md step 2) in place of a posting. A rebuild
+  base's Requirement list (prepare.md step 2) in place of a posting. A rebuild
   always replaces both versions together.
 - **Applying to a Job**: run the Fit check and send the current file for the
   Job's market. Nothing is built.
 
 ## Fit check
 
-For a Job, this replaces SKILL.md steps 3–9.
+For a Job, this replaces steps 3–9 (`prepare.md`, `write.md`, `send.md`).
 
 **B1. The Base Resume goes unchanged to every title** (moved unchanged from
 the Quality bar, #1045; research B1, the job seeker, 2026-10-08, #83). The
@@ -79,7 +79,7 @@ still-open check). A closed posting gets no Fit check.
 3. **Judge each** against `currentBase(db, market)`'s row: its
    `requirement_map`, its `facts_snapshot`, and the left-out entries in its
    `section_survey` with their Facts. Each becomes a `FitCheckEntry`: a
-   verdict and Facts as in SKILL.md step 5, plus `onBase`:
+   verdict and Facts as in prepare.md step 5, plus `onBase`:
    - **on the base** (`onBase: true`): every Fact it cites is in the base's
      `facts_snapshot`
    - **left off the base** (`onBase: false`): backed only by Facts the base
@@ -245,7 +245,7 @@ Done when every Bullet rests on a picked scenario or a Fact on record
 ## Compile and cut
 
 Save the Selection as `/home/joy/navigator-data/drafts/issue-<n>/<name>.json`
-(`job-<application id>` outside an issue; SKILL.md, Where Drafts live) and run
+(`job-<application id>` outside an issue; `write.md`, Where Drafts live) and run
 `bun resume/build.ts [--issue <n> | --job <id>] <that file> <name>` rather than
 estimating length. It prints `pages`, and on a build over two pages, the
 lines over. It writes the Draft beside it as `<name>.pdf`, `.txt` and
@@ -298,7 +298,7 @@ padded.
 How a Draft is built, not how the page reads. Suggestions since #1045 (sort
 approved 2026-12-01, Q-1045-1): nothing checks them and none blocks a Draft.
 Their ids are kept. D4 moved to [wording.md](wording.md), Truth qualifiers;
-B7 to `SKILL.md`, step 9.
+B7 to `send.md`, step 9.
 
 - **P4.** Every story gets a bullet-quality Framing; one left off the page
   is routed by name to a Story card, a Case study or LinkedIn copy, and the
@@ -319,7 +319,7 @@ B7 to `SKILL.md`, step 9.
 ## Verify
 
 `bun resume/verify.ts <drafts folder>/<name>.json <drafts folder>/<name>.pdf`,
-as in SKILL.md step 7. With the PDF, it also measures the page. A
+as in write.md step 7. With the PDF, it also measures the page. A
 `layout-edge` or `layout-gap` finding is a template bug: fix
 `resume/template.tex`, rebuild, and add the case to `resume/layout.test.ts`.
 Its resolution is that fix, never an acceptance.
@@ -354,7 +354,7 @@ page opened with `--fit` (Fit check step 6), on the Job's tab first (#1010).
    correction goes through `/yaarjoy-navi-ingest`; an idea for Navigator
    becomes a proposed issue; a critique of a choice is answered, and a
    repeat becomes a proposed rule. An item that touches a claim runs the
-   Sweep first (`SKILL.md`, step 8, #1168). Rebuild, verify, rebuild the page, and
+   Sweep first (`sweep.md`, #1168). Rebuild, verify, rebuild the page, and
    reply with what changed.
    **Record each Change outcome** (#700) before the rebuild, in
    `<drafts folder>/Navaneeth-Joypal-Resume.outcomes.json` beside the Drafts (`--outcomes <file>`
@@ -368,7 +368,7 @@ page opened with `--fit` (Fit check step 6), on the Job's tab first (#1010).
    The rebuilt page shows them on the cards and keeps them across reloads.
 5. **On approval**, every Out Workstream, and every In the job seeker chose
    themselves, becomes a Review choice with its reason and who decided
-   (`reviewChoices` in SKILL.md step 9).
+   (`reviewChoices` in send.md step 9).
 
 **Approve button** (#686): a Draft review shows one **Approve both versions**
 button on the Resume tab. It asks "Approve both versions?" and refuses while
@@ -419,9 +419,9 @@ it hides something they need, propose the change and make it in
 ### Cold review
 
 Off until the job-needs tally reaches 10 Shares and the job seeker confirms
-its list (SKILL.md step 2, #234): the old list holds needs cut to the job
+its list (prepare.md step 2, #234): the old list holds needs cut to the job
 seeker's own history, which biased the reviewer (#230, R5). After that it is optional: the job seeker asks
-for it. Then dispatch the `yaarjoy-navi-resume-review` agent with the PDF path, the
+for it. Then dispatch the `yaarjoy-navi-cold-reader` agent on Opus, mode `resume`, with the PDF path, the
 target (the base's Requirement list and market) and the Quality bar path. It
 judges the three standard-reading rules (R1–R3) and nothing else: the hard
 core is `verify`'s, and suggestions bind no one (#1045). Pass nothing from the
@@ -453,5 +453,5 @@ records the press's `pressedAt` (converted to IST) and both hashes. Finalize als
 anything over two pages, replaces the last Base Resume's PDF and Selection JSON at that
 path, then deletes the Draft. That path is the one file the job seeker
 opens to send it. Log it with that `path` and `body: readPdf(path).text`
-(SKILL.md step 9): the log row is the record of each version; git history
+(send.md step 9): the log row is the record of each version; git history
 holds the earlier files.

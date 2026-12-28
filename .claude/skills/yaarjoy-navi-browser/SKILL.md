@@ -54,3 +54,18 @@ The browser is the laptop's Chrome, reached through a tunnel. Before a session's
 - **Empty snapshot file**: take a fresh `browser_snapshot`.
 - **White screenshot**: the site is zoomed in the laptop's Chrome (GitHub sits at 80%, the job seeker's choice), and Playwright aims a viewport screenshot as if at 100%. Take it with `fullPage: true`, which captures the page at any zoom (#465).
 - **Several "[File chooser]" modal states**: the user clicked "Choose file" in Chrome while Playwright held the picker, which queues pickers and can swallow an upload silently. Clear each with `browser_file_upload` and no paths, then click the input and upload again.
+
+## Click failures (#1363, diagnosed 2026-12-28)
+
+`browser_click` failed 46 times in 16 chats in one week (`bun scripts/slips.ts`). Read from the saved chats of the 8 days to 2026-12-28 (the tool results, grouped by message), the failures fall into four causes. Each has a fix a chat can apply without installing anything:
+
+| Cause (saved example) | What the error says | Fix |
+|---|---|---|
+| **A layer sits on top** (Google Calendar Save button, chat 39cd347b) | `<div …> subtree intercepts pointer events`, retried until the 5 s timeout | Close or dismiss the layer first (a dialog, a menu, a widget), take a fresh `browser_snapshot`, then click. When it is a chat widget you can't close, navigate to the link's `href` (see "Click blocked by an overlay" above) |
+| **A stale ref** | `Ref eN not found in the current page snapshot` | The page changed after the snapshot. Take a fresh `browser_snapshot` and click the new ref; never reuse a ref across a page change |
+| **A selector that matches nothing, or two things** | `"…" does not match any elements`, or `strict mode violation … resolved to 2 elements` | Click by a ref from a fresh snapshot, not a hand-written selector. (The saved example looked for a "Load more" button that was not on the page.) |
+| **The tool's schema was never loaded** | `Invalid arguments for tool "browser_click": expected string, received undefined` | The tool was called before `ToolSearch` loaded its schema. Load it with `ToolSearch` `select:mcp__playwright__browser_click`, then call it with `element` and `ref` |
+
+All four are an action on a page that is not in the state the chat thought it was in. The rule that covers them: **snapshot, then click a ref from that snapshot, once the page has settled**. After any failed click, snapshot before the retry.
+
+**Wrappers on record, not installed** (from the AXI catalog, which is removed with its skills, #1363 D10): `playwright-axi` (github.com/brycehamrick/playwright-axi, "admitted with exceptions" in the catalog) and `chrome-devtools-axi` (github.com/kunchenguid/chrome-devtools-axi). Both wrap a browser tool with combined operations and filtered snapshots. Neither fixes the four causes above, which come from the page's state. Installing either is its own yes (install hygiene).

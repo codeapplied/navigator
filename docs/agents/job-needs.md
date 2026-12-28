@@ -9,7 +9,7 @@ A need is on the list when at least 20% of those postings state it, never fewer 
 ## Saving a Share
 
 1. **Read the posting.** URL: the page in the browser (a bare Job URL is already open). Screenshot: its text, read out into `postingText`. Mention: the job seeker's own words are both `source` and the one wording.
-2. **List its needs verbatim**: every stated requirement and responsibility as its own short phrase, in the posting's words (`/yaarjoy-navi-write` SKILL.md step 2). Each gets a `need`: the `market_code` code it counts under (`sqlite3 -readonly -safe /home/joy/navigator-data/navigator.db "SELECT code, meaning FROM market_code"`), so Shares and the Market sample count together; `add` refuses any other name. A wording no code fits goes to the job seeker before a code is added. A job term (pay, place, shift, visa, travel) is no need: leave it out.
+2. **List its needs verbatim**: every stated requirement and responsibility as its own short phrase, in the posting's words (`/yaarjoy-navi-write`, `prepare.md` step 2). Each gets a `need`: the `market_code` code it counts under (`sqlite3 -readonly -safe /home/joy/navigator-data/navigator.db "SELECT code, meaning FROM market_code"`), so Shares and the Market sample count together; `add` refuses any other name. A wording no code fits goes to the job seeker before a code is added. A job term (pay, place, shift, visa, travel) is no need: leave it out.
 3. **Save it**: pipe the Share into `bun scripts/job-needs/job-needs.ts add` (input shape in its header). A bare Job URL with an `applications` row passes its `applicationId`.
 4. **Report in one line**: how many needs were saved and the counts `add` prints. Show the whole list (`list`) as a chat table whenever a Base Resume rebuild starts.
 

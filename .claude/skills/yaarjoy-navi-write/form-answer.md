@@ -1,6 +1,6 @@
 # Form answer: scorecard, rounds, moves
 
-How a Form answer is written (#983, parent #980 D1, D3, D4, D5, D11). Steps 1-5 of `SKILL.md` (log target, research, Portfolio survey) still run first; this file replaces step 6's "Write" for the kind `form_answer`, and step 8's wait becomes the round loop below. The bank is `scripts/documents/question-bank.ts` (#981); the reader and scorecard are in `docs/agents/answer-review.md` (#982).
+How a Form answer is written (#983, parent #980 D1, D3, D4, D5, D11). Steps 1-5 (`prepare.md`: log target, research, Portfolio survey) still run first; this file replaces step 6's "Write" in `write.md` for the kind `form_answer`, and step 8's wait becomes the round loop below. The bank is `scripts/documents/question-bank.ts` (#981); the reader and scorecard are in `docs/agents/answer-review.md` (#982).
 
 ## 1. Raw material
 
@@ -43,7 +43,7 @@ Done when:
 **Motivation questions** (D4): the job seeker is not at ease with words here, so Claude drafts and they decide.
 1. Draft 2-3 candidate lines per question from the record: an Episode, a choice the job seeker made, the company's own work. Each line names its source.
 2. Show them as a list; the job seeker marks each **"true for me"** or **"not me"**, in their own words.
-3. Use only "true for me" lines, joined into the answer. A line not marked is not used. The marks are the confirmation the Sent Document rule asks for (`SKILL.md`, step 6, `words`).
+3. Use only "true for me" lines, joined into the answer. A line not marked is not used. The marks are the confirmation the Sent Document rule asks for (`write.md`, step 6, `words`).
 4. When all candidates come back "not me", ask what drew them, and draft again from that.
 
 **No self-praising adjective.** Scan every draft for words that claim a trait instead of showing it (passionate, driven, motivated, dedicated, hard-working, quick learner, detail-oriented, strong, proven, results-oriented, enthusiastic, excellent, "love", "eager", and the like). Replace each with the action behind it: "passionate about data" becomes the thing built unasked. When no action stands behind it, delete the sentence.
@@ -71,4 +71,4 @@ The notes never go into a Sent Document or the form. `bun scripts/documents/ques
 
 ## 7. Send
 
-After the job seeker's go to send, `SKILL.md` step 9 logs the Document; then `question-bank.ts sent <versionId> <sent_document id>` per answer. A reply or none is recorded later: `question-bank.ts reply <application id> replied|none`.
+After the job seeker's go to send, `send.md` step 9 logs the Document; then `question-bank.ts sent <versionId> <sent_document id>` per answer. A reply or none is recorded later: `question-bank.ts reply <application id> replied|none`.
