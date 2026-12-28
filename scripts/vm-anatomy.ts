@@ -190,8 +190,9 @@ export function scan(r: Roots): Item[] {
     if (!meta.description) {
       // A plugin read from a folder marketplace keeps no cache copy (#1364); its recorded installPath can point at a trashed one.
       const [plugin, market] = name.split("@");
-      const live = join(markets[market]?.installLocation ?? "", plugin);
-      const liveMeta = markets[market]?.installLocation ? json(join(live, ".claude-plugin", "plugin.json")) : {};
+      const loc = markets?.[market]?.installLocation;
+      const live = typeof loc === "string" && loc ? join(loc, plugin) : "";
+      const liveMeta = live ? json(join(live, ".claude-plugin", "plugin.json")) : {};
       if (liveMeta.description) { at = live; meta = liveMeta; }
     }
     const what = firstSentence(meta.description ?? "");
