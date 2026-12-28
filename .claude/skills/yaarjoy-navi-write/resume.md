@@ -42,7 +42,7 @@ on 2026-09-28 (#63).
 
 ## Fit check
 
-For a Job, this replaces SKILL.md steps 3–9.
+For a Job, this replaces steps 3–9 (`prepare.md`, `write.md`, `send.md`).
 
 **B1. The Base Resume goes unchanged to every title** (moved unchanged from
 the Quality bar, #1045; research B1, the job seeker, 2026-10-08, #83). The
@@ -245,7 +245,7 @@ Done when every Bullet rests on a picked scenario or a Fact on record
 ## Compile and cut
 
 Save the Selection as `/home/joy/navigator-data/drafts/issue-<n>/<name>.json`
-(`job-<application id>` outside an issue; SKILL.md, Where Drafts live) and run
+(`job-<application id>` outside an issue; `write.md`, Where Drafts live) and run
 `bun resume/build.ts [--issue <n> | --job <id>] <that file> <name>` rather than
 estimating length. It prints `pages`, and on a build over two pages, the
 lines over. It writes the Draft beside it as `<name>.pdf`, `.txt` and

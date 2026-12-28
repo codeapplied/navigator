@@ -41,7 +41,7 @@ exemplar chunk ids used.
 
 Every Sent Document follows [wording.md](wording.md). A Gap is written only
 in a Gap report. Work out each claim by the [Scenario method](SKILL.md#scenario-method)
-below, and check each part against "What a Sent Document shows".
+below ([SKILL.md](SKILL.md#what-a-sent-document-shows) holds both), and check each part against "What a Sent Document shows".
 
 Done when every claim rests on a scenario the job seeker picked, or on a Fact
 already on record, and every part passes "What a Sent Document shows".
@@ -97,5 +97,5 @@ Show the job seeker the Document, with:
 
 Wait for their approval. A correction sends you back to step 6; a correction
 to the brief sends you back to step 2. A Resume correction that touches a claim
-runs the **Sweep** (below) before step 6.
+runs the **Sweep** ([sweep.md](sweep.md)) before step 6.
 

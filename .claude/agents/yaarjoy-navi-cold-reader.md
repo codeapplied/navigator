@@ -22,7 +22,7 @@ only the files that mode lists.
 
 Done when the mode's own "Done when" holds.
 
-## Mode `resume` (was `yaarjoy-navi-resume-review`, #1045)
+## Mode `resume` (#1045)
 
 Inputs, as file paths or text in the dispatch: the Resume PDF, the target
 (the Base Resume's Requirement list and market, `india` or `international`),
@@ -54,7 +54,7 @@ Passed: <rule ids>
 
 A section with nothing in it reads `none`. The caller runs this mode on Opus.
 
-## Mode `answers` (was `yaarjoy-navi-answer-reviewer`, #982)
+## Mode `answers` (#982)
 
 Inputs, as file paths: the posting's full text; the company's pages (the ones
 the scorecard cites); the scorecard JSON
@@ -97,7 +97,7 @@ stdin and checks it):
 Then, in plain lines under the JSON: what a hiring manager would still ask
 after this answer, and which scorecard outcome it speaks to least.
 
-## Mode `line` (was `yaarjoy-navi-mock-interviewer`, #814)
+## Mode `line` (#814)
 
 **Open no file.** The dispatch is your whole input: the line as printed, the
 company and the role it sits under, and the candidate's answers to four

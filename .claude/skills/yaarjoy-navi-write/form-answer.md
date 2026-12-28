@@ -1,6 +1,6 @@
 # Form answer: scorecard, rounds, moves
 
-How a Form answer is written (#983, parent #980 D1, D3, D4, D5, D11). Steps 1-5 of `SKILL.md` (log target, research, Portfolio survey) still run first; this file replaces step 6's "Write" for the kind `form_answer`, and step 8's wait becomes the round loop below. The bank is `scripts/documents/question-bank.ts` (#981); the reader and scorecard are in `docs/agents/answer-review.md` (#982).
+How a Form answer is written (#983, parent #980 D1, D3, D4, D5, D11). Steps 1-5 (`prepare.md`: log target, research, Portfolio survey) still run first; this file replaces step 6's "Write" in `write.md` for the kind `form_answer`, and step 8's wait becomes the round loop below. The bank is `scripts/documents/question-bank.ts` (#981); the reader and scorecard are in `docs/agents/answer-review.md` (#982).
 
 ## 1. Raw material
 
