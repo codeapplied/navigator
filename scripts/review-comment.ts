@@ -5,9 +5,19 @@
 // diagram, a table and fix/keep boxes for every bug, failed the job seeker's 5-second test ("i opened
 // and i didnt understand anything", 2026-10-21): docs/research/pr-review-reporting.md.
 //
-// Run: bun scripts/review-comment.ts build <pr> --what "<what the PR does>" < report.md
+// Every comment and stamp ends with one marker line naming the commit it covers (#1339), so ship land can refuse a
+// review of an older head, and gh-app can read it (#1345):
+//   <!-- review pr=<n> head=<40-hex sha> [base=<40-hex sha> ]hold=<n,n|none> -->   the review; hold = the findings that
+//                                       hold the merge; base, on a fix review: the earlier reviewed head it starts from
+//   <!-- review-stamp pr=<n> head=<40-hex sha> settles=<n:verb,...> -->  a decision stamp; verb fixed|kept|chose; head =
+//                                                                       the PR head it was posted on
+// Only the last line of a comment is read as a marker, so a marker quoted in a finding's diff never counts.
+//
+// Run: bun scripts/review-comment.ts build <pr> --head <sha> [--base <earlier reviewed head>] --what "<what the PR does>" < report.md
 //      bun scripts/review-comment.ts check < comment.md            (exit 1 and the missing parts)
-//      bun scripts/review-comment.ts stamp <pr> "<n> fixed <commit>" "<n> kept <reason>" "<n> chose <option>" ...
+//      bun scripts/review-comment.ts stamp <pr> --head <sha> "<n> fixed <commit>" "<n> kept <reason>" "<n> chose <option>" ...
+//      bun scripts/review-comment.ts gate <pr> <head> < bodies.json  (the reviewer's comment bodies, oldest first, as a
+//                                                                     JSON array; exit 0 and one line, or 1 and why)
 // Post with: /home/joy/.local/bin/gh-app review gh pr comment <pr> --body "$(bun scripts/review-comment.ts build ...)"
 
 export interface Finding {
@@ -33,8 +43,9 @@ const FIELDS = ["Mark", "Kind", "Blocks merge", "Plain words", "Why it matters",
 export function parseReport(report: string): Finding[] {
   if (/^\s*review: no findings\s*$/m.test(report) && !/^###\s/m.test(report)) return [];
   const parts = report.split(/^###\s+/m).slice(1);
+  const seen = new Set<number>();
   return parts.map((part) => {
-    const head = part.split("\n")[0].match(/^(\d+)\.\s*(🔴|🟡|🟣)\s*(.+)$/u);
+    const head = part.split("\n")[0].match(/^([1-9]\d*)\.\s*(🔴|🟡|🟣)\s*(.+)$/u);
     if (!head) throw new Error(`a finding's heading must read '### <n>. <🔴|🟡|🟣> <title>': ${part.split("\n")[0]}`);
     const field = (name: string, needed = true) => {
       const m = part.match(new RegExp(`^- ${name.replace(/[?]/g, "\\?")}:[ \\t]*(.*)$`, "m"));
@@ -42,6 +53,16 @@ export function parseReport(report: string): Finding[] {
       return m?.[1].trim() ?? "";
     };
     for (const f of FIELDS) field(f);
+    // A repeated number would collapse two findings into one hold, so a stamp on one settled both (#1386).
+    if (seen.has(Number(head[1]))) throw new Error(`finding number ${head[1]} is used twice`);
+    seen.add(Number(head[1]));
+    if (!field("Mark").startsWith(head[2])) throw new Error(`finding ${head[1]}'s Mark '${field("Mark")}' does not match its heading's ${head[2]}`);
+    // Blocks merge is read exactly, and a 🔴 always holds the merge: anything else is a broken report, never a pass (#1386).
+    // Only a bare "no" reads as no; "yes" may carry words after it, since it is the answer that holds.
+    const bm = field("Blocks merge").match(/^(?:(yes)\b.*|(no)\.?)$/i);
+    const blocksWord = bm ? (bm[1] ? "yes" : "no") : undefined;
+    if (!blocksWord) throw new Error(`finding ${head[1]}'s Blocks merge is yes or no, not '${field("Blocks merge")}'`);
+    if (head[2] === "🔴" && blocksWord === "no") throw new Error(`finding ${head[1]} is 🔴 fix before merge, so Blocks merge is yes`);
     const kind = field("Kind").toLowerCase();
     if (kind !== "bug" && kind !== "choice") throw new Error(`finding ${head[1]}'s Kind is 'bug' or 'choice', not '${kind}'`);
     const question = field("Question", kind === "choice");
@@ -52,7 +73,7 @@ export function parseReport(report: string): Finding[] {
       mark: head[2] as Finding["mark"],
       title: head[3].trim(),
       kind,
-      blocks: /^yes/i.test(field("Blocks merge")),
+      blocks: blocksWord === "yes",
       plain: field("Plain words"),
       why: field("Why it matters"),
       where: field("Where"),
@@ -118,14 +139,31 @@ function details(what: string, findings: Finding[]): string {
   return out.join("\n");
 }
 
-export function build(pr: number, what: string, findings: Finding[], date: string): string {
+const SHA = /^[0-9a-f]{40}$/;
+const sha = (head: string) => {
+  if (!SHA.test(head)) throw new Error(`--head is the PR's 40-character head commit, not '${head}'`);
+  return head;
+};
+const list = (ns: number[]) => (ns.length ? [...new Set(ns)].sort((a, b) => a - b).join(",") : "none");
+
+// The findings that hold the merge until a stamp settles them: every blocking bug and every choice.
+export const holds = (findings: Finding[]) => findings.filter((f) => f.blocks || f.kind === "choice").map((f) => f.n);
+
+// base, on a fix review only: the reviewed head it starts from, so it read just the commits base..head (#1339 D1).
+export function reviewMarker(pr: number, head: string, hold: number[], base?: string): string {
+  return `<!-- review pr=${pr} head=${sha(head)} ${base ? `base=${sha(base)} ` : ""}hold=${list(hold)} -->`;
+}
+
+export function build(pr: number, what: string, findings: Finding[], date: string, head: string, base?: string): string {
   const sub = `<sub>PR #${pr} · checked by codeapplied-reviewer · ${date} IST</sub>`;
+  if (base && base === head) throw new Error("a fix review's --base is an earlier reviewed head, not the head itself");
+  const end = reviewMarker(pr, head, holds(findings), base);
   const bugs = findings.filter((f) => f.kind === "bug");
   const choices = findings.filter((f) => f.kind === "choice");
   const fixing = bugs.length ? `found ${plural(bugs.length, "mistake", "mistakes")} in the code; Claude is fixing ${bugs.length === 1 ? "it" : "them"}.` : "";
-  if (!findings.length) return [`✅ **Review: all clear.** Nothing for you to decide.`, "", sub].join("\n");
+  if (!findings.length) return [`✅ **Review: all clear.** Nothing for you to decide.`, "", sub, "", end].join("\n");
   if (!choices.length) {
-    return [`✅ **Review: ${fixing}** Nothing for you to decide.`, "", sub, "", details(what, findings)].join("\n");
+    return [`✅ **Review: ${fixing}** Nothing for you to decide.`, "", sub, "", details(what, findings), "", end].join("\n");
   }
   const out = [
     `<!-- choice id=review-${pr} way=A rule=each:${choices.length} -->`,
@@ -137,14 +175,50 @@ export function build(pr: number, what: string, findings: Finding[], date: strin
     for (const o of optionsOf(f)) out.push(`> - [ ] ${i + 1} · ${o.text}${o.pick ? " 🟩" : ""}`);
   });
   if (bugs.length) out.push("", `Also: ${fixing}`);
-  out.push("", sub, "", details(what, findings));
+  out.push("", sub, "", details(what, findings), "", end);
   return out.join("\n");
+}
+
+// The marker on a comment's last line, or null. Anything above the last line is never read as one.
+export type Marker =
+  | { kind: "review"; pr: number; head: string; base?: string; hold: number[] }
+  | { kind: "stamp"; pr: number; head: string; settles: { n: number; verb: Verb }[] };
+export type Verb = "fixed" | "kept" | "chose";
+const nums = (s: string) => (s === "none" ? [] : s.split(",").map(Number));
+export function markerOf(body: string): Marker | null {
+  const last = body.replace(/\r\n/g, "\n").trimEnd().split("\n").pop() ?? "";
+  let m = last.match(/^<!-- review pr=(\d+) head=([0-9a-f]{40}) (?:base=([0-9a-f]{40}) )?hold=(none|[1-9]\d*(?:,[1-9]\d*)*) -->$/);
+  if (m) return { kind: "review", pr: Number(m[1]), head: m[2], ...(m[3] && { base: m[3] }), hold: nums(m[4]) };
+  m = last.match(/^<!-- review-stamp pr=(\d+) head=([0-9a-f]{40}) settles=([1-9]\d*:(?:fixed|kept|chose)(?:,[1-9]\d*:(?:fixed|kept|chose))*) -->$/);
+  if (m) return { kind: "stamp", pr: Number(m[1]), head: m[2], settles: m[3].split(",").map((x) => ({ n: Number(x.split(":")[0]), verb: x.split(":")[1] as Verb })) };
+  return null;
+}
+
+// Each finding heading in a built comment with the status line under it (null when that line is missing or broken).
+function headingsOf(comment: string) {
+  return [...comment.matchAll(/^### (\d+)\. (🔴|🟡|🟣) .*(?:\n(.*))?$/gmu)].map((m) => {
+    const st = (m[3] ?? "").match(/^(🔴|🟡|🟣) [^·\n]+ · (bug|choice) · (blocks|does not block) the merge$/u);
+    return { raw: m[1], n: Number(m[1]), mark: m[2], status: st ? { mark: st[1], kind: st[2], blocks: st[3] === "blocks" } : null };
+  });
+}
+// The findings a built comment says hold the merge: every blocking bug and every choice.
+function holdsInComment(comment: string): number[] {
+  return headingsOf(comment).filter((h) => h.status && (h.status.kind === "choice" || h.status.blocks)).map((h) => h.n);
 }
 
 // The parts every review comment must hold; returns what is missing.
 export function check(comment: string): string[] {
   const missing: string[] = [];
-  if (!/<sub>PR #\d+ · checked by codeapplied-reviewer · .+ IST<\/sub>/.test(comment)) missing.push("the 'PR #<n> · checked by' line");
+  const sub = comment.match(/<sub>PR #(\d+) · checked by codeapplied-reviewer · .+ IST<\/sub>/);
+  if (!sub) missing.push("the 'PR #<n> · checked by' line");
+  // The reviewed commit (#1339): the last line, for this PR, holding exactly the findings the fold says hold the merge.
+  const end = markerOf(comment);
+  if (end?.kind !== "review") missing.push("the '<!-- review pr=<n> head=<sha> hold=<n,n|none> -->' line last");
+  else {
+    if (sub && end.pr !== Number(sub[1])) missing.push(`the review line's pr=${end.pr} matching PR #${sub[1]}`);
+    const want = list(holdsInComment(comment));
+    if (list(end.hold) !== want) missing.push(`hold=${want} on the review line (it says ${list(end.hold)})`);
+  }
   const marker = comment.match(/<!-- choice id=review-\d+ way=A rule=each:(\d+) -->/);
   const ticks = comment.split("\n").filter((l) => /^> - \[ \] \d+ · /.test(l));
   const findings = [...comment.matchAll(/^### (\d+)\. (🔴|🟡|🟣) /gmu)].length;
@@ -153,6 +227,14 @@ export function check(comment: string): string[] {
     return missing;
   }
   if (!findings) missing.push("at least one '### <n>. <mark>' finding");
+  const heads = headingsOf(comment);
+  if (heads.some((h) => !/^[1-9]\d*$/.test(h.raw))) missing.push("finding numbers with no leading zero");
+  if (new Set(heads.map((h) => h.n)).size !== heads.length) missing.push("each finding number once");
+  for (const h of heads) {
+    if (!h.status) missing.push(`a status line under finding ${h.raw}`);
+    else if (h.status.mark !== h.mark) missing.push(`finding ${h.raw}'s status line with its heading's mark ${h.mark}`);
+    else if (h.mark === "🔴" && !h.status.blocks) missing.push("every 🔴 finding blocking the merge");
+  }
   if (!comment.includes("<details><summary>Details (for Claude)</summary>")) missing.push("the 'Details (for Claude)' fold");
   for (const part of ["**Plain words:**", "**Where:**", "```diff", "**New to this?**"]) {
     const n = comment.split(part).length - 1;
@@ -177,13 +259,65 @@ export function check(comment: string): string[] {
 }
 
 // The decision stamp: a double box (settled decisions), one line per finding, long reasons wrapped.
-export function stamp(pr: number, decisions: string[], date: string): string {
+// The head is the PR's head commit once the fixes are pushed: the stamp settles the review for that commit (#1339).
+export function stamp(pr: number, decisions: string[], date: string, head: string): string {
+  const settled: string[] = [];
   const lines = decisions.map((d) => {
     const m = d.match(/^(\d+) (fixed|kept|chose) (.+)$/);
     if (!m) throw new Error(`a decision reads '<n> fixed <commit>', '<n> kept <reason>' or '<n> chose <option>': ${d}`);
+    if (!/^[1-9]\d*$/.test(m[1])) throw new Error(`a finding number has no leading zero: ${d}`);
+    settled.push(`${m[1]}:${m[2]}`);
     return m[2] === "fixed" ? `${m[1]} fixed in ${m[3]}` : m[2] === "kept" ? `${m[1]} kept: ${m[3]}` : `${m[1]} chose: ${m[3]}`;
   });
-  return [`**Decision on PR #${pr}** · ${date} IST`, "", box([`PR #${pr} decided`, ...lines], "double")].join("\n");
+  if (!settled.length) throw new Error("a stamp settles at least one finding");
+  return [`**Decision on PR #${pr}** · ${date} IST`, "", box([`PR #${pr} decided`, ...lines], "double"), "",
+    `<!-- review-stamp pr=${pr} head=${sha(head)} settles=${[...new Set(settled)].sort((a, b) => parseInt(a) - parseInt(b)).join(",")} -->`].join("\n");
+}
+
+// ship land's review gate (#1339, #1386; the job seeker's pick, 2026-12-28: "yes, C with the cap", #1339 D1). The newest
+// review of this PR must cover the PR's head. A full review read the whole PR; a fix review (base=) read only the
+// commits from an earlier reviewed head to its own, and stands on that earlier review, link by link back to a full one
+// (GitHub's "approval of the most recent reviewable push"). Each review's held findings need a later stamp: on the
+// newest review, `kept` or `chose` on its own head (a `fixed` is a new commit, so it needs a fix review of its own);
+// on an earlier link, `fixed` counts too, since the next fix review read the fix. Bodies are the reviewer account's,
+// oldest first. ok carries the links (base, head) the caller must prove: each base inside its head's history.
+type Review = Extract<Marker, { kind: "review" }>;
+export type Gate = { ok: true; links: [string, string][]; note: string } | { ok: false; why: string };
+export function gate(pr: number, head: string, bodies: string[]): Gate {
+  const short = (x: string) => x.slice(0, 7);
+  const marks = bodies.map(markerOf).map((m, i) => ({ m, i })).filter((x): x is { m: Marker; i: number } => !!x.m && x.m.pr === pr);
+  const reviews = marks.filter((x) => x.m.kind === "review") as { m: Review; i: number }[];
+  if (!reviews.length) return { ok: false, why: `PR #${pr} has no review comment bound to a commit (its last line '<!-- review pr=${pr} head=<sha> ... -->')` };
+  let cur = reviews[reviews.length - 1];
+  if (cur.m.head !== head)
+    return { ok: false, why: `the review covers ${short(cur.m.head)}, but PR #${pr}'s head is ${short(head)}: the commits after it need a review (a fix review: review-comment.ts build --base ${short(cur.m.head)}…)` };
+  // Each review is answered only by the stamps posted after it and before the next review in the chain (#1386 row 13).
+  // On the newest review, kept or chose on its own head settle. On an earlier link, any verb settles on the head of the
+  // fix review that read the fix (row 14), and kept or chose on the link's own head.
+  const links: [string, string][] = [];
+  let next: { m: Review; i: number } | null = null;
+  for (;;) {
+    const r = cur.m;
+    const end = next ? next.i : Infinity;
+    const later = next?.m.head;
+    const stamps = marks.filter((x) => x.m.kind === "stamp" && x.i > cur.i && x.i < end).map((x) => x.m as Extract<Marker, { kind: "stamp" }>);
+    const settled = new Set(stamps.flatMap((st) => st.settles.filter((x) => st.head === later || (st.head === r.head && x.verb !== "fixed")).map((x) => x.n)));
+    const open = r.hold.filter((n) => !settled.has(n));
+    if (open.length) {
+      const how = next ? `stamp it with --head ${short(later!)} before that fix review, or review again` : "fix it and run a fix review, or stamp it kept or chose";
+      return { ok: false, why: `finding${open.length > 1 ? "s" : ""} ${open.join(", ")} of the review at ${short(r.head)} hold${open.length > 1 ? "" : "s"} the merge with no decision stamp: ${how}` };
+    }
+    if (!r.base) break;
+    // A fix review starts from the review right before it, so none in between is skipped with its held findings (row 15).
+    const prev = reviews[reviews.indexOf(cur) - 1];
+    if (!prev || prev.m.head !== r.base)
+      return { ok: false, why: `the fix review at ${short(r.head)} starts from ${short(r.base)}, but the review right before it ${prev ? `covers ${short(prev.m.head)}` : "does not exist"}: a fix review starts from the last review` };
+    links.push([r.base, r.head]);
+    next = cur;
+    cur = prev;
+  }
+  const note = links.length ? `reviewed at ${short(head)} (fix reviews back to the full one at ${short(cur.m.head)})` : `reviewed by codeapplied-reviewer at ${short(head)}`;
+  return { ok: true, links, note };
 }
 
 const istDate = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
@@ -198,8 +332,9 @@ if (import.meta.main) {
     if (cmd === "build") {
       const pr = Number(args[0]);
       const what = opt(args, "--what");
-      if (!pr || !what) throw new Error("build <pr> --what \"...\" < report.md");
-      const comment = build(pr, what, parseReport(await Bun.stdin.text()), istDate());
+      const head = opt(args, "--head");
+      if (!pr || !what || !head) throw new Error("build <pr> --head <sha> --what \"...\" < report.md");
+      const comment = build(pr, what, parseReport(await Bun.stdin.text()), istDate(), head, opt(args, "--base"));
       const missing = check(comment);
       if (missing.length) throw new Error(`the built comment misses: ${missing.join("; ")}`);
       console.log(comment);
@@ -211,9 +346,24 @@ if (import.meta.main) {
       }
       console.log("review comment: every part present");
     } else if (cmd === "stamp") {
-      console.log(stamp(Number(args[0]), args.slice(1), istDate()));
+      const head = opt(args, "--head");
+      if (!Number(args[0]) || !head) throw new Error("stamp <pr> --head <sha> \"<n> fixed <commit>\" ...");
+      const at = args.indexOf("--head");
+      const decisions = args.filter((_, i) => i > 0 && i !== at && i !== at + 1);
+      console.log(stamp(Number(args[0]), decisions, istDate(), head));
+    } else if (cmd === "gate") {
+      const pr = Number(args[0]);
+      if (!pr || !SHA.test(args[1] ?? "")) throw new Error("gate <pr> <40-character head> < bodies.json");
+      const bodies = JSON.parse(await Bun.stdin.text());
+      if (!Array.isArray(bodies) || bodies.some((b) => typeof b !== "string")) throw new Error("gate reads a JSON array of comment bodies");
+      const g = gate(pr, args[1], bodies);
+      if (!g.ok) {
+        console.log(g.why);
+        process.exit(1);
+      }
+      console.log(g.links.length ? `links ${g.links.map(([b, h]) => `${b}:${h}`).join(",")} ${g.note}` : `ok ${g.note}`);
     } else {
-      throw new Error("allowed: build, check, stamp");
+      throw new Error("allowed: build, check, stamp, gate");
     }
   } catch (e) {
     console.error(`review-comment: ${(e as Error).message}`);

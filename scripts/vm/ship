@@ -21,7 +21,8 @@
 #                   (#1326 D20) on a work branch with changes it first runs the tests those changes touch
 #                   (ship-tests.ts) and pushes nothing while they are red.
 #   ship land <pr>  (#1326) refuses, before anything merges: an unticked box in a closing issue (D32); no review comment
-#                   unless review-model.ts said skip (D23; a PR of only data/resumes/ files passes on a resume-review
+#                   bound to the PR's head, its held findings stamped (#1339, review-comment.ts gate), unless review-model.ts
+#                   said skip (D23; a PR of only data/resumes/ files passes on a resume-review
 #                   record, D24); a small PR (no closing issue) with no `## Change map` in its description. With a closing
 #                   issue it writes the change map into the PR description and links it from the issue (D31).
 #                   Then: mark a draft ready, turn on auto-merge (merge commit), wait for the checks, wait until MERGED, refresh
@@ -55,13 +56,14 @@ REVIEW_MODEL=${SHIP_REVIEW_MODEL:-bun $HERE/../review-model.ts}  # `skip: ...`, 
 BOXES=${SHIP_BOXES:-bun $HERE/../open-boxes.ts}                  # `--issue <n>`: prints unticked boxes, exit 1
 CHANGE_MAP=${SHIP_CHANGE_MAP:-bun $HERE/../change-map.ts}        # <issue>: the change map's facts
 DRIFT=${SHIP_DRIFT:-bun $HERE/helper-drift.ts}                   # <repo>: installed helper copies behind origin/main (#1327)
+REVIEW_GATE=${SHIP_REVIEW_GATE:-bun $HERE/../review-comment.ts gate} # <pr> <head> < bodies.json: the review bound to the head (#1339)
 
 say() { echo "ship: $*"; }
 fail() { say "FAILED at $1${2:+: $2}"; exit 1; }
 step() { say "$1"; }
 
 remote=$($GIT remote get-url origin 2>/dev/null)
-if [[ "$remote" == *claude-config* ]]; then repo=claude-config; R=(-R "$CONFIG_REPO"); else repo=navigator; R=(); fi
+if [[ "$remote" == *claude-config* ]]; then repo=claude-config; R=(-R "$CONFIG_REPO"); slug=$CONFIG_REPO; else repo=navigator; R=(); slug=codeapplied/navigator; fi
 
 gh() { "$GH" gh "$@" "${R[@]}"; }
 
@@ -276,21 +278,47 @@ check_tests() { # <branch>
 $out"
 }
 
-# A PR needs the fresh-eyes review on record, unless review-model.ts says skip (#1326 D23, D24).
-check_review() { # <pr>
-  local files verdict comments
-  # GitHub lists up to 100 files here: a list shorter than changedFiles is no list (security review of #1326).
-  files=$(gh pr view "$1" --json files,changedFiles --jq 'if .changedFiles == (.files|length) then .files[].path else "TRUNCATED" end' 2>&1) || fail "read PR #$1" "$files"
-  [ "$files" != TRUNCATED ] || fail "review" "PR #$1 changes more files than GitHub lists here, so the review verdict can't be read from the list. Split the PR, or ask the job seeker"
+# A PR needs the fresh-eyes review on record, unless review-model.ts says skip (#1326 D23, D24), and the review
+# must cover the head commit land read first (#1339): a review of an older head says nothing about later commits.
+check_review() { # <pr> <head>
+  local list files count verdict comments out rc
+  # The paginated files list (gh pr view stops at 100), with a renamed file's old path too: moving a protected file
+  # out of its place must still pick the review model that place needs (security review of #1337). A list shorter
+  # than changedFiles is no list (security review of #1326).
+  list=$("$GH" gh api --paginate "repos/$slug/pulls/$1/files" --jq '.[] | "F\t\(.filename)", (if .previous_filename then "P\t\(.previous_filename)" else empty end)' 2>&1) || fail "read PR #$1's files" "$list"
+  count=$(gh pr view "$1" --json changedFiles --jq .changedFiles 2>&1) || fail "read PR #$1" "$count"
+  [ "$(grep -c $'^F\t' <<<"$list")" = "$count" ] || fail "review" "PR #$1 changes $count files but GitHub listed $(grep -c $'^F\t' <<<"$list"), so the review verdict can't be read from the list. Split the PR, or ask the job seeker"
+  files=$(cut -f2- <<<"$list" | sort -u)
   verdict=$($REVIEW_MODEL $files 2>&1) || fail "read the review verdict" "$verdict"
   [[ "$verdict" == *:* ]] || fail "read the review verdict" "unexpected output: $verdict"
   if [[ "$verdict" == skip:* ]]; then say "no review needed ($verdict)"; REVIEW_NOTE="no review needed: ${verdict#skip: }"; return 0; fi
   # Only the reviewer's own account counts: anyone else's comment holding the same words is no review (security review of #1326).
-  comments=$(gh pr view "$1" --json comments --jq '.comments[] | select(.author.login == "codeapplied-reviewer") | .body' 2>&1) || fail "read PR #$1" "$comments"
-  if grep -q "checked by codeapplied-reviewer" <<<"$comments"; then REVIEW_NOTE="reviewed by codeapplied-reviewer"; return 0; fi
+  comments=$(gh pr view "$1" --json comments --jq '[.comments[] | select(.author.login == "codeapplied-reviewer") | .body]' 2>&1) || fail "read PR #$1" "$comments"
   # A PR of only data/resumes/ files (a Resume) passes on its Resume review's record (D24; resume/ is build code, reviewed as code).
   if [ -n "$files" ] && ! grep -qv '^data/resumes/' <<<"$files" && grep -qF "<!-- resume-review pr=$1 -->" <<<"$comments"; then REVIEW_NOTE="Resume review on record"; return 0; fi
-  fail "review" "PR #$1 has no review comment (review-model.ts: $verdict). Run the review (docs/agents/github.md, Review), post its comment, then run ship land $1 again"
+  # The review's last line names the commit it read and the findings that hold the merge; a stamp settles them (#1339).
+  out=$($REVIEW_GATE "$1" "$2" <<<"$comments" 2>&1); rc=$?
+  case $rc in
+    0) ;;
+    1) fail "review" "$out. Run the review (docs/agents/github.md, Review), post its comment, then run ship land $1 again" ;;
+    *) fail "read the review" "$out" ;;
+  esac
+  case "$out" in
+    "ok "*) REVIEW_NOTE=${out#ok } ;;
+    "links "*)
+      # Fix reviews (#1339 D1) read only the commits from an earlier reviewed head to theirs: each such base must be in
+      # its head's history, or a force-push replaced code a review read and the chain proves nothing.
+      local pairs rest pair b h st; read -r _ pairs rest <<<"$out"
+      [[ "$pairs" =~ ^[0-9a-f]{40}:[0-9a-f]{40}(,[0-9a-f]{40}:[0-9a-f]{40})*$ ]] || fail "read the review" "unexpected gate output: $out"
+      for pair in ${pairs//,/ }; do
+        b=${pair%%:*}; h=${pair#*:}
+        st=$("$GH" gh api "repos/$slug/compare/$b...$h" --jq .status 2>&1) || fail "read the review" "could not compare ${b:0:7} with ${h:0:7}: $st"
+        [ "$st" = ahead ] || [ "$st" = identical ] || fail "review" "the reviewed commit ${b:0:7} is not in the history of ${h:0:7} (compare: $st): the branch was rewritten after that review, so review the new head in full"
+      done
+      REVIEW_NOTE=$rest ;;
+    *) fail "read the review" "unexpected gate output: $out" ;;
+  esac
+  say "review: $REVIEW_NOTE"
 }
 
 # The `review` commit status GitHub's ruleset on main requires (#1328, #1325 D28): posted by
@@ -327,30 +355,103 @@ check_boxes() { # <pr>
 $bad  Tick each box whose step is done; strike through one that was dropped with its reason (- [ ] ~~step~~ dropped: why). Then run ship land $1 again"
 }
 
+# The map's text is facts quoted from titles anyone may word (#1339): a word joiner (U+2060, invisible) inside every
+# closing keyword (close, fix, resolve and their forms) stops GitHub reading one, whatever follows it (#n, owner/repo#n,
+# an issue URL), and `<!--` is shown as text, so a title can't open or close a marker. Reads stdin, writes stdout.
+# `&` is escaped first, so a keyword written as an entity (`&#67;loses`) stays text; a keyword is matched beside any
+# non-letter, `_` included (`_Closes #5_`), and the pass runs twice so two keywords one character apart both break
+# (security review of PR #1384 at 0f10487, #1386 row 11).
+neutralise() {
+  local wj=$'\xe2\x81\xa0'   # U+2060 as UTF-8 bytes, so it holds in any locale
+  local kw="s/(^|[^[:alnum:]])(c)(los(e|es|ed))([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI; s/(^|[^[:alnum:]])(f)(ix(es|ed)?)([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI; s/(^|[^[:alnum:]])(r)(esolv(e|es|ed))([^[:alnum:]]|$)/\\1\\2${wj}\\3\\5/gI"
+  sed -E "s/&/\\&amp;/g; $kw; $kw; s/<!--/\\&lt;!--/g; s/-->/--\\&gt;/g"
+}
+
+# Puts a description back after a failed map write; a failed restore is said in the same stop, never hidden.
+restore_body() { # <pr> <body>
+  local o; o=$(gh pr edit "$1" --body "$2" 2>&1) || { say "WARNING: could not put PR #$1's description back: $o"; return 1; }
+}
+
+# Undoes the strip edit when the run stops before a new map is written. The old map goes back neutralised, never as it
+# was: a closing word it held must not return with it (security review of PR #1384 at 0eee10a, #1386).
+unstrip() { # <pr> <base> <old>
+  [ "$2" = "$3" ] && return 0
+  local section; section=$(awk '/^<!-- change-map -->\r?$/{skip=1; next} /^<!-- \/change-map -->\r?$/{skip=0; next} skip{print}' <<<"$3" | neutralise)
+  restore_body "$1" "$2"$'\n\n'"<!-- change-map -->"$'\n'"$section"$'\n'"<!-- /change-map -->"
+}
+
+# GitHub updates a PR's closing issues a moment after its description changes: a read 1 s after an edit still
+# showed the old set, and one at 2 s the new (PR #1384, 2026-12-28). So the set is read after SETTLE seconds, then
+# again every 2 s until two reads agree (at most 10). Prints the set; exit 1 with the error on a failed read.
+SETTLE=${SHIP_SETTLE:-3}
+closing_set() { # <pr>
+  local a b i
+  sleep "$SETTLE"
+  a=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || { echo "$a"; return 1; }
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    sleep "$(( SETTLE > 0 ? 2 : 0 ))"
+    b=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || { echo "$b"; return 1; }
+    [ "$(sort <<<"$a")" = "$(sort <<<"$b")" ] && { echo "$b"; return 0; }
+    a=$b
+  done
+  echo "the closing issues kept changing for $(( SETTLE + 20 ))s"; return 1
+}
+
 # The change map goes into the PR description before the merge, and the issue links to it (#1326 D31, changing #446).
 # A small PR (no closing issue) has no issue to read, so its builder writes the `## Change map` and ship checks it is there.
 write_change_map() { # <pr>
   [ "$repo" = navigator ] || return 0
-  local closing n map="" old new after
-  closing=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$closing"
+  local closing n map="" old base new after
   old=$(gh pr view "$1" --json body --jq .body 2>&1) || fail "read PR #$1" "$old"
+  # The baseline is the description without a map an earlier run wrote (#1339): a map left behind could already hold
+  # a closing word, and reading the closing set with it in would take the injected issue as one the PR always closed.
+  # A start line with no end line would cut the rest of the description away: stop before any edit (review of PR #1384).
+  # The lines must alternate start, end, start, end: a count alone would pass an end line above its start (security
+  # review of PR #1384 at 056936c, #1386 row 10).
+  awk '/^<!-- change-map -->\r?$/{if(o)bad=1; o=1} /^<!-- \/change-map -->\r?$/{if(!o)bad=1; o=0} END{exit (bad||o)}' <<<"$old" \
+    || fail "change map" "PR #$1's description has '<!-- change-map -->' and '<!-- /change-map -->' lines that don't pair up in order, so the old map can't be cut out safely. Fix the description with gh pr edit, then run ship land $1 again"
+  base=$(awk '/^<!-- change-map -->\r?$/{skip=1} !skip{print} /^<!-- \/change-map -->\r?$/{skip=0}' <<<"$old")
+  if [ "$base" != "$old" ]; then
+    out=$(gh pr edit "$1" --body "$base" 2>&1) || fail "change map" "could not take the old map out of PR #$1's description: $out"
+    closing=$(closing_set "$1") || { unstrip "$1" "$base" "$old"; fail "read PR #$1" "$closing"; }
+  else
+    closing=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$closing"
+  fi
   if [ -z "$closing" ]; then
-    grep -qE '^## Change map' <<<"$old" || fail "change map" "PR #$1 closes no issue, so it is a small change and its description needs a '## Change map' section (a table of what changed, with the undo). Add it with gh pr edit, then run ship land $1 again"
+    # It closes no issue now, so ship writes no map: the one cut out goes back, neutralised, and serves as the small
+    # change's map (review of PR #1384 round 3).
+    if [ "$base" != "$old" ]; then
+      # The put-back must close nothing, and the check reads what GitHub now holds (#1386 rows 11, 12).
+      unstrip "$1" "$base" "$old" || fail "change map" "could not put the old map back into PR #$1's description"
+      after=$(closing_set "$1") || { restore_body "$1" "$base"; fail "read PR #$1" "$after (the description was left without the old map)"; }
+      if [ -n "$after" ]; then
+        restore_body "$1" "$base"
+        fail "change map" "the old map, put back, made PR #$1 close $(tr '\n' ' ' <<<"$after")so the description was left without it. Check the description, then run ship land $1 again"
+      fi
+      base=$(gh pr view "$1" --json body --jq .body 2>&1) || fail "read PR #$1" "$base"
+    fi
+    grep -qE '^## Change map' <<<"$base" || fail "change map" "PR #$1 closes no issue, so it is a small change and its description needs a '## Change map' section (a table of what changed, with the undo). Add it with gh pr edit, then run ship land $1 again"
     return 0
   fi
   step "write the change map into PR #$1"
   for n in $closing; do
-    out=$($CHANGE_MAP "$n" 2>&1) || fail "change map" "change-map.ts $n failed: $out"
-    [ -n "$out" ] || fail "change map" "change-map.ts $n printed nothing"
-    map+="$out"$'\n'
+    # A stop before the new map is written leaves the description as it was found (review of PR #1384).
+    out=$($CHANGE_MAP "$n" 2>&1) || { unstrip "$1" "$base" "$old"; fail "change map" "change-map.ts $n failed: $out"; }
+    [ -n "$out" ] || { unstrip "$1" "$base" "$old"; fail "change map" "change-map.ts $n printed nothing"; }
+    map+="$(neutralise <<<"$out")"$'\n'
   done
-  new=$(awk '/<!-- change-map -->/{skip=1} !skip{print} /<!-- \/change-map -->/{skip=0}' <<<"$old")
-  new+=$'\n\n'"<!-- change-map -->"$'\n'"## Change map"$'\n\n'"$map""<!-- /change-map -->"
-  out=$(gh pr edit "$1" --body "$new" 2>&1) || fail "change map" "could not write PR #$1's description: $out"
+  new=$base$'\n\n'"<!-- change-map -->"$'\n'"## Change map"$'\n\n'"$map""<!-- /change-map -->"
+  out=$(gh pr edit "$1" --body "$new" 2>&1) || { unstrip "$1" "$base" "$old"; fail "change map" "could not write PR #$1's description: $out"; }
   # The map holds issue and PR titles, which anyone may word: a `Closes #n` in one would change what the merge closes
-  # after the boxes were checked (security review of #1326). The closing set must be the same after the edit.
-  after=$(gh pr view "$1" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' 2>&1) || fail "read PR #$1" "$after"
-  [ "$(sort <<<"$after")" = "$(sort <<<"$closing")" ] || fail "change map" "writing the map changed PR #$1's closing issues (was: $(tr '\n' ' ' <<<"$closing")now: $(tr '\n' ' ' <<<"$after")). Remove the closing words from the titles it quotes, then run ship land $1 again"
+  # after the boxes were checked (security review of #1326). neutralise breaks those words; the closing set must
+  # still be the same after the edit, and when it is not (or can't be read) the description goes back to $base (#1339).
+  if ! after=$(closing_set "$1"); then
+    restore_body "$1" "$base"; fail "read PR #$1" "$after (the description was put back without the map)"
+  fi
+  if [ "$(sort <<<"$after")" != "$(sort <<<"$closing")" ]; then
+    restore_body "$1" "$base"
+    fail "change map" "writing the map changed PR #$1's closing issues (was: $(tr '\n' ' ' <<<"$closing")now: $(tr '\n' ' ' <<<"$after")), so the description was put back without the map. Remove the closing words from the titles it quotes, then run ship land $1 again"
+  fi
   for n in $closing; do
     if ! gh issue view "$n" --json comments --jq '.comments[].body' 2>/dev/null | grep -qF "Change map: PR #$1"; then
       out=$(gh issue comment "$n" --body "## Change map"$'\n\n'"Change map: PR #$1's description holds it (written by ship land before the merge, #1326)." 2>&1) || fail "change map" "could not link it from #$n: $out"
@@ -377,7 +478,7 @@ land_pr() {
     step "check the closing issues' boxes"
     check_boxes "$pr"
     step "check the review"
-    check_review "$pr"
+    check_review "$pr" "$head"
     write_change_map "$pr"
     # The claim's draft (#938) is marked ready here: GitHub never merges a draft.
     local draft; draft=$(gh pr view "$pr" --json isDraft --jq .isDraft 2>&1) || fail "read PR #$pr" "$draft"

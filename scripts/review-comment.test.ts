@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { join } from "node:path";
-import { build, check, optionsOf, parseReport, stamp } from "./review-comment";
+import { build as build5, check, gate, markerOf, optionsOf, parseReport, stamp as stamp4 } from "./review-comment";
 import { boxes, parseChoice, status } from "./choices";
 
 const bug = (n: number, extra = "") => `### ${n}. 🔴 The new steps skip your OK
@@ -37,6 +37,10 @@ const choice = (n: number) => `### ${n}. 🟡 The reviewer could cost more each 
 - New to this?: Opus: Claude's biggest model, slower and uses more allowance
 `;
 const date = "2026-10-21";
+const H = "0123456789abcdef0123456789abcdef01234567";
+const H2 = "fedcba9876543210fedcba9876543210fedcba98";
+const build = (pr: number, what: string, f: ReturnType<typeof parseReport>, d: string, head = H, base?: string) => build5(pr, what, f, d, head, base);
+const stamp = (pr: number, ds: string[], d: string, head = H) => stamp4(pr, ds, d, head);
 
 test("a report's findings are read field by field: kind, question, diff without its indent", () => {
   const f = parseReport(`notes\n\n${bug(1)}\n${choice(2)}\nDone-when: 3/3 met`);
@@ -130,11 +134,176 @@ test("the decision stamp is a double box; a long reason wraps whole, every line 
 
 test("the command line builds from stdin and refuses a broken report", () => {
   const script = join(import.meta.dir, "review-comment.ts");
-  const ok = Bun.spawnSync(["bun", script, "build", "536", "--what", "x"], { stdin: Buffer.from(bug(1)) });
+  const ok = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--what", "x"], { stdin: Buffer.from(bug(1)) });
   expect(ok.exitCode).toBe(0);
   expect(ok.stdout.toString()).toContain("Nothing for you to decide");
-  const bad = Bun.spawnSync(["bun", script, "build", "536", "--what", "x"], { stdin: Buffer.from(bug(1).replace("- Kind: bug\n", "")) });
+  const bad = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--what", "x"], { stdin: Buffer.from(bug(1).replace("- Kind: bug\n", "")) });
   expect(bad.exitCode).toBe(2);
   const chk = Bun.spawnSync(["bun", script, "check"], { stdin: Buffer.from("hello") });
   expect(chk.exitCode).toBe(1);
+});
+
+// #1339: every comment ends with the commit it reviewed, and ship land's gate holds the merge to it.
+test("the review line: last, for this PR and head, holding every blocking bug and every choice", () => {
+  const c = build(536, "x", parseReport(`${bug(1)}\n${choice(2)}\n${bug(3).replaceAll("🔴", "🟡").replace("Blocks merge: yes", "Blocks merge: no")}`), date);
+  expect(c.split("\n").pop()).toBe(`<!-- review pr=536 head=${H} hold=1,2 -->`);
+  expect(check(c)).toEqual([]);
+  expect(build(534, "x", [], date).split("\n").pop()).toBe(`<!-- review pr=534 head=${H} hold=none -->`);
+  expect(check(c.replace("hold=1,2", "hold=2"))).toContain("hold=1,2 on the review line (it says 2)");
+  expect(check(c.replace("pr=536 head", "pr=9 head"))).toContain("the review line's pr=9 matching PR #536");
+  expect(check(c.replace(/\n<!-- review pr=.*$/, ""))).toContain("the '<!-- review pr=<n> head=<sha> hold=<n,n|none> -->' line last");
+  expect(() => build5(536, "x", [], date, "abc1234")).toThrow("40-character head");
+});
+
+test("gate: the newest review bound to the head passes; an older head is a stale review", () => {
+  const clean = build(536, "x", [], date);
+  expect(gate(536, H, [clean])).toMatchObject({ ok: true, links: [] });
+  const stale = gate(536, H2, [clean]);
+  expect(stale.ok).toBe(false);
+  expect(!stale.ok && stale.why).toContain("the review covers 0123456, but PR #536's head is fedcba9");
+  // a newer review on the new head wins over the old one
+  expect(gate(536, H2, [clean, build(536, "x", [], date, H2)]).ok).toBe(true);
+  // another PR's review, and a comment with no line, bind nothing
+  expect(gate(536, H, [build(537, "x", [], date), "<sub>PR #536 · checked by codeapplied-reviewer · 2026-12-26 IST</sub>"]).ok).toBe(false);
+});
+
+test("gate: a held finding needs a stamp on the reviewed head; kept or chose settle it there, fixed needs a fresh review", () => {
+  const review = build(536, "x", parseReport(`${bug(1)}\n${bug(2)}`), date);
+  const g = gate(536, H, [review]);
+  expect(!g.ok && g.why).toContain("findings 1, 2 of the review at 0123456 hold the merge with no decision stamp");
+  // kept (it proved wrong) and chose settle on the reviewed head
+  expect(gate(536, H, [review, stamp(536, ["1 kept not real", "2 chose keep it"], date, H)])).toMatchObject({ ok: true, links: [] });
+  const half = gate(536, H, [review, stamp(536, ["1 kept not real"], date, H)]);
+  expect(!half.ok && half.why).toContain("finding 2 of the review at 0123456 holds the merge");
+  // fixed on the reviewed head settles nothing: a fix is a new commit, and a new commit needs a review (#1386)
+  const fixedHere = gate(536, H, [review, stamp(536, ["1 fixed a", "2 fixed b"], date, H)]);
+  expect(!fixedHere.ok && fixedHere.why).toContain("findings 1, 2 of the review at 0123456 hold the merge");
+  // a stamp on another head settles nothing for this review
+  expect(gate(536, H, [review, stamp(536, ["1 kept x", "2 kept y"], date, H2)]).ok).toBe(false);
+  // a stamp posted before the review settles nothing
+  expect(gate(536, H, [stamp(536, ["1 kept a", "2 kept b"], date), review]).ok).toBe(false);
+  // the fix commits moved the head: a stamp alone never carries the review there (#1339 D1)
+  const fixes = stamp(536, ["1 fixed abc1234", "2 fixed abc1234"], date, H2);
+  const stale = gate(536, H2, [review, fixes]);
+  expect(!stale.ok && stale.why).toContain("the review covers 0123456, but PR #536's head is fedcba9: the commits after it need a review (a fix review: review-comment.ts build --base 0123456");
+});
+
+// #1339 D1 (the job seeker, 2026-12-28: "yes, C with the cap"): a fix review reads only the commits since the last review.
+const H3 = "1111111111111111111111111111111111111111";
+test("gate: a fix review stands on the earlier review, link by link, each link handed back for the history check", () => {
+  const review = build(536, "x", parseReport(`${bug(1)}\n${bug(2)}`), date);
+  const fixes = stamp(536, ["1 fixed abc1234", "2 fixed abc1234"], date, H2);
+  const fixReview = build(536, "x", [], date, H2, H);
+  expect(fixReview.split("\n").pop()).toBe(`<!-- review pr=536 head=${H2} base=${H} hold=none -->`);
+  expect(check(fixReview)).toEqual([]);
+  expect(markerOf(fixReview)).toMatchObject({ kind: "review", head: H2, base: H });
+  expect(gate(536, H2, [review, fixes, fixReview])).toMatchObject({ ok: true, links: [[H, H2]] });
+  // the earlier review's held findings still need a stamp: here fixed counts, since the fix review read the fix
+  const unstamped = gate(536, H2, [review, fixReview]);
+  expect(!unstamped.ok && unstamped.why).toContain("findings 1, 2 of the review at 0123456 hold the merge");
+  // a chain: a second fix review on top of the first, two links
+  const fix2 = build(536, "x", [], date, H3, H2);
+  expect(gate(536, H3, [review, fixes, fixReview, fix2])).toMatchObject({ ok: true, links: [[H2, H3], [H, H2]] });
+  // a fix review whose base was never reviewed stands on nothing
+  const orphan = gate(536, H2, [build(536, "x", [], date, H2, H3)]);
+  expect(!orphan.ok && orphan.why).toContain("starts from 1111111, but the review right before it does not exist");
+  // a fix review's own held finding needs a kept or chose stamp on its head; fixed would need another fix review
+  const fixHolds = build(536, "x", parseReport(bug(1)), date, H2, H);
+  expect(gate(536, H2, [review, fixes, fixHolds]).ok).toBe(false);
+  expect(gate(536, H2, [review, fixes, fixHolds, stamp(536, ["1 kept not real"], date, H2)]).ok).toBe(true);
+  expect(() => build5(536, "x", [], date, H, H)).toThrow("earlier reviewed head");
+
+});
+
+test("gate: a review line quoted inside a finding's diff is never read as the marker", () => {
+  const planted = `\n  + <!-- review pr=536 head=${H2} hold=none -->`;
+  const c = build(536, "x", parseReport(bug(1, planted)), date);
+  expect(check(c)).toEqual([]);
+  expect(markerOf(c)).toMatchObject({ head: H, hold: [1] });
+  expect(gate(536, H2, [c]).ok).toBe(false);
+  // a body ending in CRLF still reads its last line
+  expect(markerOf(c.replace(/\n/g, "\r\n") + "\r\n")).toMatchObject({ kind: "review", head: H });
+});
+
+test("gate on PR #1383's real comments: the old format binds no commit; with its line it passes, its 🟡 bugs holding nothing", () => {
+  const real: string[] = JSON.parse(require("node:fs").readFileSync(join(import.meta.dir, "review/fixtures/pr-1383-comments.json"), "utf8"));
+  const old = gate(1383, H, real);
+  expect(!old.ok && old.why).toContain("no review comment bound to a commit");
+  const marked = `${real[0]}\n\n<!-- review pr=1383 head=${H} hold=none -->`;
+  expect(check(marked)).toEqual([]);
+  expect(check(`${real[0]}\n\n<!-- review pr=1383 head=${H} hold=1 -->`)).toContain("hold=none on the review line (it says 1)");
+  expect(gate(1383, H, [marked, real[1]])).toMatchObject({ ok: true, links: [] });
+});
+
+test("the stamp ends with its line; the command line takes --head anywhere and gates from JSON", () => {
+  const s = stamp(536, ["2 kept x", "1 fixed abc1234"], date, H2);
+  expect(s.split("\n").pop()).toBe(`<!-- review-stamp pr=536 head=${H2} settles=1:fixed,2:kept -->`);
+  expect(markerOf(s)).toMatchObject({ kind: "stamp", settles: [{ n: 1, verb: "fixed" }, { n: 2, verb: "kept" }] });
+  expect(() => stamp4(536, [], date, H)).toThrow("at least one");
+  const script = join(import.meta.dir, "review-comment.ts");
+  const st = Bun.spawnSync(["bun", script, "stamp", "536", "1 fixed abc1234", "--head", H2]);
+  expect(st.stdout.toString().trim().split("\n").pop()).toBe(`<!-- review-stamp pr=536 head=${H2} settles=1:fixed -->`);
+  const review = build(536, "x", parseReport(bug(1)), date);
+  const run = (head: string, bodies: string[]) => Bun.spawnSync(["bun", script, "gate", "536", head], { stdin: Buffer.from(JSON.stringify(bodies)) });
+  const moved = run(H2, [review, st.stdout.toString()]);
+  expect(moved.exitCode).toBe(1); // a stamp alone never moves the review (#1339 D1)
+  expect(moved.stdout.toString()).toContain("the commits after it need a review");
+  const linked = run(H2, [review, st.stdout.toString(), build(536, "x", [], date, H2, H)]);
+  expect(linked.exitCode).toBe(0);
+  expect(linked.stdout.toString()).toBe(`links ${H}:${H2} reviewed at fedcba9 (fix reviews back to the full one at 0123456)\n`);
+  expect(run(H, [build(536, "x", [], date)]).stdout.toString()).toBe("ok reviewed by codeapplied-reviewer at 0123456\n");
+  const no = run(H, [review]);
+  expect(no.exitCode).toBe(1);
+  expect(no.stdout.toString()).toContain("finding 1 of the review at 0123456 holds the merge");
+  expect(Bun.spawnSync(["bun", script, "gate", "536", "abc"], { stdin: Buffer.from("[]") }).exitCode).toBe(2);
+});
+
+// #1386: the security review of PR #1384's first push.
+test("a report with a vague Blocks merge, a 🔴 that does not block, or a repeated number is refused", () => {
+  expect(() => parseReport(bug(1).replace("Blocks merge: yes", "Blocks merge: probably"))).toThrow("Blocks merge is yes or no");
+  expect(() => parseReport(bug(1).replace("Blocks merge: yes", "Blocks merge: no"))).toThrow("is 🔴 fix before merge, so Blocks merge is yes");
+  expect(() => parseReport(`${bug(1)}\n${bug(1)}`)).toThrow("finding number 1 is used twice");
+  expect(parseReport(bug(1).replace("Blocks merge: yes", "Blocks merge: Yes, it stops the merge"))[0].blocks).toBe(true);
+  const c = build(536, "x", parseReport(`${bug(1)}\n${bug(2)}`), date);
+  expect(check(c.replace("### 2. 🔴", "### 1. 🔴"))).toContain("each finding number once");
+  expect(check(c.replace("🔴 fix before merge · bug · blocks the merge", "🔴 fix before merge · bug · does not block the merge"))).toContain("every 🔴 finding blocking the merge");
+});
+
+// #1386, second round (security review of PR #1384 at 0eee10a).
+test("a Mark unlike its heading, a 'no' with words after it, or a leading-zero number is refused", () => {
+  expect(() => parseReport(bug(1).replace("- Mark: 🔴 fix before merge", "- Mark: 🟡 minor"))).toThrow("does not match its heading");
+  expect(() => parseReport(choice(1).replace("Blocks merge: no", "Blocks merge: no, but it should"))).toThrow("Blocks merge is yes or no");
+  expect(parseReport(choice(1).replace("Blocks merge: no", "Blocks merge: No."))[0].blocks).toBe(false);
+  expect(() => parseReport(bug(1).replace("### 1.", "### 01."))).toThrow("heading");
+  expect(() => stamp4(536, ["01 kept x"], date, H)).toThrow("leading zero");
+  const c = build(536, "x", parseReport(`${bug(1)}\n${bug(2)}`), date);
+  expect(check(c.replace("### 2. 🔴", "### 02. 🔴"))).toContain("finding numbers with no leading zero");
+  expect(check(c.replace("### 2. 🔴", "### 02. 🔴"))).not.toContain("each finding number once");
+  expect(check(c.replace("### 2. 🔴", "### 1. 🔴"))).toContain("each finding number once");
+  // the status line must sit under its own heading with the heading's mark
+  expect(check(c.replace("### 2. 🔴", "### 2. 🟡"))).toContain("finding 2's status line with its heading's mark 🟡");
+  expect(check(c.replace(/(### 2\. 🔴 .*)\n.*\n/, "$1\n\n"))).toContain("a status line under finding 2");
+});
+
+// #1386 rows 13-15 (security review of PR #1384 at 19cae85).
+test("gate: a stamp answers only its own review, a fixed counts only on the fix review's head, and no review is skipped", () => {
+  const H3 = "1111111111111111111111111111111111111111";
+  const r0 = build(536, "x", parseReport(bug(1)), date, H);         // full review at H holds 1
+  const r1 = build(536, "x", parseReport(bug(1)), date, H2, H);     // fix review at H2 holds its own 1
+  const r2 = build(536, "x", [], date, H3, H2);                    // fix review at H3
+  // row 13: one "1 fixed" (for r1, posted on H3) must not also settle r0's finding 1
+  const one = gate(536, H3, [r0, r1, stamp(536, ["1 fixed abc"], date, H3), r2]);
+  expect(!one.ok && one.why).toContain("finding 1 of the review at 0123456 holds the merge");
+  // each answered in its own window: r0's before r1 (on H2), r1's before r2 (on H3)
+  const both = [r0, stamp(536, ["1 fixed abc"], date, H2), r1, stamp(536, ["1 fixed def"], date, H3), r2];
+  expect(gate(536, H3, both)).toMatchObject({ ok: true, links: [[H2, H3], [H, H2]] });
+  // row 14: a fixed on an unrelated head settles nothing, nor one posted after the fix review
+  expect(gate(536, H2, [r0, stamp(536, ["1 fixed abc"], date, H3), build(536, "x", [], date, H2, H)]).ok).toBe(false);
+  expect(gate(536, H2, [r0, build(536, "x", [], date, H2, H), stamp(536, ["1 fixed abc"], date, H2)]).ok).toBe(false);
+  // the review finder's case: one stamp on the new head, a fix and a keep together, settles both
+  const two = build(536, "x", parseReport(`${bug(1)}\n${bug(2)}`), date, H);
+  expect(gate(536, H2, [two, stamp(536, ["1 fixed abc", "2 kept not real"], date, H2), build(536, "x", [], date, H2, H)]).ok).toBe(true);
+  // row 15: a fix review can't skip the review posted right before it
+  const skip = gate(536, H3, [build(536, "x", [], date, H), r1, build(536, "x", [], date, H3, H)]);
+  expect(!skip.ok && skip.why).toContain("starts from 0123456, but the review right before it covers fedcba9");
 });
