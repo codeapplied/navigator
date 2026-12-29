@@ -295,8 +295,9 @@ export function stamp(pr: number, decisions: string[], date: string, head: strin
 // newest review, `kept` or `chose` on its own head (a `fixed` is a new commit, so it needs a fix review of its own);
 // on an earlier link, `fixed` counts too, since the next fix review read the fix. Bodies are the reviewer account's,
 // oldest first. ok carries the links (base, head) the caller must prove: each base inside its head's history.
-// tier is the review the PR's files need, review-model.ts's verdict word (#1397, the job seeker's pick on Q-1392-1): every
-// review in the chain, the full one and each fix review, must have run that tier or a heavier one.
+// tier is the review the PR's files need, review-model.ts's verdict word (#1397; the tiers carry the job seeker's pick on
+// Q-1392-1). Every review in the chain, the full one and each fix review, must have run that tier or a heavier one, and a
+// line with no tier counts for none: both Claude's how-picks for #1397.
 type Review = Extract<Marker, { kind: "review" }>;
 export type Gate = { ok: true; links: [string, string][]; note: string } | { ok: false; why: string };
 export function gate(pr: number, head: string, tier: Tier, bodies: string[]): Gate {

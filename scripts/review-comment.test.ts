@@ -242,7 +242,7 @@ test("gate on PR #1383's real comments: the old format binds no commit; with its
   expect(!g.ok && g.why).toBe("the review at 0123456 names no tier (its line is from before #1397), so it can't show it ran the spec review this PR needs: run a full spec review of the head");
 });
 
-// #1397 (the job seeker's pick on Q-1392-1): ship land passes the tier review-model.ts picked, and a lighter review is refused.
+// #1397 (enforcing the tiers, the job seeker's pick on Q-1392-1 among them): ship land passes the tier review-model.ts picked, and a lighter review is refused.
 test("gate (#1397): a review lighter than the PR's tier is refused, the same tier or a heavier one passes", () => {
   const at = (tier: Tier) => build(536, "x", [], date, H, undefined, tier);
   expect(at("spec").split("\n").pop()).toBe(`<!-- review pr=536 head=${H} tier=spec hold=none -->`);
