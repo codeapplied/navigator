@@ -56,4 +56,8 @@ describe("the message", () => {
     expect(m).toContain("ask.ts post 898 --kind <kind>");
     expect(m).toContain("Moved to ask-me (the job seeker kept overriding these): merge.");
   });
+  test("it limits messages to the parent to done, blocked or a question, none while only a background job runs (#1415)", () => {
+    expect(m).toContain("SendMessage me only when you are done, blocked, or waiting on a question.");
+    expect(m).toContain("only waits on your own background job or agent sends nothing");
+  });
 });
