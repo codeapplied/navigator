@@ -297,8 +297,16 @@ test("through the delete core: a worktree whose git-ignored files git won't list
 });
 
 test("sweep says so when tmux panes can't be read, and sweeps no worktree", () => {
+  // a merged, clean worktree the sweep would clear if it could read the panes
+  addWt("issue-27-merged");
+  commit(wtOf("issue-27-merged"), "done");
+  g(repo, "push", "-q", gh, "issue-27-merged");
+  g(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request #5", "issue-27-merged");
+  g(repo, "push", "-q", gh, "main");
+  writeFileSync(join(dir, "merged.json"), JSON.stringify([{ headRefName: "issue-27-merged" }]));
   const p = Bun.spawnSync(["bun", SCRIPT, "sweep"], { cwd: home, env: { ...ENV, NAVI_CLEAR_PANES: join(dir, "no-such-panes.txt") }, stdout: "pipe", stderr: "pipe" });
   expect(p.stdout.toString()).toContain("tmux panes couldn't be read, so no worktree is swept this time");
+  expect(existsSync(wtOf("issue-27-merged"))).toBe(true);
 });
 
 test("an open PR claims it: blocked for others, cleared for its own issue's /exit (--owner)", () => {
