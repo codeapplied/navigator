@@ -56,4 +56,12 @@ describe("the message", () => {
     expect(m).toContain("ask.ts post 898 --kind <kind>");
     expect(m).toContain("Moved to ask-me (the job seeker kept overriding these): merge.");
   });
+  test("it limits messages to the parent to a change, keeps the parent-ask and Question link, none while only waiting (#1415)", () => {
+    const lines = m.split("\n");
+    const ask = lines.findIndex((l) => l.includes("parent-ask: <kind>")), limit = lines.findIndex((l) => l.includes("SendMessage me only when you are done or blocked"));
+    expect(ask).toBeGreaterThan(-1);
+    expect(limit).toBeGreaterThan(ask);
+    expect(lines[limit]).toStartWith("- Beyond the parent-ask and the Question link above,");
+    expect(lines[limit]).toContain("or on an answer already sent up), send nothing");
+  });
 });
