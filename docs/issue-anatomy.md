@@ -103,6 +103,7 @@ flowchart TD
 | `scripts/review-model.ts` | picks the review's model | #528 |
 | `scripts/review/read.sh`, `read.ts`, `guard.ts` | the reviewers' only shell command, and the hook that holds them to it | #1379, #1382 |
 | `scripts/review/findings.ts` | records each find, its checker verdict and fate; per-finder stats | #1382 |
+| `scripts/review/runs.ts` | checks the typed review tier against the chat's saved reviewer runs, before `review-comment.ts build` writes it | #1407, #1410 |
 | `scripts/issue-anatomy.ts` | checks this table against disk | #498 |
 | `scripts/gh-dora.ts` | GitHub use numbers and how-to word counts | #968, #842 |
 | `scripts/slips.ts`, `docs/agents/slips.md`, `scripts/weekly-report.ts`, `scripts/vm/systemd/weekly-report.*` | Claude's own slips; the Monday report on #1354 | #220, #1331 |

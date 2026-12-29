@@ -1,7 +1,34 @@
-import { test, expect } from "bun:test";
+import { afterAll, test, expect } from "bun:test";
 import { join } from "node:path";
 import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport, stamp as stamp4 } from "./review-comment";
 import { boxes, parseChoice, status } from "./choices";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { CHECK, CODE, lineOf, readRuns, roundOf, runsCheck, runsDirs, SPEC, type Run } from "./review/runs";
+
+// #1407: trimmed copies of real saved reviewer runs (the meta file, the first user line, one assistant line).
+// PR #1406's full review at d1edc72 ran all three agents on Opus; PR #1402's at a293e51 ran them on Sonnet.
+const FIX = join(import.meta.dir, "review/fixtures");
+const D1406 = "d1edc72856bf4f76504cdf562a607ee027e5f791";
+const A1402 = "a293e5164da3fdb902021a8eaf92d919adbc80d6";
+const E1408 = "ee715c445fe681d2699a73aec33a976ef6394166";
+const SID = "00000000-test-1407";
+// A fake HOME whose one project folder holds a fixture's runs as session SID's subagents, so the command line finds
+// them the way it finds a live chat's, and no test reads this chat's own runs.
+const temps: string[] = [];
+const temp = () => {
+  const d = mkdtempSync(join(tmpdir(), "runs-1407-"));
+  temps.push(d);
+  return d;
+};
+afterAll(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
+const runsHome = (fixture: string) => {
+  const home = temp();
+  const dir = join(home, ".claude", "projects", "-home-joy-navigator", SID, "subagents");
+  mkdirSync(dir, { recursive: true });
+  cpSync(join(FIX, fixture), dir, { recursive: true });
+  return { ...process.env, HOME: home, CLAUDE_CODE_SESSION_ID: SID };
+};
 
 const bug = (n: number, extra = "") => `### ${n}. 🔴 The new steps skip your OK
 - Mark: 🔴 fix before merge
@@ -136,10 +163,10 @@ test("the decision stamp is a double box; a long reason wraps whole, every line 
 
 test("the command line builds from stdin and refuses a broken report", () => {
   const script = join(import.meta.dir, "review-comment.ts");
-  const ok = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--tier", "spec", "--what", "x"], { stdin: Buffer.from(bug(1)) });
+  const ok = Bun.spawnSync(["bun", script, "build", "1406", "--head", D1406, "--tier", "spec", "--what", "x"], { stdin: Buffer.from(bug(1)), env: runsHome("runs-pr-1406") });
   expect(ok.exitCode).toBe(0);
   expect(ok.stdout.toString()).toContain("Nothing for you to decide");
-  const bad = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--tier", "spec", "--what", "x"], { stdin: Buffer.from(bug(1).replace("- Kind: bug\n", "")) });
+  const bad = Bun.spawnSync(["bun", script, "build", "1406", "--head", D1406, "--tier", "spec", "--what", "x"], { stdin: Buffer.from(bug(1).replace("- Kind: bug\n", "")), env: runsHome("runs-pr-1406") });
   expect(bad.exitCode).toBe(2);
   const chk = Bun.spawnSync(["bun", script, "check"], { stdin: Buffer.from("hello") });
   expect(chk.exitCode).toBe(1);
@@ -187,7 +214,7 @@ test("gate: a held finding needs a stamp on the reviewed head; kept or chose set
   // the fix commits moved the head: a stamp alone never carries the review there (#1339 D1)
   const fixes = stamp(536, ["1 fixed abc1234", "2 fixed abc1234"], date, H2);
   const stale = gate(536, H2, [review, fixes]);
-  expect(!stale.ok && stale.why).toContain("the review covers 0123456, but PR #536's head is fedcba9: the commits after it need a review (a fix review: review-comment.ts build --base 0123456");
+  expect(!stale.ok && stale.why).toContain(`the review covers 0123456, but PR #536's head is fedcba9: the commits after it need a review (a fix review: review-comment.ts build --base ${H})`);
 });
 
 // #1339 D1 (the job seeker, 2026-12-28: "yes, C with the cap"): a fix review reads only the commits since the last review.
@@ -301,11 +328,11 @@ test("the stamp ends with its line; the command line takes --head anywhere and g
   expect(light.stdout.toString()).toContain("ran the spec tier, but PR #536's files need opus");
   expect(run(H, [build(536, "x", [], date)], "").exitCode).toBe(2);
   expect(run(H, [build(536, "x", [], date)], "skip").exitCode).toBe(2);
-  const bt = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--what", "x"], { stdin: Buffer.from("review: no findings") });
+  const bt = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--what", "x"], { stdin: Buffer.from("review: no findings"), env: runsHome("runs-pr-1406") });
   expect(bt.exitCode).toBe(2);
   expect(bt.stderr.toString()).toContain("--tier <spec|sonnet|opus>");
-  const bo = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--tier", "opus", "--what", "x"], { stdin: Buffer.from("review: no findings") });
-  expect(bo.stdout.toString().trim().split("\n").pop()).toBe(`<!-- review pr=536 head=${H} tier=opus hold=none -->`);
+  const bo = Bun.spawnSync(["bun", script, "build", "1406", "--head", D1406, "--tier", "opus", "--what", "x"], { stdin: Buffer.from("review: no findings"), env: runsHome("runs-pr-1406") });
+  expect(bo.stdout.toString().trim().split("\n").pop()).toBe(`<!-- review pr=1406 head=${D1406} tier=opus hold=none -->`);
 });
 
 // #1386: the security review of PR #1384's first push.
@@ -356,4 +383,223 @@ test("gate: a stamp answers only its own review, a fixed counts only on the fix 
   // row 15: a fix review can't skip the review posted right before it
   const skip = gate(536, H3, [build(536, "x", [], date, H), r1, build(536, "x", [], date, H3, H)]);
   expect(!skip.ok && skip.why).toContain("starts from 0123456, but the review right before it covers fedcba9");
+});
+
+// #1407, #1410: build checks the typed tier against the reviewer runs Claude Code saved. The fixtures are real runs,
+// trimmed, with the review line added on top of each brief (those runs predate it).
+test("runs (#1407): PR #1406's real Opus runs meet opus, and a lighter typed tier too", () => {
+  const runs = readRuns(join(FIX, "runs-pr-1406"));
+  expect(runs.map((r) => r.type).sort()).toEqual([CHECK, CODE, SPEC].sort());
+  expect(roundOf(runs, 1406, D1406)).toHaveLength(3);
+  for (const tier of ["opus", "sonnet", "spec"] as const) expect(runsCheck(runs, 1406, D1406, tier).ok).toBe(true);
+  const ok = runsCheck(runs, 1406, D1406, "opus");
+  expect(ok.ok && ok.note).toContain("the code finder a283d9526c5f5096e on claude-opus-5-5");
+  const spec = runsCheck(runs, 1406, D1406, "spec");
+  expect(spec.ok && spec.note).not.toContain("the code finder");
+});
+
+test("runs (#1407): a typed opus on PR #1402's real Sonnet runs stops, naming each light run", () => {
+  const runs = readRuns(join(FIX, "runs-pr-1402"));
+  expect(runsCheck(runs, 1402, A1402, "sonnet").ok).toBe(true);
+  const r = runsCheck(runs, 1402, A1402, "opus");
+  expect(r.ok).toBe(false);
+  if (r.ok) return;
+  expect(r.why).toContain("needs the code finder and the spec finder and the checker on opus");
+  expect(r.why).toContain("the code finder run a9a591a4e0d1da1e2 ran on claude-sonnet-5-5");
+});
+
+test("runs (#1410): the round is the review line's PR, head and base only; a brief without the line counts for none", () => {
+  const runs = readRuns(join(FIX, "runs-pr-1406"));
+  expect(roundOf(runs, 1406, A1402)).toHaveLength(0);
+  expect(roundOf(runs, 140, D1406)).toHaveLength(0);
+  // a full review's runs never back a fix review, nor a fix review's runs a full one, nor its base its head
+  expect(roundOf(runs, 1406, D1406, A1402)).toHaveLength(0);
+  const fix = runs.map((r) => ({ ...r, line: { pr: 1406, head: A1402, base: D1406 } }));
+  expect(roundOf(fix, 1406, A1402)).toHaveLength(0);
+  expect(roundOf(fix, 1406, D1406)).toHaveLength(0);
+  expect(runsCheck(fix, 1406, A1402, "opus", D1406).ok).toBe(true);
+  const none = runsCheck(fix, 1406, A1402, "opus");
+  expect(!none.ok && none.why).toContain(`each brief must open with the line 'review: PR #1406 head ${A1402} full'`);
+  // the line must be the brief's first line, exactly; a sha elsewhere in the brief counts for nothing
+  const read = (content: string) => lineOf([{ type: "user", message: { content } }]);
+  expect(read(`review: PR #1406 head ${D1406} full\nrepo: here`)).toEqual({ pr: 1406, head: D1406 });
+  expect(read(`review: PR #1406 head ${A1402} base ${D1406}`)).toEqual({ pr: 1406, head: A1402, base: D1406 });
+  expect(read(`repo: here\nreview: PR #1406 head ${D1406} full`)).toBeNull();
+  expect(read(`repo: here\nPR: #1406 (navigator), reviewed head ${D1406}, base origin/main. Full review`)).toBeNull();
+  expect(read(`review: PR #1406 head ${D1406.slice(0, 7)} full`)).toBeNull();
+  expect(read(`review: PR #1406 head ${D1406}`)).toBeNull();
+});
+
+test("runs (#1410): a checker that started before a finder's run ended judged no finds of it, so it never counts", () => {
+  const real = readRuns(join(FIX, "runs-pr-1406"));
+  const code = real.find((r) => r.type === CODE)!;
+  const checker = real.find((r) => r.type === CHECK)!;
+  // the slipped code finder's redo ends after the only checker started
+  const slip: Run = { ...code, id: "slipped", models: ["claude-sonnet-5-5"] };
+  const redo: Run = { ...code, id: "redo", start: checker.start + 1, end: checker.start + 2 };
+  const stale = runsCheck([slip, redo, ...real.filter((r) => r !== code)], 1406, D1406, "opus");
+  expect(!stale.ok && stale.why).toContain("has no checker run that started after every run of the code finder and the spec finder had ended");
+  expect(!stale.ok && stale.why).toContain("run the checker again");
+  const again: Run = { ...checker, id: "checker2", start: redo.end + 1, end: redo.end + 2 };
+  const fresh = runsCheck([slip, redo, ...real.filter((r) => r !== code), again], 1406, D1406, "opus");
+  expect(fresh.ok && fresh.note).toContain("the code finder redo on claude-opus-5-5");
+  expect(fresh.ok && fresh.note).toContain("the checker checker2");
+  expect(fresh.ok && fresh.note).toContain("redone after a slip: the code finder run slipped ran on claude-sonnet-5-5");
+});
+
+test("runs (#1407): an unfinished, empty or unknown-model run never counts, and a good redo still passes beside it", () => {
+  const real = readRuns(join(FIX, "runs-pr-1406"));
+  const code = real.find((r) => r.type === CODE)!;
+  const others = real.filter((r) => r !== code);
+  const only = (r: Run) => runsCheck([r, ...others], 1406, D1406, "opus");
+  const unfinished = only({ ...code, finished: false });
+  expect(!unfinished.ok && unfinished.why).toContain(`the code finder run ${code.id} did not finish`);
+  const empty = only({ ...code, models: [] });
+  expect(!empty.ok && empty.why).toContain("has no reply");
+  const odd = only({ ...code, models: ["<synthetic>"] });
+  expect(!odd.ok && odd.why).toContain("answered on '<synthetic>', a model this check can't rank");
+  const redone = runsCheck([{ ...code, id: "synth", models: ["claude-opus-5-5", "<synthetic>"], end: code.end - 1 }, ...real], 1406, D1406, "opus");
+  expect(redone.ok && redone.note).toContain("redone after a slip: the code finder run synth answered on '<synthetic>'");
+});
+
+test("runs (#1407): a missing folder, a run with no .jsonl, a broken line or no time stops loudly; other agents are skipped", () => {
+  expect(() => readRuns(join(FIX, "no-such-folder"))).toThrow("no saved reviewer runs");
+  const dir = temp();
+  writeFileSync(join(dir, "agent-x1.meta.json"), JSON.stringify({ agentType: "Explore", finished: true }));
+  expect(readRuns(dir)).toEqual([]);
+  writeFileSync(join(dir, "agent-x2.meta.json"), JSON.stringify({ agentType: CHECK, finished: true }));
+  expect(() => readRuns(dir)).toThrow("can't read");
+  writeFileSync(join(dir, "agent-x2.jsonl"), '{"type":"user","message":{"content":"PR #1"}}\n{"type":"assist');
+  expect(() => readRuns(dir)).toThrow("the run file of the checker run x2");
+  writeFileSync(join(dir, "agent-x2.jsonl"), '{"type":"user","message":{"content":"PR #1"}}\n');
+  expect(() => readRuns(dir)).toThrow("has no brief with a time");
+  writeFileSync(join(dir, "agent-x2.jsonl"), '{"type":"user","timestamp":"2026-12-29T00:00:00Z","message":{"content":"PR #1"}}\n');
+  expect(readRuns(dir)).toHaveLength(1);
+  writeFileSync(join(dir, "agent-x3.meta.json"), "{not json");
+  expect(() => readRuns(dir)).toThrow("can't read");
+});
+
+test("runs (#1407): the chat's folder comes from CLAUDE_CODE_SESSION_ID under HOME; none set or none there stops", () => {
+  const env = runsHome("runs-pr-1406");
+  expect(runsDirs(env)).toHaveLength(1);
+  expect(() => runsDirs({ HOME: env.HOME })).toThrow("CLAUDE_CODE_SESSION_ID is not set");
+  expect(() => runsDirs({ HOME: env.HOME, CLAUDE_CODE_SESSION_ID: "../x" })).toThrow("CLAUDE_CODE_SESSION_ID is not set");
+  expect(() => runsDirs({ HOME: env.HOME, CLAUDE_CODE_SESSION_ID: "another" })).toThrow("no saved reviewer runs for this chat");
+});
+
+test("build (#1407): a typed tier or scope the saved runs don't back is exit 2 with why, and nothing on stdout to post", () => {
+  const script = join(import.meta.dir, "review-comment.ts");
+  const typed = (pr: string, head: string, tier: string, fixture: string, more: string[] = []) =>
+    Bun.spawnSync(["bun", script, "build", pr, "--head", head, "--tier", tier, "--what", "x", ...more], { stdin: Buffer.from("review: no findings"), env: runsHome(fixture) });
+  const light = typed("1402", A1402, "opus", "runs-pr-1402");
+  expect(light.exitCode).toBe(2);
+  expect(light.stdout.toString()).toBe("");
+  expect(light.stderr.toString()).toContain("ran on claude-sonnet-5-5");
+  const ok = typed("1402", A1402, "sonnet", "runs-pr-1402");
+  expect(ok.exitCode).toBe(0);
+  expect(ok.stderr.toString()).toContain("runs checked for the sonnet review of PR #1402 at a293e51 (a full review)");
+  const other = typed("1402", A1402, "sonnet", "runs-pr-1406");
+  expect(other.exitCode).toBe(2);
+  expect(other.stderr.toString()).toContain("no saved reviewer run of PR #1402");
+  // full-review runs typed as a fix review: refused
+  const asFix = typed("1406", D1406, "opus", "runs-pr-1406", ["--base", A1402]);
+  expect(asFix.exitCode).toBe(2);
+  expect(asFix.stderr.toString()).toContain(`'review: PR #1406 head ${D1406} base ${A1402}'`);
+  const noSession = Bun.spawnSync(["bun", script, "build", "1406", "--head", D1406, "--tier", "opus", "--what", "x"], {
+    stdin: Buffer.from("review: no findings"),
+    env: { ...runsHome("runs-pr-1406"), CLAUDE_CODE_SESSION_ID: "" },
+  });
+  expect(noSession.exitCode).toBe(2);
+  expect(noSession.stderr.toString()).toContain("CLAUDE_CODE_SESSION_ID is not set");
+});
+
+test("runs (PR #1408 review, finding 1): a real run's start is its brief, not the older attachment line before it", () => {
+  const runs = readRuns(join(FIX, "runs-pr-1408"));
+  expect(runs).toHaveLength(3);
+  // every live run opens with an attachment line stamped 10:32:42, the main chat's time, before any of them began
+  for (const r of runs) expect(new Date(r.start).toISOString() > "2026-12-29T10:45").toBe(true);
+  const ok = runsCheck(runs, 1408, E1408, "opus");
+  expect(ok.ok && ok.note).toContain("the checker a4e732eae01f65976 on claude-opus-5-5");
+});
+
+test("runs (PR #1408 review, finding 2): the checker judged the newest finder runs, so each must be good and end first", () => {
+  const real = readRuns(join(FIX, "runs-pr-1408"));
+  const code = real.find((r) => r.type === CODE)!;
+  const checker = real.find((r) => r.type === CHECK)!;
+  // a good run, then a lighter rerun, then the checker: the checker read the light report
+  const light: Run = { ...code, id: "light", models: ["claude-sonnet-5-5"], end: code.end + 1 };
+  const r1 = runsCheck([...real, light], 1408, E1408, "opus");
+  expect(!r1.ok && r1.why).toContain("the newest run of the code finder (light)");
+  expect(!r1.ok && r1.why).toContain("run that finder again on the opus tier's model, then the checker");
+  // a second good run ending after the checker started: the checker never saw it
+  const late: Run = { ...code, id: "late", start: checker.start + 1, end: checker.start + 2 };
+  const r2 = runsCheck([...real, late], 1408, E1408, "opus");
+  expect(!r2.ok && r2.why).toContain("never resume a finder once the checker is dispatched");
+});
+
+test("runs (PR #1408 reviews): an unfinished run still being written is skipped and named; a finished one never is", () => {
+  const dir = temp();
+  cpSync(join(FIX, "runs-pr-1408"), dir, { recursive: true });
+  const at = (t: string) => '{"type":"user","timestamp":"2026-12-29T' + t + 'Z","message":{"content":"review: PR #9 head ' + D1406 + ' full"}}';
+  // another PR's agents, starting now: a meta file with no .jsonl; a .jsonl with only its attachment line; a broken last line
+  writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
+  writeFileSync(join(dir, "agent-z2.meta.json"), JSON.stringify({ agentType: SPEC, finished: false }));
+  writeFileSync(join(dir, "agent-z2.jsonl"), '{"type":"attachment","timestamp":"2026-12-29T10:32:42.664Z"}\n');
+  writeFileSync(join(dir, "agent-z3.meta.json"), JSON.stringify({ agentType: CHECK, finished: false }));
+  writeFileSync(join(dir, "agent-z3.jsonl"), at("11:00:00") + '\n{"type":"assist');
+  const skipped: string[] = [];
+  const runs = readRuns(dir, skipped);
+  expect(runs.map((r) => r.id).sort()).toEqual(["a4e732eae01f65976", "a8c8587348fad3470", "ae504cb7ade51df94", "z3"]);
+  expect(skipped).toEqual([
+    "the code finder run z1 (unfinished, no run file yet)",
+    "the spec finder run z2 (unfinished, no brief yet)",
+    "the checker run z3 (unfinished, its last line half-written)",
+  ]);
+  expect(runsCheck(runs, 1408, E1408, "opus").ok).toBe(true);
+  // finished, the same files stop the build: a cut-off last line may hide a lighter model
+  writeFileSync(join(dir, "agent-z3.meta.json"), JSON.stringify({ agentType: CHECK, finished: true }));
+  expect(() => readRuns(dir)).toThrow("can't read line 2 of");
+  writeFileSync(join(dir, "agent-z3.jsonl"), at("11:00:00") + "\n");
+  writeFileSync(join(dir, "agent-z2.meta.json"), JSON.stringify({ agentType: SPEC, finished: true }));
+  expect(() => readRuns(dir)).toThrow("the run file of the spec finder run z2, has no brief with a time");
+  writeFileSync(join(dir, "agent-z2.jsonl"), at("11:00:00") + "\n");
+  writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: true }));
+  expect(() => readRuns(dir)).toThrow("the run file of the code finder run z1");
+  // a broken middle line is never a run still writing
+  writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
+  writeFileSync(join(dir, "agent-z1.jsonl"), at("11:00:00") + '\n{"type":"assist\n{"type":"user","timestamp":"2026-12-29T11:00:01Z"}');
+  expect(() => readRuns(dir)).toThrow("can't read line 2 of");
+});
+
+test("runs (fix review of PR #1408, finding 4): an unfinished newest finder run in the round is refused, not skipped", () => {
+  const dir = temp();
+  cpSync(join(FIX, "runs-pr-1408"), dir, { recursive: true });
+  writeFileSync(join(dir, "agent-z4.meta.json"), JSON.stringify({ agentType: SPEC, finished: false }));
+  const brief = '{"type":"user","timestamp":"2026-12-29T10:47:00Z","message":{"content":"review: PR #1408 head ' + E1408 + ' full"}}';
+  writeFileSync(join(dir, "agent-z4.jsonl"), brief + '\n{"type":"user","timestamp":"2026-12-29T10:48:00Z"}\n{"type":"assist');
+  const r = runsCheck(readRuns(dir), 1408, E1408, "opus");
+  expect(!r.ok && r.why).toContain("the newest run of the spec finder (z4)");
+  expect(!r.ok && r.why).toContain("the spec finder run z4 did not finish");
+});
+
+test("runs (fix review of PR #1408, finding 2): a lighter checker rerun after a good one is refused; its report is the one posted", () => {
+  const real = readRuns(join(FIX, "runs-pr-1408"));
+  const checker = real.find((r) => r.type === CHECK)!;
+  const rerun: Run = { ...checker, id: "c2", models: ["claude-sonnet-5-5"], start: checker.end + 1, end: checker.end + 2 };
+  const r = runsCheck([...real, rerun], 1408, E1408, "opus");
+  expect(!r.ok && r.why).toContain("the newest checker run (c2)");
+  expect(!r.ok && r.why).toContain("the checker run c2 ran on claude-sonnet-5-5");
+  // a good checker rerun after a slipped one passes, as for the finders (D2)
+  const redo: Run = { ...checker, id: "c3", start: rerun.end + 1, end: rerun.end + 2 };
+  const ok = runsCheck([...real, rerun, redo], 1408, E1408, "opus");
+  expect(ok.ok && ok.note).toContain("the checker c3 on claude-opus-5-5");
+});
+
+test("build (fix review of PR #1408, finding 1): the runs skipped as still being written are named on stderr", () => {
+  const env = runsHome("runs-pr-1408");
+  const dir = join(env.HOME!, ".claude", "projects", "-home-joy-navigator", SID, "subagents");
+  writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
+  const b = Bun.spawnSync(["bun", join(import.meta.dir, "review-comment.ts"), "build", "1408", "--head", E1408, "--tier", "opus", "--what", "x"], { stdin: Buffer.from("review: no findings"), env });
+  expect(b.exitCode).toBe(0);
+  expect(b.stderr.toString()).toContain("; skipped, still being written: the code finder run z1 (unfinished, no run file yet)");
 });
