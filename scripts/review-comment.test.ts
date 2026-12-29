@@ -2,7 +2,7 @@ import { afterAll, test, expect } from "bun:test";
 import { join } from "node:path";
 import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport, stamp as stamp4 } from "./review-comment";
 import { boxes, parseChoice, status } from "./choices";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { CHECK, CODE, lineOf, readRuns, roundOf, runsCheck, runsDirs, SPEC, type Run } from "./review/runs";
 
@@ -605,7 +605,7 @@ test("build (fix review of PR #1408, finding 1): the runs skipped as still being
   writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
   const b = Bun.spawnSync(["bun", join(import.meta.dir, "review-comment.ts"), "build", "1408", "--head", E1408, "--tier", "opus", "--what", "x"], { stdin: Buffer.from("review: no findings"), env });
   expect(b.exitCode).toBe(0);
-  expect(b.stderr.toString()).toContain("; skipped, still being written: the code finder run z1 (unfinished, no run file yet)");
+  expect(b.stderr.toString()).toContain("; skipped: the code finder run z1 (unfinished, no run file yet)");
 });
 
 test("runs (#1411 bug 3): an unfinished run whose brief is half-written is named once", () => {
@@ -627,6 +627,8 @@ test("runs (review of PR #1419): a cut-off finished run is a slip a redo clears;
   const good = real.find((r) => r.type === CHECK)!;
   writeFileSync(join(dir, "agent-w1.meta.json"), JSON.stringify({ agentType: CHECK, finished: true }));
   writeFileSync(join(dir, "agent-w1.jsonl"), brief("10:20:00") + '\n{"type":"assist');
+  const at1020 = new Date("2026-12-29T10:20:00Z"); // a cut-off run ends at its file's last-changed time (round 2, find 4)
+  utimesSync(join(dir, "agent-w1.jsonl"), at1020, at1020);
   const r = readRuns(dir);
   expect(r.find((x) => x.id === "w1")?.cutOff).toContain("agent-w1.jsonl");
   const ok = runsCheck(r, 1408, E1408, "opus");
@@ -655,4 +657,31 @@ test("runs (review of PR #1419): a cut-off finished run is a slip a redo clears;
   const s2: string[] = [];
   readRuns(dir, s2);
   expect(s2).toContain("the code finder run w5 (unfinished, no brief yet)");
+});
+
+test("runs (fix review of PR #1419, round 2): which finished cut-off runs are skipped, which stop the build, and when a cut-off run ends", () => {
+  const dir = temp();
+  cpSync(join(FIX, "runs-pr-1408"), dir, { recursive: true });
+  const att = '{"type":"attachment","timestamp":"2026-12-29T10:32:42.664Z"}';
+  const fin = (id: string, text: string, finished = true) => {
+    writeFileSync(join(dir, `agent-${id}.meta.json`), JSON.stringify({ agentType: SPEC, finished }));
+    writeFileSync(join(dir, `agent-${id}.jsonl`), text);
+  };
+  // find 3: a real line writes "type" late, so a brief cut early has no type to show; still its brief
+  const skipped: string[] = [];
+  fin("v1", att + '\n{"parentUuid":null,"isSidechain":true,"userType":"external","cwd":"/ho');
+  readRuns(dir, skipped);
+  expect(skipped).toEqual(["the spec finder run v1 (finished, its brief half-written: no review line, so not this round's)"]);
+  // find 2: a cut line that shows it is not a brief, with no brief anywhere, stops loudly
+  fin("v1", att + '\n{"type":"assistant","timest');
+  expect(() => readRuns(dir)).toThrow("has no brief with a time");
+  // find 5: a cut brief that already shows its review line may be this round's: stop, never skip
+  fin("v1", att + '\n{"type":"user","message":{"content":"review: PR #1408 head ');
+  expect(() => readRuns(dir)).toThrow("has its brief cut off after its review line");
+  // find 4: a cut-off run ends at its file's last-changed time, not at its last readable line
+  const brief = '{"type":"user","timestamp":"2026-12-29T10:00:00Z","message":{"content":"review: PR #9 head ' + D1406 + ' full"}}';
+  fin("v1", brief + '\n{"type":"assist');
+  const later = new Date("2026-12-29T12:00:00Z");
+  utimesSync(join(dir, "agent-v1.jsonl"), later, later);
+  expect(readRuns(dir).find((r) => r.id === "v1")?.end).toBe(later.getTime());
 });
