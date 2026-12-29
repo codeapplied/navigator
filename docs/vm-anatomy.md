@@ -128,7 +128,7 @@ sequenceDiagram
 | Parallel | web search and fetch (plugin `parallel`) | MCP |
 | Laptop Chrome | job-site forms, LinkedIn | Playwright MCP over the SSH tunnel (`yaarjoy-navi-browser`) |
 
-Scheduled jobs: one user timer, `relay-reconcile.timer` (#870): every 5 min it runs `scripts/relay/reconcile.ts run`, which lists answered Questions no chat spent and reopens an orphaned one (`docs/vm-setup.md`, Relay reconciler). It needs linger on (`loginctl show-user joy -p Linger`) to run with nobody logged in. No crontab (checked 2026-10-17). A second user timer, `weekly-report.timer` (#1331): Mondays 09:00 IST it runs `scripts/weekly-report.ts run`, which posts one comment on the log issue #1354 (`docs/vm-setup.md`, Weekly report). The deeper slips review and the daily check run when the job seeker asks (`whats-waiting`).
+Scheduled jobs: one user timer, `relay-reconcile.timer` (#870): every 5 min it runs `scripts/relay/reconcile.ts run`, which lists answered Questions no chat spent and reopens an orphaned one (`docs/vm-setup.md`, Relay reconciler). It needs linger on (`loginctl show-user joy -p Linger`) to run with nobody logged in. No crontab (checked 2026-10-17). A second user timer, `weekly-report.timer` (#1331): Mondays 09:00 IST it runs `scripts/weekly-report.ts run`, which posts one comment on the log issue #1354, with a monthly list of newly unused parts (#1366; `docs/vm-setup.md`, Weekly report). The deeper slips review and the daily check run when the job seeker asks (`whats-waiting`).
 
 ## Findings
 

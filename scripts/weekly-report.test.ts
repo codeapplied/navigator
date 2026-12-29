@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { compose, costLine, doraLines, fold, repeats, istDate, marker, missing, mondayOf, PARTS, precision, precisionLines, sumWaits, type Part } from "./weekly-report";
+import { atZero, wantsUnused, needsUnusedRetry, compose, isFirstMonday, lastListed, partKey, UNUSED_TITLE, unusedBody, costLine, doraLines, fold, repeats, istDate, marker, missing, mondayOf, PARTS, precision, precisionLines, sumWaits, type Part } from "./weekly-report";
 import { digest } from "./decision-log";
 
 // Real shapes, taken from the output of 2026-12-26: a stamp whose reason wraps, a stamp for a choice, a plain comment.
@@ -91,4 +91,80 @@ test("a long digest folds below its row counts; a short one stays as it is", () 
 test("the fix draft's cost line reads the call's own usage record", () => {
   expect(costLine({ total_cost_usd: 0.004532, usage: { input_tokens: 2, cache_creation_input_tokens: 677, output_tokens: 182 } })).toBe("Fix draft cost: 679 tokens in, 182 out, $0.005 at API list price (one call, Sonnet).");
   expect(costLine({})).toContain("0 tokens in");
+});
+
+// #1366: real rows from the VM map's runs column on 2026-12-29 (a skill at "0", hook and script files at "0 in 30 d",
+// a used skill, a part with no runs, a wired hook and an unwired one), plus one planted part at 0.
+const MAP_ROWS = [
+  { kind: "skills-global", name: "yaarjoy-upstream-contrib", runs: "0" },
+  { kind: "hook-files", name: "work-guard.ts", runs: "0 in 30 d", what: "The work guard (#165): blocks Write, Edit and Bash in a worktree another session holds." },
+  { kind: "hook-files", name: "family-guard.replay.ts", runs: "0 in 30 d", what: "**not run by any settings file.** Replays saved chats through the family guard." },
+  { kind: "scripts", name: "scripts/relay/agree.ts", runs: "0 in 30 d" },
+  { kind: "skills-global", name: "yaarjoy-claude-pane", runs: "163, last today" },
+  { kind: "scripts", name: "scripts/vm/ship", runs: "10 in 30 d" },
+  { kind: "plugins", name: "mattpocock-skills" },
+  { kind: "scripts", name: "scripts/planted-unused.ts", runs: "0 in 30 d" },
+];
+
+test("part 5 lists a planted part at 0 runs and leaves out what last month's list held (#1366)", () => {
+  const lastMonth = "<!-- weekly-report 2026-12-07 -->\n### 5. Newly unused parts\n\n<!-- unused-parts 2026-12-07: hook-files:family-guard.replay.ts,skills-global:yaarjoy-upstream-contrib -->\n2 parts newly at 0";
+  const testRun = "<!-- unused-parts test 2026-12-28: scripts:scripts/relay/agree.ts -->";
+  const prev = lastListed([lastMonth, "a plain comment, with \"quotes\" and no marker", testRun]);
+  expect(prev).toEqual(["hook-files:family-guard.replay.ts", "skills-global:yaarjoy-upstream-contrib"]);
+  const body = unusedBody(MAP_ROWS, prev, "2027-01-04", false);
+  expect(body[0]).toBe("<!-- unused-parts 2027-01-04: skills-global:yaarjoy-upstream-contrib,hook-files:family-guard.replay.ts,scripts:scripts/relay/agree.ts,scripts:scripts/planted-unused.ts -->");
+  expect(body[1]).toStartWith("2 parts newly at 0 runs in 30 days; 2 still at 0 from last month's list, left out; 1 hook file at 0 left out, since a settings file runs it.");
+  expect(body.join("\n")).not.toContain("work-guard.ts");
+  const rows = body.filter((l) => l.startsWith("| `"));
+  expect(rows).toEqual(["| `scripts/relay/agree.ts` | scripts | 0 in 30 d |", "| `scripts/planted-unused.ts` | scripts | 0 in 30 d |"]);
+});
+
+test("part 5 with no list on record lists every part at 0 and says it is the first; none new prints no table (#1366)", () => {
+  const first = unusedBody(MAP_ROWS, [], "2027-01-04", false);
+  expect(first[1]).toContain("(no earlier list on record, so this is the first)");
+  expect(first.filter((l) => l.startsWith("| `")).length).toBe(4);
+  const none = unusedBody(MAP_ROWS, atZero(MAP_ROWS).map(partKey), "2027-02-01", false);
+  expect(none[1]).toStartWith("0 parts newly at 0");
+  expect(none.some((l) => l.startsWith("|"))).toBe(false);
+  expect(unusedBody(MAP_ROWS, [], "2027-01-04", true)[0]).toStartWith("<!-- unused-parts test 2027-01-04: ");
+});
+
+test("part 5 runs on the first Monday of a month only, and the four-part check still passes with it (#1366)", () => {
+  expect(["2027-01-04", "2027-02-01", "2027-03-01", "2026-12-07"].map(isFirstMonday)).toEqual([true, true, true, true]);
+  expect(["2026-12-28", "2027-01-11", "2026-12-08"].map(isFirstMonday)).toEqual([false, false, false]);
+  const four: Part[] = PARTS.map((title) => ({ title, body: ["x"] }));
+  const c = compose("2027-01-04", [...four, { title: UNUSED_TITLE, body: unusedBody(MAP_ROWS, [], "2027-01-04", false) }], false, "w");
+  expect(missing(c)).toEqual([]);
+  expect(c).toContain("### 5. Newly unused parts");
+});
+
+test("a part name the marker cannot carry stops loudly (#1366)", () => {
+  expect(() => unusedBody([{ kind: "scripts", name: "a,b.ts", runs: "0 in 30 d" }], [], "2027-01-04", false)).toThrow("cannot carry");
+});
+
+test("a first-Monday comment posted without its list gets part 5 re-run; one with its list, a test list or another week does not (#1366 review, code-2)", () => {
+  const posted = "<!-- weekly-report 2027-01-04 -->\n## Weekly report, week of 2027-01-04\n### 5. Newly unused parts\n\nunavailable: claude -p /skill-doctor failed (exit 1): ";
+  expect(needsUnusedRetry([posted], "2027-01-04")).toBe(true);
+  expect(needsUnusedRetry([posted, "<!-- unused-parts test 2027-01-04: scripts:x.ts -->"], "2027-01-04")).toBe(true);
+  expect(needsUnusedRetry([posted, "## part 5 (re-run)\n<!-- unused-parts 2027-01-04: scripts:x.ts -->"], "2027-01-04")).toBe(false);
+  expect(needsUnusedRetry(["<!-- weekly-report test 2027-01-04 -->"], "2027-01-04")).toBe(false);
+  expect(needsUnusedRetry(["<!-- weekly-report 2027-01-11 -->"], "2027-01-11")).toBe(false);
+});
+
+test("skills not counted (--no-claude) are said so and never listed (#1366 review, code-1)", () => {
+  const rows = [{ kind: "skills-global", name: "yaarjoy-upstream-contrib", runs: "not counted" }, { kind: "scripts", name: "scripts/planted-unused.ts", runs: "0 in 30 d" }];
+  const body = unusedBody(rows, [], "2027-01-04", true);
+  expect(body[1]).toContain("Skills not counted");
+  expect(body.join("\n")).not.toContain("yaarjoy-upstream-contrib");
+});
+
+test("a live run without Claude leaves part 5 out, so the re-run can post it; test and dry runs keep it (#1366 review 2)", () => {
+  const live = { test: false, dry: false, useClaude: true, monthly: false };
+  expect(wantsUnused("2027-01-04", live)).toBe(true);
+  expect(wantsUnused("2027-01-04", { ...live, useClaude: false })).toBe(false);
+  expect(wantsUnused("2027-01-04", { ...live, useClaude: false, test: true })).toBe(true);
+  expect(wantsUnused("2026-12-28", { ...live, useClaude: false, dry: true, monthly: true })).toBe(true);
+  expect(wantsUnused("2026-12-28", live)).toBe(false);
+  const postedWithoutList = "<!-- weekly-report 2027-01-04 -->\n## Weekly report, week of 2027-01-04\n### 4. The yardstick\n\n| Measure |";
+  expect(needsUnusedRetry([postedWithoutList], "2027-01-04")).toBe(true);
 });

@@ -248,18 +248,19 @@ export function addUsers(items: Item[], corpus: { path: string; text: string }[]
 
 // Fills each item's runs: scripts, helpers and hook files counted in the saved chats over the last DAYS days; skills
 // from `/skill-doctor` (D23), run from the repo so the navigator skills are listed. Stops loudly if its table changed.
-export function addRuns(items: Item[], r: Roots, skillDoctor: string, now = Date.now()) {
+// `null` for skillDoctor skips the skills: each reads "not counted" (the weekly report's --no-claude, #1366).
+export function addRuns(items: Item[], r: Roots, skillDoctor: string | null, now = Date.now()) {
   const kinds: Record<string, RunTarget["kind"]> = { scripts: "script", helpers: "helper", "hook-files": "hook" };
   const targets: RunTarget[] = items.filter((i) => kinds[i.kind] && i.path).map((i) => ({ path: i.path, kind: kinds[i.kind] }));
   const counts = countRuns(join(r.home, ".claude", "projects"), sinceIso(now), targets);
-  const skills = parseSkillDoctor(skillDoctor);
+  const skills = skillDoctor === null ? null : parseSkillDoctor(skillDoctor);
   for (const it of items) {
     if (kinds[it.kind] && it.path) it.runs = `${counts.get(it.path) ?? 0} in ${DAYS} d`;
-    if (it.kind.startsWith("skills")) it.runs = skills.get(it.name) ?? "not in /skill-doctor";
+    if (it.kind.startsWith("skills")) it.runs = skills ? skills.get(it.name) ?? "not in /skill-doctor" : "not counted";
   }
 }
 
-function skillDoctorText(repo: string): string {
+export function skillDoctorText(repo: string): string {
   const p = spawnSync("claude", ["-p", "/skill-doctor", "--max-budget-usd", "0.05"], { cwd: repo, encoding: "utf8", timeout: 120_000 });
   if (p.status !== 0 || !p.stdout) throw new Error(`claude -p /skill-doctor failed (exit ${p.status}): ${(p.stderr || "").slice(0, 200)}`);
   return p.stdout;
