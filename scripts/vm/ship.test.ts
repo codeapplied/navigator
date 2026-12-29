@@ -755,9 +755,12 @@ test("land (#1396, review of PR #1404 code-2): a skill-file PR whose head this f
   expect(fetch).toBeGreaterThan(-1);
   expect(model).toBeGreaterThan(fetch);
   // no skill file: no fetch, even with the head missing
+  // the PR open again, so the second land reaches the review step (fix review of PR #1404, code-1)
   rmSync(log, { force: true });
+  openThenMerged();
   writeFileSync(f("pr-files"), "scripts/disk-space.ts\n");
   run(["land", "77"]);
+  expect(calls().some((l) => l.startsWith("review-model"))).toBe(true);
   expect(calls().some((l) => l.startsWith("git fetch -q origin 0123"))).toBe(false);
 });
 
