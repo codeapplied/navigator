@@ -15,12 +15,18 @@
 // Claude's how-picks (#1407 D2): a heavier model passes, a lighter one stops; the model comes from the reply lines,
 // not the alias; a redo after a slip counts, and the slipped run is named. Also Claude's: a model family this file
 // can't rank (not haiku, sonnet or opus) is a slip; a reviewer run whose files can't be read stops the build, since
-// it may be the round's, except an unfinished run still being written (no .jsonl or no brief yet, or a broken last
-// line), which is skipped and named, never silently (#1407 box 2; fix review of PR #1408, findings 1 and 3); the
+// it may be the round's, except an unfinished run still being written, which is named, never silently (#1407 box 2;
+// fix review of PR #1408, findings 1 and 3): with no .jsonl, or no brief with a time yet (even half-written), it is
+// skipped; with a brief and a half-written last line it is read without that line. A finished run with a cut-off last
+// line is read without it too and counts as a slip, which matters only when it is in the round (a redo clears it), and
+// its end is the file's last-changed time, since the cut line's own time is lost (a copied or restored runs folder moves that time and can refuse a good redo: run the review again). When the cut line was its brief (no
+// "user" line before it, and it shows no other type), the run can name no round, so it is skipped and named, unless the
+// cut text may still be this PR's review line, when it may be the round's and stops the build (#1411). Every other unreadable
+// file stops the build. Docs point here for these limits (docs/agents/github.md, Review step 4); the
 // newest run of each finder and of the checker must be good, and the checker must have started after every finder
 // run of the round had ended (#1410, review of PR #1408 finding 2, fix review finding 2). A run starts at its brief, the first "user" line: the
 // attachment lines before it carry the main chat's older time (review of PR #1408, finding 1).
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Tier } from "../review-comment";
 
@@ -38,7 +44,7 @@ const FAMILIES = ["haiku", "sonnet", "opus"]; // lightest first
 // line: the brief's review line, read; null when the brief doesn't open with one. start: the brief's time; end: the
 // last line's time, in ms.
 export type Line = { pr: number; head: string; base?: string };
-export type Run = { id: string; type: string; finished: boolean; models: string[]; line: Line | null; start: number; end: number };
+export type Run = { id: string; type: string; finished: boolean; models: string[]; line: Line | null; start: number; end: number; cutOff?: string };
 
 const fail = (why: string): never => {
   throw new Error(why);
@@ -55,9 +61,12 @@ export function lineOf(lines: any[]): Line | null {
 }
 
 // Every reviewer run in a folder. Other agents (Explore and the rest) are skipped. An unfinished reviewer run still
-// being written is skipped or read without its broken last line, and named in `skipped`; on a finished run, a
-// missing .jsonl, a broken line anywhere or a brief with no time stops loudly, and so does a broken meta file.
-export function readRuns(dir: string, skipped: string[] = []): Run[] {
+// being written is skipped or read without its broken last line, and named in `skipped`. A finished run's cut-off last
+// line is dropped and the run marked `cutOff` (a slip in runsCheck). When that line may be its brief (no "user" line
+// before it, and it shows no other type), the run is skipped and named, unless the cut text may still be the review
+// line of PR `pr` (the PR build is checking), when it stops loudly. Any other broken line, a missing .jsonl, a brief
+// with no time or a broken meta file stops loudly (limits: the file header).
+export function readRuns(dir: string, skipped: string[] = [], pr?: number): Run[] {
   if (!existsSync(dir)) fail(`no saved reviewer runs: ${dir} is missing, so the review's agents can't be checked`);
   const runs: Run[] = [];
   for (const f of readdirSync(dir).sort()) {
@@ -83,12 +92,23 @@ export function readRuns(dir: string, skipped: string[] = []): Run[] {
     } catch {
       fail(`can't read ${jsonl}, the run file of ${what}`);
     }
+    // A cut-off last line is read without it. An unfinished run is named in `skipped`; a finished run is marked
+    // `cutOff`, and runsCheck counts it a slip only when it is in the round (#1411 bug 1).
+    let cut = false;
+    let cutBrief = false; // the cut-off line may be the brief: no "user" line before it, and it shows no other type
+    let userSeen = false;
+    let cutText = "";
     const lines = raw.flatMap((l, i) => {
       try {
-        return [JSON.parse(l)];
+        const p = JSON.parse(l);
+        if (p?.type === "user") userSeen = true;
+        return [p];
       } catch {
-        if (writing && i === raw.length - 1 && i > 0) {
-          skipped.push(`${what} (unfinished, its last line half-written)`);
+        if (i === raw.length - 1) {
+          cut = true;
+          cutText = l;
+          const ty = l.match(/"type"\s*:\s*"([^"]*)("?)/); // a type already written out in full and not "user": not the brief
+          cutBrief = !userSeen && !(ty && ty[2] === "\"" && ty[1] !== "user");
           return [];
         }
         return fail(`can't read line ${i + 1} of ${jsonl}, the run file of ${what}`);
@@ -96,15 +116,33 @@ export function readRuns(dir: string, skipped: string[] = []): Run[] {
     });
     const brief = Date.parse(lines.find((l) => l?.type === "user")?.timestamp);
     if (Number.isNaN(brief)) {
-      if (!writing) fail(`${jsonl}, the run file of ${what}, has no brief with a time`);
-      skipped.push(`${what} (unfinished, no brief yet)`);
+      if (!writing && !(cut && cutBrief)) fail(`${jsonl}, the run file of ${what}, has no brief with a time`);
+      // a finished run whose cut brief may still be this PR's review line may be this round's: stop (#1411, review of PR #1419)
+      if (!writing && mayBeLineOf(cutText, pr)) fail(`${jsonl}, the run file of ${what}, has its brief cut off where it may still be the review line of PR #${pr ?? "<n>"}, so it may be this round's`);
+      // one name for the run, though its brief may be the half-written line (#1411 bug 3)
+      const why = cut && cutBrief ? "its brief half-written" : "no brief yet";
+      skipped.push(`${what} (${writing ? "unfinished" : "finished"}, ${why}${writing ? "" : ": its round can't be read"})`);
       continue;
     }
+    if (cut && writing) skipped.push(`${what} (unfinished, its last line half-written)`);
     const times = lines.map((l) => Date.parse(l?.timestamp)).filter((t) => !Number.isNaN(t));
     const models = lines.filter((l) => l?.type === "assistant").map((l) => String(l?.message?.model ?? ""));
-    runs.push({ id: m[1], type: meta.agentType, finished: meta.finished === true, models, line: lineOf(lines), start: brief, end: Math.max(...times) });
+    runs.push({ id: m[1], type: meta.agentType, finished: meta.finished === true, models, line: lineOf(lines), start: brief, end: cut && !writing ? Math.max(...times, statSync(jsonl).mtimeMs) : Math.max(...times), ...(cut && !writing && { cutOff: jsonl }) });
   }
   return runs;
+}
+
+// Whether a cut-off brief's text may be the start of the review line of PR `pr` (any PR when none is given): the line
+// is there in full or in part, or the text ends inside its first words.
+export function mayBeLineOf(cut: string, pr?: number): boolean {
+  const want = pr === undefined ? "review: PR #" : `review: PR #${pr} head `;
+  const at = cut.indexOf("review: PR #");
+  if (at >= 0) {
+    const rest = cut.slice(at);
+    return want.startsWith(rest) || rest.startsWith(want);
+  }
+  for (let k = Math.min(cut.length, want.length); k >= 4; k--) if (want.startsWith(cut.slice(-k))) return true;
+  return false;
 }
 
 // The runs whose review line names this PR, this head, and full (no base) or this base.
@@ -134,6 +172,8 @@ export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, bas
     const light = r.models.find((m) => familyOf(m) && FAMILIES.indexOf(familyOf(m)!) < need);
     const why = !r.finished
       ? "did not finish"
+      : r.cutOff
+        ? `has a cut-off last line (${r.cutOff}), which may hide a lighter model`
       : !r.models.length
         ? "has no reply"
         : unknown !== undefined

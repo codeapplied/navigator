@@ -2,7 +2,7 @@ import { afterAll, test, expect } from "bun:test";
 import { join } from "node:path";
 import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport, stamp as stamp4 } from "./review-comment";
 import { boxes, parseChoice, status } from "./choices";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { CHECK, CODE, lineOf, readRuns, roundOf, runsCheck, runsDirs, SPEC, type Run } from "./review/runs";
 
@@ -556,9 +556,13 @@ test("runs (PR #1408 reviews): an unfinished run still being written is skipped 
     "the checker run z3 (unfinished, its last line half-written)",
   ]);
   expect(runsCheck(runs, 1408, E1408, "opus").ok).toBe(true);
-  // finished, the same files stop the build: a cut-off last line may hide a lighter model
+  // finished (#1411 bug 1): a cut-off last line of another PR's run no longer stops the build; one in the round is refused
   writeFileSync(join(dir, "agent-z3.meta.json"), JSON.stringify({ agentType: CHECK, finished: true }));
-  expect(() => readRuns(dir)).toThrow("can't read line 2 of");
+  const fin = readRuns(dir);
+  expect(runsCheck(fin, 1408, E1408, "opus").ok).toBe(true);
+  const own = runsCheck(fin, 9, D1406, "opus");
+  expect(!own.ok && own.why).toContain("has a cut-off last line");
+  expect(!own.ok && own.why).toContain("the checker run z3");
   writeFileSync(join(dir, "agent-z3.jsonl"), at("11:00:00") + "\n");
   writeFileSync(join(dir, "agent-z2.meta.json"), JSON.stringify({ agentType: SPEC, finished: true }));
   expect(() => readRuns(dir)).toThrow("the run file of the spec finder run z2, has no brief with a time");
@@ -601,5 +605,97 @@ test("build (fix review of PR #1408, finding 1): the runs skipped as still being
   writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
   const b = Bun.spawnSync(["bun", join(import.meta.dir, "review-comment.ts"), "build", "1408", "--head", E1408, "--tier", "opus", "--what", "x"], { stdin: Buffer.from("review: no findings"), env });
   expect(b.exitCode).toBe(0);
-  expect(b.stderr.toString()).toContain("; skipped, still being written: the code finder run z1 (unfinished, no run file yet)");
+  expect(b.stderr.toString()).toContain("; skipped: the code finder run z1 (unfinished, no run file yet)");
+});
+
+test("runs (#1411 bug 3): an unfinished run whose brief is half-written is named once", () => {
+  const dir = temp();
+  cpSync(join(FIX, "runs-pr-1408"), dir, { recursive: true });
+  writeFileSync(join(dir, "agent-y1.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
+  writeFileSync(join(dir, "agent-y1.jsonl"), '{"type":"attachment","timestamp":"2026-12-29T10:32:42.664Z"}\n{"type":"user","timest');
+  const skipped: string[] = [];
+  readRuns(dir, skipped);
+  expect(skipped).toEqual(["the code finder run y1 (unfinished, its brief half-written)"]);
+});
+
+test("runs (review of PR #1419): a cut-off finished run is a slip a redo clears; one whose brief was cut off is skipped and named", () => {
+  const dir = temp();
+  cpSync(join(FIX, "runs-pr-1408"), dir, { recursive: true });
+  const brief = (t: string) => '{"type":"user","timestamp":"2026-12-29T' + t + 'Z","message":{"content":"review: PR #1408 head ' + E1408 + ' full"}}';
+  // code-1: a finished checker of this round, cut off, then a good redo of it: the redo counts
+  const real = readRuns(dir);
+  const good = real.find((r) => r.type === CHECK)!;
+  writeFileSync(join(dir, "agent-w1.meta.json"), JSON.stringify({ agentType: CHECK, finished: true }));
+  writeFileSync(join(dir, "agent-w1.jsonl"), brief("10:20:00") + '\n{"type":"assist');
+  const at1020 = new Date("2026-12-29T10:20:00Z"); // a cut-off run ends at its file's last-changed time (round 2, find 4)
+  utimesSync(join(dir, "agent-w1.jsonl"), at1020, at1020);
+  const r = readRuns(dir);
+  expect(r.find((x) => x.id === "w1")?.cutOff).toContain("agent-w1.jsonl");
+  const ok = runsCheck(r, 1408, E1408, "opus");
+  expect(ok.ok && ok.note).toContain(`the checker ${good.id}`);
+  expect(ok.ok && ok.note).toContain("the checker run w1 has a cut-off last line");
+  // ...but a cut-off checker that is the newest is refused, loudly
+  const late: Run[] = real.concat({ ...good, id: "w2", start: good.end + 1, end: good.end + 2, cutOff: "x.jsonl" });
+  const bad = runsCheck(late, 1408, E1408, "opus");
+  expect(!bad.ok && bad.why).toContain("the checker run w2 has a cut-off last line");
+  // code-2 and code-4: a finished run whose cut-off line was its brief, or its only line, can name no round
+  const skipped: string[] = [];
+  writeFileSync(join(dir, "agent-w3.meta.json"), JSON.stringify({ agentType: SPEC, finished: true }));
+  writeFileSync(join(dir, "agent-w3.jsonl"), '{"type":"attachment","timestamp":"2026-12-29T10:32:42.664Z"}\n{"type":"user","timest');
+  writeFileSync(join(dir, "agent-w4.meta.json"), JSON.stringify({ agentType: CODE, finished: true }));
+  writeFileSync(join(dir, "agent-w4.jsonl"), '{"type":"user","timest');
+  const runs = readRuns(dir, skipped);
+  expect(runs.some((x) => x.id === "w3" || x.id === "w4")).toBe(false);
+  expect(skipped).toEqual([
+    "the spec finder run w3 (finished, its brief half-written: its round can't be read)",
+    "the code finder run w4 (finished, its brief half-written: its round can't be read)",
+  ]);
+  expect(runsCheck(runs, 1408, E1408, "opus").ok).toBe(true);
+  // code-3: an unfinished run whose cut line was not a brief is not called a half-written brief
+  writeFileSync(join(dir, "agent-w5.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
+  writeFileSync(join(dir, "agent-w5.jsonl"), '{"type":"attachment","timestamp":"2026-12-29T10:32:42.664Z"}\n{"type":"attachment","timest');
+  const s2: string[] = [];
+  readRuns(dir, s2);
+  expect(s2).toContain("the code finder run w5 (unfinished, no brief yet)");
+});
+
+test("runs (fix review of PR #1419, round 2): which finished cut-off runs are skipped, which stop the build, and when a cut-off run ends", () => {
+  const dir = temp();
+  cpSync(join(FIX, "runs-pr-1408"), dir, { recursive: true });
+  const att = '{"type":"attachment","timestamp":"2026-12-29T10:32:42.664Z"}';
+  const fin = (id: string, text: string, finished = true) => {
+    writeFileSync(join(dir, `agent-${id}.meta.json`), JSON.stringify({ agentType: SPEC, finished }));
+    writeFileSync(join(dir, `agent-${id}.jsonl`), text);
+  };
+  // find 3: a real line writes "type" late, so a brief cut early has no type to show; still its brief
+  const skipped: string[] = [];
+  fin("v1", att + '\n{"parentUuid":null,"isSidechain":true,"userType":"external","cwd":"/ho');
+  readRuns(dir, skipped);
+  expect(skipped).toEqual(["the spec finder run v1 (finished, its brief half-written: its round can't be read)"]);
+  // find 2: a cut line that shows it is not a brief, with no brief anywhere, stops loudly
+  fin("v1", att + '\n{"type":"assistant","timest');
+  expect(() => readRuns(dir)).toThrow("has no brief with a time");
+  // find 5: a cut brief that already shows its review line may be this round's: stop, never skip
+  fin("v1", att + '\n{"type":"user","message":{"content":"review: PR #1408 head ');
+  expect(() => readRuns(dir, [], 1408)).toThrow("may still be the review line of PR #1408");
+  // round 3: another PR's cut brief, even with its number in full, is skipped; so is one cut before its number if it can't be this PR's
+  fin("v1", att + '\n{"type":"user","message":{"content":"review: PR #999 head ');
+  expect(readRuns(dir, [], 1408).some((r) => r.id === "v1")).toBe(false);
+  // ...but a brief cut inside the first words, or inside this PR's number, may be this PR's: stop
+  fin("v1", att + '\n{"type":"user","message":{"content":"review: PR ');
+  expect(() => readRuns(dir, [], 1408)).toThrow("may still be the review line");
+  fin("v1", att + '\n{"type":"user","message":{"content":"review: PR #14');
+  expect(() => readRuns(dir, [], 1408)).toThrow("may still be the review line");
+  // a cut line of another kind (system, progress) is no brief: stop
+  fin("v1", att + '\n{"type":"system","timest');
+  expect(() => readRuns(dir, [], 1408)).toThrow("has no brief with a time");
+  // a type cut inside its own word is still a possible brief
+  fin("v1", att + '\n{"type":"us');
+  expect(readRuns(dir, [], 1408).some((r) => r.id === "v1")).toBe(false);
+  // find 4: a cut-off run ends at its file's last-changed time, not at its last readable line
+  const brief = '{"type":"user","timestamp":"2026-12-29T10:00:00Z","message":{"content":"review: PR #9 head ' + D1406 + ' full"}}';
+  fin("v1", brief + '\n{"type":"assist');
+  const later = new Date("2026-12-29T12:00:00Z");
+  utimesSync(join(dir, "agent-v1.jsonl"), later, later);
+  expect(readRuns(dir).find((r) => r.id === "v1")?.end).toBe(later.getTime());
 });
