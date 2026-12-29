@@ -281,6 +281,26 @@ test("git-ignored files that can't be read block it, never read as none (#1394)"
   expect(v({ worktree: "/w/x", guard: true })).toBe("blocked");
 });
 
+test("through the delete core: a worktree whose git-ignored files git won't list is blocked, and stays (#1394)", () => {
+  addWt("issue-19-unlisted");
+  g(repo, "push", "-q", gh, "issue-19-unlisted");
+  // a git that fails only when asked for the ignored files; git status and the rest still work
+  const fake = join(dir, "fakegit");
+  mkdirSync(fake, { recursive: true });
+  const real = Bun.which("git", { PATH: "/usr/bin:/bin" })!;
+  writeFileSync(join(fake, "git"), `#!/bin/bash\nfor a in "$@"; do [ "$a" = --ignored ] && { echo "fatal: index unreadable" >&2; exit 128; }; done\nexec ${real} "$@"\n`);
+  chmodSync(join(fake, "git"), 0o755);
+  const p = Bun.spawnSync(["bun", SCRIPT, "clear", repo, "issue-19-unlisted"], { cwd: home, env: { ...ENV, PATH: `${fake}:${ENV.PATH}` }, stdout: "pipe", stderr: "pipe" });
+  expect(p.exitCode).toBe(1);
+  expect(p.stdout.toString()).toContain("kept (blocked): 1 file(s) not committed: (git-ignored files couldn't be read)");
+  expect(existsSync(wtOf("issue-19-unlisted"))).toBe(true);
+});
+
+test("sweep says so when tmux panes can't be read, and sweeps no worktree", () => {
+  const p = Bun.spawnSync(["bun", SCRIPT, "sweep"], { cwd: home, env: { ...ENV, NAVI_CLEAR_PANES: join(dir, "no-such-panes.txt") }, stdout: "pipe", stderr: "pipe" });
+  expect(p.stdout.toString()).toContain("tmux panes couldn't be read, so no worktree is swept this time");
+});
+
 test("an open PR claims it: blocked for others, cleared for its own issue's /exit (--owner)", () => {
   addWt("issue-16-claimed");
   writeFileSync(prs, JSON.stringify([{ number: 943, headRefName: "issue-16-claimed", closingIssuesReferences: [{ number: 16 }] }]));

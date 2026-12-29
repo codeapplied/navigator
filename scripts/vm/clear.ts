@@ -401,6 +401,7 @@ if (import.meta.main) {
       const prs = openPrs(repo);
       const merged = mergedHeads(repo);
       const panes = paneDirs();
+      if (panes === null) say(`${basename(repo)}: tmux panes couldn't be read, so no worktree is swept this time (branches still are)`);
       for (const b of git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads").out.split("\n").filter(Boolean)) {
         const f = factsOf(real(repo), b, prs);
         const inMain = git(repo, "merge-base", "--is-ancestor", `refs/heads/${b}`, "refs/remotes/origin/main").ok;
