@@ -369,7 +369,7 @@ post_review_status() { # <pr> <the head commit land read before every check>
     say "review status posted on ${sha:0:7}: ${out##*"$sha": }"
   elif [[ "$out" == *"$OLD_STATUS_USAGE"* ]]; then
     # The installed helper is the one before #1345, which takes a commit id and trusts its caller: only it gets the old
-    # form, until the root install; helper-drift.ts names that stale install before land starts (#1327).
+    # form, until the root install; helper-drift.ts names that stale install after each merge (#1327).
     note=$(tr -c 'A-Za-z0-9 .,:;()_/#-' ' ' <<<"${REVIEW_NOTE:-reviewed}" | sed 's/^[^A-Za-z0-9]*//' | cut -c1-140)
     if out=$("$GH" review status "$repo" "$sha" success "$note" 2>&1); then
       say "review status posted on ${sha:0:7} by the helper before #1345: $note"

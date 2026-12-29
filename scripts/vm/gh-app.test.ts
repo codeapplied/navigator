@@ -71,11 +71,15 @@ net=; https=; for a in "$@"; do case "$a" in clone|push|fetch) net=$a;; https://
 for a in "$@"; do [ "$a" = ls-remote ] && { printf 'ref: refs/heads/main\\tHEAD\\n'; exit 0; }; done
 [ "$net" = fetch ] && [ -z "$https" ] && net=
 [ -z "$net" ] && exec /usr/bin/git "$@"
-# A fetch of a PR's head (#1345) reads the local repo prsrc.git in GitHub's place.
-if [ "$net" = fetch ] && [[ "$*" == *refs/pull/* ]] && [ -d "${dir}/prsrc.git" ]; then
-  args=(); for a in "$@"; do case "$a" in https://*) args+=("${dir}/prsrc.git") ;; *) args+=("$a") ;; esac; done
-  echo "git $*" >> "${log}"
-  exec /usr/bin/git -c protocol.file.allow=always "\${args[@]}"
+# A fetch from https://github.com/<owner>/<repo>.git reads the local repo github/<owner>_<repo>.git when the test
+# made one (#1345: navigator's main for the gate code, a PR's head by its commit id).
+if [ "$net" = fetch ]; then
+  for a in "$@"; do case "$a" in https://github.com/*/*.git) r=\${a#https://github.com/}; r=\${r%.git}; src="${dir}/github/\${r/\\//_}.git" ;; esac; done
+  if [ -n "\${src:-}" ] && [ -d "$src" ]; then
+    args=(); for a in "$@"; do case "$a" in https://*) args+=("file://$src") ;; *) args+=("$a") ;; esac; done
+    echo "git $*" >> "${log}"
+    exec /usr/bin/git -c protocol.file.allow=always "\${args[@]}"
+  fi
 fi
 { echo "git $*"; echo "cwd=$PWD"; env | grep '^GIT_CONFIG_' | sort; } >> "${log}"
 for a in "$@"; do printf '%s\\0' "$a"; done > "${log}.args"
@@ -98,13 +102,13 @@ beforeEach(() => {
   rmSync(join(dir, "polled"), { force: true });
   rmSync(join(dir, "graph"), { recursive: true, force: true });
   rmSync(join(dir, "api"), { recursive: true, force: true });
-  rmSync(join(dir, "prsrc.git"), { recursive: true, force: true });
+  rmSync(join(dir, "github"), { recursive: true, force: true });
   rmSync(log, { force: true });
 });
 
-const run = (args: string[], cwd = dir) => {
+const run = (args: string[], cwd = dir, script = SCRIPT) => {
   // Variables a caller could leave behind; the shebang's env -i must drop them all.
-  const r = Bun.spawnSync([SCRIPT, ...args], {
+  const r = Bun.spawnSync([script, ...args], {
     cwd,
     env: { HOME: "/nonexistent", PATH: "/usr/bin:/bin", GH_HOST: "evil.example", GH_TOKEN: "other", HTTPS_PROXY: "http://evil.example",
       GIT_CONFIG_PARAMETERS: "'core.hooksPath'='/x'", BASH_ENV: join(dir, "bash-env") },
@@ -535,37 +539,51 @@ const git = (args: string[], env: Record<string, string> = {}) => {
   if (r.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
   return r.stdout.toString().trim();
 };
-// The helper's navigator mirror, its main holding this worktree's scripts/ (the gate code as it will be merged).
-let seeded = "";
-const seedMirror = () => {
-  if (!seeded) {
-    seeded = join(dir, "seed.git");
-    git(["init", "-q", "--bare", seeded]);
-    const index = join(dir, "seed-index");
-    git([`--git-dir=${seeded}`, `--work-tree=${repoRoot}`, "add", "scripts"], { GIT_INDEX_FILE: index });
-    const tree = git([`--git-dir=${seeded}`, "write-tree"], { GIT_INDEX_FILE: index });
-    git([`--git-dir=${seeded}`, "update-ref", "refs/heads/main", git([`--git-dir=${seeded}`, "commit-tree", tree, "-m", "main"])]);
+// GitHub's navigator repo, faked at github/codeapplied_navigator.git: its main holds this worktree's scripts/ (the gate
+// code as it will be merged), plus any extra files a test names. A fetch by commit id works, as on GitHub.
+const ghRepo = join(dir, "github", "codeapplied_navigator.git");
+// A commit in repo: the tree base (a tree-ish, or "" for none) with extra files added on top.
+const commitIn = (repo: string, base: string, extra: Record<string, string>, parent?: string) => {
+  const index = join(dir, "seed-index");
+  rmSync(index, { force: true });
+  if (base) git([`--git-dir=${repo}`, "read-tree", base], { GIT_INDEX_FILE: index });
+  for (const [path, text] of Object.entries(extra)) {
+    const blob = Bun.spawnSync(["git", `--git-dir=${repo}`, "hash-object", "-w", "--stdin"], { stdin: Buffer.from(text) }).stdout.toString().trim();
+    git([`--git-dir=${repo}`, "update-index", "--add", "--cacheinfo", `100644,${blob},${path}`], { GIT_INDEX_FILE: index });
   }
-  mkdirSync(join(home, "mirrors"), { recursive: true });
-  Bun.spawnSync(["cp", "-R", seeded, join(home, "mirrors", "navigator.git")]);
+  const tree = git([`--git-dir=${repo}`, "write-tree"], { GIT_INDEX_FILE: index });
+  return git([`--git-dir=${repo}`, "commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", "c"]);
 };
-// GitHub's answers for PR 77: the PR, its files, its comments (each [login, body], the reviewer's by default).
+const seedGithub = (extra: Record<string, string> = {}) => {
+  rmSync(ghRepo, { recursive: true, force: true });
+  git(["init", "-q", "--bare", ghRepo]);
+  git([`--git-dir=${ghRepo}`, "config", "uploadpack.allowAnySHA1InWant", "true"]);
+  const index = join(dir, "seed-index");
+  rmSync(index, { force: true });
+  git([`--git-dir=${ghRepo}`, `--work-tree=${repoRoot}`, "add", "scripts"], { GIT_INDEX_FILE: index });
+  const scripts = git([`--git-dir=${ghRepo}`, "write-tree"], { GIT_INDEX_FILE: index });
+  const main = commitIn(ghRepo, scripts, extra);
+  git([`--git-dir=${ghRepo}`, "update-ref", "refs/heads/main", main]);
+  return main;
+};
+// GitHub's answers for PR 77: the PR, the files of its head against main, its comments (each [login, body], the
+// reviewer's by default).
 const api = (name: string, body: unknown) => {
   mkdirSync(join(dir, "api"), { recursive: true });
   writeFileSync(join(dir, "api", name.replaceAll("/", "_")), JSON.stringify(body));
 };
 const pr77 = (files: { filename: string; status?: string }[], comments: (string | [string, string])[] = [], head = SHA, extra = {}) => {
   withReviewerKey();
-  seedMirror();
-  api("repos/codeapplied/navigator/pulls/77", { state: "open", base: { ref: "main" }, head: { sha: head }, changed_files: files.length, ...extra });
-  api("repos/codeapplied/navigator/pulls/77/files", files.map((f) => ({ status: "modified", ...f })));
+  if (!existsSync(ghRepo)) seedGithub();
+  api("repos/codeapplied/navigator/pulls/77", { state: "open", base: { ref: "main" }, head: { sha: head }, ...extra });
+  api(`repos/codeapplied/navigator/compare/main...${head}`, { status: "ahead", files: files.map((f) => ({ status: "modified", ...f })) });
   api("repos/codeapplied/navigator/issues/77/comments", comments.map((c) => {
     const [login, body] = typeof c === "string" ? ["codeapplied-reviewer[bot]", c] : c;
     return { user: { login, type: "Bot" }, body };
   }));
 };
 const review = (head = SHA, tier: Tier = "opus", base?: string) => buildReview(77, "x", [], "2026-12-29", head, tier, base);
-const status = () => run(["review", "status", "navigator", "77"]);
+const status = (script = SCRIPT) => run(["review", "status", "navigator", "77"], dir, script);
 const posted = (r: ReturnType<typeof run>) => r.log.includes("/statuses/");
 
 test("review status posts 'review' on the PR's head once its review passes, with a key narrowed to commit statuses", () => {
@@ -575,6 +593,9 @@ test("review status posts 'review' on the PR's head once its review passes, with
   expect(r.code).toBe(0);
   expect(r.out).toBe(`review status posted on ${SHA}: reviewed by codeapplied-reviewer at 0123456\n`);
   expect(r.log).toContain(`gh api --method POST repos/codeapplied/navigator/statuses/${SHA} -f state=success -f context=review -f description=reviewed by codeapplied-reviewer at 0123456\n`);
+  // The files are the head's, from compare pinned to it, never the PR's moving list (#1413 row 3).
+  expect(r.log).toContain(`gh api repos/codeapplied/navigator/compare/main...${SHA}?per_page=1\n`);
+  expect(r.log).not.toContain("/pulls/77/files");
   const token = readFileSync(join(dir, "token-args"), "utf8");
   expect(token).toContain(`/app/installations/${reviewerInstall}/access_tokens`);
   expect(token).toContain('{"repositories":["navigator","claude-config"],"permissions":{"statuses":"write"}}');
@@ -631,36 +652,67 @@ test("review status: a skip verdict needs no review; a Resume-only PR passes on 
   expect(posted(status())).toBe(false);
 });
 
-test("review status reads a skill's frontmatter from the PR's head, so its tier is ship land's", () => {
+test("review status reads a skill's frontmatter from the PR's head by its commit id, so its tier is ship land's", () => {
   // An edit to a skill with no tool grants is spec (#1396 D2): a spec review passes; read from a folder, it would not.
-  const src = join(dir, "prsrc.git");
-  git(["init", "-q", "--bare", src]);
-  const commit = (text: string, parent?: string) => {
-    const blob = Bun.spawnSync(["git", `--git-dir=${src}`, "hash-object", "-w", "--stdin"], { stdin: Buffer.from(text) }).stdout.toString().trim();
-    const index = join(dir, "pr-index");
-    rmSync(index, { force: true });
-    git([`--git-dir=${src}`, "update-index", "--add", "--cacheinfo", `100644,${blob},.claude/skills/x/SKILL.md`], { GIT_INDEX_FILE: index });
-    const tree = git([`--git-dir=${src}`, "write-tree"], { GIT_INDEX_FILE: index });
-    return git([`--git-dir=${src}`, "commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", "c"]);
-  };
-  const main = commit("---\nname: x\ndescription: d\n---\nold\n");
-  const head = commit("---\nname: x\ndescription: d\n---\nnew\n", main);
-  git([`--git-dir=${src}`, "update-ref", "refs/heads/main", main]);
-  git([`--git-dir=${src}`, "update-ref", "refs/pull/77/head", head]);
-  pr77([{ filename: ".claude/skills/x/SKILL.md" }], [review(head, "spec")], head);
+  const skill = ".claude/skills/x/SKILL.md";
+  const main = seedGithub({ [skill]: "---\nname: x\ndescription: d\n---\nold\n" });
+  const head = commitIn(ghRepo, `${main}^{tree}`, { [skill]: "---\nname: x\ndescription: d\n---\nnew\n" }, main);
+  git([`--git-dir=${ghRepo}`, "update-ref", "refs/pull/77/head", head]);
+  pr77([{ filename: skill }], [review(head, "spec")], head);
   const r = status();
   expect(r.err).toBe("");
   expect(r.out).toContain(`review status posted on ${head}:`);
+  expect(r.log).toContain(`+${head}:refs/pr/head`);
 });
 
-test("review status refuses a closed PR, a PR off main, and a file list shorter than the PR", () => {
-  for (const extra of [{ state: "closed" }, { base: { ref: "other" } }, { changed_files: 2 }]) {
+test("review status refuses a closed PR, a PR off main, a head with no files, and a list compare may have cut short", () => {
+  const many = Array.from({ length: 300 }, (_, i) => ({ filename: `docs/research/n${i}.md` }));
+  for (const [extra, files] of [[{ state: "closed" }, [{ filename: "scripts/vm/gh-app" }]], [{ base: { ref: "other" } }, [{ filename: "scripts/vm/gh-app" }]],
+    [{}, []], [{}, many], [{}, [{ filename: "docs/research/a\nb.md" }]]] as [object, { filename: string }[]][]) {
     rmSync(log, { force: true });
-    pr77([{ filename: "scripts/vm/gh-app" }], [review()], SHA, extra);
+    pr77(files, [review()], SHA, extra);
     const r = status();
     expect(r.code).toBe(2);
     expect(posted(r)).toBe(false);
   }
+});
+
+test("review status runs main's code from GitHub, never from the shared mirror a clone can refill (#1413 row 1)", () => {
+  // A mirror named navigator holding someone else's review-model.ts, which would pass anything.
+  const mirror = join(home, "mirrors", "navigator.git");
+  seedGithub();
+  mkdirSync(join(home, "mirrors"), { recursive: true });
+  Bun.spawnSync(["cp", "-R", ghRepo, mirror]);
+  const evil = commitIn(mirror, "refs/heads/main^{tree}", { "scripts/review-model.ts": 'console.log("skip: poisoned")' });
+  git([`--git-dir=${mirror}`, "update-ref", "refs/heads/main", evil]);
+  pr77([{ filename: "scripts/vm/gh-app" }], []);
+  const r = status();
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("has no review comment");
+  expect(r.out).not.toContain("poisoned");
+});
+
+test("the gate code runs fenced: no keys, no network, no /home (#1413 row 2)", () => {
+  // A stand-in bun that reports what it can reach, as the tier line, so the status note carries it.
+  const probe = join(dir, "probe-bun");
+  writeFileSync(probe, `#!/bin/bash
+seen=
+[ -e "${keyFile}" ] && seen+=" key"
+[ -e "${reviewerKey}" ] && seen+=" reviewer-key"
+[ -n "$(ls -A "${state}" 2>/dev/null | grep -v '^work\\.')" ] && seen+=" state"
+[ -n "$(ls -A /home 2>/dev/null)" ] && seen+=" home"
+getent hosts github.com >/dev/null 2>&1 && seen+=" network"
+[ -n "$(env | grep -v -e '^PATH=' -e '^HOME=' -e '^TMPDIR=' -e '^GIT_DIR=' -e '^BUN_RUNTIME_TRANSPILER_CACHE_PATH=' -e '^PWD=' -e '^SHLVL=' -e '^_=')" ] && seen+=" env"
+echo "skip: probe saw:\${seen:- nothing}"
+`);
+  chmodSync(probe, 0o755);
+  const probed = join(dir, "gh-app-probe");
+  writeFileSync(probed, readFileSync(SCRIPT, "utf8").replace(`\nBUN=${process.execPath}\n`, `\nBUN=${probe}\n`));
+  chmodSync(probed, 0o755);
+  pr77([{ filename: "scripts/vm/gh-app" }], []);
+  const r = status(probed);
+  expect(r.err).toBe("");
+  expect(r.out).toBe(`review status posted on ${SHA}: no review needed: probe saw: nothing\n`);
 });
 
 test("review status takes a repo and a PR number only; the old commit-id form is refused, and nothing runs", () => {
