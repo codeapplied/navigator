@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { atZero, needsUnusedRetry, compose, isFirstMonday, lastListed, partKey, UNUSED_TITLE, unusedBody, costLine, doraLines, fold, repeats, istDate, marker, missing, mondayOf, PARTS, precision, precisionLines, sumWaits, type Part } from "./weekly-report";
+import { atZero, wantsUnused, needsUnusedRetry, compose, isFirstMonday, lastListed, partKey, UNUSED_TITLE, unusedBody, costLine, doraLines, fold, repeats, istDate, marker, missing, mondayOf, PARTS, precision, precisionLines, sumWaits, type Part } from "./weekly-report";
 import { digest } from "./decision-log";
 
 // Real shapes, taken from the output of 2026-12-26: a stamp whose reason wraps, a stamp for a choice, a plain comment.
@@ -156,4 +156,15 @@ test("skills not counted (--no-claude) are said so and never listed (#1366 revie
   const body = unusedBody(rows, [], "2027-01-04", true);
   expect(body[1]).toContain("Skills not counted");
   expect(body.join("\n")).not.toContain("yaarjoy-upstream-contrib");
+});
+
+test("a live run without Claude leaves part 5 out, so the re-run can post it; test and dry runs keep it (#1366 review 2)", () => {
+  const live = { test: false, dry: false, useClaude: true, monthly: false };
+  expect(wantsUnused("2027-01-04", live)).toBe(true);
+  expect(wantsUnused("2027-01-04", { ...live, useClaude: false })).toBe(false);
+  expect(wantsUnused("2027-01-04", { ...live, useClaude: false, test: true })).toBe(true);
+  expect(wantsUnused("2026-12-28", { ...live, useClaude: false, dry: true, monthly: true })).toBe(true);
+  expect(wantsUnused("2026-12-28", live)).toBe(false);
+  const postedWithoutList = "<!-- weekly-report 2027-01-04 -->\n## Weekly report, week of 2027-01-04\n### 4. The yardstick\n\n| Measure |";
+  expect(needsUnusedRetry([postedWithoutList], "2027-01-04")).toBe(true);
 });

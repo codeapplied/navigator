@@ -146,6 +146,13 @@ export function needsUnusedRetry(commentBodies: string[], monday: string): boole
     && !commentBodies.some((b) => b.includes(`<!-- unused-parts ${monday}: `));
 }
 
+// Whether this run carries part 5. A live run without Claude leaves it out: a list with no skill counts would carry the
+// month's marker, so no later run could fill it in; leaving it out lets the re-run (needsUnusedRetry) post it (#1366 review 2).
+export function wantsUnused(monday: string, o: { test: boolean; dry: boolean; useClaude: boolean; monthly: boolean }): boolean {
+  if (!o.useClaude && !o.test && !o.dry) return false;
+  return isFirstMonday(monday) || o.monthly;
+}
+
 export function unusedBody(items: RunItem[], prev: string[], monday: string, test: boolean): string[] {
   const zero = atZero(items);
   if (zero.some((i) => /[,>]/.test(partKey(i)))) throw new Error(`a part name holds "," or ">", which the marker cannot carry: ${zero.map(partKey).find((k) => /[,>]/.test(k))}`);
@@ -296,13 +303,14 @@ if (import.meta.main) {
   if (!dry && !test && bodies.some((b) => b.includes(m))) {
     if (!needsUnusedRetry(bodies, monday)) { console.log(`weekly report for ${monday} is already on #${REPORT_ISSUE}: nothing posted`); process.exit(0); }
     // The week's comment is up but its part 5 failed (#1366 review, code-2): post part 5 alone.
+    if (!useClaude) { console.log(`part 5 for ${monday} is not on #${REPORT_ISSUE} yet; run again without --no-claude to post it`); process.exit(0); }
     const p = unusedPart(monday, false, useClaude, bodies);
     if (p.error) { console.error(`part 5 still unavailable: ${p.error}`); process.exit(1); }
     post(`scratch/weekly-report-${monday}-part5.md`, [`## Weekly report, week of ${monday}: part 5 (re-run)`, "", `### 5. ${p.title}`, "", ...p.body].join("\n") + "\n");
     process.exit(0);
   }
   const parts = [slipsPart(useClaude), callsPart(), precisionPart(since), yardstickPart(since)];
-  if (isFirstMonday(monday) || flags.includes("--monthly")) parts.push(unusedPart(monday, test, useClaude, bodies));
+  if (wantsUnused(monday, { test, dry, useClaude, monthly: flags.includes("--monthly") })) parts.push(unusedPart(monday, test, useClaude, bodies));
   const comment = compose(monday, parts, test, `${since} to ${istDate(now)} (IST)`);
   const gaps = missing(comment);
   if (gaps.length) { console.error(`the comment misses: ${gaps.join("; ")}`); process.exit(1); }
