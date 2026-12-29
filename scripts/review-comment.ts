@@ -21,11 +21,13 @@
 //      bun scripts/review-comment.ts gate <pr> <head> <tier> < bodies.json  (tier: review-model.ts's verdict word; the
 //                                       reviewer's comment bodies, oldest first, as a JSON array; exit 0 and one line,
 //                                       or 1 and why)
-//      build first checks the typed tier against this chat's saved reviewer runs for that PR and head (#1407,
-//      scripts/review/runs.ts): no run found, an unreadable one, a missing agent or a lighter model exits 2, and the
-//      runs it used go to stderr. The session's runs are found from CLAUDE_CODE_SESSION_ID and HOME.
-// Post with: build into a file, then, only once build has exited 0,
-//      /home/joy/.local/bin/gh-app review gh pr comment <pr> --body-file scratch/review-<pr>-comment.md
+//      build first checks the typed tier against this chat's saved reviewer runs whose brief opens with
+//      'review: PR #<pr> head <sha> full' (or 'base <sha>', the same as --base) (#1407, #1410, scripts/review/runs.ts):
+//      no run found, an unreadable one, a missing agent, a lighter model or a checker older than its finders exits 2,
+//      and the runs it used go to stderr. The session's runs are found from CLAUDE_CODE_SESSION_ID and HOME.
+// Post with: build into scratch/review-<pr>-comment.md, then, only once build has exited 0 (gh-app review takes
+//      --body only, no --body-file),
+//      /home/joy/.local/bin/gh-app review gh pr comment <pr> --body "$(cat scratch/review-<pr>-comment.md)"
 import { readRuns, runsCheck, runsDirs } from "./review/runs";
 
 export interface Finding {
@@ -366,7 +368,7 @@ if (import.meta.main) {
       const missing = check(comment);
       if (missing.length) throw new Error(`the built comment misses: ${missing.join("; ")}`);
       // The typed tier, checked against the reviewer runs Claude Code saved for this PR and head (#1407).
-      const runs = runsCheck(runsDirs().flatMap(readRuns), pr, head, tierOf(tier));
+      const runs = runsCheck(runsDirs().flatMap(readRuns), pr, head, tierOf(tier), opt(args, "--base"));
       if (!runs.ok) throw new Error(runs.why);
       console.error(runs.note);
       console.log(comment);

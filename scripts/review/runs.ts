@@ -4,14 +4,18 @@
 //
 // Where the runs are: ~/.claude/projects/<start folder>/<session id>/subagents/, one pair per agent run:
 //   agent-<id>.meta.json   agentType (which reviewer) and finished; its `model` is only the alias the chat asked for
-//   agent-<id>.jsonl       one JSON line per turn; each "assistant" line's message.model is the model that answered
-// A run is in the round when its first "user" line (the brief) names `#<pr>` and the full 40-character reviewed head
-// (docs/agents/github.md, Review, steps 2 and 3).
+//   agent-<id>.jsonl       one JSON line per turn, each with its timestamp; each "assistant" line's message.model is
+//                          the model that answered
+// A run is in the round only by its brief's first line, the review line (docs/agents/github.md, Review, step 2):
+//   review: PR #<n> head <40-hex reviewed head> full
+//   review: PR #<n> head <40-hex reviewed head> base <40-hex earlier reviewed head>      (a fix review)
+// It must name build's PR and --head, and say full when build has no --base, or that same base (#1410: a sha found
+// anywhere in the brief let a fix review's runs back a full review, or a later round's base count as its head).
 //
 // Claude's how-picks (#1407 D2): a heavier model passes, a lighter one stops; the model comes from the reply lines,
 // not the alias; a redo after a slip counts, and the slipped run is named. Also Claude's: a model family this file
-// can't rank (not haiku, sonnet or opus) stops the build, and a reviewer run whose files can't be read stops it too,
-// since it may be the round's.
+// can't rank (not haiku, sonnet or opus) is a slip; a reviewer run whose files can't be read stops the build, since
+// it may be the round's; the checker counts only when it started after each finder it judged had ended (#1410).
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Tier } from "../review-comment";
@@ -21,29 +25,33 @@ export const SPEC = "yaarjoy-navi-pr-spec-review";
 export const CHECK = "yaarjoy-navi-pr-check";
 const LABEL: Record<string, string> = { [CODE]: "the code finder", [SPEC]: "the spec finder", [CHECK]: "the checker" };
 
-// The agents each tier runs (docs/agents/issue-rules.md, Review tiers): spec runs the spec finder and the checker.
-export const NEED: Record<Tier, string[]> = { spec: [SPEC, CHECK], sonnet: [CODE, SPEC, CHECK], opus: [CODE, SPEC, CHECK] };
-// The model family each tier runs on (spec runs on Sonnet), and the families lightest first.
+// The finders each tier runs, before its checker (docs/agents/issue-rules.md, Review tiers: spec runs the spec finder
+// and the checker, on Sonnet; sonnet and opus run both finders and the checker on that model).
+const FINDERS: Record<Tier, string[]> = { spec: [SPEC], sonnet: [CODE, SPEC], opus: [CODE, SPEC] };
 const TIER_FAMILY: Record<Tier, string> = { spec: "sonnet", sonnet: "sonnet", opus: "opus" };
-const FAMILIES = ["haiku", "sonnet", "opus"];
+const FAMILIES = ["haiku", "sonnet", "opus"]; // lightest first
 
-export type Run = { id: string; type: string; finished: boolean; models: string[]; brief: string };
+// line: the brief's review line, read; null when the brief doesn't open with one. start, end: the first and last
+// line's time, in ms.
+export type Line = { pr: number; head: string; base?: string };
+export type Run = { id: string; type: string; finished: boolean; models: string[]; line: Line | null; start: number; end: number };
 
 const fail = (why: string): never => {
   throw new Error(why);
 };
 
-// The brief: the first "user" line's text (a string, or text parts).
-function briefOf(lines: any[]): string {
-  const u = lines.find((l) => l?.type === "user");
-  const c = u?.message?.content;
-  if (typeof c === "string") return c;
-  if (Array.isArray(c)) return c.map((p) => (typeof p?.text === "string" ? p.text : "")).join("\n");
-  return "";
+const REVIEW_LINE = /^review: PR #([1-9]\d*) head ([0-9a-f]{40}) (?:full|base ([0-9a-f]{40}))$/;
+
+// The brief: the first "user" line's text (a string, or text parts). Its first line is the review line.
+export function lineOf(lines: any[]): Line | null {
+  const c = lines.find((l) => l?.type === "user")?.message?.content;
+  const text = typeof c === "string" ? c : Array.isArray(c) ? c.map((p) => (typeof p?.text === "string" ? p.text : "")).join("\n") : "";
+  const m = text.split("\n")[0].trim().match(REVIEW_LINE);
+  return m ? { pr: Number(m[1]), head: m[2], ...(m[3] && { base: m[3] }) } : null;
 }
 
 // Every reviewer run in a folder. Other agents (Explore and the rest) are skipped; a reviewer run with a missing or
-// unreadable half stops loudly.
+// unreadable half, or a line with no time, stops loudly.
 export function readRuns(dir: string): Run[] {
   if (!existsSync(dir)) fail(`no saved reviewer runs: ${dir} is missing, so the review's agents can't be checked`);
   const runs: Run[] = [];
@@ -58,56 +66,70 @@ export function readRuns(dir: string): Run[] {
     }
     if (![CODE, SPEC, CHECK].includes(meta?.agentType)) continue;
     const jsonl = join(dir, `agent-${m[1]}.jsonl`);
+    const what = `${LABEL[meta.agentType]} run ${m[1]}`;
     let lines: any[];
     try {
       lines = readFileSync(jsonl, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
     } catch {
-      fail(`can't read ${jsonl}, the run file of ${LABEL[meta.agentType]} run ${m[1]}`);
+      fail(`can't read ${jsonl}, the run file of ${what}`);
     }
+    const times = lines!.map((l) => Date.parse(l?.timestamp)).filter((t) => !Number.isNaN(t));
+    if (!times.length) fail(`${jsonl}, the run file of ${what}, has no line with a time`);
     const models = lines!.filter((l) => l?.type === "assistant").map((l) => String(l?.message?.model ?? ""));
-    runs.push({ id: m[1], type: meta.agentType, finished: meta.finished === true, models, brief: briefOf(lines!) });
+    runs.push({ id: m[1], type: meta.agentType, finished: meta.finished === true, models, line: lineOf(lines!), start: Math.min(...times), end: Math.max(...times) });
   }
   return runs;
 }
 
-// The runs whose brief names this PR and this full head (a later fix review names it as its base too, and passes the
-// same way; a fix review's own head is in no earlier round's brief).
-export function roundOf(runs: Run[], pr: number, head: string): Run[] {
-  const prRe = new RegExp(`#${pr}(?!\\d)`);
-  const headRe = new RegExp(`(?<![0-9a-f])${head}(?![0-9a-f])`);
-  return runs.filter((r) => prRe.test(r.brief) && headRe.test(r.brief));
+// The runs whose review line names this PR, this head, and full (no base) or this base.
+export function roundOf(runs: Run[], pr: number, head: string, base?: string): Run[] {
+  return runs.filter((r) => r.line && r.line.pr === pr && r.line.head === head && r.line.base === base);
 }
 
 const familyOf = (model: string) => model.match(/^claude-(haiku|sonnet|opus)-/)?.[1];
 
 export type RunsCheck = { ok: true; note: string } | { ok: false; why: string };
 
-// Each agent the tier runs needs one finished run of this round with every reply on the tier's model family or a
-// heavier one. A run that falls short is named; a family this file can't rank stops the build.
-export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier): RunsCheck {
-  const round = roundOf(runs, pr, head);
-  const at = `PR #${pr} at ${head.slice(0, 7)}`;
+// Each finder the tier runs needs a finished run of this round with every reply on the tier's model family or a
+// heavier one, and so does the checker, which must also have started after one such run of each finder had ended.
+// Every run that falls short is named.
+export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, base?: string): RunsCheck {
+  const round = roundOf(runs, pr, head, base);
+  const at = `PR #${pr} at ${head.slice(0, 7)}${base ? ` (a fix review from ${base.slice(0, 7)})` : " (a full review)"}`;
+  const line = `review: PR #${pr} head ${head} ${base ? `base ${base}` : "full"}`;
   if (!round.length)
-    return { ok: false, why: `no saved reviewer run names ${at} in its brief: give every reviewer the PR and the full reviewed head (docs/agents/github.md, Review), then run the ${tier} review` };
+    return { ok: false, why: `no saved reviewer run of ${at}: each brief must open with the line '${line}' (docs/agents/github.md, Review), then run the ${tier} review` };
   const need = FAMILIES.indexOf(TIER_FAMILY[tier]);
   const slips: string[] = [];
-  const good = new Map<string, Run>();
+  const good: Run[] = [];
   for (const r of round) {
     const unknown = r.models.find((m) => !familyOf(m));
-    if (unknown !== undefined)
-      return { ok: false, why: `${LABEL[r.type]} run ${r.id} answered on '${unknown}', a model this check can't rank against ${TIER_FAMILY[tier]}: scripts/review/runs.ts needs it added` };
-    const light = r.models.find((m) => FAMILIES.indexOf(familyOf(m)!) < need);
-    const why = !r.finished ? "did not finish" : !r.models.length ? "has no reply" : light ? `ran on ${light}` : "";
+    const light = r.models.find((m) => familyOf(m) && FAMILIES.indexOf(familyOf(m)!) < need);
+    const why = !r.finished
+      ? "did not finish"
+      : !r.models.length
+        ? "has no reply"
+        : unknown !== undefined
+          ? `answered on '${unknown}', a model this check can't rank`
+          : light
+            ? `ran on ${light}`
+            : "";
     if (why) slips.push(`${LABEL[r.type]} run ${r.id} ${why}`);
-    else if (!good.has(r.type)) good.set(r.type, r);
+    else good.push(r);
   }
-  const missing = NEED[tier].filter((t) => !good.has(t));
-  if (missing.length) {
-    const ran = slips.length ? ` (${slips.join("; ")})` : "";
+  const named = (rs: Run[]) => rs.map((r) => `${LABEL[r.type]} ${r.id} on ${r.models[0]}`).join(", ");
+  const ran = slips.length ? ` (${slips.join("; ")})` : "";
+  const finders = FINDERS[tier];
+  const missing = [...finders, CHECK].filter((t) => !good.some((r) => r.type === t));
+  if (missing.length)
     return { ok: false, why: `the ${tier} review of ${at} needs ${missing.map((t) => LABEL[t]).join(" and ")} on ${TIER_FAMILY[tier]} or heavier, finished, and the saved runs show none${ran}: run it again on the ${tier} tier's model` };
+  // The checker judges the finders' reports, so it must start after a good run of each finder has ended.
+  for (const c of good.filter((r) => r.type === CHECK).sort((a, b) => b.start - a.start)) {
+    const before = finders.map((t) => good.filter((r) => r.type === t && r.end <= c.start).sort((a, b) => b.end - a.end)[0]);
+    if (before.every(Boolean))
+      return { ok: true, note: `runs checked for the ${tier} review of ${at}: ${named([...before, c])}${slips.length ? `; redone after a slip: ${slips.join("; ")}` : ""}` };
   }
-  const used = NEED[tier].map((t) => `${LABEL[t]} ${good.get(t)!.id} on ${good.get(t)!.models[0]}`).join(", ");
-  return { ok: true, note: `runs checked for the ${tier} review of ${at}: ${used}${slips.length ? `; redone after a slip: ${slips.join("; ")}` : ""}` };
+  return { ok: false, why: `the ${tier} review of ${at} has no checker run that started after a good run of ${finders.map((t) => LABEL[t]).join(" and ")} had ended, so no checker judged those finds${ran}: run the checker again` };
 }
 
 // This chat's saved runs folders: ~/.claude/projects/*/<session id>/subagents/ (the start folder's name is Claude
