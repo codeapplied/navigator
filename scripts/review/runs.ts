@@ -18,8 +18,9 @@
 // it may be the round's, except an unfinished run still being written, which is named, never silently (#1407 box 2;
 // fix review of PR #1408, findings 1 and 3): with no .jsonl, or no brief with a time yet (even half-written), it is
 // skipped; with a brief and a half-written last line it is read without that line. A finished run with a cut-off last
-// line is read without it too, and refused only when it is in the round, since another PR's run can't matter (#1411).
-// Every other unreadable file stops the build. Docs point here for these limits (docs/agents/github.md, Review step 4); the
+// line is read without it too and counts as a slip, which matters only when it is in the round (a redo clears it);
+// when the cut line was its brief or its only line, it can name no round, so it is skipped and named (#1411). Every
+// other unreadable file stops the build. Docs point here for these limits (docs/agents/github.md, Review step 4); the
 // newest run of each finder and of the checker must be good, and the checker must have started after every finder
 // run of the round had ended (#1410, review of PR #1408 finding 2, fix review finding 2). A run starts at its brief, the first "user" line: the
 // attachment lines before it carry the main chat's older time (review of PR #1408, finding 1).
@@ -58,8 +59,10 @@ export function lineOf(lines: any[]): Line | null {
 }
 
 // Every reviewer run in a folder. Other agents (Explore and the rest) are skipped. An unfinished reviewer run still
-// being written is skipped or read without its broken last line, and named in `skipped`; on a finished run, a
-// missing .jsonl, a broken line anywhere or a brief with no time stops loudly, and so does a broken meta file.
+// being written is skipped or read without its broken last line, and named in `skipped`. A finished run's cut-off last
+// line is dropped and the run marked `cutOff` (a slip in runsCheck); when that line was its brief, or its only line, the
+// run is skipped and named, since it can name no round. Any other broken line, a missing .jsonl, a brief with no time
+// or a broken meta file stops loudly (limits: the file header).
 export function readRuns(dir: string, skipped: string[] = []): Run[] {
   if (!existsSync(dir)) fail(`no saved reviewer runs: ${dir} is missing, so the review's agents can't be checked`);
   const runs: Run[] = [];
@@ -86,15 +89,17 @@ export function readRuns(dir: string, skipped: string[] = []): Run[] {
     } catch {
       fail(`can't read ${jsonl}, the run file of ${what}`);
     }
-    // A cut-off last line (after the first line) is read without it. An unfinished run is named in `skipped`; a
-    // finished run is marked `cutOff`, and runsCheck refuses it only when it is in the round (#1411 bug 1).
+    // A cut-off last line is read without it. An unfinished run is named in `skipped`; a finished run is marked
+    // `cutOff`, and runsCheck counts it a slip only when it is in the round (#1411 bug 1).
     let cut = false;
+    let cutUser = false; // the cut-off line was a "user" line, the brief's
     const lines = raw.flatMap((l, i) => {
       try {
         return [JSON.parse(l)];
       } catch {
-        if (i === raw.length - 1 && i > 0) {
+        if (i === raw.length - 1) {
           cut = true;
+          cutUser = /"type"\s*:\s*"user"/.test(l);
           return [];
         }
         return fail(`can't read line ${i + 1} of ${jsonl}, the run file of ${what}`);
@@ -102,9 +107,10 @@ export function readRuns(dir: string, skipped: string[] = []): Run[] {
     });
     const brief = Date.parse(lines.find((l) => l?.type === "user")?.timestamp);
     if (Number.isNaN(brief)) {
-      if (!writing) fail(`${jsonl}, the run file of ${what}, has no brief with a time`);
+      if (!writing && (!cut || lines.some((l) => l?.type === "user"))) fail(`${jsonl}, the run file of ${what}, has no brief with a time`);
       // one name for the run, though its brief may be the half-written line (#1411 bug 3)
-      skipped.push(`${what} (unfinished, ${cut ? "its brief half-written" : "no brief yet"})`);
+      const why = cut && cutUser ? "its brief half-written" : "no brief yet";
+      skipped.push(`${what} (${writing ? "unfinished" : "finished"}, ${why}${writing ? "" : ": no review line, so not this round's"})`);
       continue;
     }
     if (cut && writing) skipped.push(`${what} (unfinished, its last line half-written)`);
@@ -134,9 +140,6 @@ export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, bas
   const line = `review: PR #${pr} head ${head} ${base ? `base ${base}` : "full"}`;
   if (!round.length)
     return { ok: false, why: `no saved reviewer run of ${at}: each brief must open with the line '${line}' (docs/agents/github.md, Review), then run the ${tier} review` };
-  // A finished run of this round whose last line is cut off may hide a lighter model: stop (#1411 bug 1).
-  const cut = round.find((r) => r.cutOff);
-  if (cut) return { ok: false, why: `can't read the last line of ${cut.cutOff}, the run file of ${LABEL[cut.type]} run ${cut.id}, a finished run of ${at}: it may hide a lighter model, so run that agent again` };
   const need = FAMILIES.indexOf(TIER_FAMILY[tier]);
   const slips: string[] = [];
   const good: Run[] = [];
@@ -145,6 +148,8 @@ export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, bas
     const light = r.models.find((m) => familyOf(m) && FAMILIES.indexOf(familyOf(m)!) < need);
     const why = !r.finished
       ? "did not finish"
+      : r.cutOff
+        ? `has a cut-off last line (${r.cutOff}), which may hide a lighter model`
       : !r.models.length
         ? "has no reply"
         : unknown !== undefined

@@ -561,7 +561,7 @@ test("runs (PR #1408 reviews): an unfinished run still being written is skipped 
   const fin = readRuns(dir);
   expect(runsCheck(fin, 1408, E1408, "opus").ok).toBe(true);
   const own = runsCheck(fin, 9, D1406, "opus");
-  expect(!own.ok && own.why).toContain("can't read the last line of");
+  expect(!own.ok && own.why).toContain("has a cut-off last line");
   expect(!own.ok && own.why).toContain("the checker run z3");
   writeFileSync(join(dir, "agent-z3.jsonl"), at("11:00:00") + "\n");
   writeFileSync(join(dir, "agent-z2.meta.json"), JSON.stringify({ agentType: SPEC, finished: true }));
@@ -616,4 +616,43 @@ test("runs (#1411 bug 3): an unfinished run whose brief is half-written is named
   const skipped: string[] = [];
   readRuns(dir, skipped);
   expect(skipped).toEqual(["the code finder run y1 (unfinished, its brief half-written)"]);
+});
+
+test("runs (review of PR #1419): a cut-off finished run is a slip a redo clears; one whose brief was cut off is skipped and named", () => {
+  const dir = temp();
+  cpSync(join(FIX, "runs-pr-1408"), dir, { recursive: true });
+  const brief = (t: string) => '{"type":"user","timestamp":"2026-12-29T' + t + 'Z","message":{"content":"review: PR #1408 head ' + E1408 + ' full"}}';
+  // code-1: a finished checker of this round, cut off, then a good redo of it: the redo counts
+  const real = readRuns(dir);
+  const good = real.find((r) => r.type === CHECK)!;
+  writeFileSync(join(dir, "agent-w1.meta.json"), JSON.stringify({ agentType: CHECK, finished: true }));
+  writeFileSync(join(dir, "agent-w1.jsonl"), brief("10:20:00") + '\n{"type":"assist');
+  const r = readRuns(dir);
+  expect(r.find((x) => x.id === "w1")?.cutOff).toContain("agent-w1.jsonl");
+  const ok = runsCheck(r, 1408, E1408, "opus");
+  expect(ok.ok && ok.note).toContain(`the checker ${good.id}`);
+  expect(ok.ok && ok.note).toContain("the checker run w1 has a cut-off last line");
+  // ...but a cut-off checker that is the newest is refused, loudly
+  const late: Run[] = real.concat({ ...good, id: "w2", start: good.end + 1, end: good.end + 2, cutOff: "x.jsonl" });
+  const bad = runsCheck(late, 1408, E1408, "opus");
+  expect(!bad.ok && bad.why).toContain("the checker run w2 has a cut-off last line");
+  // code-2 and code-4: a finished run whose cut-off line was its brief, or its only line, can name no round
+  const skipped: string[] = [];
+  writeFileSync(join(dir, "agent-w3.meta.json"), JSON.stringify({ agentType: SPEC, finished: true }));
+  writeFileSync(join(dir, "agent-w3.jsonl"), '{"type":"attachment","timestamp":"2026-12-29T10:32:42.664Z"}\n{"type":"user","timest');
+  writeFileSync(join(dir, "agent-w4.meta.json"), JSON.stringify({ agentType: CODE, finished: true }));
+  writeFileSync(join(dir, "agent-w4.jsonl"), '{"type":"user","timest');
+  const runs = readRuns(dir, skipped);
+  expect(runs.some((x) => x.id === "w3" || x.id === "w4")).toBe(false);
+  expect(skipped).toEqual([
+    "the spec finder run w3 (finished, its brief half-written: no review line, so not this round's)",
+    "the code finder run w4 (finished, its brief half-written: no review line, so not this round's)",
+  ]);
+  expect(runsCheck(runs, 1408, E1408, "opus").ok).toBe(true);
+  // code-3: an unfinished run whose cut line was not a brief is not called a half-written brief
+  writeFileSync(join(dir, "agent-w5.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
+  writeFileSync(join(dir, "agent-w5.jsonl"), '{"type":"attachment","timestamp":"2026-12-29T10:32:42.664Z"}\n{"type":"attachment","timest');
+  const s2: string[] = [];
+  readRuns(dir, s2);
+  expect(s2).toContain("the code finder run w5 (unfinished, no brief yet)");
 });
