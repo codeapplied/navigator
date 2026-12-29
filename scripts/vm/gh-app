@@ -525,10 +525,11 @@ REVIEWER_LOGIN='codeapplied-reviewer[bot]'
 SHA_RE='^[0-9a-f]{40}$'
 # GitHub read with the builder's key (#1345 D2: the reviewer app has no Contents read for compare and the code).
 gh_read() { GH_TOKEN=$read_key gh api "$@" </dev/null; }
-# A script from navigator main's scripts/, inside the fence: a fresh view of / read-only, the keys account's home, /home
-# and /tmp empty, its own process, network and user spaces, and only $work/nav, $work/pr.git and a scratch folder seen.
+# A script from navigator main's scripts/, inside the fence: a fresh view of / read-only, the keys account's home, /home,
+# /tmp and /run (the local services' socket files; /var/run links to it) empty, its own process, network and user
+# spaces, and only $work/nav, $work/pr.git and a scratch folder seen (#1413 row 2; review of PR #1412).
 nav() { # <script> <args>
-  "$BWRAP" --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /home --tmpfs "$HOME" \
+  "$BWRAP" --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /home --tmpfs /run --tmpfs "$HOME" \
     --ro-bind "$BUN" "$BUN" --ro-bind "$work/nav" "$work/nav" --ro-bind "$work/pr.git" "$work/pr.git" --bind "$work/run" "$work/run" \
     --unshare-all --die-with-parent --new-session --chdir / --clearenv \
     --setenv PATH /usr/bin:/bin --setenv HOME "$work/run" --setenv TMPDIR "$work/run" --setenv GIT_DIR "$work/pr.git" \

@@ -692,27 +692,47 @@ test("review status runs main's code from GitHub, never from the shared mirror a
   expect(r.out).not.toContain("poisoned");
 });
 
-test("the gate code runs fenced: no keys, no network, no /home (#1413 row 2)", () => {
-  // A stand-in bun that reports what it can reach, as the tier line, so the status note carries it.
-  const probe = join(dir, "probe-bun");
-  writeFileSync(probe, `#!/bin/bash
+test("the gate code runs fenced: no keys, no sockets, no network, no /home (#1413 row 2, review of PR #1412)", () => {
+  // The keys account's home is not under /tmp or /home here, as /var/lib/navi-keys is not, so only the fence's
+  // tmpfs over HOME hides it: the probe sees the keys if that line goes.
+  const keysHome = mkdtempSync("/var/tmp/navigator-gh-app-keys-");
+  try {
+    const keysState = join(keysHome, "gh-app");
+    mkdirSync(keysState, { recursive: true });
+    for (const name of ["app.pem", "reviewer.pem"]) {
+      writeFileSync(join(keysState, name), readFileSync(testKey));
+      chmodSync(join(keysState, name), 0o600);
+    }
+    // A stand-in bun that reports what it can reach, as the tier line, so the status note carries it. The work
+    // folder's key file (git_with_key writes it there) and the two .pem keys are looked for by name.
+    const probe = join(dir, "probe-bun");
+    writeFileSync(probe, `#!/bin/bash
 seen=
-[ -e "${keyFile}" ] && seen+=" key"
-[ -e "${reviewerKey}" ] && seen+=" reviewer-key"
-[ -n "$(ls -A "${state}" 2>/dev/null | grep -v '^work\\.')" ] && seen+=" state"
+[ -n "$(find "${keysHome}" \\( -name key -o -name '*.pem' \\) 2>/dev/null | head -1)" ] && seen+=" keys"
 [ -n "$(ls -A /home 2>/dev/null)" ] && seen+=" home"
+[ -n "$(find /run /var/run /tmp -type s 2>/dev/null | head -1)" ] && seen+=" sockets"
 getent hosts github.com >/dev/null 2>&1 && seen+=" network"
 [ -n "$(env | grep -v -e '^PATH=' -e '^HOME=' -e '^TMPDIR=' -e '^GIT_DIR=' -e '^BUN_RUNTIME_TRANSPILER_CACHE_PATH=' -e '^PWD=' -e '^SHLVL=' -e '^_=')" ] && seen+=" env"
 echo "skip: probe saw:\${seen:- nothing}"
 `);
-  chmodSync(probe, 0o755);
-  const probed = join(dir, "gh-app-probe");
-  writeFileSync(probed, readFileSync(SCRIPT, "utf8").replace(`\nBUN=${process.execPath}\n`, `\nBUN=${probe}\n`));
-  chmodSync(probed, 0o755);
-  pr77([{ filename: "scripts/vm/gh-app" }], []);
-  const r = status(probed);
-  expect(r.err).toBe("");
-  expect(r.out).toBe(`review status posted on ${SHA}: no review needed: probe saw: nothing\n`);
+    chmodSync(probe, 0o755);
+    const probed = join(dir, "gh-app-probe");
+    const source = readFileSync(SCRIPT, "utf8");
+    if (!source.includes(`\nHOME=${home}\n`)) throw new Error("the test copy's HOME line changed");
+    writeFileSync(probed, source.replace(`\nBUN=${process.execPath}\n`, `\nBUN=${probe}\n`).replace(`\nHOME=${home}\n`, `\nHOME=${keysHome}\n`));
+    chmodSync(probed, 0o755);
+    pr77([{ filename: "scripts/vm/gh-app" }], []);
+    const r = status(probed);
+    expect(r.err).toBe("");
+    expect(r.out).toBe(`review status posted on ${SHA}: no review needed: probe saw: nothing\n`);
+    // The probe can see each of these from outside the fence, so "nothing" is the fence's doing.
+    const outside = Bun.spawnSync([probe], { env: { PATH: "/usr/bin:/bin" } }).stdout.toString();
+    expect(outside).toContain(" keys");
+    expect(outside).toContain(" home");
+    expect(outside).toContain(" sockets");
+  } finally {
+    rmSync(keysHome, { recursive: true, force: true });
+  }
 });
 
 test("review status takes a repo and a PR number only; the old commit-id form is refused, and nothing runs", () => {
