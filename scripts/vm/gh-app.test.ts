@@ -696,6 +696,7 @@ test("the gate code runs fenced: no keys, no sockets, no network, no /home (#141
   // The keys account's home is not under /tmp or /home here, as /var/lib/navi-keys is not, so only the fence's
   // tmpfs over HOME hides it: the probe sees the keys if that line goes.
   const keysHome = mkdtempSync("/var/tmp/navigator-gh-app-keys-");
+  let sock: ReturnType<typeof Bun.listen> | undefined;
   try {
     const keysState = join(keysHome, "gh-app");
     mkdirSync(keysState, { recursive: true });
@@ -711,7 +712,7 @@ seen=
 [ -n "$(find "${keysHome}" \\( -name key -o -name '*.pem' \\) 2>/dev/null | head -1)" ] && seen+=" keys"
 [ -n "$(ls -A /home 2>/dev/null)" ] && seen+=" home"
 [ -n "$(find /run /var/run /tmp -type s 2>/dev/null | head -1)" ] && seen+=" sockets"
-getent hosts github.com >/dev/null 2>&1 && seen+=" network"
+[ -n "$(awk -F: 'NR>2 && $1 !~ /^ *lo$/' /proc/net/dev)" ] && seen+=" network"
 [ -n "$(env | grep -v -e '^PATH=' -e '^HOME=' -e '^TMPDIR=' -e '^GIT_DIR=' -e '^BUN_RUNTIME_TRANSPILER_CACHE_PATH=' -e '^PWD=' -e '^SHLVL=' -e '^_=')" ] && seen+=" env"
 echo "skip: probe saw:\${seen:- nothing}"
 `);
@@ -721,6 +722,9 @@ echo "skip: probe saw:\${seen:- nothing}"
     if (!source.includes(`\nHOME=${home}\n`)) throw new Error("the test copy's HOME line changed");
     writeFileSync(probed, source.replace(`\nBUN=${process.execPath}\n`, `\nBUN=${probe}\n`).replace(`\nHOME=${home}\n`, `\nHOME=${keysHome}\n`));
     chmodSync(probed, 0o755);
+    // A socket file of the test's own under /tmp, so the outside check never rests on the machine's services
+    // (review of PR #1412, fix round). The network check reads the network cards, not a name lookup that hiding /run breaks.
+    sock = Bun.listen({ unix: join(dir, "probe.sock"), socket: { data() {} } });
     pr77([{ filename: "scripts/vm/gh-app" }], []);
     const r = status(probed);
     expect(r.err).toBe("");
@@ -730,7 +734,10 @@ echo "skip: probe saw:\${seen:- nothing}"
     expect(outside).toContain(" keys");
     expect(outside).toContain(" home");
     expect(outside).toContain(" sockets");
+    expect(outside).toContain(" network");
   } finally {
+    sock?.stop(true);
+    rmSync(join(dir, "probe.sock"), { force: true });
     rmSync(keysHome, { recursive: true, force: true });
   }
 });
