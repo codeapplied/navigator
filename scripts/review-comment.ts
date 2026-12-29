@@ -369,7 +369,7 @@ if (import.meta.main) {
       if (missing.length) throw new Error(`the built comment misses: ${missing.join("; ")}`);
       // The typed tier, checked against the reviewer runs Claude Code saved for this PR and head (#1407).
       const skipped: string[] = [];
-      const runs = runsCheck(runsDirs().flatMap((d) => readRuns(d, skipped)), pr, head, tierOf(tier), opt(args, "--base"));
+      const runs = runsCheck(runsDirs().flatMap((d) => readRuns(d, skipped, pr)), pr, head, tierOf(tier), opt(args, "--base"));
       const skips = skipped.length ? `; skipped: ${skipped.join("; ")}` : "";
       if (!runs.ok) throw new Error(runs.why + skips);
       console.error(runs.note + skips);

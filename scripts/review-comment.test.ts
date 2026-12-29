@@ -647,8 +647,8 @@ test("runs (review of PR #1419): a cut-off finished run is a slip a redo clears;
   const runs = readRuns(dir, skipped);
   expect(runs.some((x) => x.id === "w3" || x.id === "w4")).toBe(false);
   expect(skipped).toEqual([
-    "the spec finder run w3 (finished, its brief half-written: no review line, so not this round's)",
-    "the code finder run w4 (finished, its brief half-written: no review line, so not this round's)",
+    "the spec finder run w3 (finished, its brief half-written: its round can't be read)",
+    "the code finder run w4 (finished, its brief half-written: its round can't be read)",
   ]);
   expect(runsCheck(runs, 1408, E1408, "opus").ok).toBe(true);
   // code-3: an unfinished run whose cut line was not a brief is not called a half-written brief
@@ -671,13 +671,27 @@ test("runs (fix review of PR #1419, round 2): which finished cut-off runs are sk
   const skipped: string[] = [];
   fin("v1", att + '\n{"parentUuid":null,"isSidechain":true,"userType":"external","cwd":"/ho');
   readRuns(dir, skipped);
-  expect(skipped).toEqual(["the spec finder run v1 (finished, its brief half-written: no review line, so not this round's)"]);
+  expect(skipped).toEqual(["the spec finder run v1 (finished, its brief half-written: its round can't be read)"]);
   // find 2: a cut line that shows it is not a brief, with no brief anywhere, stops loudly
   fin("v1", att + '\n{"type":"assistant","timest');
   expect(() => readRuns(dir)).toThrow("has no brief with a time");
   // find 5: a cut brief that already shows its review line may be this round's: stop, never skip
   fin("v1", att + '\n{"type":"user","message":{"content":"review: PR #1408 head ');
-  expect(() => readRuns(dir)).toThrow("has its brief cut off after its review line");
+  expect(() => readRuns(dir, [], 1408)).toThrow("may still be the review line of PR #1408");
+  // round 3: another PR's cut brief, even with its number in full, is skipped; so is one cut before its number if it can't be this PR's
+  fin("v1", att + '\n{"type":"user","message":{"content":"review: PR #999 head ');
+  expect(readRuns(dir, [], 1408).some((r) => r.id === "v1")).toBe(false);
+  // ...but a brief cut inside the first words, or inside this PR's number, may be this PR's: stop
+  fin("v1", att + '\n{"type":"user","message":{"content":"review: PR ');
+  expect(() => readRuns(dir, [], 1408)).toThrow("may still be the review line");
+  fin("v1", att + '\n{"type":"user","message":{"content":"review: PR #14');
+  expect(() => readRuns(dir, [], 1408)).toThrow("may still be the review line");
+  // a cut line of another kind (system, progress) is no brief: stop
+  fin("v1", att + '\n{"type":"system","timest');
+  expect(() => readRuns(dir, [], 1408)).toThrow("has no brief with a time");
+  // a type cut inside its own word is still a possible brief
+  fin("v1", att + '\n{"type":"us');
+  expect(readRuns(dir, [], 1408).some((r) => r.id === "v1")).toBe(false);
   // find 4: a cut-off run ends at its file's last-changed time, not at its last readable line
   const brief = '{"type":"user","timestamp":"2026-12-29T10:00:00Z","message":{"content":"review: PR #9 head ' + D1406 + ' full"}}';
   fin("v1", brief + '\n{"type":"assist');
