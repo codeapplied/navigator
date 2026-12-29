@@ -74,7 +74,7 @@ first=$(all | sed -n "$((row + 1))p")
 fresh() { all | tail -n +"$((row + 1))" | awk -v first="$first" 'NR == 1 && $0 == first { next } NF'; }
 say() { printf '%s: %s\n' "$1" "$(printf '%s' "$2" | cut -c1-200)"; exit 0; }
 
-prev= told=
+prev= told= toldtext=
 while [ "$SECONDS" -lt "$max" ]; do
   sleep "$every"
   kill -0 "$waiter" 2>/dev/null || { echo signal; exit 0; }
@@ -86,10 +86,11 @@ while [ "$SECONDS" -lt "$max" ]; do
   [ -z "$line" ] || say error "$line"
   last=$(tail -1 "$work/new")
   # A prompt is told once per place on screen: the same words asked again sit on a later line, so they count as new.
+  [ "$last" = "$toldtext" ] || told=   # the prompt left the screen (a clear, a redraw): when it comes back it prints again
   key="$(wc -l <"$work/new"):$last"
   if [ -n "$last" ] && [ "$last" = "$prev" ] && [[ "$last" =~ (\?|\[[yY]/[nN]\]|:|\(END\))$ ]]; then
     if [ "$stream" = 1 ]; then
-      [ "$key" = "$told" ] || { printf 'question: %s\n' "$(printf '%s' "$last" | cut -c1-200)"; told=$key; }
+      [ "$key" = "$told" ] || { printf 'question: %s\n' "$(printf '%s' "$last" | cut -c1-200)"; told=$key; toldtext=$last; }
     else
       say question "$last"
     fi
