@@ -33,7 +33,7 @@
 
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { inside, sessions } from "./worktrees";
+import { inside, liveClaimOn, sessions } from "./worktrees";
 
 const HOME = process.env.HOME ?? "/home/joy";
 const env = process.env;
@@ -55,6 +55,7 @@ export interface Facts {
   onlyHere: number; // commits on no GitHub branch and not in main, even by patch
   offMain: number; // commits not in main, even by patch (GitHub may hold them on the branch)
   chat: string | null; // a live Claude chat started in the worktree
+  guard?: boolean; // the work guard's claim on the worktree is held by a running chat
   claim: { pr: number; issue: number | null } | null; // an open PR on this branch
   prsUnknown?: boolean; // GitHub's open PRs couldn't be read
 }
@@ -62,7 +63,7 @@ export interface Facts {
 // The rules (#1001; drafted in #1000's prototype and kept by #998 D6), first match wins:
 //
 //  blocked       the repo's main branch or folder: never cleared
-//  blocked       a live chat is in the worktree: someone is working there
+//  blocked       a live chat is in the worktree, or the work guard's claim on it is live: someone is working there
 //  blocked       open PRs couldn't be read: a claim can't be ruled out, so nothing is cleared (fails safe)
 //  blocked       an open PR on the branch claims an issue other than the owner's (#938): another chat holds it
 //  blocked       files not committed (git status lists them): only on this VM
@@ -79,6 +80,7 @@ export function verdict(f: Facts, owner: number | null = null): { verdict: Verdi
   const blocked: string[] = [];
   if (f.main) blocked.push("the repo's main: never cleared");
   if (f.chat !== null) blocked.push(`a live chat is in it (${f.chat || "unnamed"})`);
+  if (f.guard) blocked.push("the work guard's claim on it is live: a running chat holds it");
   if (f.prsUnknown) blocked.push("GitHub's open PRs couldn't be read, so a claim can't be ruled out");
   if (f.claim && !(owner !== null && (f.claim.issue === owner || f.issue === owner))) blocked.push(`open PR #${f.claim.pr} holds its claim`);
   if (f.unsaved.length) blocked.push(`${f.unsaved.length} file(s) not committed: ${f.unsaved.slice(0, 3).join(", ")}${f.unsaved.length > 3 ? ", …" : ""}`);
@@ -124,10 +126,11 @@ export function worktreesOf(repo: string): { path: string; branch: string; main:
 // Git-ignored files in a worktree, rebuildable ones left out, each shown as its outermost folder that holds no
 // tracked file ("dir/"), or as itself when it sits beside tracked files. Not cut to the top level: #1394's
 // leftovers read ".claude/", which told the job seeker nothing and copied the whole tracked .claude/ aside.
-export function ignoredIn(wt: string): string[] {
+// null when git can't list them: factsOf turns that into a block, never into "nothing ignored".
+export function ignoredIn(wt: string): string[] | null {
   const r = git(wt, "ls-files", "-z", "--others", "--ignored", "--exclude-standard");
   const t = git(wt, "ls-files", "-z");
-  if (!r.ok || !t.ok) return [];
+  if (!r.ok || !t.ok) return null;
   const trackedDirs = new Set<string>([""]);
   for (const f of t.out.split("\0").filter(Boolean)) for (let i = f.indexOf("/"); i >= 0; i = f.indexOf("/", i + 1)) trackedDirs.add(f.slice(0, i));
   const shown = r.out.split("\0").filter(Boolean).filter((f) => !/(^|\/)(node_modules|\.venv)\//.test(f)).map((f) => {
@@ -194,15 +197,19 @@ export function factsOf(repo: string, branch: string, prs: OpenPr[] | null): Fac
   const st = wt ? git(wt.path, "status", "--porcelain", "-uall") : { ok: true, out: "" };
   const pr = prs?.find((p) => p.headRefName === branch) ?? null;
   const chat = wt ? sessions().find((s) => s.cwd && inside(s.cwd, wt.path)) ?? null : null;
+  const ignored = wt ? ignoredIn(wt.path) : [];
+  const unsaved = st.ok ? st.out.split("\n").filter(Boolean).map((l) => l.slice(3)) : ["(git status failed)"];
+  if (ignored === null) unsaved.push("(git-ignored files couldn't be read)");
   return {
     branch,
     main: branch === "main" || !!wt?.main,
     worktree: wt?.path ?? null,
     issue: issueOf(branch),
-    unsaved: st.ok ? st.out.split("\n").filter(Boolean).map((l) => l.slice(3)) : ["(git status failed)"],
-    ignored: wt ? ignoredIn(wt.path) : [],
+    unsaved,
+    ignored: ignored ?? [],
     ...commitsOf(repo, branch),
     chat: chat ? chat.name : null,
+    guard: wt ? liveClaimOn(wt.path) : false,
     claim: pr ? { pr: pr.number, issue: pr.closingIssuesReferences?.[0]?.number ?? issueOf(pr.headRefName) } : null,
     prsUnknown: prs === null,
   };

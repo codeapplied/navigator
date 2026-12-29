@@ -115,6 +115,13 @@ export function claimOf(folder: string, claims: Record<string, { session: string
   return liveSessions.has(c.session) ? "live" : "gone";
 }
 
+// The work guard's claim on a .claude/worktrees folder is held by a running chat (clear.ts blocks on it, #1394).
+export function liveClaimOn(path: string): boolean {
+  if (!dirname(path).endsWith("/.claude/worktrees")) return false;
+  const claims = readJson<Record<string, { session: string }>>(CLAIMS, {});
+  return claimOf(basename(path), claims, new Set(sessions().map((s) => s.id))) === "live";
+}
+
 export function size(b: number | null): string {
   if (b === null) return "…";
   const MB = 1024 ** 2;

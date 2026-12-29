@@ -118,7 +118,7 @@ chmodSync(join(bin, "gh-app"), 0o755);
 const ENV = {
   PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, NAVI_CLEAR_REPOS: repo, NAVI_CLEAR_DIR: bundles,
   NAVI_CLEAR_MIRRORS: mirrors, NAVI_CLEAR_PRS: prs, NAVI_CLEAR_MERGED: join(dir, "merged.json"), NAVI_CLEAR_WT: join(home, "claude-wt"), NAVI_WT_SESSIONS: join(home, "sessions"),
-  GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t",
+  NAVI_WT_CLAIMS: join(home, "claims.json"), GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t",
 };
 const sh = (cwd: string, ...a: string[]) => {
   const p = Bun.spawnSync(a, { cwd, env: ENV, stdout: "pipe", stderr: "pipe" });
@@ -259,6 +259,21 @@ test("a live chat in the worktree blocks it", () => {
   const r = cli("clear", repo, "issue-15-live");
   expect(r.code).toBe(1);
   expect(r.out).toContain("a live chat is in it (15-live)");
+});
+
+test("the work guard's live claim blocks it, even with the PR merged; a gone one does not (#1394)", () => {
+  addWt("issue-18-guarded");
+  writeFileSync(join(home, "sessions", "1.json"), JSON.stringify({ pid: process.pid, sessionId: "s-live", name: "elsewhere", cwd: repo }));
+  writeFileSync(join(home, "claims.json"), JSON.stringify({ "issue-18-guarded": { session: "s-live" } }));
+  expect(cli("clear", repo, "issue-18-guarded").out).toContain("the work guard's claim on it is live");
+  expect(existsSync(wtOf("issue-18-guarded"))).toBe(true);
+  writeFileSync(join(home, "claims.json"), JSON.stringify({ "issue-18-guarded": { session: "s-ended" } }));
+  expect(cli("clear", repo, "issue-18-guarded").code).toBe(0);
+});
+
+test("git-ignored files that can't be read block it, never read as none (#1394)", () => {
+  expect(v({ worktree: "/w/x", unsaved: ["(git-ignored files couldn't be read)"] })).toBe("blocked");
+  expect(v({ worktree: "/w/x", guard: true })).toBe("blocked");
 });
 
 test("an open PR claims it: blocked for others, cleared for its own issue's /exit (--owner)", () => {
