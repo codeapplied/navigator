@@ -15,7 +15,10 @@
 // Claude's how-picks (#1407 D2): a heavier model passes, a lighter one stops; the model comes from the reply lines,
 // not the alias; a redo after a slip counts, and the slipped run is named. Also Claude's: a model family this file
 // can't rank (not haiku, sonnet or opus) is a slip; a reviewer run whose files can't be read stops the build, since
-// it may be the round's; the checker counts only when it started after each finder it judged had ended (#1410).
+// it may be the round's, except a run still being written (no .jsonl yet and not finished, or a broken last line);
+// the checker counts only when it started after every run of each finder in the round had ended, the newest of
+// each being good (#1410, review of PR #1408 finding 2). A run starts at its brief, the first "user" line: the
+// attachment lines before it carry the main chat's older time (review of PR #1408, finding 1).
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Tier } from "../review-comment";
@@ -31,8 +34,8 @@ const FINDERS: Record<Tier, string[]> = { spec: [SPEC], sonnet: [CODE, SPEC], op
 const TIER_FAMILY: Record<Tier, string> = { spec: "sonnet", sonnet: "sonnet", opus: "opus" };
 const FAMILIES = ["haiku", "sonnet", "opus"]; // lightest first
 
-// line: the brief's review line, read; null when the brief doesn't open with one. start, end: the first and last
-// line's time, in ms.
+// line: the brief's review line, read; null when the brief doesn't open with one. start: the brief's time; end: the
+// last line's time, in ms.
 export type Line = { pr: number; head: string; base?: string };
 export type Run = { id: string; type: string; finished: boolean; models: string[]; line: Line | null; start: number; end: number };
 
@@ -50,8 +53,10 @@ export function lineOf(lines: any[]): Line | null {
   return m ? { pr: Number(m[1]), head: m[2], ...(m[3] && { base: m[3] }) } : null;
 }
 
-// Every reviewer run in a folder. Other agents (Explore and the rest) are skipped; a reviewer run with a missing or
-// unreadable half, or a line with no time, stops loudly.
+// Every reviewer run in a folder. Other agents (Explore and the rest) are skipped, and so is a reviewer run not yet
+// finished whose .jsonl isn't there yet. A broken last line is dropped, since a run still writing may leave one; a
+// missing .jsonl of a finished run, a broken meta file, a broken brief or middle line, or a brief with no time stops
+// loudly.
 export function readRuns(dir: string): Run[] {
   if (!existsSync(dir)) fail(`no saved reviewer runs: ${dir} is missing, so the review's agents can't be checked`);
   const runs: Run[] = [];
@@ -67,16 +72,25 @@ export function readRuns(dir: string): Run[] {
     if (![CODE, SPEC, CHECK].includes(meta?.agentType)) continue;
     const jsonl = join(dir, `agent-${m[1]}.jsonl`);
     const what = `${LABEL[meta.agentType]} run ${m[1]}`;
-    let lines: any[];
+    if (!existsSync(jsonl) && meta.finished !== true) continue;
+    let raw: string[] = [];
     try {
-      lines = readFileSync(jsonl, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
+      raw = readFileSync(jsonl, "utf8").split("\n").filter((l) => l.trim());
     } catch {
       fail(`can't read ${jsonl}, the run file of ${what}`);
     }
-    const times = lines!.map((l) => Date.parse(l?.timestamp)).filter((t) => !Number.isNaN(t));
-    if (!times.length) fail(`${jsonl}, the run file of ${what}, has no line with a time`);
-    const models = lines!.filter((l) => l?.type === "assistant").map((l) => String(l?.message?.model ?? ""));
-    runs.push({ id: m[1], type: meta.agentType, finished: meta.finished === true, models, line: lineOf(lines!), start: Math.min(...times), end: Math.max(...times) });
+    const lines = raw.flatMap((l, i) => {
+      try {
+        return [JSON.parse(l)];
+      } catch {
+        return i === raw.length - 1 && i > 0 ? [] : fail(`can't read line ${i + 1} of ${jsonl}, the run file of ${what}`);
+      }
+    });
+    const brief = Date.parse(lines.find((l) => l?.type === "user")?.timestamp);
+    if (Number.isNaN(brief)) fail(`${jsonl}, the run file of ${what}, has no brief with a time`);
+    const times = lines.map((l) => Date.parse(l?.timestamp)).filter((t) => !Number.isNaN(t));
+    const models = lines.filter((l) => l?.type === "assistant").map((l) => String(l?.message?.model ?? ""));
+    runs.push({ id: m[1], type: meta.agentType, finished: meta.finished === true, models, line: lineOf(lines), start: brief, end: Math.max(...times) });
   }
   return runs;
 }
@@ -91,8 +105,9 @@ const familyOf = (model: string) => model.match(/^claude-(haiku|sonnet|opus)-/)?
 export type RunsCheck = { ok: true; note: string } | { ok: false; why: string };
 
 // Each finder the tier runs needs a finished run of this round with every reply on the tier's model family or a
-// heavier one, and so does the checker, which must also have started after one such run of each finder had ended.
-// Every run that falls short is named.
+// heavier one, and so does the checker. The checker must also have started after every run of each finder in the
+// round had ended, and the newest run of each finder must be a good one: the checker judged those reports. Every run
+// that falls short is named.
 export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, base?: string): RunsCheck {
   const round = roundOf(runs, pr, head, base);
   const at = `PR #${pr} at ${head.slice(0, 7)}${base ? ` (a fix review from ${base.slice(0, 7)})` : " (a full review)"}`;
@@ -123,13 +138,15 @@ export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, bas
   const missing = [...finders, CHECK].filter((t) => !good.some((r) => r.type === t));
   if (missing.length)
     return { ok: false, why: `the ${tier} review of ${at} needs ${missing.map((t) => LABEL[t]).join(" and ")} on ${TIER_FAMILY[tier]} or heavier, finished, and the saved runs show none${ran}: run it again on the ${tier} tier's model` };
-  // The checker judges the finders' reports, so it must start after a good run of each finder has ended.
-  for (const c of good.filter((r) => r.type === CHECK).sort((a, b) => b.start - a.start)) {
-    const before = finders.map((t) => good.filter((r) => r.type === t && r.end <= c.start).sort((a, b) => b.end - a.end)[0]);
-    if (before.every(Boolean))
-      return { ok: true, note: `runs checked for the ${tier} review of ${at}: ${named([...before, c])}${slips.length ? `; redone after a slip: ${slips.join("; ")}` : ""}` };
-  }
-  return { ok: false, why: `the ${tier} review of ${at} has no checker run that started after a good run of ${finders.map((t) => LABEL[t]).join(" and ")} had ended, so no checker judged those finds${ran}: run the checker again` };
+  // The checker judges the finders' newest reports, so it must start after every finder run has ended.
+  const newest = finders.map((t) => round.filter((r) => r.type === t).sort((a, b) => b.end - a.end)[0]);
+  const stale = newest.filter((r) => !good.includes(r));
+  if (stale.length)
+    return { ok: false, why: `the newest run of ${stale.map((r) => `${LABEL[r.type]} (${r.id})`).join(" and ")} in the ${tier} review of ${at} is not a good one${ran}, and the checker judged that report: run that finder again on the ${tier} tier's model, then the checker` };
+  const ended = Math.max(...newest.map((r) => r.end));
+  const c = good.filter((r) => r.type === CHECK && r.start >= ended).sort((a, b) => b.start - a.start)[0];
+  if (c) return { ok: true, note: `runs checked for the ${tier} review of ${at}: ${named([...newest, c])}${slips.length ? `; redone after a slip: ${slips.join("; ")}` : ""}` };
+  return { ok: false, why: `the ${tier} review of ${at} has no checker run that started after every run of ${finders.map((t) => LABEL[t]).join(" and ")} had ended, so no checker judged their newest finds${ran}: run the checker again (a finder asked a follow-up after the checker started counts as ending then: never resume a finder once the checker is dispatched)` };
 }
 
 // This chat's saved runs folders: ~/.claude/projects/*/<session id>/subagents/ (the start folder's name is Claude

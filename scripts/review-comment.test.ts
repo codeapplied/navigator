@@ -11,6 +11,7 @@ import { CHECK, CODE, lineOf, readRuns, roundOf, runsCheck, runsDirs, SPEC, type
 const FIX = join(import.meta.dir, "review/fixtures");
 const D1406 = "d1edc72856bf4f76504cdf562a607ee027e5f791";
 const A1402 = "a293e5164da3fdb902021a8eaf92d919adbc80d6";
+const E1408 = "ee715c445fe681d2699a73aec33a976ef6394166";
 const SID = "00000000-test-1407";
 // A fake HOME whose one project folder holds a fixture's runs as session SID's subagents, so the command line finds
 // them the way it finds a live chat's, and no test reads this chat's own runs.
@@ -213,7 +214,7 @@ test("gate: a held finding needs a stamp on the reviewed head; kept or chose set
   // the fix commits moved the head: a stamp alone never carries the review there (#1339 D1)
   const fixes = stamp(536, ["1 fixed abc1234", "2 fixed abc1234"], date, H2);
   const stale = gate(536, H2, [review, fixes]);
-  expect(!stale.ok && stale.why).toContain("the review covers 0123456, but PR #536's head is fedcba9: the commits after it need a review (a fix review: review-comment.ts build --base 0123456");
+  expect(!stale.ok && stale.why).toContain(`the review covers 0123456, but PR #536's head is fedcba9: the commits after it need a review (a fix review: review-comment.ts build --base ${H})`);
 });
 
 // #1339 D1 (the job seeker, 2026-12-28: "yes, C with the cap"): a fix review reads only the commits since the last review.
@@ -437,7 +438,7 @@ test("runs (#1410): a checker that started before a finder's run ended judged no
   const slip: Run = { ...code, id: "slipped", models: ["claude-sonnet-5-5"] };
   const redo: Run = { ...code, id: "redo", start: checker.start + 1, end: checker.start + 2 };
   const stale = runsCheck([slip, redo, ...real.filter((r) => r !== code)], 1406, D1406, "opus");
-  expect(!stale.ok && stale.why).toContain("has no checker run that started after a good run of the code finder and the spec finder had ended");
+  expect(!stale.ok && stale.why).toContain("has no checker run that started after every run of the code finder and the spec finder had ended");
   expect(!stale.ok && stale.why).toContain("run the checker again");
   const again: Run = { ...checker, id: "checker2", start: redo.end + 1, end: redo.end + 2 };
   const fresh = runsCheck([slip, redo, ...real.filter((r) => r !== code), again], 1406, D1406, "opus");
@@ -457,7 +458,7 @@ test("runs (#1407): an unfinished, empty or unknown-model run never counts, and 
   expect(!empty.ok && empty.why).toContain("has no reply");
   const odd = only({ ...code, models: ["<synthetic>"] });
   expect(!odd.ok && odd.why).toContain("answered on '<synthetic>', a model this check can't rank");
-  const redone = runsCheck([{ ...code, id: "synth", models: ["claude-opus-5-5", "<synthetic>"] }, ...real], 1406, D1406, "opus");
+  const redone = runsCheck([{ ...code, id: "synth", models: ["claude-opus-5-5", "<synthetic>"], end: code.end - 1 }, ...real], 1406, D1406, "opus");
   expect(redone.ok && redone.note).toContain("redone after a slip: the code finder run synth answered on '<synthetic>'");
 });
 
@@ -471,7 +472,7 @@ test("runs (#1407): a missing folder, a run with no .jsonl, a broken line or no 
   writeFileSync(join(dir, "agent-x2.jsonl"), '{"type":"user","message":{"content":"PR #1"}}\n{"type":"assist');
   expect(() => readRuns(dir)).toThrow("the run file of the checker run x2");
   writeFileSync(join(dir, "agent-x2.jsonl"), '{"type":"user","message":{"content":"PR #1"}}\n');
-  expect(() => readRuns(dir)).toThrow("has no line with a time");
+  expect(() => readRuns(dir)).toThrow("has no brief with a time");
   writeFileSync(join(dir, "agent-x2.jsonl"), '{"type":"user","timestamp":"2026-12-29T00:00:00Z","message":{"content":"PR #1"}}\n');
   expect(readRuns(dir)).toHaveLength(1);
   writeFileSync(join(dir, "agent-x3.meta.json"), "{not json");
@@ -510,4 +511,48 @@ test("build (#1407): a typed tier or scope the saved runs don't back is exit 2 w
   });
   expect(noSession.exitCode).toBe(2);
   expect(noSession.stderr.toString()).toContain("CLAUDE_CODE_SESSION_ID is not set");
+});
+
+test("runs (PR #1408 review, finding 1): a real run's start is its brief, not the older attachment line before it", () => {
+  const runs = readRuns(join(FIX, "runs-pr-1408"));
+  expect(runs).toHaveLength(3);
+  // every live run opens with an attachment line stamped 10:32:42, the main chat's time, before any of them began
+  for (const r of runs) expect(new Date(r.start).toISOString() > "2026-12-29T10:45").toBe(true);
+  const ok = runsCheck(runs, 1408, E1408, "opus");
+  expect(ok.ok && ok.note).toContain("the checker a4e732eae01f65976 on claude-opus-5-5");
+});
+
+test("runs (PR #1408 review, finding 2): the checker judged the newest finder runs, so each must be good and end first", () => {
+  const real = readRuns(join(FIX, "runs-pr-1408"));
+  const code = real.find((r) => r.type === CODE)!;
+  const checker = real.find((r) => r.type === CHECK)!;
+  // a good run, then a lighter rerun, then the checker: the checker read the light report
+  const light: Run = { ...code, id: "light", models: ["claude-sonnet-5-5"], end: code.end + 1 };
+  const r1 = runsCheck([...real, light], 1408, E1408, "opus");
+  expect(!r1.ok && r1.why).toContain("the newest run of the code finder (light)");
+  expect(!r1.ok && r1.why).toContain("run that finder again on the opus tier's model, then the checker");
+  // a second good run ending after the checker started: the checker never saw it
+  const late: Run = { ...code, id: "late", start: checker.start + 1, end: checker.start + 2 };
+  const r2 = runsCheck([...real, late], 1408, E1408, "opus");
+  expect(!r2.ok && r2.why).toContain("never resume a finder once the checker is dispatched");
+});
+
+test("runs (PR #1408 review, finding 3): a run still being written is skipped or kept; a finished one missing its file stops", () => {
+  const dir = temp();
+  cpSync(join(FIX, "runs-pr-1408"), dir, { recursive: true });
+  // another agent starting now: its meta file, no .jsonl yet, not finished
+  writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
+  // one still writing: a broken last line
+  const brief = '{"type":"user","timestamp":"2026-12-29T11:00:00Z","message":{"content":"review: PR #9 head ' + D1406 + ' full"}}';
+  writeFileSync(join(dir, "agent-z2.meta.json"), JSON.stringify({ agentType: SPEC, finished: false }));
+  writeFileSync(join(dir, "agent-z2.jsonl"), brief + '\n{"type":"assist');
+  const runs = readRuns(dir);
+  expect(runs.map((r) => r.id).sort()).toEqual(["a4e732eae01f65976", "a8c8587348fad3470", "ae504cb7ade51df94", "z2"]);
+  expect(runsCheck(runs, 1408, E1408, "opus").ok).toBe(true);
+  // a broken middle line is not a run still writing
+  writeFileSync(join(dir, "agent-z2.jsonl"), brief + '\n{"type":"assist\n{"type":"user","timestamp":"2026-12-29T11:00:01Z"}');
+  expect(() => readRuns(dir)).toThrow("can't read line 2 of");
+  writeFileSync(join(dir, "agent-z2.jsonl"), brief + "\n");
+  writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: true }));
+  expect(() => readRuns(dir)).toThrow("the run file of the code finder run z1");
 });

@@ -25,8 +25,8 @@
 //      'review: PR #<pr> head <sha> full' (or 'base <sha>', the same as --base) (#1407, #1410, scripts/review/runs.ts):
 //      no run found, an unreadable one, a missing agent, a lighter model or a checker older than its finders exits 2,
 //      and the runs it used go to stderr. The session's runs are found from CLAUDE_CODE_SESSION_ID and HOME.
-// Post with: build into scratch/review-<pr>-comment.md, then, only once build has exited 0 (gh-app review takes
-//      --body only, no --body-file),
+// Post with: build into scratch/review-<pr>-comment.md, then, only once build has exited 0 (docs/agents/github.md,
+//      Bodies, for why not --body-file),
 //      /home/joy/.local/bin/gh-app review gh pr comment <pr> --body "$(cat scratch/review-<pr>-comment.md)"
 import { readRuns, runsCheck, runsDirs } from "./review/runs";
 
@@ -315,7 +315,7 @@ export function gate(pr: number, head: string, tier: Tier, bodies: string[]): Ga
   if (!reviews.length) return { ok: false, why: `PR #${pr} has no review comment bound to a commit (its last line '<!-- review pr=${pr} head=<sha> ... -->')` };
   let cur = reviews[reviews.length - 1];
   if (cur.m.head !== head)
-    return { ok: false, why: `the review covers ${short(cur.m.head)}, but PR #${pr}'s head is ${short(head)}: the commits after it need a review (a fix review: review-comment.ts build --base ${short(cur.m.head)}…)` };
+    return { ok: false, why: `the review covers ${short(cur.m.head)}, but PR #${pr}'s head is ${short(head)}: the commits after it need a review (a fix review: review-comment.ts build --base ${cur.m.head})` };
   // Each review is answered only by the stamps posted after it and before the next review in the chain (#1386 row 13).
   // On the newest review, kept or chose on its own head settle. On an earlier link, any verb settles on the head of the
   // fix review that read the fix (row 14), and kept or chose on the link's own head.
