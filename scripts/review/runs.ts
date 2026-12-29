@@ -15,9 +15,10 @@
 // Claude's how-picks (#1407 D2): a heavier model passes, a lighter one stops; the model comes from the reply lines,
 // not the alias; a redo after a slip counts, and the slipped run is named. Also Claude's: a model family this file
 // can't rank (not haiku, sonnet or opus) is a slip; a reviewer run whose files can't be read stops the build, since
-// it may be the round's, except a run still being written (no .jsonl yet and not finished, or a broken last line);
-// the checker counts only when it started after every run of each finder in the round had ended, the newest of
-// each being good (#1410, review of PR #1408 finding 2). A run starts at its brief, the first "user" line: the
+// it may be the round's, except an unfinished run still being written (no .jsonl or no brief yet, or a broken last
+// line), which is skipped and named, never silently (#1407 box 2; fix review of PR #1408, findings 1 and 3); the
+// newest run of each finder and of the checker must be good, and the checker must have started after every finder
+// run of the round had ended (#1410, review of PR #1408 finding 2, fix review finding 2). A run starts at its brief, the first "user" line: the
 // attachment lines before it carry the main chat's older time (review of PR #1408, finding 1).
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -53,11 +54,10 @@ export function lineOf(lines: any[]): Line | null {
   return m ? { pr: Number(m[1]), head: m[2], ...(m[3] && { base: m[3] }) } : null;
 }
 
-// Every reviewer run in a folder. Other agents (Explore and the rest) are skipped, and so is a reviewer run not yet
-// finished whose .jsonl isn't there yet. A broken last line is dropped, since a run still writing may leave one; a
-// missing .jsonl of a finished run, a broken meta file, a broken brief or middle line, or a brief with no time stops
-// loudly.
-export function readRuns(dir: string): Run[] {
+// Every reviewer run in a folder. Other agents (Explore and the rest) are skipped. An unfinished reviewer run still
+// being written is skipped or read without its broken last line, and named in `skipped`; on a finished run, a
+// missing .jsonl, a broken line anywhere or a brief with no time stops loudly, and so does a broken meta file.
+export function readRuns(dir: string, skipped: string[] = []): Run[] {
   if (!existsSync(dir)) fail(`no saved reviewer runs: ${dir} is missing, so the review's agents can't be checked`);
   const runs: Run[] = [];
   for (const f of readdirSync(dir).sort()) {
@@ -72,7 +72,11 @@ export function readRuns(dir: string): Run[] {
     if (![CODE, SPEC, CHECK].includes(meta?.agentType)) continue;
     const jsonl = join(dir, `agent-${m[1]}.jsonl`);
     const what = `${LABEL[meta.agentType]} run ${m[1]}`;
-    if (!existsSync(jsonl) && meta.finished !== true) continue;
+    const writing = meta.finished !== true;
+    if (!existsSync(jsonl) && writing) {
+      skipped.push(`${what} (unfinished, no run file yet)`);
+      continue;
+    }
     let raw: string[] = [];
     try {
       raw = readFileSync(jsonl, "utf8").split("\n").filter((l) => l.trim());
@@ -83,11 +87,19 @@ export function readRuns(dir: string): Run[] {
       try {
         return [JSON.parse(l)];
       } catch {
-        return i === raw.length - 1 && i > 0 ? [] : fail(`can't read line ${i + 1} of ${jsonl}, the run file of ${what}`);
+        if (writing && i === raw.length - 1 && i > 0) {
+          skipped.push(`${what} (unfinished, its last line half-written)`);
+          return [];
+        }
+        return fail(`can't read line ${i + 1} of ${jsonl}, the run file of ${what}`);
       }
     });
     const brief = Date.parse(lines.find((l) => l?.type === "user")?.timestamp);
-    if (Number.isNaN(brief)) fail(`${jsonl}, the run file of ${what}, has no brief with a time`);
+    if (Number.isNaN(brief)) {
+      if (!writing) fail(`${jsonl}, the run file of ${what}, has no brief with a time`);
+      skipped.push(`${what} (unfinished, no brief yet)`);
+      continue;
+    }
     const times = lines.map((l) => Date.parse(l?.timestamp)).filter((t) => !Number.isNaN(t));
     const models = lines.filter((l) => l?.type === "assistant").map((l) => String(l?.message?.model ?? ""));
     runs.push({ id: m[1], type: meta.agentType, finished: meta.finished === true, models, line: lineOf(lines), start: brief, end: Math.max(...times) });
@@ -106,8 +118,8 @@ export type RunsCheck = { ok: true; note: string } | { ok: false; why: string };
 
 // Each finder the tier runs needs a finished run of this round with every reply on the tier's model family or a
 // heavier one, and so does the checker. The checker must also have started after every run of each finder in the
-// round had ended, and the newest run of each finder must be a good one: the checker judged those reports. Every run
-// that falls short is named.
+// round had ended, and the newest run of each finder, and of the checker, must be a good one: the checker judged
+// the newest finder reports, and its own newest report is the one posted. Every run that falls short is named.
 export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, base?: string): RunsCheck {
   const round = roundOf(runs, pr, head, base);
   const at = `PR #${pr} at ${head.slice(0, 7)}${base ? ` (a fix review from ${base.slice(0, 7)})` : " (a full review)"}`;
@@ -144,8 +156,10 @@ export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, bas
   if (stale.length)
     return { ok: false, why: `the newest run of ${stale.map((r) => `${LABEL[r.type]} (${r.id})`).join(" and ")} in the ${tier} review of ${at} is not a good one${ran}, and the checker judged that report: run that finder again on the ${tier} tier's model, then the checker` };
   const ended = Math.max(...newest.map((r) => r.end));
-  const c = good.filter((r) => r.type === CHECK && r.start >= ended).sort((a, b) => b.start - a.start)[0];
-  if (c) return { ok: true, note: `runs checked for the ${tier} review of ${at}: ${named([...newest, c])}${slips.length ? `; redone after a slip: ${slips.join("; ")}` : ""}` };
+  const c = round.filter((r) => r.type === CHECK).sort((a, b) => b.start - a.start)[0];
+  if (!good.includes(c))
+    return { ok: false, why: `the newest checker run (${c.id}) in the ${tier} review of ${at} is not a good one${ran}, and its report is the one posted: run the checker again on the ${tier} tier's model` };
+  if (c.start >= ended) return { ok: true, note: `runs checked for the ${tier} review of ${at}: ${named([...newest, c])}${slips.length ? `; redone after a slip: ${slips.join("; ")}` : ""}` };
   return { ok: false, why: `the ${tier} review of ${at} has no checker run that started after every run of ${finders.map((t) => LABEL[t]).join(" and ")} had ended, so no checker judged their newest finds${ran}: run the checker again (a finder asked a follow-up after the checker started counts as ending then: never resume a finder once the checker is dispatched)` };
 }
 

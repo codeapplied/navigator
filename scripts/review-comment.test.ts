@@ -537,22 +537,69 @@ test("runs (PR #1408 review, finding 2): the checker judged the newest finder ru
   expect(!r2.ok && r2.why).toContain("never resume a finder once the checker is dispatched");
 });
 
-test("runs (PR #1408 review, finding 3): a run still being written is skipped or kept; a finished one missing its file stops", () => {
+test("runs (PR #1408 reviews): an unfinished run still being written is skipped and named; a finished one never is", () => {
   const dir = temp();
   cpSync(join(FIX, "runs-pr-1408"), dir, { recursive: true });
-  // another agent starting now: its meta file, no .jsonl yet, not finished
+  const at = (t: string) => '{"type":"user","timestamp":"2026-12-29T' + t + 'Z","message":{"content":"review: PR #9 head ' + D1406 + ' full"}}';
+  // another PR's agents, starting now: a meta file with no .jsonl; a .jsonl with only its attachment line; a broken last line
   writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
-  // one still writing: a broken last line
-  const brief = '{"type":"user","timestamp":"2026-12-29T11:00:00Z","message":{"content":"review: PR #9 head ' + D1406 + ' full"}}';
   writeFileSync(join(dir, "agent-z2.meta.json"), JSON.stringify({ agentType: SPEC, finished: false }));
-  writeFileSync(join(dir, "agent-z2.jsonl"), brief + '\n{"type":"assist');
-  const runs = readRuns(dir);
-  expect(runs.map((r) => r.id).sort()).toEqual(["a4e732eae01f65976", "a8c8587348fad3470", "ae504cb7ade51df94", "z2"]);
+  writeFileSync(join(dir, "agent-z2.jsonl"), '{"type":"attachment","timestamp":"2026-12-29T10:32:42.664Z"}\n');
+  writeFileSync(join(dir, "agent-z3.meta.json"), JSON.stringify({ agentType: CHECK, finished: false }));
+  writeFileSync(join(dir, "agent-z3.jsonl"), at("11:00:00") + '\n{"type":"assist');
+  const skipped: string[] = [];
+  const runs = readRuns(dir, skipped);
+  expect(runs.map((r) => r.id).sort()).toEqual(["a4e732eae01f65976", "a8c8587348fad3470", "ae504cb7ade51df94", "z3"]);
+  expect(skipped).toEqual([
+    "the code finder run z1 (unfinished, no run file yet)",
+    "the spec finder run z2 (unfinished, no brief yet)",
+    "the checker run z3 (unfinished, its last line half-written)",
+  ]);
   expect(runsCheck(runs, 1408, E1408, "opus").ok).toBe(true);
-  // a broken middle line is not a run still writing
-  writeFileSync(join(dir, "agent-z2.jsonl"), brief + '\n{"type":"assist\n{"type":"user","timestamp":"2026-12-29T11:00:01Z"}');
+  // finished, the same files stop the build: a cut-off last line may hide a lighter model
+  writeFileSync(join(dir, "agent-z3.meta.json"), JSON.stringify({ agentType: CHECK, finished: true }));
   expect(() => readRuns(dir)).toThrow("can't read line 2 of");
-  writeFileSync(join(dir, "agent-z2.jsonl"), brief + "\n");
+  writeFileSync(join(dir, "agent-z3.jsonl"), at("11:00:00") + "\n");
+  writeFileSync(join(dir, "agent-z2.meta.json"), JSON.stringify({ agentType: SPEC, finished: true }));
+  expect(() => readRuns(dir)).toThrow("the run file of the spec finder run z2, has no brief with a time");
+  writeFileSync(join(dir, "agent-z2.jsonl"), at("11:00:00") + "\n");
   writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: true }));
   expect(() => readRuns(dir)).toThrow("the run file of the code finder run z1");
+  // a broken middle line is never a run still writing
+  writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
+  writeFileSync(join(dir, "agent-z1.jsonl"), at("11:00:00") + '\n{"type":"assist\n{"type":"user","timestamp":"2026-12-29T11:00:01Z"}');
+  expect(() => readRuns(dir)).toThrow("can't read line 2 of");
+});
+
+test("runs (fix review of PR #1408, finding 4): an unfinished newest finder run in the round is refused, not skipped", () => {
+  const dir = temp();
+  cpSync(join(FIX, "runs-pr-1408"), dir, { recursive: true });
+  writeFileSync(join(dir, "agent-z4.meta.json"), JSON.stringify({ agentType: SPEC, finished: false }));
+  const brief = '{"type":"user","timestamp":"2026-12-29T10:47:00Z","message":{"content":"review: PR #1408 head ' + E1408 + ' full"}}';
+  writeFileSync(join(dir, "agent-z4.jsonl"), brief + '\n{"type":"user","timestamp":"2026-12-29T10:48:00Z"}\n{"type":"assist');
+  const r = runsCheck(readRuns(dir), 1408, E1408, "opus");
+  expect(!r.ok && r.why).toContain("the newest run of the spec finder (z4)");
+  expect(!r.ok && r.why).toContain("the spec finder run z4 did not finish");
+});
+
+test("runs (fix review of PR #1408, finding 2): a lighter checker rerun after a good one is refused; its report is the one posted", () => {
+  const real = readRuns(join(FIX, "runs-pr-1408"));
+  const checker = real.find((r) => r.type === CHECK)!;
+  const rerun: Run = { ...checker, id: "c2", models: ["claude-sonnet-5-5"], start: checker.end + 1, end: checker.end + 2 };
+  const r = runsCheck([...real, rerun], 1408, E1408, "opus");
+  expect(!r.ok && r.why).toContain("the newest checker run (c2)");
+  expect(!r.ok && r.why).toContain("the checker run c2 ran on claude-sonnet-5-5");
+  // a good checker rerun after a slipped one passes, as for the finders (D2)
+  const redo: Run = { ...checker, id: "c3", start: rerun.end + 1, end: rerun.end + 2 };
+  const ok = runsCheck([...real, rerun, redo], 1408, E1408, "opus");
+  expect(ok.ok && ok.note).toContain("the checker c3 on claude-opus-5-5");
+});
+
+test("build (fix review of PR #1408, finding 1): the runs skipped as still being written are named on stderr", () => {
+  const env = runsHome("runs-pr-1408");
+  const dir = join(env.HOME!, ".claude", "projects", "-home-joy-navigator", SID, "subagents");
+  writeFileSync(join(dir, "agent-z1.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
+  const b = Bun.spawnSync(["bun", join(import.meta.dir, "review-comment.ts"), "build", "1408", "--head", E1408, "--tier", "opus", "--what", "x"], { stdin: Buffer.from("review: no findings"), env });
+  expect(b.exitCode).toBe(0);
+  expect(b.stderr.toString()).toContain("; skipped, still being written: the code finder run z1 (unfinished, no run file yet)");
 });
