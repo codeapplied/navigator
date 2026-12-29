@@ -21,7 +21,8 @@
 #                   (#1326 D20) on a work branch with changes it first runs the tests those changes touch
 #                   (ship-tests.ts) and pushes nothing while they are red.
 #   ship land <pr>  (#1326) refuses, before anything merges: an unticked box in a closing issue (D32); no review comment
-#                   bound to the PR's head, its held findings stamped (#1339, review-comment.ts gate), unless review-model.ts
+#                   bound to the PR's head, its held findings stamped (#1339, review-comment.ts gate), or one lighter than
+#                   review-model.ts's tier (#1397), unless review-model.ts
 #                   said skip (D23; a PR of only data/resumes/ files passes on a resume-review
 #                   record, D24); a small PR (no closing issue) with no `## Change map` in its description. With a closing
 #                   issue it writes the change map into the PR description and links it from the issue (D31).
@@ -69,7 +70,7 @@ REVIEW_MODEL=${SHIP_REVIEW_MODEL:-bun $HERE/../review-model.ts}  # `skip: ...`, 
 BOXES=${SHIP_BOXES:-bun $HERE/../open-boxes.ts}                  # `--issue <n>`: prints unticked boxes, exit 1
 CHANGE_MAP=${SHIP_CHANGE_MAP:-bun $HERE/../change-map.ts}        # <issue>: the change map's facts
 DRIFT=${SHIP_DRIFT:-bun $HERE/helper-drift.ts}                   # <repo>: installed helper copies behind origin/main (#1327)
-REVIEW_GATE=${SHIP_REVIEW_GATE:-bun $HERE/../review-comment.ts gate} # <pr> <head> < bodies.json: the review bound to the head (#1339)
+REVIEW_GATE=${SHIP_REVIEW_GATE:-bun $HERE/../review-comment.ts gate} # <pr> <head> <tier> < bodies.json: the review bound to the head (#1339), of the tier or heavier (#1397)
 
 say() { echo "ship: $*"; }
 fail() { say "FAILED at $1${2:+: $2}"; exit 1; }
@@ -320,7 +321,8 @@ check_review() { # <pr> <head>
   # A PR of only data/resumes/ files (a Resume) passes on its Resume review's record (D24; resume/ is build code, reviewed as code).
   if [ -n "$files" ] && ! grep -qv '^data/resumes/' <<<"$files" && grep -qF "<!-- resume-review pr=$1 -->" <<<"$comments"; then REVIEW_NOTE="Resume review on record"; return 0; fi
   # The review's last line names the commit it read and the findings that hold the merge; a stamp settles them (#1339).
-  out=$($REVIEW_GATE "$1" "$2" <<<"$comments" 2>&1); rc=$?
+  # It names the tier it ran too: the verdict's word goes to the gate, which refuses a lighter review (#1397).
+  out=$($REVIEW_GATE "$1" "$2" "${verdict%%:*}" <<<"$comments" 2>&1); rc=$?
   case $rc in
     0) ;;
     1) fail "review" "$out. Run the review (docs/agents/github.md, Review), post its comment, then run ship land $1 again" ;;

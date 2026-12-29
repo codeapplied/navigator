@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { join } from "node:path";
-import { build as build5, check, gate, markerOf, optionsOf, parseReport, stamp as stamp4 } from "./review-comment";
+import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport, stamp as stamp4 } from "./review-comment";
 import { boxes, parseChoice, status } from "./choices";
 
 const bug = (n: number, extra = "") => `### ${n}. 🔴 The new steps skip your OK
@@ -39,7 +39,9 @@ const choice = (n: number) => `### ${n}. 🟡 The reviewer could cost more each 
 const date = "2026-10-21";
 const H = "0123456789abcdef0123456789abcdef01234567";
 const H2 = "fedcba9876543210fedcba9876543210fedcba98";
-const build = (pr: number, what: string, f: ReturnType<typeof parseReport>, d: string, head = H, base?: string) => build5(pr, what, f, d, head, base);
+type Tier = Parameters<typeof build6>[5];
+const build = (pr: number, what: string, f: ReturnType<typeof parseReport>, d: string, head = H, base?: string, tier: Tier = "sonnet") => build6(pr, what, f, d, head, tier, base);
+const gate = (pr: number, head: string, bodies: string[], tier: Tier = "sonnet") => gate4(pr, head, tier, bodies);
 const stamp = (pr: number, ds: string[], d: string, head = H) => stamp4(pr, ds, d, head);
 
 test("a report's findings are read field by field: kind, question, diff without its indent", () => {
@@ -134,10 +136,10 @@ test("the decision stamp is a double box; a long reason wraps whole, every line 
 
 test("the command line builds from stdin and refuses a broken report", () => {
   const script = join(import.meta.dir, "review-comment.ts");
-  const ok = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--what", "x"], { stdin: Buffer.from(bug(1)) });
+  const ok = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--tier", "spec", "--what", "x"], { stdin: Buffer.from(bug(1)) });
   expect(ok.exitCode).toBe(0);
   expect(ok.stdout.toString()).toContain("Nothing for you to decide");
-  const bad = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--what", "x"], { stdin: Buffer.from(bug(1).replace("- Kind: bug\n", "")) });
+  const bad = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--tier", "spec", "--what", "x"], { stdin: Buffer.from(bug(1).replace("- Kind: bug\n", "")) });
   expect(bad.exitCode).toBe(2);
   const chk = Bun.spawnSync(["bun", script, "check"], { stdin: Buffer.from("hello") });
   expect(chk.exitCode).toBe(1);
@@ -146,13 +148,13 @@ test("the command line builds from stdin and refuses a broken report", () => {
 // #1339: every comment ends with the commit it reviewed, and ship land's gate holds the merge to it.
 test("the review line: last, for this PR and head, holding every blocking bug and every choice", () => {
   const c = build(536, "x", parseReport(`${bug(1)}\n${choice(2)}\n${bug(3).replaceAll("🔴", "🟡").replace("Blocks merge: yes", "Blocks merge: no")}`), date);
-  expect(c.split("\n").pop()).toBe(`<!-- review pr=536 head=${H} hold=1,2 -->`);
+  expect(c.split("\n").pop()).toBe(`<!-- review pr=536 head=${H} tier=sonnet hold=1,2 -->`);
   expect(check(c)).toEqual([]);
-  expect(build(534, "x", [], date).split("\n").pop()).toBe(`<!-- review pr=534 head=${H} hold=none -->`);
+  expect(build(534, "x", [], date).split("\n").pop()).toBe(`<!-- review pr=534 head=${H} tier=sonnet hold=none -->`);
   expect(check(c.replace("hold=1,2", "hold=2"))).toContain("hold=1,2 on the review line (it says 2)");
   expect(check(c.replace("pr=536 head", "pr=9 head"))).toContain("the review line's pr=9 matching PR #536");
-  expect(check(c.replace(/\n<!-- review pr=.*$/, ""))).toContain("the '<!-- review pr=<n> head=<sha> hold=<n,n|none> -->' line last");
-  expect(() => build5(536, "x", [], date, "abc1234")).toThrow("40-character head");
+  expect(check(c.replace(/\n<!-- review pr=.*$/, ""))).toContain("the '<!-- review pr=<n> head=<sha> tier=<tier> hold=<n,n|none> -->' line last");
+  expect(() => build6(536, "x", [], date, "abc1234", "sonnet")).toThrow("40-character head");
 });
 
 test("gate: the newest review bound to the head passes; an older head is a stale review", () => {
@@ -194,7 +196,7 @@ test("gate: a fix review stands on the earlier review, link by link, each link h
   const review = build(536, "x", parseReport(`${bug(1)}\n${bug(2)}`), date);
   const fixes = stamp(536, ["1 fixed abc1234", "2 fixed abc1234"], date, H2);
   const fixReview = build(536, "x", [], date, H2, H);
-  expect(fixReview.split("\n").pop()).toBe(`<!-- review pr=536 head=${H2} base=${H} hold=none -->`);
+  expect(fixReview.split("\n").pop()).toBe(`<!-- review pr=536 head=${H2} base=${H} tier=sonnet hold=none -->`);
   expect(check(fixReview)).toEqual([]);
   expect(markerOf(fixReview)).toMatchObject({ kind: "review", head: H2, base: H });
   expect(gate(536, H2, [review, fixes, fixReview])).toMatchObject({ ok: true, links: [[H, H2]] });
@@ -211,7 +213,7 @@ test("gate: a fix review stands on the earlier review, link by link, each link h
   const fixHolds = build(536, "x", parseReport(bug(1)), date, H2, H);
   expect(gate(536, H2, [review, fixes, fixHolds]).ok).toBe(false);
   expect(gate(536, H2, [review, fixes, fixHolds, stamp(536, ["1 kept not real"], date, H2)]).ok).toBe(true);
-  expect(() => build5(536, "x", [], date, H, H)).toThrow("earlier reviewed head");
+  expect(() => build6(536, "x", [], date, H, "sonnet", H)).toThrow("earlier reviewed head");
 
 });
 
@@ -229,10 +231,47 @@ test("gate on PR #1383's real comments: the old format binds no commit; with its
   const real: string[] = JSON.parse(require("node:fs").readFileSync(join(import.meta.dir, "review/fixtures/pr-1383-comments.json"), "utf8"));
   const old = gate(1383, H, real);
   expect(!old.ok && old.why).toContain("no review comment bound to a commit");
-  const marked = `${real[0]}\n\n<!-- review pr=1383 head=${H} hold=none -->`;
+  const marked = `${real[0]}\n\n<!-- review pr=1383 head=${H} tier=opus hold=none -->`;
   expect(check(marked)).toEqual([]);
-  expect(check(`${real[0]}\n\n<!-- review pr=1383 head=${H} hold=1 -->`)).toContain("hold=none on the review line (it says 1)");
-  expect(gate(1383, H, [marked, real[1]])).toMatchObject({ ok: true, links: [] });
+  expect(check(`${real[0]}\n\n<!-- review pr=1383 head=${H} tier=opus hold=1 -->`)).toContain("hold=none on the review line (it says 1)");
+  expect(gate(1383, H, [marked, real[1]], "opus")).toMatchObject({ ok: true, links: [] });
+  // #1339's line with no tier (before #1397) still reads as a review, so the gate says why it no longer counts
+  const untiered = `${real[0]}\n\n<!-- review pr=1383 head=${H} hold=none -->`;
+  expect(check(untiered)).toContain("tier=<spec|sonnet|opus> on the review line");
+  const g = gate(1383, H, [untiered, real[1]], "spec");
+  expect(!g.ok && g.why).toBe("the review at 0123456 names no tier (its line is from before #1397), so it can't show it ran the spec review this PR needs: run a full spec review of the head");
+});
+
+// #1397 (the job seeker's pick on Q-1392-1): ship land passes the tier review-model.ts picked, and a lighter review is refused.
+test("gate (#1397): a review lighter than the PR's tier is refused, the same tier or a heavier one passes", () => {
+  const at = (tier: Tier) => build(536, "x", [], date, H, undefined, tier);
+  expect(at("spec").split("\n").pop()).toBe(`<!-- review pr=536 head=${H} tier=spec hold=none -->`);
+  const spec = gate(536, H, [at("spec")], "sonnet");
+  expect(!spec.ok && spec.why).toBe("the review at 0123456 ran the spec tier, but PR #536's files need sonnet: run a full sonnet review of the head");
+  expect(gate(536, H, [at("spec")], "opus").ok).toBe(false);
+  const sonnet = gate(536, H, [at("sonnet")], "opus");
+  expect(!sonnet.ok && sonnet.why).toContain("ran the sonnet tier, but PR #536's files need opus");
+  expect(gate(536, H, [at("spec")], "spec")).toMatchObject({ ok: true });
+  expect(gate(536, H, [at("sonnet")], "sonnet")).toMatchObject({ ok: true });
+  expect(gate(536, H, [at("opus")], "opus")).toMatchObject({ ok: true });
+  expect(gate(536, H, [at("opus")], "spec")).toMatchObject({ ok: true });
+  // a newer, heavier review of the same head replaces a light one
+  expect(gate(536, H, [at("spec"), at("opus")], "opus")).toMatchObject({ ok: true });
+  expect(() => gate(536, H, [at("opus")], "skip" as Tier)).toThrow("spec, sonnet or opus");
+  expect(() => build(536, "x", [], date, H, undefined, "haiku" as Tier)).toThrow("spec, sonnet or opus");
+});
+
+test("gate (#1397): every link of a fix-review chain must meet the tier, the full review as well as each fix review", () => {
+  const full = (tier: Tier) => build(536, "x", [], date, H, undefined, tier);
+  const fix = (tier: Tier) => build(536, "x", [], date, H2, H, tier);
+  expect(gate(536, H2, [full("opus"), fix("opus")], "opus")).toMatchObject({ ok: true, links: [[H, H2]] });
+  const lightFix = gate(536, H2, [full("opus"), fix("sonnet")], "opus");
+  expect(!lightFix.ok && lightFix.why).toBe("the review at fedcba9 ran the sonnet tier, but PR #536's files need opus: run a full opus review of the head");
+  // the fix commits made the PR heavier (a protected file): the earlier, lighter full review no longer stands
+  const lightFull = gate(536, H2, [full("sonnet"), fix("opus")], "opus");
+  expect(!lightFull.ok && lightFull.why).toBe("the earlier review at 0123456 ran the sonnet tier, but PR #536's files need opus: run a full opus review of the head");
+  const untieredFull = `${full("opus").replace(/ tier=opus/, "")}`;
+  expect(gate(536, H2, [untieredFull, fix("opus")], "opus").ok).toBe(false);
 });
 
 test("the stamp ends with its line; the command line takes --head anywhere and gates from JSON", () => {
@@ -244,7 +283,7 @@ test("the stamp ends with its line; the command line takes --head anywhere and g
   const st = Bun.spawnSync(["bun", script, "stamp", "536", "1 fixed abc1234", "--head", H2]);
   expect(st.stdout.toString().trim().split("\n").pop()).toBe(`<!-- review-stamp pr=536 head=${H2} settles=1:fixed -->`);
   const review = build(536, "x", parseReport(bug(1)), date);
-  const run = (head: string, bodies: string[]) => Bun.spawnSync(["bun", script, "gate", "536", head], { stdin: Buffer.from(JSON.stringify(bodies)) });
+  const run = (head: string, bodies: string[], tier = "sonnet") => Bun.spawnSync(["bun", script, "gate", "536", head, tier], { stdin: Buffer.from(JSON.stringify(bodies)) });
   const moved = run(H2, [review, st.stdout.toString()]);
   expect(moved.exitCode).toBe(1); // a stamp alone never moves the review (#1339 D1)
   expect(moved.stdout.toString()).toContain("the commits after it need a review");
@@ -255,7 +294,18 @@ test("the stamp ends with its line; the command line takes --head anywhere and g
   const no = run(H, [review]);
   expect(no.exitCode).toBe(1);
   expect(no.stdout.toString()).toContain("finding 1 of the review at 0123456 holds the merge");
-  expect(Bun.spawnSync(["bun", script, "gate", "536", "abc"], { stdin: Buffer.from("[]") }).exitCode).toBe(2);
+  expect(Bun.spawnSync(["bun", script, "gate", "536", "abc", "sonnet"], { stdin: Buffer.from("[]") }).exitCode).toBe(2);
+  // #1397: the tier is required and is a verdict word; a too-light review is exit 1 with why
+  const light = run(H, [build(536, "x", [], date, H, undefined, "spec")], "opus");
+  expect(light.exitCode).toBe(1);
+  expect(light.stdout.toString()).toContain("ran the spec tier, but PR #536's files need opus");
+  expect(run(H, [build(536, "x", [], date)], "").exitCode).toBe(2);
+  expect(run(H, [build(536, "x", [], date)], "skip").exitCode).toBe(2);
+  const bt = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--what", "x"], { stdin: Buffer.from("review: no findings") });
+  expect(bt.exitCode).toBe(2);
+  expect(bt.stderr.toString()).toContain("--tier <spec|sonnet|opus>");
+  const bo = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--tier", "opus", "--what", "x"], { stdin: Buffer.from("review: no findings") });
+  expect(bo.stdout.toString().trim().split("\n").pop()).toBe(`<!-- review pr=536 head=${H} tier=opus hold=none -->`);
 });
 
 // #1386: the security review of PR #1384's first push.

@@ -2,7 +2,7 @@ import { test, expect, afterAll, beforeEach } from "bun:test";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { build as buildReview, parseReport, stamp as stampReview } from "../review-comment";
+import { build as buildTiered, parseReport, stamp as stampReview, type Tier } from "../review-comment";
 
 // ship (#382): push, PR, checks, merge and cleanup in one command. A fake gh-app and git log every call;
 // files in $dir steer them: origin (the remote URL), states (one PR state per `pr view` read, the last
@@ -678,7 +678,10 @@ const openThenMerged = () => writeFileSync(f("states"), "OPEN\nMERGED\n");
 // The reviewer account's comments, oldest first, as ship reads them (#1339); clean() is an all-clear review of the fake head.
 const HEAD = "0123456789abcdef0123456789abcdef01234567";
 const reviewed = (...bodies: string[]) => writeFileSync(f("pr-comments"), JSON.stringify(bodies));
-const clean = (head = HEAD) => buildReview(77, "x", [], "2026-12-28", head);
+// An opus review unless a test names its tier (#1397): opus meets every verdict, so the tests below are about other gates.
+const buildReview = (pr: number, what: string, f: ReturnType<typeof parseReport>, d: string, head: string, base?: string, tier: Tier = "opus") =>
+  buildTiered(pr, what, f, d, head, tier, base);
+const clean = (head = HEAD, tier: Tier = "opus") => buildReview(77, "x", [], "2026-12-28", head, undefined, tier);
 
 test("open (D20): red tests for the changed files stop the push and show the output", () => {
   writeFileSync(f("changed"), "scripts/vm/ship\n");
@@ -954,6 +957,24 @@ test("land (#1339): a stale review, of a head before the PR's, is refused before
   reviewed("<sub>PR #77 · checked by codeapplied-reviewer · 2026-12-26 IST</sub>");
   openThenMerged();
   expect(run(["land", "77"]).out).toContain("has no review comment bound to a commit");
+});
+
+test("land (#1397): the verdict's tier reaches the gate; a review lighter than it is refused, the right one lands", () => {
+  reviewOn(); // verdict opus: touches gh-app
+  reviewed(clean(HEAD, "sonnet"));
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at review: the review at 0123456 ran the sonnet tier, but PR #77's files need opus");
+  expect(calls().some((l) => l.includes("review status") || l.includes("pr merge"))).toBe(false);
+  // a sonnet: PR passes on a sonnet review; a spec review of it is refused
+  openThenMerged();
+  writeFileSync(f("verdict"), "sonnet: no protected place touched\n");
+  reviewed(clean(HEAD, "spec"));
+  expect(run(["land", "77"]).out).toContain("ran the spec tier, but PR #77's files need sonnet");
+  openThenMerged();
+  reviewed(clean(HEAD, "sonnet"));
+  expect(run(["land", "77"]).code).toBe(0);
+  expect(merged()).toBe(true);
 });
 
 test("land (#1339, #1386): a blocking finding with no stamp is refused; fix commits after the review need a fresh one", () => {
