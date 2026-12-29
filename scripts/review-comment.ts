@@ -7,17 +7,20 @@
 //
 // Every comment and stamp ends with one marker line naming the commit it covers (#1339), so ship land can refuse a
 // review of an older head, and gh-app can read it (#1345):
-//   <!-- review pr=<n> head=<40-hex sha> [base=<40-hex sha> ]hold=<n,n|none> -->   the review; hold = the findings that
-//                                       hold the merge; base, on a fix review: the earlier reviewed head it starts from
+//   <!-- review pr=<n> head=<40-hex sha> [base=<40-hex sha> ]tier=<spec|sonnet|opus> hold=<n,n|none> -->   the review;
+//                                       hold = the findings that hold the merge; base, on a fix review: the earlier
+//                                       reviewed head it starts from; tier = the review it ran (#1397), never lighter
+//                                       than review-model.ts's verdict for the PR, which ship land passes to gate
 //   <!-- review-stamp pr=<n> head=<40-hex sha> settles=<n:verb,...> -->  a decision stamp; verb fixed|kept|chose; head =
 //                                                                       the PR head it was posted on
 // Only the last line of a comment is read as a marker, so a marker quoted in a finding's diff never counts.
 //
-// Run: bun scripts/review-comment.ts build <pr> --head <sha> [--base <earlier reviewed head>] --what "<what the PR does>" < report.md
+// Run: bun scripts/review-comment.ts build <pr> --head <sha> --tier <spec|sonnet|opus> [--base <earlier reviewed head>] --what "<what the PR does>" < report.md
 //      bun scripts/review-comment.ts check < comment.md            (exit 1 and the missing parts)
 //      bun scripts/review-comment.ts stamp <pr> --head <sha> "<n> fixed <commit>" "<n> kept <reason>" "<n> chose <option>" ...
-//      bun scripts/review-comment.ts gate <pr> <head> < bodies.json  (the reviewer's comment bodies, oldest first, as a
-//                                                                     JSON array; exit 0 and one line, or 1 and why)
+//      bun scripts/review-comment.ts gate <pr> <head> <tier> < bodies.json  (tier: review-model.ts's verdict word; the
+//                                       reviewer's comment bodies, oldest first, as a JSON array; exit 0 and one line,
+//                                       or 1 and why)
 // Post with: /home/joy/.local/bin/gh-app review gh pr comment <pr> --body "$(bun scripts/review-comment.ts build ...)"
 
 export interface Finding {
@@ -149,15 +152,24 @@ const list = (ns: number[]) => (ns.length ? [...new Set(ns)].sort((a, b) => a - 
 // The findings that hold the merge until a stamp settles them: every blocking bug and every choice.
 export const holds = (findings: Finding[]) => findings.filter((f) => f.blocks || f.kind === "choice").map((f) => f.n);
 
+// The review tiers a comment can name, lightest first (review-model.ts; skip: runs no review, so it names none).
+export const TIERS = ["spec", "sonnet", "opus"] as const;
+export type Tier = (typeof TIERS)[number];
+const tierOf = (t: string | undefined): Tier => {
+  if (!TIERS.includes(t as Tier)) throw new Error(`the tier is review-model.ts's verdict word, spec, sonnet or opus, not '${t ?? ""}'`);
+  return t as Tier;
+};
+
 // base, on a fix review only: the reviewed head it starts from, so it read just the commits base..head (#1339 D1).
-export function reviewMarker(pr: number, head: string, hold: number[], base?: string): string {
-  return `<!-- review pr=${pr} head=${sha(head)} ${base ? `base=${sha(base)} ` : ""}hold=${list(hold)} -->`;
+// tier: the review that ran (#1397), so ship land can refuse one lighter than the PR's files need.
+export function reviewMarker(pr: number, head: string, tier: Tier, hold: number[], base?: string): string {
+  return `<!-- review pr=${pr} head=${sha(head)} ${base ? `base=${sha(base)} ` : ""}tier=${tierOf(tier)} hold=${list(hold)} -->`;
 }
 
-export function build(pr: number, what: string, findings: Finding[], date: string, head: string, base?: string): string {
+export function build(pr: number, what: string, findings: Finding[], date: string, head: string, tier: Tier, base?: string): string {
   const sub = `<sub>PR #${pr} · checked by codeapplied-reviewer · ${date} IST</sub>`;
   if (base && base === head) throw new Error("a fix review's --base is an earlier reviewed head, not the head itself");
-  const end = reviewMarker(pr, head, holds(findings), base);
+  const end = reviewMarker(pr, head, tier, holds(findings), base);
   const bugs = findings.filter((f) => f.kind === "bug");
   const choices = findings.filter((f) => f.kind === "choice");
   const fixing = bugs.length ? `found ${plural(bugs.length, "mistake", "mistakes")} in the code; Claude is fixing ${bugs.length === 1 ? "it" : "them"}.` : "";
@@ -179,16 +191,17 @@ export function build(pr: number, what: string, findings: Finding[], date: strin
   return out.join("\n");
 }
 
-// The marker on a comment's last line, or null. Anything above the last line is never read as one.
+// The marker on a comment's last line, or null. Anything above the last line is never read as one. A review line from
+// before #1397 has no tier: it still reads as a review, so the gate can say why it no longer counts.
 export type Marker =
-  | { kind: "review"; pr: number; head: string; base?: string; hold: number[] }
+  | { kind: "review"; pr: number; head: string; base?: string; tier?: Tier; hold: number[] }
   | { kind: "stamp"; pr: number; head: string; settles: { n: number; verb: Verb }[] };
 export type Verb = "fixed" | "kept" | "chose";
 const nums = (s: string) => (s === "none" ? [] : s.split(",").map(Number));
 export function markerOf(body: string): Marker | null {
   const last = body.replace(/\r\n/g, "\n").trimEnd().split("\n").pop() ?? "";
-  let m = last.match(/^<!-- review pr=(\d+) head=([0-9a-f]{40}) (?:base=([0-9a-f]{40}) )?hold=(none|[1-9]\d*(?:,[1-9]\d*)*) -->$/);
-  if (m) return { kind: "review", pr: Number(m[1]), head: m[2], ...(m[3] && { base: m[3] }), hold: nums(m[4]) };
+  let m = last.match(/^<!-- review pr=(\d+) head=([0-9a-f]{40}) (?:base=([0-9a-f]{40}) )?(?:tier=(spec|sonnet|opus) )?hold=(none|[1-9]\d*(?:,[1-9]\d*)*) -->$/);
+  if (m) return { kind: "review", pr: Number(m[1]), head: m[2], ...(m[3] && { base: m[3] }), ...(m[4] && { tier: m[4] as Tier }), hold: nums(m[5]) };
   m = last.match(/^<!-- review-stamp pr=(\d+) head=([0-9a-f]{40}) settles=([1-9]\d*:(?:fixed|kept|chose)(?:,[1-9]\d*:(?:fixed|kept|chose))*) -->$/);
   if (m) return { kind: "stamp", pr: Number(m[1]), head: m[2], settles: m[3].split(",").map((x) => ({ n: Number(x.split(":")[0]), verb: x.split(":")[1] as Verb })) };
   return null;
@@ -213,8 +226,9 @@ export function check(comment: string): string[] {
   if (!sub) missing.push("the 'PR #<n> · checked by' line");
   // The reviewed commit (#1339): the last line, for this PR, holding exactly the findings the fold says hold the merge.
   const end = markerOf(comment);
-  if (end?.kind !== "review") missing.push("the '<!-- review pr=<n> head=<sha> hold=<n,n|none> -->' line last");
+  if (end?.kind !== "review") missing.push("the '<!-- review pr=<n> head=<sha> tier=<tier> hold=<n,n|none> -->' line last");
   else {
+    if (!end.tier) missing.push("tier=<spec|sonnet|opus> on the review line");
     if (sub && end.pr !== Number(sub[1])) missing.push(`the review line's pr=${end.pr} matching PR #${sub[1]}`);
     const want = list(holdsInComment(comment));
     if (list(end.hold) !== want) missing.push(`hold=${want} on the review line (it says ${list(end.hold)})`);
@@ -281,9 +295,13 @@ export function stamp(pr: number, decisions: string[], date: string, head: strin
 // newest review, `kept` or `chose` on its own head (a `fixed` is a new commit, so it needs a fix review of its own);
 // on an earlier link, `fixed` counts too, since the next fix review read the fix. Bodies are the reviewer account's,
 // oldest first. ok carries the links (base, head) the caller must prove: each base inside its head's history.
+// tier is the review the PR's files need, review-model.ts's verdict word (#1397; the tiers carry the job seeker's pick on
+// Q-1392-1). Every review must have run that tier or a heavier one (#1397's Done-when); that this covers each fix review
+// in the chain, not only the full one, and that a line with no tier counts for none, are Claude's how-picks for #1397.
 type Review = Extract<Marker, { kind: "review" }>;
 export type Gate = { ok: true; links: [string, string][]; note: string } | { ok: false; why: string };
-export function gate(pr: number, head: string, bodies: string[]): Gate {
+export function gate(pr: number, head: string, tier: Tier, bodies: string[]): Gate {
+  const need = TIERS.indexOf(tierOf(tier));
   const short = (x: string) => x.slice(0, 7);
   const marks = bodies.map(markerOf).map((m, i) => ({ m, i })).filter((x): x is { m: Marker; i: number } => !!x.m && x.m.pr === pr);
   const reviews = marks.filter((x) => x.m.kind === "review") as { m: Review; i: number }[];
@@ -298,6 +316,10 @@ export function gate(pr: number, head: string, bodies: string[]): Gate {
   let next: { m: Review; i: number } | null = null;
   for (;;) {
     const r = cur.m;
+    if (!r.tier)
+      return { ok: false, why: `the review at ${short(r.head)} names no tier (its line is from before #1397), so it can't show it ran the ${tier} review this PR needs: run a full ${tier} review of the head` };
+    if (TIERS.indexOf(r.tier) < need)
+      return { ok: false, why: `the ${next ? "earlier " : ""}review at ${short(r.head)} ran the ${r.tier} tier, but PR #${pr}'s files need ${tier}: run a full ${tier} review of the head` };
     const end = next ? next.i : Infinity;
     const later = next?.m.head;
     const stamps = marks.filter((x) => x.m.kind === "stamp" && x.i > cur.i && x.i < end).map((x) => x.m as Extract<Marker, { kind: "stamp" }>);
@@ -333,8 +355,9 @@ if (import.meta.main) {
       const pr = Number(args[0]);
       const what = opt(args, "--what");
       const head = opt(args, "--head");
-      if (!pr || !what || !head) throw new Error("build <pr> --head <sha> --what \"...\" < report.md");
-      const comment = build(pr, what, parseReport(await Bun.stdin.text()), istDate(), head, opt(args, "--base"));
+      const tier = opt(args, "--tier");
+      if (!pr || !what || !head || !tier) throw new Error("build <pr> --head <sha> --tier <spec|sonnet|opus> --what \"...\" < report.md");
+      const comment = build(pr, what, parseReport(await Bun.stdin.text()), istDate(), head, tierOf(tier), opt(args, "--base"));
       const missing = check(comment);
       if (missing.length) throw new Error(`the built comment misses: ${missing.join("; ")}`);
       console.log(comment);
@@ -353,10 +376,11 @@ if (import.meta.main) {
       console.log(stamp(Number(args[0]), decisions, istDate(), head));
     } else if (cmd === "gate") {
       const pr = Number(args[0]);
-      if (!pr || !SHA.test(args[1] ?? "")) throw new Error("gate <pr> <40-character head> < bodies.json");
+      if (!pr || !SHA.test(args[1] ?? "")) throw new Error("gate <pr> <40-character head> <spec|sonnet|opus> < bodies.json");
+      const tier = tierOf(args[2]);
       const bodies = JSON.parse(await Bun.stdin.text());
       if (!Array.isArray(bodies) || bodies.some((b) => typeof b !== "string")) throw new Error("gate reads a JSON array of comment bodies");
-      const g = gate(pr, args[1], bodies);
+      const g = gate(pr, args[1], tier, bodies);
       if (!g.ok) {
         console.log(g.why);
         process.exit(1);
