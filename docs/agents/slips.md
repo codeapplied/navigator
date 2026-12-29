@@ -9,7 +9,7 @@ Slips are found from the saved chats (`~/.claude/projects`, every project on the
 
 ## Weekly report
 
-A timer posts one comment each Monday on the pinned log issue #1354 (`docs/vm-setup.md`, Weekly report; `scripts/weekly-report.ts`, #1331). **Reverses** "runs on the job seeker's yes, never on a timer" and #426's drop of weekly numbers: the numbers run by themselves (#1325 D34), about 5% of a 5-hour limit. Four parts: this week's repeated failures with a proposed fix each, the calls made alone with their undo, review precision, and the D3 yardstick (waits and asks back, breaks, how-to words). Each fix is a proposal; nothing changes until the job seeker says yes, and each yes becomes its own issue (step 9 below). What's-waiting shows `Weekly report: overdue` when no comment has been posted for 9 days.
+A timer posts one comment each Monday on the pinned log issue #1354 (`docs/vm-setup.md`, Weekly report; `scripts/weekly-report.ts`, #1331). **Reverses** "runs on the job seeker's yes, never on a timer" and #426's drop of weekly numbers: the numbers run by themselves (#1325 D34), about 5% of a 5-hour limit. Four parts: this week's repeated failures with a proposed fix each, the calls made alone with their undo, review precision, and the D3 yardstick (waits and asks back, breaks, how-to words); the first report of each month adds a fifth, the parts newly at 0 runs (#1366). Each fix is a proposal; nothing changes until the job seeker says yes, and each yes becomes its own issue (step 9 below). What's-waiting shows `Weekly report: overdue` when no comment has been posted for 9 days.
 
 ## Weekly review
 

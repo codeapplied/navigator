@@ -69,7 +69,7 @@ A systemd user timer (#870) runs `scripts/relay/reconcile.ts run` from the main 
 
 ### Weekly report
 
-A systemd user timer (#1331) runs `scripts/weekly-report.ts run` from the main folder every Monday 09:00 IST and posts one comment on the log issue #1354 (`docs/agents/slips.md`, Weekly report). `Persistent=true` makes a Monday the VM was off run at the next boot; the run posts once a week, so a catch-up and a manual run never double. One run costs about 5% of a 5-hour limit, nearly all of it the `claude -p` call that drafts the slip fixes (#1325 D34).
+A systemd user timer (#1331) runs `scripts/weekly-report.ts run` from the main folder every Monday 09:00 IST and posts one comment on the log issue #1354 (`docs/agents/slips.md`, Weekly report). `Persistent=true` makes a Monday the VM was off run at the next boot; the run posts once a week, so a catch-up and a manual run never double. One run costs about 5% of a 5-hour limit, nearly all of it the `claude -p` call that drafts the slip fixes (#1325 D34). The first report of each month adds part 5, the parts newly at 0 in the VM map's runs column (#1366): one more `claude -p /skill-doctor` call, capped at $0.05. A hidden `unused-parts` marker in that comment lists every part at 0, so the next month leaves them out; `--monthly` adds the part on any Monday.
 
 - **Install**, from the main folder once the PR is merged, never from a worktree (a worktree is removed):
   `systemctl --user link /home/joy/navigator/scripts/vm/systemd/weekly-report.service /home/joy/navigator/scripts/vm/systemd/weekly-report.timer`, then `systemctl --user enable --now weekly-report.timer`.

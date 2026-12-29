@@ -259,7 +259,7 @@ export function addRuns(items: Item[], r: Roots, skillDoctor: string, now = Date
   }
 }
 
-function skillDoctorText(repo: string): string {
+export function skillDoctorText(repo: string): string {
   const p = spawnSync("claude", ["-p", "/skill-doctor", "--max-budget-usd", "0.05"], { cwd: repo, encoding: "utf8", timeout: 120_000 });
   if (p.status !== 0 || !p.stdout) throw new Error(`claude -p /skill-doctor failed (exit ${p.status}): ${(p.stderr || "").slice(0, 200)}`);
   return p.stdout;
