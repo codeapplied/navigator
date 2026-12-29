@@ -2,6 +2,7 @@ import { test, expect, afterAll, beforeEach } from "bun:test";
 import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { build as buildReview, type Tier } from "../review-comment";
 
 const dir = mkdtempSync(join(tmpdir(), "navigator-gh-app-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -24,8 +25,11 @@ const SCRIPT = join(dir, "gh-app");
 const source = readFileSync(join(import.meta.dir, "gh-app"), "utf8");
 const pinned = '\nPATH=/usr/bin:/bin\nHOME=$(getent passwd "$(id -u)" | cut -d: -f6)\n';
 const joy = "\nJOY=/home/joy\n";
-if (!source.includes(pinned) || !source.includes(joy)) throw new Error("gh-app's PATH/HOME/JOY lines changed");
-writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=${home}\n`).replace(joy, `\nJOY=${home}\n`));
+// The root-owned bun the review status runs the gate with (#1345); the test runs it with the bun running the test.
+const rootBun = "\nBUN=/usr/local/lib/navi-claude/bin/bun\n";
+if (!source.includes(pinned) || !source.includes(joy) || !source.includes(rootBun)) throw new Error("gh-app's PATH/HOME/JOY/BUN lines changed");
+writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=${home}\n`).replace(joy, `\nJOY=${home}\n`)
+  .replace(rootBun, `\nBUN=${process.execPath}\n`));
 chmodSync(SCRIPT, 0o755);
 
 // Fake curl: logs its arguments and stdin, answers by URL. The device-flow poll says "pending" once.
@@ -57,12 +61,26 @@ if [ "$1" = api ]; then
   if [ -n "$f" ]; then echo "gh $*" >> "${log}"; [ ! -e "$f" ] || cat "$f"; exit 0; fi
 fi
 { echo "gh $*"; echo "cwd=$PWD GH_TOKEN=\${GH_TOKEN:-} GH_REPO=\${GH_REPO:-} GH_BROWSER=\${GH_BROWSER:-} GH_CONFIG_DIR=\${GH_CONFIG_DIR:-} GH_HOST=\${GH_HOST:-}"; } >> "${log}"
+# GitHub's raw answer for a repos/... endpoint (#1345), from api/<the path with / as _>; the helper runs its own jq.
+if [ "$1" = api ]; then
+  for a in "$@"; do case "$a" in repos/*) ep=\${a%%\\?*}; f="${dir}/api/\${ep//\\//_}"; [ ! -e "$f" ] || cat "$f"; break ;; esac; done
+fi
 `,
   git: `#!/bin/bash
 net=; https=; for a in "$@"; do case "$a" in clone|push|fetch) net=$a;; https://*) https=1;; esac; done
 for a in "$@"; do [ "$a" = ls-remote ] && { printf 'ref: refs/heads/main\\tHEAD\\n'; exit 0; }; done
 [ "$net" = fetch ] && [ -z "$https" ] && net=
 [ -z "$net" ] && exec /usr/bin/git "$@"
+# A fetch from https://github.com/<owner>/<repo>.git reads the local repo github/<owner>_<repo>.git when the test
+# made one (#1345: navigator's main for the gate code, a PR's head by its commit id).
+if [ "$net" = fetch ]; then
+  for a in "$@"; do case "$a" in https://github.com/*/*.git) r=\${a#https://github.com/}; r=\${r%.git}; src="${dir}/github/\${r/\\//_}.git" ;; esac; done
+  if [ -n "\${src:-}" ] && [ -d "$src" ]; then
+    args=(); for a in "$@"; do case "$a" in https://*) args+=("file://$src") ;; *) args+=("$a") ;; esac; done
+    echo "git $*" >> "${log}"
+    exec /usr/bin/git -c protocol.file.allow=always "\${args[@]}"
+  fi
+fi
 { echo "git $*"; echo "cwd=$PWD"; env | grep '^GIT_CONFIG_' | sort; } >> "${log}"
 for a in "$@"; do printf '%s\\0' "$a"; done > "${log}.args"
 if [ "$net" = clone ]; then /usr/bin/git init -q "\${@: -1}"; fi
@@ -83,12 +101,14 @@ beforeEach(() => {
   writeFileSync(join(dir, "refresh-answer"), '{"access_token":"ghu_NEW","expires_in":28800,"refresh_token":"ghr_NEW","refresh_token_expires_in":15897600}');
   rmSync(join(dir, "polled"), { force: true });
   rmSync(join(dir, "graph"), { recursive: true, force: true });
+  rmSync(join(dir, "api"), { recursive: true, force: true });
+  rmSync(join(dir, "github"), { recursive: true, force: true });
   rmSync(log, { force: true });
 });
 
-const run = (args: string[], cwd = dir) => {
+const run = (args: string[], cwd = dir, script = SCRIPT) => {
   // Variables a caller could leave behind; the shebang's env -i must drop them all.
-  const r = Bun.spawnSync([SCRIPT, ...args], {
+  const r = Bun.spawnSync([script, ...args], {
     cwd,
     env: { HOME: "/nonexistent", PATH: "/usr/bin:/bin", GH_HOST: "evil.example", GH_TOKEN: "other", HTTPS_PROXY: "http://evil.example",
       GIT_CONFIG_PARAMETERS: "'core.hooksPath'='/x'", BASH_ENV: join(dir, "bash-env") },
@@ -508,28 +528,233 @@ test("review gh refuses everything but reading PRs and commenting on one, and ru
   }
 });
 
-// #1328: the one commit status the review lock reads, with a key that holds commit statuses and nothing else.
+// #1328, #1345: the one commit status the review lock reads. The helper reads the PR from GitHub, runs navigator main's
+// review gate from its own mirror, and posts with a key that holds commit statuses and nothing else.
 const SHA = "0123456789abcdef0123456789abcdef01234567";
-
-test("review status posts the 'review' status as the reviewer app, with a key narrowed to commit statuses", () => {
+const OLD = "fedcba9876543210fedcba9876543210fedcba98";
+const repoRoot = join(import.meta.dir, "..", "..");
+const git = (args: string[], env: Record<string, string> = {}) => {
+  const r = Bun.spawnSync(["git", ...args], { env: { PATH: "/usr/bin:/bin", HOME: dir, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
+    GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t", ...env } });
+  if (r.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
+  return r.stdout.toString().trim();
+};
+// GitHub's navigator repo, faked at github/codeapplied_navigator.git: its main holds this worktree's scripts/ (the gate
+// code as it will be merged), plus any extra files a test names. A fetch by commit id works, as on GitHub.
+const ghRepo = join(dir, "github", "codeapplied_navigator.git");
+// A commit in repo: the tree base (a tree-ish, or "" for none) with extra files added on top.
+const commitIn = (repo: string, base: string, extra: Record<string, string>, parent?: string) => {
+  const index = join(dir, "seed-index");
+  rmSync(index, { force: true });
+  if (base) git([`--git-dir=${repo}`, "read-tree", base], { GIT_INDEX_FILE: index });
+  for (const [path, text] of Object.entries(extra)) {
+    const blob = Bun.spawnSync(["git", `--git-dir=${repo}`, "hash-object", "-w", "--stdin"], { stdin: Buffer.from(text) }).stdout.toString().trim();
+    git([`--git-dir=${repo}`, "update-index", "--add", "--cacheinfo", `100644,${blob},${path}`], { GIT_INDEX_FILE: index });
+  }
+  const tree = git([`--git-dir=${repo}`, "write-tree"], { GIT_INDEX_FILE: index });
+  return git([`--git-dir=${repo}`, "commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", "c"]);
+};
+const seedGithub = (extra: Record<string, string> = {}) => {
+  rmSync(ghRepo, { recursive: true, force: true });
+  git(["init", "-q", "--bare", ghRepo]);
+  git([`--git-dir=${ghRepo}`, "config", "uploadpack.allowAnySHA1InWant", "true"]);
+  const index = join(dir, "seed-index");
+  rmSync(index, { force: true });
+  git([`--git-dir=${ghRepo}`, `--work-tree=${repoRoot}`, "add", "scripts"], { GIT_INDEX_FILE: index });
+  const scripts = git([`--git-dir=${ghRepo}`, "write-tree"], { GIT_INDEX_FILE: index });
+  const main = commitIn(ghRepo, scripts, extra);
+  git([`--git-dir=${ghRepo}`, "update-ref", "refs/heads/main", main]);
+  return main;
+};
+// GitHub's answers for PR 77: the PR, the files of its head against main, its comments (each [login, body], the
+// reviewer's by default).
+const api = (name: string, body: unknown) => {
+  mkdirSync(join(dir, "api"), { recursive: true });
+  writeFileSync(join(dir, "api", name.replaceAll("/", "_")), JSON.stringify(body));
+};
+const pr77 = (files: { filename: string; status?: string }[], comments: (string | [string, string])[] = [], head = SHA, extra = {}) => {
   withReviewerKey();
-  const r = run(["review", "status", "claude-config", SHA, "success", "reviewed by codeapplied-reviewer"]);
+  if (!existsSync(ghRepo)) seedGithub();
+  api("repos/codeapplied/navigator/pulls/77", { state: "open", base: { ref: "main" }, head: { sha: head }, ...extra });
+  api(`repos/codeapplied/navigator/compare/main...${head}`, { status: "ahead", files: files.map((f) => ({ status: "modified", ...f })) });
+  api("repos/codeapplied/navigator/issues/77/comments", comments.map((c) => {
+    const [login, body] = typeof c === "string" ? ["codeapplied-reviewer[bot]", c] : c;
+    return { user: { login, type: "Bot" }, body };
+  }));
+};
+const review = (head = SHA, tier: Tier = "opus", base?: string) => buildReview(77, "x", [], "2026-12-29", head, tier, base);
+const status = (script = SCRIPT) => run(["review", "status", "navigator", "77"], dir, script);
+const posted = (r: ReturnType<typeof run>) => r.log.includes("/statuses/");
+
+test("review status posts 'review' on the PR's head once its review passes, with a key narrowed to commit statuses", () => {
+  pr77([{ filename: "scripts/vm/gh-app" }], [review()]);
+  const r = status();
+  expect(r.err).toBe("");
   expect(r.code).toBe(0);
-  expect(r.log).toContain(`gh api --method POST repos/codeapplied/claude-config/statuses/${SHA} -f state=success -f context=review -f description=reviewed by codeapplied-reviewer\n`);
+  expect(r.out).toBe(`review status posted on ${SHA}: reviewed by codeapplied-reviewer at 0123456\n`);
+  expect(r.log).toContain(`gh api --method POST repos/codeapplied/navigator/statuses/${SHA} -f state=success -f context=review -f description=reviewed by codeapplied-reviewer at 0123456\n`);
+  // The files are the head's, from compare pinned to it, never the PR's moving list (#1413 row 3).
+  expect(r.log).toContain(`gh api repos/codeapplied/navigator/compare/main...${SHA}?per_page=1\n`);
+  expect(r.log).not.toContain("/pulls/77/files");
   const token = readFileSync(join(dir, "token-args"), "utf8");
   expect(token).toContain(`/app/installations/${reviewerInstall}/access_tokens`);
   expect(token).toContain('{"repositories":["navigator","claude-config"],"permissions":{"statuses":"write"}}');
   expect(token).not.toContain("pull_requests");
 });
 
-test("review status refuses anything but a success on a full commit id in its two repos, and runs nothing", () => {
+test("review status refuses a PR with no review, an old review, a lighter tier or a reviewer's look-alike", () => {
+  const cases: [string, Parameters<typeof pr77>[1], string][] = [
+    ["no review", [], "has no review comment"],
+    ["old review", [review(OLD)], "the review covers fedcba9"],
+    ["lighter tier", [review(SHA, "sonnet")], "ran the sonnet tier, but PR #77's files need opus"],
+    // The marker is right, but the comment is not the reviewer app's: anyone's comment holding the line is no review.
+    ["look-alike", [["codeapplied-navigator[bot]", review()], ["codeapplied-reviewer", review()]], "has no review comment"],
+  ];
+  for (const [name, comments, why] of cases) {
+    rmSync(log, { force: true });
+    pr77([{ filename: "scripts/vm/gh-app" }], comments);
+    const r = status();
+    expect([name, r.code]).toEqual([name, 2]);
+    expect(r.err).toContain(why);
+    expect(posted(r)).toBe(false);
+  }
+});
+
+test("review status checks a fix review's chain on GitHub: a base outside its head's history is refused", () => {
+  const chain = [review(OLD), review(SHA, "opus", OLD)];
+  pr77([{ filename: "scripts/vm/gh-app" }], chain);
+  api(`repos/codeapplied/navigator/compare/${OLD}...${SHA}`, { status: "diverged" });
+  let r = status();
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("the reviewed commit fedcba9 is not in the history of 0123456 (compare: diverged)");
+  expect(posted(r)).toBe(false);
+  rmSync(log, { force: true });
+  api(`repos/codeapplied/navigator/compare/${OLD}...${SHA}`, { status: "ahead" });
+  r = status();
+  expect(r.code).toBe(0);
+  expect(r.out).toContain(`review status posted on ${SHA}: reviewed at 0123456 (fix reviews back to the full one at fedcba9)`);
+});
+
+test("review status: a skip verdict needs no review; a Resume-only PR passes on its Resume review", () => {
+  pr77([{ filename: "docs/research/x.md" }]);
+  let r = status();
+  expect(r.code).toBe(0);
+  expect(r.out).toMatch(new RegExp(`^review status posted on ${SHA}: no review needed: `));
+  expect(r.log).not.toContain("/issues/77/comments");
+  rmSync(log, { force: true });
+  pr77([{ filename: "data/resumes/acme.tex" }], ["Resume review\n<!-- resume-review pr=77 -->"]);
+  r = status();
+  expect(r.code).toBe(0);
+  expect(r.out).toBe(`review status posted on ${SHA}: Resume review on record\n`);
+  // The same comment from another account is no Resume review.
+  rmSync(log, { force: true });
+  pr77([{ filename: "data/resumes/acme.tex" }], [["codeapplied-navigator[bot]", "<!-- resume-review pr=77 -->"]]);
+  expect(posted(status())).toBe(false);
+});
+
+test("review status reads a skill's frontmatter from the PR's head by its commit id, so its tier is ship land's", () => {
+  // An edit to a skill with no tool grants is spec (#1396 D2): a spec review passes; read from a folder, it would not.
+  const skill = ".claude/skills/x/SKILL.md";
+  const main = seedGithub({ [skill]: "---\nname: x\ndescription: d\n---\nold\n" });
+  const head = commitIn(ghRepo, `${main}^{tree}`, { [skill]: "---\nname: x\ndescription: d\n---\nnew\n" }, main);
+  git([`--git-dir=${ghRepo}`, "update-ref", "refs/pull/77/head", head]);
+  pr77([{ filename: skill }], [review(head, "spec")], head);
+  const r = status();
+  expect(r.err).toBe("");
+  expect(r.out).toContain(`review status posted on ${head}:`);
+  expect(r.log).toContain(`+${head}:refs/pr/head`);
+});
+
+test("review status refuses a closed PR, a PR off main, a head with no files, and a list compare may have cut short", () => {
+  const many = Array.from({ length: 300 }, (_, i) => ({ filename: `docs/research/n${i}.md` }));
+  for (const [extra, files] of [[{ state: "closed" }, [{ filename: "scripts/vm/gh-app" }]], [{ base: { ref: "other" } }, [{ filename: "scripts/vm/gh-app" }]],
+    [{}, []], [{}, many], [{}, [{ filename: "docs/research/a\nb.md" }]]] as [object, { filename: string }[]][]) {
+    rmSync(log, { force: true });
+    pr77(files, [review()], SHA, extra);
+    const r = status();
+    expect(r.code).toBe(2);
+    expect(posted(r)).toBe(false);
+  }
+});
+
+test("review status runs main's code from GitHub, never from the shared mirror a clone can refill (#1413 row 1)", () => {
+  // A mirror named navigator holding someone else's review-model.ts, which would pass anything.
+  const mirror = join(home, "mirrors", "navigator.git");
+  seedGithub();
+  mkdirSync(join(home, "mirrors"), { recursive: true });
+  Bun.spawnSync(["cp", "-R", ghRepo, mirror]);
+  const evil = commitIn(mirror, "refs/heads/main^{tree}", { "scripts/review-model.ts": 'console.log("skip: poisoned")' });
+  git([`--git-dir=${mirror}`, "update-ref", "refs/heads/main", evil]);
+  pr77([{ filename: "scripts/vm/gh-app" }], []);
+  const r = status();
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("has no review comment");
+  expect(r.out).not.toContain("poisoned");
+});
+
+test("the gate code runs fenced: no keys, no sockets, no network, no /home (#1413 row 2, review of PR #1412)", () => {
+  // The keys account's home is not under /tmp or /home here, as /var/lib/navi-keys is not, so only the fence's
+  // tmpfs over HOME hides it: the probe sees the keys if that line goes.
+  const keysHome = mkdtempSync("/var/tmp/navigator-gh-app-keys-");
+  let sock: ReturnType<typeof Bun.listen> | undefined;
+  let sockDir = "";
+  try {
+    const keysState = join(keysHome, "gh-app");
+    mkdirSync(keysState, { recursive: true });
+    for (const name of ["app.pem", "reviewer.pem"]) {
+      writeFileSync(join(keysState, name), readFileSync(testKey));
+      chmodSync(join(keysState, name), 0o600);
+    }
+    // A stand-in bun that reports what it can reach, as the tier line, so the status note carries it. The work
+    // folder's key file (git_with_key writes it there) and the two .pem keys are looked for by name.
+    const probe = join(dir, "probe-bun");
+    writeFileSync(probe, `#!/bin/bash
+seen=
+[ -n "$(find "${keysHome}" \\( -name key -o -name '*.pem' \\) 2>/dev/null | head -1)" ] && seen+=" keys"
+[ -n "$(ls -A /home 2>/dev/null)" ] && seen+=" home"
+[ -n "$(ls -A /run /var/run 2>/dev/null | grep -v -e '^/' -e '^$')" ] && seen+=" run"
+[ -n "$(find /tmp -type s 2>/dev/null | head -1)" ] && seen+=" tmp-sockets"
+[ -n "$(awk -F: 'NR>2 && $1 !~ /^ *lo$/' /proc/net/dev)" ] && seen+=" network"
+[ -n "$(env | grep -v -e '^PATH=' -e '^HOME=' -e '^TMPDIR=' -e '^GIT_DIR=' -e '^BUN_RUNTIME_TRANSPILER_CACHE_PATH=' -e '^PWD=' -e '^SHLVL=' -e '^_=')" ] && seen+=" env"
+echo "skip: probe saw:\${seen:- nothing}"
+`);
+    chmodSync(probe, 0o755);
+    const probed = join(dir, "gh-app-probe");
+    const source = readFileSync(SCRIPT, "utf8");
+    if (!source.includes(`\nHOME=${home}\n`)) throw new Error("the test copy's HOME line changed");
+    writeFileSync(probed, source.replace(`\nBUN=${process.execPath}\n`, `\nBUN=${probe}\n`).replace(`\nHOME=${home}\n`, `\nHOME=${keysHome}\n`));
+    chmodSync(probed, 0o755);
+    // A socket file of the test's own in a folder made right under /tmp, whatever TMPDIR says, so the /tmp check never
+    // rests on the machine's services; /run is checked on its own, by any entry, which every Linux /run holds (review of
+    // PR #1412, rounds 2 and 3). The network check reads the network cards, not a name lookup that hiding /run breaks.
+    sockDir = mkdtempSync("/tmp/navigator-gh-app-sock-");
+    sock = Bun.listen({ unix: join(sockDir, "probe.sock"), socket: { data() {} } });
+    pr77([{ filename: "scripts/vm/gh-app" }], []);
+    const r = status(probed);
+    expect(r.err).toBe("");
+    expect(r.out).toBe(`review status posted on ${SHA}: no review needed: probe saw: nothing\n`);
+    // The probe can see each of these from outside the fence, so "nothing" is the fence's doing.
+    const outside = Bun.spawnSync([probe], { env: { PATH: "/usr/bin:/bin" } }).stdout.toString();
+    expect(outside).toContain(" keys");
+    expect(outside).toContain(" home");
+    expect(outside).toContain(" run");
+    expect(outside).toContain(" tmp-sockets");
+    expect(outside).toContain(" network");
+  } finally {
+    sock?.stop(true);
+    if (sockDir) rmSync(sockDir, { recursive: true, force: true });
+    rmSync(keysHome, { recursive: true, force: true });
+  }
+});
+
+test("review status takes a repo and a PR number only; the old commit-id form is refused, and nothing runs", () => {
   withReviewerKey();
-  for (const args of [[], ["navigator"], ["navigator", SHA, "success"], ["navigator", SHA, "failure", "x"], ["navigator", SHA, "pending", "x"],
-    ["navigator-data", SHA, "success", "x"], ["codeapplied/navigator", SHA, "success", "x"], ["navigator", "abc123", "success", "x"],
-    ["navigator", SHA.toUpperCase(), "success", "x"], ["navigator", `${SHA}/../x`, "success", "x"], ["navigator", SHA, "success", ""],
-    ["navigator", SHA, "success", "-F description=@/etc/passwd"], ["navigator", SHA, "success", "x\ny"], ["navigator", SHA, "success", "$(id)"],
-    ["navigator", SHA, "success", "a".repeat(141)], ["navigator", SHA, "success", "ok", "extra"], ["--only", "contents=write", "navigator", SHA, "success", "x"]]) {
-    expect(run(["review", "status", ...args])).toMatchObject({ code: 2, log: "" });
+  for (const args of [[], ["navigator"], ["navigator", SHA, "success", "x"], ["navigator", SHA], ["navigator", "0"], ["navigator", "077"],
+    ["navigator", "12345678"], ["navigator-data", "77"], ["codeapplied/navigator", "77"], ["navigator", "77", "extra"], ["navigator", "-1"],
+    ["navigator", "77/../x"], ["--only", "contents=write", "navigator", "77"]]) {
+    const r = run(["review", "status", ...args]);
+    expect(r).toMatchObject({ code: 2, log: "" });
+    expect(r.err).not.toContain("40-character commit id"); // ship's fallback reads that line as the helper before #1345
   }
 });
 
@@ -537,7 +762,7 @@ test("review gh still cannot call the status endpoint, and review status needs t
   withReviewerKey();
   expect(run(["review", "gh", "api", "--method", "POST", `repos/codeapplied/navigator/statuses/${SHA}`, "-f", "state=success"])).toMatchObject({ code: 2, log: "" });
   rmSync(reviewerKey);
-  const r = run(["review", "status", "navigator", SHA, "success", "x"]);
+  const r = run(["review", "status", "navigator", "77"]);
   expect(r).toMatchObject({ code: 2, log: "" });
   expect(r.err).toContain("reviewer.pem");
 });

@@ -33,9 +33,9 @@ export const RISKY: Place[] = [
   { place: "the keys account", match: (f) => /^scripts\/vm\/(navi-keys[^/]*|gh-public)$/.test(f) },
   // Not in the rule: the review itself. The review agents carry the guard hook and their tool grants in their
   // frontmatter; guard.ts and read.sh/read.ts are that fence; this picker and review-comment.ts decide and
-  // enforce the gate (security reviews of #1392).
+  // enforce the gate (security reviews of #1392); runs.ts is loaded with the gate, which gh-app runs as the keys account (#1345).
   { place: "the review and its gate", match: (f) => /(^|\/)agents\/yaarjoy-navi-pr-[^/]+\.md$/.test(f) ||
-    /^scripts\/(review\/(guard\.ts|read\.sh|read\.ts)|review-model\.ts|review-comment\.ts)$/.test(f) },
+    /^scripts\/(review\/(guard\.ts|read\.sh|read\.ts|runs\.ts)|review-model\.ts|review-comment\.ts)$/.test(f) },
 ];
 
 // Places the rule names that are actions, not files a PR changes.

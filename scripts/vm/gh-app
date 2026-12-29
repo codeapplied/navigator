@@ -18,9 +18,10 @@
 #                                                      gh as the second app, codeapplied-reviewer, so a PR
 #                                                      review shows as its own bot (#531): only reads a PR
 #                                                      and posts a comment on it, in navigator or claude-config
-#   gh-app review status <repo> <sha> success <text>   the one commit status the review lock reads (#1328):
-#                                                      'review' on that commit, in navigator or claude-config;
-#                                                      a key narrowed to commit statuses alone
+#   gh-app review status <repo> <pr>                   the one commit status the review lock reads (#1328):
+#                                                      'review' on the PR's head, in navigator or claude-config,
+#                                                      only once the review gate passes on what GitHub holds
+#                                                      (#1345); a key narrowed to commit statuses alone posts it
 #
 # Claude runs this outside its sandbox (sandbox.excludedCommands), so like gh-public it trusts nothing a
 # sandboxed command can write: the shebang's 'env -i' starts bash with an empty environment, gh gets its
@@ -98,13 +99,15 @@ mode=app
 if [ "$cmd" = review ]; then
   case "${1:-}" in
     gh) mode=review cmd=gh; shift; only=pull_requests=write ;;
-    # The one status the review lock reads (#1328): a key narrowed to commit statuses alone, so the
-    # pull-request key can't set one and the status key can't comment.
-    status) mode=review_status cmd=gh; shift; only=statuses=write; status_in=("$@"); set -- ;;
-    *) refuse "'review' runs only gh or status: gh-app review gh pr <view|diff|checks|list|comment> <args>, or gh-app review status <repo> <sha> success <description>" ;;
+    # The one status the review lock reads (#1328): review_status, below, reads with the builder's key and posts
+    # with a key narrowed to commit statuses alone, so the pull-request key can't set one and the status key can't comment.
+    status) mode=review_status cmd=review_status; shift; status_in=("$@"); set -- ;;
+    *) refuse "'review' runs only gh or status: gh-app review gh pr <view|diff|checks|list|comment> <args>, or gh-app review status <repo> <pr>" ;;
   esac
-  APP_ID=$REVIEWER_APP_ID KEY_FILE=$REVIEWER_KEY_FILE installation=$REVIEWER_INSTALLATION
-  repos=$(IFS=,; echo "${REVIEWER_REPOS[*]}")
+  if [ "$mode" = review ]; then
+    APP_ID=$REVIEWER_APP_ID KEY_FILE=$REVIEWER_KEY_FILE installation=$REVIEWER_INSTALLATION
+    repos=$(IFS=,; echo "${REVIEWER_REPOS[*]}")
+  fi
 fi
 
 # Checks on gh's arguments: commands that could print a key, read a local file into GitHub, run another
@@ -282,20 +285,6 @@ check_review() {
   done
   [ -z "$next" ] || refuse "'$a' needs a value"
   [ "$sub" != comment ] || [ -n "$number" ] || refuse "pr comment needs the PR's number"
-}
-# 'review status <repo> <sha> success <description>' becomes one POST of the status named 'review' on
-# that commit. Only success, only the two repos, only a full commit id, and a description of plain
-# characters: nothing the caller types reaches gh as a flag, a path or a second endpoint (#1328).
-status_args=()
-review_status_args() {
-  [ $# -eq 4 ] || refuse "usage: gh-app review status <navigator|claude-config> <40-character commit id> success <description>"
-  local r
-  for r in "${REVIEWER_REPOS[@]}"; do [ "$1" = "$r" ] && break; r=; done
-  [ -n "$r" ] || refuse "the reviewer sets a status only in ${REVIEWER_REPOS[*]}, not '$1'"
-  [[ "$2" =~ ^[0-9a-f]{40}$ ]] || refuse "'$2' is not a full 40-character commit id"
-  [ "$3" = success ] || refuse "the review status is 'success' only, not '$3'"
-  [[ "$4" =~ ^[A-Za-z0-9][A-Za-z0-9\ .,:\;\(\)_/#-]{0,139}$ ]] || refuse "the status description is 1 to 140 plain characters (letters, digits, space and . , : ; ( ) _ / # -), starting with a letter or digit"
-  status_args=(api --method POST "repos/$OWNER/$1/statuses/$2" -f state=success -f context=review -f "description=$4")
 }
 check_review_repo() {
   local r
@@ -521,6 +510,114 @@ mirror_fetch() { # <key> <name> <url>
   [ -z "$head" ] || git --git-dir="$MIRRORS/$2.git" symbolic-ref HEAD "$head"
 }
 
+# 'review status <repo> <pr>' (#1328, #1345): posts the status named 'review' on the PR's head only when the review
+# gate passes, read from GitHub here: the PR's head, the files of that one commit, the reviewer app's own comments.
+# The verdict is ship land's (#1345 D2): review-model.ts picks the tier, review-comment.ts gate checks the review chain,
+# each fix review's base must be in its head's history, a Resume-only PR passes on its Resume review. Both scripts are
+# navigator's main as GitHub holds it now, fetched into this run's private folder, so a gate change counts once it is
+# merged (#1345 D1), and no mirror another command can refill takes part (#1413 row 1). They run with the root-owned
+# bun inside bwrap: the keys account's home and /home hidden, no network, only the code and the PR's commits to read
+# (#1413 row 2). The old '<sha> success <text>' form, which trusted its caller, is refused. A chat can still post a
+# comment that looks like a review; this stops a status with none.
+BUN=/usr/local/lib/navi-claude/bin/bun
+BWRAP=/usr/bin/bwrap
+REVIEWER_LOGIN='codeapplied-reviewer[bot]'
+SHA_RE='^[0-9a-f]{40}$'
+# GitHub read with the builder's key (#1345 D2: the reviewer app has no Contents read for compare and the code).
+gh_read() { GH_TOKEN=$read_key gh api "$@" </dev/null; }
+# A script from navigator main's scripts/, inside the fence: a fresh view of / read-only, the keys account's home, /home,
+# /tmp and /run (the local services' socket files; /var/run links to it) empty, its own process, network and user
+# spaces, and only $work/nav, $work/pr.git and a scratch folder seen (#1413 row 2; review of PR #1412).
+nav() { # <script> <args>
+  "$BWRAP" --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /home --tmpfs /run --tmpfs "$HOME" \
+    --ro-bind "$BUN" "$BUN" --ro-bind "$work/nav" "$work/nav" --ro-bind "$work/pr.git" "$work/pr.git" --bind "$work/run" "$work/run" \
+    --unshare-all --die-with-parent --new-session --chdir / --clearenv \
+    --setenv PATH /usr/bin:/bin --setenv HOME "$work/run" --setenv TMPDIR "$work/run" --setenv GIT_DIR "$work/pr.git" \
+    --setenv BUN_RUNTIME_TRANSPILER_CACHE_PATH 0 \
+    "$BUN" --no-install "$work/nav/scripts/$1" "${@:2}"
+}
+review_status() { # <repo> <pr>
+  [ $# -eq 2 ] || refuse "usage: gh-app review status <navigator|claude-config> <PR number>: it reads the PR's head and review from GitHub itself and posts 'review' only when the review gate passes (#1345)"
+  local r repo=$1 pr=$2
+  for r in "${REVIEWER_REPOS[@]}"; do [ "$repo" = "$r" ] && break; r=; done
+  [ -n "$r" ] || refuse "the reviewer sets a status only in ${REVIEWER_REPOS[*]}, not '$repo'"
+  [[ "$pr" =~ ^[1-9][0-9]{0,6}$ ]] || refuse "'$pr' is not a PR number"
+  private "$REVIEWER_KEY_FILE" "the reviewer app's private key, docs/vm-setup.md"
+  local slug="$OWNER/$repo" pull head list f verdict tier comments out note pairs pair b h st status_key resume code
+  local files=() added=()
+  read_key=$(only=contents=read,pull_requests=read repos=navigator,claude-config app_token)
+  start
+  private_work
+  mkdir -m 700 "$work/run" "$work/nav"
+  git init -q --bare "$work/pr.git"
+  git init -q --bare "$work/code.git"
+  # The head is read once and everything is read at it: a later push leaves the status on a commit no longer the head.
+  pull=$(gh_read "repos/$slug/pulls/$pr") || refuse "couldn't read PR #$pr in $slug"
+  head=$(jq -r 'select(.state == "open" and .base.ref == "main") | .head.sha' <<<"$pull")
+  [[ "$head" =~ $SHA_RE ]] || refuse "PR #$pr in $slug is not an open PR into main, so it gets no review status"
+  # The files of that head against main, from compare pinned to the commit, not the PR's list, which follows each push
+  # (#1413 row 3). Compare lists at most 300 files, so 300 is no full list. Named as ship land names them: a renamed
+  # file's old path too; added, renamed and copied files go as --added. A name with a control character is refused.
+  list=$(gh_read "repos/$slug/compare/main...$head?per_page=1" | jq -r '.files // error("compare gave no file list") |
+    if length >= 300 then error("300 or more files: compare lists no more, so the list may be short") else . end | .[] |
+    if ((.filename + (.previous_filename // "")) | test("[[:cntrl:]]")) then error("a file name holds a control character") else . end |
+    "F\t\(.filename)", (if .previous_filename then "P\t\(.previous_filename)" else empty end),
+    (if .status == "added" or .status == "renamed" or .status == "copied" then "A\t\(.filename)" else empty end)') ||
+    refuse "couldn't read the files of ${head:0:7}"
+  grep -q $'^F\t' <<<"$list" || refuse "${head:0:7} changes no file against main, so it gets no review status"
+  mapfile -t files < <(cut -f2- <<<"$list" | sort -u)
+  while IFS= read -r f; do added+=(--added "$f"); done < <(grep $'^A\t' <<<"$list" | cut -f2-)
+  # The gate code: navigator's scripts/ at GitHub's main, by its commit id, in this run's own repo.
+  git_with_key "$read_key" --git-dir="$work/code.git" fetch -q --no-tags --depth=1 "https://github.com/$OWNER/navigator.git" \
+    "+refs/heads/main:refs/heads/main" || refuse "couldn't fetch navigator's main"
+  code=$(git --git-dir="$work/code.git" rev-parse --verify -q "refs/heads/main^{commit}") || refuse "no main in the fetched navigator"
+  git --git-dir="$work/code.git" archive "$code" scripts | tar -x -C "$work/nav" || refuse "couldn't read scripts/ from navigator's main"
+  # A skill's frontmatter is read from git at the head and at the repo's main (#1396 D2): both into a private repo.
+  if printf '%s\n' "${files[@]}" | grep -qE '^(\.claude/)?skills/.+\.md$'; then
+    git_with_key "$read_key" --git-dir="$work/pr.git" fetch -q --no-tags --depth=1 "https://github.com/$slug.git" \
+      "+$head:refs/pr/head" "+refs/heads/main:refs/remotes/origin/main" || refuse "couldn't fetch ${head:0:7} and main"
+  fi
+  verdict=$(nav review-model.ts --head "$head" "${added[@]}" -- "${files[@]}" 2>"$work/err") || refuse "the review tier can't be read: $(cat "$work/err")"
+  tier=${verdict%%:*}
+  case "$tier" in skip|spec|sonnet|opus) ;; *) refuse "unexpected review tier: $verdict" ;; esac
+  if [ "$tier" = skip ]; then
+    note="no review needed: ${verdict#skip: }"
+  else
+    # Only the reviewer app's own comments, oldest first: a marker in anyone else's comment is no review.
+    comments=$(gh_read --paginate "repos/$slug/issues/$pr/comments?per_page=100" |
+      jq -cs --arg who "$REVIEWER_LOGIN" 'add // [] | [.[] | select(.user.login == $who and .user.type == "Bot") | .body]') ||
+      refuse "couldn't read PR #$pr's comments"
+    resume=1
+    for f in "${files[@]}"; do [[ "$f" == data/resumes/* ]] || resume=; done
+    if [ -n "$resume" ] && jq -e --arg m "<!-- resume-review pr=$pr -->" 'any(.[]; contains($m))' <<<"$comments" >/dev/null; then
+      note="Resume review on record"
+    else
+      out=$(nav review-comment.ts gate "$pr" "$head" "$tier" <<<"$comments" 2>"$work/err") ||
+        refuse "no review status for PR #$pr: ${out:-$(cat "$work/err")}"
+      case "$out" in
+        "ok "*) note=${out#ok } ;;
+        "links "*)
+          read -r _ pairs note <<<"$out"
+          [[ "$pairs" =~ ^[0-9a-f]{40}:[0-9a-f]{40}(,[0-9a-f]{40}:[0-9a-f]{40})*$ ]] || refuse "unexpected gate output: $out"
+          for pair in ${pairs//,/ }; do
+            b=${pair%%:*} h=${pair#*:}
+            st=$(gh_read "repos/$slug/compare/$b...$h" | jq -r .status) || refuse "couldn't compare ${b:0:7} with ${h:0:7}"
+            [ "$st" = ahead ] || [ "$st" = identical ] ||
+              refuse "the reviewed commit ${b:0:7} is not in the history of ${h:0:7} (compare: $st): the branch was rewritten after that review, so review the new head in full"
+          done ;;
+        *) refuse "unexpected gate output: $out" ;;
+      esac
+    fi
+  fi
+  note=$(tr -c 'A-Za-z0-9 .,:;()_/#-' ' ' <<<"$note" | sed 's/^[^A-Za-z0-9]*//; s/ *$//' | cut -c1-140)
+  [ -n "$note" ] || note=reviewed
+  status_key=$(APP_ID=$REVIEWER_APP_ID KEY_FILE=$REVIEWER_KEY_FILE installation=$REVIEWER_INSTALLATION only=statuses=write \
+    repos=$(IFS=,; echo "${REVIEWER_REPOS[*]}") app_token)
+  GH_TOKEN=$status_key gh api --method POST "repos/$slug/statuses/$head" -f state=success -f context=review -f "description=$note" \
+    </dev/null >/dev/null || refuse "GitHub refused the review status on ${head:0:7}"
+  echo "review status posted on $head: $note"
+}
+
 if [ "$cmd" = gh ] && [ "${1:-}" = api ]; then
   write=
   if [ "${2:-}" = --write ]; then write=1; set -- api "${@:3}"; fi
@@ -543,11 +640,9 @@ case "$cmd" in
   gh)
     case "$mode" in
       review) check_review "$@" ;;
-      # The arguments are built here from checked parts, never typed (#1328): no body_files, no check_gh.
-      review_status) review_status_args "${status_in[@]}"; set -- "${status_args[@]}" ;;
       *) body_files "$@"; set -- "${rewritten[@]}" ;;
     esac
-    [ "$mode" = review_status ] || check_gh "$@"
+    check_gh "$@"
     key=$(app_token)
     start
     [ "$1 ${2:-}" != "issue edit" ] || check_loops "${@:3}"
@@ -648,6 +743,9 @@ case "$cmd" in
         git_with_key "$key" --git-dir="$work/repo" push "${dry[@]}" "https://github.com/$OWNER/$repo.git" "${refspecs[@]}" ;;
       *) refuse "git allows only 'clone', 'push' and 'fetch'" ;;
     esac ;;
+
+  # Every argument is checked and every call built inside (#1328, #1345): no body_files, no check_gh.
+  review_status) review_status "${status_in[@]}" ;;
 
   # A gh subcommand with the 'gh' left out: name the command that was meant (#221).
   issue|pr|api|repo|label|release|run|workflow|search|project|status|browse|cache|ruleset|variable|secret|gist)
