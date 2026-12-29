@@ -1,8 +1,8 @@
 import { test, expect } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pickModel, parseArgs, rulePlaces, RISKY, NOT_FILES, AUTO } from "./review-model";
+import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
 
 const RULE = "/home/joy/.claude/rules/safe-execution.md";
 
@@ -58,12 +58,11 @@ test("skip: every entry on the auto-stamp list, alone or together", () => {
     ["references/a/text.md", "notes"],
     ["docs/audits/reorg-2026-12-03/DIAGNOSIS.md", "notes"],
     ["docs/README.md", "a generated map"],
-    ["CONTEXT.md", "CONTEXT.md"],
     ["docs/pet-projects.md", "a plain doc"],
   ];
   for (const [file, kind] of cases) expect(pickModel([file])).toBe(`skip: ${kind} only`);
   expect(new Set(cases.map(([, k]) => k))).toEqual(new Set(AUTO.map((p) => p.place)));
-  expect(pickModel(cases.map(([f]) => f))).toBe("skip: notes, a generated map, CONTEXT.md, a plain doc only");
+  expect(pickModel(cases.map(([f]) => f))).toBe("skip: notes, a generated map, a plain doc only");
   expect(pickModel([])).toStartWith("skip: ");
 });
 
@@ -76,10 +75,90 @@ test("not on the auto-stamp list: hand-written maps, docs agents follow, look-al
 });
 
 test("spec: skills, rules, agents, CLAUDE.md, AGENTS.md and docs/agents, in navigator and in claude-config", () => {
-  for (const f of [".claude/skills/yaarjoy-navi-write/SKILL.md", ".claude/rules/live-databases.md", ".claude/agents/whats-waiting.md",
+  for (const f of [".claude/skills/yaarjoy-navi-write/SKILL.md", ".claude/rules/live-databases.md",
     "CLAUDE.md", "AGENTS.md", ".claude/CLAUDE.md", "docs/agents/github.md", "docs/agents/triage-labels.md",
-    "skills/yaarjoy-git/SKILL.md", "rules/safe-execution.md", "agents/Explore.md"])
+    "skills/yaarjoy-git/SKILL.md", "rules/safe-execution.md"])
     expect(pickModel([f])).toStartWith("spec: ");
+});
+
+// #1396 D1 (job seeker, "B"): agents act on CONTEXT.md's words, so a change to it gets the spec finder.
+test("CONTEXT.md picks spec:, no longer skip:; a look-alike elsewhere is code", () => {
+  expect(pickModel(["CONTEXT.md"])).toBe("spec: skills, rules, CONTEXT.md or agent docs, and no code");
+  expect(pickModel(["CONTEXT.md", "docs/research/x.md"])).toStartWith("spec: ");
+  expect(pickModel(["sub/CONTEXT.md"])).toBe("sonnet: no protected place touched");
+});
+
+// #1396 D2 (job seeker, "B"): agent frontmatter grants tools and hooks, so every agent file gets the full review.
+test("every agent file picks sonnet:, in navigator and claude-config; the review agents stay opus:", () => {
+  for (const f of [".claude/agents/whats-waiting.md", ".claude/agents/yaarjoy-navi-cold-reader.md",
+    ".claude/agents/yaarjoy-navi-blind-recompute.md", "agents/Explore.md"])
+    expect(pickModel([f, "CLAUDE.md"])).toBe(`sonnet: an agent file (${f})`);
+  expect(pickModel([".claude/agents/yaarjoy-navi-pr-check.md"])).toStartWith("opus: ");
+  expect(pickModel(["docs/agents/github.md"])).toStartWith("spec: ");
+});
+
+test("frontmatter grants: allowed-tools, tools or hooks in the opening block; words below it don't count", () => {
+  expect(grantsTools("---\nname: x\nallowed-tools: Bash(git *)\n---\nbody\n")).toBe(true);
+  expect(grantsTools("---\r\nname: x\r\ntools: Read\r\n---\r\n")).toBe(true);
+  expect(grantsTools("\uFEFF---\nname: x\nhooks:\n  PreToolUse: []\n---\n")).toBe(true);
+  expect(grantsTools("---\nname: x\ndescription: \"lists allowed-tools: and hooks: for you\"\n---\n")).toBe(false);
+  // Unquoted ": " inside a value is not valid YAML, so it counts as granting (none of the 30 real skill files does this).
+  expect(grantsTools("---\nname: x\ndescription: lists allowed-tools: and hooks: for you\n---\n")).toBe(true);
+  expect(grantsTools("---\nname: x\n---\nallowed-tools: Bash\n")).toBe(false);
+  expect(grantsTools("no frontmatter\nallowed-tools: Bash\n")).toBe(false);
+  // Security review of #1396: what a YAML reader sees, not what a line match sees.
+  expect(grantsTools("---\nname: x\n\"allowed-tools\": Bash\n---\n")).toBe(true);
+  expect(grantsTools("---\n{name: x, tools: Read}\n---\n")).toBe(true);
+  expect(grantsTools("--- \nname: x\nhooks: {}\n--- \n")).toBe(true);
+  expect(grantsTools("---\nname: x\nallowed-tools: Bash\n")).toBe(true); // never closed
+  expect(grantsTools("---\nname: [x\n---\n")).toBe(true); // unparseable
+  expect(grantsTools("---\n- a list\n---\n")).toBe(true); // not a mapping
+  expect(grantsTools("---\nmetadata:\n  tools: Read\n---\n")).toBe(false); // nested, not a top-level key
+  expect(grantsTools("---\n---\nbody\n")).toBe(false); // empty block
+  // Security review of #1396, round 2: a fence that is almost the strict form counts as granting.
+  for (const odd of ["---\u00a0\nhooks: {}\n---\n", "---\f\nhooks: {}\n---\n", "---\rhooks: {}\r---\r", "  ---\ntools: Read\n---\n", "\n---\ntools: Read\n---\n"])
+    expect(grantsTools(odd)).toBe(true);
+  // Review of PR #1404, code-1: a closing fence with a trailing space, before a grant line, counts as granting;
+  // a YAML merge key that brings in a grant does too (Bun's parser applies merge keys).
+  expect(grantsTools("---\nname: x\n--- \nallowed-tools: Bash\n---\n")).toBe(true);
+  expect(grantsTools("---\nname: x\n---\t\nbody\n")).toBe(true);
+  expect(grantsTools("---\nx: &a {tools: Read}\n<<: *a\n---\n")).toBe(true);
+});
+
+test("a skill that grants tools picks sonnet:, at the head or the base; one that can't be read counts as granting", () => {
+  const files: Record<string, string> = {
+    "H:skills/a/SKILL.md": "---\nname: a\nallowed-tools: Bash\n---\n",
+    "B:skills/a/SKILL.md": "---\nname: a\n---\n",
+    "H:.claude/skills/b/SKILL.md": "---\nname: b\n---\n",
+    "B:.claude/skills/b/SKILL.md": "---\nname: b\nhooks:\n  Stop: []\n---\n",
+    "H:.claude/skills/c/SKILL.md": "---\nname: c\n---\nreworded\n",
+    "B:.claude/skills/c/SKILL.md": "---\nname: c\n---\n",
+    "H:.claude/skills/c/notes.md": "plain\n",
+    "H:.claude/skills/d/SKILL.md": "---\nname: d\n---\n",
+  };
+  // d is a plain file now, a symlink on main; e is a symlink at the head: neither text says what loads.
+  const other: Record<string, true> = { "B:.claude/skills/d/SKILL.md": true, "H:.claude/skills/e/SKILL.md": true };
+  const show: Show = (rev, f) => { const k = `${rev === "head" ? "H" : "B"}:${f}`; return other[k] ? "other" : files[k] ?? null; };
+  const changed = ["skills/a/SKILL.md", ".claude/skills/b/SKILL.md", ".claude/skills/c/SKILL.md", ".claude/skills/c/notes.md",
+    ".claude/skills/gone/SKILL.md", ".claude/skills/d/SKILL.md", ".claude/skills/e/SKILL.md", "CLAUDE.md"];
+  const has = (rev: string) => rev === "head";
+  expect(skillGrants(changed, "head", show, "origin/main", has)).toEqual(["skills/a/SKILL.md", ".claude/skills/b/SKILL.md", ".claude/skills/gone/SKILL.md",
+    ".claude/skills/d/SKILL.md", ".claude/skills/e/SKILL.md"]);
+  const grants = skillGrants(changed, "head", show, "origin/main", has);
+  // A head this clone lacks stops the run, since every skill would else read as deleted and lose spec: quietly.
+  expect(() => skillGrants(changed, "missing", show, "origin/main", has)).toThrow("no commit missing in this clone");
+  expect(skillGrants(["CLAUDE.md"], "missing", show, "origin/main", has)).toEqual([]);
+  expect(pickModel(["skills/a/SKILL.md"], [], grants)).toBe("sonnet: a skill whose frontmatter grants tools or hooks (skills/a/SKILL.md)");
+  expect(pickModel([".claude/skills/c/SKILL.md", ".claude/skills/c/notes.md"], [], grants)).toStartWith("spec: ");
+  const sha = "0123456789abcdef0123456789abcdef01234567";
+  expect(parseArgs(["a.md", "--head", sha])).toEqual({ files: ["a.md"], added: [], head: sha });
+  expect(parseArgs(["a.md"]).head).toBe("HEAD");
+  expect(() => parseArgs(["--head"])).toThrow();
+  // Security review of #1396: a file named like an option can't set the head or a second one.
+  expect(() => parseArgs(["--head", "origin/main"])).toThrow("40-character");
+  expect(() => parseArgs(["--head", sha, "--head", "HEAD"])).toThrow("twice");
+  expect(parseArgs(["--head", sha, "--added", "n.md", "--", "--head", "--added", "x.md"]))
+    .toEqual({ files: ["n.md", "--head", "--added", "x.md"], added: ["n.md"], head: sha });
 });
 
 test("spec: only the real instruction folders; piece cards, which a script reads, are code", () => {
@@ -130,7 +209,7 @@ test("a new skill, rule or agent file picks sonnet; an edit to an existing one s
   expect(pickModel(["rules/new.md"], ["rules/new.md"])).toStartWith("sonnet: adds a new instruction file");
   expect(pickModel(["docs/research/new.md", ".claude/rules/x.md"], ["docs/research/new.md"])).toStartWith("spec: ");
   expect(pickModel(["docs/research/new.md"], ["docs/research/new.md"])).toBe("skip: notes only");
-  expect(parseArgs(["a.md", "--added", "b.md"])).toEqual({ files: ["a.md", "b.md"], added: ["b.md"] });
+  expect(parseArgs(["a.md", "--added", "b.md"])).toEqual({ files: ["a.md", "b.md"], added: ["b.md"], head: "HEAD" });
   expect(() => parseArgs(["--added"])).toThrow();
 });
 
@@ -152,5 +231,18 @@ test("with no arguments a new skill in the branch picks sonnet, an edited one sp
     writeFileSync(join(dir, ".claude", "skills", "new", "SKILL.md"), "new\n");
     git("add", "."); git("commit", "-qm", "add");
     expect(pick()).toBe("sonnet: adds a new instruction file (.claude/skills/new/SKILL.md)");
+    // The grant is read from the commit, not the folder: an uncommitted edit that drops it changes nothing.
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    writeFileSync(join(dir, ".claude", "skills", "old", "SKILL.md"), "---\nname: old\nallowed-tools: Bash\n---\nold\n");
+    git("commit", "-qam", "grant");
+    writeFileSync(join(dir, ".claude", "skills", "old", "SKILL.md"), "---\nname: old\n---\nold\n");
+    expect(pick()).toBe("sonnet: a skill whose frontmatter grants tools or hooks (.claude/skills/old/SKILL.md)");
+    // A skill committed as a symlink: its text is a path, not what loads, so it counts as granting.
+    git("checkout", "-q", "-f"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+    symlinkSync("../old/SKILL.md", join(dir, ".claude", "skills", "new", "LINK.md"));
+    git("add", "."); git("commit", "-qm", "link");
+    expect(pick()).toBe("sonnet: a skill whose frontmatter grants tools or hooks (.claude/skills/new/LINK.md)");
+    expect(Bun.spawnSync(["bun", join(import.meta.dir, "review-model.ts"), "--", ".claude/skills/new/LINK.md"], { cwd: dir })
+      .stdout.toString().trim()).toBe("sonnet: a skill whose frontmatter grants tools or hooks (.claude/skills/new/LINK.md)");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

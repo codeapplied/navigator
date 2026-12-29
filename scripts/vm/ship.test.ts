@@ -76,6 +76,7 @@ case "$1" in
   for-each-ref) [[ "$*" == *refs/heads/* ]] && cat "${f("heads")}" 2>/dev/null; [[ "$*" == *refs/remotes/* ]] && cat "${f("remotes")}" 2>/dev/null; true ;;
   show-ref) grep -qxF "\${@: -1}" "${f("refs")}" 2>/dev/null; exit $? ;;
   commit-tree) echo c1a1m ;;
+  cat-file) [ -e "${f("no-head")}" ] && exit 1; exit 0 ;; # the PR head missing from this folder (review of PR #1404, code-2)
 esac
 exit 0`);
 fake("slug", `echo claims-are`);
@@ -99,7 +100,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["why-fail", "head-name", "calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-added", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc"]) rmSync(f(n), { force: true });
+  for (const n of ["why-fail", "head-name", "calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-added", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc", "no-head"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -730,6 +731,37 @@ test("land (Q-1392-1): a file the PR adds reaches review-model.ts as --added; an
   const line = calls().find((l) => l.startsWith("review-model"))!;
   expect(line).toContain("--added .claude/skills/new/SKILL.md");
   expect(line).not.toContain("--added .claude/skills/old/SKILL.md");
+});
+
+test("land (#1396 D2): review-model.ts gets the PR's head as --head, so a skill's frontmatter is read there", () => {
+  reviewOn();
+  writeFileSync(f("pr-files"), ".claude/skills/old/SKILL.md\n");
+  reviewed(clean());
+  run(["land", "77"]);
+  const line = calls().find((l) => l.startsWith("review-model"))!;
+  // options first, then `--`, so a file named like an option stays a file (security review of #1396)
+  expect(line).toBe("review-model --head 0123456789abcdef0123456789abcdef01234567 -- .claude/skills/old/SKILL.md");
+});
+
+test("land (#1396, review of PR #1404 code-2): a skill-file PR whose head this folder lacks fetches it before the pick", () => {
+  reviewOn();
+  writeFileSync(f("pr-files"), ".claude/skills/old/SKILL.md\n");
+  writeFileSync(f("no-head"), "");
+  reviewed(clean());
+  run(["land", "77"]);
+  const all = calls();
+  const fetch = all.findIndex((l) => l === "git fetch -q origin 0123456789abcdef0123456789abcdef01234567");
+  const model = all.findIndex((l) => l.startsWith("review-model"));
+  expect(fetch).toBeGreaterThan(-1);
+  expect(model).toBeGreaterThan(fetch);
+  // no skill file: no fetch, even with the head missing
+  // the PR open again, so the second land reaches the review step (fix review of PR #1404, code-1)
+  rmSync(log, { force: true });
+  openThenMerged();
+  writeFileSync(f("pr-files"), "scripts/disk-space.ts\n");
+  run(["land", "77"]);
+  expect(calls().some((l) => l.startsWith("review-model"))).toBe(true);
+  expect(calls().some((l) => l.startsWith("git fetch -q origin 0123"))).toBe(false);
 });
 
 test("land (D23): a review comment lets it merge; a skip verdict needs none", () => {

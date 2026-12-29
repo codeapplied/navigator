@@ -1,10 +1,11 @@
 // Picks the tier, and so the review, for a PR (#528, #1392): each changed file gets a tier and the
 // PR takes the highest one, so a mixed PR falls to the fuller review. The tiers, lowest first:
-//   skip:   every file is a note, a generated map, CONTEXT.md or a plain doc (AUTO, below): tests and no
-//           reviewer run (#1391 D2). #1345's helper reads this exact word, so it stays `skip:`.
-//   spec:   only edits to existing skills, rules, agents, CLAUDE.md, AGENTS.md or docs/agents/ markdown, and no
-//           code: the spec finder and the checker only, since tests can't read meaning (#1391 D4).
-//   sonnet: anything else, a new instruction file included (Q-1392-1): both finders and the checker.
+//   skip:   every file is a note, a generated map or a plain doc (AUTO, below): tests and no reviewer run
+//           (#1391 D2). #1345's helper reads this exact word, so it stays `skip:`.
+//   spec:   only edits to existing skills, rules, CLAUDE.md, AGENTS.md, CONTEXT.md or docs/agents/ markdown, and
+//           no code: the spec finder and the checker only, since tests can't read meaning (#1391 D4).
+//   sonnet: anything else (both finders and the checker): a new instruction file (Q-1392-1), any agent file, and
+//           any skill whose frontmatter grants tools or hooks, read from git, not the folder (#1396 D2).
 //   opus:   a protected place, where a missed bug is costly: both finders and the checker on Opus.
 // A script picks, not an agent: routing by a plain rule is the simplest thing that works
 // (Anthropic, "Building effective agents"). The protected places come from ~/.claude/rules/safe-execution.md,
@@ -12,9 +13,11 @@
 // the test fails when that rule names a place this list lacks. Paths match in navigator
 // (`.claude/skills/...`) and in claude-config (`skills/...` at its root).
 //
-// Run: bun scripts/review-model.ts [file ...] [--added <file>]...
+// Run: bun scripts/review-model.ts [file ...] [--added <file>]... [--head <commit>]
 // With no files it reads the PR's: git diff --name-only --no-renames origin/main...HEAD, so a moved file
 // counts at its old place too, as ship land counts it (review of PR #1395).
+// A skill file's frontmatter is read at --head (default HEAD; ship land passes the PR's head) and at origin/main,
+// so adding or removing a grant both count; a copy that can't be read at either counts as a grant (#1396).
 // Prints one line: `opus: <why>`, `sonnet: <why>`, `spec: <why>` or `skip: <why>`.
 
 export interface Place { place: string; match: (file: string) => boolean }
@@ -48,36 +51,66 @@ export const AUTO: Place[] = [
   // Generated maps: a script writes them, and a test checks the real file on every CI run
   // (docs-index.test.ts, "the real docs/README.md is current").
   { place: "a generated map", match: (f) => f === "docs/README.md" },
-  // Domain words, one entry each (docs/agents/domain.md).
-  { place: "CONTEXT.md", match: (f) => f === "CONTEXT.md" },
   // Plain docs: read by people, not followed by an agent or read by a script. Not the Azure guide: the docs
   // index labels it a how-to, and an HTML page can carry script (review of PR #1395).
   { place: "a plain doc", match: (f) => f === "docs/pet-projects.md" },
 ];
 
-// The spec tier (#1391 D4): how Claude works, written in words. Markdown only, so a script kept in a
+// The spec tier (#1391 D4): how Claude works, written in words. CONTEXT.md is here, not in AUTO, since agents act
+// on its words: "Agreed" shortens a start check (#1396 D1, reverses #1391 D2 in part). Agent files are not: their
+// frontmatter grants tools and hooks, which only the code finder reads (#1396 D2, reverses #1391 D4 in part). Markdown only, so a script kept in a
 // skill's folder is still code. Only the real instruction folders: navigator's `.claude/` ones and
 // claude-config's at its root, never a folder of the same name elsewhere. Piece cards are left out, since
 // worker-window.sh reads each card's first line (review of PR #1395).
 export const SPEC = (f: string) =>
-  /^(\.claude\/)?(CLAUDE|AGENTS)\.md$/.test(f) ||
-  /^(\.claude\/)?(skills|rules|agents)\/.+\.md$/.test(f) ||
+  /^(\.claude\/)?(CLAUDE|AGENTS)\.md$/.test(f) || f === "CONTEXT.md" ||
+  /^(\.claude\/)?(skills|rules)\/.+\.md$/.test(f) ||
   (/^docs\/agents\/.+\.md$/.test(f) && !f.startsWith("docs/agents/pieces/"));
+
+// Agent files: navigator's .claude/agents and claude-config's agents/ at its root (Explore.md among them).
+export const AGENT = (f: string) => /^(\.claude\/)?agents\/.+\.md$/.test(f);
+export const SKILL = (f: string) => /^(\.claude\/)?skills\/.+\.md$/.test(f);
+
+// The frontmatter keys that hand a skill powers, not words: tool grants and hooks.
+const GRANT_KEYS = ["allowed-tools", "tools", "hooks"];
+
+// Whether a markdown file's frontmatter sets a grant key, read by a YAML parser so quoted keys and flow mappings
+// count (security review of #1396). A file that opens with --- but whose block can't be closed, parsed or read as
+// a plain mapping counts as granting: unknown gets the fuller review.
+export function grantsTools(text: string): boolean {
+  const body = text.replace(/^\uFEFF/, "");
+  if (!/^\s*---/.test(body)) return false;
+  // A fence with anything after the three dashes (a trailing space too) is not the strict form, and readers may
+  // differ on where such a block ends, so it counts as granting (review of PR #1404, code-1).
+  if (!/^---\r?\n/.test(body)) return true;
+  const m = body.match(/^---\r?\n(?:([\s\S]*?)\r?\n)?(---[ \t]*)(\r?\n|$)/);
+  if (!m || m[2] !== "---") return true;
+  let data: unknown;
+  try { data = Bun.YAML.parse(m[1] ?? ""); } catch { return true; }
+  if (data === null || data === undefined) return false;
+  if (typeof data !== "object" || Array.isArray(data)) return true;
+  return Object.keys(data).some((k) => GRANT_KEYS.includes(k.trim().toLowerCase()));
+}
 
 // `added`: the files the PR creates (a rename's new path counts). A new instruction file gets the full review,
 // since it shapes every later chat; only an edit to an existing one gets spec: (job seeker, Q-1392-1, "A").
-export function pickModel(files: string[], added: string[] = []): string {
+// `grants`: the changed skill files whose frontmatter grants tools or hooks (skillGrants, below).
+export function pickModel(files: string[], added: string[] = [], grants: string[] = []): string {
   if (files.length === 0) return "skip: no changed files";
   const hits = RISKY.flatMap((p) => {
     const f = files.find(p.match);
     return f ? [`${p.place.replaceAll("`", "")} (${f})`] : [];
   });
   if (hits.length > 0) return `opus: touches ${hits.join(", ")}`;
+  const agent = files.find(AGENT);
+  if (agent) return `sonnet: an agent file (${agent})`;
+  const grant = files.find((f) => grants.includes(f));
+  if (grant) return `sonnet: a skill whose frontmatter grants tools or hooks (${grant})`;
   const auto = (f: string) => AUTO.some((p) => p.match(f));
   if (files.some((f) => !auto(f) && !SPEC(f))) return "sonnet: no protected place touched";
   const fresh = added.find(SPEC);
   if (fresh) return `sonnet: adds a new instruction file (${fresh})`;
-  if (files.some(SPEC)) return "spec: skills, rules, agents or agent docs, and no code";
+  if (files.some(SPEC)) return "spec: skills, rules, CONTEXT.md or agent docs, and no code";
   const kinds = AUTO.filter((p) => files.some(p.match)).map((p) => p.place);
   return `skip: ${kinds.join(", ")} only`;
 }
@@ -92,16 +125,55 @@ export function rulePlaces(rule: string): string[] {
 }
 
 // `--added <file>` names a file the PR creates (it counts as changed too); ship land passes them from GitHub's list.
-export function parseArgs(argv: string[]): { files: string[]; added: string[] } {
+// `--head` is HEAD or a full commit id, given once; after `--` every word is a file, so a file named like an option
+// can't steer the pick (security review of #1396).
+export function parseArgs(argv: string[]): { files: string[]; added: string[]; head: string } {
   const files: string[] = [], added: string[] = [];
+  let head: string | undefined;
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--added") {
+    if (argv[i] === "--") { files.push(...argv.slice(i + 1)); break; }
+    if (argv[i] === "--head") {
+      if (head !== undefined) throw new Error("--head given twice");
+      head = argv[++i];
+      if (!head || !/^(HEAD|[0-9a-f]{40})$/.test(head)) throw new Error(`--head needs HEAD or a 40-character commit id, not ${head ?? "nothing"}`);
+    } else if (argv[i] === "--added") {
       const f = argv[++i];
       if (!f) throw new Error("--added needs a file");
       added.push(f); files.push(f);
     } else files.push(argv[i]);
   }
-  return { files, added };
+  return { files, added, head: head ?? "HEAD" };
+}
+
+// A file's text at a commit; null when git has no such file there; "other" when the entry is not a plain file
+// (a symlink or a submodule), whose text says nothing about what loads (security review of #1396).
+export type Show = (rev: string, file: string) => string | null | "other";
+
+const gitHas = (rev: string) => Bun.spawnSync(["git", "cat-file", "-e", `${rev}^{commit}`]).exitCode === 0;
+
+const gitShow: Show = (rev, file) => {
+  const tree = Bun.spawnSync(["git", "ls-tree", "--full-tree", rev, "--", file]);
+  if (tree.exitCode !== 0) return null;
+  const entry = tree.stdout.toString().trim();
+  if (!entry) return null;
+  if (!/^100(644|755) blob /.test(entry)) return "other";
+  const r = Bun.spawnSync(["git", "show", `${rev}:${file}`]);
+  return r.exitCode === 0 ? r.stdout.toString() : null;
+};
+
+// The changed skill files that grant tools or hooks at the head or at the base: removing a grant changes power too.
+// A head this clone lacks stops the run (ship land fetches it first). A file the head doesn't hold (deleted) counts
+// as a grant: unknown gets the fuller review.
+export function skillGrants(files: string[], head: string, show: Show = gitShow, base = "origin/main",
+  has: (rev: string) => boolean = gitHas): string[] {
+  const skills = files.filter(SKILL);
+  if (skills.length && !has(head)) throw new Error(`no commit ${head} in this clone, so a skill's frontmatter can't be read: git fetch origin ${head}`);
+  return skills.filter((f) => {
+    const now = show(head, f);
+    if (now === null || now === "other") return true;
+    const before = show(base, f);
+    return grantsTools(now) || before === "other" || (before !== null && grantsTools(before));
+  });
 }
 
 function gitNames(...filter: string[]): string[] {
@@ -114,10 +186,15 @@ function gitNames(...filter: string[]): string[] {
 }
 
 if (import.meta.main) {
-  let { files, added } = parseArgs(Bun.argv.slice(2));
+  let { files, added, head } = parseArgs(Bun.argv.slice(2));
   if (files.length === 0) {
     files = gitNames();
     added = gitNames("--diff-filter=A");
   }
-  console.log(pickModel(files, added));
+  try {
+    console.log(pickModel(files, added, skillGrants(files, head)));
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exit(1);
+  }
 }
