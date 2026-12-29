@@ -732,6 +732,16 @@ test("land (Q-1392-1): a file the PR adds reaches review-model.ts as --added; an
   expect(line).not.toContain("--added .claude/skills/old/SKILL.md");
 });
 
+test("land (#1396 D2): review-model.ts gets the PR's head as --head, so a skill's frontmatter is read there", () => {
+  reviewOn();
+  writeFileSync(f("pr-files"), ".claude/skills/old/SKILL.md\n");
+  reviewed(clean());
+  run(["land", "77"]);
+  const line = calls().find((l) => l.startsWith("review-model"))!;
+  // options first, then `--`, so a file named like an option stays a file (security review of #1396)
+  expect(line).toBe("review-model --head 0123456789abcdef0123456789abcdef01234567 -- .claude/skills/old/SKILL.md");
+});
+
 test("land (D23): a review comment lets it merge; a skip verdict needs none", () => {
   openThenMerged();
   writeFileSync(f("verdict"), "opus: touches gh-app\n");

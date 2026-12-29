@@ -74,11 +74,19 @@ export const SKILL = (f: string) => /^(\.claude\/)?skills\/.+\.md$/.test(f);
 // The frontmatter keys that hand a skill powers, not words: tool grants and hooks.
 const GRANT_KEYS = ["allowed-tools", "tools", "hooks"];
 
-// Whether a markdown file's frontmatter (the block between the opening --- lines) sets a grant key.
+// Whether a markdown file's frontmatter sets a grant key, read by a YAML parser so quoted keys and flow mappings
+// count (security review of #1396). A file that opens with --- but whose block can't be closed, parsed or read as
+// a plain mapping counts as granting: unknown gets the fuller review.
 export function grantsTools(text: string): boolean {
-  const m = text.replace(/^\uFEFF/, "").match(/^---\r?\n([\s\S]*?)\r?\n---\s*(\r?\n|$)/);
-  if (!m) return false;
-  return m[1].split(/\r?\n/).some((line) => GRANT_KEYS.some((k) => new RegExp(`^${k}\\s*:`).test(line)));
+  const body = text.replace(/^\uFEFF/, "");
+  if (!/^---[ \t]*\r?\n/.test(body)) return false;
+  const m = body.match(/^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(\r?\n|$)/);
+  if (!m) return true;
+  let data: unknown;
+  try { data = Bun.YAML.parse(m[1] ?? ""); } catch { return true; }
+  if (data === null || data === undefined) return false;
+  if (typeof data !== "object" || Array.isArray(data)) return true;
+  return Object.keys(data).some((k) => GRANT_KEYS.includes(k.trim().toLowerCase()));
 }
 
 // `added`: the files the PR creates (a rename's new path counts). A new instruction file gets the full review,
@@ -114,38 +122,54 @@ export function rulePlaces(rule: string): string[] {
 }
 
 // `--added <file>` names a file the PR creates (it counts as changed too); ship land passes them from GitHub's list.
+// `--head` is HEAD or a full commit id, given once; after `--` every word is a file, so a file named like an option
+// can't steer the pick (security review of #1396).
 export function parseArgs(argv: string[]): { files: string[]; added: string[]; head: string } {
   const files: string[] = [], added: string[] = [];
-  let head = "HEAD";
+  let head: string | undefined;
   for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--") { files.push(...argv.slice(i + 1)); break; }
     if (argv[i] === "--head") {
+      if (head !== undefined) throw new Error("--head given twice");
       head = argv[++i];
-      if (!head) throw new Error("--head needs a commit");
+      if (!head || !/^(HEAD|[0-9a-f]{40})$/.test(head)) throw new Error(`--head needs HEAD or a 40-character commit id, not ${head ?? "nothing"}`);
     } else if (argv[i] === "--added") {
       const f = argv[++i];
       if (!f) throw new Error("--added needs a file");
       added.push(f); files.push(f);
     } else files.push(argv[i]);
   }
-  return { files, added, head };
+  return { files, added, head: head ?? "HEAD" };
 }
 
-// A file's text at a commit, or null when git has no such file there.
-export type Show = (rev: string, file: string) => string | null;
+// A file's text at a commit; null when git has no such file there; "other" when the entry is not a plain file
+// (a symlink or a submodule), whose text says nothing about what loads (security review of #1396).
+export type Show = (rev: string, file: string) => string | null | "other";
+
+const gitHas = (rev: string) => Bun.spawnSync(["git", "cat-file", "-e", `${rev}^{commit}`]).exitCode === 0;
 
 const gitShow: Show = (rev, file) => {
+  const tree = Bun.spawnSync(["git", "ls-tree", "--full-tree", rev, "--", file]);
+  if (tree.exitCode !== 0) return null;
+  const entry = tree.stdout.toString().trim();
+  if (!entry) return null;
+  if (!/^100(644|755) blob /.test(entry)) return "other";
   const r = Bun.spawnSync(["git", "show", `${rev}:${file}`]);
   return r.exitCode === 0 ? r.stdout.toString() : null;
 };
 
 // The changed skill files that grant tools or hooks at the head or at the base: removing a grant changes power too.
-// A file the head can't show (deleted, or a commit this clone lacks) counts as a grant: unknown gets the fuller review.
-export function skillGrants(files: string[], head: string, show: Show = gitShow, base = "origin/main"): string[] {
-  return files.filter(SKILL).filter((f) => {
+// A head this clone lacks stops the run (ship land fetches it first). A file the head doesn't hold (deleted) counts
+// as a grant: unknown gets the fuller review.
+export function skillGrants(files: string[], head: string, show: Show = gitShow, base = "origin/main",
+  has: (rev: string) => boolean = gitHas): string[] {
+  const skills = files.filter(SKILL);
+  if (skills.length && !has(head)) throw new Error(`no commit ${head} in this clone, so a skill's frontmatter can't be read: git fetch origin ${head}`);
+  return skills.filter((f) => {
     const now = show(head, f);
-    if (now === null) return true;
+    if (now === null || now === "other") return true;
     const before = show(base, f);
-    return grantsTools(now) || (before !== null && grantsTools(before));
+    return grantsTools(now) || before === "other" || (before !== null && grantsTools(before));
   });
 }
 
@@ -164,5 +188,10 @@ if (import.meta.main) {
     files = gitNames();
     added = gitNames("--diff-filter=A");
   }
-  console.log(pickModel(files, added, skillGrants(files, head)));
+  try {
+    console.log(pickModel(files, added, skillGrants(files, head)));
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exit(1);
+  }
 }

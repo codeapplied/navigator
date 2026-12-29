@@ -306,8 +306,13 @@ check_review() { # <pr> <head>
   # A file the PR creates (a rename's new path too) goes as --added: a new instruction file gets the full review,
   # not spec: (Q-1392-1), the same as review-model.ts reads from git with --no-renames --diff-filter=A.
   added=$(grep $'^A\t' <<<"$list" | cut -f2- | sed 's/^/--added /')
-  # --head: a skill's frontmatter is read at the commit under review, not the folder (#1396 D2).
-  verdict=$($REVIEW_MODEL $files $added --head "$2" 2>&1) || fail "read the review verdict" "$verdict"
+  # --head: a skill's frontmatter is read at the commit under review, not the folder (#1396 D2). A PR with a skill file
+  # fetches that commit when this folder lacks it (the main folder); review-model.ts stops on a head it can't find.
+  # Options go before `--`, so a file named like an option is still a file (security review of #1396).
+  if grep -qE '^(\.claude/)?skills/.+\.md$' <<<"$files" && ! $GIT cat-file -e "$2^{commit}" 2>/dev/null; then
+    out=$($GIT fetch -q origin "$2" 2>&1) || fail "fetch the PR's head" "$out"
+  fi
+  verdict=$($REVIEW_MODEL --head "$2" $added -- $files 2>&1) || fail "read the review verdict" "$verdict"
   [[ "$verdict" == *:* ]] || fail "read the review verdict" "unexpected output: $verdict"
   if [[ "$verdict" == skip:* ]]; then say "no review needed ($verdict)"; REVIEW_NOTE="no review needed: ${verdict#skip: }"; return 0; fi
   # Only the reviewer's own account counts: anyone else's comment holding the same words is no review (security review of #1326).
