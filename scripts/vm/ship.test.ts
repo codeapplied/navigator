@@ -76,6 +76,7 @@ case "$1" in
   for-each-ref) [[ "$*" == *refs/heads/* ]] && cat "${f("heads")}" 2>/dev/null; [[ "$*" == *refs/remotes/* ]] && cat "${f("remotes")}" 2>/dev/null; true ;;
   show-ref) grep -qxF "\${@: -1}" "${f("refs")}" 2>/dev/null; exit $? ;;
   commit-tree) echo c1a1m ;;
+  cat-file) [ -e "${f("no-head")}" ] && exit 1; exit 0 ;; # the PR head missing from this folder (review of PR #1404, code-2)
 esac
 exit 0`);
 fake("slug", `echo claims-are`);
@@ -740,6 +741,24 @@ test("land (#1396 D2): review-model.ts gets the PR's head as --head, so a skill'
   const line = calls().find((l) => l.startsWith("review-model"))!;
   // options first, then `--`, so a file named like an option stays a file (security review of #1396)
   expect(line).toBe("review-model --head 0123456789abcdef0123456789abcdef01234567 -- .claude/skills/old/SKILL.md");
+});
+
+test("land (#1396, review of PR #1404 code-2): a skill-file PR whose head this folder lacks fetches it before the pick", () => {
+  reviewOn();
+  writeFileSync(f("pr-files"), ".claude/skills/old/SKILL.md\n");
+  writeFileSync(f("no-head"), "");
+  reviewed(clean());
+  run(["land", "77"]);
+  const all = calls();
+  const fetch = all.findIndex((l) => l === "git fetch -q origin 0123456789abcdef0123456789abcdef01234567");
+  const model = all.findIndex((l) => l.startsWith("review-model"));
+  expect(fetch).toBeGreaterThan(-1);
+  expect(model).toBeGreaterThan(fetch);
+  // no skill file: no fetch, even with the head missing
+  rmSync(log, { force: true });
+  writeFileSync(f("pr-files"), "scripts/disk-space.ts\n");
+  run(["land", "77"]);
+  expect(calls().some((l) => l.startsWith("git fetch -q origin 0123"))).toBe(false);
 });
 
 test("land (D23): a review comment lets it merge; a skip verdict needs none", () => {

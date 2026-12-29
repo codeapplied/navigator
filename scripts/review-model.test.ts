@@ -118,6 +118,11 @@ test("frontmatter grants: allowed-tools, tools or hooks in the opening block; wo
   // Security review of #1396, round 2: a fence that is almost the strict form counts as granting.
   for (const odd of ["---\u00a0\nhooks: {}\n---\n", "---\f\nhooks: {}\n---\n", "---\rhooks: {}\r---\r", "  ---\ntools: Read\n---\n", "\n---\ntools: Read\n---\n"])
     expect(grantsTools(odd)).toBe(true);
+  // Review of PR #1404, code-1: a closing fence with a trailing space, before a grant line, counts as granting;
+  // a YAML merge key that brings in a grant does too (Bun's parser applies merge keys).
+  expect(grantsTools("---\nname: x\n--- \nallowed-tools: Bash\n---\n")).toBe(true);
+  expect(grantsTools("---\nname: x\n---\t\nbody\n")).toBe(true);
+  expect(grantsTools("---\nx: &a {tools: Read}\n<<: *a\n---\n")).toBe(true);
 });
 
 test("a skill that grants tools picks sonnet:, at the head or the base; one that can't be read counts as granting", () => {

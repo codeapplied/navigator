@@ -80,9 +80,11 @@ const GRANT_KEYS = ["allowed-tools", "tools", "hooks"];
 export function grantsTools(text: string): boolean {
   const body = text.replace(/^\uFEFF/, "");
   if (!/^\s*---/.test(body)) return false;
-  if (!/^---[ \t]*\r?\n/.test(body)) return true; // an opening that looks like a fence but is not the strict form
-  const m = body.match(/^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(\r?\n|$)/);
-  if (!m) return true;
+  // A fence with anything after the three dashes (a trailing space too) is not the strict form, and readers may
+  // differ on where such a block ends, so it counts as granting (review of PR #1404, code-1).
+  if (!/^---\r?\n/.test(body)) return true;
+  const m = body.match(/^---\r?\n(?:([\s\S]*?)\r?\n)?(---[ \t]*)(\r?\n|$)/);
+  if (!m || m[2] !== "---") return true;
   let data: unknown;
   try { data = Bun.YAML.parse(m[1] ?? ""); } catch { return true; }
   if (data === null || data === undefined) return false;
