@@ -27,7 +27,7 @@ export function countRuns(projectsDir: string, since: string, targets: RunTarget
       let o: any; try { o = JSON.parse(line); } catch { continue; }
       const a = o.attachment;
       if (!a || typeof a.command !== "string" || !String(a.type).startsWith("hook_") || (o.timestamp ?? "") < since) continue;
-      const key = `${a.toolUseID}|${a.command}`;
+      const key = `${a.toolUseID ?? o.uuid ?? o.timestamp}|${a.command}`;
       if (seen.has(key)) continue;
       seen.add(key);
       for (const t of hooks) if (a.command.split(/\s+/).some((w: string) => basename(w) === basename(t.path))) out.set(t.path, out.get(t.path)! + 1);
@@ -45,9 +45,9 @@ export function parseSkillDoctor(text: string): Map<string, string> {
   const out = new Map<string, string>();
   for (const l of lines.slice(head + 1)) {
     if (!l.trim()) break;
-    const m = l.match(/^\s+(\S+)\s+\S+\s+.+?\s+(\d+)×\s+(.+?)\s*$/);
+    const m = l.match(/^\s+(\S+)\s+\S+\s+.+?\s+([\d.,]+k?)×\s+(.+?)\s*$/);
     if (!m) throw new Error(`/skill-doctor row not understood: ${l.trim().slice(0, 80)}`);
-    out.set(m[1], m[2] === "0" ? "0" : `${m[2]}, last ${m[3]}`);
+    out.set(m[1], m[2] === "0" ? "0" : `${m[2]}, last ${m[3]}`); // a count past 999 may read "1,234" or "1.2k": kept as printed
   }
   if (!out.size) throw new Error("/skill-doctor's table has no rows");
   return out;

@@ -16,6 +16,12 @@ test("the real /skill-doctor table is read: uses and last used, never-used skill
   expect(m.get("lavish")).toBe("18, last 39 days");
 });
 
+test("a use count past 999 is kept as printed, not a stop", () => {
+  const row = (n: string) => REAL.replace("  36×  2 days", "  " + n + "×  2 days");
+  expect(parseSkillDoctor(row("1,234")).get("mattpocock-skills:research")).toBe("1,234, last 2 days");
+  expect(parseSkillDoctor(row("1.2k")).get("mattpocock-skills:research")).toBe("1.2k, last 2 days");
+});
+
 test("a changed /skill-doctor table fails loudly, not with wrong numbers", () => {
   expect(() => parseSkillDoctor("Skills loaded this session\n\n  skill  source  uses\n  a  b  3×  today\n")).toThrow(/has changed/);
   expect(() => parseSkillDoctor(REAL.replace("7d tokens", "30d tokens"))).toThrow(/has changed/);

@@ -2,7 +2,7 @@
 
 Measured 2026-11-07 for #826, over the saved chats of 2026-10-24 to 2026-11-07 (`~/.claude/projects`, 14 days) and GitHub's issue history. The job seeker's words (2026-11-07): "Don't fix the two 6 Nov stalls on their own. From the last 2 weeks of saved chats and GitHub's issue history: list every time a chat missed another chat's change, or a build pane waited on me while the watch said "working"."
 
-Times are IST. **Measured** means read from the record; **modeled** means worked out from rules, not seen. Rerun the numbers with `bun scripts/pane-replay.ts --list`; the states are defined in `docs/agents/pane-states.md`.
+Times are IST. **Measured** means read from the record; **modeled** means worked out from rules, not seen. The numbers came from `scripts/pane-replay.ts`, deleted in #1365 (restore it from git history to rerun); the states are defined in `docs/agents/pane-states.md`.
 
 ## 1. Waits the watch reported as "working"
 
