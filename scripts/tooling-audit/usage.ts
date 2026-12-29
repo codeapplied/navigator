@@ -58,16 +58,18 @@ export function bashCommands(text: string, seen: Set<string>): { cmd: string; at
   return out;
 }
 
-export function scanChats(projectsDir: string, targets: Target[]) {
+// `since` (an ISO time) counts only calls from then on; a chat file untouched since then is skipped (#1365).
+export function scanChats(projectsDir: string, targets: Target[], since = "") {
   const dup = new Map<string, number>();
   for (const t of targets) dup.set(t.name, (dup.get(t.name) ?? 0) + 1);
   const pats = targets.map((t) => patternFor(t, dup.get(t.name)! > 1));
-  const files = walk(projectsDir, []).filter((f) => f.endsWith(".jsonl"));
+  const files = walk(projectsDir, []).filter((f) => f.endsWith(".jsonl") && (!since || statSync(f).mtime.toISOString() >= since));
   const seen = new Set<string>();
   const calls = targets.map(() => ({ calls: 0, chats: new Set<string>(), last: "" }));
   let bash = 0;
   for (const f of files) {
     for (const { cmd, at } of bashCommands(readFileSync(f, "utf8"), seen)) {
+      if (since && at < since) continue;
       bash++;
       targets.forEach((t, i) => {
         if (!cmd.includes(t.name) || !pats[i].test(cmd)) return;
