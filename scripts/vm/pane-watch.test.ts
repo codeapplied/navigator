@@ -140,3 +140,12 @@ test("question: a lowercase [y/n] prompt", async () => {
   expect((await out(p)).out).toBe("question: Continue? [y/n]");
   tmux("send-keys", "-t", claude, "y", "Enter");
 });
+
+test("--stream: a question prints and the watch goes on to the done line (#1375)", async () => {
+  const p = Bun.spawn(["bash", WATCH, claude, "^finished-stream$", "--stream"], { env, stdout: "pipe", stderr: "pipe" });
+  await type(claude, 'read -r -p "Keep going? " a; echo finished-stream');
+  await Bun.sleep(1500); // the prompt has stood still for two reads
+  tmux("send-keys", "-t", claude, "y", "Enter");
+  const r = await out(p);
+  expect(r.out.split("\n")).toEqual(["question: Keep going?", "done: finished-stream"]);
+});

@@ -5,7 +5,7 @@
 # an until-loop goes to auto mode's reviewer, which refuses it at times (#473); this script is a single
 # plain command.
 #
-#   pane-watch.sh <pane id> <pattern>
+#   pane-watch.sh <pane id> <pattern> [--stream]
 #
 #   done: <line>        a new line matches <pattern> (grep -E; anchor it, since the typed command shows in the pane too)
 #   error: <line>       a new line shows an error (error:, fatal:, Traceback, command not found, No such file
@@ -16,6 +16,10 @@
 #   signal              `tmux wait-for -S claude-pane-<id without %>` was run, e.g. at the end of a typed command
 #   timeout             8 min with nothing (PANE_WATCH_MAX, seconds)
 #
+# --stream (for the Monitor tool, #1375): a `question` line is printed and the watch goes on, so a prompt wakes
+# the chat while the step still runs; each distinct prompt prints once. done, error, signal and timeout still
+# end it. Without the flag, behaviour is unchanged.
+#
 # Refuses (exit 2) a pane that isn't Claude's: started with CLAUDE_PANE=1 or tagged @claude=1. Reads only:
 # capture-pane and a wait-for listener; it types nothing into the pane. Lines above the cursor row at the
 # start are ignored, found by position, so a repeated line counts. PANE_WATCH_EVERY is the seconds between reads (default 2).
@@ -25,7 +29,9 @@ set -uo pipefail
 
 refuse() { echo "pane-watch: $*" >&2; exit 2; }
 
-[ $# -eq 2 ] || refuse "usage: pane-watch.sh <pane id, like %12> <pattern>"
+stream=0
+if [ $# -eq 3 ] && [ "$3" = "--stream" ]; then stream=1; set -- "$1" "$2"; fi
+[ $# -eq 2 ] || refuse "usage: pane-watch.sh <pane id, like %12> <pattern> [--stream]"
 pane=$1 pattern=$2
 [[ "$pane" =~ ^%[0-9]+$ ]] || refuse "'$pane' is not a pane id (like %12)"
 [ -n "$pattern" ] || refuse "the pattern is empty"
@@ -63,7 +69,7 @@ first=$(all | sed -n "$((row + 1))p")
 fresh() { all | tail -n +"$((row + 1))" | awk -v first="$first" 'NR == 1 && $0 == first { next } NF'; }
 say() { printf '%s: %s\n' "$1" "$(printf '%s' "$2" | cut -c1-200)"; exit 0; }
 
-prev=
+prev= told=
 while [ "$SECONDS" -lt "$max" ]; do
   sleep "$every"
   kill -0 "$waiter" 2>/dev/null || { echo signal; exit 0; }
@@ -75,7 +81,11 @@ while [ "$SECONDS" -lt "$max" ]; do
   [ -z "$line" ] || say error "$line"
   last=$(tail -1 "$work/new")
   if [ -n "$last" ] && [ "$last" = "$prev" ] && [[ "$last" =~ (\?|\[[yY]/[nN]\]|:|\(END\))$ ]]; then
-    say question "$last"
+    if [ "$stream" = 1 ]; then
+      [ "$last" = "$told" ] || { printf 'question: %s\n' "$(printf '%s' "$last" | cut -c1-200)"; told=$last; }
+    else
+      say question "$last"
+    fi
   fi
   prev=$last
 done
