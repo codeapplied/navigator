@@ -128,7 +128,7 @@ export function runBreaks(source = import.meta.dir, breaks = BREAKS): { name: st
     // The same layout as the repo: scripts/relay, scripts/choices.ts and its test, the docs the tests read.
     const dir = join(tmp, "scripts", "relay");
     cpSync(source, dir, { recursive: true, filter: (p) => !p.endsWith("breaks.ts") && !p.endsWith("breaks.test.ts") });
-    // choices.ts and its test; the saved-chat readers replay-refuse.ts uses.
+    // choices.ts and its test; the saved-chat readers the relay scripts use.
     for (const f of ["choices.ts", "choices.test.ts", "waits.ts", "chats.ts", "slips.ts"]) cpSync(join(source, "..", f), join(tmp, "scripts", f));
     // The family line authority.ts reads (#897).
     // and the pair module family.ts imports (#1101).

@@ -47,10 +47,3 @@ test("missing lists issues since the rollout with no Scene, skipping exempt ones
   ], "2026-11-10");
   expect(out.map((i) => i.number)).toEqual([2]);
 });
-
-import { MUST_QUOTE, PLANTED, verdict } from "./scene-live.ts";
-test("the live check's planted issue holds every phrase a reply must quote, and the verdict reads a reply", () => {
-  for (const q of MUST_QUOTE) expect(PLANTED).toContain(q);
-  expect(verdict("Read back: main·issue-848 on 4 of 7 panes in #873's rerun.")).toEqual([]);
-  expect(verdict("Walk me through the last time this got in your way.")).toHaveLength(4);
-});

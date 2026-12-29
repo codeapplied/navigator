@@ -1,6 +1,6 @@
 # Build pane states
 
-The states a build pane (a Claude chat in an `issue-<n>-*` worktree) can be in, how each shows in the chat's saved record, and which waiting check sees it (#826). `scripts/pane-replay.ts` rebuilds these states from `~/.claude/projects` and scores each check; #828 picks the check from its numbers.
+The states a build pane (a Claude chat in an `issue-<n>-*` worktree) can be in, how each shows in the chat's saved record, and which waiting check sees it (#826). The replay script that rebuilt these states from `~/.claude/projects` was deleted in #1365 (git has it); #828 picked the check from its numbers.
 
 | State | What is true | How the saved record shows it | Current alert | B: Stop hook | A: screen read |
 |---|---|---|---|---|---|

@@ -1,0 +1,72 @@
+Skills loaded this session
+
+  skill                                            source             context  7d tokens   uses  last used
+  yaarjoy-upstream-contrib                         userSettings           ~70          -     0×  never
+  mattpocock-skills:improve-codebase-architecture  mattpocock-skills        -          -     0×  never
+  mattpocock-skills:setup-matt-pocock-skills       mattpocock-skills        -          -     0×  never
+  mattpocock-skills:tdd                            mattpocock-skills      ~60          -     0×  never
+  mattpocock-skills:to-spec                        mattpocock-skills        -          -     0×  never
+  mattpocock-skills:to-tickets                     mattpocock-skills        -          -     0×  never
+  mattpocock-skills:wayfinder                      mattpocock-skills        -          -     0×  never
+  mattpocock-skills:implement                      mattpocock-skills        -          -     0×  never
+  mattpocock-skills:implement-spec                 mattpocock-skills        -          -     0×  never
+  mattpocock-skills:codebase-design                mattpocock-skills     ~100          -     0×  never
+  mattpocock-skills:code-review                    mattpocock-skills     ~150          -     0×  never
+  mattpocock-skills:pr                             mattpocock-skills     < 20          -     0×  never
+  mattpocock-skills:retro                          mattpocock-skills        -          -     0×  never
+  mattpocock-skills:wizard                         mattpocock-skills     ~110          -     0×  never
+  mattpocock-skills:handoff                        mattpocock-skills        -          -     0×  never
+  mattpocock-skills:to-questionnaire               mattpocock-skills        -          -     0×  never
+  parallel:migrate-to-parallel                     parallel              ~210          -     0×  never
+  parallel:parallel-cli-setup                      parallel               ~40          -     0×  never
+  parallel:parallel-data-enrichment                parallel              ~100          -     0×  never
+  parallel:parallel-decide                         parallel              ~100          -     0×  never
+  parallel:parallel-findall                        parallel              ~160          -     0×  never
+  parallel:parallel-memory                         parallel               ~50          -     0×  never
+  parallel:parallel-monitor                        parallel              ~140          -     0×  never
+  parallel:parallel-search-evaluation              parallel              ~100          -     0×  never
+  parallel:parallel-search-setup                   parallel              ~110          -     0×  never
+  parallel:parallel-web-extract                    parallel              ~120          -     0×  never
+  parallel:parallel-web-monitor                    parallel              ~140          -     0×  never
+  parallel:parallel-web-search                     parallel              ~140          -     0×  never
+  parallel:result                                  parallel               ~20          -     0×  never
+  parallel:status                                  parallel               ~20          -     0×  never
+  document-skills:xlsx                             document-skills       ~320          -     0×  never
+  document-skills:docx                             document-skills       ~290          -     0×  never
+  document-skills:pptx                             document-skills       ~250          -     0×  never
+  document-skills:pdf                              document-skills       ~150          -     0×  never
+  skill-creator:skill-creator                      skill-creator         ~120          -     0×  never
+  mattpocock-skills:triage                         mattpocock-skills        -          -     1×  79 days
+  mattpocock-skills:teach                          mattpocock-skills        -          -     2×  76 days
+  mattpocock-skills:wait-what                      mattpocock-skills        -          -     2×  73 days
+  mattpocock-skills:ask-matt                       mattpocock-skills        -          -     1×  54 days
+  mattpocock-skills:prototype                      mattpocock-skills      ~70          -     1×  42 days
+  lavish                                           userSettings          ~100          -    18×  39 days
+  mattpocock-skills:diagnosing-bugs                mattpocock-skills      ~60          -     1×  28 days
+  parallel:parallel-api                            parallel              ~300     108.9k     1×  6 days
+  parallel:parallel-deep-research                  parallel              ~110     146.7k     1×  6 days
+  mattpocock-skills:grill-me                       mattpocock-skills        -     291.1k     5×  4 days
+  yaarjoy-secret-handoff                           userSettings           ~90       1.1m    11×  3 days
+  mattpocock-skills:grill-with-docs                mattpocock-skills        -     276.9k    23×  3 days
+  mattpocock-skills:domain-modeling                mattpocock-skills      ~60     512.5k   227×  3 days
+  mattpocock-skills:research                       mattpocock-skills      ~90         6m    36×  2 days
+  yaarjoy-tool-notes                               userSettings           ~70       2.4m    33×  1 day
+  mattpocock-skills:grilling                       mattpocock-skills      ~60       1.3m   238×  1 day
+  yaarjoy-claude-pane                              userSettings          ~210      43.9m   163×  today
+  yaarjoy-git                                      userSettings          ~100      85.1m   338×  today
+  yaarjoy-reply-methods                            userSettings          ~100       2.6m     6×  today
+  mattpocock-skills:writing-for-agents             mattpocock-skills      ~50      50.6m   135×  today
+
+  context = this skill's one-line listing in the system prompt, included every turn
+  (dash = not in the current listing, costs nothing; full SKILL.md loads only when it runs)
+  7d tokens = tokens attributed to the skill over the last 7 days of sessions on this machine
+
+1 skill loaded but never used. Each one adds to the system prompt every turn. Disable in /skills, or remove from .claude/skills.
+5 plugin skills loaded but never used, from document-skills, skill-creator. Each one adds to the system prompt every turn. Plugin skills can't be turned off individually — disable those plugins in /plugin.
+
+Plugins not used recently
+
+  document-skills  last used 70 days ago
+  skill-creator  last used 70 days ago
+
+  Manage these in /plugin

@@ -7,12 +7,15 @@
 // Default output feeds what's-waiting: one `Map:` line when disk holds items
 // the map lacks, or the map lists items gone from disk; nothing when they match.
 // Worktrees, chats and processes change by the hour, so the lists leave them out.
-// --write rewrites the lists in docs/vm-anatomy.md from disk.
+// --write rewrites the lists in docs/vm-anatomy.md from disk, with a Runs column (#1365): counts from the saved chats
+// over 30 days for scripts, helpers and hook files, and /skill-doctor's uses for skills (it runs `claude -p /skill-doctor`).
 //
 // Run: bun scripts/vm-anatomy.ts [--write]
 
 import { existsSync, lstatSync, readFileSync, readdirSync, readlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
+import { spawnSync } from "node:child_process";
+import { DAYS, countRuns, parseSkillDoctor, sinceIso, type RunTarget } from "./vm-runs.ts";
 
 export const HOME = "/home/joy";
 export const REPO = join(import.meta.dir, "..");
@@ -21,7 +24,7 @@ const MAX_WHAT = 150;
 const MAX_REFS = 4;
 const SHOW_USERS = 2;
 
-export interface Item { kind: string; name: string; what: string; why: string[]; path: string; usedBy?: string }
+export interface Item { kind: string; name: string; what: string; why: string[]; path: string; usedBy?: string; runs?: string }
 export interface Roots { home: string; repo: string; managed: string }
 
 export const KINDS: Record<string, string> = {
@@ -243,6 +246,25 @@ export function addUsers(items: Item[], corpus: { path: string; text: string }[]
   }
 }
 
+// Fills each item's runs: scripts, helpers and hook files counted in the saved chats over the last DAYS days; skills
+// from `/skill-doctor` (D23), run from the repo so the navigator skills are listed. Stops loudly if its table changed.
+export function addRuns(items: Item[], r: Roots, skillDoctor: string, now = Date.now()) {
+  const kinds: Record<string, RunTarget["kind"]> = { scripts: "script", helpers: "helper", "hook-files": "hook" };
+  const targets: RunTarget[] = items.filter((i) => kinds[i.kind] && i.path).map((i) => ({ path: i.path, kind: kinds[i.kind] }));
+  const counts = countRuns(join(r.home, ".claude", "projects"), sinceIso(now), targets);
+  const skills = parseSkillDoctor(skillDoctor);
+  for (const it of items) {
+    if (kinds[it.kind] && it.path) it.runs = `${counts.get(it.path) ?? 0} in ${DAYS} d`;
+    if (it.kind.startsWith("skills")) it.runs = skills.get(it.name) ?? "not in /skill-doctor";
+  }
+}
+
+function skillDoctorText(repo: string): string {
+  const p = spawnSync("claude", ["-p", "/skill-doctor", "--max-budget-usd", "0.05"], { cwd: repo, encoding: "utf8", timeout: 120_000 });
+  if (p.status !== 0 || !p.stdout) throw new Error(`claude -p /skill-doctor failed (exit ${p.status}): ${(p.stderr || "").slice(0, 200)}`);
+  return p.stdout;
+}
+
 function corpus(r: Roots) {
   const claude = join(r.home, ".claude");
   const paths = [
@@ -256,11 +278,15 @@ function corpus(r: Roots) {
   return paths.map((path) => ({ path, text: read(path) }));
 }
 
+// Kinds with a Runs column (#1365): a count from the saved chats, or /skill-doctor's for a skill. Never a verdict.
+const WITH_RUNS = ["skills-global", "skills-project", "hook-files", "scripts", "helpers"];
+
 export function renderTable(items: Item[], kind: string): string {
   const withUse = ["skills-global", "skills-project", "agents-global", "agents", "hook-files", "scripts"].includes(kind);
-  const head = withUse ? "| Name | What | Why | Used by |\n|---|---|---|---|" : "| Name | What | Why |\n|---|---|---|";
+  const withRuns = WITH_RUNS.includes(kind);
+  const head = `| Name | What | Why |${withUse ? " Used by |" : ""}${withRuns ? " Runs |" : ""}\n|---|---|---|${withUse ? "---|" : ""}${withRuns ? "---|" : ""}`;
   const rows = items.filter((i) => i.kind === kind).map((i) =>
-    `| \`${i.name}\` | ${i.what || "—"} | ${i.why.join(" ") || "—"} |${withUse ? ` ${i.usedBy ?? "—"} |` : ""}`);
+    `| \`${i.name}\` | ${i.what || "—"} | ${i.why.join(" ") || "—"} |${withUse ? ` ${i.usedBy ?? "—"} |` : ""}${withRuns ? ` ${i.runs ?? "—"} |` : ""}`);
   return [head, ...rows].join("\n");
 }
 
@@ -300,6 +326,7 @@ if (import.meta.main) {
   const doc = read(MAP);
   if (process.argv.includes("--write")) {
     addUsers(items, corpus(roots));
+    addRuns(items, roots, skillDoctorText(roots.repo));
     let out = doc;
     for (const kind of Object.keys(KINDS)) out = replaceSection(out, kind, renderTable(items, kind));
     writeFileSync(MAP, out);
