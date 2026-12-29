@@ -348,20 +348,34 @@ check_review() { # <pr> <head>
 
 # The `review` commit status GitHub's ruleset on main requires (#1328, #1325 D28): posted by
 # codeapplied-reviewer on the PR's head commit once check_review passed, so a merge typed by hand with
-# no review has no status and GitHub refuses it. Until the app holds the permission and the root-owned
-# gh-app is reinstalled, the post fails: that says so and goes on, since the ruleset is the lock (and
-# does not exist yet in that case). The commit is the one land read before the checks, and the merge is
+# no review has no status and GitHub refuses it. The helper runs the same gate again on what GitHub holds
+# before it posts (#1345), so a status typed by hand with no review is refused too. A failed post says so
+# and goes on, since the ruleset is the lock. The commit is the one land read before the checks, and the merge is
 # held to it (--match-head-commit): a push in between can't carry the status to an unreviewed commit
 # (the security review of #1328; the review comment's own binding to a commit is #1339).
+# The refusal of the helper before #1345, word for word: the one sign that it still takes the old form.
+OLD_STATUS_USAGE='usage: gh-app review status <navigator|claude-config> <40-character commit id> success <description>'
 post_review_status() { # <pr> <the head commit land read before every check>
-  local sha=$2 note out now
+  local sha=$2 note out now posted
   # The review checks above read the PR between the first read of the head and this one: a head that is
   # the same at both ends held still for all of them, so the verdict is the verdict for $sha (security review of #1328).
   now=$(gh pr view "$1" --json headRefOid --jq .headRefOid 2>&1) || fail "read PR #$1" "$now"
   [ "$now" = "$sha" ] || fail "review" "PR #$1's head moved from ${sha:0:7} to ${now:0:7} while it was checked; run ship land $1 again"
-  note=$(tr -c 'A-Za-z0-9 .,:;()_/#-' ' ' <<<"${REVIEW_NOTE:-reviewed}" | sed 's/^[^A-Za-z0-9]*//' | cut -c1-140)
-  if out=$("$GH" review status "$repo" "$sha" success "$note" 2>&1); then
-    say "review status posted on ${sha:0:7}: $note"
+  # The helper checks the review itself on what GitHub holds and posts on the head it read (#1345): a head other
+  # than the one land checked and merges to would leave the merge without the status, so it stops here.
+  if out=$("$GH" review status "$repo" "$1" 2>&1); then
+    posted=$(sed -n 's/^review status posted on \([0-9a-f]\{40\}\): .*$/\1/p' <<<"$out" | tail -1)
+    [ "$posted" = "$sha" ] || fail "review" "the helper posted the review status on ${posted:-no commit} (${out:-no output}), not on the head ${sha:0:7} land checked; run ship land $1 again"
+    say "review status posted on ${sha:0:7}: ${out##*"$sha": }"
+  elif [[ "$out" == *"$OLD_STATUS_USAGE"* ]]; then
+    # The installed helper is the one before #1345, which takes a commit id and trusts its caller: only it gets the old
+    # form, until the root install; helper-drift.ts names that stale install before land starts (#1327).
+    note=$(tr -c 'A-Za-z0-9 .,:;()_/#-' ' ' <<<"${REVIEW_NOTE:-reviewed}" | sed 's/^[^A-Za-z0-9]*//' | cut -c1-140)
+    if out=$("$GH" review status "$repo" "$sha" success "$note" 2>&1); then
+      say "review status posted on ${sha:0:7} by the helper before #1345: $note"
+    else
+      say "WARNING: the review status was not posted (a merge may wait on GitHub's required status): $out"
+    fi
   else
     say "WARNING: the review status was not posted (a merge may wait on GitHub's required status): $out"
   fi

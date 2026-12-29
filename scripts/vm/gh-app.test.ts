@@ -2,6 +2,7 @@ import { test, expect, afterAll, beforeEach } from "bun:test";
 import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { build as buildReview, type Tier } from "../review-comment";
 
 const dir = mkdtempSync(join(tmpdir(), "navigator-gh-app-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -24,8 +25,11 @@ const SCRIPT = join(dir, "gh-app");
 const source = readFileSync(join(import.meta.dir, "gh-app"), "utf8");
 const pinned = '\nPATH=/usr/bin:/bin\nHOME=$(getent passwd "$(id -u)" | cut -d: -f6)\n';
 const joy = "\nJOY=/home/joy\n";
-if (!source.includes(pinned) || !source.includes(joy)) throw new Error("gh-app's PATH/HOME/JOY lines changed");
-writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=${home}\n`).replace(joy, `\nJOY=${home}\n`));
+// The root-owned bun the review status runs the gate with (#1345); the test runs it with the bun running the test.
+const rootBun = "\nBUN=/usr/local/lib/navi-claude/bin/bun\n";
+if (!source.includes(pinned) || !source.includes(joy) || !source.includes(rootBun)) throw new Error("gh-app's PATH/HOME/JOY/BUN lines changed");
+writeFileSync(SCRIPT, source.replace(pinned, `\nPATH=${bin}:/usr/bin:/bin\nHOME=${home}\n`).replace(joy, `\nJOY=${home}\n`)
+  .replace(rootBun, `\nBUN=${process.execPath}\n`));
 chmodSync(SCRIPT, 0o755);
 
 // Fake curl: logs its arguments and stdin, answers by URL. The device-flow poll says "pending" once.
@@ -57,12 +61,22 @@ if [ "$1" = api ]; then
   if [ -n "$f" ]; then echo "gh $*" >> "${log}"; [ ! -e "$f" ] || cat "$f"; exit 0; fi
 fi
 { echo "gh $*"; echo "cwd=$PWD GH_TOKEN=\${GH_TOKEN:-} GH_REPO=\${GH_REPO:-} GH_BROWSER=\${GH_BROWSER:-} GH_CONFIG_DIR=\${GH_CONFIG_DIR:-} GH_HOST=\${GH_HOST:-}"; } >> "${log}"
+# GitHub's raw answer for a repos/... endpoint (#1345), from api/<the path with / as _>; the helper runs its own jq.
+if [ "$1" = api ]; then
+  for a in "$@"; do case "$a" in repos/*) ep=\${a%%\\?*}; f="${dir}/api/\${ep//\\//_}"; [ ! -e "$f" ] || cat "$f"; break ;; esac; done
+fi
 `,
   git: `#!/bin/bash
 net=; https=; for a in "$@"; do case "$a" in clone|push|fetch) net=$a;; https://*) https=1;; esac; done
 for a in "$@"; do [ "$a" = ls-remote ] && { printf 'ref: refs/heads/main\\tHEAD\\n'; exit 0; }; done
 [ "$net" = fetch ] && [ -z "$https" ] && net=
 [ -z "$net" ] && exec /usr/bin/git "$@"
+# A fetch of a PR's head (#1345) reads the local repo prsrc.git in GitHub's place.
+if [ "$net" = fetch ] && [[ "$*" == *refs/pull/* ]] && [ -d "${dir}/prsrc.git" ]; then
+  args=(); for a in "$@"; do case "$a" in https://*) args+=("${dir}/prsrc.git") ;; *) args+=("$a") ;; esac; done
+  echo "git $*" >> "${log}"
+  exec /usr/bin/git -c protocol.file.allow=always "\${args[@]}"
+fi
 { echo "git $*"; echo "cwd=$PWD"; env | grep '^GIT_CONFIG_' | sort; } >> "${log}"
 for a in "$@"; do printf '%s\\0' "$a"; done > "${log}.args"
 if [ "$net" = clone ]; then /usr/bin/git init -q "\${@: -1}"; fi
@@ -83,6 +97,8 @@ beforeEach(() => {
   writeFileSync(join(dir, "refresh-answer"), '{"access_token":"ghu_NEW","expires_in":28800,"refresh_token":"ghr_NEW","refresh_token_expires_in":15897600}');
   rmSync(join(dir, "polled"), { force: true });
   rmSync(join(dir, "graph"), { recursive: true, force: true });
+  rmSync(join(dir, "api"), { recursive: true, force: true });
+  rmSync(join(dir, "prsrc.git"), { recursive: true, force: true });
   rmSync(log, { force: true });
 });
 
@@ -508,28 +524,153 @@ test("review gh refuses everything but reading PRs and commenting on one, and ru
   }
 });
 
-// #1328: the one commit status the review lock reads, with a key that holds commit statuses and nothing else.
+// #1328, #1345: the one commit status the review lock reads. The helper reads the PR from GitHub, runs navigator main's
+// review gate from its own mirror, and posts with a key that holds commit statuses and nothing else.
 const SHA = "0123456789abcdef0123456789abcdef01234567";
-
-test("review status posts the 'review' status as the reviewer app, with a key narrowed to commit statuses", () => {
+const OLD = "fedcba9876543210fedcba9876543210fedcba98";
+const repoRoot = join(import.meta.dir, "..", "..");
+const git = (args: string[], env: Record<string, string> = {}) => {
+  const r = Bun.spawnSync(["git", ...args], { env: { PATH: "/usr/bin:/bin", HOME: dir, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
+    GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t", ...env } });
+  if (r.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
+  return r.stdout.toString().trim();
+};
+// The helper's navigator mirror, its main holding this worktree's scripts/ (the gate code as it will be merged).
+let seeded = "";
+const seedMirror = () => {
+  if (!seeded) {
+    seeded = join(dir, "seed.git");
+    git(["init", "-q", "--bare", seeded]);
+    const index = join(dir, "seed-index");
+    git([`--git-dir=${seeded}`, `--work-tree=${repoRoot}`, "add", "scripts"], { GIT_INDEX_FILE: index });
+    const tree = git([`--git-dir=${seeded}`, "write-tree"], { GIT_INDEX_FILE: index });
+    git([`--git-dir=${seeded}`, "update-ref", "refs/heads/main", git([`--git-dir=${seeded}`, "commit-tree", tree, "-m", "main"])]);
+  }
+  mkdirSync(join(home, "mirrors"), { recursive: true });
+  Bun.spawnSync(["cp", "-R", seeded, join(home, "mirrors", "navigator.git")]);
+};
+// GitHub's answers for PR 77: the PR, its files, its comments (each [login, body], the reviewer's by default).
+const api = (name: string, body: unknown) => {
+  mkdirSync(join(dir, "api"), { recursive: true });
+  writeFileSync(join(dir, "api", name.replaceAll("/", "_")), JSON.stringify(body));
+};
+const pr77 = (files: { filename: string; status?: string }[], comments: (string | [string, string])[] = [], head = SHA, extra = {}) => {
   withReviewerKey();
-  const r = run(["review", "status", "claude-config", SHA, "success", "reviewed by codeapplied-reviewer"]);
+  seedMirror();
+  api("repos/codeapplied/navigator/pulls/77", { state: "open", base: { ref: "main" }, head: { sha: head }, changed_files: files.length, ...extra });
+  api("repos/codeapplied/navigator/pulls/77/files", files.map((f) => ({ status: "modified", ...f })));
+  api("repos/codeapplied/navigator/issues/77/comments", comments.map((c) => {
+    const [login, body] = typeof c === "string" ? ["codeapplied-reviewer[bot]", c] : c;
+    return { user: { login, type: "Bot" }, body };
+  }));
+};
+const review = (head = SHA, tier: Tier = "opus", base?: string) => buildReview(77, "x", [], "2026-12-29", head, tier, base);
+const status = () => run(["review", "status", "navigator", "77"]);
+const posted = (r: ReturnType<typeof run>) => r.log.includes("/statuses/");
+
+test("review status posts 'review' on the PR's head once its review passes, with a key narrowed to commit statuses", () => {
+  pr77([{ filename: "scripts/vm/gh-app" }], [review()]);
+  const r = status();
+  expect(r.err).toBe("");
   expect(r.code).toBe(0);
-  expect(r.log).toContain(`gh api --method POST repos/codeapplied/claude-config/statuses/${SHA} -f state=success -f context=review -f description=reviewed by codeapplied-reviewer\n`);
+  expect(r.out).toBe(`review status posted on ${SHA}: reviewed by codeapplied-reviewer at 0123456\n`);
+  expect(r.log).toContain(`gh api --method POST repos/codeapplied/navigator/statuses/${SHA} -f state=success -f context=review -f description=reviewed by codeapplied-reviewer at 0123456\n`);
   const token = readFileSync(join(dir, "token-args"), "utf8");
   expect(token).toContain(`/app/installations/${reviewerInstall}/access_tokens`);
   expect(token).toContain('{"repositories":["navigator","claude-config"],"permissions":{"statuses":"write"}}');
   expect(token).not.toContain("pull_requests");
 });
 
-test("review status refuses anything but a success on a full commit id in its two repos, and runs nothing", () => {
+test("review status refuses a PR with no review, an old review, a lighter tier or a reviewer's look-alike", () => {
+  const cases: [string, Parameters<typeof pr77>[1], string][] = [
+    ["no review", [], "has no review comment"],
+    ["old review", [review(OLD)], "the review covers fedcba9"],
+    ["lighter tier", [review(SHA, "sonnet")], "ran the sonnet tier, but PR #77's files need opus"],
+    // The marker is right, but the comment is not the reviewer app's: anyone's comment holding the line is no review.
+    ["look-alike", [["codeapplied-navigator[bot]", review()], ["codeapplied-reviewer", review()]], "has no review comment"],
+  ];
+  for (const [name, comments, why] of cases) {
+    rmSync(log, { force: true });
+    pr77([{ filename: "scripts/vm/gh-app" }], comments);
+    const r = status();
+    expect([name, r.code]).toEqual([name, 2]);
+    expect(r.err).toContain(why);
+    expect(posted(r)).toBe(false);
+  }
+});
+
+test("review status checks a fix review's chain on GitHub: a base outside its head's history is refused", () => {
+  const chain = [review(OLD), review(SHA, "opus", OLD)];
+  pr77([{ filename: "scripts/vm/gh-app" }], chain);
+  api(`repos/codeapplied/navigator/compare/${OLD}...${SHA}`, { status: "diverged" });
+  let r = status();
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("the reviewed commit fedcba9 is not in the history of 0123456 (compare: diverged)");
+  expect(posted(r)).toBe(false);
+  rmSync(log, { force: true });
+  api(`repos/codeapplied/navigator/compare/${OLD}...${SHA}`, { status: "ahead" });
+  r = status();
+  expect(r.code).toBe(0);
+  expect(r.out).toContain(`review status posted on ${SHA}: reviewed at 0123456 (fix reviews back to the full one at fedcba9)`);
+});
+
+test("review status: a skip verdict needs no review; a Resume-only PR passes on its Resume review", () => {
+  pr77([{ filename: "docs/research/x.md" }]);
+  let r = status();
+  expect(r.code).toBe(0);
+  expect(r.out).toMatch(new RegExp(`^review status posted on ${SHA}: no review needed: `));
+  expect(r.log).not.toContain("/issues/77/comments");
+  rmSync(log, { force: true });
+  pr77([{ filename: "data/resumes/acme.tex" }], ["Resume review\n<!-- resume-review pr=77 -->"]);
+  r = status();
+  expect(r.code).toBe(0);
+  expect(r.out).toBe(`review status posted on ${SHA}: Resume review on record\n`);
+  // The same comment from another account is no Resume review.
+  rmSync(log, { force: true });
+  pr77([{ filename: "data/resumes/acme.tex" }], [["codeapplied-navigator[bot]", "<!-- resume-review pr=77 -->"]]);
+  expect(posted(status())).toBe(false);
+});
+
+test("review status reads a skill's frontmatter from the PR's head, so its tier is ship land's", () => {
+  // An edit to a skill with no tool grants is spec (#1396 D2): a spec review passes; read from a folder, it would not.
+  const src = join(dir, "prsrc.git");
+  git(["init", "-q", "--bare", src]);
+  const commit = (text: string, parent?: string) => {
+    const blob = Bun.spawnSync(["git", `--git-dir=${src}`, "hash-object", "-w", "--stdin"], { stdin: Buffer.from(text) }).stdout.toString().trim();
+    const index = join(dir, "pr-index");
+    rmSync(index, { force: true });
+    git([`--git-dir=${src}`, "update-index", "--add", "--cacheinfo", `100644,${blob},.claude/skills/x/SKILL.md`], { GIT_INDEX_FILE: index });
+    const tree = git([`--git-dir=${src}`, "write-tree"], { GIT_INDEX_FILE: index });
+    return git([`--git-dir=${src}`, "commit-tree", tree, ...(parent ? ["-p", parent] : []), "-m", "c"]);
+  };
+  const main = commit("---\nname: x\ndescription: d\n---\nold\n");
+  const head = commit("---\nname: x\ndescription: d\n---\nnew\n", main);
+  git([`--git-dir=${src}`, "update-ref", "refs/heads/main", main]);
+  git([`--git-dir=${src}`, "update-ref", "refs/pull/77/head", head]);
+  pr77([{ filename: ".claude/skills/x/SKILL.md" }], [review(head, "spec")], head);
+  const r = status();
+  expect(r.err).toBe("");
+  expect(r.out).toContain(`review status posted on ${head}:`);
+});
+
+test("review status refuses a closed PR, a PR off main, and a file list shorter than the PR", () => {
+  for (const extra of [{ state: "closed" }, { base: { ref: "other" } }, { changed_files: 2 }]) {
+    rmSync(log, { force: true });
+    pr77([{ filename: "scripts/vm/gh-app" }], [review()], SHA, extra);
+    const r = status();
+    expect(r.code).toBe(2);
+    expect(posted(r)).toBe(false);
+  }
+});
+
+test("review status takes a repo and a PR number only; the old commit-id form is refused, and nothing runs", () => {
   withReviewerKey();
-  for (const args of [[], ["navigator"], ["navigator", SHA, "success"], ["navigator", SHA, "failure", "x"], ["navigator", SHA, "pending", "x"],
-    ["navigator-data", SHA, "success", "x"], ["codeapplied/navigator", SHA, "success", "x"], ["navigator", "abc123", "success", "x"],
-    ["navigator", SHA.toUpperCase(), "success", "x"], ["navigator", `${SHA}/../x`, "success", "x"], ["navigator", SHA, "success", ""],
-    ["navigator", SHA, "success", "-F description=@/etc/passwd"], ["navigator", SHA, "success", "x\ny"], ["navigator", SHA, "success", "$(id)"],
-    ["navigator", SHA, "success", "a".repeat(141)], ["navigator", SHA, "success", "ok", "extra"], ["--only", "contents=write", "navigator", SHA, "success", "x"]]) {
-    expect(run(["review", "status", ...args])).toMatchObject({ code: 2, log: "" });
+  for (const args of [[], ["navigator"], ["navigator", SHA, "success", "x"], ["navigator", SHA], ["navigator", "0"], ["navigator", "077"],
+    ["navigator", "12345678"], ["navigator-data", "77"], ["codeapplied/navigator", "77"], ["navigator", "77", "extra"], ["navigator", "-1"],
+    ["navigator", "77/../x"], ["--only", "contents=write", "navigator", "77"]]) {
+    const r = run(["review", "status", ...args]);
+    expect(r).toMatchObject({ code: 2, log: "" });
+    expect(r.err).not.toContain("40-character commit id"); // ship's fallback reads that line as the helper before #1345
   }
 });
 
@@ -537,7 +678,7 @@ test("review gh still cannot call the status endpoint, and review status needs t
   withReviewerKey();
   expect(run(["review", "gh", "api", "--method", "POST", `repos/codeapplied/navigator/statuses/${SHA}`, "-f", "state=success"])).toMatchObject({ code: 2, log: "" });
   rmSync(reviewerKey);
-  const r = run(["review", "status", "navigator", SHA, "success", "x"]);
+  const r = run(["review", "status", "navigator", "77"]);
   expect(r).toMatchObject({ code: 2, log: "" });
   expect(r.err).toContain("reviewer.pem");
 });

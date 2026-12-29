@@ -36,6 +36,7 @@ test("each risky place picks opus and names the file", () => {
     ["scripts/review/guard.ts", "the review and its gate"],
     ["scripts/review/read.sh", "the review and its gate"],
     ["scripts/review/read.ts", "the review and its gate"],
+    ["scripts/review/runs.ts", "the review and its gate"],
     ["scripts/review-model.ts", "the review and its gate"],
     ["scripts/review-comment.ts", "the review and its gate"],
   ];

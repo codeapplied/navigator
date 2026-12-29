@@ -53,6 +53,11 @@ case "$1 $2" in
       list) cat "${f("pr-open")}" 2>/dev/null ;;
     esac ;;
   "gh issue") echo "Claims are draft PRs: ship open at the start" ;;
+  # The helper's review status (#1345): <repo> <pr> posts on the head in posted-head (default HEAD); with old-helper,
+  # it answers as the helper before #1345, which refuses that form and takes <repo> <sha> success <text>.
+  "review status")
+    if [ $# -eq 4 ] && [ ! -e "${f("old-helper")}" ]; then echo "review status posted on $(cat "${f("posted-head")}" 2>/dev/null || echo 0123456789abcdef0123456789abcdef01234567): reviewed (helper)"
+    elif [ $# -eq 4 ]; then echo "gh-app: usage: gh-app review status <navigator|claude-config> <40-character commit id> success <description>" >&2; exit 2; fi ;;
   "gh api") if [[ "$*" == *git/ref/heads* ]]; then cat "${f("ref-sha")}" 2>/dev/null || echo abc123
     elif [[ "$*" == *"/pulls/"*"/files"*".[].filename"* ]]; then cat "${f("pr-files")}" 2>/dev/null; true # ship land's note cleanup: names only
     elif [[ "$*" == *"/pulls/"*"/files"* ]]; then # the paginated files list (#1339): F <path>, then P <old path> for a rename
@@ -100,7 +105,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["why-fail", "head-name", "calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-added", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc", "no-head"]) rmSync(f(n), { force: true });
+  for (const n of ["why-fail", "head-name", "calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-added", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc", "no-head", "old-helper", "posted-head"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -790,7 +795,10 @@ test("land (#1328): a passed review posts the review status on the PR's head com
   const r = run(["land", "77"]);
   expect(r.code).toBe(0);
   const calls = readFileSync(log, "utf8");
-  expect(calls).toContain("gh-app review status navigator 0123456789abcdef0123456789abcdef01234567 success reviewed by codeapplied-reviewer at 0123456");
+  // The helper checks the review itself (#1345): ship hands it the PR's number, never a commit id.
+  expect(calls).toContain("gh-app review status navigator 77 \n");
+  expect(calls).not.toContain("success reviewed");
+  expect(r.out).toContain("review status posted on 0123456: reviewed (helper)");
   expect(calls.indexOf("review status")).toBeLessThan(calls.indexOf("pr merge"));
   // The head is read once, before the checks; the status and the merge both hold to it (security review of #1328).
   expect(calls.indexOf("--json headRefOid")).toBeLessThan(calls.indexOf("/pulls/77/files"));
@@ -821,8 +829,35 @@ test("land (#1328): a skip verdict posts the status with the skip note; a failed
   expect(r.code).toBe(0);
   expect(r.out).toContain("WARNING: the review status was not posted");
   expect(r.out).toContain("gh-app: no installation permission");
-  expect(readFileSync(log, "utf8")).toContain("success no review needed: notes only (docs)");
+  // Any refusal but the old helper's usage line is final: no second try with a commit id (#1345).
+  expect(readFileSync(log, "utf8")).not.toContain("success no review needed");
   rmSync(f("fail")); rmSync(f("fail-out"));
+});
+
+test("land (#1345): the helper before #1345 refuses the PR form, so the old form goes, with the skip note", () => {
+  openThenMerged();
+  writeFileSync(f("verdict"), "skip: notes only (docs)\n");
+  rmSync(f("pr-comments"), { force: true });
+  writeFileSync(f("old-helper"), "");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(0);
+  const calls = readFileSync(log, "utf8");
+  expect(calls).toContain("gh-app review status navigator 77 \n");
+  expect(calls).toContain("gh-app review status navigator 0123456789abcdef0123456789abcdef01234567 success no review needed: notes only (docs)");
+  expect(r.out).toContain("review status posted on 0123456 by the helper before #1345");
+  expect(calls.indexOf("success no review")).toBeLessThan(calls.indexOf("pr merge"));
+});
+
+test("land (#1345): a status the helper posted on another commit stops the merge", () => {
+  openThenMerged();
+  writeFileSync(f("verdict"), "opus: touches gh-app\n");
+  writeFileSync(f("pr-files"), "scripts/vm/gh-app\n");
+  reviewed(clean());
+  writeFileSync(f("posted-head"), "fedcba9876543210fedcba9876543210fedcba98");
+  const r = run(["land", "77"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAILED at review: the helper posted the review status on fedcba9876543210fedcba9876543210fedcba98");
+  expect(calls().some((l) => l.includes("pr merge"))).toBe(false);
 });
 
 test("land (D23): an unreadable review verdict is no verdict, so it stops", () => {
@@ -1008,7 +1043,7 @@ test("land (#1339 D1): every fix-review link is checked against GitHub's history
   const log = readFileSync(f("calls.log"), "utf8");
   expect(log).toContain(`compare/${H3}...${H2}`);
   expect(log).toContain(`compare/${H2}...${HEAD}`);
-  expect(log).toContain("success reviewed at 0123456 (fix reviews back to the full one at 1111111)");
+  expect(ok.out).toContain("ship: review: reviewed at 0123456 (fix reviews back to the full one at 1111111)");
   openThenMerged();
   rmSync(f("calls.log"));
   writeFileSync(f("compare"), "diverged\n");
