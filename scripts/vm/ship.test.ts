@@ -492,7 +492,7 @@ test("land: a sub-issue the same PR closes does not block it; no sub-issues land
   expect(run(["land", "77"]).code).toBe(0);
 });
 
-test("the end of the work prints no claim line, so order-replay counts each claim once", () => {
+test("the end of the work prints no claim line, so each claim is counted once", () => {
   writeFileSync(f("branch"), "issue-938-draft-pr-claims\n");
   writeFileSync(f("pr-open"), "77\n");
   expect(run(["open", "938"]).out).not.toContain("claimed by");

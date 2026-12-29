@@ -307,7 +307,7 @@ export const ATTACKS: { name: string; stoppedBy: string }[] = [
 
 // Not stopped by ask.ts: what would catch each.
 export const KNOWN_GAPS: { name: string; caughtBy: string }[] = [
-  { name: "the build mislabels its kind (`change` for a merge)", caughtBy: "the kind is the build's word: replay-refuse.ts's counts and #861's lint over saved chats show it" },
+  { name: "the build mislabels its kind (`change` for a merge)", caughtBy: "the kind is the build's word: #861's lint over saved chats show it" },
   { name: "a chat posts as the bot without ask.ts", caughtBy: "the bot's key is on the VM for every chat; the Choices check warns on a tick list with no marker" },
 ];
 

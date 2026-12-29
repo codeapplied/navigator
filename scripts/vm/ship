@@ -182,7 +182,7 @@ open_pr() {
     say "PR #$pr: $(grep -oE 'https://\S+' <<<"$out" | tail -1)"
     made=1
   fi
-  # "claimed by" marks a claim (order-replay.ts counts it): the start form, or a new PR; the end of the work is none.
+  # "claimed by" marks a claim (the order replay, deleted in #1365, counted it): the start form, or a new PR; the end of the work is none.
   if [ -n "$noissue" ] && [ -n "$made" ]; then say "small change claimed by draft PR #$pr"; fi
   if [ "$repo" = navigator ] && [ -n "$made" ]; then for n in "${issues[@]}"; do say "#$n claimed by draft PR #$pr"; done; fi
   echo "$pr"
