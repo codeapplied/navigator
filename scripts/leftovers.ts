@@ -41,7 +41,8 @@ export function leftoverLines(rows: Row[], merged: MergedBranch[], verdictOf: (r
       const why = v ? `${v.verdict}: ${v.reasons.join("; ")}` : "needs a look: the delete core's verdict couldn't be read";
       out.push(`Worktree ${v?.verdict === "blocked" ? "⛔" : "👀"}: ${r.name} (${size(r.bytes)}) kept, ${why} → look on the clean-up page (Work map, Ctrl+b W, then c)`);
     }
-    for (const p of r.panes) out.push(`Tab: ${p.where} (${r.name} is removable) → tmux kill-pane -t ${sh(p.id)}`);
+    // a pane is offered for closing only beside a worktree offered for clearing
+    if (v?.verdict === "safe") for (const p of r.panes) out.push(`Tab: ${p.where} (${r.name} is removable) → tmux kill-pane -t ${sh(p.id)}`);
   }
   const held = new Set(rows.filter((x) => x.removable).map((x) => `${x.repo}\0${x.branch}`));
   for (const b of merged.filter((m) => !m.checkedOut && !held.has(`${m.repo}\0${m.branch}`)))

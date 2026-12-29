@@ -21,7 +21,7 @@ test("a planted removable worktree the delete core calls safe shows with clear.t
 // plain `git worktree remove` deleted without a word. Listed with the delete core's reason, no command.
 test("a removable worktree holding git-ignored results is listed with its reason and no command", () => {
   const r = row({ name: "issue-1371", path: "/home/joy/navigator/.claude/worktrees/issue-1371-review-eval", repo: "/home/joy/navigator",
-    branch: "issue-1371-review-eval", issue: 1371, bytes: 49 * 1024 ** 2 });
+    branch: "issue-1371-review-eval", issue: 1371, bytes: 49 * 1024 ** 2, panes: [{ id: "%12", where: "1371-review-eval:0.1" }] });
   const kept: Kept = { verdict: "needs a look", reasons: ["git-ignored files that no commit saves: .claude/code-review/eval/results/"] };
   const lines = leftoverLines([r], [{ repo: "/home/joy/navigator", branch: "issue-1371-review-eval", checkedOut: true }], () => kept);
   expect(lines).toEqual([

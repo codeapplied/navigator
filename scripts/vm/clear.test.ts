@@ -2,7 +2,7 @@ import { test, expect, afterAll, beforeEach, describe } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { verdict, type Facts } from "./clear";
+import { ignoredIn, verdict, type Facts } from "./clear";
 
 const SCRIPT = join(import.meta.dir, "clear.ts");
 const FIX = join(import.meta.dir, "clear-fixture");
@@ -117,7 +117,7 @@ chmodSync(join(bin, "gh-app"), 0o755);
 
 const ENV = {
   PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, NAVI_CLEAR_REPOS: repo, NAVI_CLEAR_DIR: bundles,
-  NAVI_CLEAR_MIRRORS: mirrors, NAVI_CLEAR_PRS: prs, NAVI_CLEAR_MERGED: join(dir, "merged.json"), NAVI_CLEAR_WT: join(home, "claude-wt"), NAVI_WT_SESSIONS: join(home, "sessions"),
+  NAVI_CLEAR_MIRRORS: mirrors, NAVI_CLEAR_PRS: prs, NAVI_CLEAR_MERGED: join(dir, "merged.json"), NAVI_CLEAR_PANES: join(dir, "panes.txt"), NAVI_CLEAR_WT: join(home, "claude-wt"), NAVI_WT_SESSIONS: join(home, "sessions"),
   NAVI_WT_CLAIMS: join(home, "claims.json"), GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t",
 };
 const sh = (cwd: string, ...a: string[]) => {
@@ -138,6 +138,7 @@ beforeEach(() => {
   mkdirSync(join(home, "sessions"), { recursive: true });
   writeFileSync(prs, "[]");
   writeFileSync(join(dir, "merged.json"), "[]");
+  writeFileSync(join(dir, "panes.txt"), "");
   g(dir, "init", "-q", "--bare", "-b", "main", gh);
   g(repo, "init", "-q", "-b", "main");
   commit(repo, "start");
@@ -272,6 +273,10 @@ test("the work guard's live claim blocks it, even with the PR merged; a gone one
 });
 
 test("git-ignored files that can't be read block it, never read as none (#1394)", () => {
+  // the real path: git can't list the files in a folder that is no worktree, and ignoredIn says so with null
+  const bare = mkdtempSync(join(tmpdir(), "navigator-clear-nogit-"));
+  expect(ignoredIn(bare)).toBeNull();
+  rmSync(bare, { recursive: true, force: true });
   expect(v({ worktree: "/w/x", unsaved: ["(git-ignored files couldn't be read)"] })).toBe("blocked");
   expect(v({ worktree: "/w/x", guard: true })).toBe("blocked");
 });
@@ -319,6 +324,20 @@ test("sweep clears a safe worktree whose PR merged; a fresh one, or one holding 
   g(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request #2 from issue-23-merged", "issue-23-merged");
   g(repo, "push", "-q", gh, "main");
   addWt("issue-24-fresh");
+  // a fresh folder on a name a merged PR used before, holding only its empty claim commit: git cherry matches it to
+  // main's own empty claim commit (offMain 0), so only "its tip is inside main" keeps it
+  g(repo, "commit", "-q", "--allow-empty", "-m", "#24 claimed");
+  g(repo, "push", "-q", gh, "main");
+  addWt("issue-25-reused");
+  g(wtOf("issue-25-reused"), "commit", "-q", "--allow-empty", "-m", "#25 claimed");
+  g(repo, "push", "-q", gh, "issue-25-reused");
+  // merged, but a shell pane sits in it
+  addWt("issue-26-shell");
+  commit(wtOf("issue-26-shell"), "shell work");
+  g(repo, "push", "-q", gh, "issue-26-shell");
+  g(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request #4", "issue-26-shell");
+  g(repo, "push", "-q", gh, "main");
+  writeFileSync(join(dir, "panes.txt"), join(wtOf("issue-26-shell"), "sub") + "\n" + home + "\n");
   // the 2026-12-28 leftover, as it was: #1371's paid eval results, ignored by their own folder's `*`
   addWt("issue-1371-review-eval");
   const w = wtOf("issue-1371-review-eval");
@@ -332,12 +351,14 @@ test("sweep clears a safe worktree whose PR merged; a fresh one, or one holding 
   writeFileSync(join(res, ".gitignore"), "*\n");
   writeFileSync(join(res, "2026-12-27T12-05-48Z/aggregate-result.json"), '{"cases": 6, "cost_usd": 4.1}\n');
   mkdirSync(join(w, "scratch")); // empty: nothing to lose
-  writeFileSync(join(dir, "merged.json"), JSON.stringify([{ headRefName: "issue-23-merged" }, { headRefName: "issue-1371-review-eval" }]));
+  writeFileSync(join(dir, "merged.json"), JSON.stringify([{ headRefName: "issue-23-merged" }, { headRefName: "issue-1371-review-eval" }, { headRefName: "issue-25-reused" }, { headRefName: "issue-26-shell" }]));
   const r = sh(home, "bun", SCRIPT, "sweep");
   expect(r.code).toBe(0);
   expect(r.out).toContain("worktree issue-23-merged and branch issue-23-merged cleared");
   expect(existsSync(wtOf("issue-23-merged"))).toBe(false);
   expect(existsSync(wtOf("issue-24-fresh"))).toBe(true);
+  expect(existsSync(wtOf("issue-25-reused"))).toBe(true);
+  expect(existsSync(wtOf("issue-26-shell"))).toBe(true);
   expect(readFileSync(join(res, "2026-12-27T12-05-48Z/aggregate-result.json"), "utf8")).toContain("cost_usd");
   // its reason names the results folder itself, not ".claude/", and skips the empty scratch/
   expect(cli("verdict", repo, "issue-1371-review-eval").out)

@@ -33,7 +33,7 @@
 
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { inside, liveClaimOn, sessions } from "./worktrees";
+import { TMUX, inside, liveClaimOn, sessions } from "./worktrees";
 
 const HOME = process.env.HOME ?? "/home/joy";
 const env = process.env;
@@ -176,12 +176,24 @@ export function mergedHeads(repo: string): Set<string> | null {
   return new Set(rows.map((r) => r.headRefName));
 }
 
-// What the sweep clears (#434, #519 D8, #1394): a safe branch with no worktree; and a safe worktree whose PR
-// merged with every commit in main, so a chat that ended without /exit (a crash, a killed pane, a shell kept)
-// leaves no folder behind. A worktree with no merged PR (a fresh one, work under way) stays.
-export function sweepable(f: Facts, merged: Set<string> | null, owner: number | null = null): boolean {
+// The folder of every tmux pane, a shell or an editor included; null when tmux can't be read.
+// NAVI_CLEAR_PANES (a file, one folder a line) stands in for tmux in the tests.
+export function paneDirs(): string[] | null {
+  if (env.NAVI_CLEAR_PANES) { try { return readFileSync(env.NAVI_CLEAR_PANES, "utf8").split("\n").filter(Boolean).map(real); } catch { return null; } }
+  const p = Bun.spawnSync([...TMUX, "list-panes", "-a", "-F", "#{pane_current_path}"], { stdout: "pipe", stderr: "pipe" });
+  return p.exitCode === 0 ? p.stdout.toString().split("\n").filter(Boolean).map(real) : null;
+}
+
+// What the sweep clears (#434, #519 D8, widened by #1394 box 2): a safe branch with no worktree; and a safe
+// worktree whose PR merged, so a chat that ended without /exit (a crash, a killed pane) leaves no folder behind.
+// A worktree is cleared only when all hold: a merged PR has its branch name, its tip is inside origin/main (a
+// fresh folder on a reused name is not), and no tmux pane sits in it (a shell or editor left there). Anything
+// unread (panes, merged PRs) keeps it.
+export function sweepable(f: Facts, o: { merged: Set<string> | null; panes: string[] | null; inMain: boolean }, owner: number | null = null): boolean {
   if (verdict(f, owner).verdict !== "safe") return false;
-  return !f.worktree || (f.offMain === 0 && !!merged?.has(f.branch));
+  if (!f.worktree) return true;
+  const wt = f.worktree;
+  return f.offMain === 0 && o.inMain && !!o.merged?.has(f.branch) && o.panes !== null && !o.panes.some((d) => inside(d, wt));
 }
 
 // Refresh refs/remotes/origin/* from GitHub with prune, the way issue-window.sh's fetch_origin does: a stale
@@ -388,9 +400,11 @@ if (import.meta.main) {
       if (!fetchOrigin(repo)) { say(`${basename(repo)}: GitHub's branches couldn't be refreshed; nothing swept`); continue; }
       const prs = openPrs(repo);
       const merged = mergedHeads(repo);
+      const panes = paneDirs();
       for (const b of git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads").out.split("\n").filter(Boolean)) {
         const f = factsOf(real(repo), b, prs);
-        if (!sweepable(f, merged, owner)) continue;
+        const inMain = git(repo, "merge-base", "--is-ancestor", `refs/heads/${b}`, "refs/remotes/origin/main").ok;
+        if (!sweepable(f, { merged, panes, inMain }, owner)) continue;
         const r = clear(repo, b, { owner, fetch: false });
         if (r.ok) say(`${f.worktree ? `worktree ${basename(f.worktree)} and branch` : "branch"} ${b} cleared (${basename(repo)}): ${r.lines.at(-1)}`);
       }
