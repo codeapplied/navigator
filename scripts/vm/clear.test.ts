@@ -2,7 +2,7 @@ import { test, expect, afterAll, beforeEach, describe } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { verdict, type Facts } from "./clear";
+import { ignoredIn, verdict, type Facts } from "./clear";
 
 const SCRIPT = join(import.meta.dir, "clear.ts");
 const FIX = join(import.meta.dir, "clear-fixture");
@@ -117,8 +117,8 @@ chmodSync(join(bin, "gh-app"), 0o755);
 
 const ENV = {
   PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, NAVI_CLEAR_REPOS: repo, NAVI_CLEAR_DIR: bundles,
-  NAVI_CLEAR_MIRRORS: mirrors, NAVI_CLEAR_PRS: prs, NAVI_CLEAR_WT: join(home, "claude-wt"), NAVI_WT_SESSIONS: join(home, "sessions"),
-  GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t",
+  NAVI_CLEAR_MIRRORS: mirrors, NAVI_CLEAR_PRS: prs, NAVI_CLEAR_MERGED: join(dir, "merged.json"), NAVI_CLEAR_PANES: join(dir, "panes.txt"), NAVI_CLEAR_WT: join(home, "claude-wt"), NAVI_WT_SESSIONS: join(home, "sessions"),
+  NAVI_WT_CLAIMS: join(home, "claims.json"), GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t",
 };
 const sh = (cwd: string, ...a: string[]) => {
   const p = Bun.spawnSync(a, { cwd, env: ENV, stdout: "pipe", stderr: "pipe" });
@@ -137,6 +137,8 @@ beforeEach(() => {
   mkdirSync(repo, { recursive: true });
   mkdirSync(join(home, "sessions"), { recursive: true });
   writeFileSync(prs, "[]");
+  writeFileSync(join(dir, "merged.json"), "[]");
+  writeFileSync(join(dir, "panes.txt"), "");
   g(dir, "init", "-q", "--bare", "-b", "main", gh);
   g(repo, "init", "-q", "-b", "main");
   commit(repo, "start");
@@ -260,6 +262,53 @@ test("a live chat in the worktree blocks it", () => {
   expect(r.out).toContain("a live chat is in it (15-live)");
 });
 
+test("the work guard's live claim blocks it, even with the PR merged; a gone one does not (#1394)", () => {
+  addWt("issue-18-guarded");
+  writeFileSync(join(home, "sessions", "1.json"), JSON.stringify({ pid: process.pid, sessionId: "s-live", name: "elsewhere", cwd: repo }));
+  writeFileSync(join(home, "claims.json"), JSON.stringify({ "issue-18-guarded": { session: "s-live" } }));
+  expect(cli("clear", repo, "issue-18-guarded").out).toContain("the work guard's claim on it is live");
+  expect(existsSync(wtOf("issue-18-guarded"))).toBe(true);
+  writeFileSync(join(home, "claims.json"), JSON.stringify({ "issue-18-guarded": { session: "s-ended" } }));
+  expect(cli("clear", repo, "issue-18-guarded").code).toBe(0);
+});
+
+test("git-ignored files that can't be read block it, never read as none (#1394)", () => {
+  // the real path: git can't list the files in a folder that is no worktree, and ignoredIn says so with null
+  const bare = mkdtempSync(join(tmpdir(), "navigator-clear-nogit-"));
+  expect(ignoredIn(bare)).toBeNull();
+  rmSync(bare, { recursive: true, force: true });
+  expect(v({ worktree: "/w/x", unsaved: ["(git-ignored files couldn't be read)"] })).toBe("blocked");
+  expect(v({ worktree: "/w/x", guard: true })).toBe("blocked");
+});
+
+test("through the delete core: a worktree whose git-ignored files git won't list is blocked, and stays (#1394)", () => {
+  addWt("issue-19-unlisted");
+  g(repo, "push", "-q", gh, "issue-19-unlisted");
+  // a git that fails only when asked for the ignored files; git status and the rest still work
+  const fake = join(dir, "fakegit");
+  mkdirSync(fake, { recursive: true });
+  const real = Bun.which("git", { PATH: "/usr/bin:/bin" })!;
+  writeFileSync(join(fake, "git"), `#!/bin/bash\nfor a in "$@"; do [ "$a" = --ignored ] && { echo "fatal: index unreadable" >&2; exit 128; }; done\nexec ${real} "$@"\n`);
+  chmodSync(join(fake, "git"), 0o755);
+  const p = Bun.spawnSync(["bun", SCRIPT, "clear", repo, "issue-19-unlisted"], { cwd: home, env: { ...ENV, PATH: `${fake}:${ENV.PATH}` }, stdout: "pipe", stderr: "pipe" });
+  expect(p.exitCode).toBe(1);
+  expect(p.stdout.toString()).toContain("kept (blocked): 1 file(s) not committed: (git-ignored files couldn't be read)");
+  expect(existsSync(wtOf("issue-19-unlisted"))).toBe(true);
+});
+
+test("sweep says so when tmux panes can't be read, and sweeps no worktree", () => {
+  // a merged, clean worktree the sweep would clear if it could read the panes
+  addWt("issue-27-merged");
+  commit(wtOf("issue-27-merged"), "done");
+  g(repo, "push", "-q", gh, "issue-27-merged");
+  g(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request #5", "issue-27-merged");
+  g(repo, "push", "-q", gh, "main");
+  writeFileSync(join(dir, "merged.json"), JSON.stringify([{ headRefName: "issue-27-merged" }]));
+  const p = Bun.spawnSync(["bun", SCRIPT, "sweep"], { cwd: home, env: { ...ENV, NAVI_CLEAR_PANES: join(dir, "no-such-panes.txt") }, stdout: "pipe", stderr: "pipe" });
+  expect(p.stdout.toString()).toContain("tmux panes couldn't be read, so no worktree is swept this time");
+  expect(existsSync(wtOf("issue-27-merged"))).toBe(true);
+});
+
 test("an open PR claims it: blocked for others, cleared for its own issue's /exit (--owner)", () => {
   addWt("issue-16-claimed");
   writeFileSync(prs, JSON.stringify([{ number: 943, headRefName: "issue-16-claimed", closingIssuesReferences: [{ number: 16 }] }]));
@@ -294,6 +343,54 @@ test("sweep clears only safe branches with no worktree; needs-a-look, blocked an
   expect(has("issue-20-merged")).toBe(false);
   expect(has("old-merged")).toBe(false);
   for (const b of ["no-issue-name", "issue-21-local", "issue-22-held", "main"]) expect(has(b)).toBe(true);
+});
+
+test("sweep clears a safe worktree whose PR merged; a fresh one, or one holding git-ignored results, stays (#1394)", () => {
+  addWt("issue-23-merged");
+  commit(wtOf("issue-23-merged"), "done work");
+  g(repo, "push", "-q", gh, "issue-23-merged");
+  g(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request #2 from issue-23-merged", "issue-23-merged");
+  g(repo, "push", "-q", gh, "main");
+  addWt("issue-24-fresh");
+  // a fresh folder on a name a merged PR used before, holding only its empty claim commit: git cherry matches it to
+  // main's own empty claim commit (offMain 0), so only "its tip is inside main" keeps it
+  g(repo, "commit", "-q", "--allow-empty", "-m", "#24 claimed");
+  g(repo, "push", "-q", gh, "main");
+  addWt("issue-25-reused");
+  g(wtOf("issue-25-reused"), "commit", "-q", "--allow-empty", "-m", "#25 claimed");
+  g(repo, "push", "-q", gh, "issue-25-reused");
+  // merged, but a shell pane sits in it
+  addWt("issue-26-shell");
+  commit(wtOf("issue-26-shell"), "shell work");
+  g(repo, "push", "-q", gh, "issue-26-shell");
+  g(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request #4", "issue-26-shell");
+  g(repo, "push", "-q", gh, "main");
+  writeFileSync(join(dir, "panes.txt"), join(wtOf("issue-26-shell"), "sub") + "\n" + home + "\n");
+  // the 2026-12-28 leftover, as it was: #1371's paid eval results, ignored by their own folder's `*`
+  addWt("issue-1371-review-eval");
+  const w = wtOf("issue-1371-review-eval");
+  mkdirSync(join(w, ".claude/code-review/eval"), { recursive: true });
+  commit(w, "eval set", ".claude/code-review/eval/cases.yaml");
+  g(repo, "push", "-q", gh, "issue-1371-review-eval");
+  g(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request #3", "issue-1371-review-eval");
+  g(repo, "push", "-q", gh, "main");
+  const res = join(w, ".claude/code-review/eval/results");
+  mkdirSync(join(res, "2026-12-27T12-05-48Z/failed"), { recursive: true });
+  writeFileSync(join(res, ".gitignore"), "*\n");
+  writeFileSync(join(res, "2026-12-27T12-05-48Z/aggregate-result.json"), '{"cases": 6, "cost_usd": 4.1}\n');
+  mkdirSync(join(w, "scratch")); // empty: nothing to lose
+  writeFileSync(join(dir, "merged.json"), JSON.stringify([{ headRefName: "issue-23-merged" }, { headRefName: "issue-1371-review-eval" }, { headRefName: "issue-25-reused" }, { headRefName: "issue-26-shell" }]));
+  const r = sh(home, "bun", SCRIPT, "sweep");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("worktree issue-23-merged and branch issue-23-merged cleared");
+  expect(existsSync(wtOf("issue-23-merged"))).toBe(false);
+  expect(existsSync(wtOf("issue-24-fresh"))).toBe(true);
+  expect(existsSync(wtOf("issue-25-reused"))).toBe(true);
+  expect(existsSync(wtOf("issue-26-shell"))).toBe(true);
+  expect(readFileSync(join(res, "2026-12-27T12-05-48Z/aggregate-result.json"), "utf8")).toContain("cost_usd");
+  // its reason names the results folder itself, not ".claude/", and skips the empty scratch/
+  expect(cli("verdict", repo, "issue-1371-review-eval").out)
+    .toContain("needs a look: git-ignored files that no commit saves: .claude/code-review/eval/results/\n");
 });
 
 test("restore drill: a cleared branch comes back from its bundle in a throwaway clone of GitHub's main", () => {

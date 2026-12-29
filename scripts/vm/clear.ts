@@ -12,7 +12,8 @@
 //                                                                the worktree, delete the local branch, log it.
 //                                                                Exit 0 cleared, 1 kept (the reason printed), 2 refused
 //   bun clear.ts sweep [--owner <n>]                             clear every "safe" local branch with no worktree,
-//                                                                both repos (#434's merged sweep, widened by #519 D8)
+//                                                                both repos (#434's merged sweep, widened by #519 D8),
+//                                                                and every "safe" worktree whose PR merged (#1394)
 //   bun clear.ts clears                                          the clear log, newest first, as JSON lines
 //   bun clear.ts restore <when>                                  put the clear logged at <when> back (#1002)
 //
@@ -32,7 +33,7 @@
 
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { inside, sessions } from "./worktrees";
+import { TMUX, inside, liveClaimOn, sessions } from "./worktrees";
 
 const HOME = process.env.HOME ?? "/home/joy";
 const env = process.env;
@@ -54,6 +55,7 @@ export interface Facts {
   onlyHere: number; // commits on no GitHub branch and not in main, even by patch
   offMain: number; // commits not in main, even by patch (GitHub may hold them on the branch)
   chat: string | null; // a live Claude chat started in the worktree
+  guard?: boolean; // the work guard's claim on the worktree is held by a running chat
   claim: { pr: number; issue: number | null } | null; // an open PR on this branch
   prsUnknown?: boolean; // GitHub's open PRs couldn't be read
 }
@@ -61,7 +63,7 @@ export interface Facts {
 // The rules (#1001; drafted in #1000's prototype and kept by #998 D6), first match wins:
 //
 //  blocked       the repo's main branch or folder: never cleared
-//  blocked       a live chat is in the worktree: someone is working there
+//  blocked       a live chat is in the worktree, or the work guard's claim on it is live: someone is working there
 //  blocked       open PRs couldn't be read: a claim can't be ruled out, so nothing is cleared (fails safe)
 //  blocked       an open PR on the branch claims an issue other than the owner's (#938): another chat holds it
 //  blocked       files not committed (git status lists them): only on this VM
@@ -78,6 +80,7 @@ export function verdict(f: Facts, owner: number | null = null): { verdict: Verdi
   const blocked: string[] = [];
   if (f.main) blocked.push("the repo's main: never cleared");
   if (f.chat !== null) blocked.push(`a live chat is in it (${f.chat || "unnamed"})`);
+  if (f.guard) blocked.push("the work guard's claim on it is live: a running chat holds it");
   if (f.prsUnknown) blocked.push("GitHub's open PRs couldn't be read, so a claim can't be ruled out");
   if (f.claim && !(owner !== null && (f.claim.issue === owner || f.issue === owner))) blocked.push(`open PR #${f.claim.pr} holds its claim`);
   if (f.unsaved.length) blocked.push(`${f.unsaved.length} file(s) not committed: ${f.unsaved.slice(0, 3).join(", ")}${f.unsaved.length > 3 ? ", …" : ""}`);
@@ -120,12 +123,21 @@ export function worktreesOf(repo: string): { path: string; branch: string; main:
   });
 }
 
-// Git-ignored files in a worktree, as top-level names (a folder as "dir/"), rebuildable ones left out.
-export function ignoredIn(wt: string): string[] {
+// Git-ignored files in a worktree, rebuildable ones left out, each shown as its outermost folder that holds no
+// tracked file ("dir/"), or as itself when it sits beside tracked files. Not cut to the top level: #1394's
+// leftovers read ".claude/", which told the job seeker nothing and copied the whole tracked .claude/ aside.
+// null when git can't list them: factsOf turns that into a block, never into "nothing ignored".
+export function ignoredIn(wt: string): string[] | null {
   const r = git(wt, "ls-files", "-z", "--others", "--ignored", "--exclude-standard");
-  if (!r.ok) return [];
-  const names = r.out.split("\0").filter(Boolean).filter((f) => !/(^|\/)(node_modules|\.venv)\//.test(f));
-  return [...new Set(names.map((f) => (f.includes("/") ? f.split("/")[0] + "/" : f)))].sort();
+  const t = git(wt, "ls-files", "-z");
+  if (!r.ok || !t.ok) return null;
+  const trackedDirs = new Set<string>([""]);
+  for (const f of t.out.split("\0").filter(Boolean)) for (let i = f.indexOf("/"); i >= 0; i = f.indexOf("/", i + 1)) trackedDirs.add(f.slice(0, i));
+  const shown = r.out.split("\0").filter(Boolean).filter((f) => !/(^|\/)(node_modules|\.venv)\//.test(f)).map((f) => {
+    for (let i = f.indexOf("/"); i >= 0; i = f.indexOf("/", i + 1)) if (!trackedDirs.has(f.slice(0, i))) return f.slice(0, i) + "/";
+    return f;
+  });
+  return [...new Set(shown)].sort();
 }
 
 // Commits of the branch not in main, even by patch (offMain), and of those, the ones on no GitHub branch of
@@ -151,6 +163,39 @@ export function openPrs(repo: string): OpenPr[] | null {
   try { return JSON.parse(p.stdout.toString()); } catch { return null; }
 }
 
+// The head branches of the repo's merged PRs (the newest 300), null when they can't be read.
+export function mergedHeads(repo: string): Set<string> | null {
+  let rows: { headRefName: string }[];
+  if (env.NAVI_CLEAR_MERGED) { try { rows = JSON.parse(readFileSync(env.NAVI_CLEAR_MERGED, "utf8")); } catch { return null; } }
+  else {
+    const p = Bun.spawnSync(["gh-app", "gh", "pr", "list", "--repo", `codeapplied/${cloneOf(repo)}`, "--state", "merged", "--limit", "300",
+      "--json", "headRefName"], { stdout: "pipe", stderr: "pipe" });
+    if (p.exitCode !== 0) return null;
+    try { rows = JSON.parse(p.stdout.toString()); } catch { return null; }
+  }
+  return new Set(rows.map((r) => r.headRefName));
+}
+
+// The folder of every tmux pane, a shell or an editor included; null when tmux can't be read.
+// NAVI_CLEAR_PANES (a file, one folder a line) stands in for tmux in the tests.
+export function paneDirs(): string[] | null {
+  if (env.NAVI_CLEAR_PANES) { try { return readFileSync(env.NAVI_CLEAR_PANES, "utf8").split("\n").filter(Boolean).map(real); } catch { return null; } }
+  const p = Bun.spawnSync([...TMUX, "list-panes", "-a", "-F", "#{pane_current_path}"], { stdout: "pipe", stderr: "pipe" });
+  return p.exitCode === 0 ? p.stdout.toString().split("\n").filter(Boolean).map(real) : null;
+}
+
+// What the sweep clears (#434, #519 D8, widened by #1394 box 2): a safe branch with no worktree; and a safe
+// worktree whose PR merged, so a chat that ended without /exit (a crash, a killed pane) leaves no folder behind.
+// A worktree is cleared only when all hold: a merged PR has its branch name, its tip is inside origin/main (a
+// fresh folder on a reused name is not), and no tmux pane sits in it (a shell or editor left there). Anything
+// unread (panes, merged PRs) keeps it.
+export function sweepable(f: Facts, o: { merged: Set<string> | null; panes: string[] | null; inMain: boolean }, owner: number | null = null): boolean {
+  if (verdict(f, owner).verdict !== "safe") return false;
+  if (!f.worktree) return true;
+  const wt = f.worktree;
+  return f.offMain === 0 && o.inMain && !!o.merged?.has(f.branch) && o.panes !== null && !o.panes.some((d) => inside(d, wt));
+}
+
 // Refresh refs/remotes/origin/* from GitHub with prune, the way issue-window.sh's fetch_origin does: a stale
 // origin/<branch> GitHub already deleted would count as held.
 export function fetchOrigin(repo: string): boolean {
@@ -164,15 +209,19 @@ export function factsOf(repo: string, branch: string, prs: OpenPr[] | null): Fac
   const st = wt ? git(wt.path, "status", "--porcelain", "-uall") : { ok: true, out: "" };
   const pr = prs?.find((p) => p.headRefName === branch) ?? null;
   const chat = wt ? sessions().find((s) => s.cwd && inside(s.cwd, wt.path)) ?? null : null;
+  const ignored = wt ? ignoredIn(wt.path) : [];
+  const unsaved = st.ok ? st.out.split("\n").filter(Boolean).map((l) => l.slice(3)) : ["(git status failed)"];
+  if (ignored === null) unsaved.push("(git-ignored files couldn't be read)");
   return {
     branch,
     main: branch === "main" || !!wt?.main,
     worktree: wt?.path ?? null,
     issue: issueOf(branch),
-    unsaved: st.ok ? st.out.split("\n").filter(Boolean).map((l) => l.slice(3)) : ["(git status failed)"],
-    ignored: wt ? ignoredIn(wt.path) : [],
+    unsaved,
+    ignored: ignored ?? [],
     ...commitsOf(repo, branch),
     chat: chat ? chat.name : null,
+    guard: wt ? liveClaimOn(wt.path) : false,
     claim: pr ? { pr: pr.number, issue: pr.closingIssuesReferences?.[0]?.number ?? issueOf(pr.headRefName) } : null,
     prsUnknown: prs === null,
   };
@@ -349,12 +398,16 @@ if (import.meta.main) {
   } else if (cmd === "sweep" && !rest.length) {
     for (const repo of REPOS.filter((r) => existsSync(join(r, ".git")))) {
       if (!fetchOrigin(repo)) { say(`${basename(repo)}: GitHub's branches couldn't be refreshed; nothing swept`); continue; }
-      const held = new Set(worktreesOf(repo).map((w) => w.branch));
       const prs = openPrs(repo);
+      const merged = mergedHeads(repo);
+      const panes = paneDirs();
+      if (panes === null) say(`${basename(repo)}: tmux panes couldn't be read, so no worktree is swept this time (branches still are)`);
       for (const b of git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads").out.split("\n").filter(Boolean)) {
-        if (held.has(b) || verdict(factsOf(real(repo), b, prs), owner).verdict !== "safe") continue;
+        const f = factsOf(real(repo), b, prs);
+        const inMain = git(repo, "merge-base", "--is-ancestor", `refs/heads/${b}`, "refs/remotes/origin/main").ok;
+        if (!sweepable(f, { merged, panes, inMain }, owner)) continue;
         const r = clear(repo, b, { owner, fetch: false });
-        if (r.ok) say(`branch ${b} cleared (${basename(repo)}): ${r.lines.at(-1)}`);
+        if (r.ok) say(`${f.worktree ? `worktree ${basename(f.worktree)} and branch` : "branch"} ${b} cleared (${basename(repo)}): ${r.lines.at(-1)}`);
       }
     }
   } else if (cmd === "clears" && !rest.length) {

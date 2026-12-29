@@ -147,7 +147,8 @@ secret_files() {
 # right before acting (fetch with prune, then its verdict: git-ignored files keep the folder, #924), writes a
 # git bundle and a line in ~/branch-bundles/clear.log naming the undo, and prints what it did.
 CLEAR=$(dirname "$SELF")/clear.ts
-# Every "safe" local branch with no worktree, navigator and ~/.claude: merged, or every commit on GitHub (#434, #519 D8).
+# Every "safe" local branch with no worktree, navigator and ~/.claude: merged, or every commit on GitHub (#434, #519 D8);
+# and every "safe" worktree whose PR merged, left by a chat that ended without /exit (#1394).
 sweep_merged() {
   bun "$CLEAR" sweep --owner "$n" 2>&1 | sed "s/^clear: /issue-window: /" || true
 }
