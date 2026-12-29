@@ -115,6 +115,9 @@ test("frontmatter grants: allowed-tools, tools or hooks in the opening block; wo
   expect(grantsTools("---\n- a list\n---\n")).toBe(true); // not a mapping
   expect(grantsTools("---\nmetadata:\n  tools: Read\n---\n")).toBe(false); // nested, not a top-level key
   expect(grantsTools("---\n---\nbody\n")).toBe(false); // empty block
+  // Security review of #1396, round 2: a fence that is almost the strict form counts as granting.
+  for (const odd of ["---\u00a0\nhooks: {}\n---\n", "---\f\nhooks: {}\n---\n", "---\rhooks: {}\r---\r", "  ---\ntools: Read\n---\n", "\n---\ntools: Read\n---\n"])
+    expect(grantsTools(odd)).toBe(true);
 });
 
 test("a skill that grants tools picks sonnet:, at the head or the base; one that can't be read counts as granting", () => {

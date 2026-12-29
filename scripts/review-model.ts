@@ -79,7 +79,8 @@ const GRANT_KEYS = ["allowed-tools", "tools", "hooks"];
 // a plain mapping counts as granting: unknown gets the fuller review.
 export function grantsTools(text: string): boolean {
   const body = text.replace(/^\uFEFF/, "");
-  if (!/^---[ \t]*\r?\n/.test(body)) return false;
+  if (!/^\s*---/.test(body)) return false;
+  if (!/^---[ \t]*\r?\n/.test(body)) return true; // an opening that looks like a fence but is not the strict form
   const m = body.match(/^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(\r?\n|$)/);
   if (!m) return true;
   let data: unknown;
