@@ -10,7 +10,8 @@
 //                              or refused. Stop waiting
 //   none waiting               no Q-id given and no question on the issue still waits on the job seeker
 //   error: <why>               no such question, or GitHub unreadable 5 reads running
-//   timeout                    ANSWER_WAIT_MAX seconds with nothing (default 25 h, past any question's end)
+//   timeout                    ANSWER_WAIT_MAX seconds with nothing (default 25 h, past any question's end).
+//                              Under Monitor the tool ends the wait at 30 min with no line: re-arm it then (#1375)
 //
 //   bun scripts/relay/wait.ts <issue> [Q-<issue>-<n>]   wait for that question, or for any on the issue
 //   bun scripts/relay/wait.ts <issue> --once            print each answered-and-noted question now, one line each,

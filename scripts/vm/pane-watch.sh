@@ -27,7 +27,8 @@
 # Tests: bun test scripts/vm/pane-watch.test.ts
 set -uo pipefail
 
-refuse() { echo "pane-watch: $*" >&2; exit 2; }
+# Under Monitor only stdout is an event, so a refusal in --stream mode is also an `error:` line there.
+refuse() { echo "pane-watch: $*" >&2; [ "${stream:-0}" = 1 ] && echo "error: pane-watch: $*"; exit 2; }
 
 stream=0
 if [ $# -eq 3 ] && [ "$3" = "--stream" ]; then stream=1; set -- "$1" "$2"; fi
@@ -35,6 +36,7 @@ if [ $# -eq 3 ] && [ "$3" = "--stream" ]; then stream=1; set -- "$1" "$2"; fi
 pane=$1 pattern=$2
 [[ "$pane" =~ ^%[0-9]+$ ]] || refuse "'$pane' is not a pane id (like %12)"
 [ -n "$pattern" ] || refuse "the pattern is empty"
+[ "$pattern" != "--stream" ] || refuse "--stream goes last, after the pattern"
 echo x | grep -E -e "$pattern" >/dev/null 2>&1; [ $? -le 1 ] || refuse "'$pattern' is not a grep -E pattern"
 
 info=$(tmux list-panes -a -F '#{pane_id} #{@claude} #{pane_start_command}' 2>/dev/null | grep -F -e "$pane " | head -1 || true)
@@ -80,9 +82,11 @@ while [ "$SECONDS" -lt "$max" ]; do
   line=$(grep -E -e "$errors" "$work/new" | head -1 || true)
   [ -z "$line" ] || say error "$line"
   last=$(tail -1 "$work/new")
+  # A prompt is told once per place on screen: the same words asked again sit on a later line, so they count as new.
+  key="$(wc -l <"$work/new"):$last"
   if [ -n "$last" ] && [ "$last" = "$prev" ] && [[ "$last" =~ (\?|\[[yY]/[nN]\]|:|\(END\))$ ]]; then
     if [ "$stream" = 1 ]; then
-      [ "$last" = "$told" ] || { printf 'question: %s\n' "$(printf '%s' "$last" | cut -c1-200)"; told=$last; }
+      [ "$key" = "$told" ] || { printf 'question: %s\n' "$(printf '%s' "$last" | cut -c1-200)"; told=$key; }
     else
       say question "$last"
     fi
