@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { atZero, compose, isFirstMonday, lastListed, partKey, UNUSED_TITLE, unusedBody, costLine, doraLines, fold, repeats, istDate, marker, missing, mondayOf, PARTS, precision, precisionLines, sumWaits, type Part } from "./weekly-report";
+import { atZero, needsUnusedRetry, compose, isFirstMonday, lastListed, partKey, UNUSED_TITLE, unusedBody, costLine, doraLines, fold, repeats, istDate, marker, missing, mondayOf, PARTS, precision, precisionLines, sumWaits, type Part } from "./weekly-report";
 import { digest } from "./decision-log";
 
 // Real shapes, taken from the output of 2026-12-26: a stamp whose reason wraps, a stamp for a choice, a plain comment.
@@ -140,4 +140,20 @@ test("part 5 runs on the first Monday of a month only, and the four-part check s
 
 test("a part name the marker cannot carry stops loudly (#1366)", () => {
   expect(() => unusedBody([{ kind: "scripts", name: "a,b.ts", runs: "0 in 30 d" }], [], "2027-01-04", false)).toThrow("cannot carry");
+});
+
+test("a first-Monday comment posted without its list gets part 5 re-run; one with its list, a test list or another week does not (#1366 review, code-2)", () => {
+  const posted = "<!-- weekly-report 2027-01-04 -->\n## Weekly report, week of 2027-01-04\n### 5. Newly unused parts\n\nunavailable: claude -p /skill-doctor failed (exit 1): ";
+  expect(needsUnusedRetry([posted], "2027-01-04")).toBe(true);
+  expect(needsUnusedRetry([posted, "<!-- unused-parts test 2027-01-04: scripts:x.ts -->"], "2027-01-04")).toBe(true);
+  expect(needsUnusedRetry([posted, "## part 5 (re-run)\n<!-- unused-parts 2027-01-04: scripts:x.ts -->"], "2027-01-04")).toBe(false);
+  expect(needsUnusedRetry(["<!-- weekly-report test 2027-01-04 -->"], "2027-01-04")).toBe(false);
+  expect(needsUnusedRetry(["<!-- weekly-report 2027-01-11 -->"], "2027-01-11")).toBe(false);
+});
+
+test("skills not counted (--no-claude) are said so and never listed (#1366 review, code-1)", () => {
+  const rows = [{ kind: "skills-global", name: "yaarjoy-upstream-contrib", runs: "not counted" }, { kind: "scripts", name: "scripts/planted-unused.ts", runs: "0 in 30 d" }];
+  const body = unusedBody(rows, [], "2027-01-04", true);
+  expect(body[1]).toContain("Skills not counted");
+  expect(body.join("\n")).not.toContain("yaarjoy-upstream-contrib");
 });

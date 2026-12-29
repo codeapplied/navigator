@@ -15,7 +15,7 @@
 //   --test      label the comment a test run: it carries a different marker, so it never counts as a Monday comment
 //   --no-claude skip the fix draft (counts only)
 //   --dry       print the comment, post nothing
-//   --monthly   add part 5 on any Monday, not only the first of the month
+//   --monthly   add part 5 on any Monday, not only the first of the month; with --test or --dry only
 // The timer runs it from the main folder (the gh-app body file must sit inside the working folder).
 
 import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
@@ -140,6 +140,12 @@ export function lastListed(commentBodies: string[]): string[] {
   return [];
 }
 
+// A week whose Monday comment is posted but holds no list of its own (part 5 failed): a later run posts part 5 alone.
+export function needsUnusedRetry(commentBodies: string[], monday: string): boolean {
+  return isFirstMonday(monday) && commentBodies.some((b) => b.includes(marker(monday)))
+    && !commentBodies.some((b) => b.includes(`<!-- unused-parts ${monday}: `));
+}
+
 export function unusedBody(items: RunItem[], prev: string[], monday: string, test: boolean): string[] {
   const zero = atZero(items);
   if (zero.some((i) => /[,>]/.test(partKey(i)))) throw new Error(`a part name holds "," or ">", which the marker cannot carry: ${zero.map(partKey).find((k) => /[,>]/.test(k))}`);
@@ -150,6 +156,7 @@ export function unusedBody(items: RunItem[], prev: string[], monday: string, tes
     `<!-- unused-parts ${test ? "test " : ""}${monday}: ${zero.map(partKey).join(",")} -->`,
     `${fresh.length} part${fresh.length === 1 ? "" : "s"} newly at 0 runs in 30 days; ${zero.length - fresh.length} still at 0 from last month's list, left out${prev.length ? "" : " (no earlier list on record, so this is the first)"}${wired ? `; ${wired} hook file${wired === 1 ? "" : "s"} at 0 left out, since a settings file runs ${wired === 1 ? "it" : "them"}` : ""}. The runs column is a count, never a verdict: a script another script or a timer starts shows 0.`,
   ];
+  if (items.some((i) => i.runs === "not counted")) out[1] += " Skills not counted: this run skipped the `/skill-doctor` call (--no-claude).";
   if (!fresh.length) return out;
   return [...out, "", "| Part | Kind | Runs |", "|---|---|---|", ...fresh.map((i) => `| \`${i.name}\` | ${i.kind} | ${i.runs} |`)];
 }
@@ -256,21 +263,25 @@ function yardstickPart(sinceDate: string): Part {
 }
 
 // Counts read live, as `vm-anatomy.ts --write` reads them (the map file may be weeks old): one `claude -p /skill-doctor`
-// call a month, capped at $0.05.
-function unusedPart(monday: string, test: boolean): Part {
+// call a month, capped at $0.05, skipped on --no-claude.
+function unusedPart(monday: string, test: boolean, useClaude: boolean, bodies: string[]): Part {
   try {
     const roots = { home: HOME, repo: REPO, managed: "/etc/claude-code/managed-settings.json" };
     const items = scan(roots);
-    addRuns(items, roots, skillDoctorText(REPO));
-    const j = JSON.parse(sh([GH, "gh", "issue", "view", String(REPORT_ISSUE), "--json", "comments"]));
-    return { title: UNUSED_TITLE, body: unusedBody(items, lastListed(j.comments.map((c: { body: string }) => c.body)), monday, test) };
+    addRuns(items, roots, useClaude ? skillDoctorText(REPO) : null);
+    return { title: UNUSED_TITLE, body: unusedBody(items, lastListed(bodies), monday, test) };
   } catch (e) { return { title: UNUSED_TITLE, body: [], error: (e as Error).message }; }
 }
 
 // ---- posting ----
-function alreadyPosted(m: string): boolean {
-  const out = sh([GH, "gh", "issue", "view", String(REPORT_ISSUE), "--comments"]);
-  return out.includes(m);
+function commentBodies(): string[] {
+  return JSON.parse(sh([GH, "gh", "issue", "view", String(REPORT_ISSUE), "--json", "comments"])).comments.map((c: { body: string }) => c.body);
+}
+function post(file: string, text: string) {
+  mkdirSync("scratch", { recursive: true });
+  writeFileSync(file, text);
+  try { console.log(sh([GH, "gh", "issue", "comment", String(REPORT_ISSUE), "--body-file", file]).trim()); }
+  finally { unlinkSync(file); }
 }
 
 if (import.meta.main) {
@@ -278,20 +289,25 @@ if (import.meta.main) {
   if (cmd !== "run") { console.error("usage: bun scripts/weekly-report.ts run [--test] [--no-claude] [--dry] [--monthly]"); process.exit(2); }
   const test = flags.includes("--test"), dry = flags.includes("--dry");
   const now = Date.now(), monday = mondayOf(now), since = istDate(now - WINDOW_DAYS * DAY);
-  const m = marker(monday, test);
-  if (!dry && !test && alreadyPosted(m)) { console.log(`weekly report for ${monday} is already on #${REPORT_ISSUE}: nothing posted`); process.exit(0); }
-  const parts = [slipsPart(!flags.includes("--no-claude")), callsPart(), precisionPart(since), yardstickPart(since)];
-  if (isFirstMonday(monday) || flags.includes("--monthly")) parts.push(unusedPart(monday, test));
+  const m = marker(monday, test), useClaude = !flags.includes("--no-claude");
+  // A live --monthly list would become next month's "last month" (#1366 review, code-3): test and dry runs only.
+  if (flags.includes("--monthly") && !test && !dry) { console.error("--monthly needs --test or --dry: a live list on another Monday would become next month's baseline"); process.exit(2); }
+  const bodies = dry && !isFirstMonday(monday) && !flags.includes("--monthly") ? [] : commentBodies();
+  if (!dry && !test && bodies.some((b) => b.includes(m))) {
+    if (!needsUnusedRetry(bodies, monday)) { console.log(`weekly report for ${monday} is already on #${REPORT_ISSUE}: nothing posted`); process.exit(0); }
+    // The week's comment is up but its part 5 failed (#1366 review, code-2): post part 5 alone.
+    const p = unusedPart(monday, false, useClaude, bodies);
+    if (p.error) { console.error(`part 5 still unavailable: ${p.error}`); process.exit(1); }
+    post(`scratch/weekly-report-${monday}-part5.md`, [`## Weekly report, week of ${monday}: part 5 (re-run)`, "", `### 5. ${p.title}`, "", ...p.body].join("\n") + "\n");
+    process.exit(0);
+  }
+  const parts = [slipsPart(useClaude), callsPart(), precisionPart(since), yardstickPart(since)];
+  if (isFirstMonday(monday) || flags.includes("--monthly")) parts.push(unusedPart(monday, test, useClaude, bodies));
   const comment = compose(monday, parts, test, `${since} to ${istDate(now)} (IST)`);
   const gaps = missing(comment);
   if (gaps.length) { console.error(`the comment misses: ${gaps.join("; ")}`); process.exit(1); }
   if (dry) { console.log(comment); process.exit(parts.some((p) => p.error) ? 1 : 0); }
-  mkdirSync("scratch", { recursive: true });
-  const file = `scratch/weekly-report-${monday}${test ? "-test" : ""}.md`;
-  writeFileSync(file, comment);
-  try {
-    console.log(sh([GH, "gh", "issue", "comment", String(REPORT_ISSUE), "--body-file", file]).trim());
-  } finally { unlinkSync(file); }
+  post(`scratch/weekly-report-${monday}${test ? "-test" : ""}.md`, comment);
   if (!test) {
     mkdirSync(dirname(WEEKLY_STATE), { recursive: true });
     writeFileSync(WEEKLY_STATE, JSON.stringify({ monday, postedAt: new Date(now).toISOString() }));
