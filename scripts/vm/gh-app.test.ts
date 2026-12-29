@@ -697,6 +697,7 @@ test("the gate code runs fenced: no keys, no sockets, no network, no /home (#141
   // tmpfs over HOME hides it: the probe sees the keys if that line goes.
   const keysHome = mkdtempSync("/var/tmp/navigator-gh-app-keys-");
   let sock: ReturnType<typeof Bun.listen> | undefined;
+  let sockDir = "";
   try {
     const keysState = join(keysHome, "gh-app");
     mkdirSync(keysState, { recursive: true });
@@ -711,7 +712,8 @@ test("the gate code runs fenced: no keys, no sockets, no network, no /home (#141
 seen=
 [ -n "$(find "${keysHome}" \\( -name key -o -name '*.pem' \\) 2>/dev/null | head -1)" ] && seen+=" keys"
 [ -n "$(ls -A /home 2>/dev/null)" ] && seen+=" home"
-[ -n "$(find /run /var/run /tmp -type s 2>/dev/null | head -1)" ] && seen+=" sockets"
+[ -n "$(ls -A /run /var/run 2>/dev/null | grep -v -e '^/' -e '^$')" ] && seen+=" run"
+[ -n "$(find /tmp -type s 2>/dev/null | head -1)" ] && seen+=" tmp-sockets"
 [ -n "$(awk -F: 'NR>2 && $1 !~ /^ *lo$/' /proc/net/dev)" ] && seen+=" network"
 [ -n "$(env | grep -v -e '^PATH=' -e '^HOME=' -e '^TMPDIR=' -e '^GIT_DIR=' -e '^BUN_RUNTIME_TRANSPILER_CACHE_PATH=' -e '^PWD=' -e '^SHLVL=' -e '^_=')" ] && seen+=" env"
 echo "skip: probe saw:\${seen:- nothing}"
@@ -722,9 +724,11 @@ echo "skip: probe saw:\${seen:- nothing}"
     if (!source.includes(`\nHOME=${home}\n`)) throw new Error("the test copy's HOME line changed");
     writeFileSync(probed, source.replace(`\nBUN=${process.execPath}\n`, `\nBUN=${probe}\n`).replace(`\nHOME=${home}\n`, `\nHOME=${keysHome}\n`));
     chmodSync(probed, 0o755);
-    // A socket file of the test's own under /tmp, so the outside check never rests on the machine's services
-    // (review of PR #1412, fix round). The network check reads the network cards, not a name lookup that hiding /run breaks.
-    sock = Bun.listen({ unix: join(dir, "probe.sock"), socket: { data() {} } });
+    // A socket file of the test's own in a folder made right under /tmp, whatever TMPDIR says, so the /tmp check never
+    // rests on the machine's services; /run is checked on its own, by any entry, which every Linux /run holds (review of
+    // PR #1412, rounds 2 and 3). The network check reads the network cards, not a name lookup that hiding /run breaks.
+    sockDir = mkdtempSync("/tmp/navigator-gh-app-sock-");
+    sock = Bun.listen({ unix: join(sockDir, "probe.sock"), socket: { data() {} } });
     pr77([{ filename: "scripts/vm/gh-app" }], []);
     const r = status(probed);
     expect(r.err).toBe("");
@@ -733,11 +737,12 @@ echo "skip: probe saw:\${seen:- nothing}"
     const outside = Bun.spawnSync([probe], { env: { PATH: "/usr/bin:/bin" } }).stdout.toString();
     expect(outside).toContain(" keys");
     expect(outside).toContain(" home");
-    expect(outside).toContain(" sockets");
+    expect(outside).toContain(" run");
+    expect(outside).toContain(" tmp-sockets");
     expect(outside).toContain(" network");
   } finally {
     sock?.stop(true);
-    rmSync(join(dir, "probe.sock"), { force: true });
+    if (sockDir) rmSync(sockDir, { recursive: true, force: true });
     rmSync(keysHome, { recursive: true, force: true });
   }
 });
