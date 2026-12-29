@@ -17,8 +17,10 @@
 #   timeout             8 min with nothing (PANE_WATCH_MAX, seconds)
 #
 # --stream (for the Monitor tool, #1375): a `question` line is printed and the watch goes on, so a prompt wakes
-# the chat while the step still runs; each distinct prompt prints once. done, error, signal and timeout still
-# end it. Without the flag, behaviour is unchanged.
+# the chat while the step still runs; a prompt prints once per place on screen, so the same words asked again
+# further down print again. done, error, signal and timeout still end it. Under Monitor only stdout is an event, so
+# with the flag a refusal (not Claude's pane, bad pane or pattern, `--stream` given as the pattern, wrong argument
+# count) also prints `error: pane-watch: <why>` on stdout before exit 2. Without the flag, behaviour is unchanged.
 #
 # Refuses (exit 2) a pane that isn't Claude's: started with CLAUDE_PANE=1 or tagged @claude=1. Reads only:
 # capture-pane and a wait-for listener; it types nothing into the pane. Lines above the cursor row at the
@@ -31,6 +33,7 @@ set -uo pipefail
 refuse() { echo "pane-watch: $*" >&2; [ "${stream:-0}" = 1 ] && echo "error: pane-watch: $*"; exit 2; }
 
 stream=0
+for arg in "$@"; do [ "$arg" = "--stream" ] && stream=1; done   # so any refusal below also reaches Monitor on stdout
 if [ $# -eq 3 ] && [ "$3" = "--stream" ]; then stream=1; set -- "$1" "$2"; fi
 [ $# -eq 2 ] || refuse "usage: pane-watch.sh <pane id, like %12> <pattern> [--stream]"
 pane=$1 pattern=$2

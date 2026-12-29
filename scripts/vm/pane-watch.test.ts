@@ -142,7 +142,7 @@ test("question: a lowercase [y/n] prompt", async () => {
 });
 
 test("--stream: a question prints and the watch goes on to the done line (#1375)", async () => {
-  const p = Bun.spawn(["bash", WATCH, claude, "^finished-stream$", "--stream"], { env, stdout: "pipe", stderr: "pipe" });
+  const p = Bun.spawn(["bash", WATCH, claude, "^finished-stream$", "--stream"], { env: { ...env, PANE_WATCH_MAX: "20" }, stdout: "pipe", stderr: "pipe" });
   await type(claude, 'read -r -p "Keep going? " a; echo finished-stream');
   await Bun.sleep(1500); // the prompt has stood still for two reads
   tmux("send-keys", "-t", claude, "y", "Enter");
@@ -151,7 +151,7 @@ test("--stream: a question prints and the watch goes on to the done line (#1375)
 });
 
 test("--stream: the same prompt asked twice prints twice (#1375)", async () => {
-  const p = Bun.spawn(["bash", WATCH, claude, "^finished-twice$", "--stream"], { env, stdout: "pipe", stderr: "pipe" });
+  const p = Bun.spawn(["bash", WATCH, claude, "^finished-twice$", "--stream"], { env: { ...env, PANE_WATCH_MAX: "20" }, stdout: "pipe", stderr: "pipe" });
   await type(claude, 'read -r -p "Again? " a; read -r -p "Again? " b; echo finished-twice');
   await Bun.sleep(1500);
   tmux("send-keys", "-t", claude, "y", "Enter");
@@ -168,4 +168,9 @@ test("--stream: a refusal is an error line on stdout, and --stream as the patter
   const s = await out(watch(claude, "--stream"));
   expect(s.code).toBe(2);
   expect(s.err).toContain("--stream goes last");
+  const t = await out(Bun.spawn(["bash", WATCH, claude, "--stream", "--stream"], { env, stdout: "pipe", stderr: "pipe" }));
+  expect(t.code).toBe(2);
+  expect(t.out).toContain("error: pane-watch: --stream goes last");
+  const u = await out(Bun.spawn(["bash", WATCH, claude, "x", "y", "--stream"], { env, stdout: "pipe", stderr: "pipe" }));
+  expect(u.out).toContain("error: pane-watch: usage");
 });
