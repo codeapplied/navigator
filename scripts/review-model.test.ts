@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pickModel, parseArgs, rulePlaces, RISKY, NOT_FILES, AUTO } from "./review-model";
+import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
 
 const RULE = "/home/joy/.claude/rules/safe-execution.md";
 
@@ -58,12 +58,11 @@ test("skip: every entry on the auto-stamp list, alone or together", () => {
     ["references/a/text.md", "notes"],
     ["docs/audits/reorg-2026-12-03/DIAGNOSIS.md", "notes"],
     ["docs/README.md", "a generated map"],
-    ["CONTEXT.md", "CONTEXT.md"],
     ["docs/pet-projects.md", "a plain doc"],
   ];
   for (const [file, kind] of cases) expect(pickModel([file])).toBe(`skip: ${kind} only`);
   expect(new Set(cases.map(([, k]) => k))).toEqual(new Set(AUTO.map((p) => p.place)));
-  expect(pickModel(cases.map(([f]) => f))).toBe("skip: notes, a generated map, CONTEXT.md, a plain doc only");
+  expect(pickModel(cases.map(([f]) => f))).toBe("skip: notes, a generated map, a plain doc only");
   expect(pickModel([])).toStartWith("skip: ");
 });
 
@@ -76,10 +75,57 @@ test("not on the auto-stamp list: hand-written maps, docs agents follow, look-al
 });
 
 test("spec: skills, rules, agents, CLAUDE.md, AGENTS.md and docs/agents, in navigator and in claude-config", () => {
-  for (const f of [".claude/skills/yaarjoy-navi-write/SKILL.md", ".claude/rules/live-databases.md", ".claude/agents/whats-waiting.md",
+  for (const f of [".claude/skills/yaarjoy-navi-write/SKILL.md", ".claude/rules/live-databases.md",
     "CLAUDE.md", "AGENTS.md", ".claude/CLAUDE.md", "docs/agents/github.md", "docs/agents/triage-labels.md",
-    "skills/yaarjoy-git/SKILL.md", "rules/safe-execution.md", "agents/Explore.md"])
+    "skills/yaarjoy-git/SKILL.md", "rules/safe-execution.md"])
     expect(pickModel([f])).toStartWith("spec: ");
+});
+
+// #1396 D1 (job seeker, "B"): agents act on CONTEXT.md's words, so a change to it gets the spec finder.
+test("CONTEXT.md picks spec:, no longer skip:; a look-alike elsewhere is code", () => {
+  expect(pickModel(["CONTEXT.md"])).toBe("spec: skills, rules, CONTEXT.md or agent docs, and no code");
+  expect(pickModel(["CONTEXT.md", "docs/research/x.md"])).toStartWith("spec: ");
+  expect(pickModel(["sub/CONTEXT.md"])).toBe("sonnet: no protected place touched");
+});
+
+// #1396 D2 (job seeker, "B"): agent frontmatter grants tools and hooks, so every agent file gets the full review.
+test("every agent file picks sonnet:, in navigator and claude-config; the review agents stay opus:", () => {
+  for (const f of [".claude/agents/whats-waiting.md", ".claude/agents/yaarjoy-navi-cold-reader.md",
+    ".claude/agents/yaarjoy-navi-blind-recompute.md", "agents/Explore.md"])
+    expect(pickModel([f, "CLAUDE.md"])).toBe(`sonnet: an agent file (${f})`);
+  expect(pickModel([".claude/agents/yaarjoy-navi-pr-check.md"])).toStartWith("opus: ");
+  expect(pickModel(["docs/agents/github.md"])).toStartWith("spec: ");
+});
+
+test("frontmatter grants: allowed-tools, tools or hooks in the opening block; words below it don't count", () => {
+  expect(grantsTools("---\nname: x\nallowed-tools: Bash(git *)\n---\nbody\n")).toBe(true);
+  expect(grantsTools("---\r\nname: x\r\ntools: Read\r\n---\r\n")).toBe(true);
+  expect(grantsTools("\uFEFF---\nname: x\nhooks:\n  PreToolUse: []\n---\n")).toBe(true);
+  expect(grantsTools("---\nname: x\ndescription: lists allowed-tools: and hooks: for you\n---\n")).toBe(false);
+  expect(grantsTools("---\nname: x\n---\nallowed-tools: Bash\n")).toBe(false);
+  expect(grantsTools("no frontmatter\nallowed-tools: Bash\n")).toBe(false);
+});
+
+test("a skill that grants tools picks sonnet:, at the head or the base; one that can't be read counts as granting", () => {
+  const files: Record<string, string> = {
+    "H:skills/a/SKILL.md": "---\nname: a\nallowed-tools: Bash\n---\n",
+    "B:skills/a/SKILL.md": "---\nname: a\n---\n",
+    "H:.claude/skills/b/SKILL.md": "---\nname: b\n---\n",
+    "B:.claude/skills/b/SKILL.md": "---\nname: b\nhooks:\n  Stop: []\n---\n",
+    "H:.claude/skills/c/SKILL.md": "---\nname: c\n---\nreworded\n",
+    "B:.claude/skills/c/SKILL.md": "---\nname: c\n---\n",
+    "H:.claude/skills/c/notes.md": "plain\n",
+  };
+  const show: Show = (rev, f) => files[`${rev === "head" ? "H" : "B"}:${f}`] ?? null;
+  const changed = ["skills/a/SKILL.md", ".claude/skills/b/SKILL.md", ".claude/skills/c/SKILL.md", ".claude/skills/c/notes.md",
+    ".claude/skills/gone/SKILL.md", "CLAUDE.md"];
+  expect(skillGrants(changed, "head", show)).toEqual(["skills/a/SKILL.md", ".claude/skills/b/SKILL.md", ".claude/skills/gone/SKILL.md"]);
+  const grants = skillGrants(changed, "head", show);
+  expect(pickModel(["skills/a/SKILL.md"], [], grants)).toBe("sonnet: a skill whose frontmatter grants tools or hooks (skills/a/SKILL.md)");
+  expect(pickModel([".claude/skills/c/SKILL.md", ".claude/skills/c/notes.md"], [], grants)).toStartWith("spec: ");
+  expect(parseArgs(["a.md", "--head", "abc123"])).toEqual({ files: ["a.md"], added: [], head: "abc123" });
+  expect(parseArgs(["a.md"]).head).toBe("HEAD");
+  expect(() => parseArgs(["--head"])).toThrow();
 });
 
 test("spec: only the real instruction folders; piece cards, which a script reads, are code", () => {
@@ -130,7 +176,7 @@ test("a new skill, rule or agent file picks sonnet; an edit to an existing one s
   expect(pickModel(["rules/new.md"], ["rules/new.md"])).toStartWith("sonnet: adds a new instruction file");
   expect(pickModel(["docs/research/new.md", ".claude/rules/x.md"], ["docs/research/new.md"])).toStartWith("spec: ");
   expect(pickModel(["docs/research/new.md"], ["docs/research/new.md"])).toBe("skip: notes only");
-  expect(parseArgs(["a.md", "--added", "b.md"])).toEqual({ files: ["a.md", "b.md"], added: ["b.md"] });
+  expect(parseArgs(["a.md", "--added", "b.md"])).toEqual({ files: ["a.md", "b.md"], added: ["b.md"], head: "HEAD" });
   expect(() => parseArgs(["--added"])).toThrow();
 });
 
@@ -152,5 +198,11 @@ test("with no arguments a new skill in the branch picks sonnet, an edited one sp
     writeFileSync(join(dir, ".claude", "skills", "new", "SKILL.md"), "new\n");
     git("add", "."); git("commit", "-qm", "add");
     expect(pick()).toBe("sonnet: adds a new instruction file (.claude/skills/new/SKILL.md)");
+    // The grant is read from the commit, not the folder: an uncommitted edit that drops it changes nothing.
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    writeFileSync(join(dir, ".claude", "skills", "old", "SKILL.md"), "---\nname: old\nallowed-tools: Bash\n---\nold\n");
+    git("commit", "-qam", "grant");
+    writeFileSync(join(dir, ".claude", "skills", "old", "SKILL.md"), "---\nname: old\n---\nold\n");
+    expect(pick()).toBe("sonnet: a skill whose frontmatter grants tools or hooks (.claude/skills/old/SKILL.md)");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
