@@ -15,8 +15,11 @@
 // Claude's how-picks (#1407 D2): a heavier model passes, a lighter one stops; the model comes from the reply lines,
 // not the alias; a redo after a slip counts, and the slipped run is named. Also Claude's: a model family this file
 // can't rank (not haiku, sonnet or opus) is a slip; a reviewer run whose files can't be read stops the build, since
-// it may be the round's, except an unfinished run still being written (no .jsonl or no brief yet, or a broken last
-// line), which is skipped and named, never silently (#1407 box 2; fix review of PR #1408, findings 1 and 3); the
+// it may be the round's, except an unfinished run still being written, which is named, never silently (#1407 box 2;
+// fix review of PR #1408, findings 1 and 3): with no .jsonl, or no brief with a time yet (even half-written), it is
+// skipped; with a brief and a half-written last line it is read without that line. A finished run with a cut-off last
+// line is read without it too, and refused only when it is in the round, since another PR's run can't matter (#1411).
+// Every other unreadable file stops the build. Docs point here for these limits (docs/agents/github.md, Review step 4); the
 // newest run of each finder and of the checker must be good, and the checker must have started after every finder
 // run of the round had ended (#1410, review of PR #1408 finding 2, fix review finding 2). A run starts at its brief, the first "user" line: the
 // attachment lines before it carry the main chat's older time (review of PR #1408, finding 1).
@@ -38,7 +41,7 @@ const FAMILIES = ["haiku", "sonnet", "opus"]; // lightest first
 // line: the brief's review line, read; null when the brief doesn't open with one. start: the brief's time; end: the
 // last line's time, in ms.
 export type Line = { pr: number; head: string; base?: string };
-export type Run = { id: string; type: string; finished: boolean; models: string[]; line: Line | null; start: number; end: number };
+export type Run = { id: string; type: string; finished: boolean; models: string[]; line: Line | null; start: number; end: number; cutOff?: string };
 
 const fail = (why: string): never => {
   throw new Error(why);
@@ -83,12 +86,15 @@ export function readRuns(dir: string, skipped: string[] = []): Run[] {
     } catch {
       fail(`can't read ${jsonl}, the run file of ${what}`);
     }
+    // A cut-off last line (after the first line) is read without it. An unfinished run is named in `skipped`; a
+    // finished run is marked `cutOff`, and runsCheck refuses it only when it is in the round (#1411 bug 1).
+    let cut = false;
     const lines = raw.flatMap((l, i) => {
       try {
         return [JSON.parse(l)];
       } catch {
-        if (writing && i === raw.length - 1 && i > 0) {
-          skipped.push(`${what} (unfinished, its last line half-written)`);
+        if (i === raw.length - 1 && i > 0) {
+          cut = true;
           return [];
         }
         return fail(`can't read line ${i + 1} of ${jsonl}, the run file of ${what}`);
@@ -97,12 +103,14 @@ export function readRuns(dir: string, skipped: string[] = []): Run[] {
     const brief = Date.parse(lines.find((l) => l?.type === "user")?.timestamp);
     if (Number.isNaN(brief)) {
       if (!writing) fail(`${jsonl}, the run file of ${what}, has no brief with a time`);
-      skipped.push(`${what} (unfinished, no brief yet)`);
+      // one name for the run, though its brief may be the half-written line (#1411 bug 3)
+      skipped.push(`${what} (unfinished, ${cut ? "its brief half-written" : "no brief yet"})`);
       continue;
     }
+    if (cut && writing) skipped.push(`${what} (unfinished, its last line half-written)`);
     const times = lines.map((l) => Date.parse(l?.timestamp)).filter((t) => !Number.isNaN(t));
     const models = lines.filter((l) => l?.type === "assistant").map((l) => String(l?.message?.model ?? ""));
-    runs.push({ id: m[1], type: meta.agentType, finished: meta.finished === true, models, line: lineOf(lines), start: brief, end: Math.max(...times) });
+    runs.push({ id: m[1], type: meta.agentType, finished: meta.finished === true, models, line: lineOf(lines), start: brief, end: Math.max(...times), ...(cut && !writing && { cutOff: jsonl }) });
   }
   return runs;
 }
@@ -126,6 +134,9 @@ export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, bas
   const line = `review: PR #${pr} head ${head} ${base ? `base ${base}` : "full"}`;
   if (!round.length)
     return { ok: false, why: `no saved reviewer run of ${at}: each brief must open with the line '${line}' (docs/agents/github.md, Review), then run the ${tier} review` };
+  // A finished run of this round whose last line is cut off may hide a lighter model: stop (#1411 bug 1).
+  const cut = round.find((r) => r.cutOff);
+  if (cut) return { ok: false, why: `can't read the last line of ${cut.cutOff}, the run file of ${LABEL[cut.type]} run ${cut.id}, a finished run of ${at}: it may hide a lighter model, so run that agent again` };
   const need = FAMILIES.indexOf(TIER_FAMILY[tier]);
   const slips: string[] = [];
   const good: Run[] = [];

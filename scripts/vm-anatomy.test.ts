@@ -141,6 +141,11 @@ test("a mention is the whole name: axi isn't inside lavish-axi; a script counts 
   expect(script.test('import { backup } from "./backups";')).toBe(true);
   expect(script.test("run bun scripts/backups.ts")).toBe(true);
   expect(script.test("copies in backups/ under the data folder")).toBe(false);
+  // #1411: an apostrophe in prose is not a path's closing quote (the line from docs/vm-setup.md)
+  const runs = mentionPattern({ kind: "scripts", name: "scripts/review/runs.ts" });
+  expect(runs.test("the last runs' lines")).toBe(false);
+  expect(runs.test("import { readRuns } from \"./review/runs\";")).toBe(true);
+  expect(runs.test("see 'scripts/review/runs'")).toBe(true);
 });
 
 test("a skill nothing names loads by its description; other kinds still say nothing found", () => {

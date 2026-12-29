@@ -556,9 +556,13 @@ test("runs (PR #1408 reviews): an unfinished run still being written is skipped 
     "the checker run z3 (unfinished, its last line half-written)",
   ]);
   expect(runsCheck(runs, 1408, E1408, "opus").ok).toBe(true);
-  // finished, the same files stop the build: a cut-off last line may hide a lighter model
+  // finished (#1411 bug 1): a cut-off last line of another PR's run no longer stops the build; one in the round is refused
   writeFileSync(join(dir, "agent-z3.meta.json"), JSON.stringify({ agentType: CHECK, finished: true }));
-  expect(() => readRuns(dir)).toThrow("can't read line 2 of");
+  const fin = readRuns(dir);
+  expect(runsCheck(fin, 1408, E1408, "opus").ok).toBe(true);
+  const own = runsCheck(fin, 9, D1406, "opus");
+  expect(!own.ok && own.why).toContain("can't read the last line of");
+  expect(!own.ok && own.why).toContain("the checker run z3");
   writeFileSync(join(dir, "agent-z3.jsonl"), at("11:00:00") + "\n");
   writeFileSync(join(dir, "agent-z2.meta.json"), JSON.stringify({ agentType: SPEC, finished: true }));
   expect(() => readRuns(dir)).toThrow("the run file of the spec finder run z2, has no brief with a time");
@@ -602,4 +606,14 @@ test("build (fix review of PR #1408, finding 1): the runs skipped as still being
   const b = Bun.spawnSync(["bun", join(import.meta.dir, "review-comment.ts"), "build", "1408", "--head", E1408, "--tier", "opus", "--what", "x"], { stdin: Buffer.from("review: no findings"), env });
   expect(b.exitCode).toBe(0);
   expect(b.stderr.toString()).toContain("; skipped, still being written: the code finder run z1 (unfinished, no run file yet)");
+});
+
+test("runs (#1411 bug 3): an unfinished run whose brief is half-written is named once", () => {
+  const dir = temp();
+  cpSync(join(FIX, "runs-pr-1408"), dir, { recursive: true });
+  writeFileSync(join(dir, "agent-y1.meta.json"), JSON.stringify({ agentType: CODE, finished: false }));
+  writeFileSync(join(dir, "agent-y1.jsonl"), '{"type":"attachment","timestamp":"2026-12-29T10:32:42.664Z"}\n{"type":"user","timest');
+  const skipped: string[] = [];
+  readRuns(dir, skipped);
+  expect(skipped).toEqual(["the code finder run y1 (unfinished, its brief half-written)"]);
 });

@@ -227,7 +227,8 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function mentionPattern(it: Pick<Item, "kind" | "name">): RegExp {
   if (it.kind === "scripts" && /\.\w+$/.test(it.name)) {
     const stem = escape(basename(it.name).replace(/\.\w+$/, ""));
-    return new RegExp(`(?<![\\w-])${stem}(\\.(ts|sh|ps1)\\b|["'])|\\./${stem}\\b`);
+    // A quote counts only when it closes a path (`scripts/review/runs'`), not an apostrophe in prose ("the runs' lines", #1411).
+    return new RegExp(`(?<![\\w-])${stem}\\.(ts|sh|ps1)\\b|/${stem}["']|\\./${stem}\\b`);
   }
   return new RegExp(`(?<![\\w-])${escape(it.kind === "scripts" ? basename(it.name) : it.name)}(?![\\w-])`);
 }
