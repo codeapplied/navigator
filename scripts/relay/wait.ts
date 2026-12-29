@@ -1,6 +1,6 @@
-// The answer wake-up (#869, parent #865): a read-only wait the asking chat runs as a background job
-// (run_in_background) right after ask.ts posts, so the chat wakes on the job seeker's answer with no message
-// from them: a background job's end starts a turn in an idle chat. It re-reads GitHub's record every 30 s and
+// The answer wake-up (#869, parent #865): a read-only wait the asking chat runs under the Monitor
+// tool (timeout_ms 1800000, re-armed on expiry, #1375) right after ask.ts posts, so the chat wakes on the job
+// seeker's answer with no message from them: a Monitor event starts a turn in an idle chat. It re-reads GitHub's record every 30 s and
 // ends printing one line:
 //
 //   answered Q-<issue>-<n>     the question's life (life.ts) is answered and the Choices Action's answered note

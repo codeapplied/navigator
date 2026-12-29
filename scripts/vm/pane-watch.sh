@@ -1,6 +1,6 @@
 #!/bin/bash
 # Claude's follow-through on its own pane (#476): re-reads the pane every 2 s and ends printing one line.
-# Run it as a background job (run_in_background), started BEFORE the command is typed into the pane, so a
+# Run it under the Monitor tool with --stream (#1375), started BEFORE the command is typed into the pane, so a
 # line is new when it appears after the start. One script behind one allow rule: a piped capture-pane or
 # an until-loop goes to auto mode's reviewer, which refuses it at times (#473); this script is a single
 # plain command.
