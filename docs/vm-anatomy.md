@@ -1,22 +1,21 @@
-# navigator-vm anatomy
+# Anatomy of the machine Claude runs on
 
-One map of everything on navigator-vm and around it (#366): the machines, the layers Claude reads, what fires in one chat, and every part found on disk. How each part was set up, step by step: `docs/vm-setup.md`. Why the VM exists: ADR 0007.
+One map of everything on the machine Claude runs on, the laptop's Ubuntu since 2026-12-30 (#1423), and around it (#366): the machines, the layers Claude reads, what fires in one chat, and every part found on disk. How each part was set up, step by step: `docs/laptop-setup.md` and `docs/vm-setup.md`. Why it runs here: ADR 0012.
 
 The drawings and findings are written by hand. The lists under **Parts** are rebuilt from disk by `bun scripts/vm-anatomy.ts --write`; with no flag it prints one `Map:` line when disk and lists differ, which `whats-waiting` reports and `stop-check.sh` shows once per chat. A change to a part updates the map in the same PR (`AGENTS.md`, The VM map, #501). Worktrees, chats and processes change by the hour, so the lists leave them out: `git -C /home/joy/navigator worktree list` and `git -C ~/.claude worktree list` show them live.
 
-**Runs column** (#1365, D18, D23): a count, never a verdict. Scripts, helpers and hook files: Bash calls in the saved chats over the last 30 days (`N in 30 d`); a hook file counts only the hook records that name it, so it undercounts; a script another script starts, or a timer runs, shows 0 here. Skills: `/skill-doctor`'s all-time uses and when last used, read by `claude -p /skill-doctor` (`vm-runs.ts` fails if its table changes).
+**Runs column** (#1365, D18, D23): a count, never a verdict. The counts of 2026-12-30 come from the VM: its saved chats were not copied to the laptop, so a rebuild before 2027-01-29 shows parts at 0 that were in use (#1423). Scripts, helpers and hook files: Bash calls in the saved chats over the last 30 days (`N in 30 d`); a hook file counts only the hook records that name it, so it undercounts; a script another script starts, or a timer runs, shows 0 here. Skills: `/skill-doctor`'s all-time uses and when last used, read by `claude -p /skill-doctor` (`vm-runs.ts` fails if its table changes).
 
 ## Big picture
 
 ```mermaid
 flowchart LR
   subgraph Laptop["Laptop (Windows): the job seeker's screen"]
-    VSC["VS Code, Remote SSH"]
-    Chrome["Chrome, navigator-chrome profile"]
-    Bridge["browser-bridge.ps1<br/>'Navigator browser' shortcut"]
+    VSC["VS Code, WSL add-on"]
+    Chrome["Claude's Chrome, port 9224<br/>navigator-chrome-pw profile"]
     Phone["Phone: Claude app<br/>(Remote Control)"]
   end
-  subgraph VM["navigator-vm (Azure, Ubuntu)"]
+  subgraph VM["The laptop's Ubuntu (WSL)"]
     Tmux["tmux: job seeker's panes,<br/>Claude chats, Claude's panes,<br/>Ctrl+b W Work map (#521)"]
     CC["Claude Code<br/>(~/.local/bin/claude;<br/>claude-account swaps logins)"]
     Home["~/.claude<br/>rules, skills, hooks, settings,<br/>plugins: parking band, catch tray,<br/>account switch"]
@@ -25,7 +24,6 @@ flowchart LR
     Data["~/navigator-data<br/>navigator.db, portfolio.db, freelance.db"]
     Keys["navi-keys account<br/>GitHub keys"]
     Mail["scripts/mail<br/>job mail, tokens in<br/>~/.config/navigator-mail (#739)"]
-    Gemma["~/llama.cpp + ~/models<br/>local Gemma (#119)"]
     Timer["systemd user timers<br/>relay-reconcile, every 5 min (#870)<br/>weekly-report, Mondays 09:00 IST (#1331)"]
   end
   subgraph GH["GitHub (codeapplied)"]
@@ -39,7 +37,7 @@ flowchart LR
     MCPs["MCP servers: Playwright,<br/>Parallel search, Gmail, Calendar, Drive …"]
     Mailboxes["Gmail API, Microsoft Graph<br/>the two job mailboxes"]
   end
-  VSC -- SSH --> Tmux
+  VSC --> Tmux
   Tmux --> CC
   Tmux -. workmap.ts: tab, pane, chat, worktree; c: clean-up page, a: ask a chat .-> Nav
   CC --> Home
@@ -52,7 +50,7 @@ flowchart LR
   Home -- autocommit hook --> RCfg
   CC <--> Claude
   CC --> MCPs
-  MCPs -- SSH reverse tunnel 9222 --> Bridge --> Chrome
+  MCPs -- Playwright, 127.0.0.1:9224 --> Chrome
   Phone -.-> Claude
   Timer -- "reconcile.ts: reads answers, label, Reopened marker" --> Keys
   Timer -. "issue-window.sh open: a fresh chat for an orphaned answer" .-> Tmux
@@ -122,11 +120,11 @@ sequenceDiagram
 
 | Service | Used for | Reached by |
 |---|---|---|
-| Azure | the VM itself, started and stopped by hand from the laptop | `az`, Azure portal (`docs/azure-vm-guide.html`) |
+| Azure | the old VM, stopped since 2026-12-30, not deleted | Windows' `az` (`docs/laptop-setup.md`), Azure portal |
 | GitHub | issues, PRs, the Navigator board, three private repos, forks | `gh-app` (App key as `codeapplied-navigator[bot]`; `gh-app review`, PR review comments as `codeapplied-reviewer[bot]`, #531), `gh-public` (public-repo key), run as `navi-keys` (#337) |
 | claude.ai / Anthropic | the model, usage limits, Remote Control, connectors (Gmail, Calendar, Drive, Docs, job boards) | Claude Code login, `~/.claude.json` |
 | Parallel | web search and fetch (plugin `parallel`) | MCP |
-| Laptop Chrome | job-site forms, LinkedIn | Playwright MCP over the SSH tunnel (`yaarjoy-navi-browser`) |
+| Claude's Chrome | job-site forms, LinkedIn | Playwright MCP (`yaarjoy-navi-browser`) |
 
 Scheduled jobs: one user timer, `relay-reconcile.timer` (#870): every 5 min it runs `scripts/relay/reconcile.ts run`, which lists answered Questions no chat spent and reopens an orphaned one (`docs/vm-setup.md`, Relay reconciler). It needs linger on (`loginctl show-user joy -p Linger`) to run with nobody logged in. No crontab (checked 2026-10-17). A second user timer, `weekly-report.timer` (#1331): Mondays 09:00 IST it runs `scripts/weekly-report.ts run`, which posts one comment on the log issue #1354, with a monthly list of newly unused parts (#1366; `docs/vm-setup.md`, Weekly report). The deeper slips review and the daily check run when the job seeker asks (`whats-waiting`).
 
@@ -183,7 +181,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | Name | What | Why | Used by | Runs |
 |---|---|---|---|---|
 | `yaarjoy-navi-apply` | The records, Documents, storage and outcome rules for job work in navigator. | #1362 #1287 | 1: CLAUDE.md | 1, last 2 days |
-| `yaarjoy-navi-browser` | How to drive the browser in navigator - the laptop's Chrome reached through a tunnel from the VM, via Playwright MCP. | #600 #956 #141 #417 | 16: CLAUDE.md, ~/.claude/skills/yaarjoy-tool-notes/SKILL.md | 114, last 3 days |
+| `yaarjoy-navi-browser` | How to drive the browser in navigator - Claude's own Chrome on Windows, via Playwright MCP. | #600 #956 #1423 #141 | 16: CLAUDE.md, ~/.claude/skills/yaarjoy-tool-notes/SKILL.md | 114, last 3 days |
 | `yaarjoy-navi-handoff` | Hands a chat's state to the next reader through GitHub - a Stopped at comment on the chat's own issue, facts on an issue it touched, a new issue, the… | #667 #668 #579 #891 | 6: .claude/skills/yaarjoy-navi-issue-file/SKILL.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md | 19, last today |
 | `yaarjoy-navi-ingest` | Turns new career material into Portfolio drafts and confirms them in one batch Read-back, then re-reads the skill profile. | #1258 #1257 | 19: ~/.claude/settings.json, CLAUDE.md | 31, last 4 days |
 | `yaarjoy-navi-issue-close` | Steps for closing a navigator GitHub issue - the change map comment, what it unblocked, the next issue's line. | #446 #1326 #669 #413 | 7: AGENTS.md, .claude/skills/yaarjoy-navi-issue-start/SKILL.md | 17, last today |
@@ -283,7 +281,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/annoys-block.ts` | The "This annoys me" button every Lavish page carries (~/.claude/lavish.md, #239). | #239 #685 | 2: scripts/documents/page-parts.ts, scripts/portfolio/readback-page.ts | 0 in 30 d |
 | `scripts/azure-spend.ts` | Azure spend for the Check button (#553): this month's spend against the budget, from the Consumption budgets lookup (`az rest .../providers/Microsoft… | #553 | 2: .claude/agents/whats-waiting.md, docs/vm-setup.md | 2 in 30 d |
 | `scripts/backups.ts` | Backs a database up to <data folder>/backups/ before a write or migration, as <prefix>-<UTC ISO, ":" and "." as "-">.db, and keeps only the newest MA… | — | 7: scripts/documents/fit-page.ts, scripts/documents/migrate.ts | 3 in 30 d |
-| `scripts/browser-doctor.ts` | Checks the browser bridge hop by hop (#98): Playwright MCP on the VM drives the laptop's Chrome through an SSH reverse tunnel. | #98 #600 #141 #417 | 5: .claude/skills/yaarjoy-navi-browser/SKILL.md, .claude/skills/yaarjoy-navi-write/resume.md | 102 in 30 d |
+| `scripts/browser-doctor.ts` | Checks, hop by hop, that Playwright MCP in the laptop's Ubuntu (WSL) can drive Claude's own Chrome on Windows, and names the first broken hop with it… | #1423 #98 #141 #600 | 7: .claude/skills/yaarjoy-navi-browser/SKILL.md, .claude/skills/yaarjoy-navi-write/resume.md | 102 in 30 d |
 | `scripts/change-map.ts` | Gathers what a piece of work changed, for the change map Claude posts when an issue closes (#446): the PRs that finish it or are part of it, their fi… | #446 #413 | 3: .claude/skills/yaarjoy-navi-issue-close/SKILL.md, docs/issue-anatomy.md | 119 in 30 d |
 | `scripts/chats.ts` | One reader of the saved chats (~/.claude/projects) for the questions that cross from chat to chat: who started a chat, and which messages another cha… | #850 #849 | 8: docs/agents/decision-rights.md, scripts/pane-tree.ts | 4 in 30 d |
 | `scripts/choices.ts` | Choices on an issue: a question to the job seeker that outlives the chat that asked it (#256, guide in docs/agents/issue-tracker.md, Asking the job s… | #256 #863 #535 | 11: docs/agents/github.md, docs/agents/issue-tracker.md | 8 in 30 d |
@@ -316,7 +314,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/job-needs/job-needs.ts` | The job-needs tally (#234, #717): the Base Resume's Requirement list. | #234 #717 #1040 | 7: .claude/skills/yaarjoy-navi-write/prepare.md, .claude/skills/yaarjoy-navi-write/resume.md | 42 in 30 d |
 | `scripts/job-needs/liveness.ts` | Still-open check on a Job posting, before its Fit check (#688). | #688 | 1: docs/agents/job-needs.md | 16 in 30 d |
 | `scripts/keys-expiring.ts` | VM keys that run out within 30 days, read from docs/vm-setup.md: each key's line there holds its date as **expires YYYY-MM-DD**, the one place the re… | — | 4: .claude/agents/whats-waiting.md, docs/vm-setup.md | 14 in 30 d |
-| `scripts/laptop/browser-bridge.ps1` | Browser bridge launcher (#98). | #98 #693 #141 #794 | 2: docs/vm-setup.md, scripts/browser-doctor.ts | 15 in 30 d |
+| `scripts/laptop/browser-bridge.ps1` | Browser bridge launcher (#98). | #98 #693 #141 #794 | 2: docs/adr/0012-work-runs-on-the-laptops-ubuntu.md, docs/vm-setup.md | 15 in 30 d |
 | `scripts/laptop/network-report.ps1` | Network report (#789). | #789 | 2: docs/vm-setup.md, scripts/laptop/browser-bridge.ps1 | 0 in 30 d |
 | `scripts/leftovers.ts` | Leftovers the Check button reports (#553): worktrees ready to remove (#547's 🧹 test, read from the worktree refresh's saved rows), the tmux panes st… | #553 #547 #1394 #924 | 2: .claude/agents/whats-waiting.md, docs/vm-setup.md | 28 in 30 d |
 | `scripts/limit-replay.ts` | Limit replay (#887): every usage-limit line Claude Code wrote in the saved chats since a date, with the chat's state at the hit, the reset time, the … | #887 | 3: docs/vm-setup.md, scripts/vm/family.ts | 2 in 30 d |
@@ -382,7 +380,7 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/slips.ts` | Counts Claude's failed tool calls in the saved chats, by error text, so slips are found from the record instead of Claude's own reports (#220). | #220 #1331 | 10: .claude/agents/whats-waiting.md, .claude/skills/yaarjoy-navi-browser/SKILL.md | 28 in 30 d |
 | `scripts/tooling-audit/fetch.ts` | Tooling audit (#962): downloads everything the page counts, read only: the setup issues with their links, closers and timeline (gh-app GraphQL, inclu… | #962 | 2: scripts/tooling-audit/lib.ts, scripts/tooling-audit/run.ts | 15 in 30 d |
 | `scripts/tooling-audit/lib.ts` | Tooling audit (#962): the pure counting behind the page, with no network, disk or clock of its own, so a test can feed it a few made-up issues. | #962 | 3: scripts/tooling-audit/fetch.ts, scripts/tooling-audit/page.ts | 1 in 30 d |
-| `scripts/tooling-audit/open-window.ts` | Tooling audit (#962): opens a URL in a new Chrome window of the laptop's Chrome (through the tunnel on localhost:9222), so the audit page does not ta… | #962 | 1: docs/agents/tooling-audit.md | 5 in 30 d |
+| `scripts/tooling-audit/open-window.ts` | Tooling audit (#962): opens a URL in a new Chrome window of the job seeker's Chrome (localhost:9222), so the audit page does not take over a tab the … | #962 | 1: docs/agents/tooling-audit.md | 5 in 30 d |
 | `scripts/tooling-audit/page.ts` | Tooling audit (#962): draws the 8-tab Lavish page from the analysis. | #962 | 6: scripts/documents/fit-page.ts, scripts/documents/fit-view.ts | 11 in 30 d |
 | `scripts/tooling-audit/run.ts` | Tooling audit (#962): one command refreshes the audit page. | #962 | 7: /etc/claude-code/managed-settings.json, docs/agents/tooling-audit.md | 28 in 30 d |
 | `scripts/tooling-audit/usage.ts` | Tooling audit (#962): which scripts, helpers and hooks the saved chats actually run, and who calls each from code. | #962 | 4: scripts/tooling-audit/lib.ts, scripts/tooling-audit/page.ts | 5 in 30 d |
@@ -403,8 +401,8 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/family-look.ts` | The pane family by colour (#890): which chat opened which, readable at a glance. | #890 #848 #873 #615 | 2: docs/vm-setup.md, scripts/vm/pane-where.sh | 1 in 30 d |
 | `scripts/vm/family-pair.ts` | Approved pairs of top-level chats (#1101): two chats the job seeker opened themselves (no launcher) may SendMessage each other once the job seeker ap… | #1101 #883 | 2: scripts/relay/breaks.ts, scripts/vm/family.ts | 14 in 30 d |
 | `scripts/vm/family.ts` | Which chat may reach which, by the family access matrix (#883). | #883 #924 #946 #1101 | 32: ~/.claude/rules/safe-execution.md, ~/.claude/hooks/family-guard.replay.ts | 1026 in 30 d |
-| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on 4 repositories of the personal account codeappli… | #837 #531 #1328 #1345 | 69: ~/.claude/settings.json, /etc/claude-code/managed-settings.json | 134 in 30 d |
-| `scripts/vm/gh-public` | gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91). | #91 #337 | 11: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-git/SKILL.md | 2 in 30 d |
+| `scripts/vm/gh-app` | GitHub through the job seeker's own GitHub App, codeapplied-navigator (App ID 5267191), installed on 4 repositories of the personal account codeappli… | #837 #531 #1328 #1345 | 70: ~/.claude/settings.json, /etc/claude-code/managed-settings.json | 134 in 30 d |
+| `scripts/vm/gh-public` | gh with the public-repos-only key: a classic GitHub token with only the public_repo scope (#91). | #91 #337 | 12: ~/.claude/settings.json, ~/.claude/skills/yaarjoy-git/SKILL.md | 2 in 30 d |
 | `scripts/vm/git-remote-navi` | Installed as ~/.local/bin/git-remote-navi (#391, chosen on Q-391-1). | #391 | 2: docs/agents/github.md, docs/vm-setup.md | 0 in 30 d |
 | `scripts/vm/helper-drift.ts` | Root-owned helper copies that fell behind the repo (#1327, #1325 D41). | #1327 #1325 #1156 | 2: docs/vm-setup.md, scripts/vm/ship | 21 in 30 d |
 | `scripts/vm/issue-brief.ts` | One read of everything a start check searches (#383, feeding #855's answer check): the issue's title, state and labels; its body, or an older issue's… | #383 #855 #938 #914 | 6: .claude/agents/yaarjoy-navi-pr-check.md, .claude/agents/yaarjoy-navi-pr-review.md | 263 in 30 d |
@@ -415,15 +413,15 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | `scripts/vm/main-ff.sh` | Fast-forward the main folder's main to origin/main (#480), so a chat or a build started there reads current rules, skills and scripts. | #480 | 4: ~/.claude/hooks/navigator-refresh.sh, docs/agents/github.md | 8 in 30 d |
 | `scripts/vm/navi-keys-forward` | ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can read the key… | #337 | 6: docs/vm-setup.md, scripts/review-model.ts | 15 in 30 d |
 | `scripts/vm/navi-mail` | The job mail tools (scripts/mail/gmail.ts and outlook.ts) run as navi-keys, the only account that can read the Gmail and Outlook logins (#957, #953 p… | #957 #953 #964 #1260 | 12: CLAUDE.md, .claude/rules/mail.md | 60 in 30 d |
-| `scripts/vm/navi-tab.sh` | The VS Code `navi-tab` terminal profile, run by the + button (#520; changed by PR #1308, reversing #520's "+ joins the oldest waiting tab" and its "f… | #520 #1308 | 4: docs/issue-anatomy.md, docs/vm-setup.md | 21 in 30 d |
+| `scripts/vm/navi-tab.sh` | The VS Code `navi-tab` terminal profile, run by the + button (#520; changed by PR #1308, reversing #520's "+ joins the oldest waiting tab" and its "f… | #520 #1308 | 5: docs/issue-anatomy.md, docs/laptop-setup.md | 21 in 30 d |
 | `scripts/vm/next-issue.ts` | The parent chat's next move after a child issue is done (#873): which issue it opens next. | #873 #938 #914 #899 | 11: .claude/agents/whats-waiting.md, .claude/skills/yaarjoy-navi-issue-close/SKILL.md | 116 in 30 d |
 | `scripts/vm/note.ts` | Worker notes (#1299, part of #1287 D11). | #1299 #1287 | 9: docs/agents/apply-process.md, docs/agents/pieces/README.md | 7 in 30 d |
 | `scripts/vm/open-menu.sh` | The open menu (2026-12-25, fast lane, PR #1308; reverses #521's "Ctrl+b w stays as tmux ships it"): Enter in the Ctrl+b w list, or in the Work map (C… | #1308 #521 | 6: docs/issue-anatomy.md, docs/vm-setup.md | 38 in 30 d |
 | `scripts/vm/pane-watch.sh` | Claude's follow-through on its own pane (#476): re-reads the pane every 2 s and ends printing one line. | #476 #1375 #473 | 3: ~/.claude/settings.json, ~/.claude/rules/safe-execution.md | 108 in 30 d |
 | `scripts/vm/pane-where.sh` | Pane location strip (#389): the title line on top of every tmux pane, saying which folder kind and branch the pane is in. | #389 #890 #848 #396 | 5: docs/issue-anatomy.md, docs/vm-setup.md | 14 in 30 d |
-| `scripts/vm/ship` | One command for the ship steps Claude hand-typed in 60-72 chats (#382): push, open the PR, wait for the checks, wait for the merge, refresh main, del… | #382 #528 #531 #535 | 28: CLAUDE.md, ~/.claude/rules/safe-execution.md | 1414 in 30 d |
+| `scripts/vm/ship` | One command for the ship steps Claude hand-typed in 60-72 chats (#382): push, open the PR, wait for the checks, wait for the merge, refresh main, del… | #382 #528 #531 #535 | 32: CLAUDE.md, ~/.claude/rules/safe-execution.md | 1414 in 30 d |
 | `scripts/vm/ship-tests.ts` | The tests a change touches (#1326 D20), run by `ship open` before it pushes. | #1326 | 3: docs/agents/github.md, docs/agents/writing-eval.md | 13 in 30 d |
-| `scripts/vm/shutdown-chats.ts` | Shutdown chats (2026-12-26, fast lane): the nightly 01:00 IST Azure shutdown (set 2026-12-21) closes every chat still open, with no word. | — | 4: docs/vm-setup.md, scripts/vm/systemd/shutdown-chats.service | 22 in 30 d |
+| `scripts/vm/shutdown-chats.ts` | Shutdown chats (2026-12-26, fast lane): a shutdown or a WSL restart closes every chat still open. | #1423 | 4: docs/laptop-setup.md, docs/vm-setup.md | 22 in 30 d |
 | `scripts/vm/tab-name.ts` | Work names (#583): the tmux tab (session), window and VS Code tab title follow the work, renamed live. | #583 | 9: ~/.claude/settings.json, ~/.claude/rules/tab-names.md | 32 in 30 d |
 | `scripts/vm/tabs.ts` | Tab notices (#520, changed by PR #1308): a chat Claude opens out of the job seeker's sight leaves a notice file in ~/.cache/navi-tabs, its text the b… | #520 #1308 #514 | 7: docs/issue-anatomy.md, docs/vm-setup.md | 45 in 30 d |
 | `scripts/vm/worker-window.sh` | A worker chat (#1297, part of #1287): one Claude chat per piece of a Job, opened by the Job's lead from the piece's card, in a pane split in beside t… | #1297 #1287 #1293 #883 | 3: docs/agents/apply-process.md, docs/agents/pieces/README.md | 25 in 30 d |
@@ -442,25 +440,20 @@ Also present, not listed: `~/.claude/skills/synced/*`, the claude.ai account ski
 | Name | What | Why | Runs |
 |---|---|---|---|
 | `account-alert` | account-alert: tells the job seeker when the signed-in Claude account nears its usage limit, and after each account swap (navigator #927). | — | 0 in 30 d |
-| `az` | link to ~/.local/share/uv/tools/azure-cli/bin/az | — | 21 in 30 d |
-| `az.bat` | link to ~/.local/share/uv/tools/azure-cli/bin/az.bat | — | 0 in 30 d |
-| `az.completion.sh` | link to ~/.local/share/uv/tools/azure-cli/bin/az.completion.sh | — | 0 in 30 d |
-| `azps.ps1` | link to ~/.local/share/uv/tools/azure-cli/bin/azps.ps1 | — | 0 in 30 d |
 | `bun` | link to ~/.bun/bin/bun | — | 6092 in 30 d |
 | `claude` | link to ~/.local/share/claude/versions/2.1.352 | — | 601 in 30 d |
 | `claude-account` | claude-account: keep one saved login per Claude account and swap between them (#478). | — | 0 in 30 d |
 | `gh-app` | ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can read the key… | — | 1121 in 30 d |
 | `gh-public` | ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can read the key… | — | 0 in 30 d |
 | `git-remote-navi` | Installed as ~/.local/bin/git-remote-navi (#391, chosen on Q-391-1). | — | 0 in 30 d |
-| `lychee` | program | — | 32 in 30 d |
 | `navi-mail` | ~/.local/bin/gh-app and gh-public are each a copy of this file: it runs the tool of its own name as navi-keys, the only account that can read the key… | — | 299 in 30 d |
 | `node` | link to ~/.local/node-v24.21.0/bin/node | — | 193 in 30 d |
 | `npm` | link to ~/.local/node-v24.21.0/bin/npm | — | 10 in 30 d |
 | `npx` | link to ~/.local/node-v24.21.0/bin/npx | — | 131 in 30 d |
+| `python3.14` | link to ~/.local/share/uv/python/cpython-3.14-linux-x86_64-gnu/bin/python3.14 | — | 1 in 30 d |
 | `tectonic` | program | — | 2 in 30 d |
 | `uv` | program | — | 59 in 30 d |
 | `uvx` | program | — | 0 in 30 d |
-| `yt-dlp` | link to ~/.local/share/uv/tools/yt-dlp/bin/yt-dlp | — | 14 in 30 d |
 <!-- /vm-anatomy:helpers -->
 
 ### Plugins
@@ -493,7 +486,6 @@ The claude.ai connectors (Gmail, Calendar, Drive, Docs, Dice, ZipRecruiter, Ahre
 | Name | What | Why |
 |---|---|---|
 | `~/.claude` | codeapplied/claude-config.git | — |
-| `~/learn-vm` | codeapplied/learn-vm.git | — |
 | `~/navigator` | codeapplied/navigator.git | — |
 | `~/navigator-data` | codeapplied/navigator-data | — |
 <!-- /vm-anatomy:repos -->

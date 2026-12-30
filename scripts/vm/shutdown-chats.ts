@@ -1,11 +1,9 @@
-// Shutdown chats (2026-12-26, fast lane): the nightly 01:00 IST Azure shutdown (set 2026-12-21) closes
-// every chat still open, with no word. Chats are saved, but nothing said which were open, and reopening
-// them was done by hand. This keeps a record of the live chats, warns before the shutdown, and after a
-// boot lists or reopens the chats it closed.
+// Shutdown chats (2026-12-26, fast lane): a shutdown or a WSL restart closes every chat still open. Chats are
+// saved, but nothing said which were open, and reopening them was done by hand. This keeps a record of the
+// live chats, and after a boot lists or reopens the chats it closed. The warning before the VM's nightly
+// Azure shutdown went with the VM (#1423).
 //
 //   bun shutdown-chats.ts record     write the live chats to the record (every 5 min, shutdown-chats.timer)
-//   bun shutdown-chats.ts warn       record, then tell every VS Code tab the VM shuts down soon (00:50 IST,
-//                                    shutdown-warn.timer); quiet when Azure has no enabled schedule
 //   bun shutdown-chats.ts closed     the chats the last shutdown closed: recorded before this boot, not running now
 //   bun shutdown-chats.ts reopen     each closed chat in a tmux session of its own, in no VS Code tab yet:
 //                                    the bar counts them and Ctrl+b w opens each (open-menu.sh)
@@ -139,32 +137,10 @@ export function reopen(closed: Chat[]): string[] {
   return done;
 }
 
-// Azure's auto-shutdown schedule for the VM, as "HH:MM IST", or null when none is enabled.
-export function scheduleIST(): string | null {
-  const p = Bun.spawnSync([`${HOME}/.local/bin/az`, "resource", "show", "-g", "navigator-rg", "-n", "shutdown-computevm-navigator-vm",
-    "--resource-type", "Microsoft.DevTestLab/schedules", "--query", "[properties.status, properties.dailyRecurrence.time, properties.timeZoneId]", "-o", "tsv"],
-    { stdout: "pipe", stderr: "pipe" });
-  if (p.exitCode !== 0) return null;
-  const [status, hhmm, tz] = p.stdout.toString().trim().split(/\s+/);
-  if (status !== "Enabled" || !/^\d{4}$/.test(hhmm ?? "")) return null;
-  if (tz !== "UTC") return `${hhmm.slice(0, 2)}:${hhmm.slice(2)} ${tz}`;
-  const mins = (Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(2)) + 330) % 1440;
-  return `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")} IST`;
-}
-
 if (import.meta.main) {
   const cmd = process.argv[2];
   if (cmd === "record") record(bootTime(), liveChats());
-  else if (cmd === "warn") {
-    record(bootTime(), liveChats());
-    const at = scheduleIST();
-    if (!at) { console.log("no enabled shutdown schedule: no warning"); process.exit(0); }
-    const n = liveChats().length;
-    const msg = `⏰ The VM shuts down at ${at} (Azure schedule). ${n} open chat${n === 1 ? "" : "s"} will close; they are saved. After the boot, ask Claude: reopen chats`;
-    const clients = tmux("list-clients", "-F", "#{client_name}").out.split("\n").filter(Boolean);
-    for (const c of clients) tmux("display-message", "-c", c, "-d", "120000", msg);
-    console.log(`warned ${clients.length} VS Code tab(s): ${msg}`);
-  } else if (cmd === "closed" || cmd === "bar" || cmd === "reopen") {
+  else if (cmd === "closed" || cmd === "bar" || cmd === "reopen") {
     const boot = bootTime();
     const closed = closedChats(beforeBoot(boot), boot, liveChats());
     if (cmd === "bar") process.stdout.write(barText(closed));
@@ -176,7 +152,7 @@ if (import.meta.main) {
       console.log(opened.length ? `reopened ${opened.length}, each in no VS Code tab yet (Ctrl+b w opens them): ${opened.join(", ")}` : "none to reopen");
     }
   } else {
-    console.error("usage: shutdown-chats.ts record | warn | closed | reopen | bar");
+    console.error("usage: shutdown-chats.ts record | closed | reopen | bar");
     process.exit(2);
   }
 }

@@ -10,7 +10,7 @@
 //        (builds a saved Selection into that issue's or Job's folder under navigator-data/drafts/,
 //        #774; inside an issue's worktree the issue is read from its folder name)
 //
-// Tectonic 0.17.0, found on PATH (navigator-vm: ~/.local/bin/tectonic,
+// Tectonic 0.17.0, found on PATH (~/.local/bin/tectonic,
 // docs/vm-setup.md step 2). Bundle is pinned below and logged on every build. Fallback: if Tectonic is
 // unavailable, MiKTeX can compile template.tex with the same four fonts
 // copied into ./fonts/ (`xelatex` or `lualatex` -- \usepackage{fontspec}
@@ -501,7 +501,7 @@ function clearApproval(folder: string, approved: Approval): void {
   if (!approved.pdfs.some((p) => existsSync(join(folder, p.name)))) rmSync(join(folder, APPROVAL_FILE), { force: true });
 }
 
-// With the browser tunnel down (#775) the job seeker approves in chat with
+// With the browser not working (#775) the job seeker approves in chat with
 // `approve <code> <code>`: each code is the first 8 characters of a sent PDF's
 // sha256 (fingerprint()). Codes count only when they come from the job seeker's
 // own message. The press is built from the Drafts as they are now, so it binds

@@ -4,7 +4,7 @@ What Claude does on GitHub in navigator and claude-config (#842). Writing an iss
 
 ## Running gh and git
 
-On navigator-vm, plain `gh` is signed out (403 since 2026-10-11; #162, #856), and so are plain `git push`/`fetch` on every repo but navigator (see the table). Every other call goes through `/home/joy/.local/bin/gh-app` by full path: it runs as `navi-keys`, the one account that reads the GitHub App's key (`docs/vm-setup.md`, "The keys account", #337).
+On this machine, plain `gh` is signed out (403 since 2026-10-11; #162, #856), and so are plain `git push`/`fetch` on every repo but navigator (see the table). Every other call goes through `/home/joy/.local/bin/gh-app` by full path: it runs as `navi-keys`, the one account that reads the GitHub App's key (`docs/vm-setup.md`, "The keys account", #337).
 
 | Want | Type |
 |---|---|
@@ -62,7 +62,7 @@ The labels: `triage-labels.md`. Claude chooses and applies every label (the job 
 
 ## Board
 
-The **Navigator** board (Projects board 6 on `codeapplied`) is fed by GitHub alone; nothing on the VM writes to it, since the App can't see a personal account's board (#941).
+The **Navigator** board (Projects board 6 on `codeapplied`) is fed by GitHub alone; nothing on this machine writes to it, since the App can't see a personal account's board (#941).
 
 | Field or view | Means |
 |---|---|

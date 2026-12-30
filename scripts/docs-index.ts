@@ -26,7 +26,7 @@ export const KIND_MEANING: Record<Kind, string> = {
 // First match wins. Paths are repo-relative with forward slashes.
 export const RULES: { test: RegExp; kind: Kind }[] = [
   { test: /^docs\/agents\//, kind: "how-to" },
-  { test: /^docs\/(vm-setup\.md|azure-vm-guide\.html)$/, kind: "how-to" },
+  { test: /^docs\/(vm-setup\.md|laptop-setup\.md|azure-vm-guide\.html)$/, kind: "how-to" },
   { test: /^docs\/(vm-anatomy|issue-anatomy|resume-pipeline|fit-playbook)\.md$/, kind: "reference" },
   { test: /^docs\/(specs|role-scorecards)\//, kind: "reference" },
   { test: /^docs\/(research|figures)\//, kind: "explanation" },

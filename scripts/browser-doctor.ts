@@ -1,16 +1,16 @@
-// Checks the browser bridge hop by hop (#98): Playwright MCP on the VM drives
-// the laptop's Chrome through an SSH reverse tunnel. Every broken hop looks the
-// same from the VM ("Empty reply from server"), so this probes each hop in
-// order and names the first broken one, with its fix.
+// Checks, hop by hop, that Playwright MCP in the laptop's Ubuntu (WSL) can drive
+// Claude's own Chrome on Windows, and names the first broken hop with its fix.
 //
-//   Playwright MCP config → VM port (tunnel) → HTTP /json/version (Chrome) → CDP websocket → every tab answers → other sessions (a note)
+//   Playwright MCP config → port → HTTP /json/version (Chrome) → CDP websocket → every tab answers → other sessions (a note)
 //
-// The laptop end is scripts/laptop/browser-bridge.ps1 (the "Navigator browser"
-// shortcut): it starts Chrome and owns the tunnel. Claude sessions share
-// Chrome, a tab each (#600): the session hop lists the others as a note.
+// WSL's mirrored networking gives Ubuntu Windows' own 127.0.0.1, so no tunnel sits
+// between them (#1423; it reverses #98's tunnel and #141's launcher, which served
+// the VM). Under it a closed Windows port gives no answer at all, where Linux
+// refuses at once: every connection here needs a time limit.
 //
-// When the tunnel is up but Chrome was closed, the doctor asks the launcher to
-// open it, through the tunnel's wake port (#141), and checks again.
+// When Claude's Chrome (port 9224) is closed, the doctor opens it and checks again.
+// A Chrome that is open but slow is reported as slow, never opened twice. Claude
+// sessions share it, a tab each (#600): the session hop lists the others as a note.
 //
 // A tab Chrome's Memory Saver put to sleep never answers page-level CDP, and
 // Playwright's connectOverCDP waits for every tab, so one sleeping tab hangs
@@ -18,7 +18,7 @@
 // to answer, wakes any that doesn't, and fails naming the ones that stay asleep.
 //
 // Run: bun scripts/browser-doctor.ts [port]   (exit 1 when a hop fails)
-import { readFileSync, readlinkSync } from "node:fs";
+import { existsSync, readFileSync, readlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -30,15 +30,14 @@ export type Http =
   | { kind: "other"; detail: string };
 
 export interface Probes {
-  sandboxed: boolean; // run inside Claude Code's sandbox, where the VM's ports are hidden (#101)
+  sandboxed: boolean; // run inside Claude Code's sandbox, where the laptop's ports are hidden (#101)
   port: number;
   mcpEndpoint: string | null | undefined; // undefined: no playwright MCP server configured
   tcpOpen: boolean;
-  portHolder: string | null; // a process of this user listening on the VM port instead of sshd's tunnel, e.g. "bun pid 4242"
+  portHolder: string | null; // an Ubuntu process listening on the port, where Chrome on Windows should, e.g. "bun pid 4242"
   http: Http;
   cdp: { ok: boolean; detail: string } | null; // null: not tried
   tabs: Tabs | null; // null: not tried
-  bindFailures: number[]; // epoch ms of sshd "bind ...:<port>: Address already in use"
   otherSessions: Session[]; // Claude sessions, other than this one, whose Playwright MCP holds a connection to the port
   playwright?: PlaywrightProbe | null; // Playwright's own browser_tabs call; null or absent: not tried
 }
@@ -54,93 +53,83 @@ export interface Session { claudePid: number; mcpPid: number; cwd: string; start
 
 export interface Step { hop: string; ok: boolean; detail: string; fix?: string }
 
-const LAUNCHER = "double-click Navigator browser (scripts/laptop/browser-bridge.ps1)";
-
-export const WAKE_PORT = 4902;
 export const PW_PORT = 9224; // the Chrome only Playwright drives (#1050)
+const MCP_ADD = `claude mcp add playwright --scope user -- ${homedir()}/.bun/bin/bun x @playwright/mcp@0.0.83 --cdp-endpoint http://127.0.0.1:${PW_PORT}`;
 
 export function ist(ms: number): string {
   return new Date(ms + 330 * 60_000).toISOString().slice(0, 16).replace("T", " ") + " IST";
 }
 
-function laptopEndFix(port: number): string {
-  return [
-    `On the laptop, in PowerShell: curl.exe -s http://127.0.0.1:${port}/json/version`,
-    `  - prints nothing: Chrome isn't serving the port. Close every navigator-chrome window, then ${LAUNCHER}.`,
-    `  - prints JSON: the tunnel points elsewhere. The navigator-vm entry in ~/.ssh/config must have no RemoteForward (the launcher owns the tunnel, to 127.0.0.1, not localhost, which can resolve to IPv6 ::1). Fix it, reconnect VS Code, close the launcher window and ${LAUNCHER} again.`,
-    `  - also: netstat -ano | findstr :${port} | findstr LISTENING, then Get-Process -Id <pid>. "Code" means a VS Code forwarding loop: Ports panel → Stop Forwarding Port ${port}.`,
-  ].join("\n");
+function chromeFix(port: number): string {
+  return port === PW_PORT
+    ? "Close Claude's Chrome window on Windows (profile navigator-chrome-pw), then run the doctor again: it opens a fresh one."
+    : `Port ${port} is not Claude's Chrome (${PW_PORT}), so the doctor doesn't open it: run it with no port, or ask the job seeker to open that Chrome.`;
 }
 
 export function diagnose(p: Probes): Step[] {
   const steps: Step[] = [];
 
   // On Linux a sandboxed command's localhost is its own, so every port probe
-  // would read as a down tunnel whatever the bridge's state.
+  // would read as a closed Chrome whatever its state.
   if (p.sandboxed) {
-    steps.push({ hop: "sandbox", ok: false, detail: "running inside Claude Code's sandbox, where VM ports are hidden: no hop can be checked",
-      fix: "Run it again outside the sandbox (Bash with dangerouslyDisableSandbox: true), as CLAUDE.md's Browser bridge says." });
+    steps.push({ hop: "sandbox", ok: false, detail: "running inside Claude Code's sandbox, where the laptop's ports are hidden: no hop can be checked",
+      fix: "Run it again outside the sandbox (Bash with dangerouslyDisableSandbox: true)." });
     return steps;
   }
 
   if (p.mcpEndpoint === undefined) {
     steps.push({ hop: "mcp", ok: false, detail: "no playwright MCP server in ~/.claude.json",
-      fix: `claude mcp add playwright --scope user -- bunx @playwright/mcp@0.0.83 --cdp-endpoint http://localhost:${p.port}` });
+      fix: MCP_ADD });
     return steps;
   }
   const mcpPort = p.mcpEndpoint ? Number(new URL(p.mcpEndpoint).port) : NaN;
   if (mcpPort !== p.port) {
     steps.push({ hop: "mcp", ok: false,
-      detail: p.mcpEndpoint ? `playwright MCP uses ${p.mcpEndpoint}, not port ${p.port}` : "playwright MCP has no --cdp-endpoint: it launches its own browser on the VM",
-      fix: `claude mcp remove playwright -s user, then add it again with --cdp-endpoint http://localhost:${p.port}` });
+      detail: p.mcpEndpoint ? `playwright MCP uses ${p.mcpEndpoint}, not port ${p.port}` : "playwright MCP has no --cdp-endpoint: it launches its own browser in Ubuntu",
+      fix: `claude mcp remove playwright -s user, then ${MCP_ADD}` });
     return steps;
   }
   steps.push({ hop: "mcp", ok: true, detail: `playwright MCP → ${p.mcpEndpoint}` });
 
-  const twoTunnels = p.bindFailures.length
-    ? `sshd refused a second tunnel on port ${p.port} (last at ${ist(Math.max(...p.bindFailures))}): two laptop connections forward it. Remove RemoteForward from the navigator-vm entry in ~/.ssh/config, keep the launcher. After the laptop sleeps or a connection is reset, the old connection holds the port until the VM's TCP gives up on it (about 2 min); the launcher retries on its own.`
-    : undefined;
-
-  if (!p.tcpOpen) {
-    steps.push({ hop: "tunnel", ok: false, detail: `nothing listens on VM port ${p.port}: the tunnel is down`,
-      fix: `On the laptop, ${LAUNCHER}. If its window is already open, its last line says why the tunnel is down.` });
-    return steps;
-  }
   if (p.portHolder) {
-    steps.push({ hop: "tunnel", ok: false, detail: `VM port ${p.port} is held by ${p.portHolder}, not the tunnel`,
-      fix: `Stop that process on the VM (kill <pid>, after checking what it is); the launcher's next retry, within 10 s, opens the tunnel.` });
+    steps.push({ hop: "port", ok: false, detail: `port ${p.port} is held by ${p.portHolder} in Ubuntu, not Chrome`,
+      fix: "Find out what that process is and ask the job seeker before stopping it, then run the doctor again." });
     return steps;
   }
-  steps.push({ hop: "tunnel", ok: true, detail: `VM port ${p.port} listens` });
+  if (!p.tcpOpen) {
+    steps.push({ hop: "port", ok: false, detail: `nothing answers on port ${p.port}: that Chrome is closed`, fix: chromeFix(p.port) });
+    return steps;
+  }
+  steps.push({ hop: "port", ok: true, detail: `port ${p.port} is open` });
 
   const h = p.http;
   if (h.kind !== "json") {
     const detail = {
       refused: "the port closed between checks",
-      empty: "the tunnel is up but its laptop end reaches no Chrome (empty reply)",
-      timeout: "no answer within 3 s: the laptop end hangs, often a forwarding loop or a laptop asleep",
+      empty: "the port is open but gives an empty reply",
+      timeout: "Chrome is open but slow: no answer within 10 s, often a laptop short of memory",
       other: h.kind === "other" ? `unexpected answer: ${h.detail}` : "",
     }[h.kind];
-    steps.push({ hop: "chrome", ok: false, detail, fix: [laptopEndFix(p.port), twoTunnels].filter(Boolean).join("\n") });
+    steps.push({ hop: "chrome", ok: false, detail, fix: h.kind === "timeout" ? "Wait a minute and run the doctor again. If it repeats, close spare Chrome tabs or other heavy programs first." : chromeFix(p.port) });
     return steps;
   }
   const browser = h.body.Browser ?? "";
   if (!/^(Chrome|HeadlessChrome|Edg)\//.test(browser)) {
-    steps.push({ hop: "chrome", ok: false, detail: `port ${p.port} answers as "${browser || "unknown"}", not Chrome`, fix: laptopEndFix(p.port) });
+    steps.push({ hop: "chrome", ok: false, detail: `port ${p.port} answers as "${browser || "unknown"}", not Chrome`, fix: chromeFix(p.port) });
     return steps;
   }
   steps.push({ hop: "chrome", ok: true, detail: browser });
 
   if (!p.cdp?.ok) {
     steps.push({ hop: "cdp", ok: false, detail: `HTTP answers but the DevTools websocket fails: ${p.cdp?.detail ?? "not tried"}`,
-      fix: `Close every navigator-chrome window on the laptop, then ${LAUNCHER}.` });
+      fix: chromeFix(p.port) });
     return steps;
   }
   steps.push({ hop: "cdp", ok: true, detail: p.cdp.detail });
 
   if (p.tabs?.sleeping.length) {
     steps.push({ hop: "tabs", ok: false, detail: `${p.tabs.sleeping.length} tab(s) don't answer even after a wake, so every Playwright call would hang 30 s: ${p.tabs.sleeping.join(", ")}`,
-      fix: "Close those tabs on the laptop's Chrome (or open chrome://discards and reload them), then run the doctor again." });
+      fix: "Close those tabs in Claude's Chrome (or open chrome://discards and reload them), then run the doctor again." });
     return steps;
   }
   if (p.tabs) {
@@ -153,7 +142,7 @@ export function diagnose(p: Probes): Step[] {
     steps.push({ hop: "playwright", ok: false, detail: `${p.playwright.detail}.${named}`,
       fix: p.playwright.stalled.length
         ? p.port === PW_PORT
-          ? "Even the dedicated Playwright Chrome stalled on those tabs: close its window (the launcher reopens it on the next wake), then run the doctor again."
+          ? "Even the dedicated Playwright Chrome stalled on those tabs: close its window, then run the doctor again: it opens a fresh one."
           : "Chrome gave no answer to Playwright for those background tabs (which tabs varies between runs), so every call hangs. Use the dedicated Playwright Chrome (port 9224, no human tabs, tabs kept awake by launch flags)."
         : "Run the doctor again; if it repeats, run Playwright's server with DEBUG=pw:protocol and look for a page with no Page.createIsolatedWorld." });
     return steps;
@@ -180,17 +169,14 @@ export function readMcpEndpoint(claudeJson = join(homedir(), ".claude.json")): s
   return i >= 0 ? args[i + 1] ?? null : null;
 }
 
-export async function probeTcp(port: number, host = "127.0.0.1"): Promise<boolean> {
-  try {
-    const socket = await Bun.connect({ hostname: host, port, socket: { data() {} } });
-    socket.end();
-    return true;
-  } catch {
-    return false;
-  }
+// A closed Windows port never answers from WSL, so no answer in time is closed.
+// A busy Chrome still connects at once: Windows itself accepts the connection.
+export async function probeTcp(port: number, timeoutMs = 2000, connect: typeof Bun.connect = Bun.connect): Promise<boolean> {
+  const tried = connect({ hostname: "127.0.0.1", port, socket: { data() {} } }).then((s) => { s.end(); return true; }, () => false);
+  return Promise.race([tried, new Promise<boolean>((r) => setTimeout(() => r(false), timeoutMs))]);
 }
 
-export async function probeHttp(port: number, timeoutMs = 3000): Promise<Http> {
+export async function probeHttp(port: number, timeoutMs = 10_000): Promise<Http> {
   try {
     const res = await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(timeoutMs) });
     const text = await res.text();
@@ -205,8 +191,7 @@ export async function probeHttp(port: number, timeoutMs = 3000): Promise<Http> {
 }
 
 // Opens the browser websocket (as Playwright's connectOverCDP does) and asks
-// Browser.getVersion. The URL's host is the laptop's; the tunnel maps it to
-// the same port here.
+// Browser.getVersion, on the port asked for whatever address the URL names.
 export async function probeCdp(port: number, wsUrl: string, timeoutMs = 3000): Promise<{ ok: boolean; detail: string }> {
   const url = new URL(wsUrl);
   url.hostname = "127.0.0.1";
@@ -229,7 +214,7 @@ interface Target { targetId: string; type: string; url: string }
 // Asks each page tab to answer (attach, then Runtime.evaluate, 2.5 s) as
 // Playwright's connectOverCDP needs. A tab that doesn't is woken with
 // Target.activateTarget and asked again; the tab that was showing is
-// activated last, so the laptop's screen ends where it began.
+// activated last, so the screen ends where it began.
 export async function probeTabs(port: number, wsUrl: string, answerMs = 2500, settleMs = 500): Promise<Tabs> {
   const url = new URL(wsUrl);
   url.hostname = "127.0.0.1";
@@ -295,7 +280,7 @@ export function parseStalledPages(trace: string): string[] {
 // list, as a chat does. No tab is navigated or changed.
 export async function probePlaywright(port: number, timeoutMs = 20_000): Promise<PlaywrightProbe> {
   const started = Date.now();
-  const proc = Bun.spawn(["bunx", "@playwright/mcp@0.0.83", "--cdp-endpoint", `http://127.0.0.1:${port}`], {
+  const proc = Bun.spawn([process.execPath, "x", "@playwright/mcp@0.0.83", "--cdp-endpoint", `http://127.0.0.1:${port}`], {
     stdin: "pipe", stdout: "pipe", stderr: "pipe", env: { ...process.env, DEBUG: "pw:protocol" },
   });
   let trace = "";
@@ -320,22 +305,8 @@ export async function probePlaywright(port: number, timeoutMs = 20_000): Promise
   return { ok, ms, stalled, detail: ok ? "answered" : `Playwright's browser_tabs list gave no answer in ${timeoutMs / 1000} s although every CDP probe answered` };
 }
 
-export function parseBindFailures(journal: string, port: number): number[] {
-  const re = new RegExp(`^(\\d+)\\.\\d+ .*sshd.*bind \\[[^\\]]*\\]:${port}: Address already in use`);
-  return journal.split("\n").flatMap((line) => {
-    const m = re.exec(line);
-    return m ? [Number(m[1]) * 1000] : [];
-  });
-}
-
-function readJournal(): string {
-  const r = Bun.spawnSync(["journalctl", "--since", "-15min", "--no-pager", "-q", "-o", "short-unix"], { stderr: "ignore" });
-  return r.success ? r.stdout.toString() : "";
-}
-
 // PIDs of processes holding an established connection to the port, from
-// `ss -tnpH state established '( dport = :<port> )'`. ss shows only this
-// user's processes, so sshd's end of the tunnel never appears.
+// `ss -tnpH state established '( dport = :<port> )'`.
 export function parseSsClients(ss: string): number[] {
   return [...new Set([...ss.matchAll(/pid=(\d+)/g)].map((m) => Number(m[1])))];
 }
@@ -377,8 +348,8 @@ function probeOtherSessions(port: number): Session[] {
   });
 }
 
-// The tunnel's listener belongs to sshd (root), which ss shows without a
-// process; a process ss does name is this user's, holding the port instead.
+// Chrome listens on Windows, which Ubuntu's ss doesn't show; a process ss does
+// name runs in Ubuntu and holds the port instead.
 export function parsePortHolder(ss: string): string | null {
   const m = /users:\(\("([^"]+)",pid=(\d+)/.exec(ss);
   return m ? `${m[1]} pid ${m[2]}` : null;
@@ -389,39 +360,58 @@ function probePortHolder(port: number): string | null {
   return r.success ? parsePortHolder(r.stdout.toString()) : null;
 }
 
-export interface Wake { ok: boolean; detail: string; fix?: string }
-
-const COPY_LAUNCHER = `Copy scripts/laptop/browser-bridge.ps1 to %USERPROFILE%\\navigator-bridge\\, close the launcher window, then ${LAUNCHER}.`;
-
-// Asks the launcher to open Chrome. It replies once Chrome answers (up to
-// 20 s): 200, or 503 with its chrome line saying why not.
-export async function wake(port: number, timeoutMs = 50_000): Promise<Wake> {
-  try {
-    const res = await fetch(`http://127.0.0.1:${port}/wake`, { method: "POST", signal: AbortSignal.timeout(timeoutMs) });
-    const text = (await res.text()).trim();
-    return { ok: res.ok, detail: text || `HTTP ${res.status}` };
-  } catch (e) {
-    const err = e as { name?: string; code?: string; message?: string };
-    if (err.name === "TimeoutError" || err.name === "AbortError") return { ok: false, detail: `the launcher gave no answer within ${timeoutMs / 1000} s` };
-    if (err.code === "ConnectionRefused" || /refused/i.test(err.message ?? ""))
-      return { ok: false, detail: `nothing listens on VM port ${port}: the launcher on the laptop is a copy from before wake`, fix: COPY_LAUNCHER };
-    return { ok: false, detail: `the launcher's wake listener didn't answer (${err.code ?? err.message ?? String(e)}): its window says why`,
-      fix: `Read the launcher window's wake line. A copy from before wake: ${COPY_LAUNCHER}` };
-  }
+// Where Chrome's installers put it: for every user, 32-bit, or for one user.
+export function chromePaths(localAppData: string): string[] {
+  const exe = "Google/Chrome/Application/chrome.exe";
+  const local = localAppData.replace(/^([A-Za-z]):/, (_, d: string) => `/mnt/${d.toLowerCase()}`).replaceAll("\\", "/");
+  return [`/mnt/c/Program Files/${exe}`, `/mnt/c/Program Files (x86)/${exe}`, `${local}/${exe}`];
 }
 
-// Probes and diagnoses. When the tunnel is up but nothing answers at the laptop
-// end, Chrome was closed: ask the launcher to open it, then check again.
-export async function check(port: number, wakePort: number, io = { probe, wake }): Promise<Step[]> {
+// Claude's Chrome: its own profile, so none of the job seeker's tabs are in it, and
+// flags that keep its background tabs awake (#1050).
+export function chromeArgs(localAppData: string, port = PW_PORT): string[] {
+  return [
+    `--remote-debugging-port=${port}`, `--user-data-dir=${localAppData}\\navigator-chrome-pw`,
+    "--no-first-run", "--no-default-browser-check", "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling",
+  ];
+}
+
+export interface Opened { ok: boolean; detail: string; fix?: string }
+
+// Opens Claude's Chrome on Windows and waits until it answers. Windows programs
+// start from /mnt/c/Windows: cmd.exe refuses a folder inside Ubuntu.
+export async function openChrome(port: number, waitMs = 30_000): Promise<Opened> {
+  try {
+    const env = Bun.spawnSync(["/mnt/c/Windows/System32/cmd.exe", "/c", "echo %LOCALAPPDATA%"], { cwd: "/mnt/c/Windows", stdout: "pipe", stderr: "ignore", timeout: 10_000 });
+    const local = env.stdout.toString().trim();
+    if (!/^[A-Za-z]:\\/.test(local)) return { ok: false, detail: `Windows gave no LOCALAPPDATA folder (${local || "empty"})`, fix: "Run any Windows program from Ubuntu to see its error: /mnt/c/Windows/System32/cmd.exe /c ver" };
+    const chrome = chromePaths(local).find((p) => existsSync(p));
+    if (!chrome) return { ok: false, detail: `no Chrome in ${chromePaths(local).join(", ")}`, fix: "Check that Chrome is installed on Windows." };
+    Bun.spawn(["setsid", "nohup", chrome, ...chromeArgs(local, port)], { cwd: "/mnt/c/Windows", stdin: "ignore", stdout: "ignore", stderr: "ignore" }).unref();
+  } catch (e) {
+    return { ok: false, detail: `Windows programs don't start from Ubuntu: ${(e as Error).message}`, fix: "Check that drive C is there (ls /mnt/c). If it is, restart WSL (wsl --shutdown in PowerShell, on the job seeker's yes: it closes every chat), then run the doctor again." };
+  }
+  const until = Date.now() + waitMs;
+  while (Date.now() < until) {
+    if (await probeTcp(port, 1000)) return { ok: true, detail: "Claude's Chrome was closed: opened it" };
+    await Bun.sleep(300);
+  }
+  return { ok: false, detail: `started Claude's Chrome, but port ${port} didn't open within ${waitMs / 1000} s`,
+    fix: "Close every Claude Chrome window (profile navigator-chrome-pw), then run the doctor again: a window opened without the port keeps it shut. If the port still stays shut, check that C:\\Users\\<you>\\.wslconfig has networkingMode=mirrored (docs/laptop-setup.md)." };
+}
+
+// Probes and diagnoses. When Claude's own Chrome is closed, opens it, then checks again.
+export async function check(port: number, io = { probe, open: openChrome }): Promise<Step[]> {
   const p = await io.probe(port);
   const steps = diagnose(p);
   const last = steps.at(-1);
-  if (last?.ok || last?.hop !== "chrome" || p.http.kind !== "empty") return steps;
-  const w = await io.wake(wakePort);
-  if (!w.ok) return [...steps.slice(0, -1), { hop: "wake", ok: false, detail: `asked the launcher to open Chrome: ${w.detail}`, fix: w.fix }, last];
+  if (last?.ok || last?.hop !== "port" || p.tcpOpen || p.portHolder || port !== PW_PORT) return steps;
+  const o = await io.open(port);
+  if (!o.ok) return [...steps.slice(0, -1), { hop: "open", ok: false, detail: o.detail, fix: o.fix }];
   const again = diagnose(await io.probe(port));
-  const i = again.findIndex((s) => s.hop === "chrome");
-  again.splice(i < 0 ? again.length : i, 0, { hop: "wake", ok: true, detail: "Chrome was closed: the launcher opened it" });
+  const i = again.findIndex((s) => s.hop === "port");
+  again.splice(i < 0 ? again.length : i, 0, { hop: "open", ok: true, detail: o.detail });
   return again;
 }
 
@@ -432,21 +422,21 @@ export async function probe(port: number): Promise<Probes> {
   const ws = http.kind === "json" ? http.body.webSocketDebuggerUrl : undefined;
   const cdp = ws ? await probeCdp(port, ws) : null;
   const tabs = ws && cdp?.ok ? await probeTabs(port, ws).catch(() => null) : null;
-  const portHolder = tcpOpen ? probePortHolder(port) : null;
+  const portHolder = probePortHolder(port);
   const playwright = tabs && !tabs.sleeping.length ? await probePlaywright(port).catch(() => null) : null;
-  return { sandboxed: process.env.SANDBOX_RUNTIME === "1", port, mcpEndpoint, tcpOpen, portHolder, http, cdp, tabs, playwright, bindFailures: parseBindFailures(readJournal(), port), otherSessions: probeOtherSessions(port) };
+  return { sandboxed: process.env.SANDBOX_RUNTIME === "1", port, mcpEndpoint, tcpOpen, portHolder, http, cdp, tabs, playwright, otherSessions: probeOtherSessions(port) };
 }
 
 if (import.meta.main) {
   const fromMcp = readMcpEndpoint();
-  const port = Number(process.argv[2] ?? (fromMcp ? new URL(fromMcp).port : 9222));
-  const steps = await check(port, WAKE_PORT);
-  console.log(`browser bridge, ${ist(Date.now())}`);
+  const port = Number(process.argv[2] ?? (fromMcp ? new URL(fromMcp).port : PW_PORT));
+  const steps = await check(port);
+  console.log(`browser check, ${ist(Date.now())}`);
   for (const s of steps) {
     console.log(`${s.ok ? "ok  " : "FAIL"} ${s.hop.padEnd(11)}${s.detail}`);
     if (s.fix) console.log(s.fix.split("\n").map((l) => `     fix: ${l}`).join("\n"));
   }
   const failed = steps.some((s) => !s.ok);
-  if (!failed) console.log("bridge ok: Playwright MCP can drive the laptop's Chrome");
+  if (!failed) console.log("browser ok: Playwright MCP can drive Claude's Chrome");
   process.exit(failed ? 1 : 0);
 }

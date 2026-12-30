@@ -328,7 +328,7 @@ A change that passes the small test and so skips the issue: its target is named,
 _Avoid_: Quick fix, tiny issue, no-issue issue
 
 **Environment**:
-Everything about how Claude works for the job seeker, as opposed to the job hunt it serves: its instructions, data structure, code, chat machinery, terminal, connections, the VM, the issue system, and Claude's own behaviour, learning and memory, with the job seeker's learning about the setup, the helpers Claude starts, cost and limits, safety and recovery (#1325 D2, D5).
+Everything about how Claude works for the job seeker, as opposed to the job hunt it serves: its instructions, data structure, code, chat machinery, terminal, connections, the machine it runs on, the issue system, and Claude's own behaviour, learning and memory, with the job seeker's learning about the setup, the helpers Claude starts, cost and limits, safety and recovery (#1325 D2, D5).
 _Avoid_: Setup (the old single label for all of it), system
 
 **Repair**:
