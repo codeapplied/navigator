@@ -1,5 +1,7 @@
 # All work runs on a rented VM; the laptop is the screen and browser
 
+**Superseded by ADR 0012 (2026-12-30, #1423)**: the credit ran out and work moved to the laptop's own Ubuntu.
+
 All Claude Code work runs on `navigator-vm`, an Azure VM (`Standard_B2as_v2`, 2 vCPU / 8 GB) on the Azure for Students credit. The laptop opens it over VS Code Remote-SSH and keeps only the browser. The laptop's single 8 GB of RAM was the limit: Windows ended long runs, such as the #88 Pipedrive fetch, for low memory. The project lives only on the VM; how it is built and run is `docs/vm-setup.md`, and the history of the decision is issue #91.
 
 ## Considered options

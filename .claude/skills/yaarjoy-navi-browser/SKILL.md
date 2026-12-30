@@ -1,6 +1,6 @@
 ---
 name: yaarjoy-navi-browser
-description: How to drive the browser in navigator - the laptop's Chrome reached through a tunnel from the VM, via Playwright MCP. Holds the browser doctor check, filling and uploading on job sites, and site gotchas (Workday, LinkedIn redirects, Breezy, file choosers). Use before the first browser action in a session, after any browser action fails, and when a job site misbehaves.
+description: How to drive the browser in navigator - Claude's own Chrome on Windows, via Playwright MCP. Holds the browser doctor check, filling and uploading on job sites, and site gotchas (Workday, LinkedIn redirects, Breezy, file choosers). Use before the first browser action in a session, after any browser action fails, and when a job site misbehaves.
 ---
 
 # Driving the browser
@@ -26,7 +26,7 @@ The job seeker keeps the say over risky browser steps. Before any of these, in a
 - Submit and Send of any form or message.
 - Running raw script in the page (`browser_evaluate`, `browser_run_code_unsafe`).
 
-Reading, scrolling and filling from the approved answers and `profile` columns, on a site already approved need no ask. This is a written rule, not a gate: no Claude Code prompt backs it (D3). It also does not stop another program on the VM from using Chrome's debug ports, which stay open to every account (known limit, #956 D5).
+Reading, scrolling and filling from the approved answers and `profile` columns, on a site already approved need no ask. This is a written rule, not a gate: no Claude Code prompt backs it (D3). It also does not stop another program on the laptop from using Chrome's debug ports, which stay open to every account (known limit, #956 D5).
 
 ## LinkedIn: Claude reads and clicks
 
@@ -34,7 +34,7 @@ Standing permission (the job seeker, 2026-12-23: "you read, you click and keep i
 
 ## Before the first action, and after any failure
 
-The browser is the laptop's Chrome, reached through a tunnel. Before a session's first browser action, and after any browser action that fails, run `bun scripts/browser-doctor.ts`, then retry the action. The doctor reopens a Chrome closed while the launcher runs, and Playwright MCP reconnects to it in the same session (checked 2026-10-13, #141). It also wakes tabs Chrome's Memory Saver put to sleep: a 30 s `initializeServer` timeout on the first Playwright call after hours idle, while the doctor says `bridge ok`, is a sleeping tab (#417); run the doctor, which wakes it (the laptop briefly shows that tab), then retry. On `FAIL`, give the user its `fix:` lines and wait for "done".
+The browser is Claude's own Chrome on Windows (port 9224), apart from the job seeker's Chrome (9222): a site they are signed in to there may need its own sign-in here, which they type. Before a session's first browser action, and after any browser action that fails, run `bun scripts/browser-doctor.ts`, then retry the action. The doctor opens this Chrome when it is closed (about 10 s, checked 2026-12-30, #1423), and Playwright MCP reconnects to it in the same session (checked 2026-10-13, #141). `FAIL chrome` saying it is open but slow means the laptop is short of memory: wait a minute and run it again; never start a second Chrome. It also wakes tabs Chrome's Memory Saver put to sleep: a 30 s `initializeServer` timeout on the first Playwright call after hours idle, while the doctor says `browser ok`, is a sleeping tab (#417); run the doctor, which wakes it (the laptop briefly shows that tab), then retry. On `FAIL`, give the user its `fix:` lines and wait for "done".
 
 ## Filling a page
 
@@ -52,7 +52,7 @@ The browser is the laptop's Chrome, reached through a tunnel. Before a session's
 - **Private issue attachment** (a PDF or image on a navigator issue, `github.com/user-attachments/...`): the link itself gives 404 to `curl`, to `gh-app gh api`, and to Chrome when it isn't signed in to GitHub. Use the API first, and don't offer the job seeker alternatives unless it fails (#1175): `gh-app gh api -H "Accept: application/vnd.github.full+json" repos/codeapplied/navigator/issues/<n> -q .body_html` holds each attachment as a temporary signed `private-user-images.githubusercontent.com/...` link (`.comments` work the same way through `issues/<n>/comments`, untested); take the `src="..."` value, turn `&amp;` into `&`, and `curl -sL -o <file>` it into a new folder under `/tmp`. Read the image with the Read tool, then delete the folder. Checked 2026-12-17 (#1174): a PNG in an issue body downloaded, 200 `image/png`. A video or a PDF, and an attachment in a comment, are untested: confirm on first use and fix this line. Only if the API route fails, fall back to Playwright's own request (`page.request.get(url)`, Chrome's GitHub login), saving through `browser_evaluate`'s `filename` (raw script in the page: ask first, see Ask first).
 - **Google rich-text editors** (Calendar's booking page description, 2026-12-25): `browser_type` with `slowly` times out after about 23 characters, and copy-paste between fields never arrives. Put plain text in with one `fill`, then add each link through the "Insert link" button: select the words with the keyboard (Home, Shift+End, Ctrl+Shift+Arrow; Ctrl+Up goes to the paragraph start) and read the selection back from the dialog's "Text to display" before OK. With nothing selected, the dialog inserts its text at the cursor, so a plain piece can go in as a temporary link and lose it through the link pop-up's "Delete link", which keeps the words. Clicking text inside the editor can leave the cursor elsewhere (typed words landed in another paragraph, 2026-12-25): move with the keyboard from Ctrl+Home and check the selection in the dialog before typing; Ctrl+Z undoes a slip. Tab does not nest a list item; Escape leaves the page's second step. A tab behind another session's tab never settles: `browser_tabs select` yours first.
 - **Empty snapshot file**: take a fresh `browser_snapshot`.
-- **White screenshot**: the site is zoomed in the laptop's Chrome (GitHub sits at 80%, the job seeker's choice), and Playwright aims a viewport screenshot as if at 100%. Take it with `fullPage: true`, which captures the page at any zoom (#465).
+- **White screenshot**: the site is zoomed in Chrome (GitHub sat at 80% in the job seeker's Chrome, their choice), and Playwright aims a viewport screenshot as if at 100%. Take it with `fullPage: true`, which captures the page at any zoom (#465).
 - **Several "[File chooser]" modal states**: the user clicked "Choose file" in Chrome while Playwright held the picker, which queues pickers and can swallow an upload silently. Clear each with `browser_file_upload` and no paths, then click the input and upload again.
 
 ## Click failures (#1363, diagnosed 2026-12-28)

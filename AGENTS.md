@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app` on navigator-vm. See `docs/agents/github.md` (commands, what GitHub refuses, PRs and merges) and `docs/agents/issue-tracker.md` (writing and asking). Every issue body and comment is laid out by its Formatting code; its key is the pinned issue #469 (#300, #458).
+Issues are tracked in GitHub Issues via the `gh` CLI, run through `gh-app`. See `docs/agents/github.md` (commands, what GitHub refuses, PRs and merges) and `docs/agents/issue-tracker.md` (writing and asking). Every issue body and comment is laid out by its Formatting code; its key is the pinned issue #469 (#300, #458).
 
 ### Issue rules: when X, read Y
 

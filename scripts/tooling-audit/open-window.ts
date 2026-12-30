@@ -1,4 +1,4 @@
-// Tooling audit (#962): opens a URL in a new Chrome window of the laptop's Chrome (through the tunnel on localhost:9222),
+// Tooling audit (#962): opens a URL in a new Chrome window of the job seeker's Chrome (localhost:9222),
 // so the audit page does not take over a tab the job seeker is using. Chrome DevTools Protocol, Target.createTarget with newWindow.
 //
 // Run: bun scripts/tooling-audit/open-window.ts <url>

@@ -1,5 +1,7 @@
 # navigator-vm setup
 
+> **The VM is retired (2026-12-30, #1423, ADR 0012).** Work runs on the laptop's Ubuntu: read `docs/laptop-setup.md` first. Still true there: sections 2 and 4 to 8, the timers, and the tmux parts of section 1. No longer true: Machine, starting and stopping the VM, the shutdown warning, and section 3 (Browser bridge). "The VM" below means the machine Claude ran on then.
+
 How the Azure VM `navigator-vm` is set up, in the order it was done, so it can be rebuilt or changed. Why it exists and the decisions behind it: issue #91. Azure terms and account facts: `docs/azure-vm-guide.html`.
 
 Every step is a Write: it needs the job seeker's yes first (`~/.claude/rules/safe-execution.md`). Add each step here as it is done, with how it was checked and how to undo it.
