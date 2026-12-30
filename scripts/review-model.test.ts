@@ -67,25 +67,31 @@ test("skip: every entry on the auto-stamp list, alone or together", () => {
   expect(pickModel([])).toStartWith("skip: ");
 });
 
-test("not on the auto-stamp list: hand-written maps, docs agents follow, look-alike paths", () => {
-  for (const f of ["docs/vm-anatomy.md", "docs/issue-anatomy.md", "docs/fit-playbook.md", "docs/resume-pipeline.md",
-    "docs/vm-setup.md", "docs/specs/x.md", "docs/archive/gig/freelance.md", "scripts/references/x.ts", "sub/CONTEXT.md", "docs/research.md",
+test("not on the auto-stamp list: files a script reads, scripts and data in note folders, look-alike paths", () => {
+  for (const f of ["docs/vm-setup.md", "docs/writing-eval/x.md", "scripts/references/x.ts", "sub/CONTEXT.md",
     "docs/audits/reorg-2026-12-03/replay/run.sh", "docs/audits/reorg-2026-12-03/tools/inventory.ts", "docs/research/gtm-engineer-corpus/corpus-fetch.ts",
     "docs/audits/tooling/themes.json", "references/a/rows.csv", "docs/research/x.svg", "docs/azure-vm-guide.html"])
     expect(pickModel([f])).toBe("sonnet: no protected place touched");
 });
 
-test("spec: skills, rules, agents, CLAUDE.md, AGENTS.md and docs/agents, in navigator and in claude-config", () => {
+// #1427 (#1425 D3, "docs and notes → skip:"): hand-written maps and docs agents follow are wording now.
+test("#1427: markdown docs no script reads go through on skip:", () => {
+  for (const f of ["docs/vm-anatomy.md", "docs/issue-anatomy.md", "docs/fit-playbook.md", "docs/resume-pipeline.md",
+    "docs/specs/x.md", "docs/archive/gig/freelance.md", "docs/research.md", "docs/adr/0001-x.md"])
+    expect(pickModel([f])).toBe("skip: a plain doc only");
+});
+
+test("skip: edits to skills, rules, agents, CLAUDE.md, AGENTS.md and docs/agents, in navigator and in claude-config", () => {
   for (const f of [".claude/skills/yaarjoy-navi-write/SKILL.md", ".claude/rules/live-databases.md",
     "CLAUDE.md", "AGENTS.md", ".claude/CLAUDE.md", "docs/agents/github.md", "docs/agents/triage-labels.md",
     "skills/yaarjoy-git/SKILL.md", "rules/safe-execution.md"])
-    expect(pickModel([f])).toStartWith("spec: ");
+    expect(pickModel([f])).toStartWith("skip: ");
 });
 
 // #1396 D1 (job seeker, "B"): agents act on CONTEXT.md's words, so a change to it gets the spec finder.
-test("CONTEXT.md picks spec:, no longer skip:; a look-alike elsewhere is code", () => {
-  expect(pickModel(["CONTEXT.md"])).toBe("spec: skills, rules, CONTEXT.md or agent docs, and no code");
-  expect(pickModel(["CONTEXT.md", "docs/research/x.md"])).toStartWith("spec: ");
+test("CONTEXT.md is wording: skip: (#1427); a look-alike elsewhere is code", () => {
+  expect(pickModel(["CONTEXT.md"])).toBe("skip: wording (edits to skills, rules, CONTEXT.md or agent docs) only");
+  expect(pickModel(["CONTEXT.md", "docs/research/x.md"])).toStartWith("skip: ");
   expect(pickModel(["sub/CONTEXT.md"])).toBe("sonnet: no protected place touched");
 });
 
@@ -95,7 +101,7 @@ test("every agent file picks sonnet:, in navigator and claude-config; the review
     ".claude/agents/yaarjoy-navi-blind-recompute.md", "agents/Explore.md"])
     expect(pickModel([f, "CLAUDE.md"])).toBe(`sonnet: an agent file (${f})`);
   expect(pickModel([".claude/agents/yaarjoy-navi-pr-check.md"])).toStartWith("opus: ");
-  expect(pickModel(["docs/agents/github.md"])).toStartWith("spec: ");
+  expect(pickModel(["docs/agents/github.md"])).toStartWith("skip: ");
 });
 
 test("frontmatter grants: allowed-tools, tools or hooks in the opening block; words below it don't count", () => {
@@ -146,11 +152,11 @@ test("a skill that grants tools picks sonnet:, at the head or the base; one that
   expect(skillGrants(changed, "head", show, "origin/main", has)).toEqual(["skills/a/SKILL.md", ".claude/skills/b/SKILL.md", ".claude/skills/gone/SKILL.md",
     ".claude/skills/d/SKILL.md", ".claude/skills/e/SKILL.md"]);
   const grants = skillGrants(changed, "head", show, "origin/main", has);
-  // A head this clone lacks stops the run, since every skill would else read as deleted and lose spec: quietly.
+  // A head this clone lacks stops the run, since every skill would else read as deleted and lose skip: quietly.
   expect(() => skillGrants(changed, "missing", show, "origin/main", has)).toThrow("no commit missing in this clone");
   expect(skillGrants(["CLAUDE.md"], "missing", show, "origin/main", has)).toEqual([]);
   expect(pickModel(["skills/a/SKILL.md"], [], grants)).toBe("sonnet: a skill whose frontmatter grants tools or hooks (skills/a/SKILL.md)");
-  expect(pickModel([".claude/skills/c/SKILL.md", ".claude/skills/c/notes.md"], [], grants)).toStartWith("spec: ");
+  expect(pickModel([".claude/skills/c/SKILL.md", ".claude/skills/c/notes.md"], [], grants)).toStartWith("skip: ");
   const sha = "0123456789abcdef0123456789abcdef01234567";
   expect(parseArgs(["a.md", "--head", sha])).toEqual({ files: ["a.md"], added: [], head: sha });
   expect(parseArgs(["a.md"]).head).toBe("HEAD");
@@ -162,21 +168,21 @@ test("a skill that grants tools picks sonnet:, at the head or the base; one that
     .toEqual({ files: ["n.md", "--head", "--added", "x.md"], added: ["n.md"], head: sha });
 });
 
-test("spec: only the real instruction folders; piece cards, which a script reads, are code", () => {
+test("wording: only the real instruction folders; piece cards, which a script reads, are code", () => {
   for (const f of ["docs/agents/pieces/dossier.md", "scripts/x/rules/prompt.md", "inbox/agents/note.md", "resume/skills/list.md",
     "plugins/catch-tray/CLAUDE.md", "plugins/x/skills/y/SKILL.md"])
     expect(pickModel([f])).toBe("sonnet: no protected place touched");
 });
 
-test("spec: a script inside a skill, rule or agent folder is code", () => {
+test("wording: a script inside a skill, rule or agent folder is code", () => {
   expect(pickModel([".claude/skills/x/SKILL.md", ".claude/skills/x/run.ts"])).toBe("sonnet: no protected place touched");
   expect(pickModel(["skills/x/helper.sh"])).toBe("sonnet: no protected place touched");
   expect(pickModel(["docs/agents/x.json"])).toBe("sonnet: no protected place touched");
 });
 
-test("a mixed PR takes the fuller tier: skip < spec < sonnet < opus", () => {
-  expect(pickModel(["docs/research/x.md", ".claude/skills/x/SKILL.md"])).toStartWith("spec: ");
-  expect(pickModel(["CONTEXT.md", "CLAUDE.md"])).toStartWith("spec: ");
+test("a mixed PR takes the fuller tier: skip < sonnet < opus", () => {
+  expect(pickModel(["docs/research/x.md", ".claude/skills/x/SKILL.md"])).toStartWith("skip: ");
+  expect(pickModel(["CONTEXT.md", "CLAUDE.md"])).toStartWith("skip: ");
   expect(pickModel([".claude/skills/x/SKILL.md", "scripts/disk-space.ts"])).toBe("sonnet: no protected place touched");
   expect(pickModel(["docs/research/x.md", "scripts/disk-space.ts"])).toBe("sonnet: no protected place touched");
   expect(pickModel(["rules/safe-execution.md", "hooks/stop-check.sh"])).toStartWith("opus: ");
@@ -202,19 +208,19 @@ test("a renamed file counts at its old place: moving a hook into rules/ still pi
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-// Q-1392-1 (job seeker, "A"): a new instruction file gets the full review; only edits to existing ones get spec:.
-test("a new skill, rule or agent file picks sonnet; an edit to an existing one stays spec:", () => {
-  expect(pickModel([".claude/skills/old/SKILL.md"], [])).toStartWith("spec: ");
+// Q-1392-1 (job seeker, "A"): a new instruction file gets the full review; only edits to existing ones get skip: (#1427 D2).
+test("a new skill, rule or agent file picks sonnet; an edit to an existing one is skip: (#1427)", () => {
+  expect(pickModel([".claude/skills/old/SKILL.md"], [])).toStartWith("skip: ");
   expect(pickModel([".claude/skills/new/SKILL.md", ".claude/skills/old/SKILL.md"], [".claude/skills/new/SKILL.md"]))
     .toBe("sonnet: adds a new instruction file (.claude/skills/new/SKILL.md)");
   expect(pickModel(["rules/new.md"], ["rules/new.md"])).toStartWith("sonnet: adds a new instruction file");
-  expect(pickModel(["docs/research/new.md", ".claude/rules/x.md"], ["docs/research/new.md"])).toStartWith("spec: ");
+  expect(pickModel(["docs/research/new.md", ".claude/rules/x.md"], ["docs/research/new.md"])).toStartWith("skip: ");
   expect(pickModel(["docs/research/new.md"], ["docs/research/new.md"])).toBe("skip: notes only");
   expect(parseArgs(["a.md", "--added", "b.md"])).toEqual({ files: ["a.md", "b.md"], added: ["b.md"], head: "HEAD" });
   expect(() => parseArgs(["--added"])).toThrow();
 });
 
-test("with no arguments a new skill in the branch picks sonnet, an edited one spec:", () => {
+test("with no arguments a new skill in the branch picks sonnet, an edited one skip:", () => {
   const dir = mkdtempSync(join(tmpdir(), "review-model-"));
   const git = (...a: string[]) => { const r = Bun.spawnSync(["git", "-C", dir, ...a]); if (r.exitCode !== 0) throw new Error(r.stderr.toString()); };
   const pick = () => Bun.spawnSync(["bun", join(import.meta.dir, "review-model.ts")], { cwd: dir }).stdout.toString().trim();
@@ -227,7 +233,7 @@ test("with no arguments a new skill in the branch picks sonnet, an edited one sp
     git("update-ref", "refs/remotes/origin/main", "HEAD");
     writeFileSync(join(dir, ".claude", "skills", "old", "SKILL.md"), "old, reworded\n");
     git("commit", "-qam", "edit");
-    expect(pick()).toStartWith("spec: ");
+    expect(pick()).toStartWith("skip: ");
     mkdirSync(join(dir, ".claude", "skills", "new"));
     writeFileSync(join(dir, ".claude", "skills", "new", "SKILL.md"), "new\n");
     git("add", "."); git("commit", "-qm", "add");
@@ -246,4 +252,16 @@ test("with no arguments a new skill in the branch picks sonnet, an edited one sp
     expect(Bun.spawnSync(["bun", join(import.meta.dir, "review-model.ts"), "--", ".claude/skills/new/LINK.md"], { cwd: dir })
       .stdout.toString().trim()).toBe("sonnet: a skill whose frontmatter grants tools or hooks (.claude/skills/new/LINK.md)");
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// #1427 (#1425 D3): only code gets a reviewer; an edit to wording goes through on tests and the skip: stamp.
+test("#1427: a skill-only edit prints skip:, a script prints a reviewer tier, a new skill or a grant still gets one", () => {
+  expect(pickModel([".claude/skills/yaarjoy-navi-write/SKILL.md"])).toStartWith("skip: ");
+  expect(pickModel(["docs/agents/github.md", "CLAUDE.md", ".claude/rules/mail.md"])).toStartWith("skip: ");
+  expect(pickModel(["scripts/mail/send.ts"])).toStartWith("sonnet: ");
+  expect(pickModel([".claude/skills/yaarjoy-navi-write/SKILL.md", "scripts/mail/send.ts"])).toStartWith("sonnet: ");
+  expect(pickModel([".claude/skills/new/SKILL.md"], [".claude/skills/new/SKILL.md"])).toStartWith("sonnet: ");
+  expect(pickModel([".claude/skills/g/SKILL.md"], [], [".claude/skills/g/SKILL.md"])).toStartWith("sonnet: ");
+  expect(pickModel(["scripts/review-model.ts"])).toStartWith("opus: ");
+  for (const t of ["CONTEXT.md", ".claude/skills/a/SKILL.md", "docs/research/x.md"]) expect(pickModel([t])).not.toStartWith("spec: ");
 });
