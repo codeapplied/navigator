@@ -34,6 +34,10 @@ export const RISKY: Place[] = [
   { place: "the deny and ask rules", match: (f) => /(^|\/)managed-settings\.json$/.test(f) },
   { place: "`gh-app`", match: (f) => /^scripts\/vm\/gh-app$/.test(f) },
   { place: "the keys account", match: (f) => /^scripts\/vm\/(navi-keys[^/]*|gh-public)$/.test(f) },
+  // Not in the rule: the rule itself. Wording skips the review since #1427 because every write and send waits for
+  // the job seeker's yes; this file is where that yes is written, so a change to it keeps the full review (#1427 D5,
+  // the job seeker's Q3 "a"). Navigator's copy would sit in .claude/rules, claude-config's at its root.
+  { place: "the ask-before-acting rule", match: (f) => /^(\.claude\/)?rules\/safe-execution\.md$/.test(f) },
   // Not in the rule: the review itself. The review agents carry the guard hook and their tool grants in their
   // frontmatter; guard.ts and read.sh/read.ts are that fence; this picker and review-comment.ts decide and
   // enforce the gate (security reviews of #1392); runs.ts is loaded with the gate, which gh-app runs as the keys account (#1345).
@@ -62,8 +66,8 @@ export const AUTO: Place[] = [
     !f.startsWith("docs/writing-eval/") && !f.startsWith("docs/agents/pieces/") },
 ];
 
-// Wording (#1391 D4, skip: since #1427): how Claude works, written in words. CONTEXT.md is here, not in AUTO, since agents act
-// on its words: "Agreed" shortens a start check (#1396 D1, reverses #1391 D2 in part). Agent files are not: their
+// Wording (#1391 D4, skip: since #1427): how Claude works, written in words. CONTEXT.md is here: #1396 D1 gave it
+// the spec finder since agents act on its words; #1427 reverses that (#1425 D3), so an edit to it gets tests only. Agent files are not: their
 // frontmatter grants tools and hooks, which only the code finder reads (#1396 D2, reverses #1391 D4 in part). Markdown only, so a script kept in a
 // skill's folder is still code. Only the real instruction folders: navigator's `.claude/` ones and
 // claude-config's at its root, never a folder of the same name elsewhere. Piece cards are left out, since

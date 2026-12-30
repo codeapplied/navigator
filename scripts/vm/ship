@@ -697,6 +697,9 @@ ship_note() {
   for f in "${files[@]}"; do $GIT cat-file -e "origin/main:$f" 2>/dev/null || added+=(--added "$f"); done
   verdict=$($REVIEW_MODEL "${files[@]}" "${added[@]}" 2>&1) || fail "read the review verdict" "$verdict"
   [[ "$verdict" == skip:* ]] || fail "refused" "not all auto-stamp files ($verdict): open an issue or a small change for these instead"
+  # Wording skips the review since #1427, but a change to how Claude behaves keeps a PR of its own that says why:
+  # this one-step path stays for notes and plain docs (#1427 D6, the job seeker's Q4 "a").
+  [[ "$verdict" != *wording* ]] || fail "refused" "wording is not a note ($verdict): ship it as a small change (ship open --no-issue) instead"
 
   step "refresh main"
   refresh_origin
@@ -740,6 +743,10 @@ ship_note() {
   msg="$title"$'\n\n'"Note (#1393): auto-stamp files only ($verdict), shipped with ship note, no worktree."
   [ -z "$why" ] || msg+=$'\n\n'"$why"
   c=$($GIT commit-tree "$tree" -p origin/main -m "$msg" 2>&1) || fail "commit" "$c"
+  # The verdict above read the folder's HEAD; read it again on the commit about to ship, before anything is pushed,
+  # so a frontmatter grant only in the edited text can't leave a stray branch and PR (#1427 review, code-2).
+  verdict=$($REVIEW_MODEL --head "$c" "${added[@]}" -- "${files[@]}" 2>&1) || fail "read the review verdict" "$verdict"
+  [[ "$verdict" == skip:* && "$verdict" != *wording* ]] || fail "refused" "not a note on the commit to ship ($verdict): open an issue or a small change for these instead"
   out=$($GIT branch "$name" "$c" 2>&1) || fail "branch" "$out"
   check_tests "$name"
   step "push $name"

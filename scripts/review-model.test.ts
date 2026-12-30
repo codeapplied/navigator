@@ -84,11 +84,11 @@ test("#1427: markdown docs no script reads go through on skip:", () => {
 test("skip: edits to skills, rules, agents, CLAUDE.md, AGENTS.md and docs/agents, in navigator and in claude-config", () => {
   for (const f of [".claude/skills/yaarjoy-navi-write/SKILL.md", ".claude/rules/live-databases.md",
     "CLAUDE.md", "AGENTS.md", ".claude/CLAUDE.md", "docs/agents/github.md", "docs/agents/triage-labels.md",
-    "skills/yaarjoy-git/SKILL.md", "rules/safe-execution.md"])
+    "skills/yaarjoy-git/SKILL.md", "rules/mail.md"])
     expect(pickModel([f])).toStartWith("skip: ");
 });
 
-// #1396 D1 (job seeker, "B"): agents act on CONTEXT.md's words, so a change to it gets the spec finder.
+// #1427 reverses #1396 D1 (#1425 D3, the job seeker's Q24 "A"): CONTEXT.md is wording, so an edit to it gets tests only.
 test("CONTEXT.md is wording: skip: (#1427); a look-alike elsewhere is code", () => {
   expect(pickModel(["CONTEXT.md"])).toBe("skip: wording (edits to skills, rules, CONTEXT.md or agent docs) only");
   expect(pickModel(["CONTEXT.md", "docs/research/x.md"])).toStartWith("skip: ");
@@ -264,4 +264,12 @@ test("#1427: a skill-only edit prints skip:, a script prints a reviewer tier, a 
   expect(pickModel([".claude/skills/g/SKILL.md"], [], [".claude/skills/g/SKILL.md"])).toStartWith("sonnet: ");
   expect(pickModel(["scripts/review-model.ts"])).toStartWith("opus: ");
   for (const t of ["CONTEXT.md", ".claude/skills/a/SKILL.md", "docs/research/x.md"]) expect(pickModel([t])).not.toStartWith("spec: ");
+});
+
+// #1427 D5 (the job seeker's Q3 "a"): the rule where the job seeker's yes is written keeps the full review.
+test("#1427: safe-execution.md is a protected place, in navigator and claude-config; other rules are wording", () => {
+  expect(pickModel(["rules/safe-execution.md"])).toBe("opus: touches the ask-before-acting rule (rules/safe-execution.md)");
+  expect(pickModel([".claude/rules/safe-execution.md"])).toStartWith("opus: touches the ask-before-acting rule");
+  expect(pickModel(["rules/mail.md"])).toStartWith("skip: ");
+  expect(pickModel(["docs/rules/safe-execution.md"])).not.toStartWith("opus: ");
 });
