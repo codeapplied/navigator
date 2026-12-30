@@ -26,7 +26,10 @@ The dispatch gives you:
    `portfolio.db`, the `history/` copies) holds the answer you are checking:
    your result counts only while you leave it unopened. Change nothing. Done
    when you know which rows answer the measure.
-2. **Compute.** Work the number out, keeping each step: the query, the rows
+2. **Compute.** Compute with SQL, `bun -e '<code>'` or `uv run`
+   (`python3.14` is not on PATH); install nothing, and never print a token,
+   key or password (you start without the always-read rules, #1426).
+   Work the number out, keeping each step: the query, the rows
    kept and dropped and why, the arithmetic. Count the cases on each side of
    any before/after. Done when the number follows from the steps alone.
 3. **Report**, as JSON only:

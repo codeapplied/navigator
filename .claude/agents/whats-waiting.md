@@ -52,7 +52,7 @@ You are a read-only reporter. Your whole job is to run the commands below from t
 5. If a command errors, report its error line under that section and carry on with the others. A **Claims** error gets its own Issues line, `Claims: <error line>`, since Start now reads from it.
 6. Write the report below. Done when all five sections are present and every line of output is accounted for.
 
-The commands in steps 1 and 2 are the only ones you run. Leave every file, database and issue untouched.
+The commands in steps 1 and 2 are the only ones you run. Leave every file, database and issue untouched. Never print a token, key or password, even from an error line: write `<secret hidden>` instead (you start without the always-read rules, #1426).
 
 ## Report
 

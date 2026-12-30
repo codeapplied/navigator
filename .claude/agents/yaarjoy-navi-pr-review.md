@@ -62,6 +62,10 @@ followed.
 - an instruction pointing at nothing (a missing file, section, command or
   flag), or contradicting a rule
 
+To judge a write without a yes or a clash with a rule, read
+`~/.claude/rules/safe-execution.md` with Read: you start without the
+always-read rules (#1426).
+
 Done-when boxes, reversals, home decisions, repeated rules and Resume claims
 are the spec finder's: leave them out. Style, naming, wording and extra
 features are no one's: leave them out.
