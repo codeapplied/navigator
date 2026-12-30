@@ -360,7 +360,12 @@ function probePortHolder(port: number): string | null {
   return r.success ? parsePortHolder(r.stdout.toString()) : null;
 }
 
-const CHROME = "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe";
+// Where Chrome's installers put it: for every user, 32-bit, or for one user.
+export function chromePaths(localAppData: string): string[] {
+  const exe = "Google/Chrome/Application/chrome.exe";
+  const local = localAppData.replace(/^([A-Za-z]):/, (_, d: string) => `/mnt/${d.toLowerCase()}`).replaceAll("\\", "/");
+  return [`/mnt/c/Program Files/${exe}`, `/mnt/c/Program Files (x86)/${exe}`, `${local}/${exe}`];
+}
 
 // Claude's Chrome: its own profile, so none of the job seeker's tabs are in it, and
 // flags that keep its background tabs awake (#1050).
@@ -377,14 +382,15 @@ export interface Opened { ok: boolean; detail: string; fix?: string }
 // Opens Claude's Chrome on Windows and waits until it answers. Windows programs
 // start from /mnt/c/Windows: cmd.exe refuses a folder inside Ubuntu.
 export async function openChrome(port: number, waitMs = 30_000): Promise<Opened> {
-  if (!existsSync(CHROME)) return { ok: false, detail: `no Chrome at ${CHROME}`, fix: "Check that Windows' drive C is mounted in Ubuntu (ls /mnt/c) and that Chrome is installed." };
   try {
     const env = Bun.spawnSync(["/mnt/c/Windows/System32/cmd.exe", "/c", "echo %LOCALAPPDATA%"], { cwd: "/mnt/c/Windows", stdout: "pipe", stderr: "ignore", timeout: 10_000 });
     const local = env.stdout.toString().trim();
     if (!/^[A-Za-z]:\\/.test(local)) return { ok: false, detail: `Windows gave no LOCALAPPDATA folder (${local || "empty"})`, fix: "Run any Windows program from Ubuntu to see its error: /mnt/c/Windows/System32/cmd.exe /c ver" };
-    Bun.spawn(["setsid", "nohup", CHROME, ...chromeArgs(local, port)], { cwd: "/mnt/c/Windows", stdin: "ignore", stdout: "ignore", stderr: "ignore" }).unref();
+    const chrome = chromePaths(local).find((p) => existsSync(p));
+    if (!chrome) return { ok: false, detail: `no Chrome in ${chromePaths(local).join(", ")}`, fix: "Check that Chrome is installed on Windows." };
+    Bun.spawn(["setsid", "nohup", chrome, ...chromeArgs(local, port)], { cwd: "/mnt/c/Windows", stdin: "ignore", stdout: "ignore", stderr: "ignore" }).unref();
   } catch (e) {
-    return { ok: false, detail: `Windows programs don't start from Ubuntu: ${(e as Error).message}`, fix: "Restart WSL (wsl --shutdown in PowerShell, on the job seeker's yes: it closes every chat), then run the doctor again." };
+    return { ok: false, detail: `Windows programs don't start from Ubuntu: ${(e as Error).message}`, fix: "Check that drive C is there (ls /mnt/c). If it is, restart WSL (wsl --shutdown in PowerShell, on the job seeker's yes: it closes every chat), then run the doctor again." };
   }
   const until = Date.now() + waitMs;
   while (Date.now() < until) {

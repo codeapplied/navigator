@@ -2,7 +2,7 @@ import { test, expect, afterAll } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, chromeArgs, claudeAncestor, diagnose, parseStalledPages, parsePortHolder, parseSsClients, probeCdp, probeHttp, probeTabs, probeTcp, readMcpEndpoint, type Opened, type Probes } from "./browser-doctor";
+import { check, chromeArgs, chromePaths, claudeAncestor, diagnose, parseStalledPages, parsePortHolder, parseSsClients, probeCdp, probeHttp, probeTabs, probeTcp, readMcpEndpoint, type Opened, type Probes } from "./browser-doctor";
 
 const dir = mkdtempSync(join(tmpdir(), "navigator-browser-doctor-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -181,6 +181,14 @@ test("check opens nothing when Chrome is open, slow, held by another program, sa
   await check(9224, io({ sandboxed: true, tcpOpen: false }));
   await check(9222, io({ port: 9222, mcpEndpoint: "http://127.0.0.1:9222", tcpOpen: false }));
   expect(opened).toBe(0);
+});
+
+test("chromePaths looks in all three install places, the user's own included", () => {
+  expect(chromePaths("C:\\Users\\O'Brien Test\\AppData\\Local")).toEqual([
+    "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe",
+    "/mnt/c/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    "/mnt/c/Users/O'Brien Test/AppData/Local/Google/Chrome/Application/chrome.exe",
+  ]);
 });
 
 test("Claude's Chrome gets its own profile, never the job seeker's", () => {
