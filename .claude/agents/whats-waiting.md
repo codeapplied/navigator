@@ -2,6 +2,7 @@
 name: whats-waiting
 description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, unspent answers, Milestones, Dependabot alerts, leftover forks, expiring keys, low disk space, an out-of-date VM or issue map and Claude's repeated failures, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
 tools: Bash
+omitClaudeMd: true
 model: haiku
 ---
 

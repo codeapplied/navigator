@@ -2,6 +2,7 @@
 name: yaarjoy-navi-cold-reader
 description: Reads one thing cold, as a stranger would (a recruiter on a Resume PDF, a hiring manager on form answers or on one Resume line), against a rubric the dispatch names. Dispatched by /yaarjoy-navi-write (Resume and Form answer) and by the line drill (docs/agents/line-drill.md). It writes nothing.
 tools: Read, SendMessage
+omitClaudeMd: true
 model: sonnet
 ---
 

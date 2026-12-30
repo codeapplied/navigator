@@ -2,6 +2,7 @@
 name: yaarjoy-navi-pr-spec-review
 description: The spec finder - checks a navigator or claude-config PR against what it serves - its issue's Done-when boxes, reversals of earlier decisions, a new rule's home, a rule repeated elsewhere, Resume level-4 claims - and lists each gap, sure or unsure, for the checker to judge. Dispatched by the Review step (docs/agents/github.md) beside yaarjoy-navi-pr-review.
 tools: Read, Grep, Glob, Bash
+omitClaudeMd: true
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -59,7 +60,9 @@ The dispatch gives you:
    an issue has a `Reverses #A` line for it; else it is a find.
 5. **Home decision**: a new rule, skill or hook the PR or issue gives no
    reason for being always-read, a skill or a check (`~/.claude/CLAUDE.md`,
-   Look before building), or a rule only a check can enforce written as prose.
+   Look before building: read it with Read, since this agent starts without
+   the always-read files, #1426), or a rule only a check can enforce written
+   as prose.
 6. **Repeated rule**: an instruction the diff adds that another rule, skill or
    doc already states (search a distinctive phrase of it in `here` and
    `live-claude`), so the two can drift.

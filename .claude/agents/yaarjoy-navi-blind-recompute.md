@@ -2,6 +2,7 @@
 name: yaarjoy-navi-blind-recompute
 description: Recomputes one Resume line's number from raw data, knowing only what the number measures, so it can be checked against the line. Dispatched by the line drill (docs/agents/line-drill.md).
 tools: Read, Bash
+omitClaudeMd: true
 model: sonnet
 ---
 

@@ -2,6 +2,7 @@
 name: yaarjoy-navi-pr-review
 description: The code finder - reads a navigator or claude-config PR's diff with fresh eyes and lists every place it may fail when it runs or is followed, sure or unsure, for the checker to judge. Dispatched by the Review step (docs/agents/github.md) beside yaarjoy-navi-pr-spec-review, with the model scripts/review-model.ts picks.
 tools: Read, Grep, Glob, Bash
+omitClaudeMd: true
 hooks:
   PreToolUse:
     - matcher: Bash

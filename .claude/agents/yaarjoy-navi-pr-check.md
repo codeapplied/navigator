@@ -2,6 +2,7 @@
 name: yaarjoy-navi-pr-check
 description: The checker - takes both PR finders' finds, tries to disprove each one against the code, keeps every find it cannot disprove with a concrete reason, and writes the review report review-comment.ts posts. Dispatched by the Review step (docs/agents/github.md) after yaarjoy-navi-pr-review and yaarjoy-navi-pr-spec-review.
 tools: Read, Grep, Glob, Bash
+omitClaudeMd: true
 hooks:
   PreToolUse:
     - matcher: Bash
