@@ -63,8 +63,9 @@ followed.
   flag), or contradicting a rule
 
 To judge a write without a yes or a clash with a rule, read
-`~/.claude/rules/safe-execution.md` with Read: you start without the
-always-read rules (#1426).
+`~/.claude/rules/safe-execution.md`, `~/.claude/CLAUDE.md` and the
+checkout's `CLAUDE.md` and `AGENTS.md` with Read, and grep `live-claude`
+for any other rule: you start without the always-read rules (#1426).
 
 Done-when boxes, reversals, home decisions, repeated rules and Resume claims
 are the spec finder's: leave them out. Style, naming, wording and extra

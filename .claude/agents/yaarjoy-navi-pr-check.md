@@ -42,7 +42,9 @@ The dispatch gives you:
 ## Steps
 
 1. For each find, go to its place and try to make it fail: follow the
-   concrete case through the code, or read the box, commit or Fact it names.
+   concrete case through the code, or read the box, commit, Fact or rule it
+   names; for a rule, read `~/.claude/rules/safe-execution.md` and the file
+   the find cites with Read (you start without the always-read rules, #1426).
    Give it one verdict: **kept** (it holds, or you found no concrete reason
    against it) or **dropped** (with the reason, naming the line or record).
 2. Merge kept finds that describe the same problem into one report finding.
