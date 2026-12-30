@@ -1262,12 +1262,12 @@ function runNote(repo: { root: string; main: string }, args: string[], extra: Re
 }
 const ghCalls = () => calls().filter((l) => l.startsWith("gh-app"));
 
-test("note (#1393): a file outside the auto-stamp tier is refused by review-model.ts before any GitHub call", () => {
+test("note (#1393, #1427 D6): a reworded rule is refused as wording before any GitHub call", () => {
   const r0 = noteRepo();
   writeFileSync(join(r0.main, ".claude/rules/x.md"), "rule, reworded\n");
   const r = runNote(r0, ["note", "--title", "Reword a rule", ".claude/rules/x.md"]);
   expect(r.code).toBe(1);
-  expect(r.out).toContain("FAILED at refused: not all auto-stamp files (spec:");
+  expect(r.out).toContain("FAILED at refused: wording is not a note (skip:");
   expect(ghCalls()).toEqual([]);
   expect(r0.g(r0.main, "branch", "--list", "note-*")).toBe("");
   // A note mixed with a code file falls to the fuller tier too.

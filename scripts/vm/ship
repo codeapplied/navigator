@@ -66,7 +66,7 @@ CLAIMS=${SHIP_CLAIMS:-bun $HERE/claims.ts}      # every claim: #<n> TAB PR #<p> 
 SLUG=${SHIP_SLUG:-bun $HERE/tab-name.ts slug}   # a title's slug, by tab-name.ts's word rule
 CONFIG_REPO=codeapplied/claude-config
 TESTS=${SHIP_TESTS:-bun $HERE/ship-tests.ts}                     # the tests a change touches (#1326 D20)
-REVIEW_MODEL=${SHIP_REVIEW_MODEL:-bun $HERE/../review-model.ts}  # `skip: ...`, `spec: ...`, `sonnet: ...` or `opus: ...` for the PR's files; all but skip need the review comment
+REVIEW_MODEL=${SHIP_REVIEW_MODEL:-bun $HERE/../review-model.ts}  # `skip: ...`, `sonnet: ...` or `opus: ...` (`spec: ...` no longer printed, #1427) for the PR's files; all but skip need the review comment
 BOXES=${SHIP_BOXES:-bun $HERE/../open-boxes.ts}                  # `--issue <n>`: prints unticked boxes, exit 1
 CHANGE_MAP=${SHIP_CHANGE_MAP:-bun $HERE/../change-map.ts}        # <issue>: the change map's facts
 DRIFT=${SHIP_DRIFT:-bun $HERE/helper-drift.ts}                   # <repo>: installed helper copies behind origin/main (#1327)
@@ -697,6 +697,9 @@ ship_note() {
   for f in "${files[@]}"; do $GIT cat-file -e "origin/main:$f" 2>/dev/null || added+=(--added "$f"); done
   verdict=$($REVIEW_MODEL "${files[@]}" "${added[@]}" 2>&1) || fail "read the review verdict" "$verdict"
   [[ "$verdict" == skip:* ]] || fail "refused" "not all auto-stamp files ($verdict): open an issue or a small change for these instead"
+  # Wording skips the review since #1427, but a change to how Claude behaves keeps a PR of its own that says why:
+  # this one-step path stays for notes and plain docs (#1427 D6, the job seeker's Q4 "a").
+  [[ "$verdict" != *wording* ]] || fail "refused" "wording is not a note ($verdict): ship it as a small change (ship open --no-issue) instead"
 
   step "refresh main"
   refresh_origin
@@ -740,6 +743,10 @@ ship_note() {
   msg="$title"$'\n\n'"Note (#1393): auto-stamp files only ($verdict), shipped with ship note, no worktree."
   [ -z "$why" ] || msg+=$'\n\n'"$why"
   c=$($GIT commit-tree "$tree" -p origin/main -m "$msg" 2>&1) || fail "commit" "$c"
+  # The verdict above read the folder's HEAD; read it again on the commit about to ship, before anything is pushed,
+  # so a frontmatter grant only in the edited text can't leave a stray branch and PR (#1427 review, code-2).
+  verdict=$($REVIEW_MODEL --head "$c" "${added[@]}" -- "${files[@]}" 2>&1) || fail "read the review verdict" "$verdict"
+  [[ "$verdict" == skip:* && "$verdict" != *wording* ]] || fail "refused" "not a note on the commit to ship ($verdict): open an issue or a small change for these instead"
   out=$($GIT branch "$name" "$c" 2>&1) || fail "branch" "$out"
   check_tests "$name"
   step "push $name"
