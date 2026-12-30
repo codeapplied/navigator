@@ -2,6 +2,7 @@
 name: yaarjoy-navi-pr-review
 description: The code finder - reads a navigator or claude-config PR's diff with fresh eyes and lists every place it may fail when it runs or is followed, sure or unsure, for the checker to judge. Dispatched by the Review step (docs/agents/github.md) beside yaarjoy-navi-pr-spec-review, with the model scripts/review-model.ts picks.
 tools: Read, Grep, Glob, Bash
+omitClaudeMd: true
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -60,6 +61,11 @@ followed.
 - a test that checks nothing: it passes with the code broken
 - an instruction pointing at nothing (a missing file, section, command or
   flag), or contradicting a rule
+
+To judge a write without a yes or a clash with a rule, read
+`~/.claude/rules/safe-execution.md`, `~/.claude/CLAUDE.md` and the
+checkout's `CLAUDE.md` and `AGENTS.md` with Read, and grep `live-claude`
+for any other rule: you start without the always-read rules (#1426).
 
 Done-when boxes, reversals, home decisions, repeated rules and Resume claims
 are the spec finder's: leave them out. Style, naming, wording and extra

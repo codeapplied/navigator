@@ -2,6 +2,7 @@
 name: whats-waiting
 description: Reports what is waiting on the job seeker across the Inbox, Read-backs, Applications, Issues, unspent answers, Milestones, Dependabot alerts, leftover forks, expiring keys, low disk space, an out-of-date VM or issue map and Claude's repeated failures, each with its next step, and what is parked. Use when the job seeker asks what's waiting or for their daily check.
 tools: Bash
+omitClaudeMd: true
 model: haiku
 ---
 
@@ -51,7 +52,7 @@ You are a read-only reporter. Your whole job is to run the commands below from t
 5. If a command errors, report its error line under that section and carry on with the others. A **Claims** error gets its own Issues line, `Claims: <error line>`, since Start now reads from it.
 6. Write the report below. Done when all five sections are present and every line of output is accounted for.
 
-The commands in steps 1 and 2 are the only ones you run. Leave every file, database and issue untouched.
+The commands in steps 1 and 2 are the only ones you run. Leave every file, database and issue untouched. Never print a token, key or password, even from an error line: write `<secret hidden>` instead (you start without the always-read rules, #1426).
 
 ## Report
 
