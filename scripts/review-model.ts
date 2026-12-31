@@ -4,12 +4,15 @@
 //           skill, rule, CLAUDE.md, AGENTS.md, CONTEXT.md or docs/agents/ markdown (SPEC). Tests and no reviewer
 //           run; a wrong wording is undone by git (#1425 D3, #1427, reversing #528's every-PR review and #1391
 //           D4's spec finder for rewordings). #1345's helper reads this exact word, so it stays `skip:`.
-//   sonnet: anything else (both finders and the checker): code, a new instruction file (Q-1392-1, kept by #1427
-//           D2), any agent file, and any skill whose frontmatter grants tools or hooks, read from git, not the
-//           folder (#1396 D2, kept by #1427 D3).
-//   The `spec` tier word stays in review-comment.ts's tier order so reviews written before #1427 still pass the
-//   gate, but this picker no longer prints it (#1427 D4).
+//   light:  anything else: code, a new instruction file (Q-1392-1, kept by #1427 D2), any agent file, and any
+//           skill whose frontmatter grants tools or hooks, read from git, not the folder (#1396 D2, kept by #1427
+//           D3). The light review: /code-review at high, plus our spec finder, no checker (#1428 D4, the job
+//           seeker's Q-1428-3 "C"; its own word by Q-1429-3 "B"). It was `sonnet:` until #1429.
+//   opus-light: a protected place where every protected file's edit is text-only (textOnlyEdit, below): our code
+//           finder and spec finder on Opus, no checker (#1425 D8, Q-1429-2 "A").
 //   opus:   a protected place, where a missed bug is costly: both finders and the checker on Opus.
+//   The `spec` and `sonnet` words stay in review-comment.ts's tier order so reviews written before #1427 and #1429
+//   still read, but this picker no longer prints them (#1427 D4, #1429).
 // A script picks, not an agent: routing by a plain rule is the simplest thing that works
 // (Anthropic, "Building effective agents"). The protected places come from ~/.claude/rules/safe-execution.md,
 // "A protected change" and "A root-owned change", plus gh-app and the keys account (#528);
@@ -21,7 +24,8 @@
 // counts at its old place too, as ship land counts it (review of PR #1395).
 // A skill file's frontmatter is read at --head (default HEAD; ship land passes the PR's head) and at origin/main,
 // so adding or removing a grant both count; a copy that can't be read at either counts as a grant (#1396).
-// Prints one line: `opus: <why>`, `sonnet: <why>` or `skip: <why>`.
+// Prints one line: `opus: <why>`, `opus-light: <why>`, `light: <why>` or `skip: <why>`.
+// `--mixed [file ...]` instead prints whether protected and plain files share the PR (mixed, below).
 
 export interface Place { place: string; match: (file: string) => boolean }
 
@@ -106,21 +110,26 @@ export function grantsTools(text: string): boolean {
 // since it shapes every later chat; only an edit to an existing one gets skip: (job seeker, Q-1392-1, "A";
 // kept by #1427 D2).
 // `grants`: the changed skill files whose frontmatter grants tools or hooks (skillGrants, below).
-export function pickModel(files: string[], added: string[] = [], grants: string[] = []): string {
+// `textOnly`: the changed protected files whose edit is text-only (textOnlyFiles, below).
+export function pickModel(files: string[], added: string[] = [], grants: string[] = [], textOnly: string[] = []): string {
   if (files.length === 0) return "skip: no changed files";
   const hits = RISKY.flatMap((p) => {
     const f = files.find(p.match);
     return f ? [`${p.place.replaceAll("`", "")} (${f})`] : [];
   });
-  if (hits.length > 0) return `opus: touches ${hits.join(", ")}`;
+  if (hits.length > 0) {
+    const risky = files.filter(isRisky);
+    if (risky.every((f) => textOnly.includes(f))) return `opus-light: text-only edits in ${hits.join(", ")}`;
+    return `opus: touches ${hits.join(", ")}`;
+  }
   const agent = files.find(AGENT);
-  if (agent) return `sonnet: an agent file (${agent})`;
+  if (agent) return `light: an agent file (${agent})`;
   const grant = files.find((f) => grants.includes(f));
-  if (grant) return `sonnet: a skill whose frontmatter grants tools or hooks (${grant})`;
+  if (grant) return `light: a skill whose frontmatter grants tools or hooks (${grant})`;
   const auto = (f: string) => AUTO.some((p) => p.match(f));
-  if (files.some((f) => !auto(f) && !SPEC(f))) return "sonnet: no protected place touched";
+  if (files.some((f) => !auto(f) && !SPEC(f))) return "light: no protected place touched";
   const fresh = added.find(SPEC);
-  if (fresh) return `sonnet: adds a new instruction file (${fresh})`;
+  if (fresh) return `light: adds a new instruction file (${fresh})`;
   const kinds = AUTO.filter((p) => files.some(p.match)).map((p) => p.place);
   if (files.some(SPEC)) kinds.push("wording (edits to skills, rules, CONTEXT.md or agent docs)");
   return `skip: ${kinds.join(", ")} only`;
@@ -129,7 +138,7 @@ export function pickModel(files: string[], added: string[] = [], grants: string[
 // A text-only edit in a protected file (#1425 D8, the job seeker's Q-1429-2 "A": "only prose strings or comment lines
 // change") gets the light shape on Opus. Claude's reading, fail closed (#1429): a settings file whose JSON differs only
 // in autoMode.environment, the prose list; a script whose lines differ only in whole comment lines (`//` in .ts, `#`
-// but not `#!` elsewhere) and blank lines. Markdown in a protected place (safe-execution.md, the review agents) is never
+// in a sh or bash script, by its shebang) and blank lines; any other file kind is never text-only. Markdown in a protected place (safe-execution.md, the review agents) is never
 // text-only: its words are the power (#1427 D5). A copy that can't be read at the head or the base, a new or deleted
 // file, a link, or JSON that doesn't parse is not text-only. Limit: a heredoc or string line that starts with `#` or
 // `//` reads as a comment.
@@ -144,8 +153,13 @@ export function textOnlyEdit(file: string, before: string | null | "other", afte
     };
     try { return prose(before) === prose(after); } catch { return false; }
   }
-  if (/\.json$/.test(file)) return false;
-  const comment = /\.ts$/.test(file) ? /^\s*\/\// : /^\s*#(?!!)/;
+  // Comment lines only where the file kind is known: TypeScript, or a script whose first line, at both ends, is a sh or
+  // bash shebang (#1429). A sudoers file's `#include` and `#1000 ALL=...` lines are rules, not comments, so any other
+  // protected file is never text-only. `///` in TypeScript is a directive, so it counts as code.
+  const shell = /^#!\s*\/(usr\/)?bin\/(env\s+)?(ba)?sh\b/;
+  const kind = /\.ts$/.test(file) ? "ts" : shell.test(before) && shell.test(after) ? "sh" : null;
+  if (!kind) return false;
+  const comment = kind === "ts" ? /^\s*\/\/(?!\/)/ : /^\s*#(?!!)/;
   const code = (t: string) => t.replace(/\r\n/g, "\n").split("\n").filter((l) => l.trim() && !comment.test(l)).join("\n");
   return code(before) === code(after);
 }
@@ -263,7 +277,7 @@ if (import.meta.main) {
     added = gitNames("--diff-filter=A");
   }
   try {
-    console.log(pickModel(files, added, skillGrants(files, head)));
+    console.log(pickModel(files, added, skillGrants(files, head), textOnlyFiles(files, head)));
   } catch (e) {
     console.error((e as Error).message);
     process.exit(1);
