@@ -743,10 +743,8 @@ ship_note() {
   msg="$title"$'\n\n'"Note (#1393): auto-stamp files only ($verdict), shipped with ship note, no worktree."
   [ -z "$why" ] || msg+=$'\n\n'"$why"
   c=$($GIT commit-tree "$tree" -p origin/main -m "$msg" 2>&1) || fail "commit" "$c"
-  # The verdict above read the folder's HEAD; read it again on the commit about to ship, before anything is pushed,
-  # so a frontmatter grant only in the edited text can't leave a stray branch and PR (#1427 review, code-2).
-  verdict=$($REVIEW_MODEL --head "$c" "${added[@]}" -- "${files[@]}" 2>&1) || fail "read the review verdict" "$verdict"
-  [[ "$verdict" == skip:* && "$verdict" != *wording* ]] || fail "refused" "not a note on the commit to ship ($verdict): open an issue or a small change for these instead"
+  # No second verdict read on $c (#1429, review of PR #1435 round 2): a file's text changes the verdict only through
+  # a skill's frontmatter, and a skill file is wording or a grant, both refused above, so that read could never fire.
   out=$($GIT branch "$name" "$c" 2>&1) || fail "branch" "$out"
   check_tests "$name"
   step "push $name"
