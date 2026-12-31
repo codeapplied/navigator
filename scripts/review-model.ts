@@ -135,40 +135,21 @@ export function pickModel(files: string[], added: string[] = [], grants: string[
   return `skip: ${kinds.join(", ")} only`;
 }
 
-// A text-only edit in a protected file (#1425 D8, the job seeker's Q-1429-2 "A": "only prose strings or comment lines
-// change") gets the light shape on Opus. Claude's reading, fail closed (#1429): a settings file whose JSON differs only
-// in autoMode.environment, the prose list; or a sh or bash script (its first line, at both ends, a sh or bash shebang)
-// where two checks both pass (review of PR #1440, rounds 1 and 2, after three rounds of holes in a line-by-line comment
-// check; shell kept by the job seeker's "B" on round 2, finding 5). (1) bash's own parser, `bash --pretty-print` (bash
-// 5.2 or later; it parses and runs nothing, not even a `$(...)`), prints the same code for both copies, so a `#` line
-// after a backslash, inside a heredoc or inside a multi-line string counts as code. (2) The lines that are not whole
-// `#` comment lines are the same, so a change the parser might erase still counts. A parse error is not text-only.
-// Any other file kind is never text-only: TypeScript, since Bun's transpiler, the parser at hand, runs a PR's macros
-// while it reads (#1441; `--no-macros` does not stop it); a sudoers file, whose `#include` lines are rules; markdown
-// in a protected place (safe-execution.md, the review agents), whose words are the power (#1427 D5). A copy that can't
-// be read at the head or the base, a new or deleted file, a link or submodule ("other"), or JSON that doesn't parse is
-// not text-only.
-const SHEBANG = /^#!\s*\/(usr\/)?bin\/((ba)?sh|env\s+(-\S+\s+|\S+=\S*\s+)*(\/(usr\/)?bin\/)?(ba)?sh)(\s|$)/;
-const parsedSh = (t: string): string | null => {
-  const r = Bun.spawnSync(["bash", "--pretty-print"], { stdin: Buffer.from(t), stdout: "pipe", stderr: "pipe", env: { PATH: "/usr/bin:/bin" } });
-  return r.exitCode === 0 ? r.stdout.toString() : null;
-};
+// A text-only edit in a protected file (#1425 D8) gets the light shape on Opus. Since PR #1440's review the only
+// text-only edit is a settings file whose JSON differs only in autoMode.environment, the prose list (claude-config PR
+// #95's case): the job seeker's "drop the comment rule" (2026-12-31, reversing Q-1429-2 "A" in part), after three
+// review rounds found holes in every comment check and Bun's transpiler ran a PR's macros (#1441). So every other
+// protected file, a script's comment edit included, keeps the full review. A copy that can't be read at the head or
+// the base, a new or deleted file, a link or submodule ("other"), or JSON that doesn't parse is not text-only.
 export function textOnlyEdit(file: string, before: string | null | "other", after: string | null | "other"): boolean {
   if (before === null || after === null || before === "other" || after === "other" || before === after) return false;
-  if (/(^|\/)(managed-)?settings(\.local)?\.json$/.test(file)) {
-    const prose = (t: string) => {
-      const o = JSON.parse(t);
-      if (o?.autoMode && typeof o.autoMode === "object") delete o.autoMode.environment;
-      return JSON.stringify(o);
-    };
-    try { return prose(before) === prose(after); } catch { return false; }
-  }
-  if (!SHEBANG.test(before) || !SHEBANG.test(after)) return false;
-  // The line check first: it reads the text only.
-  const code = (t: string) => t.split(/\r\n|\r|\n|\u2028|\u2029/).filter((l) => l.trim() && !/^\s*#(?!!)/.test(l)).join("\n");
-  if (code(before) !== code(after)) return false;
-  const a = parsedSh(before), b = parsedSh(after);
-  return a !== null && b !== null && a === b;
+  if (!/(^|\/)(managed-)?settings(\.local)?\.json$/.test(file)) return false;
+  const prose = (t: string) => {
+    const o = JSON.parse(t);
+    if (o?.autoMode && typeof o.autoMode === "object") delete o.autoMode.environment;
+    return JSON.stringify(o);
+  };
+  try { return prose(before) === prose(after); } catch { return false; }
 }
 
 // The changed protected files whose edit is text-only (textOnlyEdit), read from git at the head and at the base. A head
