@@ -1274,7 +1274,7 @@ test("note (#1393, #1427 D6): a reworded rule is refused as wording before any G
   // A note mixed with a code file falls to the fuller tier too.
   writeFileSync(join(r0.main, "docs/research/a.md"), "a\n");
   writeFileSync(join(r0.main, "x.ts"), "1\n");
-  expect(runNote(r0, ["note", "--title", "Mixed", "docs/research/a.md", "x.ts"]).out).toContain("FAILED at refused: not all auto-stamp files (sonnet:");
+  expect(runNote(r0, ["note", "--title", "Mixed", "docs/research/a.md", "x.ts"]).out).toContain("FAILED at refused: not all auto-stamp files (light:");
   expect(ghCalls()).toEqual([]);
   rmSync(r0.root, { recursive: true, force: true });
 });

@@ -537,6 +537,9 @@ land_pr() { # <pr> [--no-wait]: --no-wait (ship note, #1393) stops once auto-mer
     step "check the closing issues' boxes"
     check_boxes "$pr"
     step "check the review"
+    # A text-only edit is read against main's tip, as gh-app reads it: refresh it first, so both pick the same tier
+    # (#1429, review of PR #1440, finding 4).
+    refresh_origin
     check_review "$pr" "$head"
     write_change_map "$pr"
     # The claim's draft (#938) is marked ready here: GitHub never merges a draft.
