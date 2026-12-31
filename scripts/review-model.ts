@@ -137,14 +137,15 @@ export function pickModel(files: string[], added: string[] = [], grants: string[
 
 // A text-only edit in a protected file (#1425 D8, the job seeker's Q-1429-2 "A": "only prose strings or comment lines
 // change") gets the light shape on Opus. Claude's reading, fail closed (#1429): a settings file whose JSON differs only
-// in autoMode.environment, the prose list; a script whose lines differ only in whole comment lines (`//` in .ts, `#`
-// in a sh or bash script, by its shebang) and blank lines; any other file kind is never text-only. Markdown in a protected place (safe-execution.md, the review agents) is never
-// text-only: its words are the power (#1427 D5). A copy that can't be read at the head or the base, a new or deleted
-// file, a link, or JSON that doesn't parse is not text-only. Limit: a heredoc or string line that starts with `#` or
-// `//` reads as a comment.
+// in autoMode.environment, the prose list; a TypeScript file whose lines differ only in whole `//` comment lines and
+// blank lines, when neither copy holds a backtick (a template string can span lines and hold a `//` line) or a line
+// ending in a backslash (a string carried on). Any other file kind is never text-only: a shell script, since a `#`
+// line after a backslash ends a command and one inside a heredoc is data (review of PR #1440, finding 2); a sudoers
+// file, whose `#include` lines are rules; markdown in a protected place (safe-execution.md, the review agents), whose
+// words are the power (#1427 D5). A copy that can't be read at the head or the base, a new or deleted file, a link
+// or submodule ("other"), or JSON that doesn't parse is not text-only.
 export function textOnlyEdit(file: string, before: string | null | "other", after: string | null | "other"): boolean {
-  if (typeof before !== "string" || typeof after !== "string" || before === after) return false;
-  if (/\.md$/.test(file)) return false;
+  if (before === null || after === null || before === "other" || after === "other" || before === after) return false;
   if (/(^|\/)(managed-)?settings(\.local)?\.json$/.test(file)) {
     const prose = (t: string) => {
       const o = JSON.parse(t);
@@ -153,20 +154,18 @@ export function textOnlyEdit(file: string, before: string | null | "other", afte
     };
     try { return prose(before) === prose(after); } catch { return false; }
   }
-  // Comment lines only where the file kind is known: TypeScript, or a script whose first line, at both ends, is a sh or
-  // bash shebang (#1429). A sudoers file's `#include` and `#1000 ALL=...` lines are rules, not comments, so any other
-  // protected file is never text-only. `///` in TypeScript is a directive, so it counts as code.
-  const shell = /^#!\s*\/(usr\/)?bin\/(env\s+)?(ba)?sh\b/;
-  const kind = /\.ts$/.test(file) ? "ts" : shell.test(before) && shell.test(after) ? "sh" : null;
-  if (!kind) return false;
-  const comment = kind === "ts" ? /^\s*\/\/(?!\/)/ : /^\s*#(?!!)/;
-  const code = (t: string) => t.replace(/\r\n/g, "\n").split("\n").filter((l) => l.trim() && !comment.test(l)).join("\n");
+  if (!/\.ts$/.test(file)) return false;
+  const lines = (t: string) => t.replace(/\r\n/g, "\n").split("\n");
+  if ([before, after].some((t) => t.includes("`") || lines(t).some((l) => /\\$/.test(l)))) return false;
+  // `///` is a directive, so it counts as code.
+  const code = (t: string) => lines(t).filter((l) => l.trim() && !/^\s*\/\/(?!\/)/.test(l)).join("\n");
   return code(before) === code(after);
 }
 
 // The changed protected files whose edit is text-only (textOnlyEdit), read from git at the head and at the base. A head
-// this clone lacks reads as no copy, so nothing is text-only and the full review stays (gh-app fetches the head only
-// for a skill, #1396).
+// this clone lacks reads as no copy, so nothing is text-only and the full review stays. The base is main's tip, as in
+// gh-app, whose one-commit fetch can't read a merge base; ship land refreshes origin/main before it picks, so both read
+// the same main (review of PR #1440, finding 4).
 export function textOnlyFiles(files: string[], head: string, show: Show = gitShow, base = "origin/main",
   has: (rev: string) => boolean = gitHas): string[] {
   const risky = files.filter(isRisky);

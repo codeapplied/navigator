@@ -666,9 +666,9 @@ test("review status reads a skill's frontmatter from the PR's head by its commit
 });
 
 test("#1429: review status fetches the head on every PR, so a text-only protected edit reads opus-light here as in ship land", () => {
-  const hook = "hooks/stop-check.sh";
-  const main = seedGithub({ [hook]: "#!/bin/bash\n# old why\nexit 0\n" });
-  const head = commitIn(ghRepo, `${main}^{tree}`, { [hook]: "#!/bin/bash\n# a better why\nexit 0\n" }, main);
+  const hook = "hooks/work-guard.ts";
+  const main = seedGithub({ [hook]: "// old why\nprocess.exit(0);\n" });
+  const head = commitIn(ghRepo, `${main}^{tree}`, { [hook]: "// a better why\nprocess.exit(0);\n" }, main);
   git([`--git-dir=${ghRepo}`, "update-ref", "refs/pull/77/head", head]);
   pr77([{ filename: hook }], [review(head, "opus-light")], head);
   const r = status();
@@ -677,7 +677,7 @@ test("#1429: review status fetches the head on every PR, so a text-only protecte
   expect(r.log).toContain(`+${head}:refs/pr/head`);
   // A code line in the same file: opus, so the opus-light review no longer passes.
   rmSync(log, { force: true });
-  const code = commitIn(ghRepo, `${main}^{tree}`, { [hook]: "#!/bin/bash\n# old why\nexit 1\n" }, main);
+  const code = commitIn(ghRepo, `${main}^{tree}`, { [hook]: "// old why\nprocess.exit(1);\n" }, main);
   git([`--git-dir=${ghRepo}`, "update-ref", "refs/pull/77/head", code]);
   pr77([{ filename: hook }], [review(code, "opus-light")], code);
   const refused = status();

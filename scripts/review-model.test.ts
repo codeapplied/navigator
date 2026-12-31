@@ -303,9 +303,15 @@ test("#1429 (Q-1429-2): a text-only edit in a protected file is prose strings or
   expect(textOnlyEdit("scripts/review-comment.ts", ts, "// why, said better\n\n// and more\nconst a = 1;\nexport const b = a; // keep\n")).toBe(true);
   expect(textOnlyEdit("scripts/review-comment.ts", ts, ts.replace("// keep", "// kept"))).toBe(false); // a trailing comment is on a code line
   expect(textOnlyEdit("scripts/review-comment.ts", ts, ts.replace("a = 1", "a = 2"))).toBe(false);
-  const sh = "#!/bin/bash\n# why\nexec gh \"$@\"\n";
-  expect(textOnlyEdit("scripts/vm/gh-app", sh, sh.replace("# why", "# why, said better"))).toBe(true);
-  expect(textOnlyEdit("scripts/vm/gh-app", sh, sh.replace("#!/bin/bash", "#!/bin/sh"))).toBe(false);
+  // TypeScript with a backtick or a line ending in a backslash: a // line there may be inside a string (review of PR #1440).
+  expect(textOnlyEdit("hooks/a.ts", "const s = `a\n// x\nb`;\n", "const s = `a\n// y\nb`;\n")).toBe(false);
+  expect(textOnlyEdit("hooks/a.ts", "const s = \"a\\\n// x\";\n", "const s = \"a\\\n// y\";\n")).toBe(false);
+  // Shell scripts are never text-only (review of PR #1440, findings 1 and 2): a # line after a backslash ends the command,
+  // and one inside a heredoc is data. On the real gh-app first line, a reworded comment still picks the full review.
+  const sh = "#!/usr/bin/env -S -i PATH=/usr/bin:/bin LANG=C.UTF-8 /bin/bash --noprofile --norc\n# why\nexec gh \\\n  --repo x \"$@\"\n";
+  expect(textOnlyEdit("scripts/vm/gh-app", sh, sh.replace("# why", "# why, said better"))).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", sh, sh.replace("exec gh \\\n", "exec gh \\\n# note\n"))).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", "#!/bin/sh\n# a\nx\n", "#!/bin/sh\n# b\nx\n")).toBe(false);
   // A sudoers file: its # lines can be rules (#include, a user by number), so it is never text-only; a script with
   // no sh or bash shebang is not either; /// in TypeScript is a directive.
   const sudo = "# who may run gh-app\nnavi ALL=(navi-keys) NOPASSWD: /usr/local/lib/navi-keys/gh-app\n";
@@ -318,15 +324,16 @@ test("#1429 (Q-1429-2): a text-only edit in a protected file is prose strings or
   expect(textOnlyEdit("rules/safe-execution.md", "a\n", "b\n")).toBe(false);
   expect(textOnlyEdit(".claude/agents/yaarjoy-navi-pr-check.md", "a\n", "b\n")).toBe(false);
   expect(textOnlyEdit("hooks/x.sh", null, sh)).toBe(false);
-  expect(textOnlyEdit("hooks/x.sh", sh, "other")).toBe(false);
+  expect(textOnlyEdit("hooks/x.ts", "other", "other")).toBe(false); // a link both sides: no text to compare
+  expect(textOnlyEdit("hooks/x.ts", "x;\n", "other")).toBe(false);
   expect(textOnlyEdit("hooks/x.sh", sh, sh)).toBe(false);
 });
 
 test("#1429: textOnlyFiles reads protected files at the head and base; a head this clone lacks makes none text-only", () => {
-  const texts: Record<string, string> = { "base:hooks/a.sh": "#!/bin/sh\n# a\nx\n", "H:hooks/a.sh": "#!/bin/sh\n# b\nx\n", "base:hooks/b.sh": "x\n", "H:hooks/b.sh": "y\n", "base:x.ts": "1", "H:x.ts": "2" };
+  const texts: Record<string, string> = { "base:hooks/a.ts": "// a\nx;\n", "H:hooks/a.ts": "// b\nx;\n", "base:hooks/b.ts": "x;\n", "H:hooks/b.ts": "y;\n", "base:x.ts": "1", "H:x.ts": "2" };
   const show: Show = (rev, f) => texts[`${rev}:${f}`] ?? null;
-  expect(textOnlyFiles(["hooks/a.sh", "hooks/b.sh", "x.ts"], "H", show, "base", () => true)).toEqual(["hooks/a.sh"]);
-  expect(textOnlyFiles(["hooks/a.sh"], "H", show, "base", () => false)).toEqual([]);
+  expect(textOnlyFiles(["hooks/a.ts", "hooks/b.ts", "x.ts"], "H", show, "base", () => true)).toEqual(["hooks/a.ts"]);
+  expect(textOnlyFiles(["hooks/a.ts"], "H", show, "base", () => false)).toEqual([]);
 });
 
 test("#1429: a protected PR whose every protected file is text-only picks opus-light; one code line keeps opus", () => {

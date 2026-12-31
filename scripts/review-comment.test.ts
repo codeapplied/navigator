@@ -1,6 +1,6 @@
 import { afterAll, test, expect } from "bun:test";
 import { join } from "node:path";
-import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport, stamp as stamp4, TIERS, fixTier } from "./review-comment";
+import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport, stamp as stamp4, TIERS, fixTier, mergeBase } from "./review-comment";
 import { boxes, parseChoice, status } from "./choices";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -741,6 +741,10 @@ function lightRuns(B: string, H: string): string {
       { type: "assistant", timestamp: last, agentId: id, isSidechain: true, message: { role: "assistant", model, content: [{ type: "text", text: "(cut)" }] } },
     ].map((l) => JSON.stringify(l)).join("\n") + "\n");
   };
+  // Claude Code writes this beside a forked /code-review run (verbatim from run a9698dae4e7273d67).
+  const forked = (id: string) => writeFileSync(join(dir, `agent-${id}.forked-skill.json`), JSON.stringify({ skillName: "code-review", attributionName: "code-review", originalCwd: "/home/joy/navigator/.claude/worktrees/issue-1428-reviewer-test", launchAllowedTools: [], launchDisallowedTools: [], heldNoRules: true, effort: "high" }) + "\n");
+  forked("cr0branch");
+  forked("cr1range");
   const cr: [string, string, string, string] = ["2026-12-30T23:52:16.140Z", "2026-12-31T00:12:24.550Z", "2026-12-31T00:12:26.166Z", "2026-12-31T00:12:51.047Z"];
   run("cr0branch", CR_META, "Review target: `rt-1395`", cr, "claude-sonnet-5-5");
   run("cr1range", CR_META, `Review target: \`${B}..${H}\``, cr, "claude-sonnet-5-5");
@@ -773,11 +777,41 @@ test("#1429: a light review needs /code-review on the PR's range and the spec fi
   expect(!full.ok && full.why).toContain("the code finder and the checker");
 });
 
-test("#1429: only Claude Code's bundled /code-review at high counts as the light review's code half", () => {
+test("#1429: only Claude Code's bundled /code-review at high counts, read from the skill file it writes (review of PR #1440, finding 5)", () => {
   const meta = { agentType: "general-purpose", isBuiltIn: true, name: "code-review", description: "/code-review high 1111..2222" };
-  expect(isCodeReview(meta)).toBe(true);
-  expect(isCodeReview({ ...meta, description: "/code-review medium 1111..2222" })).toBe(false);
-  expect(isCodeReview({ ...meta, isBuiltIn: false })).toBe(false);
-  expect(isCodeReview({ ...meta, name: "other" })).toBe(false);
-  expect(isCodeReview({ ...meta, agentType: "Explore" })).toBe(false);
+  const forked = { skillName: "code-review", effort: "high" };
+  expect(isCodeReview(meta, forked)).toBe(true);
+  expect(isCodeReview(meta, { ...forked, effort: "medium" })).toBe(false);
+  expect(isCodeReview(meta, null)).toBe(false); // a plain Agent call labelled like it: no skill file
+  expect(isCodeReview({ ...meta, isBuiltIn: false }, forked)).toBe(false);
+  expect(isCodeReview({ ...meta, agentType: "Explore" }, forked)).toBe(false);
+  // In a folder: the labelled look-alike is skipped, and a Haiku helper started during the real run makes it a slip.
+  const B = "1".repeat(40), H = "2".repeat(40);
+  const dir = lightRuns(B, H);
+  rmSync(join(dir, "agent-cr1range.forked-skill.json"));
+  expect(readRuns(dir, [], 1429).some((r) => r.id === "cr1range")).toBe(false);
+  const dir2 = lightRuns(B, H);
+  writeFileSync(join(dir2, "agent-helper1.meta.json"), JSON.stringify({ agentType: "general-purpose", isBuiltIn: true, spawnDepth: 2, finished: true }) + "\n");
+  writeFileSync(join(dir2, "agent-helper1.jsonl"), JSON.stringify({ type: "assistant", timestamp: "2026-12-31T00:12:30.000Z", message: { role: "assistant", model: "claude-haiku-5-5", content: [] } }) + "\n");
+  const slip = runsCheck(readRuns(dir2, [], 1429), 1429, H, "light", undefined, B);
+  expect(!slip.ok && slip.why).toContain("ran on claude-haiku-5-5");
+});
+
+test("#1429 (review of PR #1440, finding 1): build reads a light review's merge base in the PR's own checkout", () => {
+  const g = (dir: string, ...a: string[]) => {
+    const r = Bun.spawnSync(["git", "-C", dir, ...a], { env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
+    return r.stdout.toString().trim();
+  };
+  // A second repo standing in for claude-config: its head is in no other clone.
+  const other = temp();
+  g(other, "init", "-q");
+  g(other, "commit", "-q", "--allow-empty", "-m", "main");
+  const base = g(other, "rev-parse", "HEAD");
+  g(other, "update-ref", "refs/remotes/origin/main", base);
+  g(other, "commit", "-q", "--allow-empty", "-m", "the PR");
+  const head = g(other, "rev-parse", "HEAD");
+  expect(mergeBase(head, other)).toBe(base);
+  const lone = temp();
+  g(lone, "init", "-q");
+  expect(() => mergeBase(head, lone)).toThrow(`can't read the merge base of origin/main and ${head} in ${lone}`);
 });

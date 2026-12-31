@@ -15,7 +15,7 @@
 //                                                                       the PR head it was posted on
 // Only the last line of a comment is read as a marker, so a marker quoted in a finding's diff never counts.
 //
-// Run: bun scripts/review-comment.ts build <pr> --head <sha> --tier <light|opus-light|opus> [--base <earlier reviewed head>] --what "<what the PR does>" < report.md
+// Run: bun scripts/review-comment.ts build <pr> --head <sha> --tier <light|opus-light|opus> [--base <earlier reviewed head>] [--repo <the PR's checkout>] --what "<what the PR does>" < report.md
 //      bun scripts/review-comment.ts check < comment.md            (exit 1 and the missing parts)
 //      bun scripts/review-comment.ts stamp <pr> --head <sha> "<n> fixed <commit>" "<n> kept <reason>" "<n> chose <option>" ...
 //      bun scripts/review-comment.ts gate <pr> <head> <tier> < bodies.json  (tier: review-model.ts's verdict word; the
@@ -359,6 +359,14 @@ export function gate(pr: number, head: string, tier: Tier, bodies: string[]): Ga
   return { ok: true, links, note };
 }
 
+// The merge base of origin/main and a head, read in a checkout; stops loudly when git can't give one.
+export function mergeBase(head: string, dir: string): string {
+  const mb = Bun.spawnSync(["git", "-C", dir, "merge-base", "origin/main", sha(head)]);
+  const out = mb.stdout.toString().trim();
+  if (mb.exitCode !== 0 || !SHA.test(out)) throw new Error(`can't read the merge base of origin/main and ${head} in ${dir}: ${mb.stderr.toString().trim() || out}`);
+  return out;
+}
+
 const istDate = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 const opt = (args: string[], name: string) => {
   const i = args.indexOf(name);
@@ -379,13 +387,9 @@ if (import.meta.main) {
       if (missing.length) throw new Error(`the built comment misses: ${missing.join("; ")}`);
       // The typed tier, checked against the reviewer runs Claude Code saved for this PR and head (#1407).
       const skipped: string[] = [];
-      // A full light review's /code-review read the range from the PR's merge base (#1429): git gives it.
-      let start: string | undefined;
-      if (tier === "light" && !opt(args, "--base")) {
-        const mb = Bun.spawnSync(["git", "merge-base", "origin/main", head]);
-        if (mb.exitCode !== 0) throw new Error(`can't read the merge base of origin/main and ${head}: ${mb.stderr.toString().trim()}`);
-        start = mb.stdout.toString().trim();
-      }
+      // A full light review's /code-review read the range from the PR's merge base (#1429), read by git in the PR's own
+      // checkout: --repo, default this folder (a claude-config PR: its ~/claude-wt worktree, review of PR #1440, finding 1).
+      const start = tier === "light" && !opt(args, "--base") ? mergeBase(head, opt(args, "--repo") ?? ".") : undefined;
       const runs = runsCheck(runsDirs().flatMap((d) => readRuns(d, skipped, pr)), pr, head, tierOf(tier), opt(args, "--base"), start);
       const skips = skipped.length ? `; skipped: ${skipped.join("; ")}` : "";
       if (!runs.ok) throw new Error(runs.why + skips);

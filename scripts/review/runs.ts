@@ -34,11 +34,17 @@ export const CODE = "yaarjoy-navi-pr-review";
 export const SPEC = "yaarjoy-navi-pr-spec-review";
 export const CHECK = "yaarjoy-navi-pr-check";
 // The light review's code half (#1428 D4, #1429): Claude Code's bundled /code-review, run at high, the level #1428
-// measured. It saves as a general-purpose run named code-review; its brief opens with the target it was given.
+// measured. It saves as a built-in general-purpose run; beside it Claude Code writes agent-<id>.forked-skill.json,
+// {"skillName":"code-review",...,"effort":"high"}, which the chat's own Agent call can't set, unlike a run's name and
+// description (review of PR #1440, finding 5). Its brief opens with the target it was given. Any run Claude Code saves
+// one level deeper (spawnDepth 2 or more) that starts while it runs counts as its helper: its replies' models join it.
 export const CODE_REVIEW = "code-review";
 const LABEL: Record<string, string> = { [CODE]: "the code finder", [SPEC]: "the spec finder", [CHECK]: "the checker", [CODE_REVIEW]: "/code-review" };
-export const isCodeReview = (meta: any) => meta?.agentType === "general-purpose" && meta?.isBuiltIn === true &&
-  meta?.name === "code-review" && typeof meta?.description === "string" && /^\/code-review high /.test(meta.description);
+export const isCodeReview = (meta: any, forked: any) => meta?.agentType === "general-purpose" && meta?.isBuiltIn === true &&
+  forked?.skillName === "code-review" && forked?.effort === "high";
+const readJson = (path: string): any => {
+  try { return JSON.parse(readFileSync(path, "utf8")); } catch { return null; }
+};
 
 // The finders each tier runs, before its checker (docs/agents/issue-rules.md, Review tiers: spec runs the spec finder
 // and the checker, on Sonnet; sonnet and opus run both finders and the checker on that model).
@@ -85,6 +91,7 @@ export function lineOf(lines: any[]): Line | null {
 export function readRuns(dir: string, skipped: string[] = [], pr?: number): Run[] {
   if (!existsSync(dir)) fail(`no saved reviewer runs: ${dir} is missing, so the review's agents can't be checked`);
   const runs: Run[] = [];
+  const helpers: { start: number; models: string[] }[] = [];
   for (const f of readdirSync(dir).sort()) {
     const m = f.match(/^agent-([A-Za-z0-9]+)\.meta\.json$/);
     if (!m) continue;
@@ -94,8 +101,14 @@ export function readRuns(dir: string, skipped: string[] = [], pr?: number): Run[
     } catch {
       fail(`can't read ${join(dir, f)}: it may be a reviewer run of this round`);
     }
-    if (isCodeReview(meta)) meta.agentType = CODE_REVIEW;
-    else if (![CODE, SPEC, CHECK].includes(meta?.agentType)) continue;
+    if (isCodeReview(meta, readJson(join(dir, `agent-${m[1]}.forked-skill.json`)))) meta.agentType = CODE_REVIEW;
+    else if (Number(meta?.spawnDepth) >= 2) {
+      // A helper some run started: its first time and its models, read loosely (an unreadable one gives none).
+      const rows = existsSync(join(dir, `agent-${m[1]}.jsonl`)) ? readFileSync(join(dir, `agent-${m[1]}.jsonl`), "utf8").split("\n").flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }) : [];
+      const t = rows.map((l) => Date.parse(l?.timestamp)).filter((x) => !Number.isNaN(x));
+      helpers.push({ start: t.length ? Math.min(...t) : NaN, models: rows.filter((l) => l?.type === "assistant").map((l) => String(l?.message?.model ?? "")) });
+      continue;
+    } else if (![CODE, SPEC, CHECK].includes(meta?.agentType)) continue;
     const jsonl = join(dir, `agent-${m[1]}.jsonl`);
     const what = `${LABEL[meta.agentType]} run ${m[1]}`;
     const writing = meta.finished !== true;
@@ -146,6 +159,9 @@ export function readRuns(dir: string, skipped: string[] = [], pr?: number): Run[
     const models = lines.filter((l) => l?.type === "assistant").map((l) => String(l?.message?.model ?? ""));
     runs.push({ id: m[1], type: meta.agentType, finished: meta.finished === true, models, line: lineOf(lines), start: brief, end: cut && !writing ? Math.max(...times, statSync(jsonl).mtimeMs) : Math.max(...times), ...(cut && !writing && { cutOff: jsonl }) });
   }
+  // A /code-review run's helpers: any deeper run that started while it ran, or whose start can't be read, answers for it.
+  for (const r of runs.filter((x) => x.type === CODE_REVIEW))
+    for (const h of helpers) if (Number.isNaN(h.start) || (h.start >= r.start && h.start <= r.end)) r.models.push(...(h.models.length ? h.models : ["unreadable helper"]));
   return runs;
 }
 
