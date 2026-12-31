@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, mixed, textOnlyEdit, textOnlyFiles, SHELL_TEXT_ONLY, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
+import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, mixed, textOnlyEdit, textOnlyFiles, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
 
 const RULE = "/home/joy/.claude/rules/safe-execution.md";
 
@@ -298,20 +298,22 @@ test("#1429 (Q-1429-2): a text-only edit in a protected file is prose strings or
   const o = JSON.parse(head); o.autoMode.soft_deny = ["x"];
   expect(textOnlyEdit("settings.json", base, JSON.stringify(o))).toBe(false);
   expect(textOnlyEdit("settings.json", base, head + "}")).toBe(false); // JSON that doesn't parse
-  // Scripts: whole comment lines and blank lines only.
-  const ts = "// why\nconst a = 1;\nexport const b = a; // keep\n";
-  expect(textOnlyEdit("scripts/review-comment.ts", ts, "// why, said better\n\n// and more\nconst a = 1;\nexport const b = a; // keep\n")).toBe(true);
-  expect(textOnlyEdit("scripts/review-comment.ts", ts, ts.replace("// keep", "// kept"))).toBe(false); // a trailing comment is on a code line
-  expect(textOnlyEdit("scripts/review-comment.ts", ts, ts.replace("a = 1", "a = 2"))).toBe(false);
+  // Shell scripts: whole # comment lines and blank lines only, bash's parser agreeing.
+  const s0 = "#!/bin/bash\n# why\na=1\necho \"$a\" # keep\n";
+  expect(textOnlyEdit("hooks/x.sh", s0, "#!/bin/bash\n# why, said better\n\n# and more\na=1\necho \"$a\" # keep\n")).toBe(true);
+  expect(textOnlyEdit("hooks/x.sh", s0, s0.replace("# keep", "# kept"))).toBe(false); // a trailing comment is on a code line
+  expect(textOnlyEdit("hooks/x.sh", s0, s0.replace("a=1", "a=2"))).toBe(false);
+  // TypeScript never (#1441).
+  expect(textOnlyEdit("scripts/review-comment.ts", "// why\nconst a = 1;\n", "// why, said better\nconst a = 1;\n")).toBe(false);
   // TypeScript with a backtick or a line ending in a backslash: a // line there may be inside a string (review of PR #1440).
   expect(textOnlyEdit("hooks/a.ts", "const s = `a\n// x\nb`;\n", "const s = `a\n// y\nb`;\n")).toBe(false);
   expect(textOnlyEdit("hooks/a.ts", "const s = \"a\\\n// x\";\n", "const s = \"a\\\n// y\";\n")).toBe(false);
-  // Shell scripts are never text-only (review of PR #1440, findings 1 and 2): a # line after a backslash ends the command,
-  // and one inside a heredoc is data. On the real gh-app first line, a reworded comment still picks the full review.
+  // Shell scripts by bash's own parser (PR #1440 round 2, finding 5, "B"): on the real gh-app first line a reworded
+  // comment is text-only; a # line after a backslash ends the command, so it is code.
   const sh = "#!/usr/bin/env -S -i PATH=/usr/bin:/bin LANG=C.UTF-8 /bin/bash --noprofile --norc\n# why\nexec gh \\\n  --repo x \"$@\"\n";
-  expect(textOnlyEdit("scripts/vm/gh-app", sh, sh.replace("# why", "# why, said better"))).toBe(false);
+  expect(textOnlyEdit("scripts/vm/gh-app", sh, sh.replace("# why", "# why, said better"))).toBe(true);
   expect(textOnlyEdit("hooks/x.sh", sh, sh.replace("exec gh \\\n", "exec gh \\\n# note\n"))).toBe(false);
-  expect(textOnlyEdit("hooks/x.sh", "#!/bin/sh\n# a\nx\n", "#!/bin/sh\n# b\nx\n")).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", "#!/bin/sh\n# a\nx\n", "#!/bin/sh\n# b\nx\n")).toBe(true);
   // A sudoers file: its # lines can be rules (#include, a user by number), so it is never text-only; a script with
   // no sh or bash shebang is not either; /// in TypeScript is a directive.
   const sudo = "# who may run gh-app\nnavi ALL=(navi-keys) NOPASSWD: /usr/local/lib/navi-keys/gh-app\n";
@@ -330,10 +332,10 @@ test("#1429 (Q-1429-2): a text-only edit in a protected file is prose strings or
 });
 
 test("#1429: textOnlyFiles reads protected files at the head and base; a head this clone lacks makes none text-only", () => {
-  const texts: Record<string, string> = { "base:hooks/a.ts": "// a\nx;\n", "H:hooks/a.ts": "// b\nx;\n", "base:hooks/b.ts": "x;\n", "H:hooks/b.ts": "y;\n", "base:x.ts": "1", "H:x.ts": "2" };
+  const texts: Record<string, string> = { "base:hooks/a.sh": "#!/bin/sh\n# a\nx\n", "H:hooks/a.sh": "#!/bin/sh\n# b\nx\n", "base:hooks/b.sh": "#!/bin/sh\nx\n", "H:hooks/b.sh": "#!/bin/sh\ny\n", "base:x.ts": "1", "H:x.ts": "2" };
   const show: Show = (rev, f) => texts[`${rev}:${f}`] ?? null;
-  expect(textOnlyFiles(["hooks/a.ts", "hooks/b.ts", "x.ts"], "H", show, "base", () => true)).toEqual(["hooks/a.ts"]);
-  expect(textOnlyFiles(["hooks/a.ts"], "H", show, "base", () => false)).toEqual([]);
+  expect(textOnlyFiles(["hooks/a.sh", "hooks/b.sh", "x.ts"], "H", show, "base", () => true)).toEqual(["hooks/a.sh"]);
+  expect(textOnlyFiles(["hooks/a.sh"], "H", show, "base", () => false)).toEqual([]);
 });
 
 test("#1429: a protected PR whose every protected file is text-only picks opus-light; one code line keeps opus", () => {
@@ -353,19 +355,30 @@ test("#1429: text-only is judged by the language's parser and the comment lines;
   expect(textOnlyEdit("hooks/a.ts", "const x: number = 1;\n", "const x: string = 1 as any;\n")).toBe(false);
   expect(textOnlyEdit("hooks/a.ts", "export const x = 1;\n", "import \"./evil\";\nexport const x = 1;\n")).toBe(false);
   expect(textOnlyEdit("hooks/a.ts", "if (", "if ( // x")).toBe(false); // a copy that doesn't parse
-  // A backtick elsewhere in the file no longer stops a real comment edit.
-  expect(textOnlyEdit("hooks/a.ts", "const s = `x`;\n// why\n", "const s = `x`;\n// why, better\n")).toBe(true);
-  // Shell, with shell scripts switched on: the real gh-app's comment rewording passes; each shell hole is refused.
+  // TypeScript is never text-only (#1441): the parser at hand, Bun's transpiler, runs a PR's macros.
+  expect(textOnlyEdit("hooks/a.ts", "// why\nconst a = 1;\n", "// why, better\nconst a = 1;\n")).toBe(false);
+  // Shell (the job seeker's "B", round 2 finding 5): the real gh-app's comment rewording passes; each shell hole is refused.
   const real = readFileSync(join(import.meta.dir, "vm/gh-app"), "utf8");
   const lines = real.split("\n");
   const at = lines.findIndex((l) => /^\s*# \S/.test(l) && l.length > 20);
   lines[at] = lines[at].replace("# ", "# (reworded) ");
-  expect(textOnlyEdit("scripts/vm/gh-app", real, lines.join("\n"), true)).toBe(true);
-  expect(textOnlyEdit("scripts/vm/gh-app", real, lines.join("\n"))).toBe(SHELL_TEXT_ONLY);
+  expect(textOnlyEdit("scripts/vm/gh-app", real, lines.join("\n"))).toBe(true);
   const sh = GHAPP + "# why\nexec gh \\\n  --repo x \"$@\"\n";
-  expect(textOnlyEdit("hooks/x.sh", sh, sh.replace("exec gh \\\n", "exec gh \\\n# note\n"), true)).toBe(false);
-  expect(textOnlyEdit("hooks/x.sh", GHAPP + "cat >f <<'EOF'\nok\nEOF\n", GHAPP + "cat >f <<'EOF'\nok\n#1000 ALL=(ALL) NOPASSWD: ALL\nEOF\n", true)).toBe(false);
-  expect(textOnlyEdit("hooks/x.sh", GHAPP + "x=\"a\nb\"\n", GHAPP + "x=\"a\n# b\nb\"\n", true)).toBe(false);
-  expect(textOnlyEdit("hooks/x.sh", GHAPP + "if then\n", GHAPP + "# x\nif then\n", true)).toBe(false); // a script that doesn't parse
-  expect(textOnlyEdit("hooks/x.py", "#!/usr/bin/python3\n# a\nx\n", "#!/usr/bin/python3\n# b\nx\n", true)).toBe(false); // not sh or bash
+  expect(textOnlyEdit("hooks/x.sh", sh, sh.replace("exec gh \\\n", "exec gh \\\n# note\n"))).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", GHAPP + "cat >f <<'EOF'\nok\nEOF\n", GHAPP + "cat >f <<'EOF'\nok\n#1000 ALL=(ALL) NOPASSWD: ALL\nEOF\n")).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", GHAPP + "x=\"a\nb\"\n", GHAPP + "x=\"a\n# b\nb\"\n")).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", GHAPP + "if then\n", GHAPP + "# x\nif then\n")).toBe(false); // a script that doesn't parse
+  expect(textOnlyEdit("hooks/x.py", "#!/usr/bin/python3\n# a\nx\n", "#!/usr/bin/python3\n# b\nx\n")).toBe(false); // not sh or bash
+});
+
+test("#1441: a PR's text never runs while the text-only check reads it (a Bun macro import writes no file)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "navigator-macro-"));
+  const marker = join(dir, "ran");
+  writeFileSync(join(dir, "m.ts"), `export function m() { Bun.write(${JSON.stringify(marker)}, "x"); return 1; }\n`);
+  const evil = `import { m } from ${JSON.stringify(join(dir, "m.ts"))} with { type: "macro" };\nexport const x = m();\n`;
+  expect(textOnlyEdit("hooks/a.ts", `// a\n${evil}`, `// b\n${evil}`)).toBe(false);
+  expect(textOnlyFiles(["hooks/a.ts"], "H", (rev) => (rev === "H" ? `// b\n${evil}` : `// a\n${evil}`), "base", () => true)).toEqual([]);
+  Bun.sleepSync(300);
+  expect(existsSync(marker)).toBe(false);
+  rmSync(dir, { recursive: true, force: true });
 });
