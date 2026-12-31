@@ -722,13 +722,36 @@ test("#1429: the tier order, lightest first; a review passes for any tier at or 
   expect(fixTier("light")).toBe("light");
 });
 
-// #1429: the light review's runs, trimmed from real #1428 test runs (session 0fe09173): /code-review on rt-1395, saved
-// once with its real branch-name target and once with the brief's first line changed to the range form; the spec
-// finder's PR #1395 run, its review line changed to PR #1429's.
+// #1429: the light review's runs, cut down from real #1428 test runs (session 0fe09173), kept here rather than in a
+// fixtures folder so PR 1 holds only protected files and their tests: the metas are verbatim, each run keeps its
+// first line's, brief's and replies' times and models. /code-review on rt-1395 twice, once with its real branch-name
+// target and once with the brief's first line changed to the range form; the spec finder's PR #1395 run, its review
+// line changed to PR #1429's.
+const CR_META = { agentType: "general-purpose", isBuiltIn: true, description: "/code-review high rt-1395", name: "code-review", spawnDepth: 1, requestShape: "background", requestNonInteractive: true, model: "claude-sonnet-5-5", modelNotNamed: true, pickedEffortModel: "claude-opus-5-5", finished: true };
+const SPEC_META = { agentType: "yaarjoy-navi-pr-spec-review", isBuiltIn: false, launchedOnNamedModel: true, description: "Candidate c spec finder on 1395", toolUseId: "toolu_01SWFb7LqxmEbyMEHr49AvFJ", spawnDepth: 1, requestShape: "background", requestNonInteractive: true, model: "opus", pickedEffortModel: "claude-opus-5-5", finished: true };
+function lightRuns(B: string, H: string): string {
+  const dir = temp();
+  const run = (id: string, meta: object, brief: string, times: [string, string, string, string], model: string) => {
+    writeFileSync(join(dir, `agent-${id}.meta.json`), JSON.stringify(meta) + "\n");
+    const [first, user, reply, last] = times;
+    writeFileSync(join(dir, `agent-${id}.jsonl`), [
+      { type: "attachment", timestamp: first, agentId: id, isSidechain: true },
+      { type: "user", timestamp: user, agentId: id, isSidechain: true, message: { role: "user", content: `${brief}\n\nIf that target is a branch, tag, commit or range that is not checked out here, read it in place through git` } },
+      { type: "assistant", timestamp: reply, agentId: id, isSidechain: true, message: { role: "assistant", model, content: [{ type: "text", text: "(cut)" }] } },
+      { type: "assistant", timestamp: last, agentId: id, isSidechain: true, message: { role: "assistant", model, content: [{ type: "text", text: "(cut)" }] } },
+    ].map((l) => JSON.stringify(l)).join("\n") + "\n");
+  };
+  const cr: [string, string, string, string] = ["2026-12-30T23:52:16.140Z", "2026-12-31T00:12:24.550Z", "2026-12-31T00:12:26.166Z", "2026-12-31T00:12:51.047Z"];
+  run("cr0branch", CR_META, "Review target: `rt-1395`", cr, "claude-sonnet-5-5");
+  run("cr1range", CR_META, `Review target: \`${B}..${H}\``, cr, "claude-sonnet-5-5");
+  run("spec1light", SPEC_META, `review: PR #1429 head ${H} full`, ["2026-12-30T23:52:16.140Z", "2026-12-31T00:12:24.386Z", "2026-12-31T00:12:26.588Z", "2026-12-31T00:13:06.244Z"], "claude-opus-5-5");
+  return dir;
+}
+
 test("#1429: a light review needs /code-review on the PR's range and the spec finder, no checker", () => {
   const B = "1".repeat(40), H = "2".repeat(40), OTHER = "3".repeat(40);
   const skipped: string[] = [];
-  const runs = readRuns(join(FIX, "runs-light"), skipped, 1429);
+  const runs = readRuns(lightRuns(B, H), skipped, 1429);
   expect(skipped).toEqual([]);
   expect(runs.map((r) => [r.id, r.type]).sort()).toEqual([["cr0branch", "code-review"], ["cr1range", "code-review"], ["spec1light", SPEC]]);
   expect(runs.find((r) => r.id === "cr0branch")!.line).toBeNull(); // a branch name binds no range (#1428's slip)
