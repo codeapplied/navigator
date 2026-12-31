@@ -33,17 +33,26 @@ import type { Tier } from "../review-comment";
 export const CODE = "yaarjoy-navi-pr-review";
 export const SPEC = "yaarjoy-navi-pr-spec-review";
 export const CHECK = "yaarjoy-navi-pr-check";
-const LABEL: Record<string, string> = { [CODE]: "the code finder", [SPEC]: "the spec finder", [CHECK]: "the checker" };
+// The light review's code half (#1428 D4, #1429): Claude Code's bundled /code-review, run at high, the level #1428
+// measured. It saves as a general-purpose run named code-review; its brief opens with the target it was given.
+export const CODE_REVIEW = "code-review";
+const LABEL: Record<string, string> = { [CODE]: "the code finder", [SPEC]: "the spec finder", [CHECK]: "the checker", [CODE_REVIEW]: "/code-review" };
+export const isCodeReview = (meta: any) => meta?.agentType === "general-purpose" && meta?.isBuiltIn === true &&
+  meta?.name === "code-review" && typeof meta?.description === "string" && /^\/code-review high /.test(meta.description);
 
 // The finders each tier runs, before its checker (docs/agents/issue-rules.md, Review tiers: spec runs the spec finder
 // and the checker, on Sonnet; sonnet and opus run both finders and the checker on that model).
-const FINDERS: Record<Tier, string[]> = { spec: [SPEC], sonnet: [CODE, SPEC], opus: [CODE, SPEC] };
-const TIER_FAMILY: Record<Tier, string> = { spec: "sonnet", sonnet: "sonnet", opus: "opus" };
+// light: /code-review and the spec finder; opus-light: both our finders on Opus. Neither runs a checker (#1428 D4,
+// #1425 D8, Q-1429-1 "A": the main chat joins the finds and drops none).
+const FINDERS: Record<Tier, string[]> = { spec: [SPEC], light: [CODE_REVIEW, SPEC], sonnet: [CODE, SPEC], "opus-light": [CODE, SPEC], opus: [CODE, SPEC] };
+const TIER_FAMILY: Record<Tier, string> = { spec: "sonnet", light: "sonnet", sonnet: "sonnet", "opus-light": "opus", opus: "opus" };
+export const CHECKED: Record<Tier, boolean> = { spec: true, light: false, sonnet: true, "opus-light": false, opus: true };
 const FAMILIES = ["haiku", "sonnet", "opus"]; // lightest first
 
 // line: the brief's review line, read; null when the brief doesn't open with one. start: the brief's time; end: the
 // last line's time, in ms.
-export type Line = { pr: number; head: string; base?: string };
+// A /code-review run's line names no PR (pr null) and always a base: the start of the range it read.
+export type Line = { pr: number | null; head: string; base?: string };
 export type Run = { id: string; type: string; finished: boolean; models: string[]; line: Line | null; start: number; end: number; cutOff?: string };
 
 const fail = (why: string): never => {
@@ -51,12 +60,19 @@ const fail = (why: string): never => {
 };
 
 const REVIEW_LINE = /^review: PR #([1-9]\d*) head ([0-9a-f]{40}) (?:full|base ([0-9a-f]{40}))$/;
+// /code-review's brief opens with its target; the light review gives it a range of two full commit ids (#1429): the
+// merge base and the head on a full review, the reviewed head and the new head on a fix review. One commit id would
+// review only that commit (#1428's slip).
+const TARGET_LINE = /^Review target: `([0-9a-f]{40})\.\.([0-9a-f]{40})`$/;
 
 // The brief: the first "user" line's text (a string, or text parts). Its first line is the review line.
 export function lineOf(lines: any[]): Line | null {
   const c = lines.find((l) => l?.type === "user")?.message?.content;
   const text = typeof c === "string" ? c : Array.isArray(c) ? c.map((p) => (typeof p?.text === "string" ? p.text : "")).join("\n") : "";
-  const m = text.split("\n")[0].trim().match(REVIEW_LINE);
+  const first = text.split("\n")[0].trim();
+  const t = first.match(TARGET_LINE);
+  if (t) return { pr: null, head: t[2], base: t[1] };
+  const m = first.match(REVIEW_LINE);
   return m ? { pr: Number(m[1]), head: m[2], ...(m[3] && { base: m[3] }) } : null;
 }
 
@@ -78,7 +94,8 @@ export function readRuns(dir: string, skipped: string[] = [], pr?: number): Run[
     } catch {
       fail(`can't read ${join(dir, f)}: it may be a reviewer run of this round`);
     }
-    if (![CODE, SPEC, CHECK].includes(meta?.agentType)) continue;
+    if (isCodeReview(meta)) meta.agentType = CODE_REVIEW;
+    else if (![CODE, SPEC, CHECK].includes(meta?.agentType)) continue;
     const jsonl = join(dir, `agent-${m[1]}.jsonl`);
     const what = `${LABEL[meta.agentType]} run ${m[1]}`;
     const writing = meta.finished !== true;
@@ -145,9 +162,12 @@ export function mayBeLineOf(cut: string, pr?: number): boolean {
   return false;
 }
 
-// The runs whose review line names this PR, this head, and full (no base) or this base.
-export function roundOf(runs: Run[], pr: number, head: string, base?: string): Run[] {
-  return runs.filter((r) => r.line && r.line.pr === pr && r.line.head === head && r.line.base === base);
+// The runs whose review line names this PR, this head, and full (no base) or this base. A /code-review run names no
+// PR: it counts by its range, from the base on a fix review, or from `start` (the PR's merge base) on a full one.
+export function roundOf(runs: Run[], pr: number, head: string, base?: string, start?: string): Run[] {
+  return runs.filter((r) => r.line && r.line.head === head && (r.type === CODE_REVIEW
+    ? r.line.pr === null && r.line.base === (base ?? start)
+    : r.line.pr === pr && r.line.base === base));
 }
 
 const familyOf = (model: string) => model.match(/^claude-(haiku|sonnet|opus)-/)?.[1];
@@ -158,12 +178,17 @@ export type RunsCheck = { ok: true; note: string } | { ok: false; why: string };
 // heavier one, and so does the checker. The checker must also have started after every run of each finder in the
 // round had ended, and the newest run of each finder, and of the checker, must be a good one: the checker judged
 // the newest finder reports, and its own newest report is the one posted. Every run that falls short is named.
-export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, base?: string): RunsCheck {
-  const round = roundOf(runs, pr, head, base);
+// The light tiers run no checker (CHECKED): there the newest run of each finder must be good, and that is all.
+// `start`: the PR's merge base, which a full light review's /code-review range must start from (build passes it).
+export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, base?: string, start?: string): RunsCheck {
+  if (FINDERS[tier].includes(CODE_REVIEW) && !base && !start)
+    return { ok: false, why: `the ${tier} review of PR #${pr} at ${head.slice(0, 7)} needs the merge base its /code-review range starts from, and none was given` };
+  const round = roundOf(runs, pr, head, base, start);
   const at = `PR #${pr} at ${head.slice(0, 7)}${base ? ` (a fix review from ${base.slice(0, 7)})` : " (a full review)"}`;
   const line = `review: PR #${pr} head ${head} ${base ? `base ${base}` : "full"}`;
+  const target = FINDERS[tier].includes(CODE_REVIEW) ? ` (\`/code-review high ${base ?? start}..${head}\` for /code-review)` : "";
   if (!round.length)
-    return { ok: false, why: `no saved reviewer run of ${at}: each brief must open with the line '${line}' (docs/agents/github.md, Review), then run the ${tier} review` };
+    return { ok: false, why: `no saved reviewer run of ${at}: each brief must open with the line '${line}'${target} (docs/agents/github.md, Review), then run the ${tier} review` };
   const need = FAMILIES.indexOf(TIER_FAMILY[tier]);
   const slips: string[] = [];
   const good: Run[] = [];
@@ -187,14 +212,15 @@ export function runsCheck(runs: Run[], pr: number, head: string, tier: Tier, bas
   const named = (rs: Run[]) => rs.map((r) => `${LABEL[r.type]} ${r.id} on ${r.models[0]}`).join(", ");
   const ran = slips.length ? ` (${slips.join("; ")})` : "";
   const finders = FINDERS[tier];
-  const missing = [...finders, CHECK].filter((t) => !good.some((r) => r.type === t));
+  const missing = [...finders, ...(CHECKED[tier] ? [CHECK] : [])].filter((t) => !good.some((r) => r.type === t));
   if (missing.length)
     return { ok: false, why: `the ${tier} review of ${at} needs ${missing.map((t) => LABEL[t]).join(" and ")} on ${TIER_FAMILY[tier]} or heavier, finished, and the saved runs show none${ran}: run it again on the ${tier} tier's model` };
   // The checker judges the finders' newest reports, so it must start after every finder run has ended.
   const newest = finders.map((t) => round.filter((r) => r.type === t).sort((a, b) => b.end - a.end)[0]);
   const stale = newest.filter((r) => !good.includes(r));
   if (stale.length)
-    return { ok: false, why: `the newest run of ${stale.map((r) => `${LABEL[r.type]} (${r.id})`).join(" and ")} in the ${tier} review of ${at} is not a good one${ran}, and the checker judged that report: run that finder again on the ${tier} tier's model, then the checker` };
+    return { ok: false, why: `the newest run of ${stale.map((r) => `${LABEL[r.type]} (${r.id})`).join(" and ")} in the ${tier} review of ${at} is not a good one${ran}, and ${CHECKED[tier] ? "the checker judged that report: run that finder again on the " + tier + " tier's model, then the checker" : "its report is the one joined: run that finder again on the " + tier + " tier's model"}` };
+  if (!CHECKED[tier]) return { ok: true, note: `runs checked for the ${tier} review of ${at}: ${named(newest)}${slips.length ? `; redone after a slip: ${slips.join("; ")}` : ""}` };
   const ended = Math.max(...newest.map((r) => r.end));
   const c = round.filter((r) => r.type === CHECK).sort((a, b) => b.start - a.start)[0];
   if (!good.includes(c))

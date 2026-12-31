@@ -379,7 +379,14 @@ if (import.meta.main) {
       if (missing.length) throw new Error(`the built comment misses: ${missing.join("; ")}`);
       // The typed tier, checked against the reviewer runs Claude Code saved for this PR and head (#1407).
       const skipped: string[] = [];
-      const runs = runsCheck(runsDirs().flatMap((d) => readRuns(d, skipped, pr)), pr, head, tierOf(tier), opt(args, "--base"));
+      // A full light review's /code-review read the range from the PR's merge base (#1429): git gives it.
+      let start: string | undefined;
+      if (tier === "light" && !opt(args, "--base")) {
+        const mb = Bun.spawnSync(["git", "merge-base", "origin/main", head]);
+        if (mb.exitCode !== 0) throw new Error(`can't read the merge base of origin/main and ${head}: ${mb.stderr.toString().trim()}`);
+        start = mb.stdout.toString().trim();
+      }
+      const runs = runsCheck(runsDirs().flatMap((d) => readRuns(d, skipped, pr)), pr, head, tierOf(tier), opt(args, "--base"), start);
       const skips = skipped.length ? `; skipped: ${skipped.join("; ")}` : "";
       if (!runs.ok) throw new Error(runs.why + skips);
       console.error(runs.note + skips);

@@ -4,7 +4,7 @@ import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport
 import { boxes, parseChoice, status } from "./choices";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { CHECK, CODE, lineOf, readRuns, roundOf, runsCheck, runsDirs, SPEC, type Run } from "./review/runs";
+import { CHECK, CODE, isCodeReview, lineOf, readRuns, roundOf, runsCheck, runsDirs, SPEC, type Run } from "./review/runs";
 
 // #1407: trimmed copies of real saved reviewer runs (the meta file, the first user line, one assistant line).
 // PR #1406's full review at d1edc72 ran all three agents on Opus; PR #1402's at a293e51 ran them on Sonnet.
@@ -720,4 +720,41 @@ test("#1429: the tier order, lightest first; a review passes for any tier at or 
   expect(gate(536, H, [at("spec")], "light").ok).toBe(false);
   expect(fixTier("opus")).toBe("opus-light");
   expect(fixTier("light")).toBe("light");
+});
+
+// #1429: the light review's runs, trimmed from real #1428 test runs (session 0fe09173): /code-review on rt-1395, saved
+// once with its real branch-name target and once with the brief's first line changed to the range form; the spec
+// finder's PR #1395 run, its review line changed to PR #1429's.
+test("#1429: a light review needs /code-review on the PR's range and the spec finder, no checker", () => {
+  const B = "1".repeat(40), H = "2".repeat(40), OTHER = "3".repeat(40);
+  const skipped: string[] = [];
+  const runs = readRuns(join(FIX, "runs-light"), skipped, 1429);
+  expect(skipped).toEqual([]);
+  expect(runs.map((r) => [r.id, r.type]).sort()).toEqual([["cr0branch", "code-review"], ["cr1range", "code-review"], ["spec1light", SPEC]]);
+  expect(runs.find((r) => r.id === "cr0branch")!.line).toBeNull(); // a branch name binds no range (#1428's slip)
+  expect(runs.find((r) => r.id === "cr1range")!.line).toEqual({ pr: null, head: H, base: B });
+  expect(runs.find((r) => r.id === "cr1range")!.models).toContain("claude-sonnet-5-5");
+  const ok = runsCheck(runs, 1429, H, "light", undefined, B);
+  expect(ok).toMatchObject({ ok: true });
+  expect(ok.ok && ok.note).toContain("/code-review cr1range on claude-sonnet-5-5");
+  // no merge base given, or another one: the /code-review run is not this round's
+  expect(runsCheck(runs, 1429, H, "light")).toMatchObject({ ok: false });
+  const wrong = runsCheck(runs, 1429, H, "light", undefined, OTHER);
+  expect(!wrong.ok && wrong.why).toContain("needs /code-review on sonnet or heavier");
+  // a fix review from B: the spec finder's line says full, so it is not that round's
+  const fix = runsCheck(runs, 1429, H, "light", B);
+  expect(!fix.ok && fix.why).toContain("needs the spec finder");
+  // opus-light needs our code finder, not /code-review; the full tiers still need the checker
+  expect(runsCheck(runs, 1429, H, "opus-light")).toMatchObject({ ok: false });
+  const full = runsCheck(runs, 1429, H, "sonnet");
+  expect(!full.ok && full.why).toContain("the code finder and the checker");
+});
+
+test("#1429: only Claude Code's bundled /code-review at high counts as the light review's code half", () => {
+  const meta = { agentType: "general-purpose", isBuiltIn: true, name: "code-review", description: "/code-review high 1111..2222" };
+  expect(isCodeReview(meta)).toBe(true);
+  expect(isCodeReview({ ...meta, description: "/code-review medium 1111..2222" })).toBe(false);
+  expect(isCodeReview({ ...meta, isBuiltIn: false })).toBe(false);
+  expect(isCodeReview({ ...meta, name: "other" })).toBe(false);
+  expect(isCodeReview({ ...meta, agentType: "Explore" })).toBe(false);
 });
