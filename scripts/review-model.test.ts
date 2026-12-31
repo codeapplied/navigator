@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
+import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, mixed, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
 
 const RULE = "/home/joy/.claude/rules/safe-execution.md";
 
@@ -272,4 +272,18 @@ test("#1427: safe-execution.md is a protected place, in navigator and claude-con
   expect(pickModel([".claude/rules/safe-execution.md"])).toStartWith("opus: touches the ask-before-acting rule");
   expect(pickModel(["rules/mail.md"])).toStartWith("skip: ");
   expect(pickModel(["docs/rules/safe-execution.md"])).not.toStartWith("opus: ");
+});
+
+test("#1429: a protected file ships with only protected files and their own tests; anything else is a mixed PR", () => {
+  // Real past PRs: claude-config #95 mixed settings.json with skills; #1435 mixed review-model.ts with ship.
+  expect(mixed(["settings.json", "skills/yaarjoy-git/SKILL.md", "lavish.md"])).toEqual({ risky: ["settings.json"], plain: ["skills/yaarjoy-git/SKILL.md", "lavish.md"] });
+  expect(mixed(["scripts/review-model.ts", "scripts/review-model.test.ts", "scripts/vm/ship", "scripts/vm/ship.test.ts"]))
+    .toEqual({ risky: ["scripts/review-model.ts"], plain: ["scripts/vm/ship", "scripts/vm/ship.test.ts"] });
+  // Protected files together, each with its test (a script with no extension too): not mixed.
+  expect(mixed(["scripts/review-model.ts", "scripts/review-model.test.ts", "scripts/review-comment.ts", "scripts/review-comment.test.ts", "scripts/review/runs.ts"])).toBeNull();
+  expect(mixed(["scripts/vm/gh-app", "scripts/vm/gh-app.test.ts"])).toBeNull();
+  // A test whose script is not in the PR, or not protected, is plain.
+  expect(mixed(["scripts/review-model.ts", "scripts/review-comment.test.ts"])).toEqual({ risky: ["scripts/review-model.ts"], plain: ["scripts/review-comment.test.ts"] });
+  expect(mixed(["scripts/vm/ship", "scripts/vm/ship.test.ts"])).toBeNull();
+  expect(mixed([])).toBeNull();
 });

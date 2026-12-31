@@ -126,6 +126,21 @@ export function pickModel(files: string[], added: string[] = [], grants: string[
   return `skip: ${kinds.join(", ")} only`;
 }
 
+// A protected file ships alone, in its own PR, with the full review; the rest gets the light one (#1425 D7, #1429).
+// Protected files may share a PR with each other and with their own tests (`x.test.ts` beside `x.ts` or `x`), since a
+// script split from its test can't be tested: Claude's reading of "holds only that file" (#1429). Returns null when the
+// PR is not mixed, else the two lists, so ship open can name the files to split out.
+export const isRisky = (f: string) => RISKY.some((p) => p.match(f));
+const testOf = (t: string, files: string[]) => {
+  const m = t.match(/^(.+)\.test\.ts$/);
+  return !!m && files.some((f) => isRisky(f) && (f === `${m[1]}.ts` || f === m[1]));
+};
+export function mixed(files: string[]): { risky: string[]; plain: string[] } | null {
+  const risky = files.filter(isRisky);
+  const plain = files.filter((f) => !isRisky(f) && !testOf(f, files));
+  return risky.length && plain.length ? { risky, plain } : null;
+}
+
 // The places a rule's two lines name, in their own words.
 export function rulePlaces(rule: string): string[] {
   return ["A protected change", "A root-owned change"].flatMap((name) => {
@@ -197,6 +212,17 @@ function gitNames(...filter: string[]): string[] {
 }
 
 if (import.meta.main) {
+  // `--mixed [file ...]`: prints `mixed: ...` and exits 1 when protected and plain files share the PR (ship open, #1429).
+  if (Bun.argv[2] === "--mixed") {
+    const given = Bun.argv.slice(3).filter((a) => a !== "--");
+    const m = mixed(given.length ? given : gitNames());
+    if (m) {
+      console.log(`mixed: protected ${m.risky.join(", ")} with plain ${m.plain.join(", ")}`);
+      process.exit(1);
+    }
+    console.log("not mixed");
+    process.exit(0);
+  }
   let { files, added, head } = parseArgs(Bun.argv.slice(2));
   if (files.length === 0) {
     files = gitNames();
