@@ -87,7 +87,8 @@ exit 0`);
 fake("slug", `echo claims-are`);
 // The gates' helpers (#1326): each prints what a file in $dir holds and exits with the code in its -rc file.
 fake("tests", `echo "tests $*" >> "${log}"; cat "${f("tests-out")}" 2>/dev/null; exit $(cat "${f("tests-rc")}" 2>/dev/null || echo 0)`);
-fake("review-model", `echo "review-model $*" >> "${log}"; cat "${f("verdict")}"`);
+// --mixed (#1429): "not mixed" unless the test writes a mixed-out file; logged as mixed-check, apart from the verdict reads.
+fake("review-model", `if [ "$1" = --mixed ]; then echo "mixed-check $*" >> "${log}"; [ -f "${f("mixed-out")}" ] && { cat "${f("mixed-out")}"; exit 1; }; echo "not mixed"; exit 0; fi; echo "review-model $*" >> "${log}"; cat "${f("verdict")}"`);
 fake("boxes", `echo "boxes $*" >> "${log}"; cat "${f("boxes-out")}" 2>/dev/null; exit $(cat "${f("boxes-rc")}" 2>/dev/null || echo 0)`);
 fake("change-map", `echo "change-map $*" >> "${log}"; cat "${f("map-out")}" 2>/dev/null || echo "| file | row |"; exit $(cat "${f("map-rc")}" 2>/dev/null || echo 0)`);
 fake("drift", `echo "drift $*" >> "${log}"; cat "${f("drift-out")}" 2>/dev/null; exit $(cat "${f("drift-rc")}" 2>/dev/null || echo 0)`);
@@ -105,7 +106,7 @@ function run(args: string[], extra: Record<string, string> = {}) {
 const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => l.trim()) : []);
 
 beforeEach(() => {
-  for (const n of ["why-fail", "head-name", "calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-added", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc", "no-head", "old-helper", "posted-head"]) rmSync(f(n), { force: true });
+  for (const n of ["why-fail", "head-name", "calls.log", "fail", "fail-out", "lock", "closing", "subs", "draft", "mergeable", "pr-open", "pr-body", "drop-pr", "ref-sha", "heads", "remotes", "refs", "retargeted", "needs-retarget", "not-ancestor", "pr-files", "pr-renames", "pr-added", "pr-count", "compare", "pr-comments", "changed", "tests-out", "tests-rc", "boxes-out", "boxes-rc", "map-out", "map-rc", "closing-after", "drift-out", "drift-rc", "no-head", "old-helper", "posted-head", "mixed-out"]) rmSync(f(n), { force: true });
   rmSync(f("gitdir"), { recursive: true, force: true });
   Bun.spawnSync(["mkdir", "-p", f("gitdir")]);
   writeFileSync(f("origin"), "https://github.com/codeapplied/navigator.git\n");
@@ -1476,4 +1477,27 @@ test("note (review code-9): where auto-merge is off and the PR merged at once, i
   expect(r.out).toContain("PR #77 is merged (auto-merge is off here)");
   expect(r.out).not.toContain("GitHub merges it once the checks pass");
   rmSync(r0.root, { recursive: true, force: true });
+});
+
+test("open (#1429): a protected file with plain files is refused before the tests and the push, naming the files to split out", () => {
+  // The real picker, on claude-config PR #95's files (settings.json with skills and lavish.md).
+  writeFileSync(f("changed"), "settings.json\nskills/yaarjoy-git/SKILL.md\nlavish.md\n");
+  const r = run(["open", "382"], { SHIP_REVIEW_MODEL: REVIEW_MODEL_REAL });
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("ship: FAILED at mixed PR: protected settings.json with plain skills/yaarjoy-git/SKILL.md, lavish.md");
+  expect(calls().some((l) => l.startsWith("tests ") || l.includes("git push"))).toBe(false);
+  // Protected files with their own tests go on.
+  rmSync(f("calls.log"));
+  writeFileSync(f("changed"), "scripts/review-model.ts\nscripts/review-model.test.ts\nscripts/review/runs.ts\n");
+  expect(run(["open", "382"], { SHIP_REVIEW_MODEL: REVIEW_MODEL_REAL }).code).toBe(0);
+  expect(calls().some((l) => l.includes("git push"))).toBe(true);
+});
+
+test("open (#1429): a mixed-check answer that is neither 'not mixed' nor 'mixed:' stops loudly", () => {
+  writeFileSync(f("changed"), "scripts/vm/ship\n");
+  writeFileSync(f("mixed-out"), "error: something broke\n");
+  const r = run(["open", "382"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("ship: FAILED at read the review verdict: error: something broke");
+  expect(calls().some((l) => l.includes("git push"))).toBe(false);
 });

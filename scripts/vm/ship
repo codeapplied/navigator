@@ -139,6 +139,7 @@ open_pr() {
   [ -z "$noissue" ] || body+="Small change: no issue (docs/agents/issue-rules.md, Small changes). The change map goes below; the why is in the commit body."$'\n'
   [ -z "$note" ] || body+=$'\n'"$note"$'\n'
 
+  check_mixed "$branch"
   check_tests "$branch"
   step "push $branch"
   # claude-config's branch lives in the shared repo behind ~/.claude, so the clone name 'claude-config' finds it from a ~/claude-wt worktree too.
@@ -283,6 +284,17 @@ $bad  Two ways out for each: close it first, or move it out as a follow-up (gh-a
 }
 
 # The tests the change touches must be green before anything is pushed (#1326 D20; 23 pushes reached GitHub red).
+# A protected file ships alone with the full review; the rest of a batch gets the light one (#1425 D7, #1429).
+# Both repos: claude-config holds most protected places (hooks, settings). A renamed file counts at its old place too.
+check_mixed() { # <branch>
+  local files out; files=$($GIT diff --name-only --no-renames "origin/main...$1" 2>&1) || fail "read the changes" "$files"
+  [ -n "$files" ] || return 0
+  # shellcheck disable=SC2086
+  out=$($REVIEW_MODEL --mixed -- $files 2>&1) && return 0
+  [[ "$out" == mixed:* ]] || fail "read the review verdict" "$out"
+  fail "mixed PR" "${out#mixed: }. A protected file ships alone, with its own tests, in its own PR (#1425 D7): move the plain files to another branch, then run ship open again"
+}
+
 check_tests() { # <branch>
   [ "$repo" = navigator ] || return 0
   local files rc; files=$($GIT diff --name-only "origin/main...$1" 2>&1) || fail "read the changes" "$files"
