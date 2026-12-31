@@ -1,6 +1,6 @@
 import { afterAll, test, expect } from "bun:test";
 import { join } from "node:path";
-import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport, stamp as stamp4 } from "./review-comment";
+import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport, stamp as stamp4, TIERS, fixTier } from "./review-comment";
 import { boxes, parseChoice, status } from "./choices";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -264,7 +264,7 @@ test("gate on PR #1383's real comments: the old format binds no commit; with its
   expect(gate(1383, H, [marked, real[1]], "opus")).toMatchObject({ ok: true, links: [] });
   // #1339's line with no tier (before #1397) still reads as a review, so the gate says why it no longer counts
   const untiered = `${real[0]}\n\n<!-- review pr=1383 head=${H} hold=none -->`;
-  expect(check(untiered)).toContain("tier=<spec|sonnet|opus> on the review line");
+  expect(check(untiered)).toContain("tier=<spec|light|sonnet|opus-light|opus> on the review line");
   const g = gate(1383, H, [untiered, real[1]], "spec");
   expect(!g.ok && g.why).toBe("the review at 0123456 names no tier (its line is from before #1397), so it can't show it ran the spec review this PR needs: run a full spec review of the head");
 });
@@ -284,8 +284,8 @@ test("gate (#1397): a review lighter than the PR's tier is refused, the same tie
   expect(gate(536, H, [at("opus")], "spec")).toMatchObject({ ok: true });
   // a newer, heavier review of the same head replaces a light one
   expect(gate(536, H, [at("spec"), at("opus")], "opus")).toMatchObject({ ok: true });
-  expect(() => gate(536, H, [at("opus")], "skip" as Tier)).toThrow("spec, sonnet or opus");
-  expect(() => build(536, "x", [], date, H, undefined, "haiku" as Tier)).toThrow("spec, sonnet or opus");
+  expect(() => gate(536, H, [at("opus")], "skip" as Tier)).toThrow("spec, light, sonnet, opus-light, opus");
+  expect(() => build(536, "x", [], date, H, undefined, "haiku" as Tier)).toThrow("spec, light, sonnet, opus-light, opus");
 });
 
 test("gate (#1397): every link of a fix-review chain must meet the tier, the full review as well as each fix review", () => {
@@ -293,7 +293,15 @@ test("gate (#1397): every link of a fix-review chain must meet the tier, the ful
   const fix = (tier: Tier) => build(536, "x", [], date, H2, H, tier);
   expect(gate(536, H2, [full("opus"), fix("opus")], "opus")).toMatchObject({ ok: true, links: [[H, H2]] });
   const lightFix = gate(536, H2, [full("opus"), fix("sonnet")], "opus");
-  expect(!lightFix.ok && lightFix.why).toBe("the review at fedcba9 ran the sonnet tier, but PR #536's files need opus: run a full opus review of the head");
+  expect(!lightFix.ok && lightFix.why).toBe("the fix review at fedcba9 ran the sonnet tier, but PR #536's files need opus-light on a fix review (opus on the full one): run a full opus review of the head");
+  // #1429 (#1425 D9): a fix review runs the light reviewer, opus-light on a protected PR; the full one still runs opus
+  expect(gate(536, H2, [full("opus"), fix("opus-light")], "opus")).toMatchObject({ ok: true, links: [[H, H2]] });
+  const lightOnFull = gate(536, H2, [full("opus-light"), fix("opus-light")], "opus");
+  expect(!lightOnFull.ok && lightOnFull.why).toBe("the earlier review at 0123456 ran the opus-light tier, but PR #536's files need opus: run a full opus review of the head");
+  expect(gate(536, H2, [full("light"), fix("light")], "light")).toMatchObject({ ok: true });
+  expect(gate(536, H2, [full("opus-light"), fix("opus-light")], "opus-light")).toMatchObject({ ok: true });
+  const sonnetLight = gate(536, H2, [full("opus-light"), fix("light")], "opus-light");
+  expect(!sonnetLight.ok && sonnetLight.why).toContain("ran the light tier, but PR #536's files need opus-light on a fix review");
   // the fix commits made the PR heavier (a protected file): the earlier, lighter full review no longer stands
   const lightFull = gate(536, H2, [full("sonnet"), fix("opus")], "opus");
   expect(!lightFull.ok && lightFull.why).toBe("the earlier review at 0123456 ran the sonnet tier, but PR #536's files need opus: run a full opus review of the head");
@@ -330,7 +338,7 @@ test("the stamp ends with its line; the command line takes --head anywhere and g
   expect(run(H, [build(536, "x", [], date)], "skip").exitCode).toBe(2);
   const bt = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--what", "x"], { stdin: Buffer.from("review: no findings"), env: runsHome("runs-pr-1406") });
   expect(bt.exitCode).toBe(2);
-  expect(bt.stderr.toString()).toContain("--tier <spec|sonnet|opus>");
+  expect(bt.stderr.toString()).toContain("--tier <light|opus-light|opus>");
   const bo = Bun.spawnSync(["bun", script, "build", "1406", "--head", D1406, "--tier", "opus", "--what", "x"], { stdin: Buffer.from("review: no findings"), env: runsHome("runs-pr-1406") });
   expect(bo.stdout.toString().trim().split("\n").pop()).toBe(`<!-- review pr=1406 head=${D1406} tier=opus hold=none -->`);
 });
@@ -698,4 +706,18 @@ test("runs (fix review of PR #1419, round 2): which finished cut-off runs are sk
   const later = new Date("2026-12-29T12:00:00Z");
   utimesSync(join(dir, "agent-v1.jsonl"), later, later);
   expect(readRuns(dir).find((r) => r.id === "v1")?.end).toBe(later.getTime());
+});
+
+test("#1429: the tier order, lightest first; a review passes for any tier at or below its own", () => {
+  expect([...TIERS]).toEqual(["spec", "light", "sonnet", "opus-light", "opus"]);
+  const at = (tier: Tier) => build(536, "x", [], date, H, undefined, tier);
+  expect(markerOf(at("opus-light"))).toMatchObject({ kind: "review", tier: "opus-light" });
+  expect(markerOf(at("light"))).toMatchObject({ kind: "review", tier: "light" });
+  expect(gate(536, H, [at("light")], "light")).toMatchObject({ ok: true });
+  expect(gate(536, H, [at("sonnet")], "light")).toMatchObject({ ok: true }); // a full sonnet review covers light
+  expect(gate(536, H, [at("light")], "opus-light").ok).toBe(false);
+  expect(gate(536, H, [at("opus-light")], "opus").ok).toBe(false);
+  expect(gate(536, H, [at("spec")], "light").ok).toBe(false);
+  expect(fixTier("opus")).toBe("opus-light");
+  expect(fixTier("light")).toBe("light");
 });
