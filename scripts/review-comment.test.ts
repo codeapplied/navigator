@@ -2,7 +2,7 @@ import { afterAll, test, expect } from "bun:test";
 import { join } from "node:path";
 import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport, stamp as stamp4, TIERS, fixTier, mergeBase } from "./review-comment";
 import { boxes, parseChoice, status } from "./choices";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { CHECK, CODE, isCodeReview, lineOf, readRuns, roundOf, runsCheck, runsDirs, SPEC, type Run } from "./review/runs";
 
@@ -785,16 +785,16 @@ test("#1429: only Claude Code's bundled /code-review at high counts, read from t
   expect(isCodeReview(meta, null)).toBe(false); // a plain Agent call labelled like it: no skill file
   expect(isCodeReview({ ...meta, isBuiltIn: false }, forked)).toBe(false);
   expect(isCodeReview({ ...meta, agentType: "Explore" }, forked)).toBe(false);
-  // In a folder: the labelled look-alike is skipped, and a Haiku helper started during the real run makes it a slip.
+  // In a folder: the labelled look-alike with no skill file is skipped.
   const B = "1".repeat(40), H = "2".repeat(40);
   const dir = lightRuns(B, H);
   rmSync(join(dir, "agent-cr1range.forked-skill.json"));
   expect(readRuns(dir, [], 1429).some((r) => r.id === "cr1range")).toBe(false);
+  // A reviewer started one level deeper still counts (PR #1440 round 2, finding 4).
   const dir2 = lightRuns(B, H);
-  writeFileSync(join(dir2, "agent-helper1.meta.json"), JSON.stringify({ agentType: "general-purpose", isBuiltIn: true, spawnDepth: 2, finished: true }) + "\n");
-  writeFileSync(join(dir2, "agent-helper1.jsonl"), JSON.stringify({ type: "assistant", timestamp: "2026-12-31T00:12:30.000Z", message: { role: "assistant", model: "claude-haiku-5-5", content: [] } }) + "\n");
-  const slip = runsCheck(readRuns(dir2, [], 1429), 1429, H, "light", undefined, B);
-  expect(!slip.ok && slip.why).toContain("ran on claude-haiku-5-5");
+  const specMeta = JSON.parse(readFileSync(join(dir2, "agent-spec1light.meta.json"), "utf8"));
+  writeFileSync(join(dir2, "agent-spec1light.meta.json"), JSON.stringify({ ...specMeta, spawnDepth: 2 }) + "\n");
+  expect(runsCheck(readRuns(dir2, [], 1429), 1429, H, "light", undefined, B)).toMatchObject({ ok: true });
 });
 
 test("#1429 (review of PR #1440, finding 1): build reads a light review's merge base in the PR's own checkout", () => {

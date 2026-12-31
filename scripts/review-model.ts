@@ -137,14 +137,29 @@ export function pickModel(files: string[], added: string[] = [], grants: string[
 
 // A text-only edit in a protected file (#1425 D8, the job seeker's Q-1429-2 "A": "only prose strings or comment lines
 // change") gets the light shape on Opus. Claude's reading, fail closed (#1429): a settings file whose JSON differs only
-// in autoMode.environment, the prose list; a TypeScript file whose lines differ only in whole `//` comment lines and
-// blank lines, when neither copy holds a backtick (a template string can span lines and hold a `//` line) or a line
-// ending in a backslash (a string carried on). Any other file kind is never text-only: a shell script, since a `#`
-// line after a backslash ends a command and one inside a heredoc is data (review of PR #1440, finding 2); a sudoers
-// file, whose `#include` lines are rules; markdown in a protected place (safe-execution.md, the review agents), whose
-// words are the power (#1427 D5). A copy that can't be read at the head or the base, a new or deleted file, a link
-// or submodule ("other"), or JSON that doesn't parse is not text-only.
-export function textOnlyEdit(file: string, before: string | null | "other", after: string | null | "other"): boolean {
+// in autoMode.environment, the prose list; or a script where two checks both pass (review of PR #1440, rounds 1 and 2,
+// after three rounds of holes in a line-by-line comment check). (1) The language's own parser prints the same code for
+// both copies: Bun's built-in transpiler for TypeScript, `bash --pretty-print` (bash 5.2 or later; it parses and runs
+// nothing) for a script whose first line, at both ends, is a sh or bash shebang. A parser sees what a line filter can't:
+// a block comment a `//` line closes, a lone CR or U+2028 ending a comment, a `//` line inside a template string, a `#`
+// line after a backslash or inside a heredoc or a multi-line string. (2) The lines that are not whole comment lines
+// are the same, so a change the parser erases (a type, an unused import) still counts as code. A parse error on either
+// copy is not text-only. Shell scripts join only while SHELL_TEXT_ONLY is on (PR #1440 round 2, finding 5, the job
+// seeker's choice). Any other file kind is never text-only: a sudoers file, whose `#include` lines are rules; markdown
+// in a protected place (safe-execution.md, the review agents), whose words are the power (#1427 D5). A copy that can't
+// be read at the head or the base, a new or deleted file, a link or submodule ("other"), or JSON that doesn't parse is
+// not text-only.
+export const SHELL_TEXT_ONLY = false;
+const SHEBANG = /^#!\s*\/(usr\/)?bin\/((ba)?sh|env\s+(-\S+\s+|\S+=\S*\s+)*(\/(usr\/)?bin\/)?(ba)?sh)(\s|$)/;
+const transpiler = new Bun.Transpiler({ loader: "ts" });
+const parsed: Record<"ts" | "sh", (t: string) => string | null> = {
+  ts: (t) => { try { return transpiler.transformSync(t); } catch { return null; } },
+  sh: (t) => {
+    const r = Bun.spawnSync(["bash", "--pretty-print"], { stdin: Buffer.from(t), stdout: "pipe", stderr: "pipe", env: { PATH: "/usr/bin:/bin" } });
+    return r.exitCode === 0 ? r.stdout.toString() : null;
+  },
+};
+export function textOnlyEdit(file: string, before: string | null | "other", after: string | null | "other", shell = SHELL_TEXT_ONLY): boolean {
   if (before === null || after === null || before === "other" || after === "other" || before === after) return false;
   if (/(^|\/)(managed-)?settings(\.local)?\.json$/.test(file)) {
     const prose = (t: string) => {
@@ -154,11 +169,13 @@ export function textOnlyEdit(file: string, before: string | null | "other", afte
     };
     try { return prose(before) === prose(after); } catch { return false; }
   }
-  if (!/\.ts$/.test(file)) return false;
-  const lines = (t: string) => t.replace(/\r\n/g, "\n").split("\n");
-  if ([before, after].some((t) => t.includes("`") || lines(t).some((l) => /\\$/.test(l)))) return false;
-  // `///` is a directive, so it counts as code.
-  const code = (t: string) => lines(t).filter((l) => l.trim() && !/^\s*\/\/(?!\/)/.test(l)).join("\n");
+  const kind = /\.ts$/.test(file) ? "ts" : shell && SHEBANG.test(before) && SHEBANG.test(after) ? "sh" : null;
+  if (!kind) return false;
+  const a = parsed[kind](before), b = parsed[kind](after);
+  if (a === null || b === null || a !== b) return false;
+  // `///` in TypeScript and `#!` in a script are directives, so they count as code.
+  const comment = kind === "ts" ? /^\s*\/\/(?!\/)/ : /^\s*#(?!!)/;
+  const code = (t: string) => t.split(/\r\n|\r|\n|\u2028|\u2029/).filter((l) => l.trim() && !comment.test(l)).join("\n");
   return code(before) === code(after);
 }
 

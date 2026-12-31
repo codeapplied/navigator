@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, mixed, textOnlyEdit, textOnlyFiles, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
+import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, mixed, textOnlyEdit, textOnlyFiles, SHELL_TEXT_ONLY, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
 
 const RULE = "/home/joy/.claude/rules/safe-execution.md";
 
@@ -341,4 +341,31 @@ test("#1429: a protected PR whose every protected file is text-only picks opus-l
   expect(pickModel(["settings.json", "hooks/a.sh"], [], [], ["settings.json"])).toMatch(/^opus: touches/);
   expect(pickModel(["scripts/review-model.ts", "scripts/review-model.test.ts"], [], [], ["scripts/review-model.ts"])).toMatch(/^opus-light:/);
   expect(pickModel(["scripts/vm/ship"], [], [], ["scripts/vm/ship"])).toBe("light: no protected place touched");
+});
+
+// PR #1440 rounds 1 and 2: every hole found in the line-by-line check, now judged by each language's own parser.
+test("#1429: text-only is judged by the language's parser and the comment lines; every hole found in review is refused", () => {
+  const GHAPP = "#!/usr/bin/env -S -i PATH=/usr/bin:/bin LANG=C.UTF-8 /bin/bash --noprofile --norc\n";
+  // TypeScript: a // line closing a block comment, a lone CR, U+2028, a // line in a template, a type or import change.
+  expect(textOnlyEdit("hooks/a.ts", "/*\nrunDanger();\n/* */\n", "/*\n// */\nrunDanger();\n/* */\n")).toBe(false);
+  expect(textOnlyEdit("hooks/a.ts", "// why\nexport {}\n", "// why\rrunDanger();\nexport {}\n")).toBe(false);
+  expect(textOnlyEdit("hooks/a.ts", "// why\nexport {}\n", "// why\u2028runDanger();\nexport {}\n")).toBe(false);
+  expect(textOnlyEdit("hooks/a.ts", "const x: number = 1;\n", "const x: string = 1 as any;\n")).toBe(false);
+  expect(textOnlyEdit("hooks/a.ts", "export const x = 1;\n", "import \"./evil\";\nexport const x = 1;\n")).toBe(false);
+  expect(textOnlyEdit("hooks/a.ts", "if (", "if ( // x")).toBe(false); // a copy that doesn't parse
+  // A backtick elsewhere in the file no longer stops a real comment edit.
+  expect(textOnlyEdit("hooks/a.ts", "const s = `x`;\n// why\n", "const s = `x`;\n// why, better\n")).toBe(true);
+  // Shell, with shell scripts switched on: the real gh-app's comment rewording passes; each shell hole is refused.
+  const real = readFileSync(join(import.meta.dir, "vm/gh-app"), "utf8");
+  const lines = real.split("\n");
+  const at = lines.findIndex((l) => /^\s*# \S/.test(l) && l.length > 20);
+  lines[at] = lines[at].replace("# ", "# (reworded) ");
+  expect(textOnlyEdit("scripts/vm/gh-app", real, lines.join("\n"), true)).toBe(true);
+  expect(textOnlyEdit("scripts/vm/gh-app", real, lines.join("\n"))).toBe(SHELL_TEXT_ONLY);
+  const sh = GHAPP + "# why\nexec gh \\\n  --repo x \"$@\"\n";
+  expect(textOnlyEdit("hooks/x.sh", sh, sh.replace("exec gh \\\n", "exec gh \\\n# note\n"), true)).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", GHAPP + "cat >f <<'EOF'\nok\nEOF\n", GHAPP + "cat >f <<'EOF'\nok\n#1000 ALL=(ALL) NOPASSWD: ALL\nEOF\n", true)).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", GHAPP + "x=\"a\nb\"\n", GHAPP + "x=\"a\n# b\nb\"\n", true)).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", GHAPP + "if then\n", GHAPP + "# x\nif then\n", true)).toBe(false); // a script that doesn't parse
+  expect(textOnlyEdit("hooks/x.py", "#!/usr/bin/python3\n# a\nx\n", "#!/usr/bin/python3\n# b\nx\n", true)).toBe(false); // not sh or bash
 });
