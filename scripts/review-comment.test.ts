@@ -1,10 +1,10 @@
 import { afterAll, test, expect } from "bun:test";
 import { join } from "node:path";
-import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport, stamp as stamp4 } from "./review-comment";
+import { build as build6, check, gate as gate4, markerOf, optionsOf, parseReport, stamp as stamp4, TIERS, fixTier, mergeBase } from "./review-comment";
 import { boxes, parseChoice, status } from "./choices";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { CHECK, CODE, lineOf, readRuns, roundOf, runsCheck, runsDirs, SPEC, type Run } from "./review/runs";
+import { CHECK, CODE, isCodeReview, lineOf, readRuns, roundOf, runsCheck, runsDirs, SPEC, type Run } from "./review/runs";
 
 // #1407: trimmed copies of real saved reviewer runs (the meta file, the first user line, one assistant line).
 // PR #1406's full review at d1edc72 ran all three agents on Opus; PR #1402's at a293e51 ran them on Sonnet.
@@ -264,7 +264,7 @@ test("gate on PR #1383's real comments: the old format binds no commit; with its
   expect(gate(1383, H, [marked, real[1]], "opus")).toMatchObject({ ok: true, links: [] });
   // #1339's line with no tier (before #1397) still reads as a review, so the gate says why it no longer counts
   const untiered = `${real[0]}\n\n<!-- review pr=1383 head=${H} hold=none -->`;
-  expect(check(untiered)).toContain("tier=<spec|sonnet|opus> on the review line");
+  expect(check(untiered)).toContain("tier=<spec|light|sonnet|opus-light|opus> on the review line");
   const g = gate(1383, H, [untiered, real[1]], "spec");
   expect(!g.ok && g.why).toBe("the review at 0123456 names no tier (its line is from before #1397), so it can't show it ran the spec review this PR needs: run a full spec review of the head");
 });
@@ -284,8 +284,8 @@ test("gate (#1397): a review lighter than the PR's tier is refused, the same tie
   expect(gate(536, H, [at("opus")], "spec")).toMatchObject({ ok: true });
   // a newer, heavier review of the same head replaces a light one
   expect(gate(536, H, [at("spec"), at("opus")], "opus")).toMatchObject({ ok: true });
-  expect(() => gate(536, H, [at("opus")], "skip" as Tier)).toThrow("spec, sonnet or opus");
-  expect(() => build(536, "x", [], date, H, undefined, "haiku" as Tier)).toThrow("spec, sonnet or opus");
+  expect(() => gate(536, H, [at("opus")], "skip" as Tier)).toThrow("spec, light, sonnet, opus-light, opus");
+  expect(() => build(536, "x", [], date, H, undefined, "haiku" as Tier)).toThrow("spec, light, sonnet, opus-light, opus");
 });
 
 test("gate (#1397): every link of a fix-review chain must meet the tier, the full review as well as each fix review", () => {
@@ -293,7 +293,15 @@ test("gate (#1397): every link of a fix-review chain must meet the tier, the ful
   const fix = (tier: Tier) => build(536, "x", [], date, H2, H, tier);
   expect(gate(536, H2, [full("opus"), fix("opus")], "opus")).toMatchObject({ ok: true, links: [[H, H2]] });
   const lightFix = gate(536, H2, [full("opus"), fix("sonnet")], "opus");
-  expect(!lightFix.ok && lightFix.why).toBe("the review at fedcba9 ran the sonnet tier, but PR #536's files need opus: run a full opus review of the head");
+  expect(!lightFix.ok && lightFix.why).toBe("the fix review at fedcba9 ran the sonnet tier, but PR #536's files need opus-light on a fix review (opus on the full one): run a full opus review of the head");
+  // #1429 (#1425 D9): a fix review runs the light reviewer, opus-light on a protected PR; the full one still runs opus
+  expect(gate(536, H2, [full("opus"), fix("opus-light")], "opus")).toMatchObject({ ok: true, links: [[H, H2]] });
+  const lightOnFull = gate(536, H2, [full("opus-light"), fix("opus-light")], "opus");
+  expect(!lightOnFull.ok && lightOnFull.why).toBe("the earlier review at 0123456 ran the opus-light tier, but PR #536's files need opus: run a full opus review of the head");
+  expect(gate(536, H2, [full("light"), fix("light")], "light")).toMatchObject({ ok: true });
+  expect(gate(536, H2, [full("opus-light"), fix("opus-light")], "opus-light")).toMatchObject({ ok: true });
+  const sonnetLight = gate(536, H2, [full("opus-light"), fix("light")], "opus-light");
+  expect(!sonnetLight.ok && sonnetLight.why).toContain("ran the light tier, but PR #536's files need opus-light on a fix review");
   // the fix commits made the PR heavier (a protected file): the earlier, lighter full review no longer stands
   const lightFull = gate(536, H2, [full("sonnet"), fix("opus")], "opus");
   expect(!lightFull.ok && lightFull.why).toBe("the earlier review at 0123456 ran the sonnet tier, but PR #536's files need opus: run a full opus review of the head");
@@ -330,7 +338,7 @@ test("the stamp ends with its line; the command line takes --head anywhere and g
   expect(run(H, [build(536, "x", [], date)], "skip").exitCode).toBe(2);
   const bt = Bun.spawnSync(["bun", script, "build", "536", "--head", H, "--what", "x"], { stdin: Buffer.from("review: no findings"), env: runsHome("runs-pr-1406") });
   expect(bt.exitCode).toBe(2);
-  expect(bt.stderr.toString()).toContain("--tier <spec|sonnet|opus>");
+  expect(bt.stderr.toString()).toContain("--tier <light|opus-light|opus>");
   const bo = Bun.spawnSync(["bun", script, "build", "1406", "--head", D1406, "--tier", "opus", "--what", "x"], { stdin: Buffer.from("review: no findings"), env: runsHome("runs-pr-1406") });
   expect(bo.stdout.toString().trim().split("\n").pop()).toBe(`<!-- review pr=1406 head=${D1406} tier=opus hold=none -->`);
 });
@@ -698,4 +706,112 @@ test("runs (fix review of PR #1419, round 2): which finished cut-off runs are sk
   const later = new Date("2026-12-29T12:00:00Z");
   utimesSync(join(dir, "agent-v1.jsonl"), later, later);
   expect(readRuns(dir).find((r) => r.id === "v1")?.end).toBe(later.getTime());
+});
+
+test("#1429: the tier order, lightest first; a review passes for any tier at or below its own", () => {
+  expect([...TIERS]).toEqual(["spec", "light", "sonnet", "opus-light", "opus"]);
+  const at = (tier: Tier) => build(536, "x", [], date, H, undefined, tier);
+  expect(markerOf(at("opus-light"))).toMatchObject({ kind: "review", tier: "opus-light" });
+  expect(markerOf(at("light"))).toMatchObject({ kind: "review", tier: "light" });
+  expect(gate(536, H, [at("light")], "light")).toMatchObject({ ok: true });
+  expect(gate(536, H, [at("sonnet")], "light")).toMatchObject({ ok: true }); // a full sonnet review covers light
+  expect(gate(536, H, [at("light")], "opus-light").ok).toBe(false);
+  expect(gate(536, H, [at("opus-light")], "opus").ok).toBe(false);
+  expect(gate(536, H, [at("spec")], "light").ok).toBe(false);
+  expect(fixTier("opus")).toBe("opus-light");
+  expect(fixTier("light")).toBe("light");
+});
+
+// #1429: the light review's runs, cut down from real #1428 test runs (session 0fe09173), kept here rather than in a
+// fixtures folder so PR 1 holds only protected files and their tests: the metas are verbatim, each run keeps its
+// first line's, brief's and replies' times and models. /code-review on rt-1395 twice, once with its real branch-name
+// target and once with the brief's first line changed to the range form; the spec finder's PR #1395 run, its review
+// line changed to PR #1429's.
+const CR_META = { agentType: "general-purpose", isBuiltIn: true, description: "/code-review high rt-1395", name: "code-review", spawnDepth: 1, requestShape: "background", requestNonInteractive: true, model: "claude-sonnet-5-5", modelNotNamed: true, pickedEffortModel: "claude-opus-5-5", finished: true };
+const SPEC_META = { agentType: "yaarjoy-navi-pr-spec-review", isBuiltIn: false, launchedOnNamedModel: true, description: "Candidate c spec finder on 1395", toolUseId: "toolu_01SWFb7LqxmEbyMEHr49AvFJ", spawnDepth: 1, requestShape: "background", requestNonInteractive: true, model: "opus", pickedEffortModel: "claude-opus-5-5", finished: true };
+function lightRuns(B: string, H: string): string {
+  const dir = temp();
+  const run = (id: string, meta: object, brief: string, times: [string, string, string, string], model: string) => {
+    writeFileSync(join(dir, `agent-${id}.meta.json`), JSON.stringify(meta) + "\n");
+    const [first, user, reply, last] = times;
+    writeFileSync(join(dir, `agent-${id}.jsonl`), [
+      { type: "attachment", timestamp: first, agentId: id, isSidechain: true },
+      { type: "user", timestamp: user, agentId: id, isSidechain: true, message: { role: "user", content: `${brief}\n\nIf that target is a branch, tag, commit or range that is not checked out here, read it in place through git` } },
+      { type: "assistant", timestamp: reply, agentId: id, isSidechain: true, message: { role: "assistant", model, content: [{ type: "text", text: "(cut)" }] } },
+      { type: "assistant", timestamp: last, agentId: id, isSidechain: true, message: { role: "assistant", model, content: [{ type: "text", text: "(cut)" }] } },
+    ].map((l) => JSON.stringify(l)).join("\n") + "\n");
+  };
+  // Claude Code writes this beside a forked /code-review run (verbatim from run a9698dae4e7273d67).
+  const forked = (id: string) => writeFileSync(join(dir, `agent-${id}.forked-skill.json`), JSON.stringify({ skillName: "code-review", attributionName: "code-review", originalCwd: "/home/joy/navigator/.claude/worktrees/issue-1428-reviewer-test", launchAllowedTools: [], launchDisallowedTools: [], heldNoRules: true, effort: "high" }) + "\n");
+  forked("cr0branch");
+  forked("cr1range");
+  const cr: [string, string, string, string] = ["2026-12-30T23:52:16.140Z", "2026-12-31T00:12:24.550Z", "2026-12-31T00:12:26.166Z", "2026-12-31T00:12:51.047Z"];
+  run("cr0branch", CR_META, "Review target: `rt-1395`", cr, "claude-sonnet-5-5");
+  run("cr1range", CR_META, `Review target: \`${B}..${H}\``, cr, "claude-sonnet-5-5");
+  run("spec1light", SPEC_META, `review: PR #1429 head ${H} full`, ["2026-12-30T23:52:16.140Z", "2026-12-31T00:12:24.386Z", "2026-12-31T00:12:26.588Z", "2026-12-31T00:13:06.244Z"], "claude-opus-5-5");
+  return dir;
+}
+
+test("#1429: a light review needs /code-review on the PR's range and the spec finder, no checker", () => {
+  const B = "1".repeat(40), H = "2".repeat(40), OTHER = "3".repeat(40);
+  const skipped: string[] = [];
+  const runs = readRuns(lightRuns(B, H), skipped, 1429);
+  expect(skipped).toEqual([]);
+  expect(runs.map((r) => [r.id, r.type]).sort()).toEqual([["cr0branch", "code-review"], ["cr1range", "code-review"], ["spec1light", SPEC]]);
+  expect(runs.find((r) => r.id === "cr0branch")!.line).toBeNull(); // a branch name binds no range (#1428's slip)
+  expect(runs.find((r) => r.id === "cr1range")!.line).toEqual({ pr: null, head: H, base: B });
+  expect(runs.find((r) => r.id === "cr1range")!.models).toContain("claude-sonnet-5-5");
+  const ok = runsCheck(runs, 1429, H, "light", undefined, B);
+  expect(ok).toMatchObject({ ok: true });
+  expect(ok.ok && ok.note).toContain("/code-review cr1range on claude-sonnet-5-5");
+  // no merge base given, or another one: the /code-review run is not this round's
+  expect(runsCheck(runs, 1429, H, "light")).toMatchObject({ ok: false });
+  const wrong = runsCheck(runs, 1429, H, "light", undefined, OTHER);
+  expect(!wrong.ok && wrong.why).toContain("needs /code-review on sonnet or heavier");
+  // a fix review from B: the spec finder's line says full, so it is not that round's
+  const fix = runsCheck(runs, 1429, H, "light", B);
+  expect(!fix.ok && fix.why).toContain("needs the spec finder");
+  // opus-light needs our code finder, not /code-review; the full tiers still need the checker
+  expect(runsCheck(runs, 1429, H, "opus-light")).toMatchObject({ ok: false });
+  const full = runsCheck(runs, 1429, H, "sonnet");
+  expect(!full.ok && full.why).toContain("the code finder and the checker");
+});
+
+test("#1429: only Claude Code's bundled /code-review at high counts, read from the skill file it writes (review of PR #1440, finding 5)", () => {
+  const meta = { agentType: "general-purpose", isBuiltIn: true, name: "code-review", description: "/code-review high 1111..2222" };
+  const forked = { skillName: "code-review", effort: "high" };
+  expect(isCodeReview(meta, forked)).toBe(true);
+  expect(isCodeReview(meta, { ...forked, effort: "medium" })).toBe(false);
+  expect(isCodeReview(meta, null)).toBe(false); // a plain Agent call labelled like it: no skill file
+  expect(isCodeReview({ ...meta, isBuiltIn: false }, forked)).toBe(false);
+  expect(isCodeReview({ ...meta, agentType: "Explore" }, forked)).toBe(false);
+  // In a folder: the labelled look-alike with no skill file is skipped.
+  const B = "1".repeat(40), H = "2".repeat(40);
+  const dir = lightRuns(B, H);
+  rmSync(join(dir, "agent-cr1range.forked-skill.json"));
+  expect(readRuns(dir, [], 1429).some((r) => r.id === "cr1range")).toBe(false);
+  // A reviewer started one level deeper still counts (PR #1440 round 2, finding 4).
+  const dir2 = lightRuns(B, H);
+  const specMeta = JSON.parse(readFileSync(join(dir2, "agent-spec1light.meta.json"), "utf8"));
+  writeFileSync(join(dir2, "agent-spec1light.meta.json"), JSON.stringify({ ...specMeta, spawnDepth: 2 }) + "\n");
+  expect(runsCheck(readRuns(dir2, [], 1429), 1429, H, "light", undefined, B)).toMatchObject({ ok: true });
+});
+
+test("#1429 (review of PR #1440, finding 1): build reads a light review's merge base in the PR's own checkout", () => {
+  const g = (dir: string, ...a: string[]) => {
+    const r = Bun.spawnSync(["git", "-C", dir, ...a], { env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
+    return r.stdout.toString().trim();
+  };
+  // A second repo standing in for claude-config: its head is in no other clone.
+  const other = temp();
+  g(other, "init", "-q");
+  g(other, "commit", "-q", "--allow-empty", "-m", "main");
+  const base = g(other, "rev-parse", "HEAD");
+  g(other, "update-ref", "refs/remotes/origin/main", base);
+  g(other, "commit", "-q", "--allow-empty", "-m", "the PR");
+  const head = g(other, "rev-parse", "HEAD");
+  expect(mergeBase(head, other)).toBe(base);
+  const lone = temp();
+  g(lone, "init", "-q");
+  expect(() => mergeBase(head, lone)).toThrow(`can't read the merge base of origin/main and ${head} in ${lone}`);
 });

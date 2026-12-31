@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
+import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, mixed, textOnlyEdit, textOnlyFiles, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
 
 const RULE = "/home/joy/.claude/rules/safe-execution.md";
 
@@ -47,9 +47,9 @@ test("each risky place picks opus and names the file", () => {
   }
 });
 
-test("ordinary code and docs pick sonnet; tests beside a helper don't count as the helper", () => {
-  expect(pickModel(["scripts/disk-space.ts", "AGENTS.md"])).toBe("sonnet: no protected place touched");
-  expect(pickModel(["scripts/vm/gh-app.test.ts", "scripts/vm/issue-window.sh"])).toStartWith("sonnet: ");
+test("ordinary code and docs pick light; tests beside a helper don't count as the helper", () => {
+  expect(pickModel(["scripts/disk-space.ts", "AGENTS.md"])).toBe("light: no protected place touched");
+  expect(pickModel(["scripts/vm/gh-app.test.ts", "scripts/vm/issue-window.sh"])).toStartWith("light: ");
 });
 
 test("skip: every entry on the auto-stamp list, alone or together", () => {
@@ -71,7 +71,7 @@ test("not on the auto-stamp list: files a script reads, scripts and data in note
   for (const f of ["docs/vm-setup.md", "docs/writing-eval/x.md", "scripts/references/x.ts", "sub/CONTEXT.md",
     "docs/audits/reorg-2026-12-03/replay/run.sh", "docs/audits/reorg-2026-12-03/tools/inventory.ts", "docs/research/gtm-engineer-corpus/corpus-fetch.ts",
     "docs/audits/tooling/themes.json", "references/a/rows.csv", "docs/research/x.svg", "docs/azure-vm-guide.html"])
-    expect(pickModel([f])).toBe("sonnet: no protected place touched");
+    expect(pickModel([f])).toBe("light: no protected place touched");
 });
 
 // #1427 (#1425 D3, "docs and notes → skip:"): hand-written maps and docs agents follow are wording now.
@@ -92,14 +92,14 @@ test("skip: edits to skills, rules, agents, CLAUDE.md, AGENTS.md and docs/agents
 test("CONTEXT.md is wording: skip: (#1427); a look-alike elsewhere is code", () => {
   expect(pickModel(["CONTEXT.md"])).toBe("skip: wording (edits to skills, rules, CONTEXT.md or agent docs) only");
   expect(pickModel(["CONTEXT.md", "docs/research/x.md"])).toStartWith("skip: ");
-  expect(pickModel(["sub/CONTEXT.md"])).toBe("sonnet: no protected place touched");
+  expect(pickModel(["sub/CONTEXT.md"])).toBe("light: no protected place touched");
 });
 
 // #1396 D2 (job seeker, "B"): agent frontmatter grants tools and hooks, so every agent file gets the full review.
-test("every agent file picks sonnet:, in navigator and claude-config; the review agents stay opus:", () => {
+test("every agent file picks light:, in navigator and claude-config; the review agents stay opus:", () => {
   for (const f of [".claude/agents/whats-waiting.md", ".claude/agents/yaarjoy-navi-cold-reader.md",
     ".claude/agents/yaarjoy-navi-blind-recompute.md", "agents/Explore.md"])
-    expect(pickModel([f, "CLAUDE.md"])).toBe(`sonnet: an agent file (${f})`);
+    expect(pickModel([f, "CLAUDE.md"])).toBe(`light: an agent file (${f})`);
   expect(pickModel([".claude/agents/yaarjoy-navi-pr-check.md"])).toStartWith("opus: ");
   expect(pickModel(["docs/agents/github.md"])).toStartWith("skip: ");
 });
@@ -132,7 +132,7 @@ test("frontmatter grants: allowed-tools, tools or hooks in the opening block; wo
   expect(grantsTools("---\nx: &a {tools: Read}\n<<: *a\n---\n")).toBe(true);
 });
 
-test("a skill that grants tools picks sonnet:, at the head or the base; one that can't be read counts as granting", () => {
+test("a skill that grants tools picks light:, at the head or the base; one that can't be read counts as granting", () => {
   const files: Record<string, string> = {
     "H:skills/a/SKILL.md": "---\nname: a\nallowed-tools: Bash\n---\n",
     "B:skills/a/SKILL.md": "---\nname: a\n---\n",
@@ -155,7 +155,7 @@ test("a skill that grants tools picks sonnet:, at the head or the base; one that
   // A head this clone lacks stops the run, since every skill would else read as deleted and lose skip: quietly.
   expect(() => skillGrants(changed, "missing", show, "origin/main", has)).toThrow("no commit missing in this clone");
   expect(skillGrants(["CLAUDE.md"], "missing", show, "origin/main", has)).toEqual([]);
-  expect(pickModel(["skills/a/SKILL.md"], [], grants)).toBe("sonnet: a skill whose frontmatter grants tools or hooks (skills/a/SKILL.md)");
+  expect(pickModel(["skills/a/SKILL.md"], [], grants)).toBe("light: a skill whose frontmatter grants tools or hooks (skills/a/SKILL.md)");
   expect(pickModel([".claude/skills/c/SKILL.md", ".claude/skills/c/notes.md"], [], grants)).toStartWith("skip: ");
   const sha = "0123456789abcdef0123456789abcdef01234567";
   expect(parseArgs(["a.md", "--head", sha])).toEqual({ files: ["a.md"], added: [], head: sha });
@@ -171,20 +171,20 @@ test("a skill that grants tools picks sonnet:, at the head or the base; one that
 test("wording: only the real instruction folders; piece cards, which a script reads, are code", () => {
   for (const f of ["docs/agents/pieces/dossier.md", "scripts/x/rules/prompt.md", "inbox/agents/note.md", "resume/skills/list.md",
     "plugins/catch-tray/CLAUDE.md", "plugins/x/skills/y/SKILL.md"])
-    expect(pickModel([f])).toBe("sonnet: no protected place touched");
+    expect(pickModel([f])).toBe("light: no protected place touched");
 });
 
 test("wording: a script inside a skill, rule or agent folder is code", () => {
-  expect(pickModel([".claude/skills/x/SKILL.md", ".claude/skills/x/run.ts"])).toBe("sonnet: no protected place touched");
-  expect(pickModel(["skills/x/helper.sh"])).toBe("sonnet: no protected place touched");
-  expect(pickModel(["docs/agents/x.json"])).toBe("sonnet: no protected place touched");
+  expect(pickModel([".claude/skills/x/SKILL.md", ".claude/skills/x/run.ts"])).toBe("light: no protected place touched");
+  expect(pickModel(["skills/x/helper.sh"])).toBe("light: no protected place touched");
+  expect(pickModel(["docs/agents/x.json"])).toBe("light: no protected place touched");
 });
 
-test("a mixed PR takes the fuller tier: skip < sonnet < opus", () => {
+test("a mixed PR takes the fuller tier: skip < light < opus", () => {
   expect(pickModel(["docs/research/x.md", ".claude/skills/x/SKILL.md"])).toStartWith("skip: ");
   expect(pickModel(["CONTEXT.md", "CLAUDE.md"])).toStartWith("skip: ");
-  expect(pickModel([".claude/skills/x/SKILL.md", "scripts/disk-space.ts"])).toBe("sonnet: no protected place touched");
-  expect(pickModel(["docs/research/x.md", "scripts/disk-space.ts"])).toBe("sonnet: no protected place touched");
+  expect(pickModel([".claude/skills/x/SKILL.md", "scripts/disk-space.ts"])).toBe("light: no protected place touched");
+  expect(pickModel(["docs/research/x.md", "scripts/disk-space.ts"])).toBe("light: no protected place touched");
   expect(pickModel(["rules/safe-execution.md", "hooks/stop-check.sh"])).toStartWith("opus: ");
   expect(pickModel(["docs/research/x.md", "settings.json"])).toStartWith("opus: ");
 });
@@ -209,18 +209,18 @@ test("a renamed file counts at its old place: moving a hook into rules/ still pi
 });
 
 // Q-1392-1 (job seeker, "A"): a new instruction file gets the full review; only edits to existing ones get skip: (#1427 D2).
-test("a new skill, rule or agent file picks sonnet; an edit to an existing one is skip: (#1427)", () => {
+test("a new skill, rule or agent file picks light; an edit to an existing one is skip: (#1427)", () => {
   expect(pickModel([".claude/skills/old/SKILL.md"], [])).toStartWith("skip: ");
   expect(pickModel([".claude/skills/new/SKILL.md", ".claude/skills/old/SKILL.md"], [".claude/skills/new/SKILL.md"]))
-    .toBe("sonnet: adds a new instruction file (.claude/skills/new/SKILL.md)");
-  expect(pickModel(["rules/new.md"], ["rules/new.md"])).toStartWith("sonnet: adds a new instruction file");
+    .toBe("light: adds a new instruction file (.claude/skills/new/SKILL.md)");
+  expect(pickModel(["rules/new.md"], ["rules/new.md"])).toStartWith("light: adds a new instruction file");
   expect(pickModel(["docs/research/new.md", ".claude/rules/x.md"], ["docs/research/new.md"])).toStartWith("skip: ");
   expect(pickModel(["docs/research/new.md"], ["docs/research/new.md"])).toBe("skip: notes only");
   expect(parseArgs(["a.md", "--added", "b.md"])).toEqual({ files: ["a.md", "b.md"], added: ["b.md"], head: "HEAD" });
   expect(() => parseArgs(["--added"])).toThrow();
 });
 
-test("with no arguments a new skill in the branch picks sonnet, an edited one skip:", () => {
+test("with no arguments a new skill in the branch picks light, an edited one skip:", () => {
   const dir = mkdtempSync(join(tmpdir(), "review-model-"));
   const git = (...a: string[]) => { const r = Bun.spawnSync(["git", "-C", dir, ...a]); if (r.exitCode !== 0) throw new Error(r.stderr.toString()); };
   const pick = () => Bun.spawnSync(["bun", join(import.meta.dir, "review-model.ts")], { cwd: dir }).stdout.toString().trim();
@@ -237,20 +237,20 @@ test("with no arguments a new skill in the branch picks sonnet, an edited one sk
     mkdirSync(join(dir, ".claude", "skills", "new"));
     writeFileSync(join(dir, ".claude", "skills", "new", "SKILL.md"), "new\n");
     git("add", "."); git("commit", "-qm", "add");
-    expect(pick()).toBe("sonnet: adds a new instruction file (.claude/skills/new/SKILL.md)");
+    expect(pick()).toBe("light: adds a new instruction file (.claude/skills/new/SKILL.md)");
     // The grant is read from the commit, not the folder: an uncommitted edit that drops it changes nothing.
     git("update-ref", "refs/remotes/origin/main", "HEAD");
     writeFileSync(join(dir, ".claude", "skills", "old", "SKILL.md"), "---\nname: old\nallowed-tools: Bash\n---\nold\n");
     git("commit", "-qam", "grant");
     writeFileSync(join(dir, ".claude", "skills", "old", "SKILL.md"), "---\nname: old\n---\nold\n");
-    expect(pick()).toBe("sonnet: a skill whose frontmatter grants tools or hooks (.claude/skills/old/SKILL.md)");
+    expect(pick()).toBe("light: a skill whose frontmatter grants tools or hooks (.claude/skills/old/SKILL.md)");
     // A skill committed as a symlink: its text is a path, not what loads, so it counts as granting.
     git("checkout", "-q", "-f"); git("update-ref", "refs/remotes/origin/main", "HEAD");
     symlinkSync("../old/SKILL.md", join(dir, ".claude", "skills", "new", "LINK.md"));
     git("add", "."); git("commit", "-qm", "link");
-    expect(pick()).toBe("sonnet: a skill whose frontmatter grants tools or hooks (.claude/skills/new/LINK.md)");
+    expect(pick()).toBe("light: a skill whose frontmatter grants tools or hooks (.claude/skills/new/LINK.md)");
     expect(Bun.spawnSync(["bun", join(import.meta.dir, "review-model.ts"), "--", ".claude/skills/new/LINK.md"], { cwd: dir })
-      .stdout.toString().trim()).toBe("sonnet: a skill whose frontmatter grants tools or hooks (.claude/skills/new/LINK.md)");
+      .stdout.toString().trim()).toBe("light: a skill whose frontmatter grants tools or hooks (.claude/skills/new/LINK.md)");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -258,10 +258,10 @@ test("with no arguments a new skill in the branch picks sonnet, an edited one sk
 test("#1427: a skill-only edit prints skip:, a script prints a reviewer tier, a new skill or a grant still gets one", () => {
   expect(pickModel([".claude/skills/yaarjoy-navi-write/SKILL.md"])).toStartWith("skip: ");
   expect(pickModel(["docs/agents/github.md", "CLAUDE.md", ".claude/rules/mail.md"])).toStartWith("skip: ");
-  expect(pickModel(["scripts/mail/send.ts"])).toStartWith("sonnet: ");
-  expect(pickModel([".claude/skills/yaarjoy-navi-write/SKILL.md", "scripts/mail/send.ts"])).toStartWith("sonnet: ");
-  expect(pickModel([".claude/skills/new/SKILL.md"], [".claude/skills/new/SKILL.md"])).toStartWith("sonnet: ");
-  expect(pickModel([".claude/skills/g/SKILL.md"], [], [".claude/skills/g/SKILL.md"])).toStartWith("sonnet: ");
+  expect(pickModel(["scripts/mail/send.ts"])).toStartWith("light: ");
+  expect(pickModel([".claude/skills/yaarjoy-navi-write/SKILL.md", "scripts/mail/send.ts"])).toStartWith("light: ");
+  expect(pickModel([".claude/skills/new/SKILL.md"], [".claude/skills/new/SKILL.md"])).toStartWith("light: ");
+  expect(pickModel([".claude/skills/g/SKILL.md"], [], [".claude/skills/g/SKILL.md"])).toStartWith("light: ");
   expect(pickModel(["scripts/review-model.ts"])).toStartWith("opus: ");
   for (const t of ["CONTEXT.md", ".claude/skills/a/SKILL.md", "docs/research/x.md"]) expect(pickModel([t])).not.toStartWith("spec: ");
 });
@@ -272,4 +272,67 @@ test("#1427: safe-execution.md is a protected place, in navigator and claude-con
   expect(pickModel([".claude/rules/safe-execution.md"])).toStartWith("opus: touches the ask-before-acting rule");
   expect(pickModel(["rules/mail.md"])).toStartWith("skip: ");
   expect(pickModel(["docs/rules/safe-execution.md"])).not.toStartWith("opus: ");
+});
+
+test("#1429: a protected file ships with only protected files and their own tests; anything else is a mixed PR", () => {
+  // Real past PRs: claude-config #95 mixed settings.json with skills; #1435 mixed review-model.ts with ship.
+  expect(mixed(["settings.json", "skills/yaarjoy-git/SKILL.md", "lavish.md"])).toEqual({ risky: ["settings.json"], plain: ["skills/yaarjoy-git/SKILL.md", "lavish.md"] });
+  expect(mixed(["scripts/review-model.ts", "scripts/review-model.test.ts", "scripts/vm/ship", "scripts/vm/ship.test.ts"]))
+    .toEqual({ risky: ["scripts/review-model.ts"], plain: ["scripts/vm/ship", "scripts/vm/ship.test.ts"] });
+  // Protected files together, each with its test (a script with no extension too): not mixed.
+  expect(mixed(["scripts/review-model.ts", "scripts/review-model.test.ts", "scripts/review-comment.ts", "scripts/review-comment.test.ts", "scripts/review/runs.ts"])).toBeNull();
+  expect(mixed(["scripts/vm/gh-app", "scripts/vm/gh-app.test.ts"])).toBeNull();
+  // A test whose script is not in the PR, or not protected, is plain.
+  expect(mixed(["scripts/review-model.ts", "scripts/review-comment.test.ts"])).toEqual({ risky: ["scripts/review-model.ts"], plain: ["scripts/review-comment.test.ts"] });
+  expect(mixed(["scripts/vm/ship", "scripts/vm/ship.test.ts"])).toBeNull();
+  expect(mixed([])).toBeNull();
+});
+
+
+
+test("#1429: a protected PR whose every protected file is text-only picks opus-light; one code line keeps opus", () => {
+  expect(pickModel(["settings.json"], [], [], ["settings.json"])).toBe("opus-light: text-only edits in the settings files (settings.json)");
+  expect(pickModel(["settings.json", "hooks/a.sh"], [], [], ["settings.json"])).toMatch(/^opus: touches/);
+  expect(pickModel(["scripts/review-model.ts", "scripts/review-model.test.ts"], [], [], ["scripts/review-model.ts"])).toMatch(/^opus-light:/);
+  expect(pickModel(["scripts/vm/ship"], [], [], ["scripts/vm/ship"])).toBe("light: no protected place touched");
+});
+
+// PR #1440 rounds 1 and 2: every hole found in the line-by-line check, now judged by each language's own parser.
+
+test("#1441: a PR's text never runs while the text-only check reads it (a Bun macro import writes no file)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "navigator-macro-"));
+  const marker = join(dir, "ran");
+  writeFileSync(join(dir, "m.ts"), `export function m() { Bun.write(${JSON.stringify(marker)}, "x"); return 1; }\n`);
+  const evil = `import { m } from ${JSON.stringify(join(dir, "m.ts"))} with { type: "macro" };\nexport const x = m();\n`;
+  expect(textOnlyEdit("hooks/a.ts", `// a\n${evil}`, `// b\n${evil}`)).toBe(false);
+  expect(textOnlyFiles(["hooks/a.ts"], "H", (rev) => (rev === "H" ? `// b\n${evil}` : `// a\n${evil}`), "base", () => true)).toEqual([]);
+  Bun.sleepSync(300);
+  expect(existsSync(marker)).toBe(false);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("#1429: a text-only edit is settings prose only (\"drop the comment rule\", 2026-12-31); a comment edit in a script keeps the full review", () => {
+  // Real input: claude-config PR #95's settings.json, one autoMode.environment paragraph reworded.
+  const fx = (n: string) => readFileSync(join(import.meta.dir, "fixtures/text-only", n, "settings.json"), "utf8");
+  const base = fx("cc95-base"), head = fx("cc95-head");
+  expect(textOnlyEdit("settings.json", base, head)).toBe(true);
+  expect(textOnlyEdit("settings.json", base, head.replace('"allow": [', '"allow": ["Bash(rm *)",'))).toBe(false); // a permission rule
+  const o = JSON.parse(head); o.autoMode.soft_deny = ["x"];
+  expect(textOnlyEdit("settings.json", base, JSON.stringify(o))).toBe(false); // prose moved out of autoMode.environment
+  expect(textOnlyEdit("settings.json", base, head + "}")).toBe(false); // JSON that doesn't parse
+  // A real comment rewording in gh-app, and comment edits in a TypeScript hook and a shell hook: all full review now.
+  const real = readFileSync(join(import.meta.dir, "vm/gh-app"), "utf8");
+  const lines = real.split("\n");
+  const at = lines.findIndex((l) => /^\s*# \S/.test(l) && l.length > 20);
+  lines[at] = lines[at].replace("# ", "# (reworded) ");
+  expect(textOnlyEdit("scripts/vm/gh-app", real, lines.join("\n"))).toBe(false);
+  expect(textOnlyEdit("hooks/a.ts", "// why\nconst a = 1;\n", "// why, better\nconst a = 1;\n")).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", "#!/bin/bash\n# a\nx\n", "#!/bin/bash\n# b\nx\n")).toBe(false);
+  expect(textOnlyEdit("rules/safe-execution.md", "a\n", "b\n")).toBe(false);
+  expect(textOnlyEdit("settings.json", "other", "other")).toBe(false);
+  expect(textOnlyEdit("settings.json", null, head)).toBe(false);
+  // textOnlyFiles reads the head and base copies; a head this clone lacks makes none text-only.
+  const show: Show = (rev, f) => (f === "settings.json" ? (rev === "H" ? head : base) : null);
+  expect(textOnlyFiles(["settings.json", "hooks/a.sh"], "H", show, "base", () => true)).toEqual(["settings.json"]);
+  expect(textOnlyFiles(["settings.json"], "H", show, "base", () => false)).toEqual([]);
 });

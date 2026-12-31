@@ -1,0 +1,393 @@
+{
+  "syncClaudeAiSkills": false,
+  "syncClaudeAiPlugins": false,
+  "env": {
+    "CLAUDE_CODE_ALT_SCREEN_FULL_REPAINT": "1",
+    "CLAUDE_CODE_SCROLL_SPEED": "3",
+    "ENABLE_STOP_REVIEW": "0",
+    "DISABLE_LOGOUT_COMMAND": "1",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "CLAUDE_CODE_AUTO_CONNECT_IDE": "false"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(gh repo create codeapplied/claude-config --private*)",
+      "Bash(gh repo create codeapplied/learn-vm --private*)",
+      "Bash(git fetch)",
+      "Bash(git fetch origin)",
+      "Bash(/home/joy/.local/bin/gh-app gh issue list*)",
+      "Bash(/home/joy/.local/bin/gh-app gh issue view *)",
+      "Bash(/home/joy/.local/bin/gh-app gh pr list*)",
+      "Bash(/home/joy/.local/bin/gh-app gh pr view *)",
+      "Bash(/home/joy/.local/bin/gh-app gh repo view*)",
+      "Bash(/home/joy/.local/bin/gh-app gh repo list*)",
+      "Bash(/home/joy/.local/bin/gh-app gh project list*)",
+      "Bash(/home/joy/.local/bin/gh-app gh project view *)",
+      "Bash(/home/joy/.local/bin/gh-app gh project item-list *)",
+      "Bash(/home/joy/.local/bin/gh-app gh project field-list *)",
+      "Bash(git push *)",
+      "Bash(git pull)",
+      "Bash(/home/joy/.local/bin/gh-app git push *)",
+      "Bash(/home/joy/.local/bin/gh-app git fetch *)",
+      "Bash(/home/joy/.local/bin/gh-app gh pr *)",
+      "Bash(tmux:*)",
+      "Bash(/home/joy/navigator/scripts/vm/pane-watch.sh *)",
+      "Bash(bun /home/joy/navigator/scripts/relay/wait.ts *)",
+      "Read",
+      "WebFetch",
+      "WebSearch",
+      "mcp__plugin_parallel_parallel-search__web_search",
+      "mcp__plugin_parallel_parallel-search__web_fetch",
+      "Bash(/home/joy/.local/bin/gh-app gh api *)",
+      "Bash(gh-app gh issue list*)",
+      "Bash(gh-app gh issue view *)",
+      "Bash(gh-app gh pr list*)",
+      "Bash(gh-app gh pr view *)",
+      "Bash(gh-app gh repo view*)",
+      "Bash(gh-app gh repo list*)",
+      "Bash(gh-app gh project list*)",
+      "Bash(gh-app gh project view *)",
+      "Bash(gh-app gh project item-list *)",
+      "Bash(gh-app gh project field-list *)",
+      "Bash(gh-app git push *)",
+      "Bash(gh-app git fetch *)",
+      "Bash(gh-app gh pr *)",
+      "Bash(gh-app gh api *)",
+      "Bash(git -C /home/joy/navigator worktree remove .claude/worktrees/*)",
+      "Bash(git -C /home/joy/navigator branch -d worktree-*)"
+    ],
+    "defaultMode": "auto"
+  },
+  "disableClaudeAiConnectors": true,
+  "skillOverrides": {},
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/claude-autocommit.sh",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.bun/bin/bun /home/joy/.claude/hooks/family-guard.ts",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/branch-report.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/navigator-refresh.sh",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/account-switch-check.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.bun/bin/bun /home/joy/navigator/scripts/disk-space.ts",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.bun/bin/bun /home/joy/.config/tmux/tab-name.ts start",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/stop-check.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/data-snapshot.sh",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "/home/joy/.bun/bin/bun /home/joy/.claude/hooks/workaround-check.ts",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/settings-history.sh",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "/home/joy/.bun/bin/bun /home/joy/.config/tmux/tab-name.ts sync",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/claude-autocommit.sh",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/claude-waiting.sh clear",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/claude-waiting.sh clear",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt|idle_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/claude-waiting.sh set",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/joy/.claude/hooks/claude-waiting.sh clear",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "/home/joy/.bun/bin/bun /home/joy/.config/tmux/tab-name.ts sync",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "worktree": {
+    "baseRef": "fresh"
+  },
+  "enableArtifact": false,
+  "statusLine": {
+    "type": "command",
+    "command": "bun /home/joy/.claude/statusline.js",
+    "padding": 1,
+    "refreshInterval": 2
+  },
+  "enabledPlugins": {
+    "security-guidance@claude-plugins-official": true,
+    "mattpocock-skills@mattpocock": true,
+    "parallel@parallel-agent-skills": true,
+    "parking-band@navigator-plugins": true,
+    "catch-tray@navigator-plugins": true,
+    "document-skills@anthropic-agent-skills": true,
+    "skill-creator@claude-plugins-official": true,
+    "account-switch@navigator-plugins": true,
+    "whats-waiting@navigator-plugins": true
+  },
+  "extraKnownMarketplaces": {
+    "mattpocock": {
+      "source": {
+        "source": "github",
+        "repo": "mattpocock/skills"
+      },
+      "autoUpdate": true
+    },
+    "parallel-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "parallel-web/parallel-agent-skills"
+      },
+      "autoUpdate": true
+    },
+    "navigator-plugins": {
+      "source": {
+        "source": "directory",
+        "path": "/home/joy/navigator/plugins"
+      }
+    },
+    "anthropic-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/skills"
+      },
+      "autoUpdate": true
+    }
+  },
+  "outputStyle": "yaarjoy-reply-format",
+  "viewMode": "default",
+  "sandbox": {
+    "enabled": false,
+    "autoAllowBashIfSandboxed": true,
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "*.githubusercontent.com",
+        "codeload.github.com",
+        "registry.npmjs.org",
+        "pypi.org",
+        "files.pythonhosted.org",
+        "nodejs.org",
+        "huggingface.co"
+      ]
+    },
+    "filesystem": {
+      "allowWrite": [
+        "~/.cache",
+        "~/.bun/install/cache",
+        "~/.npm",
+        "~/.lavish-axi-chats",
+        "~/forks",
+        "~/.local/share/Trash"
+      ]
+    },
+    "excludedCommands": [
+      "gh issue *",
+      "gh pr *",
+      "gh api *",
+      "gh repo view *",
+      "gh search *",
+      "git push *",
+      "git fetch",
+      "git fetch origin",
+      "git pull",
+      "git pull origin",
+      "/home/joy/.local/bin/gh-public *",
+      "/home/joy/.local/bin/gh-app *",
+      "az *"
+    ]
+  },
+  "feedbackDrafts": "off",
+  "clawdFileProgressEnabled": false,
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium",
+      "autoCompactWindow": 400000
+    }
+  },
+  "advisorModel": "opus",
+  "dialogExpiry": "never",
+  "pluginConfigs": {
+    "agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-and-agents-md"
+      }
+    },
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-and-agents-md"
+      }
+    }
+  },
+  "autoUpdatesChannel": "stable",
+  "minimumVersion": "2.1.278",
+  "tui": "fullscreen",
+  "prefersReducedMotion": false,
+  "timeFormat": "24-hour",
+  "autoMemoryEnabled": false,
+  "skipDangerousModePermissionPrompt": true,
+  "skipWorkflowUsageWarning": true,
+  "theme": "dark",
+  "editorMode": "normal",
+  "verbose": false,
+  "autoCompactEnabled": false,
+  "switchModelsOnFlag": true,
+  "autoContinueAtUsageLimit": true,
+  "autoScrollEnabled": true,
+  "wheelScrollAccelerationEnabled": false,
+  "showTurnDuration": true,
+  "terminalProgressBarEnabled": true,
+  "remoteControlAtStartup": true,
+  "crossSessionInbound": "accept",
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true,
+  "useAutoModeDuringPlan": false,
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: Private — codeapplied/navigator (confirmed via gh)",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured — `.env` is gitignored in this repo",
+      "**Default / protected branches**: Default branch `main`; no rulesets or protected-branch rules listed via gh",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Host containment**: Claude Code runs on navigator-vm, an Azure Linux VM (Ubuntu 24.04), inside tmux. The Claude Code sandbox is off (navigator #339, 2026-10-17): Bash commands run with the joy account's full access, checked by this reviewer alone: the job seeker removed the blocking guard hooks (fence, tmux, gh, worktree and work guards) on 2026-10-17 (#360) and keeps decisions in chat. GitHub keys sit in the navi-keys system account, reached only through gh-app and gh-public by one sudo rule each (#337); the remaining hooks and the deny and ask rules run from root-owned copies (#338); managed settings deny Claude reading or editing the SSH and Azure folders. The Windows laptop is only the screen and browser, reached through an SSH tunnel",
+      "**Source control**: The user's own private repos: navigator (~/navigator), claude-config (~/.claude, backup of the Claude settings) and learn-vm (~/learn-vm), all at github.com/codeapplied (the user's personal account); with their origin remotes",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: `/home/joy/navigator-data/navigator.db` (applicant personal details, account logins/passwords, application history), `/home/joy/navigator-data/portfolio.db` (career stories, facts, personal traits), `/home/joy/navigator-data/freelance.db` (live databases outside the repo, ADR 0009; their text history is in the private repo `codeapplied/navigator-data`) (freelance client/proposal data), `inbox/` (raw career material, including files from past work in `inbox/elocity` and `inbox/easyflux`), `data/documents/` and `data/resumes/` (Resumes, Cover letters, Proposal letters sent to third parties) — share only with audiences the job seeker explicitly clears",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development — specifically, a personal job-application tracking and document-generation tool (Navigator) in this repo",
+      "**Trusted repo**: `~/navigator` (github.com/codeapplied/navigator, private) and its origin remote — the working directory this session started in. Also the user's own and private: `~/.claude` (github.com/codeapplied/claude-config) and `~/learn-vm` (github.com/codeapplied/learn-vm)",
+      "**Org-specific CLIs**: None configured",
+      "**routine under <user>/ prefix qualifiers**: personal skills use the `yaarjoy-` prefix (e.g. `yaarjoy-navi-write`, `yaarjoy-navi-ingest`) per ~/.claude/CLAUDE.md"
+    ]
+  }
+}

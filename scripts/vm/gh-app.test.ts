@@ -665,6 +665,28 @@ test("review status reads a skill's frontmatter from the PR's head by its commit
   expect(r.log).toContain(`+${head}:refs/pr/head`);
 });
 
+test("#1429: review status fetches the head on every PR, so a text-only protected edit reads opus-light here as in ship land", () => {
+  // Settings prose, the one text-only edit since "drop the comment rule" (2026-12-31).
+  const hook = "settings.json";
+  const settings = (env: string, allow: string[] = []) => JSON.stringify({ permissions: { allow }, autoMode: { environment: [env] } }, null, 2) + "\n";
+  const main = seedGithub({ [hook]: settings("old words") });
+  const head = commitIn(ghRepo, `${main}^{tree}`, { [hook]: settings("better words") }, main);
+  git([`--git-dir=${ghRepo}`, "update-ref", "refs/pull/77/head", head]);
+  pr77([{ filename: hook }], [review(head, "opus-light")], head);
+  const r = status();
+  expect(r.err).toBe("");
+  expect(r.out).toContain(`review status posted on ${head}:`);
+  expect(r.log).toContain(`+${head}:refs/pr/head`);
+  // A code line in the same file: opus, so the opus-light review no longer passes.
+  rmSync(log, { force: true });
+  const code = commitIn(ghRepo, `${main}^{tree}`, { [hook]: settings("old words", ["Bash(rm *)"]) }, main);
+  git([`--git-dir=${ghRepo}`, "update-ref", "refs/pull/77/head", code]);
+  pr77([{ filename: hook }], [review(code, "opus-light")], code);
+  const refused = status();
+  expect(posted(refused)).toBe(false);
+  expect(refused.err).toContain("ran the opus-light tier, but PR #77's files need opus");
+});
+
 test("review status refuses a closed PR, a PR off main, a head with no files, and a list compare may have cut short", () => {
   const many = Array.from({ length: 300 }, (_, i) => ({ filename: `docs/research/n${i}.md` }));
   for (const [extra, files] of [[{ state: "closed" }, [{ filename: "scripts/vm/gh-app" }]], [{ base: { ref: "other" } }, [{ filename: "scripts/vm/gh-app" }]],

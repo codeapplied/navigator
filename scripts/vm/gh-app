@@ -572,14 +572,18 @@ review_status() { # <repo> <pr>
     "+refs/heads/main:refs/heads/main" || refuse "couldn't fetch navigator's main"
   code=$(git --git-dir="$work/code.git" rev-parse --verify -q "refs/heads/main^{commit}") || refuse "no main in the fetched navigator"
   git --git-dir="$work/code.git" archive "$code" scripts | tar -x -C "$work/nav" || refuse "couldn't read scripts/ from navigator's main"
-  # A skill's frontmatter is read from git at the head and at the repo's main (#1396 D2): both into a private repo.
-  if printf '%s\n' "${files[@]}" | grep -qE '^(\.claude/)?skills/.+\.md$'; then
-    git_with_key "$read_key" --git-dir="$work/pr.git" fetch -q --no-tags --depth=1 "https://github.com/$slug.git" \
-      "+$head:refs/pr/head" "+refs/heads/main:refs/remotes/origin/main" || refuse "couldn't fetch ${head:0:7} and main"
+  # A skill's frontmatter (#1396 D2) and a protected file's text-only edit (#1429) are read from git at the head and
+  # at the repo's main: both into a private repo, on every run, so the tier here is ship land's. Only a skill needs
+  # the fetch to work: without the head, review-model.ts reads no protected edit as text-only, so the tier is heavier,
+  # never lighter.
+  if ! git_with_key "$read_key" --git-dir="$work/pr.git" fetch -q --no-tags --depth=1 "https://github.com/$slug.git" \
+      "+$head:refs/pr/head" "+refs/heads/main:refs/remotes/origin/main" 2>"$work/fetch-err"; then
+    if printf '%s\n' "${files[@]}" | grep -qE '^(\.claude/)?skills/.+\.md$'; then refuse "couldn't fetch ${head:0:7} and main: $(cat "$work/fetch-err")"; fi
   fi
   verdict=$(nav review-model.ts --head "$head" "${added[@]}" -- "${files[@]}" 2>"$work/err") || refuse "the review tier can't be read: $(cat "$work/err")"
   tier=${verdict%%:*}
-  case "$tier" in skip|spec|sonnet|opus) ;; *) refuse "unexpected review tier: $verdict" ;; esac
+  # light and opus-light since #1429 (Q-1429-3 "B"); spec and sonnet stay for a main whose picker still prints them.
+  case "$tier" in skip|light|opus-light|opus|spec|sonnet) ;; *) refuse "unexpected review tier: $verdict" ;; esac
   if [ "$tier" = skip ]; then
     note="no review needed: ${verdict#skip: }"
   else
