@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, mixed, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
+import { pickModel, parseArgs, rulePlaces, grantsTools, skillGrants, mixed, textOnlyEdit, textOnlyFiles, RISKY, NOT_FILES, AUTO, type Show } from "./review-model";
 
 const RULE = "/home/joy/.claude/rules/safe-execution.md";
 
@@ -286,4 +286,37 @@ test("#1429: a protected file ships with only protected files and their own test
   expect(mixed(["scripts/review-model.ts", "scripts/review-comment.test.ts"])).toEqual({ risky: ["scripts/review-model.ts"], plain: ["scripts/review-comment.test.ts"] });
   expect(mixed(["scripts/vm/ship", "scripts/vm/ship.test.ts"])).toBeNull();
   expect(mixed([])).toBeNull();
+});
+
+test("#1429 (Q-1429-2): a text-only edit in a protected file is prose strings or whole comment lines; anything else is not", () => {
+  // Real input: claude-config PR #95's settings.json, one autoMode.environment paragraph reworded.
+  const fx = (n: string) => readFileSync(join(import.meta.dir, "fixtures/text-only", n), "utf8");
+  const base = fx("cc95-base.settings.json"), head = fx("cc95-head.settings.json");
+  expect(textOnlyEdit("settings.json", base, head)).toBe(true);
+  // The same file with a permission rule added, or the prose moved out of autoMode.environment: not text-only.
+  expect(textOnlyEdit("settings.json", base, head.replace('"allow": [', '"allow": ["Bash(rm *)",'))).toBe(false);
+  const o = JSON.parse(head); o.autoMode.soft_deny = ["x"];
+  expect(textOnlyEdit("settings.json", base, JSON.stringify(o))).toBe(false);
+  expect(textOnlyEdit("settings.json", base, head + "}")).toBe(false); // JSON that doesn't parse
+  // Scripts: whole comment lines and blank lines only.
+  const ts = "// why\nconst a = 1;\nexport const b = a; // keep\n";
+  expect(textOnlyEdit("scripts/review-comment.ts", ts, "// why, said better\n\n// and more\nconst a = 1;\nexport const b = a; // keep\n")).toBe(true);
+  expect(textOnlyEdit("scripts/review-comment.ts", ts, ts.replace("// keep", "// kept"))).toBe(false); // a trailing comment is on a code line
+  expect(textOnlyEdit("scripts/review-comment.ts", ts, ts.replace("a = 1", "a = 2"))).toBe(false);
+  const sh = "#!/bin/bash\n# why\nexec gh \"$@\"\n";
+  expect(textOnlyEdit("scripts/vm/gh-app", sh, sh.replace("# why", "# why, said better"))).toBe(true);
+  expect(textOnlyEdit("scripts/vm/gh-app", sh, sh.replace("#!/bin/bash", "#!/bin/sh"))).toBe(false);
+  // Protected markdown is never text-only (#1427 D5); a missing, new or linked copy is not either.
+  expect(textOnlyEdit("rules/safe-execution.md", "a\n", "b\n")).toBe(false);
+  expect(textOnlyEdit(".claude/agents/yaarjoy-navi-pr-check.md", "a\n", "b\n")).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", null, sh)).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", sh, "other")).toBe(false);
+  expect(textOnlyEdit("hooks/x.sh", sh, sh)).toBe(false);
+});
+
+test("#1429: textOnlyFiles reads protected files at the head and base; a head this clone lacks makes none text-only", () => {
+  const texts: Record<string, string> = { "base:hooks/a.sh": "# a\nx\n", "H:hooks/a.sh": "# b\nx\n", "base:hooks/b.sh": "x\n", "H:hooks/b.sh": "y\n", "base:x.ts": "1", "H:x.ts": "2" };
+  const show: Show = (rev, f) => texts[`${rev}:${f}`] ?? null;
+  expect(textOnlyFiles(["hooks/a.sh", "hooks/b.sh", "x.ts"], "H", show, "base", () => true)).toEqual(["hooks/a.sh"]);
+  expect(textOnlyFiles(["hooks/a.sh"], "H", show, "base", () => false)).toEqual([]);
 });

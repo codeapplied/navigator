@@ -126,6 +126,40 @@ export function pickModel(files: string[], added: string[] = [], grants: string[
   return `skip: ${kinds.join(", ")} only`;
 }
 
+// A text-only edit in a protected file (#1425 D8, the job seeker's Q-1429-2 "A": "only prose strings or comment lines
+// change") gets the light shape on Opus. Claude's reading, fail closed (#1429): a settings file whose JSON differs only
+// in autoMode.environment, the prose list; a script whose lines differ only in whole comment lines (`//` in .ts, `#`
+// but not `#!` elsewhere) and blank lines. Markdown in a protected place (safe-execution.md, the review agents) is never
+// text-only: its words are the power (#1427 D5). A copy that can't be read at the head or the base, a new or deleted
+// file, a link, or JSON that doesn't parse is not text-only. Limit: a heredoc or string line that starts with `#` or
+// `//` reads as a comment.
+export function textOnlyEdit(file: string, before: string | null | "other", after: string | null | "other"): boolean {
+  if (typeof before !== "string" || typeof after !== "string" || before === after) return false;
+  if (/\.md$/.test(file)) return false;
+  if (/(^|\/)(managed-)?settings(\.local)?\.json$/.test(file)) {
+    const prose = (t: string) => {
+      const o = JSON.parse(t);
+      if (o?.autoMode && typeof o.autoMode === "object") delete o.autoMode.environment;
+      return JSON.stringify(o);
+    };
+    try { return prose(before) === prose(after); } catch { return false; }
+  }
+  if (/\.json$/.test(file)) return false;
+  const comment = /\.ts$/.test(file) ? /^\s*\/\// : /^\s*#(?!!)/;
+  const code = (t: string) => t.replace(/\r\n/g, "\n").split("\n").filter((l) => l.trim() && !comment.test(l)).join("\n");
+  return code(before) === code(after);
+}
+
+// The changed protected files whose edit is text-only (textOnlyEdit), read from git at the head and at the base. A head
+// this clone lacks reads as no copy, so nothing is text-only and the full review stays (gh-app fetches the head only
+// for a skill, #1396).
+export function textOnlyFiles(files: string[], head: string, show: Show = gitShow, base = "origin/main",
+  has: (rev: string) => boolean = gitHas): string[] {
+  const risky = files.filter(isRisky);
+  if (!risky.length || !has(head)) return [];
+  return risky.filter((f) => textOnlyEdit(f, show(base, f), show(head, f)));
+}
+
 // A protected file ships alone, in its own PR, with the full review; the rest gets the light one (#1425 D7, #1429).
 // Protected files may share a PR with each other and with their own tests (`x.test.ts` beside `x.ts` or `x`), since a
 // script split from its test can't be tested: Claude's reading of "holds only that file" (#1429). Returns null when the
