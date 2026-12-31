@@ -28,7 +28,8 @@ The dispatch gives you:
    when you know which rows answer the measure.
 2. **Compute.** Compute with SQL, `bun -e '<code>'` (a database only as
    `new Database(path, { readonly: true })`) or `uv run`
-   (`python3.14` is not on PATH); install nothing, and never print a token,
+   (`python3.14` is not on PATH; a database only as
+   `sqlite3.connect('file:<path>?mode=ro', uri=True)`); install nothing, and never print a token,
    key or password (you start without the always-read rules, #1426).
    Work the number out, keeping each step: the query, the rows
    kept and dropped and why, the arithmetic. Count the cases on each side of

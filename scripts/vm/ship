@@ -66,7 +66,7 @@ CLAIMS=${SHIP_CLAIMS:-bun $HERE/claims.ts}      # every claim: #<n> TAB PR #<p> 
 SLUG=${SHIP_SLUG:-bun $HERE/tab-name.ts slug}   # a title's slug, by tab-name.ts's word rule
 CONFIG_REPO=codeapplied/claude-config
 TESTS=${SHIP_TESTS:-bun $HERE/ship-tests.ts}                     # the tests a change touches (#1326 D20)
-REVIEW_MODEL=${SHIP_REVIEW_MODEL:-bun $HERE/../review-model.ts}  # `skip: ...`, `sonnet: ...` or `opus: ...` (`spec: ...` no longer printed, #1427) for the PR's files; all but skip need the review comment
+REVIEW_MODEL=${SHIP_REVIEW_MODEL:-bun $HERE/../review-model.ts}  # `skip: ...`, `light: ...`, `opus-light: ...` or `opus: ...` (#1429) for the PR's files, all but skip needing the review comment; `--mixed` refuses a mixed PR
 BOXES=${SHIP_BOXES:-bun $HERE/../open-boxes.ts}                  # `--issue <n>`: prints unticked boxes, exit 1
 CHANGE_MAP=${SHIP_CHANGE_MAP:-bun $HERE/../change-map.ts}        # <issue>: the change map's facts
 DRIFT=${SHIP_DRIFT:-bun $HERE/helper-drift.ts}                   # <repo>: installed helper copies behind origin/main (#1327)
@@ -139,6 +139,7 @@ open_pr() {
   [ -z "$noissue" ] || body+="Small change: no issue (docs/agents/issue-rules.md, Small changes). The change map goes below; the why is in the commit body."$'\n'
   [ -z "$note" ] || body+=$'\n'"$note"$'\n'
 
+  check_mixed "$branch"
   check_tests "$branch"
   step "push $branch"
   # claude-config's branch lives in the shared repo behind ~/.claude, so the clone name 'claude-config' finds it from a ~/claude-wt worktree too.
@@ -283,6 +284,17 @@ $bad  Two ways out for each: close it first, or move it out as a follow-up (gh-a
 }
 
 # The tests the change touches must be green before anything is pushed (#1326 D20; 23 pushes reached GitHub red).
+# A protected file ships alone with the full review; the rest of a batch gets the light one (#1425 D7, #1429).
+# Both repos: claude-config holds most protected places (hooks, settings). A renamed file counts at its old place too.
+check_mixed() { # <branch>
+  local files out; files=$($GIT diff --name-only --no-renames "origin/main...$1" 2>&1) || fail "read the changes" "$files"
+  [ -n "$files" ] || return 0
+  # shellcheck disable=SC2086
+  out=$($REVIEW_MODEL --mixed -- $files 2>&1) && return 0
+  [[ "$out" == mixed:* ]] || fail "read the review verdict" "$out"
+  fail "mixed PR" "${out#mixed: }. A protected file ships alone, with its own tests, in its own PR (#1425 D7): move the plain files to another branch, then run ship open again"
+}
+
 check_tests() { # <branch>
   [ "$repo" = navigator ] || return 0
   local files rc; files=$($GIT diff --name-only "origin/main...$1" 2>&1) || fail "read the changes" "$files"
@@ -525,6 +537,9 @@ land_pr() { # <pr> [--no-wait]: --no-wait (ship note, #1393) stops once auto-mer
     step "check the closing issues' boxes"
     check_boxes "$pr"
     step "check the review"
+    # A text-only edit is read against main's tip, as gh-app reads it: refresh it first, so both pick the same tier
+    # (#1429, review of PR #1440, finding 4).
+    refresh_origin
     check_review "$pr" "$head"
     write_change_map "$pr"
     # The claim's draft (#938) is marked ready here: GitHub never merges a draft.
@@ -743,10 +758,8 @@ ship_note() {
   msg="$title"$'\n\n'"Note (#1393): auto-stamp files only ($verdict), shipped with ship note, no worktree."
   [ -z "$why" ] || msg+=$'\n\n'"$why"
   c=$($GIT commit-tree "$tree" -p origin/main -m "$msg" 2>&1) || fail "commit" "$c"
-  # The verdict above read the folder's HEAD; read it again on the commit about to ship, before anything is pushed,
-  # so a frontmatter grant only in the edited text can't leave a stray branch and PR (#1427 review, code-2).
-  verdict=$($REVIEW_MODEL --head "$c" "${added[@]}" -- "${files[@]}" 2>&1) || fail "read the review verdict" "$verdict"
-  [[ "$verdict" == skip:* && "$verdict" != *wording* ]] || fail "refused" "not a note on the commit to ship ($verdict): open an issue or a small change for these instead"
+  # No second verdict read on $c (#1429, review of PR #1435 round 2): a file's text changes the verdict only through
+  # a skill's frontmatter, and a skill file is wording or a grant, both refused above, so that read could never fire.
   out=$($GIT branch "$name" "$c" 2>&1) || fail "branch" "$out"
   check_tests "$name"
   step "push $name"
